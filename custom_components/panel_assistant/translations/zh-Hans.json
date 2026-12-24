@@ -104,7 +104,7 @@
       },
       "authorize_adb": {
         "title": "在面板上允许 Home Assistant",
-        "description": "请查看位于 {address} 的面板屏幕：勾选“**一律允许使用这台计算机进行调试**”，然后点按“**允许**”。Android 可能会将 Home Assistant 称为一台计算机。\n\n选择“提交”可再次询问面板。"
+        "description": "Look at the screen of the panel at {address}: tick **Always allow from this computer**, then tap **Allow**. Android may call Home Assistant a computer.\n\nThis approval lets Home Assistant install and update the panel's app, and the panel remembers it. To withdraw it later, on most panels open **Developer options** and select **Revoke USB debugging authorizations**.\n\nSelect Submit to ask the panel again."
       },
       "confirm_install_candidate": {
         "title": "安装 Panel Assistant {version}？",
@@ -154,7 +154,7 @@
       }
     },
     "progress": {
-      "authorize_adb": "请查看位于 {address} 的面板屏幕：勾选“**一律允许使用这台计算机进行调试**”，然后点按“**允许**”。Android 可能会将 Home Assistant 称为一台计算机。\n\n面板允许后，将自动继续。",
+      "authorize_adb": "Look at the screen of the panel at {address}: tick **Always allow from this computer**, then tap **Allow**. Android may call Home Assistant a computer.\n\nThis approval lets Home Assistant install and update the panel's app, and the panel remembers it. To withdraw it later, on most panels open **Developer options** and select **Revoke USB debugging authorizations**.\n\nHome Assistant carries on by itself once the panel allows it.",
       "installing": "正在 {address} 上安装 Panel Assistant。安装会自动进行，关闭此对话框后仍会继续。再次添加同一地址即可完成安装。\n\n如果面板询问“是否发送应用以进行安全检查？”，请在面板上点按其中一个按钮。安装会等待你作出选择。",
       "updating_webview": "正在更新 {address} 上面板的浏览器引擎。更新会自动进行，最多需要两分钟。",
       "panel_setup": "现在请完成面板设置。设置页面就在面板自己的屏幕上。也可以使用与面板处在同一网络中的设备，在这里打开[设置页面]({setup_url})。\n\n面板设置完成后，流程将自动继续。"
@@ -2497,7 +2497,7 @@
           },
           "authorize_adb": {
             "title": "允许更新",
-            "description": "Home Assistant 需要获得 Android 批准，才能更新 {panel}。\n\n解决方法：\n1. 阅读 [ADB 授权步骤]({approval_url})。\n2. 选择“**提交**”，然后在 {panel} 上勾选“**一律允许使用这台计算机进行调试**”并点按“**允许**”。\n3. 获得批准后，在此修复提示中选择“**重试**”，再次尝试更新。\n\n[了解更多]({learn_more_url})",
+            "description": "Home Assistant needs Android approval before it can update {panel}.\n\nTo fix:\n1. Read the [ADB approval steps]({approval_url}).\n2. Select **Submit**, then on {panel} tick **Always allow from this computer** and tap **Allow**.\n3. After approval, select **Try again** from this Repair to retry the update.\n\nThis approval lets Home Assistant install and update the panel's app, and the panel remembers it. To withdraw it later, on most panels open **Developer options** and select **Revoke USB debugging authorizations**.\n\n[Learn more]({learn_more_url})",
             "data": {
               "after_failure": "下一步"
             },
@@ -2591,7 +2591,7 @@
           },
           "authorize_adb": {
             "title": "允许更新",
-            "description": "Home Assistant 需要获得 Android 批准，才能更新 {panel}。\n\n解决方法：\n1. 阅读 [ADB 授权步骤]({approval_url})。\n2. 选择“**提交**”，然后在 {panel} 上勾选“**一律允许使用这台计算机进行调试**”并点按“**允许**”。\n3. 获得批准后，在此修复提示中选择“**重试**”，再次尝试更新。\n\n[了解更多]({learn_more_url})",
+            "description": "Home Assistant needs Android approval before it can update {panel}.\n\nTo fix:\n1. Read the [ADB approval steps]({approval_url}).\n2. Select **Submit**, then on {panel} tick **Always allow from this computer** and tap **Allow**.\n3. After approval, select **Try again** from this Repair to retry the update.\n\nThis approval lets Home Assistant install and update the panel's app, and the panel remembers it. To withdraw it later, on most panels open **Developer options** and select **Revoke USB debugging authorizations**.\n\n[Learn more]({learn_more_url})",
             "data": {
               "after_failure": "下一步"
             },
@@ -2701,7 +2701,7 @@
           },
           "authorize_adb": {
             "title": "允许更新",
-            "description": "Home Assistant 需要获得 Android 批准，才能更新 {panel}。\n\n解决方法：\n1. 阅读 [ADB 授权步骤]({approval_url})。\n2. 选择“**提交**”，然后在 {panel} 上勾选“**一律允许使用这台计算机进行调试**”并点按“**允许**”。\n3. 获得批准后，在此修复提示中选择“**重试**”，再次尝试更新。\n\n[了解更多]({learn_more_url})",
+            "description": "Home Assistant needs Android approval before it can update {panel}.\n\nTo fix:\n1. Read the [ADB approval steps]({approval_url}).\n2. Select **Submit**, then on {panel} tick **Always allow from this computer** and tap **Allow**.\n3. After approval, select **Try again** from this Repair to retry the update.\n\nThis approval lets Home Assistant install and update the panel's app, and the panel remembers it. To withdraw it later, on most panels open **Developer options** and select **Revoke USB debugging authorizations**.\n\n[Learn more]({learn_more_url})",
             "data": {
               "after_failure": "下一步"
             },
@@ -2803,7 +2803,7 @@
           },
           "authorize_adb": {
             "title": "允许更新",
-            "description": "Home Assistant 需要获得 Android 批准，才能更新 {panel}。\n\n解决方法：\n1. 阅读 [ADB 授权步骤]({approval_url})。\n2. 选择“**提交**”，然后在 {panel} 上勾选“**一律允许使用这台计算机进行调试**”并点按“**允许**”。\n3. 获得批准后，在此修复提示中选择“**重试**”，再次尝试更新。\n\n[了解更多]({learn_more_url})",
+            "description": "Home Assistant needs Android approval before it can update {panel}.\n\nTo fix:\n1. Read the [ADB approval steps]({approval_url}).\n2. Select **Submit**, then on {panel} tick **Always allow from this computer** and tap **Allow**.\n3. After approval, select **Try again** from this Repair to retry the update.\n\nThis approval lets Home Assistant install and update the panel's app, and the panel remembers it. To withdraw it later, on most panels open **Developer options** and select **Revoke USB debugging authorizations**.\n\n[Learn more]({learn_more_url})",
             "data": {
               "after_failure": "下一步"
             },
@@ -3236,7 +3236,7 @@
           },
           "authorize_adb": {
             "title": "允许更新",
-            "description": "Home Assistant 需要获得 Android 批准，才能更新 {panel}。\n\n解决方法：\n1. 阅读 [ADB 授权步骤]({approval_url})。\n2. 选择“**提交**”，然后在 {panel} 上勾选“**一律允许使用这台计算机进行调试**”并点按“**允许**”。\n3. 获得批准后，在此修复提示中选择“**重试**”，再次尝试更新。\n\n[了解更多]({learn_more_url})",
+            "description": "Home Assistant needs Android approval before it can update {panel}.\n\nTo fix:\n1. Read the [ADB approval steps]({approval_url}).\n2. Select **Submit**, then on {panel} tick **Always allow from this computer** and tap **Allow**.\n3. After approval, select **Try again** from this Repair to retry the update.\n\nThis approval lets Home Assistant install and update the panel's app, and the panel remembers it. To withdraw it later, on most panels open **Developer options** and select **Revoke USB debugging authorizations**.\n\n[Learn more]({learn_more_url})",
             "data": {
               "after_failure": "下一步"
             },
@@ -3290,7 +3290,7 @@
         "step": {
           "authorize_adb": {
             "title": "允许更新",
-            "description": "只有由 Home Assistant 发送的更新才需要此授权，可以等到准备更新 {panel} 时再操作。\n\n1. 阅读 [ADB 授权步骤]({approval_url})，然后提交此表单，请面板在自己的屏幕上显示授权提示。\n2. 在 {panel} 上勾选记住此计算机的复选框，然后允许连接。Android 将 Home Assistant 称为计算机。\n3. 在此等待授权完成。此步骤允许 Home Assistant 通过 Android 调试桥 (ADB) 访问面板。准备好之后，再单独启动更新。\n\n[了解更多]({learn_more_url})",
+            "description": "Only updates sent by Home Assistant need this approval, so you can wait until you are ready to update {panel}.\n\n1. Read the [ADB approval steps]({approval_url}), then submit this form to ask the panel to show an approval prompt on its own screen.\n2. On {panel}, tick the checkbox to remember this computer, then allow the connection. Android calls Home Assistant a computer.\n3. Wait here for approval to finish. Start the update separately when you are ready.\n\nThis approval lets Home Assistant install and update the panel's app, and the panel remembers it. To withdraw it later, on most panels open **Developer options** and select **Revoke USB debugging authorizations**.\n\n[Learn more]({learn_more_url})",
             "data": {
               "after_failure": "下一步"
             },
@@ -3374,7 +3374,7 @@
           },
           "authorize_adb": {
             "title": "在 {panel} 上允许 Home Assistant",
-            "description": "移除请求可以稍后处理。在你决定是否批准 Home Assistant 的连接期间，Panel Assistant 会继续安装在 {panel} 上。\n\n1. 阅读[恢复步骤]({recovery_url})，然后提交此表单，请面板在自己的屏幕上显示授权提示。\n2. 在 {panel} 上勾选记住此计算机的复选框，然后允许连接。这样 Home Assistant 就能通过 Android 调试桥 (ADB) 访问面板。\n3. 在此等待授权完成。然后将返回移除确认界面。\n\n[了解更多]({learn_more_url})",
+            "description": "The removal request can wait and Panel Assistant stays installed on {panel} while you decide whether to approve Home Assistant’s connection.\n\n1. Read the [recovery steps]({recovery_url}), then submit this form to ask the panel to show an approval prompt on its own screen.\n2. On {panel}, tick the checkbox to remember this computer, then allow the connection. Android calls Home Assistant a computer.\n3. Wait here for approval to finish. You will return to the removal question.\n\nThis approval lets Home Assistant remove the app, and the panel remembers it. To withdraw it after the removal, if the panel still lets you open **Developer options**, select **Revoke USB debugging authorizations** there.\n\n[Learn more]({learn_more_url})",
             "data": {
               "after_failure": "下一步"
             },
@@ -3578,7 +3578,7 @@
           },
           "authorize_adb": {
             "title": "允许 Android 调试",
-            "description": "Home Assistant 需要获得 {panel} 上 Android 的授权，才能完成设置。\n\n解决方法：\n1. 阅读[修复帮助]({learn_more_url})。\n2. 选择“提交”，让 {panel} 上的 Android 询问是否允许 Home Assistant 使用调试功能。\n\n[了解更多]({learn_more_url})",
+            "description": "Home Assistant needs Android approval on {panel} before it can finish the setup.\n\nTo fix:\n1. Read [the Repairs help]({learn_more_url}).\n2. Select Submit to ask Android on {panel} to allow Home Assistant to use debugging.\n\nThis approval lets Home Assistant finish the setup and update the panel's app, and the panel remembers it. To withdraw it later, on most panels open **Developer options** and select **Revoke USB debugging authorizations**.\n\n[Learn more]({learn_more_url})",
             "data": {
               "after_failure": "下一步"
             },
@@ -3803,7 +3803,7 @@
       },
       "authorize_adb": {
         "title": "在面板上允许 Home Assistant",
-        "description": "选择“提交”，然后查看 {panel} 的屏幕：勾选“**一律允许使用这台计算机进行调试**”，然后点按“**允许**”。Android 可能会将 Home Assistant 称为一台计算机。"
+        "description": "Select Submit, then look at the screen of {panel}: tick **Always allow from this computer**, then tap **Allow**. Android may call Home Assistant a computer.\n\nThis approval lets Home Assistant install and update the panel's app, and the panel remembers it. To withdraw it later, on most panels open **Developer options** and select **Revoke USB debugging authorizations**."
       },
       "remove_app": {
         "title": "从 {panel} 移除 Panel Assistant",

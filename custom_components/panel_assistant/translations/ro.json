@@ -104,7 +104,7 @@
       },
       "authorize_adb": {
         "title": "Permite accesul Home Assistant pe panou",
-        "description": "Privește ecranul panoului de la adresa {address}. Bifează **Always allow from this computer**, apoi apasă **Allow**. Android poate numi Home Assistant „computer”.\n\nAlege Trimite pentru a relua cererea către panou."
+        "description": "Look at the screen of the panel at {address}: tick **Always allow from this computer**, then tap **Allow**. Android may call Home Assistant a computer.\n\nThis approval lets Home Assistant install and update the panel's app, and the panel remembers it. To withdraw it later, on most panels open **Developer options** and select **Revoke USB debugging authorizations**.\n\nSelect Submit to ask the panel again."
       },
       "confirm_install_candidate": {
         "title": "Instalezi Panel Assistant {version}?",
@@ -154,7 +154,7 @@
       }
     },
     "progress": {
-      "authorize_adb": "Privește ecranul panoului de la adresa {address}. Bifează **Always allow from this computer**, apoi apasă **Allow**. Android poate numi Home Assistant „computer”.\n\nProcesul continuă automat după ce permiți accesul pe panou.",
+      "authorize_adb": "Look at the screen of the panel at {address}: tick **Always allow from this computer**, then tap **Allow**. Android may call Home Assistant a computer.\n\nThis approval lets Home Assistant install and update the panel's app, and the panel remembers it. To withdraw it later, on most panels open **Developer options** and select **Revoke USB debugging authorizations**.\n\nHome Assistant carries on by itself once the panel allows it.",
       "installing": "Installing Panel Assistant on {address}. This carries on by itself; if you close this dialog, the install keeps running, and adding the same address again finishes it.\n\nIf the panel asks \"Send app for a security check?\", tap one of its buttons on the panel. The install waits until you do.",
       "updating_webview": "Se actualizează motorul browserului de pe panoul cu adresa {address}. Actualizarea durează cel mult două minute și continuă automat.",
       "panel_setup": "Termină acum configurarea panoului. Pagina de configurare este afișată pe ecranul panoului. Poți deschide și [pagina de configurare]({setup_url}) de aici, de pe un dispozitiv aflat în aceeași rețea cu panoul.\n\nProcesul continuă automat imediat ce ai terminat configurarea panoului."
@@ -2497,7 +2497,7 @@
           },
           "authorize_adb": {
             "title": "Permite actualizările",
-            "description": "Home Assistant are nevoie de aprobarea Android înainte de a putea actualiza panoul {panel}.\n\nPași de remediere\n1. Citește [pașii pentru aprobarea ADB]({approval_url}).\n2. Alege **Trimite**, apoi, pe {panel}, bifează **Always allow from this computer** și apasă **Allow**.\n3. După aprobare, alege **Încearcă din nou** în această remediere pentru a relua actualizarea.\n\n[Află mai multe]({learn_more_url})",
+            "description": "Home Assistant needs Android approval before it can update {panel}.\n\nTo fix:\n1. Read the [ADB approval steps]({approval_url}).\n2. Select **Submit**, then on {panel} tick **Always allow from this computer** and tap **Allow**.\n3. After approval, select **Try again** from this Repair to retry the update.\n\nThis approval lets Home Assistant install and update the panel's app, and the panel remembers it. To withdraw it later, on most panels open **Developer options** and select **Revoke USB debugging authorizations**.\n\n[Learn more]({learn_more_url})",
             "data": {
               "after_failure": "Ce poți face acum"
             },
@@ -2591,7 +2591,7 @@
           },
           "authorize_adb": {
             "title": "Permite actualizările",
-            "description": "Home Assistant are nevoie de aprobarea Android înainte de a putea actualiza panoul {panel}.\n\nPași de remediere\n1. Citește [pașii pentru aprobarea ADB]({approval_url}).\n2. Alege **Trimite**, apoi, pe {panel}, bifează **Always allow from this computer** și apasă **Allow**.\n3. După aprobare, alege **Încearcă din nou** în această remediere pentru a relua actualizarea.\n\n[Află mai multe]({learn_more_url})",
+            "description": "Home Assistant needs Android approval before it can update {panel}.\n\nTo fix:\n1. Read the [ADB approval steps]({approval_url}).\n2. Select **Submit**, then on {panel} tick **Always allow from this computer** and tap **Allow**.\n3. After approval, select **Try again** from this Repair to retry the update.\n\nThis approval lets Home Assistant install and update the panel's app, and the panel remembers it. To withdraw it later, on most panels open **Developer options** and select **Revoke USB debugging authorizations**.\n\n[Learn more]({learn_more_url})",
             "data": {
               "after_failure": "Ce poți face acum"
             },
@@ -2701,7 +2701,7 @@
           },
           "authorize_adb": {
             "title": "Permite actualizările",
-            "description": "Home Assistant are nevoie de aprobarea Android înainte de a putea actualiza panoul {panel}.\n\nPași de remediere\n1. Citește [pașii pentru aprobarea ADB]({approval_url}).\n2. Alege **Trimite**, apoi, pe {panel}, bifează **Always allow from this computer** și apasă **Allow**.\n3. După aprobare, alege **Încearcă din nou** în această remediere pentru a relua actualizarea.\n\n[Află mai multe]({learn_more_url})",
+            "description": "Home Assistant needs Android approval before it can update {panel}.\n\nTo fix:\n1. Read the [ADB approval steps]({approval_url}).\n2. Select **Submit**, then on {panel} tick **Always allow from this computer** and tap **Allow**.\n3. After approval, select **Try again** from this Repair to retry the update.\n\nThis approval lets Home Assistant install and update the panel's app, and the panel remembers it. To withdraw it later, on most panels open **Developer options** and select **Revoke USB debugging authorizations**.\n\n[Learn more]({learn_more_url})",
             "data": {
               "after_failure": "Ce poți face acum"
             },
@@ -2803,7 +2803,7 @@
           },
           "authorize_adb": {
             "title": "Permite actualizările",
-            "description": "Home Assistant are nevoie de aprobarea Android înainte de a putea actualiza panoul {panel}.\n\nPași de remediere\n1. Citește [pașii pentru aprobarea ADB]({approval_url}).\n2. Alege **Trimite**, apoi, pe {panel}, bifează **Always allow from this computer** și apasă **Allow**.\n3. După aprobare, alege **Încearcă din nou** în această remediere pentru a relua actualizarea.\n\n[Află mai multe]({learn_more_url})",
+            "description": "Home Assistant needs Android approval before it can update {panel}.\n\nTo fix:\n1. Read the [ADB approval steps]({approval_url}).\n2. Select **Submit**, then on {panel} tick **Always allow from this computer** and tap **Allow**.\n3. After approval, select **Try again** from this Repair to retry the update.\n\nThis approval lets Home Assistant install and update the panel's app, and the panel remembers it. To withdraw it later, on most panels open **Developer options** and select **Revoke USB debugging authorizations**.\n\n[Learn more]({learn_more_url})",
             "data": {
               "after_failure": "Ce poți face acum"
             },
@@ -3236,7 +3236,7 @@
           },
           "authorize_adb": {
             "title": "Permite actualizările",
-            "description": "Home Assistant are nevoie de aprobarea Android înainte de a putea actualiza panoul {panel}.\n\nPași de remediere\n1. Citește [pașii pentru aprobarea ADB]({approval_url}).\n2. Alege **Trimite**, apoi, pe {panel}, bifează **Always allow from this computer** și apasă **Allow**.\n3. După aprobare, alege **Încearcă din nou** în această remediere pentru a relua actualizarea.\n\n[Află mai multe]({learn_more_url})",
+            "description": "Home Assistant needs Android approval before it can update {panel}.\n\nTo fix:\n1. Read the [ADB approval steps]({approval_url}).\n2. Select **Submit**, then on {panel} tick **Always allow from this computer** and tap **Allow**.\n3. After approval, select **Try again** from this Repair to retry the update.\n\nThis approval lets Home Assistant install and update the panel's app, and the panel remembers it. To withdraw it later, on most panels open **Developer options** and select **Revoke USB debugging authorizations**.\n\n[Learn more]({learn_more_url})",
             "data": {
               "after_failure": "Ce poți face acum"
             },
@@ -3290,7 +3290,7 @@
         "step": {
           "authorize_adb": {
             "title": "Permite actualizările",
-            "description": "Doar actualizările trimise de Home Assistant au nevoie de această aprobare. Poți aștepta până când vrei să actualizezi {panel}.\n\n1. Citește [pașii pentru aprobarea accesului ADB]({approval_url}), apoi trimite formularul pentru a cere panoului să afișeze o solicitare de aprobare pe ecranul său.\n2. Pe {panel}, bifează căsuța pentru a memora acest computer, apoi permite conexiunea. Android afișează Home Assistant ca pe un computer.\n3. Așteaptă aici până se încheie aprobarea. Acest pas îi acordă Home Assistant acces prin Android Debug Bridge (ADB). Pornește actualizarea separat când ești gata.\n\n[Află mai multe]({learn_more_url})",
+            "description": "Only updates sent by Home Assistant need this approval, so you can wait until you are ready to update {panel}.\n\n1. Read the [ADB approval steps]({approval_url}), then submit this form to ask the panel to show an approval prompt on its own screen.\n2. On {panel}, tick the checkbox to remember this computer, then allow the connection. Android calls Home Assistant a computer.\n3. Wait here for approval to finish. Start the update separately when you are ready.\n\nThis approval lets Home Assistant install and update the panel's app, and the panel remembers it. To withdraw it later, on most panels open **Developer options** and select **Revoke USB debugging authorizations**.\n\n[Learn more]({learn_more_url})",
             "data": {
               "after_failure": "Ce poți face acum"
             },
@@ -3374,7 +3374,7 @@
           },
           "authorize_adb": {
             "title": "Permite accesul Home Assistant pe {panel}",
-            "description": "Solicitarea de eliminare poate aștepta. Panel Assistant rămâne instalat pe {panel} în timp ce decizi dacă aprobi conexiunea de la Home Assistant.\n\n1. Citește [pașii de recuperare]({recovery_url}), apoi trimite formularul pentru a cere panoului să afișeze o solicitare de aprobare pe ecranul său.\n2. Pe {panel}, bifează căsuța pentru a memora acest computer, apoi permite conexiunea. Astfel, Home Assistant primește acces prin Android Debug Bridge (ADB).\n3. Așteaptă aici până se încheie aprobarea. Vei reveni la întrebarea despre eliminare.\n\n[Află mai multe]({learn_more_url})",
+            "description": "The removal request can wait and Panel Assistant stays installed on {panel} while you decide whether to approve Home Assistant’s connection.\n\n1. Read the [recovery steps]({recovery_url}), then submit this form to ask the panel to show an approval prompt on its own screen.\n2. On {panel}, tick the checkbox to remember this computer, then allow the connection. Android calls Home Assistant a computer.\n3. Wait here for approval to finish. You will return to the removal question.\n\nThis approval lets Home Assistant remove the app, and the panel remembers it. To withdraw it after the removal, if the panel still lets you open **Developer options**, select **Revoke USB debugging authorizations** there.\n\n[Learn more]({learn_more_url})",
             "data": {
               "after_failure": "Ce poți face acum"
             },
@@ -3578,7 +3578,7 @@
           },
           "authorize_adb": {
             "title": "Permite depanarea Android",
-            "description": "Home Assistant are nevoie de aprobarea Android pe {panel} înainte de a putea finaliza configurarea.\n\nPași de remediere\n1. Citește [ajutorul pentru remedieri]({learn_more_url}).\n2. Alege Trimite pentru a cere sistemului Android de pe {panel} să permită Home Assistant să folosească depanarea.\n\n[Află mai multe]({learn_more_url})",
+            "description": "Home Assistant needs Android approval on {panel} before it can finish the setup.\n\nTo fix:\n1. Read [the Repairs help]({learn_more_url}).\n2. Select Submit to ask Android on {panel} to allow Home Assistant to use debugging.\n\nThis approval lets Home Assistant finish the setup and update the panel's app, and the panel remembers it. To withdraw it later, on most panels open **Developer options** and select **Revoke USB debugging authorizations**.\n\n[Learn more]({learn_more_url})",
             "data": {
               "after_failure": "Ce poți face acum"
             },
@@ -3803,7 +3803,7 @@
       },
       "authorize_adb": {
         "title": "Permite accesul Home Assistant pe panou",
-        "description": "Alege Trimite, apoi privește ecranul panoului {panel}. Bifează **Always allow from this computer**, apoi apasă **Allow**. Android poate numi Home Assistant „computer”."
+        "description": "Select Submit, then look at the screen of {panel}: tick **Always allow from this computer**, then tap **Allow**. Android may call Home Assistant a computer.\n\nThis approval lets Home Assistant install and update the panel's app, and the panel remembers it. To withdraw it later, on most panels open **Developer options** and select **Revoke USB debugging authorizations**."
       },
       "remove_app": {
         "title": "Dezinstalează Panel Assistant de pe {panel}",

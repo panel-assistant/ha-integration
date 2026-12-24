@@ -150,7 +150,7 @@
     "shellyDeveloperConnect": "Åbn indstillingerne i Android, og slå USB-fejlfinding til under Udviklerindstillinger. Slut derefter panelet til denne computer, og fortsæt nedenfor.",
     "connect": "Find mit panel",
     "allowHeading": "Tillad denne computer",
-    "allowBody": "Markér ”Always allow from this computer” (Tillad altid fra denne computer) på panelet, og tryk på Allow (Tillad), så Panel Assistant kan opdatere panelet senere uden kablet.",
+    "allowBody": "On the panel, tick “Always allow from this computer” and tap Allow, so Panel Assistant can update it later without the cable. The panel remembers this approval. To withdraw it later, on most panels open Developer options and select “Revoke USB debugging authorizations”.",
     "checkingPanel": "Kontrollerer dit panel…",
     "confirmHeading": "Klar til installation",
     "confirmBody": "Appen installeres og bliver panelets startskærm. Panel Assistant fjerner eller deaktiverer ingen af dine andre apps.",

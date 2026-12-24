@@ -104,7 +104,7 @@
       },
       "authorize_adb": {
         "title": "A Home Assistant engedélyezése a panelen",
-        "description": "Nézze meg a következő címen lévő panel képernyőjét: {address}. Jelölje be a **Mindig engedélyezze erről a számítógépről** jelölőnégyzetet, majd koppintson az **Engedélyezés** gombra. Az Android számítógépként hivatkozhat a Home Assistantra.\n\nVálassza a Mehet lehetőséget a panel újbóli megkérdezéséhez."
+        "description": "Look at the screen of the panel at {address}: tick **Always allow from this computer**, then tap **Allow**. Android may call Home Assistant a computer.\n\nThis approval lets Home Assistant install and update the panel's app, and the panel remembers it. To withdraw it later, on most panels open **Developer options** and select **Revoke USB debugging authorizations**.\n\nSelect Submit to ask the panel again."
       },
       "confirm_install_candidate": {
         "title": "Telepíti a Panel Assistant {version} verzióját?",
@@ -154,7 +154,7 @@
       }
     },
     "progress": {
-      "authorize_adb": "Nézd meg a(z) {address} című panel kijelzőjét: jelöld be a **Mindig engedélyezze erről a számítógépről** lehetőséget, majd koppints az **Engedélyezés** gombra. Az Android számítógépként hivatkozhat a Home Assistant rendszerre.\n\nAmint a panel megadja az engedélyt, a folyamat automatikusan folytatódik.",
+      "authorize_adb": "Look at the screen of the panel at {address}: tick **Always allow from this computer**, then tap **Allow**. Android may call Home Assistant a computer.\n\nThis approval lets Home Assistant install and update the panel's app, and the panel remembers it. To withdraw it later, on most panels open **Developer options** and select **Revoke USB debugging authorizations**.\n\nHome Assistant carries on by itself once the panel allows it.",
       "installing": "Installing Panel Assistant on {address}. This carries on by itself; if you close this dialog, the install keeps running, and adding the same address again finishes it.\n\nIf the panel asks \"Send app for a security check?\", tap one of its buttons on the panel. The install waits until you do.",
       "updating_webview": "A panel böngészőmotorja frissül a(z) {address} címen. Ez legfeljebb két percig tart, és a folyamat automatikusan folytatódik.",
       "panel_setup": "Most fejezd be a panel beállítását. A beállítóoldal a panel saját kijelzőjén látható, de a [beállítóoldalt]({setup_url}) itt is megnyithatod egy, a panellel azonos hálózaton lévő eszközről.\n\nAmint befejeződik a panel beállítása, a folyamat automatikusan folytatódik."
@@ -2497,7 +2497,7 @@
           },
           "authorize_adb": {
             "title": "Frissítések engedélyezése",
-            "description": "A Home Assistant csak Android-jóváhagyás után frissítheti a(z) {panel} panelt.\n\nA javításhoz:\n1. Olvasd el az [ADB jóváhagyásának lépéseit]({approval_url}).\n2. Válaszd a **Mehet** gombot, majd a(z) {panel} panelen jelöld be a **Mindig engedélyezze erről a számítógépről** lehetőséget, és koppints az **Engedélyezés** gombra.\n3. A jóváhagyás után válaszd a **Próbáld újra** lehetőséget ebben a javításban a frissítés újbóli megkísérléséhez.\n\n[További információ]({learn_more_url})",
+            "description": "Home Assistant needs Android approval before it can update {panel}.\n\nTo fix:\n1. Read the [ADB approval steps]({approval_url}).\n2. Select **Submit**, then on {panel} tick **Always allow from this computer** and tap **Allow**.\n3. After approval, select **Try again** from this Repair to retry the update.\n\nThis approval lets Home Assistant install and update the panel's app, and the panel remembers it. To withdraw it later, on most panels open **Developer options** and select **Revoke USB debugging authorizations**.\n\n[Learn more]({learn_more_url})",
             "data": {
               "after_failure": "Következő lépés"
             },
@@ -2591,7 +2591,7 @@
           },
           "authorize_adb": {
             "title": "Frissítések engedélyezése",
-            "description": "A Home Assistant csak Android-jóváhagyás után frissítheti a(z) {panel} panelt.\n\nA javításhoz:\n1. Olvasd el az [ADB jóváhagyásának lépéseit]({approval_url}).\n2. Válaszd a **Mehet** gombot, majd a(z) {panel} panelen jelöld be a **Mindig engedélyezze erről a számítógépről** lehetőséget, és koppints az **Engedélyezés** gombra.\n3. A jóváhagyás után válaszd a **Próbáld újra** lehetőséget ebben a javításban a frissítés újbóli megkísérléséhez.\n\n[További információ]({learn_more_url})",
+            "description": "Home Assistant needs Android approval before it can update {panel}.\n\nTo fix:\n1. Read the [ADB approval steps]({approval_url}).\n2. Select **Submit**, then on {panel} tick **Always allow from this computer** and tap **Allow**.\n3. After approval, select **Try again** from this Repair to retry the update.\n\nThis approval lets Home Assistant install and update the panel's app, and the panel remembers it. To withdraw it later, on most panels open **Developer options** and select **Revoke USB debugging authorizations**.\n\n[Learn more]({learn_more_url})",
             "data": {
               "after_failure": "Következő lépés"
             },
@@ -2701,7 +2701,7 @@
           },
           "authorize_adb": {
             "title": "Frissítések engedélyezése",
-            "description": "A Home Assistant csak Android-jóváhagyás után frissítheti a(z) {panel} panelt.\n\nA javításhoz:\n1. Olvasd el az [ADB jóváhagyásának lépéseit]({approval_url}).\n2. Válaszd a **Mehet** gombot, majd a(z) {panel} panelen jelöld be a **Mindig engedélyezze erről a számítógépről** lehetőséget, és koppints az **Engedélyezés** gombra.\n3. A jóváhagyás után válaszd a **Próbáld újra** lehetőséget ebben a javításban a frissítés újbóli megkísérléséhez.\n\n[További információ]({learn_more_url})",
+            "description": "Home Assistant needs Android approval before it can update {panel}.\n\nTo fix:\n1. Read the [ADB approval steps]({approval_url}).\n2. Select **Submit**, then on {panel} tick **Always allow from this computer** and tap **Allow**.\n3. After approval, select **Try again** from this Repair to retry the update.\n\nThis approval lets Home Assistant install and update the panel's app, and the panel remembers it. To withdraw it later, on most panels open **Developer options** and select **Revoke USB debugging authorizations**.\n\n[Learn more]({learn_more_url})",
             "data": {
               "after_failure": "Következő lépés"
             },
@@ -2803,7 +2803,7 @@
           },
           "authorize_adb": {
             "title": "Frissítések engedélyezése",
-            "description": "A Home Assistant csak Android-jóváhagyás után frissítheti a(z) {panel} panelt.\n\nA javításhoz:\n1. Olvasd el az [ADB jóváhagyásának lépéseit]({approval_url}).\n2. Válaszd a **Mehet** gombot, majd a(z) {panel} panelen jelöld be a **Mindig engedélyezze erről a számítógépről** lehetőséget, és koppints az **Engedélyezés** gombra.\n3. A jóváhagyás után válaszd a **Próbáld újra** lehetőséget ebben a javításban a frissítés újbóli megkísérléséhez.\n\n[További információ]({learn_more_url})",
+            "description": "Home Assistant needs Android approval before it can update {panel}.\n\nTo fix:\n1. Read the [ADB approval steps]({approval_url}).\n2. Select **Submit**, then on {panel} tick **Always allow from this computer** and tap **Allow**.\n3. After approval, select **Try again** from this Repair to retry the update.\n\nThis approval lets Home Assistant install and update the panel's app, and the panel remembers it. To withdraw it later, on most panels open **Developer options** and select **Revoke USB debugging authorizations**.\n\n[Learn more]({learn_more_url})",
             "data": {
               "after_failure": "Következő lépés"
             },
@@ -3236,7 +3236,7 @@
           },
           "authorize_adb": {
             "title": "Frissítések engedélyezése",
-            "description": "A Home Assistant csak Android-jóváhagyás után frissítheti a(z) {panel} panelt.\n\nA javításhoz:\n1. Olvasd el az [ADB jóváhagyásának lépéseit]({approval_url}).\n2. Válaszd a **Mehet** gombot, majd a(z) {panel} panelen jelöld be a **Mindig engedélyezze erről a számítógépről** lehetőséget, és koppints az **Engedélyezés** gombra.\n3. A jóváhagyás után válaszd a **Próbáld újra** lehetőséget ebben a javításban a frissítés újbóli megkísérléséhez.\n\n[További információ]({learn_more_url})",
+            "description": "Home Assistant needs Android approval before it can update {panel}.\n\nTo fix:\n1. Read the [ADB approval steps]({approval_url}).\n2. Select **Submit**, then on {panel} tick **Always allow from this computer** and tap **Allow**.\n3. After approval, select **Try again** from this Repair to retry the update.\n\nThis approval lets Home Assistant install and update the panel's app, and the panel remembers it. To withdraw it later, on most panels open **Developer options** and select **Revoke USB debugging authorizations**.\n\n[Learn more]({learn_more_url})",
             "data": {
               "after_failure": "Következő lépés"
             },
@@ -3290,7 +3290,7 @@
         "step": {
           "authorize_adb": {
             "title": "Frissítések engedélyezése",
-            "description": "Ez a jóváhagyás csak a Home Assistant által küldött frissítésekhez szükséges, így várhatsz addig, amíg frissíteni szeretnéd a(z) {panel} panelt.\n\n1. Olvasd el az [ADB-jóváhagyás lépéseit]({approval_url}), majd küldd el ezt az űrlapot, hogy a panel a saját képernyőjén jelenítse meg a jóváhagyási kérést.\n2. A(z) {panel} panelen jelöld be a számítógép megjegyzésére szolgáló jelölőnégyzetet, majd engedélyezd a kapcsolatot. Az Android számítógépnek nevezi a Home Assistantot.\n3. Várd meg itt, amíg a jóváhagyás befejeződik. Ezzel a Home Assistant hozzáférést kap az Android Debug Bridge (ADB) segítségével. A frissítést külön indítsd el, amikor készen állsz.\n\n[További információ]({learn_more_url})",
+            "description": "Only updates sent by Home Assistant need this approval, so you can wait until you are ready to update {panel}.\n\n1. Read the [ADB approval steps]({approval_url}), then submit this form to ask the panel to show an approval prompt on its own screen.\n2. On {panel}, tick the checkbox to remember this computer, then allow the connection. Android calls Home Assistant a computer.\n3. Wait here for approval to finish. Start the update separately when you are ready.\n\nThis approval lets Home Assistant install and update the panel's app, and the panel remembers it. To withdraw it later, on most panels open **Developer options** and select **Revoke USB debugging authorizations**.\n\n[Learn more]({learn_more_url})",
             "data": {
               "after_failure": "Következő lépés"
             },
@@ -3374,7 +3374,7 @@
           },
           "authorize_adb": {
             "title": "A Home Assistant engedélyezése ezen a panelen: {panel}",
-            "description": "Az eltávolítással várhatsz. A Panel Assistant telepítve marad a(z) {panel} panelen, amíg eldöntöd, jóváhagyod-e a Home Assistant kapcsolatát.\n\n1. Olvasd el a [helyreállítási lépéseket]({recovery_url}), majd küldd el ezt az űrlapot, hogy a panel jóváhagyási kérést jelenítsen meg a saját képernyőjén.\n2. A(z) {panel} panelen jelöld be a számítógép megjegyzésére szolgáló jelölőnégyzetet, és engedélyezd a kapcsolatot. Ez hozzáférést ad a Home Assistantnak az Android Debug Bridge (ADB) segítségével.\n3. Várd meg itt, amíg a jóváhagyás befejeződik. Ezután újra dönthetsz arról, hogy eltávolítod-e a Panel Assistantot.\n\n[További információ]({learn_more_url})",
+            "description": "The removal request can wait and Panel Assistant stays installed on {panel} while you decide whether to approve Home Assistant’s connection.\n\n1. Read the [recovery steps]({recovery_url}), then submit this form to ask the panel to show an approval prompt on its own screen.\n2. On {panel}, tick the checkbox to remember this computer, then allow the connection. Android calls Home Assistant a computer.\n3. Wait here for approval to finish. You will return to the removal question.\n\nThis approval lets Home Assistant remove the app, and the panel remembers it. To withdraw it after the removal, if the panel still lets you open **Developer options**, select **Revoke USB debugging authorizations** there.\n\n[Learn more]({learn_more_url})",
             "data": {
               "after_failure": "Következő lépés"
             },
@@ -3578,7 +3578,7 @@
           },
           "authorize_adb": {
             "title": "Android-hibakeresés engedélyezése",
-            "description": "A Home Assistantnak Android-jóváhagyásra van szüksége a(z) {panel} panelen a beállítás befejezéséhez.\n\nA javításhoz:\n1. Olvasd el a [Javítások súgóját]({learn_more_url}).\n2. Válaszd a Mehet gombot, hogy a(z) {panel} panel Android rendszere engedélyt kérjen a Home Assistant hibakeresési hozzáféréséhez.\n\n[További információ]({learn_more_url})",
+            "description": "Home Assistant needs Android approval on {panel} before it can finish the setup.\n\nTo fix:\n1. Read [the Repairs help]({learn_more_url}).\n2. Select Submit to ask Android on {panel} to allow Home Assistant to use debugging.\n\nThis approval lets Home Assistant finish the setup and update the panel's app, and the panel remembers it. To withdraw it later, on most panels open **Developer options** and select **Revoke USB debugging authorizations**.\n\n[Learn more]({learn_more_url})",
             "data": {
               "after_failure": "Következő lépés"
             },
@@ -3803,7 +3803,7 @@
       },
       "authorize_adb": {
         "title": "A Home Assistant engedélyezése a panelen",
-        "description": "Kattints a Mehet gombra, majd nézd meg a(z) {panel} kijelzőjét. Jelöld be a **Mindig engedélyezze erről a számítógépről** lehetőséget, majd koppints az **Engedélyezés** gombra. Az Android számítógépként hivatkozhat a Home Assistant rendszerre."
+        "description": "Select Submit, then look at the screen of {panel}: tick **Always allow from this computer**, then tap **Allow**. Android may call Home Assistant a computer.\n\nThis approval lets Home Assistant install and update the panel's app, and the panel remembers it. To withdraw it later, on most panels open **Developer options** and select **Revoke USB debugging authorizations**."
       },
       "remove_app": {
         "title": "A Panel Assistant eltávolítása erről a panelről: {panel}",

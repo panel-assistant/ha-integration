@@ -104,7 +104,7 @@
       },
       "authorize_adb": {
         "title": "Povolit Home Assistant na panelu",
-        "description": "Podívejte se na obrazovku panelu na adrese {address}: zaškrtněte **Vždy povolit z tohoto počítače** a klepněte na **Povolit**. Android může Home Assistant označovat jako počítač.\n\nVolbou Odeslat se panelu zeptáte znovu."
+        "description": "Look at the screen of the panel at {address}: tick **Always allow from this computer**, then tap **Allow**. Android may call Home Assistant a computer.\n\nThis approval lets Home Assistant install and update the panel's app, and the panel remembers it. To withdraw it later, on most panels open **Developer options** and select **Revoke USB debugging authorizations**.\n\nSelect Submit to ask the panel again."
       },
       "confirm_install_candidate": {
         "title": "Nainstalovat Panel Assistant {version}?",
@@ -154,7 +154,7 @@
       }
     },
     "progress": {
-      "authorize_adb": "Podívejte se na obrazovku panelu na adrese {address}: zaškrtněte **Vždy povolit z tohoto počítače** a klepněte na **Povolit**. Android může Home Assistant označovat jako počítač.\n\nJakmile to panel povolí, bude se pokračovat samo.",
+      "authorize_adb": "Look at the screen of the panel at {address}: tick **Always allow from this computer**, then tap **Allow**. Android may call Home Assistant a computer.\n\nThis approval lets Home Assistant install and update the panel's app, and the panel remembers it. To withdraw it later, on most panels open **Developer options** and select **Revoke USB debugging authorizations**.\n\nHome Assistant carries on by itself once the panel allows it.",
       "installing": "Probíhá instalace aplikace Panel Assistant na adrese {address}. Instalace probíhá automaticky a pokračuje i po zavření tohoto dialogu. Dokončíte ji opětovným přidáním stejné adresy.\n\nPokud panel zobrazí dotaz „Odeslat aplikaci ke kontrole zabezpečení?“, klepněte přímo na panelu na jedno z tlačítek. Do té doby bude instalace čekat.",
       "updating_webview": "Probíhá aktualizace jádra prohlížeče panelu na adrese {address}. Aktualizace probíhá automaticky a trvá nejvýše dvě minuty.",
       "panel_setup": "Nyní dokončete nastavení panelu. Stránka nastavení je přímo na jeho obrazovce. Můžete také zde otevřít [stránku nastavení]({setup_url}) ze zařízení ve stejné síti jako panel.\n\nProces bude automaticky pokračovat, jakmile bude nastavení panelu dokončeno."
@@ -2497,7 +2497,7 @@
           },
           "authorize_adb": {
             "title": "Povolit aktualizace",
-            "description": "Home Assistant potřebuje schválení v systému Android, aby mohl aktualizovat panel {panel}.\n\nPostup opravy:\n1. Přečtěte si [postup schválení ADB]({approval_url}).\n2. Zvolte **Odeslat** a poté na panelu {panel} zaškrtněte **Vždy povolit z tohoto počítače** a klepněte na **Povolit**.\n3. Po schválení zvolte v této opravě **Zkusit znovu** pro opakování aktualizace.\n\n[Další informace]({learn_more_url})",
+            "description": "Home Assistant needs Android approval before it can update {panel}.\n\nTo fix:\n1. Read the [ADB approval steps]({approval_url}).\n2. Select **Submit**, then on {panel} tick **Always allow from this computer** and tap **Allow**.\n3. After approval, select **Try again** from this Repair to retry the update.\n\nThis approval lets Home Assistant install and update the panel's app, and the panel remembers it. To withdraw it later, on most panels open **Developer options** and select **Revoke USB debugging authorizations**.\n\n[Learn more]({learn_more_url})",
             "data": {
               "after_failure": "Jak chcete pokračovat?"
             },
@@ -2591,7 +2591,7 @@
           },
           "authorize_adb": {
             "title": "Povolit aktualizace",
-            "description": "Home Assistant potřebuje schválení v systému Android, aby mohl aktualizovat panel {panel}.\n\nPostup opravy:\n1. Přečtěte si [postup schválení ADB]({approval_url}).\n2. Zvolte **Odeslat** a poté na panelu {panel} zaškrtněte **Vždy povolit z tohoto počítače** a klepněte na **Povolit**.\n3. Po schválení zvolte v této opravě **Zkusit znovu** pro opakování aktualizace.\n\n[Další informace]({learn_more_url})",
+            "description": "Home Assistant needs Android approval before it can update {panel}.\n\nTo fix:\n1. Read the [ADB approval steps]({approval_url}).\n2. Select **Submit**, then on {panel} tick **Always allow from this computer** and tap **Allow**.\n3. After approval, select **Try again** from this Repair to retry the update.\n\nThis approval lets Home Assistant install and update the panel's app, and the panel remembers it. To withdraw it later, on most panels open **Developer options** and select **Revoke USB debugging authorizations**.\n\n[Learn more]({learn_more_url})",
             "data": {
               "after_failure": "Jak chcete pokračovat?"
             },
@@ -2701,7 +2701,7 @@
           },
           "authorize_adb": {
             "title": "Povolit aktualizace",
-            "description": "Home Assistant potřebuje schválení v systému Android, aby mohl aktualizovat panel {panel}.\n\nPostup opravy:\n1. Přečtěte si [postup schválení ADB]({approval_url}).\n2. Zvolte **Odeslat** a poté na panelu {panel} zaškrtněte **Vždy povolit z tohoto počítače** a klepněte na **Povolit**.\n3. Po schválení zvolte v této opravě **Zkusit znovu** pro opakování aktualizace.\n\n[Další informace]({learn_more_url})",
+            "description": "Home Assistant needs Android approval before it can update {panel}.\n\nTo fix:\n1. Read the [ADB approval steps]({approval_url}).\n2. Select **Submit**, then on {panel} tick **Always allow from this computer** and tap **Allow**.\n3. After approval, select **Try again** from this Repair to retry the update.\n\nThis approval lets Home Assistant install and update the panel's app, and the panel remembers it. To withdraw it later, on most panels open **Developer options** and select **Revoke USB debugging authorizations**.\n\n[Learn more]({learn_more_url})",
             "data": {
               "after_failure": "Jak chcete pokračovat?"
             },
@@ -2803,7 +2803,7 @@
           },
           "authorize_adb": {
             "title": "Povolit aktualizace",
-            "description": "Home Assistant potřebuje schválení v systému Android, aby mohl aktualizovat panel {panel}.\n\nPostup opravy:\n1. Přečtěte si [postup schválení ADB]({approval_url}).\n2. Zvolte **Odeslat** a poté na panelu {panel} zaškrtněte **Vždy povolit z tohoto počítače** a klepněte na **Povolit**.\n3. Po schválení zvolte v této opravě **Zkusit znovu** pro opakování aktualizace.\n\n[Další informace]({learn_more_url})",
+            "description": "Home Assistant needs Android approval before it can update {panel}.\n\nTo fix:\n1. Read the [ADB approval steps]({approval_url}).\n2. Select **Submit**, then on {panel} tick **Always allow from this computer** and tap **Allow**.\n3. After approval, select **Try again** from this Repair to retry the update.\n\nThis approval lets Home Assistant install and update the panel's app, and the panel remembers it. To withdraw it later, on most panels open **Developer options** and select **Revoke USB debugging authorizations**.\n\n[Learn more]({learn_more_url})",
             "data": {
               "after_failure": "Jak chcete pokračovat?"
             },
@@ -3236,7 +3236,7 @@
           },
           "authorize_adb": {
             "title": "Povolit aktualizace",
-            "description": "Home Assistant potřebuje schválení v systému Android, aby mohl aktualizovat panel {panel}.\n\nPostup opravy:\n1. Přečtěte si [postup schválení ADB]({approval_url}).\n2. Zvolte **Odeslat** a poté na panelu {panel} zaškrtněte **Vždy povolit z tohoto počítače** a klepněte na **Povolit**.\n3. Po schválení zvolte v této opravě **Zkusit znovu** pro opakování aktualizace.\n\n[Další informace]({learn_more_url})",
+            "description": "Home Assistant needs Android approval before it can update {panel}.\n\nTo fix:\n1. Read the [ADB approval steps]({approval_url}).\n2. Select **Submit**, then on {panel} tick **Always allow from this computer** and tap **Allow**.\n3. After approval, select **Try again** from this Repair to retry the update.\n\nThis approval lets Home Assistant install and update the panel's app, and the panel remembers it. To withdraw it later, on most panels open **Developer options** and select **Revoke USB debugging authorizations**.\n\n[Learn more]({learn_more_url})",
             "data": {
               "after_failure": "Jak chcete pokračovat?"
             },
@@ -3290,7 +3290,7 @@
         "step": {
           "authorize_adb": {
             "title": "Povolit aktualizace",
-            "description": "Toto schválení vyžadují pouze aktualizace odesílané z Home Assistant. Můžete počkat, až budete chtít panel {panel} aktualizovat.\n\n1. Přečtěte si [postup schválení ADB]({approval_url}) a odešlete tento formulář. Panel tak požádáte, aby na své obrazovce zobrazil výzvu ke schválení.\n2. Na panelu {panel} zaškrtněte políčko pro zapamatování tohoto počítače a poté povolte připojení. Android označuje Home Assistant jako počítač.\n3. Zde počkejte na dokončení schválení. Tím povolíte Home Assistant přístup přes Android Debug Bridge (ADB). Aktualizaci spusťte samostatně, až budete připraveni.\n\n[Další informace]({learn_more_url})",
+            "description": "Only updates sent by Home Assistant need this approval, so you can wait until you are ready to update {panel}.\n\n1. Read the [ADB approval steps]({approval_url}), then submit this form to ask the panel to show an approval prompt on its own screen.\n2. On {panel}, tick the checkbox to remember this computer, then allow the connection. Android calls Home Assistant a computer.\n3. Wait here for approval to finish. Start the update separately when you are ready.\n\nThis approval lets Home Assistant install and update the panel's app, and the panel remembers it. To withdraw it later, on most panels open **Developer options** and select **Revoke USB debugging authorizations**.\n\n[Learn more]({learn_more_url})",
             "data": {
               "after_failure": "Jak chcete pokračovat?"
             },
@@ -3374,7 +3374,7 @@
           },
           "authorize_adb": {
             "title": "Povolit Home Assistant na panelu {panel}",
-            "description": "S odstraněním můžete počkat. Panel Assistant zůstane na panelu {panel} nainstalovaný, zatímco se rozhodujete, zda schválit připojení Home Assistant.\n\n1. Přečtěte si [postup obnovy]({recovery_url}) a odešlete formulář. Panel tak požádáte, aby na své obrazovce zobrazil výzvu ke schválení.\n2. Na panelu {panel} zaškrtněte políčko pro zapamatování tohoto počítače a poté povolte připojení. Tím povolíte Home Assistant přístup přes Android Debug Bridge (ADB).\n3. Zde počkejte na dokončení schválení. Poté se vrátíte k otázce, zda Panel Assistant odstranit.\n\n[Další informace]({learn_more_url})",
+            "description": "The removal request can wait and Panel Assistant stays installed on {panel} while you decide whether to approve Home Assistant’s connection.\n\n1. Read the [recovery steps]({recovery_url}), then submit this form to ask the panel to show an approval prompt on its own screen.\n2. On {panel}, tick the checkbox to remember this computer, then allow the connection. Android calls Home Assistant a computer.\n3. Wait here for approval to finish. You will return to the removal question.\n\nThis approval lets Home Assistant remove the app, and the panel remembers it. To withdraw it after the removal, if the panel still lets you open **Developer options**, select **Revoke USB debugging authorizations** there.\n\n[Learn more]({learn_more_url})",
             "data": {
               "after_failure": "Jak chcete pokračovat?"
             },
@@ -3578,7 +3578,7 @@
           },
           "authorize_adb": {
             "title": "Povolit ladění systému Android",
-            "description": "Home Assistant potřebuje povolení od systému Android na panelu {panel}, aby mohl dokončit nastavení.\n\nPostup opravy:\n1. Přečtěte si [nápovědu k Opravám]({learn_more_url}).\n2. Volbou Odeslat požádáte Android na panelu {panel}, aby systému Home Assistant povolil ladění.\n\n[Další informace]({learn_more_url})",
+            "description": "Home Assistant needs Android approval on {panel} before it can finish the setup.\n\nTo fix:\n1. Read [the Repairs help]({learn_more_url}).\n2. Select Submit to ask Android on {panel} to allow Home Assistant to use debugging.\n\nThis approval lets Home Assistant finish the setup and update the panel's app, and the panel remembers it. To withdraw it later, on most panels open **Developer options** and select **Revoke USB debugging authorizations**.\n\n[Learn more]({learn_more_url})",
             "data": {
               "after_failure": "Jak chcete pokračovat?"
             },
@@ -3803,7 +3803,7 @@
       },
       "authorize_adb": {
         "title": "Povolit Home Assistant na panelu",
-        "description": "Zvolte Odeslat a podívejte se na obrazovku panelu {panel}: zaškrtněte **Vždy povolit z tohoto počítače** a klepněte na **Povolit**. Android může Home Assistant označovat jako počítač."
+        "description": "Select Submit, then look at the screen of {panel}: tick **Always allow from this computer**, then tap **Allow**. Android may call Home Assistant a computer.\n\nThis approval lets Home Assistant install and update the panel's app, and the panel remembers it. To withdraw it later, on most panels open **Developer options** and select **Revoke USB debugging authorizations**."
       },
       "remove_app": {
         "title": "Odebrat Panel Assistant z panelu {panel}",

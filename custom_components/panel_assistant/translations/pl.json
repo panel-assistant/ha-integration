@@ -104,7 +104,7 @@
       },
       "authorize_adb": {
         "title": "Zezwól Home Assistant na panelu",
-        "description": "Spójrz na ekran panelu pod adresem {address}: zaznacz **Zawsze zezwalaj z tego komputera**, a potem dotknij **Zezwól**. Android może nazywać Home Assistant komputerem.\n\nWybierz „Zatwierdź”, aby ponownie zapytać panel."
+        "description": "Look at the screen of the panel at {address}: tick **Always allow from this computer**, then tap **Allow**. Android may call Home Assistant a computer.\n\nThis approval lets Home Assistant install and update the panel's app, and the panel remembers it. To withdraw it later, on most panels open **Developer options** and select **Revoke USB debugging authorizations**.\n\nSelect Submit to ask the panel again."
       },
       "confirm_install_candidate": {
         "title": "Zainstalować Panel Assistant {version}?",
@@ -154,7 +154,7 @@
       }
     },
     "progress": {
-      "authorize_adb": "Spójrz na ekran panelu pod adresem {address}: zaznacz **Zawsze zezwalaj z tego komputera**, a potem dotknij przycisku zatwierdzającego połączenie. Android może nazywać Home Assistant komputerem.\n\nGdy panel na to zezwoli, proces będzie kontynuowany sam.",
+      "authorize_adb": "Look at the screen of the panel at {address}: tick **Always allow from this computer**, then tap **Allow**. Android may call Home Assistant a computer.\n\nThis approval lets Home Assistant install and update the panel's app, and the panel remembers it. To withdraw it later, on most panels open **Developer options** and select **Revoke USB debugging authorizations**.\n\nHome Assistant carries on by itself once the panel allows it.",
       "installing": "Trwa instalowanie Panel Assistant pod adresem {address}. Instalacja przebiega automatycznie i będzie trwała nawet po zamknięciu tego okna. Aby ją dokończyć, dodaj ponownie ten sam adres.\n\nJeśli panel zapyta „Wysłać aplikację do sprawdzenia pod kątem bezpieczeństwa?”, dotknij jednego z przycisków w tym komunikacie na panelu. Do tego czasu instalacja będzie wstrzymana.",
       "updating_webview": "Trwa aktualizowanie silnika przeglądarki panelu pod adresem {address}. Zajmie to do dwóch minut i przebiegnie automatycznie.",
       "panel_setup": "Dokończ teraz konfigurację panelu. Strona konfiguracji jest dostępna bezpośrednio na ekranie panelu. Możesz też otworzyć [stronę konfiguracji]({setup_url}) tutaj, na urządzeniu w tej samej sieci co panel.\n\nProces będzie kontynuowany automatycznie zaraz po zakończeniu konfiguracji panelu."
@@ -2497,7 +2497,7 @@
           },
           "authorize_adb": {
             "title": "Zezwól na aktualizacje",
-            "description": "Home Assistant potrzebuje zgody w systemie Android, aby zaktualizować panel {panel}.\n\nAby rozwiązać problem:\n1. Przeczytaj [instrukcję zatwierdzania ADB]({approval_url}).\n2. Wybierz **Zatwierdź**, a następnie na panelu {panel} zaznacz **Zawsze zezwalaj z tego komputera** i dotknij **Zezwól**.\n3. Po udzieleniu zgody wybierz **Spróbuj ponownie** w tym problemie, aby ponowić aktualizację.\n\n[Dowiedz się więcej]({learn_more_url})",
+            "description": "Home Assistant needs Android approval before it can update {panel}.\n\nTo fix:\n1. Read the [ADB approval steps]({approval_url}).\n2. Select **Submit**, then on {panel} tick **Always allow from this computer** and tap **Allow**.\n3. After approval, select **Try again** from this Repair to retry the update.\n\nThis approval lets Home Assistant install and update the panel's app, and the panel remembers it. To withdraw it later, on most panels open **Developer options** and select **Revoke USB debugging authorizations**.\n\n[Learn more]({learn_more_url})",
             "data": {
               "after_failure": "Co zrobić teraz"
             },
@@ -2591,7 +2591,7 @@
           },
           "authorize_adb": {
             "title": "Zezwól na aktualizacje",
-            "description": "Home Assistant potrzebuje zgody w systemie Android, aby zaktualizować panel {panel}.\n\nAby rozwiązać problem:\n1. Przeczytaj [instrukcję zatwierdzania ADB]({approval_url}).\n2. Wybierz **Zatwierdź**, a następnie na panelu {panel} zaznacz **Zawsze zezwalaj z tego komputera** i dotknij **Zezwól**.\n3. Po udzieleniu zgody wybierz **Spróbuj ponownie** w tym problemie, aby ponowić aktualizację.\n\n[Dowiedz się więcej]({learn_more_url})",
+            "description": "Home Assistant needs Android approval before it can update {panel}.\n\nTo fix:\n1. Read the [ADB approval steps]({approval_url}).\n2. Select **Submit**, then on {panel} tick **Always allow from this computer** and tap **Allow**.\n3. After approval, select **Try again** from this Repair to retry the update.\n\nThis approval lets Home Assistant install and update the panel's app, and the panel remembers it. To withdraw it later, on most panels open **Developer options** and select **Revoke USB debugging authorizations**.\n\n[Learn more]({learn_more_url})",
             "data": {
               "after_failure": "Co zrobić teraz"
             },
@@ -2701,7 +2701,7 @@
           },
           "authorize_adb": {
             "title": "Zezwól na aktualizacje",
-            "description": "Home Assistant potrzebuje zgody w systemie Android, aby zaktualizować panel {panel}.\n\nAby rozwiązać problem:\n1. Przeczytaj [instrukcję zatwierdzania ADB]({approval_url}).\n2. Wybierz **Zatwierdź**, a następnie na panelu {panel} zaznacz **Zawsze zezwalaj z tego komputera** i dotknij **Zezwól**.\n3. Po udzieleniu zgody wybierz **Spróbuj ponownie** w tym problemie, aby ponowić aktualizację.\n\n[Dowiedz się więcej]({learn_more_url})",
+            "description": "Home Assistant needs Android approval before it can update {panel}.\n\nTo fix:\n1. Read the [ADB approval steps]({approval_url}).\n2. Select **Submit**, then on {panel} tick **Always allow from this computer** and tap **Allow**.\n3. After approval, select **Try again** from this Repair to retry the update.\n\nThis approval lets Home Assistant install and update the panel's app, and the panel remembers it. To withdraw it later, on most panels open **Developer options** and select **Revoke USB debugging authorizations**.\n\n[Learn more]({learn_more_url})",
             "data": {
               "after_failure": "Co zrobić teraz"
             },
@@ -2803,7 +2803,7 @@
           },
           "authorize_adb": {
             "title": "Zezwól na aktualizacje",
-            "description": "Home Assistant potrzebuje zgody w systemie Android, aby zaktualizować panel {panel}.\n\nAby rozwiązać problem:\n1. Przeczytaj [instrukcję zatwierdzania ADB]({approval_url}).\n2. Wybierz **Zatwierdź**, a następnie na panelu {panel} zaznacz **Zawsze zezwalaj z tego komputera** i dotknij **Zezwól**.\n3. Po udzieleniu zgody wybierz **Spróbuj ponownie** w tym problemie, aby ponowić aktualizację.\n\n[Dowiedz się więcej]({learn_more_url})",
+            "description": "Home Assistant needs Android approval before it can update {panel}.\n\nTo fix:\n1. Read the [ADB approval steps]({approval_url}).\n2. Select **Submit**, then on {panel} tick **Always allow from this computer** and tap **Allow**.\n3. After approval, select **Try again** from this Repair to retry the update.\n\nThis approval lets Home Assistant install and update the panel's app, and the panel remembers it. To withdraw it later, on most panels open **Developer options** and select **Revoke USB debugging authorizations**.\n\n[Learn more]({learn_more_url})",
             "data": {
               "after_failure": "Co zrobić teraz"
             },
@@ -3236,7 +3236,7 @@
           },
           "authorize_adb": {
             "title": "Zezwól na aktualizacje",
-            "description": "Home Assistant potrzebuje zgody w systemie Android, aby zaktualizować panel {panel}.\n\nAby rozwiązać problem:\n1. Przeczytaj [instrukcję zatwierdzania ADB]({approval_url}).\n2. Wybierz **Zatwierdź**, a następnie na panelu {panel} zaznacz **Zawsze zezwalaj z tego komputera** i dotknij **Zezwól**.\n3. Po udzieleniu zgody wybierz **Spróbuj ponownie** w tym problemie, aby ponowić aktualizację.\n\n[Dowiedz się więcej]({learn_more_url})",
+            "description": "Home Assistant needs Android approval before it can update {panel}.\n\nTo fix:\n1. Read the [ADB approval steps]({approval_url}).\n2. Select **Submit**, then on {panel} tick **Always allow from this computer** and tap **Allow**.\n3. After approval, select **Try again** from this Repair to retry the update.\n\nThis approval lets Home Assistant install and update the panel's app, and the panel remembers it. To withdraw it later, on most panels open **Developer options** and select **Revoke USB debugging authorizations**.\n\n[Learn more]({learn_more_url})",
             "data": {
               "after_failure": "Co zrobić teraz"
             },
@@ -3290,7 +3290,7 @@
         "step": {
           "authorize_adb": {
             "title": "Zezwól na aktualizacje",
-            "description": "Tylko aktualizacje wysyłane przez Home Assistant wymagają tego zezwolenia. Możesz poczekać do chwili, gdy zechcesz zaktualizować panel {panel}.\n\n1. Przeczytaj [instrukcję autoryzacji ADB]({approval_url}), a następnie prześlij formularz, aby poprosić panel o wyświetlenie monitu na jego ekranie.\n2. Na panelu {panel} zaznacz pole zapamiętania tego komputera, a następnie zezwól na połączenie. Android określa Home Assistant jako komputer.\n3. Poczekaj tutaj na zakończenie autoryzacji. Ten krok daje Home Assistant dostęp przez Android Debug Bridge (ADB). Gdy zechcesz, uruchom aktualizację osobno.\n\n[Dowiedz się więcej]({learn_more_url})",
+            "description": "Only updates sent by Home Assistant need this approval, so you can wait until you are ready to update {panel}.\n\n1. Read the [ADB approval steps]({approval_url}), then submit this form to ask the panel to show an approval prompt on its own screen.\n2. On {panel}, tick the checkbox to remember this computer, then allow the connection. Android calls Home Assistant a computer.\n3. Wait here for approval to finish. Start the update separately when you are ready.\n\nThis approval lets Home Assistant install and update the panel's app, and the panel remembers it. To withdraw it later, on most panels open **Developer options** and select **Revoke USB debugging authorizations**.\n\n[Learn more]({learn_more_url})",
             "data": {
               "after_failure": "Co zrobić teraz"
             },
@@ -3374,7 +3374,7 @@
           },
           "authorize_adb": {
             "title": "Zezwól Home Assistant na dostęp do panelu {panel}",
-            "description": "Z usuwaniem możesz poczekać. Panel Assistant pozostanie na panelu {panel}, gdy decydujesz, czy zatwierdzić połączenie z Home Assistant.\n\n1. Przeczytaj [kroki przywracania]({recovery_url}), a następnie prześlij formularz, aby poprosić panel o wyświetlenie monitu na jego ekranie.\n2. Na panelu {panel} zaznacz pole zapamiętania tego komputera i zezwól na połączenie. To da Home Assistant dostęp przez Android Debug Bridge (ADB).\n3. Poczekaj tutaj na zakończenie autoryzacji. Potem wrócisz do pytania o usunięcie.\n\n[Dowiedz się więcej]({learn_more_url})",
+            "description": "The removal request can wait and Panel Assistant stays installed on {panel} while you decide whether to approve Home Assistant’s connection.\n\n1. Read the [recovery steps]({recovery_url}), then submit this form to ask the panel to show an approval prompt on its own screen.\n2. On {panel}, tick the checkbox to remember this computer, then allow the connection. Android calls Home Assistant a computer.\n3. Wait here for approval to finish. You will return to the removal question.\n\nThis approval lets Home Assistant remove the app, and the panel remembers it. To withdraw it after the removal, if the panel still lets you open **Developer options**, select **Revoke USB debugging authorizations** there.\n\n[Learn more]({learn_more_url})",
             "data": {
               "after_failure": "Co zrobić teraz"
             },
@@ -3578,7 +3578,7 @@
           },
           "authorize_adb": {
             "title": "Zezwól na debugowanie w systemie Android",
-            "description": "Aby dokończyć konfigurację, Home Assistant potrzebuje zgody systemu Android na panelu {panel}.\n\nAby rozwiązać problem:\n1. Przeczytaj [pomoc dotyczącą napraw]({learn_more_url}).\n2. Wybierz Zatwierdź, aby poprosić system Android na panelu {panel} o zezwolenie Home Assistant na debugowanie.\n\n[Dowiedz się więcej]({learn_more_url})",
+            "description": "Home Assistant needs Android approval on {panel} before it can finish the setup.\n\nTo fix:\n1. Read [the Repairs help]({learn_more_url}).\n2. Select Submit to ask Android on {panel} to allow Home Assistant to use debugging.\n\nThis approval lets Home Assistant finish the setup and update the panel's app, and the panel remembers it. To withdraw it later, on most panels open **Developer options** and select **Revoke USB debugging authorizations**.\n\n[Learn more]({learn_more_url})",
             "data": {
               "after_failure": "Co zrobić teraz"
             },
@@ -3803,7 +3803,7 @@
       },
       "authorize_adb": {
         "title": "Zezwól Home Assistant na panelu",
-        "description": "Wybierz „Zatwierdź”, a potem spójrz na ekran panelu {panel}: zaznacz **Zawsze zezwalaj z tego komputera**, a potem dotknij przycisku zatwierdzającego połączenie. Android może nazywać Home Assistant komputerem."
+        "description": "Select Submit, then look at the screen of {panel}: tick **Always allow from this computer**, then tap **Allow**. Android may call Home Assistant a computer.\n\nThis approval lets Home Assistant install and update the panel's app, and the panel remembers it. To withdraw it later, on most panels open **Developer options** and select **Revoke USB debugging authorizations**."
       },
       "remove_app": {
         "title": "Usuń Panel Assistant z panelu {panel}",

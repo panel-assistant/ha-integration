@@ -104,7 +104,7 @@
       },
       "authorize_adb": {
         "title": "Salli Home Assistant paneelissa",
-        "description": "Katso paneelin näyttöä osoitteessa {address}. Valitse **Salli aina tältä tietokoneelta (Always allow from this computer)** ja napauta **Salli (Allow)**. Android saattaa kutsua Home Assistantia tietokoneeksi.\n\nValitse Lähetä, niin paneelilta kysytään uudelleen."
+        "description": "Look at the screen of the panel at {address}: tick **Always allow from this computer**, then tap **Allow**. Android may call Home Assistant a computer.\n\nThis approval lets Home Assistant install and update the panel's app, and the panel remembers it. To withdraw it later, on most panels open **Developer options** and select **Revoke USB debugging authorizations**.\n\nSelect Submit to ask the panel again."
       },
       "confirm_install_candidate": {
         "title": "Asennetaanko Panel Assistant {version}?",
@@ -154,7 +154,7 @@
       }
     },
     "progress": {
-      "authorize_adb": "Katso paneelin näyttöä osoitteessa {address}. Valitse **Salli aina tältä tietokoneelta (Always allow from this computer)** ja napauta **Salli (Allow)**. Android saattaa kutsua Home Assistantia tietokoneeksi.\n\nTämä vaihe jatkuu automaattisesti, kun paneeli sallii yhteyden.",
+      "authorize_adb": "Look at the screen of the panel at {address}: tick **Always allow from this computer**, then tap **Allow**. Android may call Home Assistant a computer.\n\nThis approval lets Home Assistant install and update the panel's app, and the panel remembers it. To withdraw it later, on most panels open **Developer options** and select **Revoke USB debugging authorizations**.\n\nHome Assistant carries on by itself once the panel allows it.",
       "installing": "Installing Panel Assistant on {address}. This carries on by itself; if you close this dialog, the install keeps running, and adding the same address again finishes it.\n\nIf the panel asks \"Send app for a security check?\", tap one of its buttons on the panel. The install waits until you do.",
       "updating_webview": "Päivitetään paneelin selainmoottoria osoitteessa {address}. Tämä kestää enintään kaksi minuuttia ja etenee automaattisesti.",
       "panel_setup": "Viimeistele nyt paneelin käyttöönotto. Käyttöönottosivu näkyy paneelin omalla näytöllä. Voit myös avata [käyttöönottosivun]({setup_url}) tästä, kun laitteesi on samassa verkossa kuin paneeli.\n\nTämä vaihe jatkuu automaattisesti heti, kun paneelin käyttöönotto on valmis."
@@ -2497,7 +2497,7 @@
           },
           "authorize_adb": {
             "title": "Salli päivitykset",
-            "description": "Home Assistant tarvitsee Androidin hyväksynnän ennen kuin se voi päivittää paneelin {panel}.\n\nVoit korjata ongelman näin:\n1. Lue [ADB-yhteyden hyväksymisohjeet]({approval_url}).\n2. Valitse **Lähetä**. Valitse sitten paneelissa {panel} **Salli aina tältä tietokoneelta** ja napauta **Salli**.\n3. Kun olet hyväksynyt yhteyden, yritä päivittää uudelleen valitsemalla tässä korjauksessa **Yritä uudelleen**.\n\n[Lisätietoja]({learn_more_url})",
+            "description": "Home Assistant needs Android approval before it can update {panel}.\n\nTo fix:\n1. Read the [ADB approval steps]({approval_url}).\n2. Select **Submit**, then on {panel} tick **Always allow from this computer** and tap **Allow**.\n3. After approval, select **Try again** from this Repair to retry the update.\n\nThis approval lets Home Assistant install and update the panel's app, and the panel remembers it. To withdraw it later, on most panels open **Developer options** and select **Revoke USB debugging authorizations**.\n\n[Learn more]({learn_more_url})",
             "data": {
               "after_failure": "Mitä haluat tehdä seuraavaksi?"
             },
@@ -2591,7 +2591,7 @@
           },
           "authorize_adb": {
             "title": "Salli päivitykset",
-            "description": "Home Assistant tarvitsee Androidin hyväksynnän ennen kuin se voi päivittää paneelin {panel}.\n\nVoit korjata ongelman näin:\n1. Lue [ADB-yhteyden hyväksymisohjeet]({approval_url}).\n2. Valitse **Lähetä**. Valitse sitten paneelissa {panel} **Salli aina tältä tietokoneelta** ja napauta **Salli**.\n3. Kun olet hyväksynyt yhteyden, yritä päivittää uudelleen valitsemalla tässä korjauksessa **Yritä uudelleen**.\n\n[Lisätietoja]({learn_more_url})",
+            "description": "Home Assistant needs Android approval before it can update {panel}.\n\nTo fix:\n1. Read the [ADB approval steps]({approval_url}).\n2. Select **Submit**, then on {panel} tick **Always allow from this computer** and tap **Allow**.\n3. After approval, select **Try again** from this Repair to retry the update.\n\nThis approval lets Home Assistant install and update the panel's app, and the panel remembers it. To withdraw it later, on most panels open **Developer options** and select **Revoke USB debugging authorizations**.\n\n[Learn more]({learn_more_url})",
             "data": {
               "after_failure": "Mitä haluat tehdä seuraavaksi?"
             },
@@ -2701,7 +2701,7 @@
           },
           "authorize_adb": {
             "title": "Salli päivitykset",
-            "description": "Home Assistant tarvitsee Androidin hyväksynnän ennen kuin se voi päivittää paneelin {panel}.\n\nVoit korjata ongelman näin:\n1. Lue [ADB-yhteyden hyväksymisohjeet]({approval_url}).\n2. Valitse **Lähetä**. Valitse sitten paneelissa {panel} **Salli aina tältä tietokoneelta** ja napauta **Salli**.\n3. Kun olet hyväksynyt yhteyden, yritä päivittää uudelleen valitsemalla tässä korjauksessa **Yritä uudelleen**.\n\n[Lisätietoja]({learn_more_url})",
+            "description": "Home Assistant needs Android approval before it can update {panel}.\n\nTo fix:\n1. Read the [ADB approval steps]({approval_url}).\n2. Select **Submit**, then on {panel} tick **Always allow from this computer** and tap **Allow**.\n3. After approval, select **Try again** from this Repair to retry the update.\n\nThis approval lets Home Assistant install and update the panel's app, and the panel remembers it. To withdraw it later, on most panels open **Developer options** and select **Revoke USB debugging authorizations**.\n\n[Learn more]({learn_more_url})",
             "data": {
               "after_failure": "Mitä haluat tehdä seuraavaksi?"
             },
@@ -2803,7 +2803,7 @@
           },
           "authorize_adb": {
             "title": "Salli päivitykset",
-            "description": "Home Assistant tarvitsee Androidin hyväksynnän ennen kuin se voi päivittää paneelin {panel}.\n\nVoit korjata ongelman näin:\n1. Lue [ADB-yhteyden hyväksymisohjeet]({approval_url}).\n2. Valitse **Lähetä**. Valitse sitten paneelissa {panel} **Salli aina tältä tietokoneelta** ja napauta **Salli**.\n3. Kun olet hyväksynyt yhteyden, yritä päivittää uudelleen valitsemalla tässä korjauksessa **Yritä uudelleen**.\n\n[Lisätietoja]({learn_more_url})",
+            "description": "Home Assistant needs Android approval before it can update {panel}.\n\nTo fix:\n1. Read the [ADB approval steps]({approval_url}).\n2. Select **Submit**, then on {panel} tick **Always allow from this computer** and tap **Allow**.\n3. After approval, select **Try again** from this Repair to retry the update.\n\nThis approval lets Home Assistant install and update the panel's app, and the panel remembers it. To withdraw it later, on most panels open **Developer options** and select **Revoke USB debugging authorizations**.\n\n[Learn more]({learn_more_url})",
             "data": {
               "after_failure": "Mitä haluat tehdä seuraavaksi?"
             },
@@ -3236,7 +3236,7 @@
           },
           "authorize_adb": {
             "title": "Salli päivitykset",
-            "description": "Home Assistant tarvitsee Androidin hyväksynnän ennen kuin se voi päivittää paneelin {panel}.\n\nVoit korjata ongelman näin:\n1. Lue [ADB-yhteyden hyväksymisohjeet]({approval_url}).\n2. Valitse **Lähetä**. Valitse sitten paneelissa {panel} **Salli aina tältä tietokoneelta** ja napauta **Salli**.\n3. Kun olet hyväksynyt yhteyden, yritä päivittää uudelleen valitsemalla tässä korjauksessa **Yritä uudelleen**.\n\n[Lisätietoja]({learn_more_url})",
+            "description": "Home Assistant needs Android approval before it can update {panel}.\n\nTo fix:\n1. Read the [ADB approval steps]({approval_url}).\n2. Select **Submit**, then on {panel} tick **Always allow from this computer** and tap **Allow**.\n3. After approval, select **Try again** from this Repair to retry the update.\n\nThis approval lets Home Assistant install and update the panel's app, and the panel remembers it. To withdraw it later, on most panels open **Developer options** and select **Revoke USB debugging authorizations**.\n\n[Learn more]({learn_more_url})",
             "data": {
               "after_failure": "Mitä haluat tehdä seuraavaksi?"
             },
@@ -3290,7 +3290,7 @@
         "step": {
           "authorize_adb": {
             "title": "Salli päivitykset",
-            "description": "Vain Home Assistantin lähettämät päivitykset tarvitsevat tämän hyväksynnän. Voit odottaa, kunnes olet valmis päivittämään paneelin {panel}.\n\n1. Lue [ADB-yhteyden hyväksymisohjeet]({approval_url}) ja lähetä sitten tämä lomake, jotta paneeli näyttää hyväksymispyynnön omalla näytöllään.\n2. Valitse paneelissa {panel} valintaruutu, jolla tämä tietokone muistetaan, ja salli sitten yhteys. Android kutsuu Home Assistantia tietokoneeksi.\n3. Odota tässä, kunnes hyväksyntä on valmis. Tämä antaa Home Assistantille käyttöoikeuden Android Debug Bridgen (ADB) kautta. Käynnistä päivitys erikseen, kun olet valmis.\n\n[Lisätietoja]({learn_more_url})",
+            "description": "Only updates sent by Home Assistant need this approval, so you can wait until you are ready to update {panel}.\n\n1. Read the [ADB approval steps]({approval_url}), then submit this form to ask the panel to show an approval prompt on its own screen.\n2. On {panel}, tick the checkbox to remember this computer, then allow the connection. Android calls Home Assistant a computer.\n3. Wait here for approval to finish. Start the update separately when you are ready.\n\nThis approval lets Home Assistant install and update the panel's app, and the panel remembers it. To withdraw it later, on most panels open **Developer options** and select **Revoke USB debugging authorizations**.\n\n[Learn more]({learn_more_url})",
             "data": {
               "after_failure": "Mitä haluat tehdä seuraavaksi?"
             },
@@ -3374,7 +3374,7 @@
           },
           "authorize_adb": {
             "title": "Salli Home Assistant paneelissa {panel}",
-            "description": "Poistopyyntö voi odottaa. Panel Assistant pysyy asennettuna paneelissa {panel}, kun päätät, hyväksytkö Home Assistantin yhteyden.\n\n1. Lue [palautusohjeet]({recovery_url}) ja lähetä sitten tämä lomake, jotta paneeli näyttää hyväksymispyynnön omalla näytöllään.\n2. Valitse paneelissa {panel} valintaruutu, jolla tämä tietokone muistetaan, ja salli sitten yhteys. Tämä antaa Home Assistantille käyttöoikeuden Android Debug Bridgen (ADB) kautta.\n3. Odota tässä, kunnes hyväksyntä on valmis. Palaat sen jälkeen kysymykseen sovelluksen poistamisesta.\n\n[Lisätietoja]({learn_more_url})",
+            "description": "The removal request can wait and Panel Assistant stays installed on {panel} while you decide whether to approve Home Assistant’s connection.\n\n1. Read the [recovery steps]({recovery_url}), then submit this form to ask the panel to show an approval prompt on its own screen.\n2. On {panel}, tick the checkbox to remember this computer, then allow the connection. Android calls Home Assistant a computer.\n3. Wait here for approval to finish. You will return to the removal question.\n\nThis approval lets Home Assistant remove the app, and the panel remembers it. To withdraw it after the removal, if the panel still lets you open **Developer options**, select **Revoke USB debugging authorizations** there.\n\n[Learn more]({learn_more_url})",
             "data": {
               "after_failure": "Mitä haluat tehdä seuraavaksi?"
             },
@@ -3578,7 +3578,7 @@
           },
           "authorize_adb": {
             "title": "Salli Androidin virheenkorjaus",
-            "description": "Home Assistant tarvitsee Androidin hyväksynnän paneelissa {panel}, ennen kuin se voi viimeistellä käyttöönoton.\n\nToimi näin:\n1. Lue [Korjausten ohje]({learn_more_url}).\n2. Valitse Lähetä, niin paneelin {panel} Android pyytää lupaa Home Assistantin virheenkorjausyhteydelle.\n\n[Lisätietoja]({learn_more_url})",
+            "description": "Home Assistant needs Android approval on {panel} before it can finish the setup.\n\nTo fix:\n1. Read [the Repairs help]({learn_more_url}).\n2. Select Submit to ask Android on {panel} to allow Home Assistant to use debugging.\n\nThis approval lets Home Assistant finish the setup and update the panel's app, and the panel remembers it. To withdraw it later, on most panels open **Developer options** and select **Revoke USB debugging authorizations**.\n\n[Learn more]({learn_more_url})",
             "data": {
               "after_failure": "Mitä haluat tehdä seuraavaksi?"
             },
@@ -3803,7 +3803,7 @@
       },
       "authorize_adb": {
         "title": "Salli Home Assistant paneelissa",
-        "description": "Valitse Lähetä ja katso paneelin {panel} näyttöä. Valitse **Salli aina tältä tietokoneelta (Always allow from this computer)** ja napauta sitten **Salli (Allow)**. Android saattaa käyttää Home Assistantista sanaa tietokone."
+        "description": "Select Submit, then look at the screen of {panel}: tick **Always allow from this computer**, then tap **Allow**. Android may call Home Assistant a computer.\n\nThis approval lets Home Assistant install and update the panel's app, and the panel remembers it. To withdraw it later, on most panels open **Developer options** and select **Revoke USB debugging authorizations**."
       },
       "remove_app": {
         "title": "Poista Panel Assistant paneelista {panel}",

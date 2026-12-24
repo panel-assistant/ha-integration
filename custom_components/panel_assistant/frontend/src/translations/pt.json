@@ -150,7 +150,7 @@
     "shellyDeveloperConnect": "Abra as definições do Android e ative Depuração USB em Opções de programador. Em seguida, ligue o painel a este computador e continue abaixo.",
     "connect": "Encontrar o meu painel",
     "allowHeading": "Permita a ligação a este computador",
-    "allowBody": "No painel, selecione «Permitir sempre a partir deste computador» e toque em Permitir, para que o Panel Assistant possa atualizar o painel mais tarde sem o cabo.",
+    "allowBody": "On the panel, tick “Always allow from this computer” and tap Allow, so Panel Assistant can update it later without the cable. The panel remembers this approval. To withdraw it later, on most panels open Developer options and select “Revoke USB debugging authorizations”.",
     "checkingPanel": "A verificar o painel…",
     "confirmHeading": "Pronto para instalar",
     "confirmBody": "A instalação adiciona a aplicação e torna-a o ecrã inicial do painel. O Panel Assistant não remove nem desativa as suas outras aplicações.",

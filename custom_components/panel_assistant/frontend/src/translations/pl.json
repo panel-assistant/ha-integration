@@ -150,7 +150,7 @@
     "shellyDeveloperConnect": "Otwórz „Android Settings” i włącz „USB debugging” w sekcji „Developer options”. Następnie podłącz panel do tego komputera i przejdź dalej poniżej.",
     "connect": "Znajdź mój panel",
     "allowHeading": "Zezwól temu komputerowi",
-    "allowBody": "Na panelu zaznacz „Zawsze zezwalaj z tego komputera” i dotknij Zezwól, aby Panel Assistant mógł go później aktualizować bez kabla.",
+    "allowBody": "On the panel, tick “Always allow from this computer” and tap Allow, so Panel Assistant can update it later without the cable. The panel remembers this approval. To withdraw it later, on most panels open Developer options and select “Revoke USB debugging authorizations”.",
     "checkingPanel": "Sprawdzanie panelu…",
     "confirmHeading": "Gotowe do instalacji",
     "confirmBody": "To zainstaluje aplikację i ustawi ją jako ekran główny panelu. Panel Assistant nie usuwa ani nie wyłącza pozostałych aplikacji.",

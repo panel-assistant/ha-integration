@@ -104,7 +104,7 @@
       },
       "authorize_adb": {
         "title": "Tillåt Home Assistant på panelen",
-        "description": "Look at the screen of the panel at {address}: tick **Always allow from this computer**, then tap **Allow**. Android may call Home Assistant a computer.\n\nSelect Submit to ask the panel again."
+        "description": "Look at the screen of the panel at {address}: tick **Always allow from this computer**, then tap **Allow**. Android may call Home Assistant a computer.\n\nThis approval lets Home Assistant install and update the panel's app, and the panel remembers it. To withdraw it later, on most panels open **Developer options** and select **Revoke USB debugging authorizations**.\n\nSelect Submit to ask the panel again."
       },
       "confirm_install_candidate": {
         "title": "Installera Panel Assistant {version}?",
@@ -154,7 +154,7 @@
       }
     },
     "progress": {
-      "authorize_adb": "Look at the screen of the panel at {address}: tick **Always allow from this computer**, then tap **Allow**. Android may call Home Assistant a computer.\n\nThis carries on by itself once the panel allows it.",
+      "authorize_adb": "Look at the screen of the panel at {address}: tick **Always allow from this computer**, then tap **Allow**. Android may call Home Assistant a computer.\n\nThis approval lets Home Assistant install and update the panel's app, and the panel remembers it. To withdraw it later, on most panels open **Developer options** and select **Revoke USB debugging authorizations**.\n\nHome Assistant carries on by itself once the panel allows it.",
       "installing": "Installing Panel Assistant on {address}. This carries on by itself; if you close this dialog, the install keeps running, and adding the same address again finishes it.\n\nIf the panel asks \"Send app for a security check?\", tap one of its buttons on the panel. The install waits until you do.",
       "updating_webview": "Uppdaterar panelens webbläsarmotor på {address}. Det tar upp till två minuter och fortsätter automatiskt.",
       "panel_setup": "Slutför nu panelens konfiguration. Konfigurationssidan visas på panelens egen skärm. Du kan också öppna [konfigurationssidan]({setup_url}) här från en enhet i samma nätverk som panelen.\n\nDetta fortsätter automatiskt så snart panelen är färdigkonfigurerad."
@@ -2497,7 +2497,7 @@
           },
           "authorize_adb": {
             "title": "Tillåt uppdateringar",
-            "description": "Home Assistant behöver ett godkännande i Android innan {panel} kan uppdateras.\n\nSå här åtgärdar du problemet\n1. Läs [stegen för att godkänna ADB]({approval_url}).\n2. Välj **Bekräfta**. Markera sedan **Tillåt alltid från den här datorn (Always allow from this computer)** och tryck på **Tillåt (Allow)** på {panel}.\n3. När du har godkänt väljer du **Försök igen** i den här lagningen för att prova uppdateringen igen.\n\n[Läs mer]({learn_more_url})",
+            "description": "Home Assistant needs Android approval before it can update {panel}.\n\nTo fix:\n1. Read the [ADB approval steps]({approval_url}).\n2. Select **Submit**, then on {panel} tick **Always allow from this computer** and tap **Allow**.\n3. After approval, select **Try again** from this Repair to retry the update.\n\nThis approval lets Home Assistant install and update the panel's app, and the panel remembers it. To withdraw it later, on most panels open **Developer options** and select **Revoke USB debugging authorizations**.\n\n[Learn more]({learn_more_url})",
             "data": {
               "after_failure": "Nästa steg"
             },
@@ -2591,7 +2591,7 @@
           },
           "authorize_adb": {
             "title": "Tillåt uppdateringar",
-            "description": "Home Assistant behöver ett godkännande i Android innan {panel} kan uppdateras.\n\nSå här åtgärdar du problemet\n1. Läs [stegen för att godkänna ADB]({approval_url}).\n2. Välj **Bekräfta**. Markera sedan **Tillåt alltid från den här datorn (Always allow from this computer)** och tryck på **Tillåt (Allow)** på {panel}.\n3. När du har godkänt väljer du **Försök igen** i den här lagningen för att prova uppdateringen igen.\n\n[Läs mer]({learn_more_url})",
+            "description": "Home Assistant needs Android approval before it can update {panel}.\n\nTo fix:\n1. Read the [ADB approval steps]({approval_url}).\n2. Select **Submit**, then on {panel} tick **Always allow from this computer** and tap **Allow**.\n3. After approval, select **Try again** from this Repair to retry the update.\n\nThis approval lets Home Assistant install and update the panel's app, and the panel remembers it. To withdraw it later, on most panels open **Developer options** and select **Revoke USB debugging authorizations**.\n\n[Learn more]({learn_more_url})",
             "data": {
               "after_failure": "Nästa steg"
             },
@@ -2701,7 +2701,7 @@
           },
           "authorize_adb": {
             "title": "Tillåt uppdateringar",
-            "description": "Home Assistant behöver ett godkännande i Android innan {panel} kan uppdateras.\n\nSå här åtgärdar du problemet\n1. Läs [stegen för att godkänna ADB]({approval_url}).\n2. Välj **Bekräfta**. Markera sedan **Tillåt alltid från den här datorn (Always allow from this computer)** och tryck på **Tillåt (Allow)** på {panel}.\n3. När du har godkänt väljer du **Försök igen** i den här lagningen för att prova uppdateringen igen.\n\n[Läs mer]({learn_more_url})",
+            "description": "Home Assistant needs Android approval before it can update {panel}.\n\nTo fix:\n1. Read the [ADB approval steps]({approval_url}).\n2. Select **Submit**, then on {panel} tick **Always allow from this computer** and tap **Allow**.\n3. After approval, select **Try again** from this Repair to retry the update.\n\nThis approval lets Home Assistant install and update the panel's app, and the panel remembers it. To withdraw it later, on most panels open **Developer options** and select **Revoke USB debugging authorizations**.\n\n[Learn more]({learn_more_url})",
             "data": {
               "after_failure": "Nästa steg"
             },
@@ -2803,7 +2803,7 @@
           },
           "authorize_adb": {
             "title": "Tillåt uppdateringar",
-            "description": "Home Assistant behöver ett godkännande i Android innan {panel} kan uppdateras.\n\nSå här åtgärdar du problemet\n1. Läs [stegen för att godkänna ADB]({approval_url}).\n2. Välj **Bekräfta**. Markera sedan **Tillåt alltid från den här datorn (Always allow from this computer)** och tryck på **Tillåt (Allow)** på {panel}.\n3. När du har godkänt väljer du **Försök igen** i den här lagningen för att prova uppdateringen igen.\n\n[Läs mer]({learn_more_url})",
+            "description": "Home Assistant needs Android approval before it can update {panel}.\n\nTo fix:\n1. Read the [ADB approval steps]({approval_url}).\n2. Select **Submit**, then on {panel} tick **Always allow from this computer** and tap **Allow**.\n3. After approval, select **Try again** from this Repair to retry the update.\n\nThis approval lets Home Assistant install and update the panel's app, and the panel remembers it. To withdraw it later, on most panels open **Developer options** and select **Revoke USB debugging authorizations**.\n\n[Learn more]({learn_more_url})",
             "data": {
               "after_failure": "Nästa steg"
             },
@@ -3236,7 +3236,7 @@
           },
           "authorize_adb": {
             "title": "Tillåt uppdateringar",
-            "description": "Home Assistant behöver ett godkännande i Android innan {panel} kan uppdateras.\n\nSå här åtgärdar du problemet\n1. Läs [stegen för att godkänna ADB]({approval_url}).\n2. Välj **Bekräfta**. Markera sedan **Tillåt alltid från den här datorn (Always allow from this computer)** och tryck på **Tillåt (Allow)** på {panel}.\n3. När du har godkänt väljer du **Försök igen** i den här lagningen för att prova uppdateringen igen.\n\n[Läs mer]({learn_more_url})",
+            "description": "Home Assistant needs Android approval before it can update {panel}.\n\nTo fix:\n1. Read the [ADB approval steps]({approval_url}).\n2. Select **Submit**, then on {panel} tick **Always allow from this computer** and tap **Allow**.\n3. After approval, select **Try again** from this Repair to retry the update.\n\nThis approval lets Home Assistant install and update the panel's app, and the panel remembers it. To withdraw it later, on most panels open **Developer options** and select **Revoke USB debugging authorizations**.\n\n[Learn more]({learn_more_url})",
             "data": {
               "after_failure": "Nästa steg"
             },
@@ -3290,7 +3290,7 @@
         "step": {
           "authorize_adb": {
             "title": "Tillåt uppdateringar",
-            "description": "Bara uppdateringar som skickas av Home Assistant behöver det här godkännandet. Du kan vänta tills du är redo att uppdatera {panel}.\n\n1. Läs [stegen för att godkänna ADB]({approval_url}) och skicka sedan in formuläret för att be panelen visa en begäran om godkännande på sin egen skärm.\n2. Markera kryssrutan på {panel} för att komma ihåg den här datorn och tillåt sedan anslutningen. Android kallar Home Assistant för en dator.\n3. Vänta här tills godkännandet är klart. Det ger Home Assistant åtkomst via Android Debug Bridge (ADB). Starta uppdateringen separat när du är redo.\n\n[Läs mer]({learn_more_url})",
+            "description": "Only updates sent by Home Assistant need this approval, so you can wait until you are ready to update {panel}.\n\n1. Read the [ADB approval steps]({approval_url}), then submit this form to ask the panel to show an approval prompt on its own screen.\n2. On {panel}, tick the checkbox to remember this computer, then allow the connection. Android calls Home Assistant a computer.\n3. Wait here for approval to finish. Start the update separately when you are ready.\n\nThis approval lets Home Assistant install and update the panel's app, and the panel remembers it. To withdraw it later, on most panels open **Developer options** and select **Revoke USB debugging authorizations**.\n\n[Learn more]({learn_more_url})",
             "data": {
               "after_failure": "Nästa steg"
             },
@@ -3374,7 +3374,7 @@
           },
           "authorize_adb": {
             "title": "Tillåt Home Assistant på {panel}",
-            "description": "Begäran om borttagning kan vänta. Panel Assistant förblir installerat på {panel} medan du bestämmer om du vill godkänna anslutningen från Home Assistant.\n\n1. Läs [stegen för återställning]({recovery_url}) och skicka sedan in formuläret för att be panelen visa en begäran om godkännande på sin egen skärm.\n2. Markera kryssrutan på {panel} för att komma ihåg den här datorn och tillåt sedan anslutningen. Det ger Home Assistant åtkomst via Android Debug Bridge (ADB).\n3. Vänta här tills godkännandet är klart. Sedan kommer du tillbaka till frågan om borttagning.\n\n[Läs mer]({learn_more_url})",
+            "description": "The removal request can wait and Panel Assistant stays installed on {panel} while you decide whether to approve Home Assistant’s connection.\n\n1. Read the [recovery steps]({recovery_url}), then submit this form to ask the panel to show an approval prompt on its own screen.\n2. On {panel}, tick the checkbox to remember this computer, then allow the connection. Android calls Home Assistant a computer.\n3. Wait here for approval to finish. You will return to the removal question.\n\nThis approval lets Home Assistant remove the app, and the panel remembers it. To withdraw it after the removal, if the panel still lets you open **Developer options**, select **Revoke USB debugging authorizations** there.\n\n[Learn more]({learn_more_url})",
             "data": {
               "after_failure": "Nästa steg"
             },
@@ -3578,7 +3578,7 @@
           },
           "authorize_adb": {
             "title": "Tillåt Android-felsökning",
-            "description": "Home Assistant behöver godkännande i Android på {panel} innan konfigurationen kan slutföras.\n\nSå här gör du\n1. Läs [hjälpen om lagningar]({learn_more_url}).\n2. Välj Bekräfta för att be Android på {panel} att tillåta felsökning från Home Assistant.\n\n[Läs mer]({learn_more_url})",
+            "description": "Home Assistant needs Android approval on {panel} before it can finish the setup.\n\nTo fix:\n1. Read [the Repairs help]({learn_more_url}).\n2. Select Submit to ask Android on {panel} to allow Home Assistant to use debugging.\n\nThis approval lets Home Assistant finish the setup and update the panel's app, and the panel remembers it. To withdraw it later, on most panels open **Developer options** and select **Revoke USB debugging authorizations**.\n\n[Learn more]({learn_more_url})",
             "data": {
               "after_failure": "Nästa steg"
             },
@@ -3803,7 +3803,7 @@
       },
       "authorize_adb": {
         "title": "Tillåt Home Assistant på panelen",
-        "description": "Välj Bekräfta och titta sedan på skärmen på {panel}. Markera **Tillåt alltid från den här datorn (Always allow from this computer)** och tryck sedan på **Tillåt (Allow)**. Android kan kalla Home Assistant för en dator."
+        "description": "Select Submit, then look at the screen of {panel}: tick **Always allow from this computer**, then tap **Allow**. Android may call Home Assistant a computer.\n\nThis approval lets Home Assistant install and update the panel's app, and the panel remembers it. To withdraw it later, on most panels open **Developer options** and select **Revoke USB debugging authorizations**."
       },
       "remove_app": {
         "title": "Ta bort Panel Assistant från {panel}",

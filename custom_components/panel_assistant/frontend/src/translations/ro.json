@@ -150,7 +150,7 @@
     "shellyDeveloperConnect": "Deschide setările Android și activează depanarea USB în opțiunile pentru dezvoltatori. Apoi conectează panoul la acest computer și continuă mai jos.",
     "connect": "Găsește panoul",
     "allowHeading": "Autorizează acest computer",
-    "allowBody": "Pe panou, bifează „Permite întotdeauna de pe acest computer” și apasă pe Permite, pentru ca Panel Assistant să poată actualiza panoul mai târziu fără cablu.",
+    "allowBody": "On the panel, tick “Always allow from this computer” and tap Allow, so Panel Assistant can update it later without the cable. The panel remembers this approval. To withdraw it later, on most panels open Developer options and select “Revoke USB debugging authorizations”.",
     "checkingPanel": "Se verifică panoul…",
     "confirmHeading": "Gata de instalare",
     "confirmBody": "Aplicația va fi instalată și va deveni ecranul de pornire al panoului. Panel Assistant nu elimină și nu dezactivează celelalte aplicații.",

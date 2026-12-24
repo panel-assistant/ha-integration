@@ -150,7 +150,7 @@
     "shellyDeveloperConnect": "Open ‘Android Settings’ en zet ‘USB debugging’ aan bij ‘Developer options’. Sluit daarna het paneel aan op deze computer en ga hieronder verder.",
     "connect": "Mijn paneel zoeken",
     "allowHeading": "Deze computer toestaan",
-    "allowBody": "Vink op het paneel ‘Altijd toestaan vanaf deze computer’ aan en tik op Toestaan, zodat Panel Assistant het later zonder kabel kan bijwerken.",
+    "allowBody": "On the panel, tick “Always allow from this computer” and tap Allow, so Panel Assistant can update it later without the cable. The panel remembers this approval. To withdraw it later, on most panels open Developer options and select “Revoke USB debugging authorizations”.",
     "checkingPanel": "Je paneel controleren…",
     "confirmHeading": "Klaar om te installeren",
     "confirmBody": "Hiermee installeer je de app en maak je die het startscherm van je paneel. Panel Assistant verwijdert je andere apps niet en schakelt ze niet uit.",

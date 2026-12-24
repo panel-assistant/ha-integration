@@ -150,7 +150,7 @@
     "shellyDeveloperConnect": "Nyissa meg az Android beállításait, és kapcsolja be az USB-hibakeresést a fejlesztői beállításokban. Ezután csatlakoztassa a panelt ehhez a számítógéphez, és folytassa az alábbi lépésekkel.",
     "connect": "Panel keresése",
     "allowHeading": "Engedélyezze ezt a számítógépet",
-    "allowBody": "A panelen jelölje be a „Mindig engedélyezés erről a számítógépről” (Always allow from this computer) lehetőséget, majd érintse meg az Engedélyezés (Allow) gombot. Így a Panel Assistant később kábel nélkül is frissítheti a panelt.",
+    "allowBody": "On the panel, tick “Always allow from this computer” and tap Allow, so Panel Assistant can update it later without the cable. The panel remembers this approval. To withdraw it later, on most panels open Developer options and select “Revoke USB debugging authorizations”.",
     "checkingPanel": "A panel ellenőrzése…",
     "confirmHeading": "Telepítésre kész",
     "confirmBody": "A telepítő telepíti az alkalmazást, és azt állítja be a panel kezdőképernyőjeként. A Panel Assistant nem távolítja el és nem tiltja le a többi alkalmazást.",

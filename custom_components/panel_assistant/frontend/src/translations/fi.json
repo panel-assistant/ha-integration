@@ -150,7 +150,7 @@
     "shellyDeveloperConnect": "Avaa Androidin asetukset ja ota USB-virheenkorjaus käyttöön kehittäjäasetuksissa. Kytke paneeli sitten tähän tietokoneeseen ja jatka alla.",
     "connect": "Etsi paneelini",
     "allowHeading": "Salli tämä tietokone",
-    "allowBody": "Valitse paneelissa ”Salli aina tältä tietokoneelta” (Always allow from this computer) ja napauta Salli (Allow), jotta Panel Assistant voi päivittää paneelin myöhemmin ilman kaapelia.",
+    "allowBody": "On the panel, tick “Always allow from this computer” and tap Allow, so Panel Assistant can update it later without the cable. The panel remembers this approval. To withdraw it later, on most panels open Developer options and select “Revoke USB debugging authorizations”.",
     "checkingPanel": "Tarkistetaan paneelia…",
     "confirmHeading": "Valmis asennettavaksi",
     "confirmBody": "Sovellus asennetaan paneeliin ja asetetaan sen aloitusnäytöksi. Panel Assistant ei poista muita sovelluksiasi eikä poista niitä käytöstä.",

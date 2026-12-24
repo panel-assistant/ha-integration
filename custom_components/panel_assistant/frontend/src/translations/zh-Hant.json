@@ -150,7 +150,7 @@
     "shellyDeveloperConnect": "開啟 Android 設定（Android Settings），並在開發人員選項（Developer options）中開啟 USB 偵錯。接著將面板連接到這部電腦，再繼續下方步驟。",
     "connect": "尋找我的面板",
     "allowHeading": "允許這部電腦連線",
-    "allowBody": "請在面板上勾選「一律允許使用這部電腦」（Always allow from this computer），然後點按「允許」（Allow）。這樣 Panel Assistant 之後就能在不接傳輸線的情況下更新面板。",
+    "allowBody": "On the panel, tick “Always allow from this computer” and tap Allow, so Panel Assistant can update it later without the cable. The panel remembers this approval. To withdraw it later, on most panels open Developer options and select “Revoke USB debugging authorizations”.",
     "checkingPanel": "正在檢查面板…",
     "confirmHeading": "可以開始安裝",
     "confirmBody": "這會安裝應用程式，並將它設為面板的主畫面。Panel Assistant 不會移除或停用其他應用程式。",
