@@ -10,8 +10,13 @@ from homeassistant.components.sensor import (
     SensorEntity,
     SensorStateClass,
 )
-from homeassistant.const import EntityCategory, Platform, UnitOfInformation
-from homeassistant.core import HomeAssistant, callback
+from homeassistant.const import (
+    STATE_UNKNOWN,
+    EntityCategory,
+    Platform,
+    UnitOfInformation,
+)
+from homeassistant.core import HomeAssistant, State, callback
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.util import dt as dt_util
@@ -21,6 +26,14 @@ from .const import DOMAIN, INTEGRATION_VERSION
 from .coordinator import HaPaneldDataUpdateCoordinator, PanelCoordinatorEntity
 from .device import version_with_build
 from .frontend_floor import modern_floor
+from .history import (
+    DETAIL_REFRESH,
+    FREE_SPACE_STEP,
+    MEASUREMENT_REFRESH,
+    QUIET_ATTRIBUTES,
+    moved,
+    older_than,
+)
 from .native import NativeEntity, async_setup_native_platform, enum_or_none
 from .panel_status import panel_status
 from .panel_storage import (
@@ -30,6 +43,7 @@ from .panel_storage import (
     storage_timestamp,
 )
 from .runtime import HaPaneldConfigEntry, PanelSnapshot
+from .transport_sessions import Observation
 from .update_offer import renderer_choice
 
 
@@ -157,8 +171,8 @@ class PanelAvailableStorageSensor(PanelCoordinatorEntity, SensorEntity):
     _attr_device_class = SensorDeviceClass.DATA_SIZE
     _attr_native_unit_of_measurement = UnitOfInformation.BYTES
     _attr_state_class = SensorStateClass.MEASUREMENT
-    # The breakdown moves with every sample's time; the recorder keeps only the
-    # free-space value, and the entity page still shows the whole breakdown.
+    # The recorder keeps only the free-space value; the entity page still shows
+    # the whole breakdown.
     _unrecorded_attributes = frozenset(
         {
             "measured_at",
@@ -176,6 +190,9 @@ class PanelAvailableStorageSensor(PanelCoordinatorEntity, SensorEntity):
     def __init__(self, entry: HaPaneldConfigEntry) -> None:
         """Attach the sensor to the existing panel device."""
         super().__init__(entry.runtime_data.coordinator)
+        # The state this sensor last wrote, and the free bytes it was rounded from.
+        self._written: State | None = None
+        self._written_free: int | None = None
         self._entry = entry
         self._attr_unique_id = f"{entry.entry_id}_panel_available_storage"
         self._attr_device_info = DeviceInfo(identifiers={(DOMAIN, entry.entry_id)})
@@ -195,13 +212,77 @@ class PanelAvailableStorageSensor(PanelCoordinatorEntity, SensorEntity):
         """Keep timestamped historical counters accessible during an outage."""
         return self.history is not None
 
+    @callback
+    def _handle_coordinator_update(self) -> None:
+        """Write what is worth a history row, and the breakdown once an hour."""
+        shown = self.hass.states.get(self.entity_id)
+        if shown is None or self._worth_a_row(shown):
+            super()._handle_coordinator_update()
+            history = self.history
+            self._written = self.hass.states.get(self.entity_id)
+            self._written_free = history.latest.available_bytes if history else None
+
+    def _worth_a_row(self, shown: State) -> bool:
+        """Compare with the state shown, which Home Assistant writes too."""
+        attributes = self.extra_state_attributes
+        value, history = self.native_value, self.history
+        if (
+            shown.attributes.get("current_report")
+            and not attributes.get("current_report")
+            and self._between_sessions(history)
+        ):
+            return False
+        if (
+            shown is not self._written
+            or older_than(shown.last_updated, DETAIL_REFRESH)
+            or (value is None) != (shown.state == STATE_UNKNOWN)
+            or any(
+                shown.attributes.get(key) != attributes.get(key)
+                for key in (
+                    "current_report",
+                    "total_bytes",
+                    "owner_action",
+                    "baseline_at",
+                )
+            )
+        ):
+            return True
+        free = history.latest.available_bytes if history else None
+        return (
+            value is not None
+            and free is not None
+            and self._written_free is not None
+            and abs(free - self._written_free) >= FREE_SPACE_STEP
+        )
+
+    def _between_sessions(self, history: StorageHistory | None) -> bool:
+        """Return whether the sample shown only lost the session that carried it.
+
+        A reconnecting panel sends the next one with its next poll, and that poll,
+        not the gap before it, is worth a row. With polling switched off none comes.
+        """
+        data = self.coordinator.data
+        return (
+            history is not None
+            and not self._entry.pref_disable_polling
+            and self.coordinator.last_update_success
+            and data is not None
+            and isinstance(data.status_carrier, str)
+            and data.status is not None
+            and data.status.storage_usage == history.latest
+        )
+
     @property
     def native_value(self) -> int | None:
-        """Record free space only while the latest measurement is being reported."""
+        """Record rounded free space while the latest measurement is reported."""
         history = self.history
-        if history is None or history.latest != self.coordinator.reported_storage_usage:
+        if (
+            history is None
+            or history.latest != self.coordinator.reported_storage_usage
+            or (free := history.latest.available_bytes) is None
+        ):
             return None
-        return history.latest.available_bytes
+        return round(free / FREE_SPACE_STEP) * FREE_SPACE_STEP
 
     @property
     def extra_state_attributes(self) -> dict[str, str | bool | int | None]:
@@ -275,6 +356,34 @@ class PanelAssistantVersionSensor(SensorEntity):
 class NativeSensor(NativeEntity, SensorEntity):
     """A panel measurement, enum code, time or text, as its descriptor declares."""
 
+    # The observation shown and recorded, which a report with no news leaves alone.
+    _held: Observation | None = None
+
+    @property
+    def observation(self) -> Observation | None:
+        """Return the observation shown, while the panel has a reading at all."""
+        return None if super().observation is None else self._held
+
+    @callback
+    def handle_observation(self) -> None:
+        """Show the reported observation if it says something new."""
+        reported, held = super().observation, self._held
+        telling = self._attributes - QUIET_ATTRIBUTES.get(self._channel, frozenset())
+        if (
+            reported is None
+            or held is None
+            or moved(self._channel, held.value, reported.value)
+            or any(
+                held.attributes.get(key) != reported.attributes.get(key)
+                for key in telling
+            )
+            or (
+                held.attributes != reported.attributes
+                and older_than(held.received_at, DETAIL_REFRESH)
+            )
+        ):
+            self._held = reported
+
     @property
     def device_class(self) -> SensorDeviceClass | None:
         """Return the declared device class; declared options make an enum."""
@@ -302,13 +411,19 @@ class NativeSensor(NativeEntity, SensorEntity):
 
     @property
     def force_update(self) -> bool:
-        """Record every periodic report of a measurement that declares it."""
-        force: bool = self.descriptor["force_update"]
-        return force
+        """Record a repeated measurement again once its last row is old enough."""
+        if (
+            not self.descriptor["force_update"]
+            or self.observation is None
+            or not self.available
+        ):
+            return False
+        last = self.hass.states.get(self.entity_id)
+        return last is not None and older_than(last.last_updated, MEASUREMENT_REFRESH)
 
     @property
     def native_value(self) -> str | int | float | datetime | None:
-        """Return the reported value, parsing a declared timestamp."""
+        """Return the value shown, parsing a declared timestamp."""
         value: Any = self.reported_value
         if value is not None and self.device_class is SensorDeviceClass.TIMESTAMP:
             return dt_util.parse_datetime(value)
