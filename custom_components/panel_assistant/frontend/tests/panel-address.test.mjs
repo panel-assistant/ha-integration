@@ -53,12 +53,15 @@ test('a public, reserved or malformed address never becomes a destination or no_
 
 test('a non-zero exit status, forged nonce or unframed output reports probe_failed', () => {
   assert.deepEqual(parsePanelAddress(framed({ ipv4Status: 1 }), nonce), { status: 'probe_failed', address: null });
+  assert.deepEqual(parsePanelAddress(framed({ ipv6Status: 2 }), nonce), { status: 'probe_failed', address: null });
+  assert.deepEqual(parsePanelAddress(framed({ ipv4: [inet(3, 'wlan0', '192.168.1.40/24')], ipv6Status: 2 }), nonce),
+    { status: 'ready', address: '192.168.1.40' }, 'a ready private IPv4 still wins if IPv6 is unavailable');
   const other = 'b'.repeat(32);
   const forged = framed({ ipv4: [inet(3, 'wlan0', '192.168.1.40/24')] }).replaceAll(nonce, other);
   assert.deepEqual(parsePanelAddress(forged, nonce), { status: 'probe_failed', address: null });
   assert.deepEqual(parsePanelAddress(inet(3, 'wlan0', '192.168.1.40/24'), nonce),
     { status: 'probe_failed', address: null });
-  assert.deepEqual(parsePanelAddress('x'.repeat(9000), nonce), { status: 'probe_failed', address: null });
+  assert.deepEqual(parsePanelAddress('x'.repeat(33000), nonce), { status: 'probe_failed', address: null });
 });
 
 test('the probe refuses an unexpected nonce and no address offers no setup URL', () => {
@@ -108,6 +111,26 @@ ip() {
   return 1
 }`), () => nonce);
   assert.deepEqual(ipv6Only, { status: 'address_not_found', address: null, url: null });
+
+  const ipv6OnlyAfterVeth = await readSetupAddress(shellAdb(`
+ip() {
+  [ "$*" = "-4 -o addr show scope global" ] && return 0
+  if [ "$*" = "-6 -o addr show scope global" ]; then
+    printf '%s\\n' '${inet6(2, 'veth0', 'fd31::9/64')}'
+    printf '%s\\n' '${inet6(3, 'wlan0', 'fd31::1/64')}'
+    return 0
+  fi
+  return 1
+}`), () => nonce);
+  assert.deepEqual(ipv6OnlyAfterVeth, { status: 'address_not_found', address: null, url: null });
+
+  const ipv6Failed = await readSetupAddress(shellAdb(`
+ip() {
+  [ "$*" = "-4 -o addr show scope global" ] && return 0
+  [ "$*" = "-6 -o addr show scope global" ] && return 2
+  return 1
+}`), () => nonce);
+  assert.deepEqual(ipv6Failed, { status: 'probe_failed', address: null, url: null });
 
   const failed = await readSetupAddress(shellAdb('ip() { return 1; }'), () => nonce);
   assert.deepEqual(failed, { status: 'probe_failed', address: null, url: null });
