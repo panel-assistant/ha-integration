@@ -175,6 +175,12 @@
     "doneOpening": "Öppnar panelens konfiguration…",
     "doneManual": "Slutför konfigureringen på panelens skärm.",
     "doneNoWifi": "Den här panelen är inte ansluten till Wi-Fi än. Anslut den till Wi-Fi på panelen och slutför sedan konfigureringen.",
+    "wifiHeading": "Anslut panelen till Wi-Fi",
+    "wifiOpenedBody": "Din panel är inte ansluten till Wi-Fi än. Vi öppnade Wi-Fi-inställningarna på panelens skärm — välj ditt Wi-Fi-nätverk och anslut där.",
+    "wifiManualBody": "Din panel är inte ansluten till Wi-Fi än. Öppna Wi-Fi-inställningarna på panelens skärm, välj ditt Wi-Fi-nätverk och anslut där.",
+    "wifiWaiting": "Väntar på att panelen ska ansluta till Wi-Fi. Låt kabeln sitta i — konfigureringen fortsätter här automatiskt.",
+    "wifiOpenAgain": "Öppna Wi-Fi-inställningarna igen",
+    "wifiSkip": "Hoppa över och slutför på panelen",
     "openSetup": "Öppna panelens konfiguration",
     "errorHeading": "Det gick inte",
     "tryAgain": "Försök igen",
@@ -241,6 +247,7 @@
     "setupMissing": "hittades inte. Konfigurationen fortsätter på panelen",
     "setupNoNetwork": "panelen är inte ansluten till Wi-Fi eller Ethernet. Konfigurationen fortsätter på panelen",
     "setupProbeFailed": "kunde inte läsas. Konfigurationen fortsätter på panelen",
+    "wifiSettings": "Wi-Fi-inställningar",
     "webview": "WebView"
   },
   "allPanels": {

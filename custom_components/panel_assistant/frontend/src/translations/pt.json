@@ -175,6 +175,12 @@
     "doneOpening": "A encaminhar para a configuração do painel…",
     "doneManual": "Conclua a configuração no ecrã do painel.",
     "doneNoWifi": "Este painel ainda não está ligado ao Wi-Fi. Ligue-o ao Wi-Fi no painel e depois conclua a configuração.",
+    "wifiHeading": "Ligue o painel ao Wi-Fi",
+    "wifiOpenedBody": "O seu painel ainda não está ligado ao Wi-Fi. Abrimos as definições de Wi-Fi no ecrã do painel — escolha a sua rede Wi-Fi e ligue-se aí.",
+    "wifiManualBody": "O seu painel ainda não está ligado ao Wi-Fi. Abra as definições de Wi-Fi no ecrã do painel, escolha a sua rede Wi-Fi e ligue-se aí.",
+    "wifiWaiting": "A aguardar que o painel se ligue ao Wi-Fi. Mantenha o cabo ligado — a configuração continuará aqui automaticamente.",
+    "wifiOpenAgain": "Abrir definições de Wi-Fi novamente",
+    "wifiSkip": "Ignorar e concluir no painel",
     "openSetup": "Abrir a configuração do painel",
     "errorHeading": "Não foi possível concluir",
     "tryAgain": "Tentar novamente",
@@ -241,6 +247,7 @@
     "setupMissing": "não encontrado. A configuração continua no painel",
     "setupNoNetwork": "o painel não está ligado ao Wi-Fi nem à Ethernet. A configuração continua no painel",
     "setupProbeFailed": "não foi possível ler. A configuração continua no painel",
+    "wifiSettings": "Definições de Wi-Fi",
     "webview": "WebView"
   },
   "allPanels": {
