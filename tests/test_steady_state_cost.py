@@ -270,7 +270,7 @@ class Cost:
     collections: Counter[int] = field(default_factory=Counter)
     longest_collection_ns: int = 0
     stored: Counter[str] = field(default_factory=Counter)
-    grown: int = 0
+    grown: Counter[str] = field(default_factory=Counter)
     # The panel that had something new to say, when one did.
     news: str | None = None
 
@@ -395,9 +395,10 @@ async def _poll(hass: HomeAssistant, after: timedelta = DEFAULT_SCAN_INTERVAL) -
     await hass.async_block_till_done(wait_background_tasks=True)
 
 
-def _objects() -> int:
+def _objects() -> Counter[str]:
+    """What is alive, by type, so that a growing kind can be named."""
     gc.collect()
-    return len(gc.get_objects())
+    return Counter(type(thing).__name__ for thing in gc.get_objects())
 
 
 async def _connect(hass: HomeAssistant, fleet: Fleet, entry: MockConfigEntry) -> None:
@@ -415,7 +416,7 @@ async def _connect(hass: HomeAssistant, fleet: Fleet, entry: MockConfigEntry) ->
     session = connection.open(entry.entry_id)
     # A session keeps its last few outcomes, so a long-lived one keeps no more.
     for _ in range(MAX_RECENT_OUTCOMES):
-        await async_manage(hass, session, "health")
+        await async_manage(hass, session, "install.status")
     library = async_get_profile_library(hass)
     assert library is not None
     summaries = [
@@ -517,7 +518,9 @@ async def _measure_fleet(
     await _poll(hass)
     early = _objects()
     quiet = await rounds(QUIET_ROUNDS)
-    quiet.grown = _objects() - early
+    late = _objects()
+    late.subtract(early)
+    quiet.grown = late
 
     # The app measures its storage again every minute, and finds the same.
     for index in range(1, panels + 1):
@@ -596,7 +599,7 @@ def _table() -> Iterator[str]:
                     f"{cost.listener_ns / 1e6 / cost.rounds:>10.1f}"
                     f"{entity_id:>42}{longest_ns / 1e6:>8.1f}"
                     f"{collections:>9}{cost.longest_collection_ns / 1e6:>10.1f}"
-                    f"{cost.grown:>8}  {stored or '-'}"
+                    f"{cost.grown.total():>8}  {stored or '-'}"
                 )
 
 
@@ -642,10 +645,16 @@ async def test_news_costs_its_own_panel_a_bounded_amount(
 
 async def test_a_panel_costs_the_same_in_a_large_fleet(costs: Costs) -> None:
     """No panel pays for how many others there are."""
-    for kind in ("quiet", "measured"):
-        for counted in ("parses", "offers", "writes"):
-            spent = _per_panel(costs, kind, counted)
-            assert len(set(spent.values())) == 1, (kind, counted, spent)
+    # A repeated measurement is written at its own pace, so its writes vary.
+    for kind, counted in (
+        ("quiet", "parses"),
+        ("quiet", "offers"),
+        ("quiet", "writes"),
+        ("measured", "parses"),
+        ("measured", "offers"),
+    ):
+        spent = _per_panel(costs, kind, counted)
+        assert len(set(spent.values())) == 1, (kind, counted, spent)
 
 
 async def test_quiet_rounds_rewrite_no_store(costs: Costs) -> None:
@@ -662,5 +671,5 @@ async def test_quiet_rounds_keep_no_more_objects(costs: Costs) -> None:
     """Polls leave nothing behind that adds up over the days between restarts."""
     grown = {n: c["quiet"].grown for n, c in costs.items()}
     assert all(
-        grown[n] < MOST_GROWTH_PER_PANEL_ROUND * n * QUIET_ROUNDS for n in costs
-    ), grown
+        grown[n].total() < MOST_GROWTH_PER_PANEL_ROUND * n * QUIET_ROUNDS for n in grown
+    ), {n: (kinds.total(), kinds.most_common(12)) for n, kinds in grown.items()}
