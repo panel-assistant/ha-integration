@@ -83,9 +83,10 @@ INSTALLED_CODE = 1000
 # a handful for the distinct questions asked of one offer, not one per property
 # Home Assistant reads.
 MOST_PER_CHANGE = 4
-# Python's own caches settle over the first rounds; a leak in every poll would
-# leave at least one object per panel and round.
-MOST_GROWTH_PER_PANEL_ROUND = 1
+# A leak in every poll leaves at least one object per panel in every round, which
+# the larger fleets cannot hide under this. The test's own bookkeeping can add a
+# few, and a cache filled once shows in one round only.
+MOST_KEPT_EVERY_ROUND = 10
 
 OFFERS = {"offer": ("0.9.12", 1200), "current": (HEALTH.version, INSTALLED_CODE)}
 CARRIERS = ("session", "http")
@@ -270,7 +271,8 @@ class Cost:
     collections: Counter[int] = field(default_factory=Counter)
     longest_collection_ns: int = 0
     stored: Counter[str] = field(default_factory=Counter)
-    grown: Counter[str] = field(default_factory=Counter)
+    # What each quiet round left alive that was not there before it, by type.
+    kept: list[Counter[str]] = field(default_factory=list)
     # The panel that had something new to say, when one did.
     news: str | None = None
 
@@ -464,6 +466,8 @@ async def _measure(hass: HomeAssistant, offer: str, carrier: str) -> Costs:
             meter.cost.changes += 1
 
     hass.bus.async_listen(EVENT_STATE_CHANGED, state_changed)
+    # Debugging the loop keeps a stack for every timer, which no user pays for.
+    hass.loop.set_debug(False)
     release = SimpleNamespace(artifact=_release(*OFFERS[offer]))
     with (
         fleet.answering_http(),
@@ -503,12 +507,21 @@ async def _measure_fleet(
 ) -> dict[str, Cost]:
     panels = len(entries)
 
-    async def rounds(count: int) -> Cost:
+    async def rounds(count: int, *, weigh: bool = False) -> Cost:
         await meter.flush_stores()
-        cost = meter.cost = Cost(panels, count)
+        cost = Cost(panels, count)
         fleet.reads.clear()
+        alive = _objects() if weigh else Counter()
         for _ in range(count):
+            meter.cost = cost
             await _poll(hass)
+            if weigh:
+                # Not the rounds' own collection.
+                meter.cost = Cost(panels, 1)
+                before, alive = alive, _objects()
+                before.subtract(alive)
+                cost.kept.append(Counter({k: -n for k, n in before.items() if n}))
+        meter.cost = cost
         await meter.flush_stores()
         meter.cost = Cost(panels, 1)
         assert fleet.reads == dict.fromkeys(range(1, panels + 1), count)
@@ -516,11 +529,7 @@ async def _measure_fleet(
 
     meter.cost = Cost(panels, 1)
     await _poll(hass)
-    early = _objects()
-    quiet = await rounds(QUIET_ROUNDS)
-    late = _objects()
-    late.subtract(early)
-    quiet.grown = late
+    quiet = await rounds(QUIET_ROUNDS, weigh=True)
 
     # The app measures its storage again every minute, and finds the same.
     for index in range(1, panels + 1):
@@ -573,13 +582,14 @@ def _table() -> Iterator[str]:
     yield (
         f"steady-state cost, Python {sys.version.split()[0]},"
         f" gc threshold {gc.get_threshold()};"
-        " counts and ms are per round, /pr per panel and round, /w per write"
+        " counts and ms are per round, /pr per panel and round, /w per write,"
+        " kept/r objects left by every quiet round"
     )
     yield (
         f"{'case':16}{'panels':>6} {'round':9}{'writes':>7}{'chg':>5}"
         f"{'parse/w':>8}{'parse/pr':>9}{'offer/w':>8}{'offer/pr':>9}"
         f"{'write ms':>9}{'listen ms':>10}{'longest write ms':>50}"
-        f"{'gc 0/1/2':>9}{'gc max ms':>10}{'objects':>8}  stored bytes"
+        f"{'gc 0/1/2':>9}{'gc max ms':>10}{'kept/r':>8}  stored bytes"
     )
     for case, costs in _COSTS.items():
         for panels, kinds in costs.items():
@@ -587,6 +597,7 @@ def _table() -> Iterator[str]:
                 writes = cost.writes.total()
                 longest_ns, entity_id = cost.longest
                 collections = "/".join(str(cost.collections[g]) for g in range(3))
+                kept = min((k.total() for k in cost.kept), default="-")
                 stored = " ".join(f"{k}={v}" for k, v in cost.stored.items())
                 yield (
                     f"{'-'.join(case):16}{panels:>6} {kind:9}"
@@ -599,7 +610,7 @@ def _table() -> Iterator[str]:
                     f"{cost.listener_ns / 1e6 / cost.rounds:>10.1f}"
                     f"{entity_id:>42}{longest_ns / 1e6:>8.1f}"
                     f"{collections:>9}{cost.longest_collection_ns / 1e6:>10.1f}"
-                    f"{cost.grown.total():>8}  {stored or '-'}"
+                    f"{kept:>8}  {stored or '-'}"
                 )
 
 
@@ -669,7 +680,9 @@ async def test_quiet_rounds_rewrite_no_store(costs: Costs) -> None:
 
 async def test_quiet_rounds_keep_no_more_objects(costs: Costs) -> None:
     """Polls leave nothing behind that adds up over the days between restarts."""
-    grown = {n: c["quiet"].grown for n, c in costs.items()}
-    assert all(
-        grown[n].total() < MOST_GROWTH_PER_PANEL_ROUND * n * QUIET_ROUNDS for n in grown
-    ), {n: (kinds.total(), kinds.most_common(12)) for n, kinds in grown.items()}
+    kept = {
+        n: min(kinds["quiet"].kept, key=Counter.total) for n, kinds in costs.items()
+    }
+    assert all(k.total() < MOST_KEPT_EVERY_ROUND for k in kept.values()), {
+        n: (k.total(), k.most_common(8)) for n, k in kept.items()
+    }
