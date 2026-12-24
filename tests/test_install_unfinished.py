@@ -1025,6 +1025,33 @@ async def test_a_save_that_fails_at_a_start_leaves_no_install_behind(
     assert harness.events.count("install") == 1
 
 
+async def test_a_start_that_cannot_read_its_installs_ends_them_later(
+    hass: HomeAssistant,
+    harness: Harness,
+    freezer: FrozenDateTimeFactory,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """One failed read at a start does not leave an install unfinished for good."""
+    receipt, _manager = await seed_phase(hass, InstallPhase.INSTALLING)
+    await async_get_install_executor(hass)
+    with monkeypatch.context() as unreadable:
+        unreadable.setattr(
+            install_jobs.InstallJobManager,
+            "async_list",
+            AsyncMock(side_effect=InstallJobStoreError),
+        )
+        assert await async_setup_component(hass, DOMAIN, {DOMAIN: {}})
+        await hass.async_block_till_done(wait_background_tasks=True)
+
+    freezer.tick(timedelta(minutes=17))
+    async_fire_time_changed(hass, dt_util.utcnow())
+    await hass.async_block_till_done()
+
+    ended = await _stored(hass, receipt.job_id)
+    assert ended.phase is InstallPhase.RECOVERY_REQUIRED
+    assert len(_install_issues(hass)) == 1
+
+
 @pytest.mark.parametrize("trouble", ["reported", "unreadable", "browser_gone"])
 async def test_an_install_press_that_failed_after_its_approval_was_saved_ends(
     hass: HomeAssistant,

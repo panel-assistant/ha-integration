@@ -2316,6 +2316,7 @@ async def async_resume_loaded_install_jobs(hass: HomeAssistant) -> tuple[str, ..
     rest are looked at again when their time is up.
     """
     executor = await async_get_install_executor(hass)
-    resumed = await executor.async_resume_loaded_jobs()
-    await executor.async_end_stalled_jobs()
-    return resumed
+    try:
+        return await executor.async_resume_loaded_jobs()
+    finally:
+        await executor._async_end_stalled_quietly()
