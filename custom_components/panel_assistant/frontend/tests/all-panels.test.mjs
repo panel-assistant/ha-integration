@@ -95,6 +95,18 @@ test('the All panels Logs tab shows two panels\' lines newest first and filters 
   assert.deepEqual(lines($).map(line => line[3]), ['two at 9']);
 });
 
+test('the Logs tab announces an empty log only after it has been read', async () => {
+  const { $, subs } = await mount(withPolicy(fakeHass({ panels: [row('one')] })), false, '/all/logs');
+  await tick();
+  assert.equal($('#logs-empty').hidden, false);
+  assert.equal($('#logs-live').textContent, '');
+  const [logs] = logSubs(subs);
+  logs.callback({ kind: 'backlog', epoch: 'router-one', records: [] });
+  assert.equal($('#logs-live').textContent, M.logsEmpty);
+  logs.callback({ kind: 'records', epoch: 'router-one', records: [record('one', 'One', 1)] });
+  assert.equal($('#logs-live').textContent, '');
+});
+
 test('a policy that sends nothing says so on the Logs tab with a link to Settings', async () => {
   const hass = withPolicy(fakeHass(), view({ destination: 'none', logs: 'off' }));
   const { $ } = await mount(hass, false, '/all/logs');
