@@ -58,6 +58,7 @@ from .patch_bindings import set_everywhere
 from .test_update_candidate_selection import (
     _panel,
     _public_pool,
+    answering,
     key,
     real_release_reader,
     trust,
@@ -110,11 +111,11 @@ async def _adb_only_panel(
     github, apks = _public_pool(
         key, monkeypatch, [("1.1.0", 900, (5, 5)), ("1.2.0", 901, (5, 5))]
     )
-    entity, client = await _panel(
+    entity, _ = await _panel(
         hass, monkeypatch, github, installed=("1.0.0", 800), with_feed=False
     )
-    address = normalize_address("192.168.1.10")
-    client.address = address
+    client = answering(entity, "192.168.1.10")
+    address = client.address
     client.address_revision = 0
     client.async_get_panel_install_status = AsyncMock(
         return_value=PanelInstallStatus(running=False, component="")

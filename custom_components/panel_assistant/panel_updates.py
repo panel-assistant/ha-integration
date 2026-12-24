@@ -7,6 +7,8 @@ through that panel's own update entity, by the ``update.install`` service that
 Update all also calls:
 
 - one panel at a time, in name order;
+- each panel is read just before its install, so one that has started running
+  the release since its last poll is not sent it again;
 - a panel that is offline is installed when it comes back, since its entity's
   state changes then and that starts a pass;
 - only the app build this Panel Assistant release declares
@@ -141,6 +143,9 @@ class PanelUpdates:
     async def async_load(self) -> None:
         """Read the choice; at the first load decide it once and save it."""
         self._hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STOP, self._stop)
+        self._hass.bus.async_listen(
+            ir.EVENT_REPAIRS_ISSUE_REGISTRY_UPDATED, self._repair_changed
+        )
         self._unlisten_entries = async_dispatcher_connect(
             self._hass, SIGNAL_CONFIG_ENTRY_CHANGED, self._entry_changed
         )
@@ -223,6 +228,13 @@ class PanelUpdates:
             if not renaming and (wake := self._timers.pop(entry_id, None)) is not None:
                 wake()
             self._listen()
+
+    @callback
+    def _repair_changed(self, event: Event[ir.EventIssueRegistryUpdatedData]) -> None:
+        # A panel whose Repair is gone is due again, and its retry may have come
+        # and gone while the Repair stood, or been lost in a restart.
+        if event.data["domain"] == DOMAIN and event.data["action"] == "remove":
+            self.poke()
 
     @callback
     def _entry_changed(self, change: ConfigEntryChange, entry: ConfigEntry) -> None:
@@ -398,6 +410,7 @@ class PanelUpdates:
             yield entity.panel_name().casefold(), entry_id, entity, target, artifact
 
     async def _run(self) -> None:
+        read: str | None = None
         try:
             while self._can_run():
                 self._again = False
@@ -408,6 +421,16 @@ class PanelUpdates:
                 if picked is None:
                     break
                 entry_id, entity, target, artifact = picked
+                if read != entry_id:
+                    # The last poll can be older than what an update has shown
+                    # since, and a Repair goes before the poll that proved its
+                    # panel is published. Read it, then pick again.
+                    read = entry_id
+                    if not await entity.async_read_panel():
+                        self._attempted[entry_id] = (target, time.monotonic())
+                        self._schedule_retry(entry_id)
+                    continue
+                read = None
                 self._attempted[entry_id] = (target, time.monotonic())
                 # The install refuses (RetrySafetyHold) if the offer changed since.
                 token = stable_retry_artifact.set((entry_id, artifact))

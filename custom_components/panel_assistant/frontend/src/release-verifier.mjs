@@ -12,7 +12,8 @@ aJpQsDUJoX42xsRvA1hkRCpnWdEs1Bwfyv0ztlOxj7MxeFrFxWc3mnUyGhsn6rCT
 O+ygQ2m7FHp3D5t1+wFIendluEzUC+y9MpUHmoyq/lFrVuA8EOiy1U+z7Lr1vBWf
 LQIDAQAB`;
 import {
-  BUILD_FEED_SCHEMAS, INSTALL_DESCRIPTOR_SCHEMAS, PACKAGE_ID, isLaunchComponent,
+  BUILD_FEED_SCHEMAS, INSTALL_DESCRIPTOR_SCHEMAS, LEGACY_LAUNCH_COMPONENT, LEGACY_PACKAGE_ID,
+  PACKAGE_ID, isLaunchComponent,
 } from './app-identity.mjs';
 
 const SIGNER = 'ac6193307fb0b70113aae205d7549406f96e063bc5491b67b1d5694a34b0e339';
@@ -84,8 +85,10 @@ async function releaseKey(injected) {
   return injected;
 }
 
-/** Strict parsing only: returned data is NOT authenticated. For format conformance. */
-export function parseUnauthenticatedDescriptor(body, { tag, apkSha256, allowRenderer = false }) {
+/** Strict parsing only: returned data is NOT authenticated. For format conformance.
+ * `allowOldApp` also reads the old app's descriptor, for saved jobs only. */
+export function parseUnauthenticatedDescriptor(body, { tag, apkSha256, allowRenderer = false,
+  allowOldApp = false }) {
   try {
     requireValid((isGithubTag(tag) || isBuildTag(tag)) && fullMatch(HASH, apkSha256));
     const text = ascii(bytes(body, 4096));
@@ -95,9 +98,9 @@ export function parseUnauthenticatedDescriptor(body, { tag, apkSha256, allowRend
     const fields = variant ? [...FIELDS, 'renderer'].sort() : FIELDS;
     requireValid(exactKeys(d, fields));
     requireValid(INSTALL_DESCRIPTOR_SCHEMAS.includes(d.schema) && descriptorIdentityValid(d, tag, apkSha256) &&
-      d.apkSha256 === apkSha256 && d.packageId === PACKAGE_ID &&
-      d.signerCertificateSha256 === SIGNER &&
-      isLaunchComponent(d.packageId, d.launchComponent));
+      d.apkSha256 === apkSha256 && d.signerCertificateSha256 === SIGNER &&
+      (isLaunchComponent(d.packageId, d.launchComponent) || (allowOldApp &&
+        d.packageId === LEGACY_PACKAGE_ID && d.launchComponent === LEGACY_LAUNCH_COMPONENT)));
     requireValid(integer(d.apkSize, apkLimit(d)) &&
       integer(d.versionCode, 2147483647) && integer(d.minSdk, 100));
     requireValid(variant ? Array.isArray(d.supportedAbis) && d.supportedAbis.length === 1 &&

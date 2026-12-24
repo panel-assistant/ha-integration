@@ -39,6 +39,12 @@ from .install_network import is_allowed_install_address
 from .install_renderer import InstallPanel, browser_panel
 from .release import is_feed_build_tag, is_install_release_tag, unique_json_object
 from .release_catalog import async_list_install_choices
+from .usb_wifi_store import (
+    async_clear_wifi,
+    async_load_saved_wifi,
+    async_save_wifi,
+    validate_wifi_payload,
+)
 from .webview import candidate_refusal_for_identities, parse_webview
 from .wire_values import is_valid_discovery_id
 
@@ -546,6 +552,53 @@ class BrowserWebViewAdmitView(HomeAssistantView):
             return _error("browser_webview_admit_failed", 503)
 
 
+class BrowserWifiView(HomeAssistantView):
+    """Remember or forget Wi-Fi credentials for USB panel onboarding.
+
+    Admin-only and stored in Home Assistant's private .storage directory.
+    Never logs the password or includes it in diagnostics or support reports.
+    """
+
+    url = "/api/panel_assistant/usb/wifi"
+    name = "api:panel_assistant:usb:wifi"
+    requires_auth = True
+
+    def __init__(self, service: BrowserDelivery) -> None:
+        self.service = service
+
+    @require_admin
+    async def get(self, request: web.Request) -> web.Response:
+        try:
+            saved = await async_load_saved_wifi(self.service.hass)
+        except Exception:
+            return _error("browser_wifi_unavailable", 503)
+        return web.json_response(
+            {"saved": None if saved is None else saved.to_dict()},
+            headers=_HEADERS,
+        )
+
+    @require_admin
+    async def post(self, request: web.Request) -> web.Response:
+        try:
+            value = await _json_object(request, limit=_BODY_LIMIT)
+            wifi = validate_wifi_payload(value)
+        except ValueError, TimeoutError, ConnectionError:
+            return _error("browser_wifi_invalid_request", 400)
+        try:
+            await async_save_wifi(self.service.hass, wifi)
+        except Exception:
+            return _error("browser_wifi_unavailable", 503)
+        return web.json_response({"saved": True}, headers=_HEADERS)
+
+    @require_admin
+    async def delete(self, request: web.Request) -> web.Response:
+        try:
+            await async_clear_wifi(self.service.hass)
+        except Exception:
+            return _error("browser_wifi_unavailable", 503)
+        return web.json_response({"saved": False}, headers=_HEADERS)
+
+
 @callback
 def async_register_browser_delivery(hass: HomeAssistant) -> None:
     """Register once per domain, without requiring a panel config entry."""
@@ -559,5 +612,6 @@ def async_register_browser_delivery(hass: HomeAssistant) -> None:
     hass.http.register_view(BrowserSetupHandoverView(service))
     hass.http.register_view(BrowserAdbKeyView(service))
     hass.http.register_view(BrowserWebViewAdmitView(service))
+    hass.http.register_view(BrowserWifiView(service))
     hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STOP, service.async_stop)
     data[DATA_BROWSER_DELIVERY] = service

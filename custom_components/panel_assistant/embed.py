@@ -36,7 +36,7 @@ from typing import Any, Final
 import voluptuous as vol
 from aiohttp import web
 from homeassistant.auth import EVENT_USER_REMOVED
-from homeassistant.components import websocket_api
+from homeassistant.components import persistent_notification, websocket_api
 from homeassistant.components.websocket_api.connection import ActiveConnection
 from homeassistant.components.websocket_api.decorators import (
     require_admin,
@@ -618,6 +618,12 @@ def ws_sidebar_updates(
         schedule(topic == SIDEBAR_SESSION)
 
     @callback
+    def notifications_changed(*_change: Any) -> None:
+        # The dot on a phone's menu button; the sidebar reads what is held itself.
+        notices.add("notifications")
+        schedule()
+
+    @callback
     def entry_changed(_change: Any, entry: ConfigEntry) -> None:
         if entry.domain == DOMAIN or entry.domain in STORE_DOMAINS:
             schedule()
@@ -636,6 +642,9 @@ def ws_sidebar_updates(
             schedule()
 
     unsubscribers.append(async_dispatcher_connect(hass, SIGNAL_SIDEBAR, changed))
+    unsubscribers.append(
+        persistent_notification.async_register_callback(hass, notifications_changed)
+    )
     unsubscribers.append(
         async_dispatcher_connect(hass, SIGNAL_CONFIG_ENTRY_CHANGED, entry_changed)
     )

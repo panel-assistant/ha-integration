@@ -86,7 +86,7 @@ test('the page offers one primary action per step and no consent checkboxes', ()
   assert.ok(!/type="checkbox"/.test(html), 'consent is the Install press, not a checkbox');
   assert.ok(!/<pre id="(bundle|target|receipt)-result"/.test(html), 'no raw dumps on the page');
   assert.match(html, /<details id="support">/, 'technical detail lives behind Details for support');
-  assert.equal((html.match(/class="[^"]*\bwiz-primary\b/g) ?? []).length, 4, 'the steps keep their primary actions');
+  assert.equal((html.match(/class="[^"]*\bwiz-primary\b/g) ?? []).length, 5, 'the steps keep their primary actions');
   for (const step of html.match(/<section id="step-[^"]+"[^]*?<\/section>/g)) {
     assert.ok((step.match(/class="[^"]*\bwiz-primary\b/g) ?? []).length <= 1, 'a step never offers two primary actions');
   }

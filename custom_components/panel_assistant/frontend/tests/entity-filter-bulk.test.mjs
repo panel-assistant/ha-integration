@@ -207,6 +207,42 @@ test('ticks are kept from page to page, and the heading tick takes every entity 
   assert.equal($('#ef-page').textContent, '101–130 of 130', 'the page shown is kept');
 });
 
+const paged = async () => {
+  const entities = Array.from({ length: 130 }, (_, n) => entity(`sensor.item_${String(n).padStart(3, '0')}`, { candidate: true }));
+  const { hass, get } = server({ documents: [document({ entities, findings: [] })], present: entities.map(item => item.entity_id) });
+  const { $ } = await mount(hass);
+  const menu = id => row($, id) && descendants(row($, id)).find(element => element.getAttribute('data-entity') === id);
+  const seen = id => ({ page: $('#ef-page').textContent, mode: menu(id)?.value ?? 'row not shown', status: $('#ef-status').textContent });
+  const refresh = async () => { hass.connection.subscriptions.find(sub => sub.message.type === DOCUMENT + 'subscribe').callback({ type: 'invalidate' }); await settle(); };
+  return { $, hass, get, menu, seen, refresh };
+};
+
+test('control: the second page stays on screen through a live refresh and a bulk edit of one of its entities', async () => {
+  const { $, seen, refresh } = await paged();
+  click($('#ef-next')); await settle();
+  await refresh();
+  assert.equal(seen('sensor.item_120').page, '101–130 of 130');
+  pick($, 'sensor.item_120');
+  click($('#ef-bulk-pinned')); await settle();
+  assert.deepEqual(seen('sensor.item_120'),
+    { page: '101–130 of 130', mode: 'pinned', status: formatFrontendMessage(M.bulkSaved, { changed: 1, requested: 1 }) });
+});
+
+test('changing one entity\'s mode on the second page keeps that page and the changed row on screen', async () => {
+  const { $, hass, get, menu, seen, refresh } = await paged();
+  click($('#ef-next')); await settle();
+  assert.equal(seen('sensor.item_120').page, '101–130 of 130');
+  const select = menu('sensor.item_120');
+  select.value = 'pinned'; select.fire('change', { target: select }); await settle();
+  assert.equal(sent(hass, 'set_mode').length, 1);
+  assert.equal(get('lovelace').entities.find(item => item.entity_id === 'sensor.item_120').pinned, true, 'the edit is stored');
+  const after = seen('sensor.item_120');
+  await refresh();
+  const { page, mode } = seen('sensor.item_120');
+  assert.deepEqual({ after, afterRefresh: { page, mode } },
+    { after: { page: '101–130 of 130', mode: 'pinned', status: M.saved }, afterRefresh: { page: '101–130 of 130', mode: 'pinned' } });
+});
+
 test('a pushed panel list or another tab\'s notice reads nothing on this tab: figures move on Reload or a stored change', async () => {
   const { hass } = server({ volume: VOLUME });
   await mount(hass);

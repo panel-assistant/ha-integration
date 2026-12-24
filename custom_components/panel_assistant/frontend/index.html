@@ -12,6 +12,22 @@
     details pre { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 16rem; overflow: auto;
       background: var(--bg); border-radius: .5rem; padding: .75rem; }
     .wiz-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+    .wifi-saved { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+      margin: 0 0 14px; padding: 10px 12px; border-radius: 8px; background: var(--info-bg);
+      border: 1px solid var(--info-bd); color: var(--info-fg); font-size: .9rem; }
+    .wifi-field { margin: 12px 0; }
+    .wifi-field label { display: block; font-size: .9rem; font-weight: 600; margin-bottom: 4px; color: var(--text); }
+    .wifi-field-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+    .wifi-field-head label { margin-bottom: 0; }
+    .wifi-input { box-sizing: border-box; width: 100%; font: inherit; font-size: 1rem; min-height: 42px;
+      padding: 8px 10px; background: var(--input-bg2); border: 1px solid var(--border2);
+      color: var(--text); border-radius: 6px; }
+    .wifi-input:disabled { background: var(--disabled-bg); color: var(--disabled-fg); cursor: not-allowed; }
+    .wifi-pass-wrap { display: flex; gap: 8px; align-items: stretch; }
+    .wifi-pass-wrap .wifi-input { flex: 1 1 auto; min-width: 0; }
+    .wifi-pass-wrap .pbtn { flex: 0 0 auto; min-height: 42px; }
+    .wifi-error { margin: 12px 0 0; padding: 10px 12px; border-radius: 8px;
+      background: var(--crit-bg); color: var(--crit-fg); font-size: .9rem; }
     footer { text-align: center; font-size: .8rem; margin-top: 1rem; }
     footer a { color: var(--dim); }
   </style>
@@ -69,11 +85,59 @@
 
     <section id="step-wifi" class="step" hidden>
       <h2 data-screen-message="wifiHeading"></h2>
-      <p id="wifi-text" class="wiz-lead" role="status" aria-live="polite"></p>
-      <p id="wifi-waiting" class="wiz-status" data-screen-message="wifiWaiting"></p>
-      <div class="wiz-actions">
-        <button id="wifi-open" class="pbtn" type="button" data-screen-message="wifiOpenAgain"></button>
-        <button id="wifi-skip" class="pbtn" type="button" data-screen-message="wifiSkip"></button>
+
+      <div id="wifi-form-pane" hidden>
+        <p class="wiz-lead" data-screen-message="wifiFormBody"></p>
+        <div id="wifi-saved-bar" class="wifi-saved" hidden>
+          <span id="wifi-saved-text"></span>
+          <button id="wifi-forget" class="pbtn" type="button" data-screen-message="wifiForgetSaved"></button>
+        </div>
+        <form id="wifi-form" novalidate>
+          <div class="wifi-field">
+            <div class="wifi-field-head">
+              <label for="wifi-network" data-screen-message="wifiNetworkLabel"></label>
+              <button id="wifi-refresh" class="pbtn" type="button" data-screen-message="wifiRefresh"></button>
+            </div>
+            <select id="wifi-network" class="wifi-input"></select>
+          </div>
+          <div id="wifi-manual-fields" hidden>
+            <div class="wifi-field">
+              <label for="wifi-ssid" data-screen-message="wifiNameLabel"></label>
+              <input id="wifi-ssid" class="wifi-input" type="text" autocomplete="off" spellcheck="false" maxlength="32">
+            </div>
+            <div class="wifi-field">
+              <label for="wifi-security" data-screen-message="wifiSecurityLabel"></label>
+              <select id="wifi-security" class="wifi-input">
+                <option value="wpa2" data-screen-message="wifiSecurityWpa2"></option>
+                <option value="wpa3" data-screen-message="wifiSecurityWpa3"></option>
+                <option value="open" data-screen-message="wifiSecurityOpen"></option>
+              </select>
+            </div>
+          </div>
+          <div id="wifi-password-row" class="wifi-field">
+            <label for="wifi-password" data-screen-message="wifiPasswordLabel"></label>
+            <div class="wifi-pass-wrap">
+              <input id="wifi-password" class="wifi-input" type="password" autocomplete="off">
+              <button id="wifi-toggle-password" class="pbtn" type="button" data-screen-message="wifiShowPassword"></button>
+            </div>
+          </div>
+          <p id="wifi-error" class="wifi-error" role="alert" hidden></p>
+          <p id="wifi-form-status" class="wiz-status" hidden></p>
+          <button id="wifi-connect" class="pbtn primary wiz-primary" type="submit" data-screen-message="wifiConnect"></button>
+        </form>
+        <div class="wiz-actions">
+          <button id="wifi-use-panel" class="pbtn" type="button" data-screen-message="wifiUsePanel"></button>
+          <button id="wifi-form-skip" class="pbtn" type="button" data-screen-message="wifiSkip"></button>
+        </div>
+      </div>
+
+      <div id="wifi-panel-pane" hidden>
+        <p id="wifi-text" class="wiz-lead"></p>
+        <p id="wifi-waiting" class="wiz-status" data-screen-message="wifiWaiting"></p>
+        <div class="wiz-actions">
+          <button id="wifi-open" class="pbtn" type="button" data-screen-message="wifiOpenAgain"></button>
+          <button id="wifi-skip" class="pbtn" type="button" data-screen-message="wifiSkip"></button>
+        </div>
       </div>
     </section>
 

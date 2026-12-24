@@ -11,7 +11,7 @@ import { TABS, server } from './sidebar-fixture.mjs';
 const AXE = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8');
 const RULES = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 const installer = pathToFileURL(fileURLToPath(new URL('../../dist/index.html', import.meta.url))).href;
-const STEPS = ['preparing', 'connect', 'checking', 'allow', 'confirm', 'progress', 'done', 'error'];
+const STEPS = ['preparing', 'connect', 'checking', 'allow', 'confirm', 'progress', 'wifi', 'done', 'error'];
 const chrome = [process.env.CHROME, '/usr/bin/google-chrome', '/usr/bin/chromium'].find(file => file && existsSync(file));
 const browser = await chromium.launch({ executablePath: chrome, args: ['--no-sandbox', '--allow-file-access-from-files'] });
 
@@ -24,6 +24,12 @@ async function openTab(page, [tab, ready, , query = ''], dark) {
 async function openStep(page, step) {
   await page.evaluate(name => {
     for (const section of document.querySelectorAll('section.step')) section.hidden = section.id !== `step-${name}`;
+    if (name === 'wifi') {
+      for (const id of ['wifi-form-pane', 'wifi-saved-bar', 'wifi-manual-fields', 'wifi-panel-pane']) {
+        const el = document.getElementById(id);
+        if (el) el.hidden = false;
+      }
+    }
     document.querySelectorAll('details').forEach(d => { d.open = true; });
   }, step);
 }
