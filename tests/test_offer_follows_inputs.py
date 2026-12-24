@@ -282,7 +282,8 @@ async def test_a_delivered_build_number_counts_before_the_panel_reports_it(
     entity._remember_code(771, (NAME, "1000"))
     assert panels.offered() == NEWER
     entity._remember_code(772, (NAME, "1000"))
-    assert panels.offered() is None
+    # Not only equal to what is installed: there is nothing left to choose.
+    assert entity.offered_choice() is None
 
 
 async def test_the_offer_follows_the_build_feed(panels: Panels) -> None:
