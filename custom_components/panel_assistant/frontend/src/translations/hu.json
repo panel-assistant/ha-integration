@@ -173,6 +173,7 @@
     "doneHeading": "Telepítve",
     "doneOpening": "Átirányítás a panel beállítófelületére…",
     "doneManual": "Fejezze be a beállítást a panel képernyőjén.",
+    "doneNoWifi": "Ez a panel még nincs Wi-Fi-hálózathoz csatlakoztatva. Csatlakoztassa Wi-Fi-hez a panelen, majd fejezze be a beállítást.",
     "openSetup": "A panel beállítófelületének megnyitása",
     "errorHeading": "A művelet nem sikerült",
     "tryAgain": "Próbálja újra",
@@ -238,6 +239,8 @@
     "copiedDetail": "{bytes} bájt elküldve; várakozás a panel visszaigazolására",
     "none": "nincs",
     "setupMissing": "nem található; a beállítás a panelen folytatódik",
+    "setupNoNetwork": "a panel nincs Wi-Fi- vagy Ethernet-hálózathoz csatlakoztatva; a beállítás a panelen folytatódik",
+    "setupProbeFailed": "nem sikerült beolvasni; a beállítás a panelen folytatódik",
     "webview": "WebView"
   },
   "allPanels": {

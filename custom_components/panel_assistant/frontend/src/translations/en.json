@@ -173,6 +173,7 @@
     "doneHeading": "Installed",
     "doneOpening": "Taking you to your panel’s setup…",
     "doneManual": "Finish setting up on the panel’s screen.",
+    "doneNoWifi": "This panel isn’t connected to Wi-Fi yet. Connect it to Wi-Fi on the panel, then finish setting it up.",
     "openSetup": "Open panel setup",
     "errorHeading": "That didn’t work",
     "tryAgain": "Try again",
@@ -238,6 +239,8 @@
     "copiedDetail": "{bytes} bytes sent; waiting for the panel to confirm",
     "none": "none",
     "setupMissing": "not found; setup continues on the panel",
+    "setupNoNetwork": "panel is not connected to Wi-Fi or Ethernet; setup continues on the panel",
+    "setupProbeFailed": "could not be read; setup continues on the panel",
     "webview": "WebView"
   },
   "allPanels": {

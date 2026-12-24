@@ -173,6 +173,7 @@
     "doneHeading": "Asennettu",
     "doneOpening": "Siirrytään paneelin käyttöönottoon…",
     "doneManual": "Viimeistele käyttöönotto paneelin näytöllä.",
+    "doneNoWifi": "Tätä paneelia ei ole vielä yhdistetty Wi-Fi-verkkoon. Yhdistä se Wi-Fi-verkkoon paneelissa ja viimeistele sitten käyttöönotto.",
     "openSetup": "Avaa paneelin käyttöönotto",
     "errorHeading": "Toiminto epäonnistui",
     "tryAgain": "Yritä uudelleen",
@@ -238,6 +239,8 @@
     "copiedDetail": "{bytes} tavua lähetetty. Odotetaan paneelin vahvistusta.",
     "none": "ei mitään",
     "setupMissing": "ei löytynyt, käyttöönotto jatkuu paneelissa",
+    "setupNoNetwork": "paneeli ei ole yhteydessä Wi-Fi- tai Ethernet-verkkoon, käyttöönotto jatkuu paneelissa",
+    "setupProbeFailed": "ei voitu lukea, käyttöönotto jatkuu paneelissa",
     "webview": "WebView"
   },
   "allPanels": {

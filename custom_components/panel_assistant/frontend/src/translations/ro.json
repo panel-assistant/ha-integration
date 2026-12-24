@@ -173,6 +173,7 @@
     "doneHeading": "Instalată",
     "doneOpening": "Se deschide configurarea panoului…",
     "doneManual": "Finalizează configurarea pe ecranul panoului.",
+    "doneNoWifi": "Acest panou nu este încă conectat la Wi-Fi. Conectează-l la Wi-Fi pe panou, apoi finalizează configurarea.",
     "openSetup": "Deschide configurarea panoului",
     "errorHeading": "Operațiunea nu a reușit",
     "tryAgain": "Încearcă din nou",
@@ -238,6 +239,8 @@
     "copiedDetail": "Octeți trimiși: {bytes}. Se așteaptă confirmarea panoului.",
     "none": "niciunul",
     "setupMissing": "Adresa nu a fost găsită. Configurarea continuă pe panou.",
+    "setupNoNetwork": "Panoul nu este conectat la Wi-Fi sau Ethernet. Configurarea continuă pe panou.",
+    "setupProbeFailed": "Nu a putut fi citită. Configurarea continuă pe panou.",
     "webview": "WebView"
   },
   "allPanels": {

@@ -173,6 +173,7 @@
     "doneHeading": "Installata",
     "doneOpening": "Apertura della configurazione del pannello…",
     "doneManual": "Completa la configurazione sullo schermo del pannello.",
+    "doneNoWifi": "Questo pannello non è ancora connesso al Wi-Fi. Connettilo al Wi-Fi sul pannello, quindi completa la configurazione.",
     "openSetup": "Apri la configurazione del pannello",
     "errorHeading": "L’operazione non è riuscita",
     "tryAgain": "Riprova",
@@ -238,6 +239,8 @@
     "copiedDetail": "{bytes} byte inviati; in attesa della conferma del pannello",
     "none": "nessuno",
     "setupMissing": "non trovato; la configurazione prosegue sul pannello",
+    "setupNoNetwork": "il pannello non è connesso al Wi-Fi né a Ethernet; la configurazione prosegue sul pannello",
+    "setupProbeFailed": "impossibile da leggere; la configurazione prosegue sul pannello",
     "webview": "WebView"
   },
   "allPanels": {
