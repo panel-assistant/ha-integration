@@ -69,6 +69,7 @@ from custom_components.panel_assistant.transport_sessions import (
     async_manage,
 )
 from custom_components.panel_assistant.update_coordinator import PanelUpdateCoordinator
+from custom_components.panel_assistant.update_policy import build_allowed
 
 from .test_startup_cost import _did, _entries, _index
 from .test_transport import DIGEST, HEALTH
@@ -318,7 +319,6 @@ class Meter:
         meter = self
         write_state = Entity._async_write_ha_state
         load = yaml.load
-        build_allowed = update_offer.build_allowed
         write_data = Store._async_write_data
         delay_save = Store.async_delay_save
 
@@ -379,7 +379,7 @@ class Meter:
         with (
             patch.object(Entity, "_async_write_ha_state", counted_write),
             patch.object(yaml, "load", counted_load),
-            patch.object(update_offer, "build_allowed", counted_build),
+            patch(f"{update_offer.__name__}.build_allowed", counted_build),
             patch.object(Store, "_async_write_data", counted_store),
             patch.object(Store, "async_delay_save", noted_save),
             counted_listeners(HaPaneldDataUpdateCoordinator),
@@ -407,7 +407,7 @@ def _objects() -> Counter[str]:
     cancelled = sum(
         isinstance(t, asyncio.TimerHandle) and t.cancelled() for t in things
     )
-    kinds.subtract(TimerHandle=cancelled, Context=cancelled)
+    kinds.subtract({"TimerHandle": cancelled, "Context": cancelled})
     return kinds
 
 
