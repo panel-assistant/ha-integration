@@ -19,6 +19,7 @@ from homeassistant.setup import async_setup_component
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.panel_assistant import device_setup, repairs_webview
+from custom_components.panel_assistant.app_identity import PACKAGE_ID
 from custom_components.panel_assistant.client import normalize_address
 from custom_components.panel_assistant.const import (
     CONF_DEVICE_SETUP_AWAITS,
@@ -26,6 +27,7 @@ from custom_components.panel_assistant.const import (
     CONF_TRANSPORT_USER_ID,
     DOMAIN,
 )
+from custom_components.panel_assistant.failure_store import async_setup_update_pending
 from custom_components.panel_assistant.issue_ids import panel_failure_issue_id
 from custom_components.panel_assistant.release import ReleaseArtifact
 from custom_components.panel_assistant.repairs_failure import (
@@ -844,6 +846,86 @@ async def test_an_app_update_whose_webview_step_failed_leaves_the_pass_to_its_re
     grant.assert_awaited_once()
     attempt.assert_not_awaited()
     assert entry.data[CONF_DEVICE_SETUP_OWED] == device_setup.OWED_UPDATE
+
+
+@pytest.mark.parametrize(
+    ("unanswered", "installed", "settled"),
+    [
+        ("0.9.10", "0.9.11", True),
+        ("0.9.11-rc1", "0.9.11-rc2", True),
+        # A later build number under an older release name settles nothing.
+        ("0.9.12", "0.9.11", False),
+    ],
+)
+async def test_a_newer_update_the_panel_proved_settles_an_older_unanswered_one(
+    hass: HomeAssistant,
+    monkeypatch: pytest.MonkeyPatch,
+    unanswered: str,
+    installed: str,
+    settled: bool,
+) -> None:
+    """The older build can no longer be installed, so nothing waits for it.
+
+    It is settled as the newer install ends, before any poll, so a release
+    published since changes nothing; and the setup it left owed runs by itself.
+    """
+    entity, _client, entry, issue_id = _native(hass)
+    entry.mock_state(hass, ConfigEntryState.LOADED)
+    catalogue = entity._offer.release
+    offered = catalogue.artifact_for(PACKAGE_ID)
+
+    def release(version: str, code: int) -> ReleaseArtifact:
+        sha256 = f"{code:064x}"
+        return replace(
+            offered,
+            tag=f"v{version}",
+            version=version,
+            sha256=sha256,
+            descriptor=replace(
+                offered.descriptor,
+                release_tag=f"v{version}",
+                version_name=version,
+                version_code=code,
+                apk_sha256=sha256,
+            ),
+        )
+
+    newer = release(installed, 103)
+    catalogue._candidates = {(newer.tag, PACKAGE_ID): newer}
+
+    async def deliver(*_args: Any, **_kwargs: Any) -> None:
+        current = entity.coordinator.data
+        entity.coordinator.data = replace(
+            current, health=replace(current.health, version=installed, version_code=103)
+        )
+
+    entity._delivery.async_deliver_build.side_effect = deliver
+    monkeypatch.setattr(
+        "custom_components.panel_assistant.update.async_repair_update_permissions",
+        AsyncMock(),
+    )
+    attempt = AsyncMock(return_value={"did": "a" * 64, "package": "p"})
+    monkeypatch.setattr(device_setup, "async_attempt", attempt)
+    await async_record_apk_submission(
+        hass, entry.entry_id, unanswered, release(unanswered, 102)
+    )
+    await async_record_update_failure(
+        hass, entry.entry_id, entry.title, unanswered, RuntimeError("no answer")
+    )
+    device_setup.async_mark_owed(hass, entry, device_setup.OWED_UPDATE)
+
+    async def manage(_hass: Any, _session: Any, _operation: str, **_: Any) -> Any:
+        return observation("installed", eligible=False)
+
+    await _install(hass, entity, entry, manage)
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+    entity._delivery.async_deliver_build.assert_awaited_once()
+    repair = ir.async_get(hass).async_get_issue(DOMAIN, issue_id)
+    assert (repair is None) is settled
+    assert await async_setup_update_pending(hass, entry.entry_id) is not settled
+    assert (CONF_DEVICE_SETUP_OWED not in entry.data) is settled
+    assert attempt.await_count == settled
 
 
 async def test_a_webview_only_update_leaves_the_setup_to_an_unverified_apk(

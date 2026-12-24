@@ -243,7 +243,7 @@ def _matches_failed_app(
             isinstance(artifact, dict)
             and is_install_release_tag(artifact.get("tag"))
             and version != target_version
-            and not is_newer_stable_version(version, target_version)
+            and is_version_at_least(version, target_version) is not True
         ):
             return False
         return code is not None and code > target_code
