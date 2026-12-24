@@ -73,6 +73,7 @@ from .update_errors import UPDATE_LOGGER as _LOGGER
 from .update_errors import (
     PanelInstallFailureError,
     PanelInstallOutcomeUnknownError,
+    PanelNoSpaceError,
     _update_error,
     _UpdateRefusalError,
     _verification_error,
@@ -226,6 +227,11 @@ class BuildDelivery:
         """The session for paired panels, with HTTP available to legacy panels."""
         return SessionFirst(hass, self._entry_id, lambda: self._coordinator.client)
 
+    def _require_room(self, artifact: ReleaseArtifact) -> None:
+        """Refuse just before the transfer: a backup or download can take minutes."""
+        if self._offer.fits(artifact) is False:
+            raise PanelNoSpaceError(self._panel_name())
+
     async def async_deliver_build(
         self,
         hass: HomeAssistant,
@@ -280,6 +286,8 @@ class BuildDelivery:
                 )
             if retry_guard is not None:
                 retry_guard()
+            # First, because a renderer that lost its room is no longer allowed.
+            self._require_room(artifact)
             await self._offer.async_admit(artifact)
             staged = await carrier.async_stage_apk(apk, before_dispatch=retry_guard)
             if retry_guard is not None:
@@ -714,6 +722,7 @@ class BuildDelivery:
             expected_build=expected_build,
         )
         fresh_target, fresh_credential = fresh if fresh else (None, None)
+        self._require_room(artifact)
         if (
             rechecked_entry is not entry
             or rechecked_did != did
@@ -767,6 +776,11 @@ class BuildDelivery:
             refuse_submission = record_refusal
             return record_refusal
 
+        def before_stage() -> None:
+            if retry_guard is not None:
+                retry_guard()
+            self._require_room(artifact)
+
         try:
             async with _async_update_apk_file(hass, apk) as apk_path:
                 outcome = await async_update_installed_apk(
@@ -774,7 +788,7 @@ class BuildDelivery:
                     credential.signer,
                     descriptor,
                     apk_path,
-                    before_stage=retry_guard,
+                    before_stage=before_stage,
                     before_install=admit_install,
                 )
         except InstallAdbError as err:
