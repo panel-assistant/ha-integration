@@ -70,7 +70,7 @@ class CoreLifecycle:
 
     @callback
     def _setup_progress(self, waits: dict[str, float]) -> None:
-        """Core reports aggregate setup seconds per domain on each tick."""
+        """Core reports setup seconds per domain on each tick."""
         names = []
         for domain in sorted(waits, key=waits.__getitem__, reverse=True)[:3]:
             try:

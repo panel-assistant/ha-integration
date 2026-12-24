@@ -10,11 +10,7 @@ from __future__ import annotations
 from types import SimpleNamespace
 
 from homeassistant.components.media_player import DATA_COMPONENT
-from homeassistant.components.media_player.const import (
-    ATTR_MEDIA_VOLUME_LEVEL,
-    ATTR_MEDIA_VOLUME_MUTED,
-    MediaPlayerEntityFeature,
-)
+from homeassistant.components.media_player.const import MediaPlayerEntityFeature
 from homeassistant.const import ATTR_SUPPORTED_FEATURES
 from hypothesis import given
 from hypothesis import strategies as st
@@ -31,9 +27,9 @@ _MUTED = st.sampled_from([True, False, None])
 def _state(features: int, level, muted):
     attrs = {ATTR_SUPPORTED_FEATURES: features}
     if level is not None:
-        attrs[ATTR_MEDIA_VOLUME_LEVEL] = level
+        attrs[duck.ATTR_MEDIA_VOLUME_LEVEL] = level
     if muted is not None:
-        attrs[ATTR_MEDIA_VOLUME_MUTED] = muted
+        attrs[duck.ATTR_MEDIA_VOLUME_MUTED] = muted
     return SimpleNamespace(attributes=attrs)
 
 
@@ -100,7 +96,7 @@ def _room(state_level, step: float):
         else SimpleNamespace(
             attributes={}
             if state_level is None
-            else {ATTR_MEDIA_VOLUME_LEVEL: state_level}
+            else {duck.ATTR_MEDIA_VOLUME_LEVEL: state_level}
         )
     )
     hass = SimpleNamespace(
