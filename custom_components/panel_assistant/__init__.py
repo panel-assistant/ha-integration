@@ -673,7 +673,9 @@ async def _async_setup_entry(hass: HomeAssistant, entry: HaPaneldConfigEntry) ->
         )
     )
     entry.async_on_unload(
-        lambda: async_delete_not_signed_in_issue(hass, entry.entry_id)
+        lambda: async_delete_not_signed_in_issue(
+            hass, entry.entry_id, keep_ignored=True
+        )
     )
     # After the old-app refusal, which stands in for this when both apply.
     async_evaluate_app_too_old(hass, entry)
