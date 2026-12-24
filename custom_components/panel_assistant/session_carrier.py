@@ -116,8 +116,6 @@ _RESTORE_REFUSALS: Final = {
     "blob-unavailable": "it could not download the backup from Home Assistant. "
     "Try again in a few minutes.",
     "blob-mismatch": "the backup did not arrive complete. Try again.",
-    "insufficient-storage": "it does not have enough free storage. Free some space "
-    "on the panel, then try again.",
 }
 
 

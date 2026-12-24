@@ -1680,11 +1680,6 @@ async def test_a_streamed_upload_past_the_cap_is_refused(
             {"error": "blob-mismatch"},
             "the backup did not arrive complete. Try again.",
         ),
-        (
-            {"error": "insufficient-storage"},
-            "it does not have enough free storage. Free some space on the panel, "
-            "then try again.",
-        ),
         ({"error": "a reason in words"}, "a reason in words"),
         # Empty, so the sender's own fallback sentence is shown.
         ({}, ""),
