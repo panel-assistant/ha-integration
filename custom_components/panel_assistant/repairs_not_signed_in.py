@@ -87,17 +87,38 @@ def certificate_untrusted_issue_id(entry_id: str) -> str:
 
 
 @callback
-def async_delete_not_signed_in_issue(hass: HomeAssistant, entry_id: str) -> None:
-    """Withdraw the Repairs once the panel connects, or its entry unloads."""
-    ir.async_delete_issue(hass, DOMAIN, not_signed_in_issue_id(entry_id))
-    ir.async_delete_issue(hass, DOMAIN, cannot_reach_home_assistant_issue_id(entry_id))
-    ir.async_delete_issue(hass, DOMAIN, certificate_untrusted_issue_id(entry_id))
+def _withdraw(hass: HomeAssistant, issue_id: str, *, keep_ignored: bool) -> None:
+    """Delete one Repair; Home Assistant forgets the owner's Ignore with it."""
+    issue = ir.async_get(hass).async_get_issue(DOMAIN, issue_id)
+    if not keep_ignored or issue is None or issue.dismissed_version is None:
+        ir.async_delete_issue(hass, DOMAIN, issue_id)
+
+
+@callback
+def async_delete_not_signed_in_issue(
+    hass: HomeAssistant, entry_id: str, *, keep_ignored: bool = False
+) -> None:
+    """Withdraw the Repairs once the panel connects, or its entry unloads.
+
+    An unload says nothing about the panel, so it keeps an ignored Repair.
+    """
+    for issue_id in (
+        not_signed_in_issue_id(entry_id),
+        cannot_reach_home_assistant_issue_id(entry_id),
+        certificate_untrusted_issue_id(entry_id),
+    ):
+        _withdraw(hass, issue_id, keep_ignored=keep_ignored)
     async_get_certificate_recovery(hass).forget(entry_id)
 
 
 @callback
 def async_evaluate_not_signed_in(hass: HomeAssistant, entry: ConfigEntry) -> None:
-    """Raise or clear the Repairs from the coordinator's latest answer."""
+    """Raise or clear the Repairs from the coordinator's latest answer.
+
+    A missed poll, or the wait after a restart, clears a Repair that returns
+    once the panel answers, so one the owner ignored stays until the panel
+    connects.
+    """
     coordinator = getattr(getattr(entry, "runtime_data", None), "coordinator", None)
     if (
         coordinator is None
@@ -109,6 +130,7 @@ def async_evaluate_not_signed_in(hass: HomeAssistant, entry: ConfigEntry) -> Non
     ):
         async_delete_not_signed_in_issue(hass, entry.entry_id)
         return
+    keep_ignored = not coordinator.connected
     panel_page = f"{coordinator.client.address.base_url}/"
     recovery = async_get_certificate_recovery(hass)
     # Starts, when due, Panel Assistant's own recovery of a panel that refuses
@@ -138,8 +160,10 @@ def async_evaluate_not_signed_in(hass: HomeAssistant, entry: ConfigEntry) -> Non
             data={"entry_id": entry.entry_id},
         )
     else:
-        ir.async_delete_issue(
-            hass, DOMAIN, certificate_untrusted_issue_id(entry.entry_id)
+        _withdraw(
+            hass,
+            certificate_untrusted_issue_id(entry.entry_id),
+            keep_ignored=keep_ignored,
         )
     if (trying := coordinator.unreached_ha_url) is not None:
         url = URL(trying)
@@ -165,8 +189,10 @@ def async_evaluate_not_signed_in(hass: HomeAssistant, entry: ConfigEntry) -> Non
             data={"entry_id": entry.entry_id},
         )
     else:
-        ir.async_delete_issue(
-            hass, DOMAIN, cannot_reach_home_assistant_issue_id(entry.entry_id)
+        _withdraw(
+            hass,
+            cannot_reach_home_assistant_issue_id(entry.entry_id),
+            keep_ignored=keep_ignored,
         )
     if (
         not coordinator.not_signed_in
@@ -175,7 +201,9 @@ def async_evaluate_not_signed_in(hass: HomeAssistant, entry: ConfigEntry) -> Non
         )
         is not None
     ):
-        ir.async_delete_issue(hass, DOMAIN, not_signed_in_issue_id(entry.entry_id))
+        _withdraw(
+            hass, not_signed_in_issue_id(entry.entry_id), keep_ignored=keep_ignored
+        )
         return
     ir.async_create_issue(
         hass,
