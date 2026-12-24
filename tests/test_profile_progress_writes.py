@@ -333,6 +333,24 @@ async def test_settled_result_is_on_disk_at_once(
         await worker.async_stop()
 
 
+@pytest.mark.parametrize("settled", ["rejected", "rolled_back"])
+async def test_leaving_a_settled_result_is_on_disk_at_once(
+    hass: HomeAssistant, profiles: ProfileLibrary, entry: MockConfigEntry, settled: str
+) -> None:
+    """A stale stored refusal would keep a later start from sending the profile."""
+    stock = supplied(profiles)
+    intent = await profiles.async_follow_intent(entry.entry_id, catalog(stock))
+    assert intent is not None
+    for state in (settled, "current"):
+        await profiles.async_follow_result(
+            entry.entry_id,
+            intent["intent_id"],
+            {"state": state, "desired_ref": stock["ref"], "applied_ref": stock["ref"]},
+        )
+        stored = await _crash(hass)
+        assert stored.convergence(entry.entry_id)["state"] == state
+
+
 async def test_progress_after_an_unverified_write_restores_the_accepted_document(
     hass: HomeAssistant,
     profiles: ProfileLibrary,
