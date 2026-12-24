@@ -173,6 +173,8 @@ export class LogsView {
     this.#subscription = subscription;
     subscription.unsubscribe = Promise.resolve().then(() => hass.connection.subscribeMessage(event => {
       if (this.#subscription !== subscription || !event) return;
+      // Something else on the page ended it by its number (see subscription_end.py).
+      if (event.kind === 'ended') { this.#end(false); this.sync(true); return; }
       if (event.kind !== 'backlog' && event.kind !== 'records') return;
       // A router reload starts a new receipt sequence; the old Clear boundary no longer applies.
       const epoch = typeof event.epoch === 'string' ? event.epoch : null;
