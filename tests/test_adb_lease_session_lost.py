@@ -54,6 +54,7 @@ from custom_components.panel_assistant.transport_sessions import (
     async_get_sessions,
 )
 
+from .config_flow_helpers import CURRENT_FORMAT
 from .test_removal import FakePanel, _open_form, panel  # noqa: F401
 
 DID = "a" * 64
@@ -279,6 +280,7 @@ def _entry(hass: HomeAssistant, server: TestServer) -> Any:
         title="Test display",
         unique_id=DID,
         data={CONF_ADDRESS: f"127.0.0.1:{server.port}"},
+        **CURRENT_FORMAT,
     )
     entry.add_to_hass(hass)
     return entry
@@ -313,7 +315,10 @@ async def test_permission_repair_stops_retrying_adb_the_app_keeps_off(
     attempts: int,
 ) -> None:
     entry = MockConfigEntry(
-        domain=DOMAIN, unique_id=DID, data={CONF_ADDRESS: "192.168.1.30"}
+        domain=DOMAIN,
+        unique_id=DID,
+        data={CONF_ADDRESS: "192.168.1.30"},
+        **CURRENT_FORMAT,
     )
     entry.add_to_hass(hass)
     _lost_session(hass, entry)
@@ -372,7 +377,10 @@ async def test_allowing_updates_names_the_lease_instead_of_turning_adb_on(
     error: str,
 ) -> None:
     entry = MockConfigEntry(
-        domain=DOMAIN, unique_id=DID, data={CONF_ADDRESS: "192.168.1.30"}
+        domain=DOMAIN,
+        unique_id=DID,
+        data={CONF_ADDRESS: "192.168.1.30"},
+        **CURRENT_FORMAT,
     )
     entry.add_to_hass(hass)
     _lost_session(hass, entry)

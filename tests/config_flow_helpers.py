@@ -16,6 +16,7 @@ from custom_components.panel_assistant.client import (
     PanelAddress,
     PanelHealth,
 )
+from custom_components.panel_assistant.config_flow import HaPaneldConfigFlow
 from custom_components.panel_assistant.const import (
     DOMAIN,
 )
@@ -32,6 +33,13 @@ from custom_components.panel_assistant.release import (
 )
 
 from .patch_bindings import patch_everywhere
+
+# For a MockConfigEntry in the format a running Home Assistant has migrated it to;
+# without it Core 2027.1 refuses an options flow for an entry it never set up.
+CURRENT_FORMAT = {
+    "version": HaPaneldConfigFlow.VERSION,
+    "minor_version": HaPaneldConfigFlow.MINOR_VERSION,
+}
 
 HEALTH = PanelHealth(
     version="0.9.0",

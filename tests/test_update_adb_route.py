@@ -107,6 +107,7 @@ from tests.test_device_setup_repair import _open_repair
 from tests.test_failure_repair_flow import repairs_ready  # noqa: F401
 from tests.test_repair_links import assert_repair_links
 
+from .config_flow_helpers import CURRENT_FORMAT
 from .patch_bindings import set_everywhere
 
 
@@ -187,6 +188,7 @@ async def route(hass: HomeAssistant, tmp_path, monkeypatch: pytest.MonkeyPatch):
         entry_id="entry-id",
         title="Test panel",
         data={CONF_ADDRESS: address.stored_value},
+        **CURRENT_FORMAT,
     )
     entry.add_to_hass(hass)
     entity = HaPaneldUpdateEntity(entry.entry_id, coordinator, updates, feed)

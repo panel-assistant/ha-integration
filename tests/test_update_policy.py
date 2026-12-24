@@ -16,6 +16,8 @@ from custom_components.panel_assistant.update_policy import (
     version_allowed,
 )
 
+from .config_flow_helpers import CURRENT_FORMAT
+
 
 @pytest.mark.parametrize(
     "version,allow,expected",
@@ -92,12 +94,13 @@ async def test_offline_panel_updates_shows_store_state_without_saving(
 ) -> None:
     """The OptionsFlow displays the store's state and leaves entry options alone."""
     monkeypatch.setattr(update_policy, "INTEGRATION_VERSION", integration_version)
-    options = {"prerelease_panel_builds": True, "duck_players": False}
+    options = {"duck_players": False}
     entry = MockConfigEntry(
         domain=DOMAIN,
         unique_id="a" * 64,
         data={CONF_ADDRESS: "panel.local"},
         options=options,
+        **CURRENT_FORMAT,
     )
     entry.add_to_hass(hass)
     domain = "hacs" if state == "disabled" else "marketplace"

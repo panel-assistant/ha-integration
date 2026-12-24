@@ -32,6 +32,7 @@ from custom_components.panel_assistant.install_jobs import (
     async_get_install_job_manager,
 )
 
+from .config_flow_helpers import CURRENT_FORMAT
 from .install_executor_harness import Harness, seed_phase
 from .test_install_unfinished import (  # noqa: F401 - shared autouse fixtures
     FLOW,
@@ -221,7 +222,10 @@ async def test_closing_while_the_install_starts_leaves_no_progress_watch(
 def unbound_entry(hass: HomeAssistant) -> MockConfigEntry:
     """A panel installed but not yet signed in to Home Assistant."""
     entry = MockConfigEntry(
-        domain=DOMAIN, title="alpha", data={CONF_ADDRESS: "192.168.1.23"}
+        domain=DOMAIN,
+        title="alpha",
+        data={CONF_ADDRESS: "192.168.1.23"},
+        **CURRENT_FORMAT,
     )
     entry.add_to_hass(hass)
     return entry

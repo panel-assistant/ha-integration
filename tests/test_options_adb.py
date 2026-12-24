@@ -18,6 +18,7 @@ from custom_components.panel_assistant.const import (
 from custom_components.panel_assistant.install_network import PinnedPanelTarget
 from custom_components.panel_assistant.issue_ids import adb_authorization_issue_id
 
+from .config_flow_helpers import CURRENT_FORMAT
 from .install_recovery_text import assert_names_recovery_page
 from .patch_bindings import patch_everywhere
 
@@ -55,6 +56,7 @@ async def test_existing_panel_adb_consent_refuses_changed_http_identity(
         title="Test display",
         unique_id="a" * 64,
         data={CONF_ADDRESS: "192.168.1.23"},
+        **CURRENT_FORMAT,
     )
     entry.add_to_hass(hass)
     entry.runtime_data = SimpleNamespace(
@@ -119,6 +121,7 @@ async def test_panel_added_outside_install_range_is_never_offered_the_adb_key(
         title="Test display",
         unique_id="a" * 64,
         data={CONF_ADDRESS: address},
+        **CURRENT_FORMAT,
     )
     entry.add_to_hass(hass)
     entry.runtime_data = SimpleNamespace(
@@ -173,6 +176,7 @@ async def test_adb_authorization_repair_refuses_changed_panel(
         title="Jenna",
         unique_id=entry_did,
         data={CONF_ADDRESS: "panel.local"},
+        **CURRENT_FORMAT,
     )
     entry.add_to_hass(hass)
     entry.runtime_data = SimpleNamespace(
@@ -248,7 +252,10 @@ async def test_ambiguous_panel_state_in_options_and_repair_names_the_recovery_pa
     assert await async_setup_component(hass, "repairs", {})
     assert await async_setup_component(hass, DOMAIN, {})
     entry = MockConfigEntry(
-        domain=DOMAIN, title="Jenna", data={CONF_ADDRESS: "panel.local"}
+        domain=DOMAIN,
+        title="Jenna",
+        data={CONF_ADDRESS: "panel.local"},
+        **CURRENT_FORMAT,
     )
     entry.add_to_hass(hass)
     entry.runtime_data = SimpleNamespace(

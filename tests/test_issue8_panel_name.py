@@ -33,6 +33,7 @@ from custom_components.panel_assistant.transport import (
 
 from . import test_availability as availability
 from . import test_reinstalled_panel as reinstalled
+from .config_flow_helpers import CURRENT_FORMAT
 from .test_installation_identity import _health as _install_health
 from .test_reinstalled_panel import network  # noqa: F401 - fixture by parameter name
 from .test_transport import WsClientFactory, _hello, _send, _start_fix_flow
@@ -195,7 +196,10 @@ async def test_authorize_adb_form_uses_the_rename(hass: HomeAssistant) -> None:
         protocol=(5, 5),
     )
     entry = MockConfigEntry(
-        domain=DOMAIN, title="alpha", data={CONF_ADDRESS: "panel.local"}
+        domain=DOMAIN,
+        title="alpha",
+        data={CONF_ADDRESS: "panel.local"},
+        **CURRENT_FORMAT,
     )
     entry.add_to_hass(hass)
     entry.runtime_data = SimpleNamespace(
