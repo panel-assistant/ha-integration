@@ -29,6 +29,7 @@ from custom_components.panel_assistant.update_coordinator import (
     PanelUpdateCoordinator,
     PanelUpdateSnapshot,
 )
+from tests.config_flow_helpers import DESCRIPTOR
 from tests.device_info_helpers import device_info_fields
 
 HEALTH = PanelHealth(
@@ -112,7 +113,7 @@ def _entity(
         "app.apk",
         "https://github.com/app.apk",
         "a" * 64,
-        descriptor=SimpleNamespace(package_id=PACKAGE_ID, version_code=1100),
+        descriptor=replace(DESCRIPTOR, package_id=PACKAGE_ID, version_code=1100),
         protocol_min=5,
         protocol_max=5,
     )

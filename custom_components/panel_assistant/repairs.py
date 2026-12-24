@@ -1098,13 +1098,10 @@ class InstallerFailureFlow(RepairsFlow):
                 # reviewed artifact through the update service as well.
                 pin = (entry_id, current)
             service_data = {"entity_id": entity_id}
-            # Stable-only update entities accept their authenticated current
-            # offer through HA's versionless install service.
             # Home Assistant refuses a version for an entity that cannot pick
             # one; a stable-only entity installs its current offer instead.
             if (
                 not current_retry
-                and (pin is None or is_feed_build_tag(pin[1].tag))
                 and isinstance(target, str)
                 and (
                     state is None

@@ -277,6 +277,16 @@ test('USB preview selects the signed matching ABI and every admission retains th
     await assert.rejects(f.authenticate(), /handoff_invalid/);
   } finally { f.close(); }
 });
+test('a different renderer build under the same default cannot be admitted', async () => {
+  const payload = apkOf(43);
+  const variant = await variantResponse(payload);
+  const responses = [json(variant), new Response(payload), json({ ...variant, apk_sha256: 'b'.repeat(64) })];
+  const f = await session({ choose: false, admission: () => responses.shift() });
+  try {
+    await f.chooseRenderer(adb, panel);
+    await assert.rejects(f.authenticate(), /handoff_invalid/);
+  } finally { f.close(); }
+});
 for (const [name, mutate] of [
   ['wrong channel', doc => { doc.channel = 'beta'; }],
   ['wrong revision', doc => { doc.builds[0].commit = 'a'.repeat(40); }],

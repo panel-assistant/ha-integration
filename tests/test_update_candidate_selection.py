@@ -542,6 +542,13 @@ async def test_withdrawn_feed_candidate_cannot_return_verified_bytes(
         finish.set()
         assert await task is None
         assert coordinator.verified_apk(build) is None
+        # Offering the build again must not hand out the bytes fetched while
+        # it was withdrawn, now that the origin has none.
+        _add_feed(github, key, [demanded])
+        github._responses[str(target_url)] = lan._Response(404, b"", target_url)
+        await coordinator.async_refresh()
+        assert coordinator.last_update_success
+        assert coordinator.verified_apk(build) is None
     else:
         # Reintroducing metadata cannot resurrect revoked cached bytes when
         # the origin now cannot supply the exact artifact.

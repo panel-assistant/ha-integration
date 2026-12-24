@@ -456,6 +456,9 @@ async def test_superseded_update_repair_retries_current_offer(
         {
             "installed_version": "0.9.7-rc4 build 101",
             "latest_version": "0.9.7-rc4 build 103",
+            # A feed-backed entity would install the version it is given.
+            "supported_features": UpdateEntityFeature.INSTALL
+            | UpdateEntityFeature.SPECIFIC_VERSION,
         },
     )
     calls = []
