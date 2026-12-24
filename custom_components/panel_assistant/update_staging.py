@@ -228,9 +228,21 @@ class BuildDelivery:
         return SessionFirst(hass, self._entry_id, lambda: self._coordinator.client)
 
     def _require_room(self, artifact: ReleaseArtifact) -> None:
-        """Refuse just before the transfer: a backup or download can take minutes."""
+        """Check again: a backup or download before this can take minutes."""
         if self._offer.fits(artifact) is False:
             raise PanelNoSpaceError(self._panel_name())
+
+    def _before_transfer(
+        self, artifact: ReleaseArtifact, retry_guard: Callable[[], None] | None
+    ) -> Callable[[], None]:
+        """The last check on every route, run as the transfer is asked for."""
+
+        def check() -> None:
+            if retry_guard is not None:
+                retry_guard()
+            self._require_room(artifact)
+
+        return check
 
     async def async_deliver_build(
         self,
@@ -289,7 +301,9 @@ class BuildDelivery:
             # First, because a renderer that lost its room is no longer allowed.
             self._require_room(artifact)
             await self._offer.async_admit(artifact)
-            staged = await carrier.async_stage_apk(apk, before_dispatch=retry_guard)
+            staged = await carrier.async_stage_apk(
+                apk, before_dispatch=self._before_transfer(artifact, retry_guard)
+            )
             if retry_guard is not None:
                 retry_guard()
 
@@ -776,11 +790,6 @@ class BuildDelivery:
             refuse_submission = record_refusal
             return record_refusal
 
-        def before_stage() -> None:
-            if retry_guard is not None:
-                retry_guard()
-            self._require_room(artifact)
-
         try:
             async with _async_update_apk_file(hass, apk) as apk_path:
                 outcome = await async_update_installed_apk(
@@ -788,7 +797,7 @@ class BuildDelivery:
                     credential.signer,
                     descriptor,
                     apk_path,
-                    before_stage=before_stage,
+                    before_stage=self._before_transfer(artifact, retry_guard),
                     before_install=admit_install,
                 )
         except InstallAdbError as err:

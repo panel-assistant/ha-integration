@@ -18,6 +18,7 @@ from custom_components.panel_assistant.issue_ids import panel_failure_issue_id
 from custom_components.panel_assistant.panel_storage import StorageUsage
 from custom_components.panel_assistant.renderer_order import select_renderer_build
 from custom_components.panel_assistant.session_carrier import SessionCarrier
+from custom_components.panel_assistant.update_offer import UpdateOffer
 
 from .test_availability import _load
 from .test_connected_update_route import (  # noqa: F401
@@ -96,6 +97,7 @@ async def test_an_update_goes_ahead_when_it_fits_or_the_room_is_unknown(
 
 async def test_room_lost_during_the_backup_stops_the_update_before_it_is_sent(
     hass: HomeAssistant,
+    monkeypatch: pytest.MonkeyPatch,
     delivery: SimpleNamespace,  # noqa: F811
     limit: Any,
 ) -> None:
@@ -104,6 +106,13 @@ async def test_room_lost_during_the_backup_stops_the_update_before_it_is_sent(
     assert entry is not None
     hass.config_entries.async_update_entry(entry, data={CONF_ADDRESS: "panel.local"})
     limit(len(APK))
+    # A larger dashboard engine that lost its room is no longer the choice, so
+    # the update would otherwise read as merely unavailable.
+    monkeypatch.setattr(
+        UpdateOffer,
+        "allowed",
+        lambda offer, artifact, staged=False: offer.fits(artifact) is not False,
+    )
 
     async def backup() -> bytes:
         limit(len(APK) - 1)
