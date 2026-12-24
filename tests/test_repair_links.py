@@ -42,9 +42,16 @@ from custom_components.panel_assistant.const import DOMAIN
     ],
 )
 async def test_saved_repairs_get_links_without_raising_the_fault_again(
-    hass: HomeAssistant, key: str, action: str
+    hass: HomeAssistant, hass_storage: dict[str, Any], key: str, action: str
 ) -> None:
     """An upgrade must also fix existing, possibly dismissed Repairs."""
+    if key.startswith("installer_failure"):
+        # Every version that raised one saved its report with it.
+        hass_storage[f"{DOMAIN}.failure_repairs"] = {
+            "version": 1,
+            "key": f"{DOMAIN}.failure_repairs",
+            "data": {"saved_repair": {"events": [{"kind": "update"}]}},
+        }
     registry = ir.async_get(hass)
     ir.async_create_issue(
         hass,
