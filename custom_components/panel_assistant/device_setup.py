@@ -317,7 +317,12 @@ def async_start(
         return
     if (running := _running(hass, entry.entry_id)) is not None:
         # That pass ends before its next try, and this request gets its own.
-        running.asked = (after, retry)
+        # With nothing to wait for itself, it keeps an earlier request's wait,
+        # but not the answer of one that is over.
+        waits = running.asked[0] if running.asked is not None else None
+        if waits is not None and waits.done():
+            waits = None
+        running.asked = (after or waits, retry)
         return
     run = _runs(hass).setdefault(entry.entry_id, _Run())
     run.task = entry.async_create_background_task(
@@ -658,11 +663,14 @@ async def _async_run(
     def left_to_update() -> bool:
         if run.held or not update_unconfirmed(hass, entry_id):
             return False
-        # Settled once this run ends: the setup Repair folds into the update's.
-        hass.loop.call_soon(_async_settle, hass, entry_id)
+        if not handed_over():
+            # Settled once this run ends: the setup Repair folds into the
+            # update's.
+            hass.loop.call_soon(_async_settle, hass, entry_id)
         return True
 
-    def handed_over(entry: ConfigEntry | None) -> bool:
+    def handed_over() -> bool:
+        entry = hass.config_entries.async_get_entry(entry_id)
         if entry is None or run.asked is None:
             return False
         # An operation ended while this pass ran: it gets a pass of its own,
@@ -689,16 +697,17 @@ async def _async_run(
                 # Not confirmed: the update keeps what is owed. Settled once
                 # this run ends, in case its Repair went meanwhile, cleared
                 # with nothing left to wait for.
-                hass.loop.call_soon(_async_settle, hass, entry_id)
+                if not handed_over():
+                    hass.loop.call_soon(_async_settle, hass, entry_id)
                 return
         attempt = 0
         while attempt < SETUP_ATTEMPTS:
             if attempt:
                 await asyncio.sleep(SETUP_RETRY_SECONDS)
             attempt += 1
-            entry = hass.config_entries.async_get_entry(entry_id)
-            if handed_over(entry):
+            if handed_over():
                 return
+            entry = hass.config_entries.async_get_entry(entry_id)
             if entry is None or CONF_DEVICE_SETUP_OWED not in entry.data:
                 # Removed, or the Repair finished it meanwhile.
                 return
@@ -745,9 +754,9 @@ async def _async_run(
             # whether it is complete before the owner is asked to finish it.
             generation = run.generation
             await coordinator.async_refresh()
-            entry = hass.config_entries.async_get_entry(entry_id)
-            if handed_over(entry):
+            if handed_over():
                 return
+            entry = hass.config_entries.async_get_entry(entry_id)
             if (
                 entry is not None
                 and run.generation == generation
