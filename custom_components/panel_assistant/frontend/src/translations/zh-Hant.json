@@ -202,7 +202,7 @@
     "installErrorNotClean": "This panel still has the old ha-paneld app, or something left from an earlier install. If Home Assistant shows a Repair for this panel, follow it. If not, the steps at panel-assistant.io/go/repair?issue=old_app_needs_090 save the old app’s settings and replace it safely. If the panel has no other home app, do not uninstall the old app: the panel could be left without a home screen. Once the old app is gone, press Try again. If the old app isn’t there, ask for help and include the text under Details for support.",
     "installErrorIncompatible": "This panel can’t run this version of the app: its Android version or processor isn’t supported. Trying again won’t change that, so you can close this window.",
     "installErrorConnection": "The installer couldn’t complete this step with the panel. If the panel is showing a question, answer it. Keep it plugged in and press Try again.",
-    "installErrorHealth": "The installer couldn’t confirm that the app is ready. If Panel Assistant isn’t on the panel’s screen, open it there. Then press Try again.",
+    "installErrorHealth": "The installer couldn’t confirm that the app is ready. Press Try again. If that doesn’t help, open Panel Assistant on the panel if you can, then press Try again once more.",
     "installErrorPermissions": "應用程式已安裝，但無法確認其權限。可以安全地重試：請保持面板接著傳輸線，然後按「再試一次」。"
   },
   "journey": {
@@ -333,8 +333,8 @@
     "voiceStopWordDesc": "說出「stop」即可結束回覆或公告，或停止正在響鈴的計時器。",
     "voiceFollowing": "✓ {count} 部有麥克風的面板使用這些設定。",
     "voiceFollowingOne": "✓ 1 部有麥克風的面板使用這些設定。",
-    "voiceInstalling": "{panel} does not have {words} yet. If this does not change, check Repairs in Home Assistant, or restart the panel to try again.",
-    "voiceNoCopy": "{panel} does not have {words}, and Panel Assistant has no copy it can install. In this card's advanced settings, add it again under Add a wake word (if it shows Remove, select that first), or untick it.",
+    "voiceInstalling": "{panel} does not have {words} yet. If this does not change, check Repairs in Home Assistant, or restart the panel to try again, and unlock it if it has a screen lock.",
+    "voiceNoCopy": "{panel} does not have {words}, and Panel Assistant has no copy it can install. You can leave this: panels that already have the wake word keep using it. To install it on {panel}, add it again under Add a wake word in this card's advanced settings. For your own wake word you need its .json and .tflite files. Without them, do not untick it: you could not tick it again.",
     "voiceCannotFollow": "{panel} needs an app update to follow these settings.",
     "voiceDiffered": "這些面板原本聆聽不同的喚醒詞，現在會套用下列設定：",
     "voiceDifferedAdds": "新增 {words}",
@@ -706,7 +706,7 @@
     "chooseType": "選擇面板類型",
     "assignmentSaved": "已儲存指派。受指派的面板會自動更新。",
     "reconcileResult": "已收到傳送結果。受指派的面板也會自動更新，請在下方查看已確認的執行狀態。",
-    "sendAgainFailed": "The panel did not confirm receiving the profile. Check that it is powered on and connected to your network, then select Send again. If it still fails, choose another profile for it under Your panels.",
+    "sendAgainFailed": "The panel did not confirm receiving the profile. Check that it is powered on and connected to your network. Panel Assistant sends the profile when the panel reconnects. If Send again is still shown, select it. If it still fails, choose another profile for it under Your panels.",
     "chooseRecovery": "選擇版本",
     "storageUnreadable": "Your saved custom profiles could not be read, so only the supplied profiles are shown, and saving and choosing profiles is off. Restart Home Assistant. If your custom profiles are still missing afterwards, restore them from a Home Assistant backup.",
     "conflict": "This was not done, because something had changed or was still in progress. Any unsaved edits were kept. Check what is shown now, then try again.",

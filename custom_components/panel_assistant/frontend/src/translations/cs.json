@@ -202,7 +202,7 @@
     "installErrorNotClean": "This panel still has the old ha-paneld app, or something left from an earlier install. If Home Assistant shows a Repair for this panel, follow it. If not, the steps at panel-assistant.io/go/repair?issue=old_app_needs_090 save the old app’s settings and replace it safely. If the panel has no other home app, do not uninstall the old app: the panel could be left without a home screen. Once the old app is gone, press Try again. If the old app isn’t there, ask for help and include the text under Details for support.",
     "installErrorIncompatible": "This panel can’t run this version of the app: its Android version or processor isn’t supported. Trying again won’t change that, so you can close this window.",
     "installErrorConnection": "The installer couldn’t complete this step with the panel. If the panel is showing a question, answer it. Keep it plugged in and press Try again.",
-    "installErrorHealth": "The installer couldn’t confirm that the app is ready. If Panel Assistant isn’t on the panel’s screen, open it there. Then press Try again.",
+    "installErrorHealth": "The installer couldn’t confirm that the app is ready. Press Try again. If that doesn’t help, open Panel Assistant on the panel if you can, then press Try again once more.",
     "installErrorPermissions": "Aplikace je nainstalovaná, ale její oprávnění se nepodařilo ověřit. Zkusit to znovu je bezpečné: nechte panel připojený a stiskněte Zkusit znovu."
   },
   "journey": {
@@ -332,8 +332,8 @@
     "voiceStopWordDesc": "Vyslovením \"stop\" ukončíte odpověď, oznámení nebo zvonění časovače.",
     "voiceFollowing": "✓ Tato nastavení používají panely s mikrofonem ({count}).",
     "voiceFollowingOne": "✓ Tato nastavení používá 1 panel s mikrofonem.",
-    "voiceInstalling": "{panel} does not have {words} yet. If this does not change, check Repairs in Home Assistant, or restart the panel to try again.",
-    "voiceNoCopy": "{panel} does not have {words}, and Panel Assistant has no copy it can install. In this card's advanced settings, add it again under Add a wake word (if it shows Remove, select that first), or untick it.",
+    "voiceInstalling": "{panel} does not have {words} yet. If this does not change, check Repairs in Home Assistant, or restart the panel to try again, and unlock it if it has a screen lock.",
+    "voiceNoCopy": "{panel} does not have {words}, and Panel Assistant has no copy it can install. You can leave this: panels that already have the wake word keep using it. To install it on {panel}, add it again under Add a wake word in this card's advanced settings. For your own wake word you need its .json and .tflite files. Without them, do not untick it: you could not tick it again.",
     "voiceCannotFollow": "{panel} needs an app update to follow these settings.",
     "voiceDiffered": "Tyto panely dříve reagovaly na jiná aktivační slova. Teď používají toto nastavení:",
     "voiceDifferedAdds": "nově reaguje na {words}",
@@ -706,7 +706,7 @@
     "chooseType": "Vyberte typ panelu",
     "assignmentSaved": "Přiřazení uloženo. Přiřazené panely se aktualizují automaticky.",
     "reconcileResult": "Výsledky doručení přijaty. Přiřazené panely se aktualizují také automaticky; níže ověřte potvrzený běžící profil.",
-    "sendAgainFailed": "The panel did not confirm receiving the profile. Check that it is powered on and connected to your network, then select Send again. If it still fails, choose another profile for it under Your panels.",
+    "sendAgainFailed": "The panel did not confirm receiving the profile. Check that it is powered on and connected to your network. Panel Assistant sends the profile when the panel reconnects. If Send again is still shown, select it. If it still fails, choose another profile for it under Your panels.",
     "chooseRecovery": "Vyberte verzi",
     "storageUnreadable": "Your saved custom profiles could not be read, so only the supplied profiles are shown, and saving and choosing profiles is off. Restart Home Assistant. If your custom profiles are still missing afterwards, restore them from a Home Assistant backup.",
     "conflict": "This was not done, because something had changed or was still in progress. Any unsaved edits were kept. Check what is shown now, then try again.",
