@@ -622,8 +622,10 @@ export class EntityFilter {
         this.#archive = reply;
         this.#pinsOffset = offset;
         // The preview's own lines appear together with it, so the outcome is said in the card's status line.
+        // That line sits above the list's own count, so a pin count names its dashboard.
         const { items, total } = reply.pins;
-        this.#retiredResult = total ? { kind: 'ok', key: 'page', values: { first: items.length ? offset + 1 : 0, last: offset + items.length, total } }
+        this.#retiredResult = total ? { kind: 'ok', key: 'page', about: reply.document.dashboard,
+          values: { first: items.length ? offset + 1 : 0, last: offset + items.length, total } }
           : { kind: 'ok', key: 'retiredNoPins' };
       } else {
         if (!validCatalogue(reply, offset, RETIRED_SIZE, snapshot, snapshot ? previous.retired.total : undefined)) throw Error('invalid retired catalogue');
@@ -783,7 +785,7 @@ export class EntityFilter {
     const messages = this.#messages;
     const busy = this.#busy || Boolean(this.#writeRequest);
     const result = this.#retiredResult;
-    setText(this.#$('ef-retired-status'), result ? this.#text(result.key, result.values) : '');
+    setText(this.#$('ef-retired-status'), result ? `${result.about ? `${result.about}: ` : ''}${this.#text(result.key, result.values)}` : '');
     setAttr(this.#$('ef-retired-status'), 'data-kind', result?.kind ?? '');
     setDisabled(this.#$('ef-retired-load'), busy);
     setHidden(this.#$('ef-retired-empty'), !this.#retired || this.#retired.retired.total !== 0);

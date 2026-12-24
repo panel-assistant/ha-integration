@@ -154,7 +154,7 @@ test('paged preview confirms the full archive count and adoption sends owner tok
   assert.deepEqual(calls(current, 'get')[1], { type: RETIRED + 'get', dashboard: 'lovelace', retired_incarnation: OLD,
     offset: firstReply.pins.next_offset, limit: first.limit, snapshot: firstReply.snapshot });
   assert.notEqual(firstReply.snapshot, current.readList(calls(current, 'list')[0]).snapshot);
-  assert.equal($('#ef-retired-status').textContent, '51–100 of 151', 'the pins page read is said, not only the wait for it');
+  assert.equal($('#ef-retired-status').textContent, 'lovelace: 51–100 of 151', 'the pins page read is said, not only the wait for it');
   const prompts = []; window.confirm = message => { prompts.push(message); return false; };
   click($('#ef-retired-adopt')); await settle();
   assert.equal(calls(current, 'adopt_pins').length, 0);
