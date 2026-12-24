@@ -47,14 +47,14 @@
       },
       "add_panel": {
         "title": "Añadir un panel",
-        "description": "Introduce el nombre de host o la dirección IP del panel. Si Panel Assistant aún no está instalado, activa primero ADB de red en el puerto 5555 con la [guía de acceso al panel específica del modelo]({panel_access_url}). No se requiere acceso root. Si el panel no responde, la [ayuda para llegar a un panel]({panel_help_url}) tiene pasos para cada modelo y otras formas de instalar.",
+        "description": "Enter the panel's hostname or IP address. To find it, look for the panel in your router's list of connected devices. If Panel Assistant isn't installed yet, first turn on network ADB on port 5555 using the [model-specific panel access guide]({panel_access_url}). Root access is not required. If the panel does not answer, [help for reaching a panel]({panel_help_url}) has steps for each model and other ways to install.",
         "data": {
           "address": "Nombre de host o dirección IP del panel"
         }
       },
       "add_known_panel": {
         "title": "Añadir un panel",
-        "description": "Elige un panel que Home Assistant ya conoce por otra app, o introduce el nombre de host o la dirección IP del panel. Los paneles marcados con ✓ ya responden por ADB de red. Si Panel Assistant aún no está instalado, activa primero ADB de red en el puerto 5555 con la [guía de acceso al panel específica del modelo]({panel_access_url}). No se requiere acceso root. Si el panel no responde, la [ayuda para llegar a un panel]({panel_help_url}) tiene pasos para cada modelo y otras formas de instalar.",
+        "description": "Pick a panel Home Assistant already knows through another app, or enter the panel's hostname or IP address. To find the address, look for the panel in your router's list of connected devices. Panels marked ✓ already answer on network ADB. If Panel Assistant isn't installed yet, first turn on network ADB on port 5555 using the [model-specific panel access guide]({panel_access_url}). Root access is not required. If the panel does not answer, [help for reaching a panel]({panel_help_url}) has steps for each model and other ways to install.",
         "data": {
           "address": "Nombre de host o dirección IP del panel"
         }
@@ -2389,7 +2389,7 @@
         "step": {
           "init": {
             "title": "Comprobar la instalación en el panel",
-            "description": "Si el panel de control sigue funcionando, puedes seguir usándolo y dejar esta reparación para cuando necesites gestionar el panel desde Home Assistant.\n\nPanel Assistant está instalado, pero Home Assistant no pudo conectarse a la aplicación.\n\n1. Comprueba que el panel esté encendido y conectado a su red habitual, ya sea por Wi-Fi o por cable. Después, abre Panel Assistant en el panel.\n2. Compara la dirección de red actual del panel con la que introdujiste en Home Assistant.\n3. Home Assistant abre la conexión con el panel por el puerto TCP 8888. Si la dirección es correcta, comprueba que tu red permita esa conexión ([ayuda]({repair_url})).\n4. Añade el panel de nuevo con esa dirección y borra aquí el error.\n\n[Más información]({learn_more_url})",
+            "description": "If the dashboard still works on the panel, you can keep using it and leave this Repair until you need Home Assistant to manage the panel.\n\nPanel Assistant is installed, but Home Assistant could not reach it.\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Find the panel in your router's list of connected devices, and check that its address is the one you entered in Home Assistant.\n3. Home Assistant opens the connection to the panel on TCP port 8888. If the address is right, check whether your network allows that connection ([help]({repair_url})).\n4. Add the panel again with that address, then clear the error here.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Reintentar",
               "send_report": "Enviar al desarrollador",

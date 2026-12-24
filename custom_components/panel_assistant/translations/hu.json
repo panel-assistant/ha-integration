@@ -47,14 +47,14 @@
       },
       "add_panel": {
         "title": "Panel hozzáadása",
-        "description": "Adja meg a panel gépnevét vagy IP-címét. Ha a Panel Assistant még nincs telepítve, először engedélyezze a hálózati ADB-t az 5555-ös porton a [modellhez tartozó panelhozzáférési útmutató]({panel_access_url}) szerint. Root hozzáférés nem szükséges. Ha a panel nem válaszol, [a panelek eléréséről szóló súgó]({panel_help_url}) modellenkénti lépéseket és további telepítési módokat mutat.",
+        "description": "Enter the panel's hostname or IP address. To find it, look for the panel in your router's list of connected devices. If Panel Assistant isn't installed yet, first turn on network ADB on port 5555 using the [model-specific panel access guide]({panel_access_url}). Root access is not required. If the panel does not answer, [help for reaching a panel]({panel_help_url}) has steps for each model and other ways to install.",
         "data": {
           "address": "A panel gépneve vagy IP-címe"
         }
       },
       "add_known_panel": {
         "title": "Panel hozzáadása",
-        "description": "Válasszon egy panelt, amelyet a Home Assistant már ismer egy másik alkalmazáson keresztül, vagy adja meg a panel gépnevét vagy IP-címét. A ✓ jellel megjelölt panelek már válaszolnak a hálózati ADB-n. Ha a Panel Assistant még nincs telepítve, először engedélyezze a hálózati ADB-t az 5555-ös porton a [modellhez tartozó panelhozzáférési útmutató]({panel_access_url}) szerint. Root hozzáférés nem szükséges. Ha a panel nem válaszol, [a panelek eléréséről szóló súgó]({panel_help_url}) modellenkénti lépéseket és további telepítési módokat mutat.",
+        "description": "Pick a panel Home Assistant already knows through another app, or enter the panel's hostname or IP address. To find the address, look for the panel in your router's list of connected devices. Panels marked ✓ already answer on network ADB. If Panel Assistant isn't installed yet, first turn on network ADB on port 5555 using the [model-specific panel access guide]({panel_access_url}). Root access is not required. If the panel does not answer, [help for reaching a panel]({panel_help_url}) has steps for each model and other ways to install.",
         "data": {
           "address": "A panel gépneve vagy IP-címe"
         }
@@ -2389,7 +2389,7 @@
         "step": {
           "init": {
             "title": "Ellenőrizd a telepítést a panelen",
-            "description": "Ha az irányítópult továbbra is működik a panelen, használhatod tovább, és várhatsz ezzel a javítással, amíg nem kell a Home Assistantból kezelned a panelt.\n\nA Panel Assistant telepítve van, de a Home Assistant nem tudta elérni.\n\n1. Ellenőrizd, hogy a panel be van-e kapcsolva, és a megszokott Wi-Fi- vagy vezetékes hálózatához csatlakozik-e, majd nyisd meg rajta a Panel Assistantot.\n2. Hasonlítsd össze a panel jelenlegi hálózati címét azzal a címmel, amelyet a Home Assistantban megadtál.\n3. A Home Assistant a 8888-as TCP-porton csatlakozik a panelhez. Ha a cím helyes, ellenőrizd, hogy a hálózat átengedi-e a kapcsolatot ([súgó]({repair_url})).\n4. Add hozzá újra a panelt ezen a címen, majd töröld itt a hibát.\n\n[További információ]({learn_more_url})",
+            "description": "If the dashboard still works on the panel, you can keep using it and leave this Repair until you need Home Assistant to manage the panel.\n\nPanel Assistant is installed, but Home Assistant could not reach it.\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Find the panel in your router's list of connected devices, and check that its address is the one you entered in Home Assistant.\n3. Home Assistant opens the connection to the panel on TCP port 8888. If the address is right, check whether your network allows that connection ([help]({repair_url})).\n4. Add the panel again with that address, then clear the error here.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Próbáld újra",
               "send_report": "Küldés a fejlesztőnek",

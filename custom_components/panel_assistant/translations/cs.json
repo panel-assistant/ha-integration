@@ -47,14 +47,14 @@
       },
       "add_panel": {
         "title": "Přidat panel",
-        "description": "Zadejte název hostitele nebo IP adresu panelu. Pokud Panel Assistant ještě není nainstalován, nejprve zapněte síťové ADB na portu 5555 podle [průvodce přístupem k panelu pro konkrétní model]({panel_access_url}). Přístup root není nutný. Pokud panel neodpovídá, [nápověda k připojení k panelu]({panel_help_url}) obsahuje postupy pro jednotlivé modely a další způsoby instalace.",
+        "description": "Enter the panel's hostname or IP address. To find it, look for the panel in your router's list of connected devices. If Panel Assistant isn't installed yet, first turn on network ADB on port 5555 using the [model-specific panel access guide]({panel_access_url}). Root access is not required. If the panel does not answer, [help for reaching a panel]({panel_help_url}) has steps for each model and other ways to install.",
         "data": {
           "address": "Název hostitele nebo IP adresa panelu"
         }
       },
       "add_known_panel": {
         "title": "Přidat panel",
-        "description": "Vyberte panel, který Home Assistant již zná prostřednictvím jiné aplikace, nebo zadejte název hostitele či IP adresu panelu. Panely označené ✓ již odpovídají přes síťové ADB. Pokud Panel Assistant ještě není nainstalován, nejprve zapněte síťové ADB na portu 5555 podle [průvodce přístupem k panelu pro konkrétní model]({panel_access_url}). Přístup root není nutný. Pokud panel neodpovídá, [nápověda k připojení k panelu]({panel_help_url}) obsahuje postupy pro jednotlivé modely a další způsoby instalace.",
+        "description": "Pick a panel Home Assistant already knows through another app, or enter the panel's hostname or IP address. To find the address, look for the panel in your router's list of connected devices. Panels marked ✓ already answer on network ADB. If Panel Assistant isn't installed yet, first turn on network ADB on port 5555 using the [model-specific panel access guide]({panel_access_url}). Root access is not required. If the panel does not answer, [help for reaching a panel]({panel_help_url}) has steps for each model and other ways to install.",
         "data": {
           "address": "Název hostitele nebo IP adresa panelu"
         }
@@ -2389,7 +2389,7 @@
         "step": {
           "init": {
             "title": "Zkontrolujte instalaci na panelu",
-            "description": "Pokud řídicí panel na zařízení stále funguje, můžete ho dál používat a opravu nechat na dobu, kdy budete potřebovat správu panelu z Home Assistant.\n\nPanel Assistant je nainstalovaný, ale Home Assistant se k němu nedokázal připojit.\n\n1. Ověřte, že je panel zapnutý a připojený ke své obvyklé síti Wi-Fi nebo kabelové síti a otevřete na něm Panel Assistant.\n2. Porovnejte aktuální síťovou adresu panelu s adresou, kterou jste zadali v Home Assistant.\n3. Home Assistant navazuje spojení s panelem na portu TCP 8888. Pokud je adresa správná, ověřte, zda síť toto připojení umožňuje ([nápověda]({repair_url})).\n4. Přidejte panel znovu s touto adresou a poté zde chybu vymažte.\n\n[Další informace]({learn_more_url})",
+            "description": "If the dashboard still works on the panel, you can keep using it and leave this Repair until you need Home Assistant to manage the panel.\n\nPanel Assistant is installed, but Home Assistant could not reach it.\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Find the panel in your router's list of connected devices, and check that its address is the one you entered in Home Assistant.\n3. Home Assistant opens the connection to the panel on TCP port 8888. If the address is right, check whether your network allows that connection ([help]({repair_url})).\n4. Add the panel again with that address, then clear the error here.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Zkusit znovu",
               "send_report": "Odeslat vývojáři",

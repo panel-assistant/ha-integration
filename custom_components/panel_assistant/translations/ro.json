@@ -47,14 +47,14 @@
       },
       "add_panel": {
         "title": "Adaugă un panou",
-        "description": "Introdu numele de gazdă sau adresa IP a panoului. Dacă Panel Assistant nu este încă instalat, activează mai întâi ADB prin rețea pe portul 5555, urmând [ghidul de acces pentru modelul panoului]({panel_access_url}). Accesul root nu este necesar. Dacă panoul nu răspunde, găsești pași pentru fiecare model și alte metode de instalare în [ghidul de conectare la panou]({panel_help_url}).",
+        "description": "Enter the panel's hostname or IP address. To find it, look for the panel in your router's list of connected devices. If Panel Assistant isn't installed yet, first turn on network ADB on port 5555 using the [model-specific panel access guide]({panel_access_url}). Root access is not required. If the panel does not answer, [help for reaching a panel]({panel_help_url}) has steps for each model and other ways to install.",
         "data": {
           "address": "Numele de gazdă sau adresa IP a panoului"
         }
       },
       "add_known_panel": {
         "title": "Adaugă un panou",
-        "description": "Alege un panou pe care Home Assistant îl cunoaște deja prin altă aplicație sau introdu numele de gazdă ori adresa IP a panoului. Panourile marcate cu ✓ răspund deja prin ADB în rețea. Dacă Panel Assistant nu este încă instalat, activează mai întâi ADB prin rețea pe portul 5555, urmând [ghidul de acces pentru modelul panoului]({panel_access_url}). Accesul root nu este necesar. Dacă panoul nu răspunde, găsești pași pentru fiecare model și alte metode de instalare în [ghidul de conectare la panou]({panel_help_url}).",
+        "description": "Pick a panel Home Assistant already knows through another app, or enter the panel's hostname or IP address. To find the address, look for the panel in your router's list of connected devices. Panels marked ✓ already answer on network ADB. If Panel Assistant isn't installed yet, first turn on network ADB on port 5555 using the [model-specific panel access guide]({panel_access_url}). Root access is not required. If the panel does not answer, [help for reaching a panel]({panel_help_url}) has steps for each model and other ways to install.",
         "data": {
           "address": "Numele de gazdă sau adresa IP a panoului"
         }
@@ -2389,7 +2389,7 @@
         "step": {
           "init": {
             "title": "Verifică instalarea pe panou",
-            "description": "Dacă tabloul de bord încă funcționează pe panou, îl poți folosi în continuare și poți amâna remedierea până când trebuie să gestionezi panoul din Home Assistant.\n\nPanel Assistant este instalat, dar Home Assistant nu s-a putut conecta la aplicație.\n\n1. Verifică dacă panoul este pornit și conectat la rețeaua obișnuită, prin Wi-Fi sau cablu, apoi deschide Panel Assistant pe panou.\n2. Compară adresa de rețea actuală a panoului cu adresa pe care ai introdus-o în Home Assistant.\n3. Home Assistant deschide conexiunea către panou pe portul TCP 8888. Dacă adresa este corectă, verifică dacă rețeaua permite această conexiune ([ajutor]({repair_url})).\n4. Adaugă din nou panoul cu acea adresă, apoi șterge eroarea de aici.\n\n[Află mai multe]({learn_more_url})",
+            "description": "If the dashboard still works on the panel, you can keep using it and leave this Repair until you need Home Assistant to manage the panel.\n\nPanel Assistant is installed, but Home Assistant could not reach it.\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Find the panel in your router's list of connected devices, and check that its address is the one you entered in Home Assistant.\n3. Home Assistant opens the connection to the panel on TCP port 8888. If the address is right, check whether your network allows that connection ([help]({repair_url})).\n4. Add the panel again with that address, then clear the error here.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Încearcă din nou",
               "send_report": "Trimite dezvoltatorului",

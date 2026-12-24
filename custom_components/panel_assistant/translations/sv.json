@@ -47,14 +47,14 @@
       },
       "add_panel": {
         "title": "Lägg till en panel",
-        "description": "Ange panelens värdnamn eller IP-adress. Om Panel Assistant inte är installerat ännu aktiverar du först ADB via nätverket på port 5555 enligt [guiden för åtkomst till din panelmodell]({panel_access_url}). Rootbehörighet krävs inte. Om panelen inte svarar finns steg för varje modell och andra installationsmetoder i [hjälpen för att nå en panel]({panel_help_url}).",
+        "description": "Enter the panel's hostname or IP address. To find it, look for the panel in your router's list of connected devices. If Panel Assistant isn't installed yet, first turn on network ADB on port 5555 using the [model-specific panel access guide]({panel_access_url}). Root access is not required. If the panel does not answer, [help for reaching a panel]({panel_help_url}) has steps for each model and other ways to install.",
         "data": {
           "address": "Panelens värdnamn eller IP-adress"
         }
       },
       "add_known_panel": {
         "title": "Lägg till en panel",
-        "description": "Välj en panel som Home Assistant redan känner till via en annan app, eller ange panelens värdnamn eller IP-adress. Paneler märkta med ✓ svarar redan på ADB via nätverket. Om Panel Assistant inte är installerat ännu aktiverar du först ADB via nätverket på port 5555 enligt [guiden för åtkomst till din panelmodell]({panel_access_url}). Rootbehörighet krävs inte. Om panelen inte svarar finns steg för varje modell och andra installationsmetoder i [hjälpen för att nå en panel]({panel_help_url}).",
+        "description": "Pick a panel Home Assistant already knows through another app, or enter the panel's hostname or IP address. To find the address, look for the panel in your router's list of connected devices. Panels marked ✓ already answer on network ADB. If Panel Assistant isn't installed yet, first turn on network ADB on port 5555 using the [model-specific panel access guide]({panel_access_url}). Root access is not required. If the panel does not answer, [help for reaching a panel]({panel_help_url}) has steps for each model and other ways to install.",
         "data": {
           "address": "Panelens värdnamn eller IP-adress"
         }
@@ -2389,7 +2389,7 @@
         "step": {
           "init": {
             "title": "Kontrollera installationen på panelen",
-            "description": "Om kontrollpanelen på panelen fortfarande fungerar kan du fortsätta använda den. Den här lagningen kan vänta tills du behöver hantera panelen med Home Assistant.\n\nPanel Assistant är installerat, men Home Assistant kunde inte nå appen.\n\n1. Kontrollera att panelen är påslagen och ansluten till sitt vanliga wifi eller trådbundna nätverk. Öppna sedan Panel Assistant på panelen.\n2. Jämför panelens aktuella nätverksadress med adressen du angav i Home Assistant.\n3. Home Assistant ansluter till panelen via TCP-port 8888. Om adressen stämmer, kontrollera att nätverket tillåter den anslutningen ([hjälp]({repair_url})).\n4. Lägg till panelen igen med den adressen och rensa sedan felet här.\n\n[Läs mer]({learn_more_url})",
+            "description": "If the dashboard still works on the panel, you can keep using it and leave this Repair until you need Home Assistant to manage the panel.\n\nPanel Assistant is installed, but Home Assistant could not reach it.\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Find the panel in your router's list of connected devices, and check that its address is the one you entered in Home Assistant.\n3. Home Assistant opens the connection to the panel on TCP port 8888. If the address is right, check whether your network allows that connection ([help]({repair_url})).\n4. Add the panel again with that address, then clear the error here.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Försök igen",
               "send_report": "Skicka till utvecklaren",

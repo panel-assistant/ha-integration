@@ -47,14 +47,14 @@
       },
       "add_panel": {
         "title": "Aggiungi un pannello",
-        "description": "Inserisci il nome host o l'indirizzo IP del pannello. Se Panel Assistant non è ancora installato, attiva prima ADB di rete sulla porta 5555 seguendo la [guida all'accesso al pannello specifica per modello]({panel_access_url}). L'accesso root non è necessario. Se il pannello non risponde, l'[aiuto per raggiungere un pannello]({panel_help_url}) ha i passaggi per ogni modello e altri modi per installare.",
+        "description": "Enter the panel's hostname or IP address. To find it, look for the panel in your router's list of connected devices. If Panel Assistant isn't installed yet, first turn on network ADB on port 5555 using the [model-specific panel access guide]({panel_access_url}). Root access is not required. If the panel does not answer, [help for reaching a panel]({panel_help_url}) has steps for each model and other ways to install.",
         "data": {
           "address": "Nome host o indirizzo IP del pannello"
         }
       },
       "add_known_panel": {
         "title": "Aggiungi un pannello",
-        "description": "Scegli un pannello che Home Assistant conosce già tramite un'altra app, oppure inserisci il nome host o l'indirizzo IP del pannello. I pannelli contrassegnati con ✓ rispondono già tramite ADB di rete. Se Panel Assistant non è ancora installato, attiva prima ADB di rete sulla porta 5555 seguendo la [guida all'accesso al pannello specifica per modello]({panel_access_url}). L'accesso root non è necessario. Se il pannello non risponde, l'[aiuto per raggiungere un pannello]({panel_help_url}) ha i passaggi per ogni modello e altri modi per installare.",
+        "description": "Pick a panel Home Assistant already knows through another app, or enter the panel's hostname or IP address. To find the address, look for the panel in your router's list of connected devices. Panels marked ✓ already answer on network ADB. If Panel Assistant isn't installed yet, first turn on network ADB on port 5555 using the [model-specific panel access guide]({panel_access_url}). Root access is not required. If the panel does not answer, [help for reaching a panel]({panel_help_url}) has steps for each model and other ways to install.",
         "data": {
           "address": "Nome host o indirizzo IP del pannello"
         }
@@ -2389,7 +2389,7 @@
         "step": {
           "init": {
             "title": "Verifica l’installazione sul pannello",
-            "description": "Se la plancia funziona ancora sul pannello, puoi continuare a usarla e rimandare questa riparazione finché non ti serve gestire il pannello con Home Assistant.\n\nPanel Assistant è installato, ma Home Assistant non è riuscito a raggiungerlo.\n\n1. Verifica che il pannello sia acceso e collegato alla sua rete abituale, Wi-Fi o cablata, poi apri Panel Assistant sul pannello.\n2. Confronta l’indirizzo di rete attuale del pannello con quello che hai inserito in Home Assistant.\n3. Home Assistant apre la connessione verso il pannello sulla porta TCP 8888. Se l’indirizzo è corretto, verifica se la rete consente la connessione ([guida]({repair_url})).\n4. Aggiungi di nuovo il pannello con quell’indirizzo, poi cancella qui l’errore.\n\n[Scopri di più]({learn_more_url})",
+            "description": "If the dashboard still works on the panel, you can keep using it and leave this Repair until you need Home Assistant to manage the panel.\n\nPanel Assistant is installed, but Home Assistant could not reach it.\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Find the panel in your router's list of connected devices, and check that its address is the one you entered in Home Assistant.\n3. Home Assistant opens the connection to the panel on TCP port 8888. If the address is right, check whether your network allows that connection ([help]({repair_url})).\n4. Add the panel again with that address, then clear the error here.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Riprova",
               "send_report": "Invia allo sviluppatore",

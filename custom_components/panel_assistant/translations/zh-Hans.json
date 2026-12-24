@@ -47,14 +47,14 @@
       },
       "add_panel": {
         "title": "添加面板",
-        "description": "输入面板的主机名或 IP 地址。如果尚未安装 Panel Assistant，请先按照[适用于具体型号的面板访问指南]({panel_access_url})在端口 5555 上开启网络 ADB。不需要 root 权限。如果面板没有响应，[连接面板的帮助]({panel_help_url})提供各型号的步骤和其他安装方式。",
+        "description": "Enter the panel's hostname or IP address. To find it, look for the panel in your router's list of connected devices. If Panel Assistant isn't installed yet, first turn on network ADB on port 5555 using the [model-specific panel access guide]({panel_access_url}). Root access is not required. If the panel does not answer, [help for reaching a panel]({panel_help_url}) has steps for each model and other ways to install.",
         "data": {
           "address": "面板主机名或 IP 地址"
         }
       },
       "add_known_panel": {
         "title": "添加面板",
-        "description": "选择 Home Assistant 已通过其他应用识别的面板，或输入面板的主机名或 IP 地址。标有 ✓ 的面板已可通过网络 ADB 响应。如果尚未安装 Panel Assistant，请先按照[适用于具体型号的面板访问指南]({panel_access_url})在端口 5555 上开启网络 ADB。不需要 root 权限。如果面板没有响应，[连接面板的帮助]({panel_help_url})提供各型号的步骤和其他安装方式。",
+        "description": "Pick a panel Home Assistant already knows through another app, or enter the panel's hostname or IP address. To find the address, look for the panel in your router's list of connected devices. Panels marked ✓ already answer on network ADB. If Panel Assistant isn't installed yet, first turn on network ADB on port 5555 using the [model-specific panel access guide]({panel_access_url}). Root access is not required. If the panel does not answer, [help for reaching a panel]({panel_help_url}) has steps for each model and other ways to install.",
         "data": {
           "address": "面板主机名或 IP 地址"
         }
@@ -2389,7 +2389,7 @@
         "step": {
           "init": {
             "title": "检查面板上的安装情况",
-            "description": "如果面板上的仪表盘仍可使用，可以继续使用，等到需要通过 Home Assistant 管理面板时再处理此修复项。\n\nPanel Assistant 已安装，但 Home Assistant 无法连接到它。\n\n1. 确认面板已开机，并连接到平常使用的 Wi-Fi 或有线网络，然后在面板上打开 Panel Assistant。\n2. 将面板当前的网络地址与在 Home Assistant 中输入的地址进行比较。\n3. Home Assistant 通过 TCP 端口 8888 连接到面板。如果地址正确，请检查网络是否允许此连接（[帮助]({repair_url})）。\n4. 使用该地址重新添加面板，然后在这里清除错误。\n\n[了解更多]({learn_more_url})",
+            "description": "If the dashboard still works on the panel, you can keep using it and leave this Repair until you need Home Assistant to manage the panel.\n\nPanel Assistant is installed, but Home Assistant could not reach it.\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Find the panel in your router's list of connected devices, and check that its address is the one you entered in Home Assistant.\n3. Home Assistant opens the connection to the panel on TCP port 8888. If the address is right, check whether your network allows that connection ([help]({repair_url})).\n4. Add the panel again with that address, then clear the error here.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "重试",
               "send_report": "发送给开发者",

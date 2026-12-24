@@ -47,14 +47,14 @@
       },
       "add_panel": {
         "title": "Додати панель",
-        "description": "Введіть ім'я хоста панелі чи адресу IP. Якщо Panel Assistant ще не встановлено, спочатку увімкніть мережевий ADB на порту 5555, скориставшись [інструкцією щодо доступу до панелі для конкретної моделі]({panel_access_url}). Доступ з правами root не потрібен. Якщо панель не відповідає, у [довідці щодо підключення до панелі]({panel_help_url}) наведено покрокові інструкції для кожної моделі та інші способи встановлення.",
+        "description": "Enter the panel's hostname or IP address. To find it, look for the panel in your router's list of connected devices. If Panel Assistant isn't installed yet, first turn on network ADB on port 5555 using the [model-specific panel access guide]({panel_access_url}). Root access is not required. If the panel does not answer, [help for reaching a panel]({panel_help_url}) has steps for each model and other ways to install.",
         "data": {
           "address": "Ім'я хоста панелі або адреса IP"
         }
       },
       "add_known_panel": {
         "title": "Додати панель",
-        "description": "Виберіть панель, яку Home Assistant уже знає через інший застосунок, або введіть ім'я хоста панелі чи адресу IP. Панелі, позначені ✓, уже відповідають через мережевий ADB. Якщо Panel Assistant ще не встановлено, спочатку увімкніть мережевий ADB на порту 5555, скориставшись [інструкцією щодо доступу до панелі для конкретної моделі]({panel_access_url}). Доступ з правами root не потрібен. Якщо панель не відповідає, у [довідці щодо підключення до панелі]({panel_help_url}) наведено покрокові інструкції для кожної моделі та інші способи встановлення.",
+        "description": "Pick a panel Home Assistant already knows through another app, or enter the panel's hostname or IP address. To find the address, look for the panel in your router's list of connected devices. Panels marked ✓ already answer on network ADB. If Panel Assistant isn't installed yet, first turn on network ADB on port 5555 using the [model-specific panel access guide]({panel_access_url}). Root access is not required. If the panel does not answer, [help for reaching a panel]({panel_help_url}) has steps for each model and other ways to install.",
         "data": {
           "address": "Ім'я хоста панелі або адреса IP"
         }
@@ -2389,7 +2389,7 @@
         "step": {
           "init": {
             "title": "Перевірте встановлення на панелі",
-            "description": "Якщо панель керування на пристрої досі працює, можна й далі нею користуватися й відкласти це виправлення до моменту, коли знадобиться керувати пристроєм через Home Assistant.\n\nPanel Assistant встановлено, але Home Assistant не зміг із ним зв’язатися.\n\n1. Переконайтеся, що панель увімкнена й підключена до звичної мережі Wi-Fi або дротової мережі, а потім відкрийте на ній Panel Assistant.\n2. Порівняйте поточну мережеву адресу панелі з адресою, яку ви ввели в Home Assistant.\n3. Home Assistant підключається до панелі через порт TCP 8888. Якщо адреса правильна, перевірте, чи мережа дозволяє таке підключення ([довідка]({repair_url})).\n4. Додайте панель знову за цією адресою, а потім очистьте помилку тут.\n\n[Докладніше]({learn_more_url})",
+            "description": "If the dashboard still works on the panel, you can keep using it and leave this Repair until you need Home Assistant to manage the panel.\n\nPanel Assistant is installed, but Home Assistant could not reach it.\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Find the panel in your router's list of connected devices, and check that its address is the one you entered in Home Assistant.\n3. Home Assistant opens the connection to the panel on TCP port 8888. If the address is right, check whether your network allows that connection ([help]({repair_url})).\n4. Add the panel again with that address, then clear the error here.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Спробувати ще раз",
               "send_report": "Надіслати розробнику",

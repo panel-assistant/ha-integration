@@ -47,14 +47,14 @@
       },
       "add_panel": {
         "title": "Lisää paneeli",
-        "description": "Anna paneelin isäntänimi tai IP-osoite. Jos Panel Assistant ei ole vielä asennettuna, ota ensin verkko-ADB käyttöön portissa 5555 [mallikohtaisen yhteysohjeen]({panel_access_url}) mukaan. Juurioikeuksia ei tarvita. Jos paneeli ei vastaa, [paneelin yhteysohjeessa]({panel_help_url}) on mallikohtaiset vaiheet ja muita asennustapoja.",
+        "description": "Enter the panel's hostname or IP address. To find it, look for the panel in your router's list of connected devices. If Panel Assistant isn't installed yet, first turn on network ADB on port 5555 using the [model-specific panel access guide]({panel_access_url}). Root access is not required. If the panel does not answer, [help for reaching a panel]({panel_help_url}) has steps for each model and other ways to install.",
         "data": {
           "address": "Paneelin isäntänimi tai IP-osoite"
         }
       },
       "add_known_panel": {
         "title": "Lisää paneeli",
-        "description": "Valitse paneeli, jonka Home Assistant jo tuntee toisesta sovelluksesta, tai anna paneelin isäntänimi tai IP-osoite. Merkinnällä ✓ varustetut paneelit vastaavat jo verkko-ADB:n kautta. Jos Panel Assistant ei ole vielä asennettuna, ota ensin verkko-ADB käyttöön portissa 5555 [mallikohtaisen yhteysohjeen]({panel_access_url}) mukaan. Juurioikeuksia ei tarvita. Jos paneeli ei vastaa, [paneelin yhteysohjeessa]({panel_help_url}) on mallikohtaiset vaiheet ja muita asennustapoja.",
+        "description": "Pick a panel Home Assistant already knows through another app, or enter the panel's hostname or IP address. To find the address, look for the panel in your router's list of connected devices. Panels marked ✓ already answer on network ADB. If Panel Assistant isn't installed yet, first turn on network ADB on port 5555 using the [model-specific panel access guide]({panel_access_url}). Root access is not required. If the panel does not answer, [help for reaching a panel]({panel_help_url}) has steps for each model and other ways to install.",
         "data": {
           "address": "Paneelin isäntänimi tai IP-osoite"
         }
@@ -2389,7 +2389,7 @@
         "step": {
           "init": {
             "title": "Tarkista asennus paneelissa",
-            "description": "Jos kojelauta toimii yhä paneelissa, voit jatkaa sen käyttöä. Korjaus voi odottaa, kunnes haluat hallita paneelia Home Assistantilla.\n\nPanel Assistant on asennettu, mutta Home Assistant ei saanut yhteyttä sovellukseen.\n\n1. Tarkista, että paneeli on päällä ja yhdistetty tavalliseen Wi-Fi-verkkoonsa tai kiinteään verkkoonsa. Avaa sitten Panel Assistant paneelissa.\n2. Vertaa paneelin nykyistä verkko-osoitetta Home Assistantiin antamaasi osoitteeseen.\n3. Home Assistant avaa yhteyden paneeliin TCP-portin 8888 kautta. Jos osoite on oikea, tarkista, salliiko verkko tämän yhteyden ([ohje]({repair_url})).\n4. Lisää paneeli uudelleen tällä osoitteella ja poista sitten virhe tässä.\n\n[Lisätietoja]({learn_more_url})",
+            "description": "If the dashboard still works on the panel, you can keep using it and leave this Repair until you need Home Assistant to manage the panel.\n\nPanel Assistant is installed, but Home Assistant could not reach it.\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Find the panel in your router's list of connected devices, and check that its address is the one you entered in Home Assistant.\n3. Home Assistant opens the connection to the panel on TCP port 8888. If the address is right, check whether your network allows that connection ([help]({repair_url})).\n4. Add the panel again with that address, then clear the error here.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Yritä uudelleen",
               "send_report": "Lähetä kehittäjälle",

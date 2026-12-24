@@ -47,14 +47,14 @@
       },
       "add_panel": {
         "title": "Dodaj panel",
-        "description": "Wprowadź nazwę hosta lub adres IP panelu. Jeśli Panel Assistant nie jest jeszcze zainstalowane, najpierw włącz sieciowe ADB na porcie 5555 zgodnie z [instrukcją dostępu do panelu dla danego modelu]({panel_access_url}). Uprawnienia roota nie są wymagane. Jeśli panel nie odpowiada, [pomoc w łączeniu się z panelem]({panel_help_url}) zawiera kroki dla każdego modelu i inne sposoby instalacji.",
+        "description": "Enter the panel's hostname or IP address. To find it, look for the panel in your router's list of connected devices. If Panel Assistant isn't installed yet, first turn on network ADB on port 5555 using the [model-specific panel access guide]({panel_access_url}). Root access is not required. If the panel does not answer, [help for reaching a panel]({panel_help_url}) has steps for each model and other ways to install.",
         "data": {
           "address": "Nazwa hosta panelu lub adres IP"
         }
       },
       "add_known_panel": {
         "title": "Dodaj panel",
-        "description": "Wybierz panel, który Home Assistant już zna z innej aplikacji, albo wprowadź nazwę hosta lub adres IP panelu. Panele oznaczone ✓ już odpowiadają przez sieciowe ADB. Jeśli Panel Assistant nie jest jeszcze zainstalowane, najpierw włącz sieciowe ADB na porcie 5555 zgodnie z [instrukcją dostępu do panelu dla danego modelu]({panel_access_url}). Uprawnienia roota nie są wymagane. Jeśli panel nie odpowiada, [pomoc w łączeniu się z panelem]({panel_help_url}) zawiera kroki dla każdego modelu i inne sposoby instalacji.",
+        "description": "Pick a panel Home Assistant already knows through another app, or enter the panel's hostname or IP address. To find the address, look for the panel in your router's list of connected devices. Panels marked ✓ already answer on network ADB. If Panel Assistant isn't installed yet, first turn on network ADB on port 5555 using the [model-specific panel access guide]({panel_access_url}). Root access is not required. If the panel does not answer, [help for reaching a panel]({panel_help_url}) has steps for each model and other ways to install.",
         "data": {
           "address": "Nazwa hosta panelu lub adres IP"
         }
@@ -2389,7 +2389,7 @@
         "step": {
           "init": {
             "title": "Sprawdź instalację na panelu",
-            "description": "Jeśli pulpit na panelu nadal działa, możesz z niego korzystać i zająć się tym zgłoszeniem, gdy będzie Ci potrzebne zarządzanie panelem z Home Assistant.\n\nPanel Assistant jest zainstalowany, ale Home Assistant nie mógł się z nim połączyć.\n\n1. Sprawdź, czy panel jest włączony i połączony ze swoją zwykłą siecią Wi-Fi lub siecią przewodową, a następnie otwórz na nim Panel Assistant.\n2. Porównaj aktualny adres sieciowy panelu z adresem wpisanym w Home Assistant.\n3. Home Assistant nawiązuje połączenie z panelem na porcie TCP 8888. Jeśli adres jest poprawny, sprawdź, czy Twoja sieć pozwala na to połączenie ([pomoc]({repair_url})).\n4. Dodaj panel ponownie pod tym adresem, a następnie usuń tutaj błąd.\n\n[Dowiedz się więcej]({learn_more_url})",
+            "description": "If the dashboard still works on the panel, you can keep using it and leave this Repair until you need Home Assistant to manage the panel.\n\nPanel Assistant is installed, but Home Assistant could not reach it.\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Find the panel in your router's list of connected devices, and check that its address is the one you entered in Home Assistant.\n3. Home Assistant opens the connection to the panel on TCP port 8888. If the address is right, check whether your network allows that connection ([help]({repair_url})).\n4. Add the panel again with that address, then clear the error here.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Spróbuj ponownie",
               "send_report": "Wyślij do dewelopera",

@@ -47,14 +47,14 @@
       },
       "add_panel": {
         "title": "Ajouter un panneau",
-        "description": "Saisissez le nom d'hôte ou l'adresse IP du panneau. Si Panel Assistant n'est pas encore installé, activez d'abord ADB réseau sur le port 5555 à l'aide du [guide d'accès au panneau propre au modèle]({panel_access_url}). L'accès root n'est pas nécessaire. Si le panneau ne répond pas, l'[aide pour joindre un panneau]({panel_help_url}) donne les étapes par modèle et d'autres façons d'installer.",
+        "description": "Enter the panel's hostname or IP address. To find it, look for the panel in your router's list of connected devices. If Panel Assistant isn't installed yet, first turn on network ADB on port 5555 using the [model-specific panel access guide]({panel_access_url}). Root access is not required. If the panel does not answer, [help for reaching a panel]({panel_help_url}) has steps for each model and other ways to install.",
         "data": {
           "address": "Nom d'hôte ou adresse IP du panneau"
         }
       },
       "add_known_panel": {
         "title": "Ajouter un panneau",
-        "description": "Choisissez un panneau que Home Assistant connaît déjà par une autre application, ou saisissez le nom d'hôte ou l'adresse IP du panneau. Les panneaux marqués ✓ répondent déjà par ADB réseau. Si Panel Assistant n'est pas encore installé, activez d'abord ADB réseau sur le port 5555 à l'aide du [guide d'accès au panneau propre au modèle]({panel_access_url}). L'accès root n'est pas nécessaire. Si le panneau ne répond pas, l'[aide pour joindre un panneau]({panel_help_url}) donne les étapes par modèle et d'autres façons d'installer.",
+        "description": "Pick a panel Home Assistant already knows through another app, or enter the panel's hostname or IP address. To find the address, look for the panel in your router's list of connected devices. Panels marked ✓ already answer on network ADB. If Panel Assistant isn't installed yet, first turn on network ADB on port 5555 using the [model-specific panel access guide]({panel_access_url}). Root access is not required. If the panel does not answer, [help for reaching a panel]({panel_help_url}) has steps for each model and other ways to install.",
         "data": {
           "address": "Nom d'hôte ou adresse IP du panneau"
         }
@@ -2389,7 +2389,7 @@
         "step": {
           "init": {
             "title": "Vérifier l’installation sur le panneau",
-            "description": "Si le tableau de bord fonctionne toujours sur le panneau, vous pouvez continuer à l’utiliser et attendre d’avoir besoin de le gérer avec Home Assistant pour effectuer cette réparation.\n\nPanel Assistant est installé, mais Home Assistant n’a pas pu le joindre.\n\n1. Vérifiez que le panneau est allumé et connecté à son réseau Wi-Fi ou filaire habituel, puis ouvrez-y Panel Assistant.\n2. Comparez l’adresse réseau actuelle du panneau à celle que vous avez saisie dans Home Assistant.\n3. Home Assistant se connecte au panneau sur le port TCP 8888. Si l’adresse est correcte, vérifiez que votre réseau autorise cette connexion ([aide]({repair_url})).\n4. Ajoutez de nouveau le panneau avec cette adresse, puis effacez l’erreur ici.\n\n[En savoir plus]({learn_more_url})",
+            "description": "If the dashboard still works on the panel, you can keep using it and leave this Repair until you need Home Assistant to manage the panel.\n\nPanel Assistant is installed, but Home Assistant could not reach it.\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Find the panel in your router's list of connected devices, and check that its address is the one you entered in Home Assistant.\n3. Home Assistant opens the connection to the panel on TCP port 8888. If the address is right, check whether your network allows that connection ([help]({repair_url})).\n4. Add the panel again with that address, then clear the error here.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Réessayer",
               "send_report": "Envoyer au développeur",

@@ -47,14 +47,14 @@
       },
       "add_panel": {
         "title": "Legg til et panel",
-        "description": "Oppgi vertsnavnet eller IP-adressen til panelet. Hvis Panel Assistant ikke er installert, må du først aktivere ADB over nettverket på port 5555. Se den [modellspesifikke veiledningen for å få tilgang til panelet]({panel_access_url}). Du trenger ikke root-tilgang. Hvis panelet ikke svarer, finner du fremgangsmåter for hver modell og andre installasjonsmåter under [hjelp med å nå panelet]({panel_help_url}).",
+        "description": "Enter the panel's hostname or IP address. To find it, look for the panel in your router's list of connected devices. If Panel Assistant isn't installed yet, first turn on network ADB on port 5555 using the [model-specific panel access guide]({panel_access_url}). Root access is not required. If the panel does not answer, [help for reaching a panel]({panel_help_url}) has steps for each model and other ways to install.",
         "data": {
           "address": "Panelets vertsnavn eller IP-adresse"
         }
       },
       "add_known_panel": {
         "title": "Legg til et panel",
-        "description": "Velg et panel Home Assistant allerede kjenner til fra en annen app, eller oppgi panelets vertsnavn eller IP-adresse. Paneler merket ✓ svarer allerede på ADB over nettverket. Hvis Panel Assistant ikke er installert, må du først aktivere ADB over nettverket på port 5555. Se den [modellspesifikke veiledningen for å få tilgang til panelet]({panel_access_url}). Du trenger ikke root-tilgang. Hvis panelet ikke svarer, finner du fremgangsmåter for hver modell og andre installasjonsmåter under [hjelp med å nå panelet]({panel_help_url}).",
+        "description": "Pick a panel Home Assistant already knows through another app, or enter the panel's hostname or IP address. To find the address, look for the panel in your router's list of connected devices. Panels marked ✓ already answer on network ADB. If Panel Assistant isn't installed yet, first turn on network ADB on port 5555 using the [model-specific panel access guide]({panel_access_url}). Root access is not required. If the panel does not answer, [help for reaching a panel]({panel_help_url}) has steps for each model and other ways to install.",
         "data": {
           "address": "Panelets vertsnavn eller IP-adresse"
         }
@@ -2389,7 +2389,7 @@
         "step": {
           "init": {
             "title": "Kontroller installasjonen på panelet",
-            "description": "Hvis dashbordet fortsatt fungerer på panelet, kan du fortsette å bruke det. Denne reparasjonen kan vente til du trenger å administrere panelet med Home Assistant.\n\nPanel Assistant er installert, men Home Assistant fikk ikke kontakt med appen.\n\n1. Sjekk at panelet er slått på og koblet til det vanlige trådløse eller kablede nettverket. Åpne deretter Panel Assistant på panelet.\n2. Sammenlign panelets gjeldende nettverksadresse med adressen du la inn i Home Assistant.\n3. Home Assistant åpner tilkoblingen til panelet via TCP-port 8888. Hvis adressen er riktig, må du sjekke om nettverket tillater den tilkoblingen ([hjelp]({repair_url})).\n4. Legg til panelet igjen med den adressen, og fjern deretter feilen her.\n\n[Les mer]({learn_more_url})",
+            "description": "If the dashboard still works on the panel, you can keep using it and leave this Repair until you need Home Assistant to manage the panel.\n\nPanel Assistant is installed, but Home Assistant could not reach it.\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Find the panel in your router's list of connected devices, and check that its address is the one you entered in Home Assistant.\n3. Home Assistant opens the connection to the panel on TCP port 8888. If the address is right, check whether your network allows that connection ([help]({repair_url})).\n4. Add the panel again with that address, then clear the error here.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Prøv på nytt",
               "send_report": "Send til utvikleren",

@@ -47,14 +47,14 @@
       },
       "add_panel": {
         "title": "Adicionar um painel",
-        "description": "Introduza o nome de anfitrião ou o endereço IP do painel. Se o Panel Assistant ainda não estiver instalado, comece por ativar o ADB pela rede na porta 5555, seguindo o [guia de acesso ao painel para o seu modelo]({panel_access_url}). Não é necessário acesso root. Se o painel não responder, consulte a [ajuda para aceder a um painel]({panel_help_url}), que indica os passos para cada modelo e outras formas de instalação.",
+        "description": "Enter the panel's hostname or IP address. To find it, look for the panel in your router's list of connected devices. If Panel Assistant isn't installed yet, first turn on network ADB on port 5555 using the [model-specific panel access guide]({panel_access_url}). Root access is not required. If the panel does not answer, [help for reaching a panel]({panel_help_url}) has steps for each model and other ways to install.",
         "data": {
           "address": "Nome de anfitrião ou endereço IP do painel"
         }
       },
       "add_known_panel": {
         "title": "Adicionar um painel",
-        "description": "Escolha um painel que o Home Assistant já conheça através de outra aplicação ou introduza o nome de anfitrião ou o endereço IP do painel. Os painéis assinalados com ✓ já respondem ao ADB pela rede. Se o Panel Assistant ainda não estiver instalado, comece por ativar o ADB pela rede na porta 5555, seguindo o [guia de acesso ao painel para o seu modelo]({panel_access_url}). Não é necessário acesso root. Se o painel não responder, consulte a [ajuda para aceder a um painel]({panel_help_url}), que indica os passos para cada modelo e outras formas de instalação.",
+        "description": "Pick a panel Home Assistant already knows through another app, or enter the panel's hostname or IP address. To find the address, look for the panel in your router's list of connected devices. Panels marked ✓ already answer on network ADB. If Panel Assistant isn't installed yet, first turn on network ADB on port 5555 using the [model-specific panel access guide]({panel_access_url}). Root access is not required. If the panel does not answer, [help for reaching a panel]({panel_help_url}) has steps for each model and other ways to install.",
         "data": {
           "address": "Nome de anfitrião ou endereço IP do painel"
         }
@@ -2389,7 +2389,7 @@
         "step": {
           "init": {
             "title": "Verificar a instalação no painel",
-            "description": "Se o painel de controlo ainda funciona no painel, pode continuar a usá-lo e deixar esta Reparação para quando precisar de gerir o painel a partir do Home Assistant.\n\nO Panel Assistant está instalado, mas o Home Assistant não conseguiu estabelecer ligação com a aplicação.\n\n1. Verifique se o painel está ligado e se está na sua rede Wi-Fi ou por cabo habitual. Depois, abra o Panel Assistant no painel.\n2. Compare o endereço de rede atual do painel com o endereço que introduziu no Home Assistant.\n3. O Home Assistant abre a ligação ao painel na porta TCP 8888. Se o endereço estiver certo, verifique se a rede permite essa ligação ([ajuda]({repair_url})).\n4. Volte a adicionar o painel com esse endereço e limpe aqui o erro.\n\n[Saiba mais]({learn_more_url})",
+            "description": "If the dashboard still works on the panel, you can keep using it and leave this Repair until you need Home Assistant to manage the panel.\n\nPanel Assistant is installed, but Home Assistant could not reach it.\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Find the panel in your router's list of connected devices, and check that its address is the one you entered in Home Assistant.\n3. Home Assistant opens the connection to the panel on TCP port 8888. If the address is right, check whether your network allows that connection ([help]({repair_url})).\n4. Add the panel again with that address, then clear the error here.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Tentar novamente",
               "send_report": "Enviar ao programador",

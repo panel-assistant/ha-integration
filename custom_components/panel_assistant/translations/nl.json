@@ -47,14 +47,14 @@
       },
       "add_panel": {
         "title": "Een paneel toevoegen",
-        "description": "Voer de hostnaam of het IP-adres van het paneel in. Als Panel Assistant nog niet is geïnstalleerd, schakel dan eerst ADB via het netwerk in op poort 5555 met de [modelspecifieke handleiding voor toegang tot het paneel]({panel_access_url}). Root-toegang is niet nodig. Als het paneel niet reageert, vind je in [hulp bij het bereiken van een paneel]({panel_help_url}) stappen voor elk model en andere manieren om te installeren.",
+        "description": "Enter the panel's hostname or IP address. To find it, look for the panel in your router's list of connected devices. If Panel Assistant isn't installed yet, first turn on network ADB on port 5555 using the [model-specific panel access guide]({panel_access_url}). Root access is not required. If the panel does not answer, [help for reaching a panel]({panel_help_url}) has steps for each model and other ways to install.",
         "data": {
           "address": "Hostnaam of IP-adres van het paneel"
         }
       },
       "add_known_panel": {
         "title": "Een paneel toevoegen",
-        "description": "Kies een paneel dat Home Assistant al kent via een andere app, of voer de hostnaam of het IP-adres van het paneel in. Panelen met ✓ reageren al via ADB via het netwerk. Als Panel Assistant nog niet is geïnstalleerd, schakel dan eerst ADB via het netwerk in op poort 5555 met de [modelspecifieke handleiding voor toegang tot het paneel]({panel_access_url}). Root-toegang is niet nodig. Als het paneel niet reageert, vind je in [hulp bij het bereiken van een paneel]({panel_help_url}) stappen voor elk model en andere manieren om te installeren.",
+        "description": "Pick a panel Home Assistant already knows through another app, or enter the panel's hostname or IP address. To find the address, look for the panel in your router's list of connected devices. Panels marked ✓ already answer on network ADB. If Panel Assistant isn't installed yet, first turn on network ADB on port 5555 using the [model-specific panel access guide]({panel_access_url}). Root access is not required. If the panel does not answer, [help for reaching a panel]({panel_help_url}) has steps for each model and other ways to install.",
         "data": {
           "address": "Hostnaam of IP-adres van het paneel"
         }
@@ -2389,7 +2389,7 @@
         "step": {
           "init": {
             "title": "Controleer de installatie op het paneel",
-            "description": "Als het dashboard op het paneel nog werkt, kun je het blijven gebruiken. Deze reparatie kan wachten tot je het paneel met Home Assistant wilt beheren.\n\nPanel Assistant is geïnstalleerd, maar Home Assistant kon de app niet bereiken.\n\n1. Controleer of het paneel aanstaat en is verbonden met het gebruikelijke wifi- of bekabelde netwerk. Open er daarna Panel Assistant.\n2. Vergelijk het huidige netwerkadres van het paneel met het adres dat je in Home Assistant hebt ingevoerd.\n3. Home Assistant maakt via TCP-poort 8888 verbinding met het paneel. Als het adres klopt, controleer dan of je netwerk die verbinding toestaat ([hulp]({repair_url})).\n4. Voeg het paneel opnieuw toe met dat adres en wis de fout hier.\n\n[Meer informatie]({learn_more_url})",
+            "description": "If the dashboard still works on the panel, you can keep using it and leave this Repair until you need Home Assistant to manage the panel.\n\nPanel Assistant is installed, but Home Assistant could not reach it.\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Find the panel in your router's list of connected devices, and check that its address is the one you entered in Home Assistant.\n3. Home Assistant opens the connection to the panel on TCP port 8888. If the address is right, check whether your network allows that connection ([help]({repair_url})).\n4. Add the panel again with that address, then clear the error here.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Opnieuw proberen",
               "send_report": "Naar de ontwikkelaar sturen",

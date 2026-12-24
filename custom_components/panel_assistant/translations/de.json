@@ -47,14 +47,14 @@
       },
       "add_panel": {
         "title": "Panel hinzufügen",
-        "description": "Gib den Hostnamen oder die IP-Adresse des Panels ein. Wenn Panel Assistant noch nicht installiert ist, aktiviere zuerst Netzwerk-ADB auf Port 5555 mithilfe der [modellspezifischen Anleitung für den Panelzugriff]({panel_access_url}). Root-Zugriff ist nicht erforderlich. Wenn das Panel nicht antwortet, findest du in der [Hilfe zum Erreichen eines Panels]({panel_help_url}) Schritte je Modell und weitere Installationswege.",
+        "description": "Enter the panel's hostname or IP address. To find it, look for the panel in your router's list of connected devices. If Panel Assistant isn't installed yet, first turn on network ADB on port 5555 using the [model-specific panel access guide]({panel_access_url}). Root access is not required. If the panel does not answer, [help for reaching a panel]({panel_help_url}) has steps for each model and other ways to install.",
         "data": {
           "address": "Hostname oder IP-Adresse des Panels"
         }
       },
       "add_known_panel": {
         "title": "Panel hinzufügen",
-        "description": "Wähle ein Panel, das Home Assistant bereits über eine andere App kennt, oder gib den Hostnamen oder die IP-Adresse des Panels ein. Mit ✓ markierte Panels antworten bereits über Netzwerk-ADB. Wenn Panel Assistant noch nicht installiert ist, aktiviere zuerst Netzwerk-ADB auf Port 5555 mithilfe der [modellspezifischen Anleitung für den Panelzugriff]({panel_access_url}). Root-Zugriff ist nicht erforderlich. Wenn das Panel nicht antwortet, findest du in der [Hilfe zum Erreichen eines Panels]({panel_help_url}) Schritte je Modell und weitere Installationswege.",
+        "description": "Pick a panel Home Assistant already knows through another app, or enter the panel's hostname or IP address. To find the address, look for the panel in your router's list of connected devices. Panels marked ✓ already answer on network ADB. If Panel Assistant isn't installed yet, first turn on network ADB on port 5555 using the [model-specific panel access guide]({panel_access_url}). Root access is not required. If the panel does not answer, [help for reaching a panel]({panel_help_url}) has steps for each model and other ways to install.",
         "data": {
           "address": "Hostname oder IP-Adresse des Panels"
         }
@@ -2389,7 +2389,7 @@
         "step": {
           "init": {
             "title": "Installation auf dem Panel prüfen",
-            "description": "Wenn das Dashboard auf dem Panel noch funktioniert, kannst du es weiterverwenden. Diese Reparatur kann warten, bis du das Panel über Home Assistant verwalten möchtest.\n\nPanel Assistant ist installiert, aber Home Assistant konnte die App nicht erreichen.\n\n1. Prüfe, ob das Panel eingeschaltet und mit seinem üblichen WLAN oder kabelgebundenen Netzwerk verbunden ist. Öffne dann Panel Assistant darauf.\n2. Vergleiche die aktuelle Netzwerkadresse des Panels mit der Adresse, die du in Home Assistant eingegeben hast.\n3. Home Assistant stellt die Verbindung zum Panel über TCP-Port 8888 her. Wenn die Adresse stimmt, prüfe, ob dein Netzwerk diese Verbindung zulässt ([Hilfe]({repair_url})).\n4. Füge das Panel mit dieser Adresse erneut hinzu und lösche anschließend hier den Fehler.\n\n[Mehr erfahren]({learn_more_url})",
+            "description": "If the dashboard still works on the panel, you can keep using it and leave this Repair until you need Home Assistant to manage the panel.\n\nPanel Assistant is installed, but Home Assistant could not reach it.\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Find the panel in your router's list of connected devices, and check that its address is the one you entered in Home Assistant.\n3. Home Assistant opens the connection to the panel on TCP port 8888. If the address is right, check whether your network allows that connection ([help]({repair_url})).\n4. Add the panel again with that address, then clear the error here.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Erneut versuchen",
               "send_report": "An den Entwickler senden",
