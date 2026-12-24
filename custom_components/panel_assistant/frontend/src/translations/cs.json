@@ -179,7 +179,7 @@
     "details": "Podrobnosti pro podporu",
     "unsupported": "Tento prohlížeč nedokáže komunikovat se zařízeními USB. Otevřete tuto stránku v prohlížeči Chrome nebo Edge na počítači.",
     "handoffFailure": "Aplikaci se nepodařilo získat z Home Assistant. Vraťte se do Home Assistant a začněte znovu.",
-    "noSelection": "Nebyl vybrán žádný panel. Stiskněte Najít můj panel a vyberte ho ze seznamu nebo zkuste jiný kabel: některé kabely panel napájejí, ale nepřenášejí data.",
+    "noSelection": "No panel was chosen. Press Try again, then Find my panel, and pick it from the list. If it isn’t listed, check that USB debugging is on, then try another cable: some cables power the panel but carry no data. On Windows, a missing USB driver can also keep it off the list; a Mac doesn’t need one.",
     "connectionTimeout": "Panel neodpověděl. Zkontrolujte, že je kabel pevně připojený, nebo ho vyměňte: kabel může panel napájet a přitom nepřenášet data.",
     "disconnected": "Panel byl odpojen. Znovu ho připojte, počkejte, až se spustí, a pak stiskněte Zkusit znovu.",
     "cancelled": "Zrušeno.",

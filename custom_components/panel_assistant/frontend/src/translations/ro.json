@@ -179,7 +179,7 @@
     "details": "Detalii pentru asistență",
     "unsupported": "Acest browser nu poate comunica cu dispozitivele USB. Deschide pagina pe un computer, în Chrome sau Edge.",
     "handoffFailure": "Aplicația nu a putut fi preluată de la Home Assistant. Revino în Home Assistant și reia instalarea de la început.",
-    "noSelection": "Nu a fost ales niciun panou. Apasă pe Găsește panoul și alege-l din listă sau încearcă un alt cablu. Unele cabluri alimentează panoul fără să transmită date.",
+    "noSelection": "No panel was chosen. Press Try again, then Find my panel, and pick it from the list. If it isn’t listed, check that USB debugging is on, then try another cable: some cables power the panel but carry no data. On Windows, a missing USB driver can also keep it off the list; a Mac doesn’t need one.",
     "connectionTimeout": "Panoul nu a răspuns. Verifică dacă este bine conectat cablul sau schimbă-l. Un cablu poate alimenta panoul fără să transmită date.",
     "disconnected": "Panoul a fost deconectat. Reconectează-l, așteaptă să pornească, apoi apasă pe Încearcă din nou.",
     "cancelled": "Anulat.",

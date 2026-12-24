@@ -179,7 +179,7 @@
     "details": "提供支援用的詳細資料",
     "unsupported": "此瀏覽器無法與 USB 裝置通訊。請在電腦上使用 Chrome 或 Edge 開啟此頁面。",
     "handoffFailure": "無法從 Home Assistant 取得應用程式。請回到 Home Assistant 重新開始。",
-    "noSelection": "尚未選取任何面板。請按「尋找我的面板」並從清單中選取面板，或換一條傳輸線。有些線只能供電，無法傳輸資料。",
+    "noSelection": "No panel was chosen. Press Try again, then Find my panel, and pick it from the list. If it isn’t listed, check that USB debugging is on, then try another cable: some cables power the panel but carry no data. On Windows, a missing USB driver can also keep it off the list; a Mac doesn’t need one.",
     "connectionTimeout": "面板沒有回應。請確認傳輸線已插牢，或換一條線。有些線能為面板供電，卻無法傳輸資料。",
     "disconnected": "面板已中斷連線。請重新插上傳輸線，等待面板啟動，再按「再試一次」。",
     "cancelled": "已取消。",

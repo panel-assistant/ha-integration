@@ -179,7 +179,7 @@
     "details": "Detaljer for brukerstøtte",
     "unsupported": "Denne nettleseren kan ikke kommunisere med USB-enheter. Åpne siden i Chrome eller Edge på en datamaskin.",
     "handoffFailure": "Kunne ikke hente appen fra Home Assistant. Gå tilbake til Home Assistant og start på nytt.",
-    "noSelection": "Du valgte ikke noe panel. Trykk på Finn panelet mitt og velg panelet i listen, eller prøv en annen kabel. Noen kabler gir panelet strøm uten å overføre data.",
+    "noSelection": "No panel was chosen. Press Try again, then Find my panel, and pick it from the list. If it isn’t listed, check that USB debugging is on, then try another cable: some cables power the panel but carry no data. On Windows, a missing USB driver can also keep it off the list; a Mac doesn’t need one.",
     "connectionTimeout": "Panelet svarte ikke. Kontroller at kabelen sitter godt, eller prøv en annen. En kabel kan gi panelet strøm uten å overføre data.",
     "disconnected": "Tilkoblingen til panelet ble brutt. Koble det til igjen, vent til det starter, og trykk på Prøv igjen.",
     "cancelled": "Avbrutt.",

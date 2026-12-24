@@ -179,7 +179,7 @@
     "details": "Tiedot tukea varten",
     "unsupported": "Tämä selain ei voi käyttää USB-laitteita. Avaa tämä sivu tietokoneella Chromessa tai Edgessä.",
     "handoffFailure": "Sovellusta ei saatu noudettua Home Assistantista. Palaa Home Assistantiin ja aloita alusta.",
-    "noSelection": "Paneelia ei valittu. Paina Etsi paneelini ja valitse paneeli luettelosta tai kokeile toista kaapelia. Jotkin kaapelit syöttävät paneeliin virtaa, mutta eivät siirrä tietoa.",
+    "noSelection": "No panel was chosen. Press Try again, then Find my panel, and pick it from the list. If it isn’t listed, check that USB debugging is on, then try another cable: some cables power the panel but carry no data. On Windows, a missing USB driver can also keep it off the list; a Mac doesn’t need one.",
     "connectionTimeout": "Paneeli ei vastannut. Tarkista, että kaapeli on kunnolla kiinni, tai vaihda kaapeli. Kaapeli voi syöttää paneeliin virtaa siirtämättä tietoa.",
     "disconnected": "Yhteys paneeliin katkesi. Kytke paneeli takaisin, odota sen käynnistymistä ja paina sitten Yritä uudelleen.",
     "cancelled": "Peruutettu.",

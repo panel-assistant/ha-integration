@@ -179,7 +179,7 @@
     "details": "Részletek az ügyféltámogatáshoz",
     "unsupported": "Ez a böngésző nem tud kommunikálni USB-eszközökkel. Számítógépen nyissa meg ezt az oldalt a Chrome vagy az Edge böngészőben.",
     "handoffFailure": "Nem sikerült lekérni az alkalmazást a Home Assistant rendszerből. Lépjen vissza a Home Assistant felületére, és kezdje újra.",
-    "noSelection": "Nem választott ki panelt. Válassza a Panel keresése lehetőséget, majd válasszon panelt a listából. Másik kábellel is próbálkozhat: egyes kábelek csak áramot adnak a panelnek, adatot nem továbbítanak.",
+    "noSelection": "No panel was chosen. Press Try again, then Find my panel, and pick it from the list. If it isn’t listed, check that USB debugging is on, then try another cable: some cables power the panel but carry no data. On Windows, a missing USB driver can also keep it off the list; a Mac doesn’t need one.",
     "connectionTimeout": "A panel nem válaszolt. Ellenőrizze, hogy a kábel megfelelően csatlakozik-e, vagy próbáljon másikat. Egy kábel áramot adhat a panelnek akkor is, ha adatot nem továbbít.",
     "disconnected": "A panel kapcsolata megszakadt. Csatlakoztassa újra, várjon, amíg elindul, majd válassza a Próbálja újra lehetőséget.",
     "cancelled": "Megszakítva.",

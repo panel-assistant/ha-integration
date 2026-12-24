@@ -179,7 +179,7 @@
     "details": "Dettagli per l’assistenza",
     "unsupported": "Questo browser non può comunicare con dispositivi USB. Apri questa pagina in Chrome o Edge su un computer.",
     "handoffFailure": "Non è stato possibile recuperare l’app da Home Assistant. Torna a Home Assistant e ricomincia.",
-    "noSelection": "Non è stato scelto alcun pannello. Premi Trova il mio pannello e sceglilo dall’elenco, oppure prova un altro cavo: alcuni cavi alimentano il pannello ma non trasmettono dati.",
+    "noSelection": "No panel was chosen. Press Try again, then Find my panel, and pick it from the list. If it isn’t listed, check that USB debugging is on, then try another cable: some cables power the panel but carry no data. On Windows, a missing USB driver can also keep it off the list; a Mac doesn’t need one.",
     "connectionTimeout": "Il pannello non ha risposto. Controlla che il cavo sia ben inserito, oppure cambialo: un cavo può alimentare il pannello senza trasmettere dati.",
     "disconnected": "Il pannello è stato scollegato. Ricollegalo, attendi che si avvii, poi premi Riprova.",
     "cancelled": "Annullato.",
