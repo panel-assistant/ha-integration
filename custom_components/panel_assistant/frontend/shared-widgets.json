@@ -1,14 +1,14 @@
 {
-  "commit": "83e8f76d48426bf572b4ac4d20c8348530c815b3",
+  "commit": "94ed832d6147ccd63d5dce21bd28df8471563c5c",
   "sha256": {
-    "src/card-column-alignment.mjs": "b87c1cae575622196207480985aacb84ccb656d036678d1cdb7a1d3c93826edc",
-    "src/card-size-memory.mjs": "89174042349ccbb214b0922b477f022b67163310b84a612b435ed4700ef798bd",
-    "src/gesture-animation.mjs": "32714aabef3092e63e4f20c4eb0d4120ea8de6bf8cde5e7154ccd3fe4417b11b",
+    "src/card-column-alignment.mjs": "daa3f5b007267530863c2c4bf1304ff73afd967dc12cdd8fa19472060f7eecf5",
+    "src/card-size-memory.mjs": "3a213d13915031ab655b9729241de8be4a5630366bc36fdd3e9b8c39c6f333de",
+    "src/gesture-animation.mjs": "9fd7d35beb1091559670f7d179f100fc3e092f918b5e2f9a47a01f70e55ac68d",
     "../static/pickles.svg": "0ea9aec79092d104dee06f66f2896a5607b673cfe26d4fcbcead0adf7c9b0591",
     "../static/profile-editor/codemirror.js": "f872a68ad6a860b90b1a2240da04e817299dbde99d6083461d8bd1e3381a8064",
     "../static/profile-editor/LICENSE.txt": "b397b483bd014c66b49328713f652f4be9247af965b20812549502d9a6215f11",
     "../static/profile-editor/NOTICE.txt": "45f2abc44b80b005c0a4349fce32701814de04018579f9fd7b5ec4fa5d7e88c2",
     "pickles/upstream.json": "47ef624bda7f60840626e6136e0a24d4186809d9c0ed11cad2630d74a29103ff",
-    "src/profile-editor-source.mjs": "3104721e8656f9ef0243972f91dd6e2948bad704d90044adb5ff7f9eb6577771"
+    "src/profile-editor-source.mjs": "c02dd73adafd17d3e62dff812272c49eae9049c388dc3163a9b0e3adea18b4bb"
   }
 }
