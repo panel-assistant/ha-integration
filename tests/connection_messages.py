@@ -14,6 +14,7 @@ from typing import Any
 
 import pytest
 from homeassistant.components.websocket_api.connection import ActiveConnection
+from homeassistant.helpers.json import json_bytes
 
 CONTRACT_FILE = Path(__file__).parent / "fixtures" / "connection_messages_v5.json"
 MESSAGES: dict[str, Any] = json.loads(CONTRACT_FILE.read_text(encoding="utf-8"))
@@ -21,36 +22,60 @@ PREFIX = "panel_assistant/"
 PANEL_COMMANDS = {body["type"] for body in MESSAGES["panel_sends"].values()}
 
 
-def _paths(kind: str, value: Any, path: str = "") -> Iterator[str]:
-    """Name every field in a message, leaving out what an open object holds."""
-    if f"{kind}: {path}" in MESSAGES["open_objects"]:
+def _is_open(kind: str, path: str) -> bool:
+    """Whether what the value holds is data rather than named fields."""
+    return f"{kind}: {path}" in MESSAGES["open_objects"]
+
+
+def _values(kind: str, value: Any, path: str = "") -> Iterator[tuple[str, Any]]:
+    """Name every value in a message, leaving out what an open object holds."""
+    yield path, value
+    if _is_open(kind, path):
         return
     if isinstance(value, dict):
         for key, item in value.items():
-            here = f"{path}.{key}" if path else key
-            yield here
-            yield from _paths(kind, item, here)
+            yield from _values(kind, item, f"{path}.{key}" if path else key)
     elif isinstance(value, list):
         for item in value:
-            yield from _paths(kind, item, path)
+            yield from _values(kind, item, f"{path}[]")
 
 
 @cache
-def _fields(kind: str) -> tuple[frozenset[str], frozenset[str]]:
-    """Return the fields a message may carry and those it always carries."""
-    examples = [
-        frozenset(_paths(kind, body))
-        for body in MESSAGES["home_assistant_sends"].get(kind, [{}])
-    ]
-    return frozenset().union(*examples), examples[0].intersection(*examples)
+def _shapes(kind: str) -> dict[str, tuple[set[type], frozenset[str]]]:
+    """Return each value's types and, for an object, the fields it always has."""
+    examples: dict[str, list[Any]] = {}
+    # A reply without examples carries nothing.
+    for body in MESSAGES["home_assistant_sends"].get(kind, [{}, None]):
+        for path, value in _values(kind, body):
+            examples.setdefault(path, []).append(value)
+    shapes = {}
+    for path, values in examples.items():
+        types = {type(value) for value in values}
+        if float in types:
+            # The panel reads any number here; where no example has a fraction, it
+            # may read whole numbers only.
+            types.add(int)
+        objects = [frozenset(value) for value in values if isinstance(value, dict)]
+        shapes[path] = types, frozenset.intersection(*objects or [frozenset()])
+    return shapes
 
 
 def differences(kind: str, body: Any) -> list[str]:
     """Say how a message Panel Assistant sent differs from the shared file."""
-    known, required = _fields(kind)
-    sent = frozenset(_paths(kind, body))
-    found = [f"{kind}: unlisted field {path}" for path in sorted(sent - known)]
-    found += [f"{kind}: missing field {path}" for path in sorted(required - sent)]
+    shapes = _shapes(kind)
+    found = []
+    for path, value in _values(kind, body):
+        if path not in shapes:
+            found.append(f"{kind}: unlisted field {path}")
+            continue
+        types, required = shapes[path]
+        # The exact type: True is an int to isinstance, not to the panel.
+        if type(value) not in types:
+            found.append(f"{kind}: {path} is {type(value).__name__}")
+        elif isinstance(value, dict) and not _is_open(kind, path):
+            prefix = f"{path}." if path else ""
+            missing = sorted(required - value.keys())
+            found += [f"{kind}: missing field {prefix}{key}" for key in missing]
     # An operation with an origin is the panel's own page asking its own panel.
     if (
         kind == "manage"
@@ -76,6 +101,8 @@ def watch(monkeypatch: pytest.MonkeyPatch) -> list[str]:
         request = asked.get((connection, message.get("id", 0)))
         if request is None:
             return
+        # As sent: the panel never sees an enum or a tuple.
+        message = json.loads(json_bytes(message))
         if message["type"] == "event":
             body = message["event"]
             if body["kind"] not in MESSAGES["home_assistant_sends"]:

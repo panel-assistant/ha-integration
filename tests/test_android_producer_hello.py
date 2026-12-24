@@ -22,7 +22,7 @@ MESSAGES = FIXTURE.with_name("connection_messages_v5.json")
 ANDROID_FIXTURES = "app/src/test/resources/panel-assistant-contract"
 # Android commit whose export was copied, not the export's older
 # sourceRevision (which identifies the producer implementation).
-ANDROID_INTEGRATION_REVISION = "ae3f2d0a51e7e22b8a6bb43f2ce5872734fd3330"
+ANDROID_INTEGRATION_REVISION = "5895c0016986e138eb53f49ea312618a725ef4b8"
 
 
 def check_android_producer_parity(repository: Path, ref: str) -> str:
