@@ -3567,7 +3567,7 @@
         "step": {
           "init": {
             "title": "完成面板的设置",
-            "description": "如果 {panel} 上的仪表盘仍可使用，可以等到需要尚未设置完成的功能时再处理。\n\n如果面板自行完成设置，此修复项会自动关闭。\n\n1. 阅读[修复帮助]({learn_more_url})。\n2. 选择“立即完成设置”以重试。如果想维持现状，请选择“不再询问”以停止设置提醒。停止提醒后，即使设置时选择了让 Panel Assistant 用作主屏幕，它也可能仍无法担任主屏幕，或者无法锁定屏幕。此型号专用的设置也可能尚未生效。已经发出的设置操作仍可能生效。下次安装或更新时，系统会再次执行设置步骤。\n\n[了解更多]({learn_more_url})",
+            "description": "If the dashboard on {panel} is working, this can wait until you need one of the remaining setup features.\n\n1. Read [the Repairs help]({learn_more_url}).\n2. Choose the option to finish setup now to retry. To leave the panel as it is, choose to stop setup reminders. If you stop, Panel Assistant may still be unable to act as the home screen (if you chose it during setup) or lock the screen, and setup changes specific to this model may remain unapplied. Setup actions that were already sent may still take effect. Your next install or update runs the setup step again.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "confirm_setup": "立即完成设置",
               "reopen_update": "重新打开更新修复",
@@ -3630,7 +3630,7 @@
           "panel_update_pending": "Home Assistant is waiting to verify an update on {panel}. Finish any Android installation or approval prompts on the panel. If the update did not finish, install it again from Home Assistant Updates. Then return here if this Repair is still open.",
           "panel_connection_unavailable": "Home Assistant could not use the Android debugging connection it needs to finish setup on {panel}. On the panel, check that network debugging (Android Debug Bridge) is on, then select Submit again. If it still fails, choose Support report below to get help.",
           "panel_approval": "{panel} 仍需要你的授权。请在面板旁再次选择“提交”，等面板屏幕上出现提示后授权 Home Assistant。",
-          "panel_admin_unconfirmed": "Home Assistant 无法确认 {panel} 上的设备管理员权限。请查看面板屏幕，如果出现权限提示，请予以授权。然后再次选择“提交”。",
+          "panel_admin_unconfirmed": "Home Assistant could not confirm that Panel Assistant is a device administrator on {panel}, which it needs to lock the screen. There is nothing to approve on the panel. Select Submit again. If it still fails, choose Support report below to get help.",
           "panel_home_pending": "{panel} 尚未确认主屏幕。如果 Android 提示选择主屏幕，请选择 Panel Assistant。请等待面板返回主屏幕。如果此修复项仍未关闭，请再次选择“提交”。",
           "panel_setup_timeout": "Home Assistant 等待 {panel} 完成设置时超时。请检查面板上是否还有待处理的设置或授权提示，然后再次选择“提交”。",
           "panel_setup_failed": "Home Assistant could not finish setup on {panel}. Check the panel’s screen for messages, then select Submit again. If it still fails, choose Support report below to get help.",

@@ -3567,7 +3567,7 @@
         "step": {
           "init": {
             "title": "Finish setting up the panel",
-            "description": "If the dashboard on {panel} is working, this can wait until you need one of the remaining setup features.\n\nIf the panel finishes setup on its own, this Repair closes automatically.\n\n1. Read [the Repairs help]({learn_more_url}).\n2. Choose the option to finish setup now to retry. To leave the panel as it is, choose to stop setup reminders. If you stop, Panel Assistant may still be unable to act as the home screen (if you chose it during setup) or lock the screen, and setup changes specific to this model may remain unapplied. Setup actions that were already sent may still take effect. Your next install or update runs the setup step again.\n\n[Learn more]({learn_more_url})",
+            "description": "If the dashboard on {panel} is working, this can wait until you need one of the remaining setup features.\n\n1. Read [the Repairs help]({learn_more_url}).\n2. Choose the option to finish setup now to retry. To leave the panel as it is, choose to stop setup reminders. If you stop, Panel Assistant may still be unable to act as the home screen (if you chose it during setup) or lock the screen, and setup changes specific to this model may remain unapplied. Setup actions that were already sent may still take effect. Your next install or update runs the setup step again.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "confirm_setup": "Finish the setup now",
               "reopen_update": "Reopen the update Repair",
@@ -3630,7 +3630,7 @@
           "panel_update_pending": "Home Assistant is waiting to verify an update on {panel}. Finish any Android installation or approval prompts on the panel. If the update did not finish, install it again from Home Assistant Updates. Then return here if this Repair is still open.",
           "panel_connection_unavailable": "Home Assistant could not use the Android debugging connection it needs to finish setup on {panel}. On the panel, check that network debugging (Android Debug Bridge) is on, then select Submit again. If it still fails, choose Support report below to get help.",
           "panel_approval": "{panel} still needs your approval. Select Submit again while you are at the panel, then approve Home Assistant when the prompt appears on its screen.",
-          "panel_admin_unconfirmed": "Home Assistant could not confirm the device administrator permission on {panel}. Check the panel’s screen for a permission prompt and approve it if shown, then select Submit again.",
+          "panel_admin_unconfirmed": "Home Assistant could not confirm that Panel Assistant is a device administrator on {panel}, which it needs to lock the screen. There is nothing to approve on the panel. Select Submit again. If it still fails, choose Support report below to get help.",
           "panel_home_pending": "{panel} has not confirmed its home screen yet. If Android shows a home-screen chooser, select Panel Assistant there. Wait for the panel to return to its home screen, then select Submit again if this Repair is still open.",
           "panel_setup_timeout": "Home Assistant ran out of time waiting for {panel} to finish. Check the panel for any remaining setup or approval prompts, then select Submit again.",
           "panel_setup_failed": "Home Assistant could not finish setup on {panel}. Check the panel’s screen for messages, then select Submit again. If it still fails, choose Support report below to get help.",
