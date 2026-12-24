@@ -1474,6 +1474,12 @@ async def test_automatic_updates_wait_for_room_and_then_go_ahead(
     await hass.async_block_till_done()
     assert pins == []
 
+    # A panel that just restarted has not measured yet: that is not room.
+    report.return_value = None
+    entity._handle_coordinator_update()
+    await hass.async_block_till_done()
+    assert pins == []
+
     report.return_value = StorageUsage(1, None, None, {}, 10**9)
     entity._handle_coordinator_update()
     await hass.async_block_till_done()

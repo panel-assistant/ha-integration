@@ -93,8 +93,8 @@ from .status import PanelCachedUpdate
 from .transport_sessions import async_get_sessions, session_manages
 from .update_coordinator import PanelUpdateCoordinator
 from .update_errors import (
+    PanelNoSpaceError,
     _update_error,
-    no_space_refusal,
     panel_session_error,
     refusal_error,
     route_unavailable_reason,
@@ -296,8 +296,11 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
         artifact = self._offer.paired_release()
         if artifact is None:
             return None
-        # Not a failure: it is offered again once the panel reports room.
-        self._waits_for_space = not self._offer.fits(artifact)
+        # Not a failure: it is offered again once the panel reports room. A
+        # report that is merely missing, as after a restart, ends no wait.
+        fits = self._offer.fits(artifact)
+        if fits is not None:
+            self._waits_for_space = not fits
         if self._waits_for_space:
             return None
         return self._offer.label(artifact), artifact
@@ -1029,11 +1032,12 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
             target_version = offer.target_version
             release = self._offer.host_release()
             repair_artifact = release
+        wanted = pinned_artifact or repair_artifact
+        if wanted is not None and self._offer.fits(wanted) is False:
+            # Before the backup and the transfer, and with no failure to clear.
+            raise PanelNoSpaceError(self._panel_name())
         if pinned_artifact is not None and repair_artifact != pinned_artifact:
             raise RetrySafetyHold("retry_release_changed")
-        if repair_artifact is not None and not self._offer.fits(repair_artifact):
-            # Before the backup and the transfer, and with no failure to clear.
-            raise no_space_refusal(self._panel_name())
         descriptor = repair_artifact.descriptor if repair_artifact else None
         failure_artifact = (
             artifact_record(repair_artifact) if repair_artifact and descriptor else None

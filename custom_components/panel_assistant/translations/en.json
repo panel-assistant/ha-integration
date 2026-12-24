@@ -1234,7 +1234,7 @@
       "message": "{panel} refused the update: {reason}"
     },
     "update_no_space": {
-      "message": "{panel} does not have enough free storage for this update. Restart the panel, unlock it if it asks, then try again."
+      "message": "{panel} does not have enough free storage for this update. Restart the panel, unlock it if it asks, then try again. If there is still not enough room, remove apps you do not use in the panel’s Android settings."
     },
     "panel_changed_during_update": {
       "message": "The panel changed during the update. Refresh and try again."

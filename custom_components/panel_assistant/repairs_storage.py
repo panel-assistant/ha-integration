@@ -9,6 +9,7 @@ from homeassistant.helpers import issue_registry as ir
 from .const import DOMAIN, help_url
 from .panel_names import panel_display_name
 from .panel_storage import StorageUsage
+from .runtime import async_get_panel_updates
 
 ISSUE_PANEL_STORAGE_LOW = "panel_storage_low"
 # Room beyond a build the size of the installed app. The warning starts before
@@ -32,7 +33,11 @@ def async_reconcile_storage_issue(
     issue_id = storage_issue_id(entry.entry_id)
     if limit >= app + _CLEAR_FROM:
         ir.async_delete_issue(hass, DOMAIN, issue_id)
-    elif limit < app + _WARN_BELOW:
+    elif limit < app + _WARN_BELOW and not (
+        # An update in progress takes room it gives back.
+        (updates := async_get_panel_updates(hass)) is not None
+        and updates.in_progress(entry.entry_id)
+    ):
         url = help_url("repair", issue=ISSUE_PANEL_STORAGE_LOW)
         ir.async_create_issue(
             hass,

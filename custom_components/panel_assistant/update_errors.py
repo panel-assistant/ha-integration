@@ -49,7 +49,7 @@ class _UpdateRefusalError(ServiceValidationError, HTTPBadRequest):
 def refusal_error(panel: str, refusal: UpdateRejectedError) -> _UpdateRefusalError:
     """The panel's own reason, when its install result gave one."""
     if isinstance(refusal, PanelStorageFullError):
-        return _PanelNoSpaceError(panel)
+        return PanelNoSpaceError(panel)
     reason = str(refusal)
     if reason.startswith("refused ("):
         reason = reason.removeprefix("refused (").removesuffix(")")
@@ -80,16 +80,6 @@ def older_panel_approval_refusal() -> _KeyedUpdateRefusalError:
     )
 
 
-def no_space_refusal(panel: str) -> _KeyedUpdateRefusalError:
-    """The panel has no room for the update, and nothing was sent to it."""
-    return _KeyedUpdateRefusalError(
-        "update_no_space",
-        f"{panel} does not have enough free storage for this update. "
-        "Restart the panel, unlock it if it asks, then try again.",
-        {"panel": panel},
-    )
-
-
 class PanelInstallFailureError(_KeyedUpdateRefusalError):
     """A terminal APK failure reported by the panel's committed install."""
 
@@ -115,15 +105,20 @@ class PanelInstallFailureError(_KeyedUpdateRefusalError):
         )
 
 
-class _PanelNoSpaceError(PanelInstallFailureError):
-    """The panel itself refused the file for lack of room."""
+class PanelNoSpaceError(PanelInstallFailureError):
+    """The panel has no room for the update, by its report or its own refusal."""
 
     def __init__(self, panel: str) -> None:
-        refusal = no_space_refusal(panel)
-        super().__init__(panel, "no_space", str(refusal))
-        self._message = str(refusal)
-        self.translation_key = refusal.translation_key
-        self.translation_placeholders = refusal.translation_placeholders
+        message = (
+            f"{panel} does not have enough free storage for this update. "
+            "Restart the panel, unlock it if it asks, then try again. If there is "
+            "still not enough room, remove apps you do not use in the panel's "
+            "Android settings."
+        )
+        super().__init__(panel, "no_space", message)
+        self._message = message
+        self.translation_key = "update_no_space"
+        self.translation_placeholders = {"panel": panel}
 
 
 class PanelInstallOutcomeUnknownError(PanelInstallFailureError):

@@ -54,6 +54,7 @@ class StorageUsage:
             "available_bytes": self.available_bytes,
             "total_bytes": self.total_bytes,
             "categories": dict(self.categories),
+            "max_app_update_bytes": self.max_app_update_bytes,
         }
 
 
