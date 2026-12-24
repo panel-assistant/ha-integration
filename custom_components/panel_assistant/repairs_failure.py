@@ -508,7 +508,10 @@ async def async_clear_update_failure_if_installed(
         updates = [
             event
             for event in events
-            if isinstance(event, dict) and event.get("kind") == "update"
+            if isinstance(event, dict)
+            and event.get("kind") == "update"
+            # What the owner cleared asks nothing of a newer delivery's proof.
+            and (event is previous or event.get("owner_cleared") is not True)
         ]
         # Update proved the APK it delivered. Only indirect observations
         # need the failed transfer's engine. The store checks outstanding
