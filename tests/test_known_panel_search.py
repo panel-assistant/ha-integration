@@ -7,6 +7,7 @@ Assistant. The search Add integration makes is the same as without it.
 """
 
 import asyncio
+from collections.abc import Callable
 from datetime import timedelta
 from types import SimpleNamespace
 from typing import Any
@@ -392,6 +393,7 @@ async def test_owner_turns_the_search_on_and_off(
     assert set(_discovered(hass)) == {"Wall screen", "Stairs tablet"}
 
 
+@pytest.mark.parametrize("full_disk", [False, True])
 async def test_turning_the_search_off_cancels_its_wait(
     hass: HomeAssistant,
     hass_ws_client,
@@ -399,12 +401,16 @@ async def test_turning_the_search_off_cancels_its_wait(
     adb_open: SimpleNamespace,
     lag,
     clock,
+    fill_disk: Callable[[str], None],
+    full_disk: bool,
 ) -> None:
     _owner_chose(hass_storage, True)
     _known_panels(hass, adb_open)
     await _start(hass)
     client = await hass_ws_client(hass)
 
+    if full_disk:
+        fill_disk(STORAGE_KEY)
     await client.send_json_auto_id(
         {"type": f"{DOMAIN}/known_panel_search/set", "enabled": False}
     )

@@ -102,7 +102,7 @@ async def test_a_failed_write_reaches_our_store_s_own_error(
         "homeassistant.util.file.WriteError",
         used_in="failure_store.py, panel_backup.py, entity_filter_store.py,"
         " local_account.py, local_https.py, profile_library.py and"
-        " release_summaries.py",
+        " store_save.py",
         owners_lose="a clear answer, rather than a crash, when Home Assistant's disk"
         " is full or read-only",
     ):

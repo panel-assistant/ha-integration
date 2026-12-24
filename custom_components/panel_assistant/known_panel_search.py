@@ -53,6 +53,7 @@ from .discovery import (
     configured_entries_for_host,
     migration_lookup_seconds,
 )
+from .store_save import async_save_or_log
 from .transport_sessions import async_sidebar_changed
 
 _LOGGER = logging.getLogger(__name__)
@@ -132,7 +133,7 @@ class KnownPanelSearch:
     async def async_set_enabled(self, enabled: bool) -> None:
         """Save the owner's choice; turning it off stops a search under way."""
         self._chosen = enabled
-        await self._store.async_save({"enabled": enabled})
+        await async_save_or_log(self._store, {"enabled": enabled})
         if enabled:
             self.arm()
         else:

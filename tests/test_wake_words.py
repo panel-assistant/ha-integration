@@ -6,6 +6,7 @@ import dataclasses
 import hashlib
 import json
 import threading
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 from unittest.mock import AsyncMock, patch
@@ -1179,11 +1180,14 @@ async def test_a_refusal_that_arrives_after_the_word_is_removed_raises_no_repair
     assert ir.async_get(hass).async_get_issue(DOMAIN, repair) is None
 
 
+@pytest.mark.parametrize("full_disk", [False, True])
 async def test_removing_a_word_deletes_the_sent_copies_and_reaches_a_panel_later(
     hass: HomeAssistant,
     hass_ws_client: WsClientFactory,
     entry: MockConfigEntry,  # noqa: F811
     panels: tuple[SessionPanel, SessionPanel, MockConfigEntry],
+    fill_disk: Callable[[str], None],
+    full_disk: bool,
 ) -> None:
     kitchen, hall, _ = panels
     for peer in (kitchen, hall):
@@ -1207,6 +1211,8 @@ async def test_removing_a_word_deletes_the_sent_copies_and_reaches_a_panel_later
     await _report(kitchen, _word(MODEL))
     await hass.async_block_till_done(wait_background_tasks=True)
 
+    if full_disk:
+        fill_disk(wake_words.STORAGE_KEY)
     reply = await _card(
         hass,
         hass_ws_client,

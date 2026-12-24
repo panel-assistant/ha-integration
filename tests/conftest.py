@@ -9,6 +9,8 @@ from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
+from homeassistant.helpers.storage import Store
+from homeassistant.util.file import WriteError
 from pytest_homeassistant_custom_component.common import get_test_config_dir
 
 # Pin the Home Assistant test client whatever order pytest loads its plugins in:
@@ -146,6 +148,27 @@ def hass_storage(hass_storage: dict[str, Any]) -> Generator[dict[str, Any]]:
         failure_store._AcknowledgedStore, "async_save_if_current", save_if_current
     ):
         yield hass_storage
+
+
+@pytest.fixture
+def fill_disk(monkeypatch: pytest.MonkeyPatch) -> Callable[[str], None]:
+    """Make direct saves of a key raise, as Core 2027.1 does on a full disk.
+
+    Standing in for the raise here keeps the older supported Cores, which log it,
+    testing the same promise.
+    """
+
+    def fill(key: str) -> None:
+        save = Store.async_save
+
+        async def full(self: Store[Any], data: Any) -> None:
+            if self.key.startswith(key):
+                raise WriteError(f"controlled full disk for {self.key}")
+            await save(self, data)
+
+        monkeypatch.setattr(Store, "async_save", full)
+
+    return fill
 
 
 @pytest.fixture(autouse=True)

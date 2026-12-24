@@ -44,6 +44,7 @@ from .install_network import (
 from .install_receipt import InstallJobError
 from .panel_names import panel_display_name
 from .panel_operations import claim_panel_operation, release_panel_operation
+from .store_save import async_save_or_log
 from .transport_protocol import ERR_PANEL_UNAVAILABLE, MANAGE_RECOVERY_OBSERVE
 from .transport_sessions import async_get_sessions, async_manage, session_manages
 
@@ -964,7 +965,7 @@ class VendorRecovery:
         record = {**(self._record or {}), **changes}
         if record != self._record:
             self._record = record
-            await self._store(context.entry.entry_id).async_save(record)
+            await async_save_or_log(self._store(context.entry.entry_id), record)
 
     async def _clear(self, entry_id: str) -> None:
         self._record = None

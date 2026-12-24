@@ -50,6 +50,7 @@ from homeassistant.helpers.storage import Store
 from .blob import async_get_blobs
 from .const import DOMAIN, help_url
 from .panel_names import panel_display_name, sidebar_url
+from .store_save import async_save_or_log
 from .transport_protocol import OUTCOME_APPLIED
 from .transport_sessions import (
     PanelSession,
@@ -454,7 +455,8 @@ class SharedWakeWords:
         return True
 
     async def _async_save(self, words: dict[str, SharedWakeWord]) -> None:
-        await self._store.async_save(
+        await async_save_or_log(
+            self._store,
             {
                 "words": [
                     {
@@ -468,7 +470,7 @@ class SharedWakeWords:
                     for word in words.values()
                 ],
                 "removed": {key: list(shas) for key, shas in self._removed.items()},
-            }
+            },
         )
         await self._hass.async_add_executor_job(
             _remove_unnamed, self._models, {word.sha256 for word in words.values()}
