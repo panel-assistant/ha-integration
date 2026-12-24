@@ -336,6 +336,41 @@ async def test_a_helper_that_starts_serving_is_used_and_its_connection_closed(
     await hass.config_entries.async_unload(entry.entry_id)
 
 
+async def test_cancelling_while_the_helper_is_awaited_closes_the_connection(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    panel: Any,  # noqa: F811
+    helper: Any,
+) -> None:
+    """The entry unloads, or Home Assistant stops, between the two steps."""
+    helper.bootstrap = "launched"
+    connected = await _local_session_panel(
+        hass, hass_ws_client, hass_read_only_access_token, panel
+    )
+    entry = panel.entry
+    awaited = asyncio.Event()
+
+    async def answer(event: dict[str, Any]) -> None:
+        if helper.bootstraps:
+            assert panel.state.closes == 0
+            awaited.set()
+            return
+        await helper.answer(connected, event)
+
+    flow = await _open_setup_repair(hass, entry)
+    async with _answering(connected, answer):
+        submitting = asyncio.create_task(_submit(flow))
+        await awaited.wait()
+        submitting.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await submitting
+    assert panel.state.connections == panel.state.closes == 1
+    assert not (panel.directory / "calls").exists()
+    _assert_left_to_owner(hass, entry)
+    await hass.config_entries.async_unload(entry.entry_id)
+
+
 @pytest.mark.parametrize("change", ["other_panel", "session_lost"])
 async def test_setup_stops_when_the_panel_is_no_longer_the_one_it_checked(
     hass: HomeAssistant,
