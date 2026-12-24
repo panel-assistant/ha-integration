@@ -19,7 +19,7 @@ from unittest.mock import AsyncMock
 import pytest
 from homeassistant.components.update import UpdateEntity, UpdateEntityFeature
 from homeassistant.const import CONF_ADDRESS, STATE_UNAVAILABLE
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import issue_registry as ir
@@ -34,6 +34,7 @@ from pytest_homeassistant_custom_component.common import (
 from custom_components.panel_assistant import panel_updates as module
 from custom_components.panel_assistant import update_policy
 from custom_components.panel_assistant.app_identity import PACKAGE_ID
+from custom_components.panel_assistant.client import normalize_address
 from custom_components.panel_assistant.const import DOMAIN, LOADED_AT
 from custom_components.panel_assistant.failure_store import _DATA_KEY, _failure_store
 from custom_components.panel_assistant.install_retry import RetrySafetyHold
@@ -54,6 +55,7 @@ from custom_components.panel_assistant.repairs_failure import (
 from custom_components.panel_assistant.runtime import DATA_PANEL_UPDATES
 from custom_components.panel_assistant.update_offer import stable_retry_artifact
 
+from .panel_client_double import PanelClientDouble
 from .test_update_candidate_selection import (
     _add_feed,
     _panel,
@@ -277,7 +279,7 @@ async def test_a_failure_is_left_to_its_repair_and_not_retried_in_a_loop(
 async def test_clearing_a_repair_from_before_a_restart_resumes_the_panel(
     hass: HomeAssistant, hass_storage: dict[str, Any]
 ) -> None:
-    """No attempt since the restart, so no retry is due that would find it."""
+    """Its retry was lost in the restart, so only the Repair going resumes it."""
     _choice(hass_storage, True)
     issue_id = panel_failure_issue_id("update:b")
     ir.async_create_issue(
@@ -396,6 +398,49 @@ async def test_the_entity_offers_a_newer_release_for_automatic_install(
     offer = entity.auto_install_offer()
     assert offer is not None and offer[0] == "1.1.0"
     assert offer[1] == entity._offer.host_release()
+
+
+async def test_a_panel_seen_on_the_release_is_not_offered_it_as_its_repair_goes(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch, trust: None, key: Any
+) -> None:
+    """The Repair goes, and wakes the pass, before the poll is published."""
+    github, _ = _public_pool(key, monkeypatch, [("1.1.0", 900, (5, 5))])
+    entity, _ = await _panel(
+        hass, monkeypatch, github, installed=("1.0.0", 800), with_feed=False
+    )
+    assert entity.auto_install_offer() is not None
+    before = entity.coordinator.data.health
+    # The fixture's coordinator polls for no particular panel.
+    entity.coordinator._entry_id = entity._entry_id
+    entry = hass.config_entries.async_get_entry(entity._entry_id)
+    assert entry is not None
+    hass.config_entries.async_update_entry(
+        entry, data={**entry.data, CONF_ADDRESS: "panel.local"}
+    )
+    entity.coordinator.client = client = PanelClientDouble(
+        address=normalize_address("panel.local"),
+        async_get_health=AsyncMock(
+            return_value=replace(before, version="1.1.0", version_code=900)
+        ),
+        async_get_status=AsyncMock(return_value=entity.coordinator.data.status),
+    )
+    await async_record_update_failure(
+        hass, entity._entry_id, "Porch", "1.1.0 build 900", RuntimeError("no answer")
+    )
+    offers = []
+    hass.bus.async_listen(
+        ir.EVENT_REPAIRS_ISSUE_REGISTRY_UPDATED,
+        callback(lambda _: offers.append(entity.auto_install_offer())),
+    )
+    await entity.coordinator.async_refresh()
+    assert entity.coordinator.last_update_success
+    await hass.async_block_till_done()
+    assert offers == [None]
+
+    # A panel put back on the older build is offered the release again.
+    client.async_get_health.return_value = before
+    await entity.coordinator.async_refresh()
+    assert entity.auto_install_offer() is not None
 
 
 async def test_the_entity_leaves_a_webview_only_offer_for_the_owner(

@@ -229,8 +229,8 @@ class PanelUpdates:
 
     @callback
     def _repair_changed(self, event: Event[ir.EventIssueRegistryUpdatedData]) -> None:
-        # A panel whose Repair is gone is due again. After a restart no retry
-        # is pending that would find it.
+        # A panel whose Repair is gone is due again, and its retry may have come
+        # and gone while the Repair stood, or been lost in a restart.
         if event.data["domain"] == DOMAIN and event.data["action"] == "remove":
             self.poke()
 
