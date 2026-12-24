@@ -55,6 +55,10 @@ entity.hass = hass
 entity.entity_id = "sensor.example"
 entity.state
 """,
+    "battery level": """
+from homeassistant.components.device_tracker.entity import BaseTrackerEntity
+type("Example", (BaseTrackerEntity,), {"__module__": __name__, "battery_level": 1})
+""",
     "registry": """
 from homeassistant.helpers import entity_registry as er
 er.async_get(hass).async_get_or_create("sensor", DOMAIN, 1)

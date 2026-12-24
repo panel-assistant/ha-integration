@@ -289,18 +289,27 @@ def _panel_messages_are_the_shared_ones(
     assert found == [], "not in tests/fixtures/connection_messages_v5.json"
 
 
-@pytest.hookimpl(wrapper=True)
-def pytest_runtest_teardown() -> Generator[None]:
+@pytest.hookimpl(wrapper=True, tryfirst=True)
+def pytest_runtest_makereport(
+    call: pytest.CallInfo[None],
+) -> Generator[None, pytest.TestReport, pytest.TestReport]:
     """Fail the test after which Home Assistant has blamed Panel Assistant.
 
-    A hook rather than a fixture, so it also sees what the other fixtures log as
-    they end. A deprecated import fails the first test each worker runs.
+    On the report of its teardown, which also covers what the fixtures log as
+    they end, a teardown that fails by itself and a test expected to fail. A
+    deprecated import fails the first test each worker runs.
     """
-    yield
-    if CORE_DEPRECATIONS.found:
+    report = yield
+    if call.when == "teardown" and CORE_DEPRECATIONS.found:
         found = "\n".join(CORE_DEPRECATIONS.found)
         CORE_DEPRECATIONS.found.clear()
-        pytest.fail(f"Home Assistant blames Panel Assistant:\n{found}", pytrace=False)
+        report.outcome = "failed"
+        report.longrepr = (
+            f"Home Assistant blames Panel Assistant:\n{found}\n{report.longrepr or ''}"
+        )
+        if hasattr(report, "wasxfail"):
+            del report.wasxfail
+    return report
 
 
 def pytest_addoption(parser: pytest.Parser) -> None:

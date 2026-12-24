@@ -18,12 +18,13 @@ _NAMES_PANEL_ASSISTANT = re.compile(
     r"|Detected .*\bintegration 'panel_assistant'"
     # An entity or flow class of ours, named as module::class.
     r"|\bcustom_components\.panel_assistant\b[\w.]*::\S+ "
-    r"(?:provides the deprecated|calls) "
+    r"(?:provides the deprecated|is overriding the deprecated|calls) "
     # helpers/entity.py and the entity platforms.
     r"|<class 'custom_components\.panel_assistant\b.*'>\) "
-    r"(?:is using|has translation placeholders|does not have a platform)"
+    r"(?:is using|is updating its capabilities|has translation placeholders"
+    r"|does not have a platform)"
     # The registries and config entries.
-    r"|\bfrom integration panel_assistant\b.*\bplease "
+    r"|\b(?:from|of|for) integration panel_assistant\b.*\bplease "
 )
 
 
