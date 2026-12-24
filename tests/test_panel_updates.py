@@ -1548,6 +1548,7 @@ async def test_automatic_updates_wait_for_room_and_then_go_ahead(
     entity, _ = await _panel(
         hass, monkeypatch, github, installed=("1.0.0", 800), with_feed=False
     )
+    answering(entity)
     pins: list[Any] = []
 
     async def record(_call: Any) -> None:
