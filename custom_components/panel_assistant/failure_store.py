@@ -324,6 +324,8 @@ class _FailureStore:
         *,
         dismiss_report: bool = False,
         retain_apk: Callable[[dict[str, Any], dict[str, Any]], bool] | None = None,
+        retain_repair: Callable[[], bool] | None = None,
+        after_save: Callable[[], None] | None = None,
         read: Callable[[dict[str, Any]], None] | None = None,
     ) -> None:
         async with self.lock:
@@ -332,7 +334,7 @@ class _FailureStore:
                 read(records.get(issue_id, {}))
             if when is not None and not when(records.get(issue_id, {})):
                 return
-            keep_repair = False
+            keep_repair = retain_repair is not None and retain_repair()
             if issue_id in records:
                 updated = {
                     key: value for key, value in records.items() if key != issue_id
@@ -348,10 +350,11 @@ class _FailureStore:
                         )
                         if retain_apk is None or retain_apk(event, previous)
                     ]
-                    if unresolved:
-                        submission = unresolved[-1]
+                    if unresolved or keep_repair:
+                        submission = unresolved[-1] if unresolved else None
                         active = (
-                            pending is not None
+                            submission is not None
+                            and pending is not None
                             and pending[0] is submission
                             and not pending[1].done()
                             and isinstance(events, list)
@@ -376,9 +379,18 @@ class _FailureStore:
                                 event
                                 for event in events
                                 if isinstance(event, dict)
-                                and (event in unresolved or _verified_app_bundle(event))
+                                and (
+                                    event in unresolved
+                                    or _verified_app_bundle(event)
+                                    # A Repair that stays keeps its history, but
+                                    # no delivery the running build settled.
+                                    or (
+                                        keep_repair
+                                        and not _unresolved_apk_updates([event])
+                                    )
+                                )
                             ]
-                            keep_repair = any(
+                            keep_repair = keep_repair or any(
                                 _verified_app_bundle(event) for event in kept
                             )
                             retained = {**previous, "events": kept}
@@ -396,6 +408,8 @@ class _FailureStore:
                 ):
                     return
                 self.records = updated
+                if after_save is not None:
+                    after_save()
                 # A cleared update report may be the one that held a build
                 # back from the other panels.
 
