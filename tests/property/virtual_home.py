@@ -25,6 +25,7 @@ from typing import Any, Self
 from unittest.mock import AsyncMock, patch
 
 from homeassistant import loader
+from homeassistant.components.http import HomeAssistantHTTP
 from homeassistant.const import EVENT_HOMEASSISTANT_STARTED
 from homeassistant.core import CoreState, HomeAssistant
 from homeassistant.helpers import (
@@ -33,9 +34,11 @@ from homeassistant.helpers import (
     device_registry,
     entity_registry,
     floor_registry,
+    frame,
     issue_registry,
     label_registry,
     restore_state,
+    storage,
 )
 from homeassistant.helpers import event as event_helper
 from homeassistant.util import dt as dt_util
@@ -62,6 +65,20 @@ class _JumpingSelector(selectors.DefaultSelector):
             raise AssertionError("Home Assistant waits for something never coming")
         self.loop.clock.now += max(timeout, 0)
         return []
+
+
+# The test suite keeps every Store in memory; a home here has its own real files.
+_REAL_STORAGE = [
+    (owner, name, getattr(owner, name))
+    for owner, name in (
+        (storage.Store, "_async_load"),
+        (storage.Store, "_async_write_data"),
+        (storage.Store, "async_remove"),
+        (storage, "_FileStoreIO"),
+        (storage.json_helper, "prepare_save_json"),
+    )
+    if hasattr(owner, name)
+]
 
 
 class Clock:
@@ -99,10 +116,13 @@ class VirtualLoop(asyncio.SelectorEventLoop):
         self, _executor: Any, func: Callable[..., Any], *args: Any
     ) -> asyncio.Future[Any]:
         future: asyncio.Future[Any] = self.create_future()
+        # The work is done in line, but its answer arrives a loop turn later, as
+        # from a real thread, so a cancel or another task can come in between.
         try:
-            future.set_result(func(*args))
+            answer, value = future.set_result, func(*args)
         except Exception as err:
-            future.set_exception(err)
+            answer, value = future.set_exception, err
+        self.call_soon(lambda: future.done() or answer(value))
         return future
 
 
@@ -131,6 +151,10 @@ class VirtualHome:
             (dt_util, "utcnow", clock.utcnow),
             (event_helper, "time_tracker_utcnow", clock.utcnow),
             (event_helper, "time_tracker_timestamp", clock.timestamp),
+            # Home Assistant's own web server listens to nobody here.
+            (HomeAssistantHTTP, "async_bind", AsyncMock()),
+            (HomeAssistantHTTP, "start", AsyncMock()),
+            *_REAL_STORAGE,
         ):
             self._stack.enter_context(patch.object(target, name, value))
         self._start()
@@ -144,8 +168,7 @@ class VirtualHome:
     ) -> None:
         try:
             if self._loop is not None:
-                self._abandoned.append(self._loop)
-                self._loop = None
+                self._abandon()
             for loop in self._abandoned:
                 _dispose(loop)
         finally:
@@ -164,7 +187,9 @@ class VirtualHome:
 
     def pass_time(self, seconds: float) -> None:
         """Let Home Assistant and the panels carry on for this long."""
-        self.run(asyncio.sleep(seconds))
+        # Not bounded as ``run`` is: a wait may be longer than any hang.
+        assert self._loop is not None
+        self._loop.run_until_complete(asyncio.sleep(seconds))
 
     def restart(self) -> None:
         """Stop Home Assistant cleanly, then start it again on the same files."""
@@ -208,6 +233,7 @@ class VirtualHome:
             initial_state=CoreState.starting,
         )
         hass = self.hass = await self._core.__aenter__()
+        frame.async_setup(hass)
         # Find the integration under test, as ``enable_custom_integrations`` does.
         hass.data.pop(loader.DATA_CUSTOM_COMPONENTS)
         device_registry.async_setup(hass)
@@ -224,14 +250,10 @@ class VirtualHome:
             await registry.async_load(hass)
         hass.config_entries._initialized.clear()
         await hass.config_entries.async_initialize()
-        with patch(
-            "homeassistant.components.http.start_http_server_and_save_config",
-            AsyncMock(),
-        ):
-            await self._setup(hass)
-            hass.set_state(CoreState.running)
-            hass.bus.async_fire(EVENT_HOMEASSISTANT_STARTED)
-            await asyncio.sleep(0)
+        await self._setup(hass)
+        hass.set_state(CoreState.running)
+        hass.bus.async_fire(EVENT_HOMEASSISTANT_STARTED)
+        await asyncio.sleep(0)
 
 
 def _dispose(loop: VirtualLoop) -> None:
@@ -244,4 +266,5 @@ def _dispose(loop: VirtualLoop) -> None:
         for task in tasks:
             task.cancel()
         loop.run_until_complete(asyncio.wait(tasks, timeout=60))
+    loop.run_until_complete(loop.shutdown_asyncgens())
     loop.close()

@@ -55,6 +55,7 @@ from custom_components.panel_assistant.const import (
     update_unique_id,
 )
 from custom_components.panel_assistant.failure_store import async_setup_update_pending
+from custom_components.panel_assistant.identity_records import CONF_INSTALL_IDENTITY
 from custom_components.panel_assistant.issue_ids import panel_failure_issue_id
 from custom_components.panel_assistant.panel_operations import panel_operation_active
 from custom_components.panel_assistant.release import (
@@ -446,6 +447,8 @@ class World:
     builds: dict[str, Build] = field(default_factory=dict)
     # Panels whose install the owner started, while its call is running.
     owner_installs: set[str] = field(default_factory=set)
+    # Panels whose update was already running when automatic updates went off.
+    finishing: set[str] = field(default_factory=set)
     # Every rule an install broke, in words.
     broken: list[str] = field(default_factory=list)
     _stack: ExitStack[Any] = field(default_factory=ExitStack)
@@ -581,6 +584,7 @@ class World:
                 data={
                     CONF_ADDRESS: panel.address,
                     CONF_TRANSPORT_USER_ID: USER_ID,
+                    CONF_INSTALL_IDENTITY: True,
                     CONF_SESSION_WRITES: True,
                     CONF_DEVICE_SETUP: DEVICE_SETUP_ADOPT,
                 },
@@ -618,6 +622,7 @@ class World:
         for panel in self.panels:
             panel.forget_connection()
         self.owner_installs.clear()
+        self.finishing.clear()
         self.home.clock.now += seconds
         self.home.start()
         for planned in sorted(self._planned):
@@ -644,7 +649,7 @@ class World:
         by_owner = panel.entry_id in self.owner_installs
         if not by_owner:
             what = f"{build.version} was sent to {panel.name} automatically"
-            if not self.automatic:
+            if not self.automatic and panel.entry_id not in self.finishing:
                 self.broken.append(f"{what} while that is off")
             if build != PAIRED:
                 self.broken.append(f"{what}, which is not the declared build")
@@ -673,10 +678,13 @@ class World:
     def set_automatic(self, on: bool) -> None:
         updates = async_get_panel_updates(self.hass)
         assert updates is not None
-        if on:
-            self.automatic = True
-        self.home.run(updates.async_set_enabled(on))
+        self.finishing = {
+            panel.entry_id
+            for panel in self.present()
+            if not on and not self.idle(panel)
+        }
         self.automatic = on
+        self.home.run(updates.async_set_enabled(on))
         self.home.pass_time(1)
 
     def reload(self, panel: FakePanel) -> None:

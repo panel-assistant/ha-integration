@@ -182,11 +182,14 @@ class UpdateSequences(RuleBasedStateMachine):
     def all_ends_well(self) -> None:
         """Healthy panels on the newest build leave nothing to repair or hold."""
         world = self.world
+        world.set_automatic(False)
+        world.home.pass_time(1500)
         for panel in world.present():
-            panel.fate = Fate.INSTALLS
             panel.home_ready = panel.setup_ready = True
             panel.webview_reason = None
-            newest = max([panel.build, *(sent.build for sent in panel.sent)])
+            newest = max(
+                [panel.build, *world.releases, *(sent.build for sent in panel.sent)]
+            )
             world.call(partial(panel.restart, newest, away=3))
         world.home.pass_time(1500)
         self.nothing_was_sent_that_should_not_be()
@@ -211,7 +214,7 @@ def test_every_sequence_of_updates_and_repairs(machine: Any) -> None:
     run_state_machine_as_test(
         machine,
         settings=settings(
-            max_examples=max(1, settings.default.max_examples // 4),
+            max_examples=max(1, settings().max_examples // 4),
             stateful_step_count=12,
             suppress_health_check=list(HealthCheck),
         ),
