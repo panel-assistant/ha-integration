@@ -912,6 +912,7 @@
     "restoring": "Back-up van {panel} maken en daarna herstellen…",
     "restoreStarted": "{panel} zet de back-up nu terug.",
     "restoreNotBackedUp": "Er kon vooraf geen back-up van het paneel worden gemaakt. Er is niets hersteld.",
+    "restoreNoSpace": "The panel does not have enough free storage to restore this backup, so nothing was changed. Restart the panel, unlock it if it asks, then try again. If there is still not enough room, remove apps you do not use in the panel’s Android settings.",
     "restoreRefused": "Het paneel heeft de back-up niet teruggezet: {reason}",
     "restoreFailed": "Het herstel kon niet worden gestart. Er is niets gewijzigd.",
     "notConnected": "Het paneel moet met Panel Assistant verbonden zijn om te herstellen. Er is niets gewijzigd.",

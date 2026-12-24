@@ -912,6 +912,7 @@
     "restoring": "Se face o copie de rezervă pentru {panel}, apoi începe restaurarea…",
     "restoreStarted": "Panoul {panel} restaurează acum copia de rezervă.",
     "restoreNotBackedUp": "Nu s-a putut face mai întâi o copie de rezervă a panoului, așa că nu s-a restaurat nimic.",
+    "restoreNoSpace": "The panel does not have enough free storage to restore this backup, so nothing was changed. Restart the panel, unlock it if it asks, then try again. If there is still not enough room, remove apps you do not use in the panel’s Android settings.",
     "restoreRefused": "The panel did not restore the backup: {reason}",
     "restoreFailed": "The restore could not be started. Nothing was changed.",
     "notConnected": "Pentru restaurare, panoul trebuie să fie conectat la Panel Assistant. Nu s-a modificat nimic.",

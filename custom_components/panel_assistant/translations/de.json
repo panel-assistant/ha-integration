@@ -13,7 +13,7 @@
     "webview_recovery_retry": "Der WebView-Vorgang wurde unterbrochen oder konnte seine Vorbereitung nicht abschließen. Prüfe die Verbindung und den verfügbaren Speicher des Panels und wähle dann Erneut versuchen. Speichere einen Supportbericht, wenn dies erneut auftritt.",
     "webview_recovery_download": "Das Panel konnte sein WebView-Update nicht von panel-assistant.io herunterladen, daher wurde es nicht installiert. Erlaube Home Assistant den Zugriff auf {webview_site}, damit es das Update herunterladen und an das Panel weitergeben kann, oder erlaube dem Panel den Zugriff und wähle dann Erneut versuchen. Das Home Assistant-Protokoll nennt den Grund für den abgebrochenen Download.",
     "panel_install_recovery_daemon_busy": "Der Root-Helfer ist mit der Paketwartung beschäftigt. Warte, bis sie abgeschlossen ist, und wähle dann „Erneut versuchen“. Wenn der Fehler weiterhin auftritt, speichere einen Supportbericht.",
-    "panel_install_recovery_no_space": "Android hatte nicht genug Speicherplatz, um das Update zu installieren. Gib auf dem Panel etwas internen Speicherplatz frei und wähle dann „Erneut versuchen“. Belasse Panel Assistant und seine Daten auf dem Panel.",
+    "panel_install_recovery_no_space": "The panel does not have enough free storage for this update. Restart the panel, unlock it if it asks, then select Try again. If there is still not enough room, remove apps you do not use in the panel’s Android settings. Keep Panel Assistant and its data on the panel.",
     "panel_install_recovery_staging_failed": "Das Panel konnte die Update-Datei nicht vorbereiten. Prüfe den internen Speicher des Panels und wähle dann „Erneut versuchen“. Wenn der Fehler weiterhin auftritt, speichere einen Supportbericht.",
     "panel_install_recovery_upload_failed": "Die Update-Datei ist nicht unversehrt beim Installationsprogramm des Panels angekommen. Lass das Panel verbunden und wähle dann „Erneut versuchen“. Wenn der Fehler weiterhin auftritt, speichere einen Supportbericht.",
     "panel_install_recovery_signature_mismatch": "Android hat die Signatur des Updates abgelehnt. Suche in der Wiederherstellungsanleitung nach einem Update mit derselben Signatur wie das installierte Paket. Behalte das installierte Paket und seine Daten.",
@@ -1337,6 +1337,9 @@
     },
     "update_failed_on_panel": {
       "message": "Die Aktualisierung auf {panel} wurde nicht abgeschlossen. {reason}"
+    },
+    "update_no_space": {
+      "message": "{panel} does not have enough free storage for this update. Restart the panel, unlock it if it asks, then try again. If there is still not enough room, remove apps you do not use in the panel’s Android settings."
     }
   },
   "issues": {
@@ -3775,6 +3778,10 @@
           "update_not_confirmed": "Der Updatevorgang ist beendet, doch Home Assistant konnte nicht bestätigen, dass die WebView auf {panel} nun die Mindestanforderung erfüllt. Daher erhält das Panel möglicherweise weiterhin das ältere Dashboard.\n\nSo behebst du das Problem:\n1. Wenn unter **Einstellungen** > **Updates** ein Update für {panel} angeboten wird, installiere es.\n2. Andernfalls kann diese Reparatur vorerst verschwinden. Sie kann erneut erscheinen, wenn Home Assistant bestätigt, dass die installierte WebView die Mindestanforderung unterschreitet, für {panel} ein Update bereitsteht, das diese Anforderung erfüllt, und keine andere Reparatur zu einem Update des Panels geöffnet ist.\n\n[Mehr erfahren]({learn_more_url})"
         }
       }
+    },
+    "panel_storage_low": {
+      "title": "{panel} is running out of storage",
+      "description": "{panel} keeps working, but its next app update may not fit.\n\nTo fix:\n1. Restart the panel, and unlock it if it asks. A restart can give back space that earlier versions of the app still take up.\n2. If this warning is still here ten minutes later, remove apps you do not use in the panel’s Android settings. Keep Panel Assistant and its data on the panel.\n\nThis warning clears by itself once there is enough room.\n\n[Learn more]({learn_more_url})"
     }
   },
   "options": {

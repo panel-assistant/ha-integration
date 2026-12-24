@@ -912,6 +912,7 @@
     "restoring": "Backup di {panel} in corso, seguito dal ripristino…",
     "restoreStarted": "{panel} sta ripristinando il backup.",
     "restoreNotBackedUp": "Non è stato possibile eseguire il backup preliminare del pannello, quindi non è stato ripristinato nulla.",
+    "restoreNoSpace": "The panel does not have enough free storage to restore this backup, so nothing was changed. Restart the panel, unlock it if it asks, then try again. If there is still not enough room, remove apps you do not use in the panel’s Android settings.",
     "restoreRefused": "Il pannello non ha ripristinato il backup: {reason}",
     "restoreFailed": "Impossibile avviare il ripristino. Non è stato modificato nulla.",
     "notConnected": "Per eseguire il ripristino, il pannello deve essere connesso a Panel Assistant. Non è stato modificato nulla.",

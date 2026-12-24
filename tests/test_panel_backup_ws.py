@@ -44,6 +44,7 @@ from custom_components.panel_assistant.runtime import (
     DATA_PANEL_BACKUPS,
     async_get_panel_backups,
 )
+from custom_components.panel_assistant.session_carrier import PanelRestoreRefusedError
 from tests.backup_helpers import archive_entries
 
 from .test_panel_backup_store import _archive, _legacy
@@ -625,6 +626,33 @@ async def test_a_restore_is_refused_when_the_target_cannot_be_backed_up_first(
 
     assert reply["error"]["code"] == "panel_backup_failed"
     restore.assert_not_awaited()
+
+
+@pytest.mark.parametrize(
+    "refusal,code",
+    [
+        ("insufficient-storage", "panel_storage_full"),
+        ("restore failed", "panel_restore_failed"),
+    ],
+)
+async def test_a_panel_without_room_for_a_restore_is_told_apart(
+    hass: HomeAssistant, hass_ws_client: Any, refusal: str, code: str
+) -> None:
+    store, client = await _client(hass, hass_ws_client)
+    source = await store.async_add("one", _archive("1"), trigger=TRIGGER_SCHEDULED)
+    restore = AsyncMock(side_effect=PanelRestoreRefusedError(refusal))
+
+    with patch.object(panel_backup_ws, "_restore_of", return_value=restore):
+        reply = await _call(
+            client,
+            type="panel_assistant/panel_backups/restore",
+            entry_id="one",
+            source_entry_id="one",
+            snapshot_id=source.id,
+            dry_run=True,
+        )
+
+    assert reply["error"]["code"] == code
 
 
 async def test_a_restore_onto_a_panel_with_no_session_says_so(

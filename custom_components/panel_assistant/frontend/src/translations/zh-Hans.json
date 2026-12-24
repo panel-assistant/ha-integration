@@ -912,6 +912,7 @@
     "restoring": "正在备份 {panel}，随后将进行恢复…",
     "restoreStarted": "{panel} 正在恢复备份。",
     "restoreNotBackedUp": "无法先备份面板，因此未恢复任何内容。",
+    "restoreNoSpace": "The panel does not have enough free storage to restore this backup, so nothing was changed. Restart the panel, unlock it if it asks, then try again. If there is still not enough room, remove apps you do not use in the panel’s Android settings.",
     "restoreRefused": "面板未能恢复备份：{reason}",
     "restoreFailed": "无法启动恢复。未进行任何更改。",
     "notConnected": "面板需要连接到 Panel Assistant 才能恢复。未进行任何更改。",

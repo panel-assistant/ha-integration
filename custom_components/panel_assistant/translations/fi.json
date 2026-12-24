@@ -13,7 +13,7 @@
     "webview_recovery_retry": "WebView-toiminto keskeytyi tai sen valmistelu jäi kesken. Tarkista paneelin yhteys ja vapaa tallennustila ja valitse sitten Yritä uudelleen. Tallenna tukiraportti, jos ongelma toistuu.",
     "webview_recovery_download": "Paneeli ei saanut ladattua WebView-päivitystä osoitteesta panel-assistant.io, joten päivitystä ei asennettu. Salli Home Assistantille pääsy osoitteeseen {webview_site}, jotta se voi ladata päivityksen ja välittää sen paneelille, tai salli paneelille pääsy samaan osoitteeseen. Valitse sitten Yritä uudelleen. Latauksen estänyt syy näkyy Home Assistantin lokissa.",
     "panel_install_recovery_daemon_busy": "Pääkäyttäjän oikeuksilla toimiva apuohjelma huoltaa parhaillaan paketteja. Odota, että se lopettaa, ja valitse sitten Yritä uudelleen. Tallenna tukiraportti, jos yritykset epäonnistuvat edelleen.",
-    "panel_install_recovery_no_space": "Androidilta loppui tallennustila päivityksen asennuksen aikana. Vapauta paneelin sisäistä tallennustilaa ja valitse sitten Yritä uudelleen. Säilytä Panel Assistant ja sen tiedot paneelissa.",
+    "panel_install_recovery_no_space": "The panel does not have enough free storage for this update. Restart the panel, unlock it if it asks, then select Try again. If there is still not enough room, remove apps you do not use in the panel’s Android settings. Keep Panel Assistant and its data on the panel.",
     "panel_install_recovery_staging_failed": "Paneeli ei pystynyt valmistelemaan päivitystiedostoa. Tarkista paneelin sisäinen tallennustila ja valitse sitten Yritä uudelleen. Tallenna tukiraportti, jos yritykset epäonnistuvat edelleen.",
     "panel_install_recovery_upload_failed": "Päivitystiedosto ei saapunut ehjänä paneelin asennusohjelmalle. Pidä paneeli yhteydessä ja valitse sitten Yritä uudelleen. Tallenna tukiraportti, jos yritykset epäonnistuvat edelleen.",
     "panel_install_recovery_signature_mismatch": "Android hylkäsi päivityksen allekirjoituksen. Katso palautusohjeesta, miten löydät päivityksen, jolla on sama allekirjoitus kuin asennetulla paketilla. Säilytä asennettu paketti ja sen tiedot.",
@@ -1337,6 +1337,9 @@
     },
     "update_failed_on_panel": {
       "message": "The update on {panel} did not complete. {reason}"
+    },
+    "update_no_space": {
+      "message": "{panel} does not have enough free storage for this update. Restart the panel, unlock it if it asks, then try again. If there is still not enough room, remove apps you do not use in the panel’s Android settings."
     }
   },
   "issues": {
@@ -3775,6 +3778,10 @@
           "update_not_confirmed": "Päivitystoiminto päättyi, mutta Home Assistant ei voinut vahvistaa, että paneelin {panel} WebView nyt täyttää vähimmäisvaatimuksen. Paneeli saattaa edelleen saada vanhemman kojelautaversion.\n\nToimi näin:\n1. Jos kohdassa **Asetukset** > **Päivitykset** tarjotaan päivitystä paneelille {panel}, asenna se.\n2. Muussa tapauksessa tämä korjaus saattaa poistua toistaiseksi näkyvistä. Se voi palata näkyviin, kun Home Assistant vahvistaa, että asennettu WebView alittaa vähimmäisvaatimuksen, paneelille {panel} on saatavilla vähimmäisvaatimuksen täyttävä päivitys eikä paneelin päivitystä koskevaa muuta korjausta ole auki.\n\n[Lisätietoja]({learn_more_url})"
         }
       }
+    },
+    "panel_storage_low": {
+      "title": "{panel} is running out of storage",
+      "description": "{panel} keeps working, but its next app update may not fit.\n\nTo fix:\n1. Restart the panel, and unlock it if it asks. A restart can give back space that earlier versions of the app still take up.\n2. If this warning is still here ten minutes later, remove apps you do not use in the panel’s Android settings. Keep Panel Assistant and its data on the panel.\n\nThis warning clears by itself once there is enough room.\n\n[Learn more]({learn_more_url})"
     }
   },
   "options": {

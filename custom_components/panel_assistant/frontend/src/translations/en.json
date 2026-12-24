@@ -939,6 +939,7 @@
     "restoring": "Backing up {panel}, then restoring…",
     "restoreStarted": "{panel} is restoring the backup now.",
     "restoreNotBackedUp": "The panel could not be backed up first, so nothing was restored.",
+    "restoreNoSpace": "The panel does not have enough free storage to restore this backup, so nothing was changed. Restart the panel, unlock it if it asks, then try again. If there is still not enough room, remove apps you do not use in the panel’s Android settings.",
     "restoreRefused": "The panel did not restore the backup: {reason}",
     "restoreFailed": "The restore could not be started. Nothing was changed.",
     "notConnected": "The panel needs to be connected to Panel Assistant to restore. Nothing was changed.",

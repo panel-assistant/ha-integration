@@ -13,7 +13,7 @@
     "webview_recovery_retry": "Operațiunea WebView a fost întreruptă sau pregătirea ei nu s-a putut încheia. Verifică conexiunea panoului și spațiul disponibil, apoi alege Încearcă din nou. Dacă se repetă problema, salvează un raport de asistență.",
     "webview_recovery_download": "Panoul nu a putut descărca actualizarea WebView de pe panel-assistant.io, așa că actualizarea nu a fost instalată. Permite-i instanței Home Assistant să acceseze {webview_site}, ca să poată descărca actualizarea și să o trimită panoului, sau permite-i panoului să acceseze site-ul. Apoi alege Încearcă din nou. Jurnalul Home Assistant indică motivul pentru care descărcarea s-a oprit.",
     "panel_install_recovery_daemon_busy": "Programul auxiliar cu acces root efectuează operațiuni de întreținere a pachetelor. Așteaptă să termine, apoi alege Încearcă din nou. Dacă problema persistă, salvează un raport de asistență.",
-    "panel_install_recovery_no_space": "Android nu mai are suficient spațiu pentru a instala actualizarea. Eliberează spațiu în memoria internă a panoului, apoi alege Încearcă din nou. Păstrează Panel Assistant și datele sale pe panou.",
+    "panel_install_recovery_no_space": "The panel does not have enough free storage for this update. Restart the panel, unlock it if it asks, then select Try again. If there is still not enough room, remove apps you do not use in the panel’s Android settings. Keep Panel Assistant and its data on the panel.",
     "panel_install_recovery_staging_failed": "Panoul nu a putut pregăti fișierul de actualizare. Verifică memoria internă a panoului, apoi alege Încearcă din nou. Dacă problema persistă, salvează un raport de asistență.",
     "panel_install_recovery_upload_failed": "Fișierul de actualizare nu a ajuns intact la programul de instalare al panoului. Lasă panoul conectat, apoi alege Încearcă din nou. Dacă problema persistă, salvează un raport de asistență.",
     "panel_install_recovery_signature_mismatch": "Android a respins semnătura actualizării. Consultă ghidul de recuperare pentru a găsi o actualizare cu aceeași semnătură ca pachetul instalat. Păstrează pachetul instalat și datele sale.",
@@ -1337,6 +1337,9 @@
     },
     "update_failed_on_panel": {
       "message": "The update on {panel} did not complete. {reason}"
+    },
+    "update_no_space": {
+      "message": "{panel} does not have enough free storage for this update. Restart the panel, unlock it if it asks, then try again. If there is still not enough room, remove apps you do not use in the panel’s Android settings."
     }
   },
   "issues": {
@@ -3775,6 +3778,10 @@
           "update_not_confirmed": "Actualizarea s-a încheiat, dar Home Assistant nu a putut confirma că WebView de pe {panel} a ajuns la versiunea minimă necesară. Este posibil ca panoul să primească în continuare versiunea mai veche a tabloului de bord.\n\nPași de remediere\n1. Dacă în **Configurare** > **Actualizări** este oferită o actualizare pentru {panel}, instaleaz-o.\n2. În caz contrar, această remediere se poate închide pentru moment. Poate reapărea când Home Assistant confirmă că versiunea WebView instalată este mai veche decât versiunea minimă necesară, pentru {panel} este disponibilă o actualizare care îndeplinește această cerință și nu este deschisă nicio altă remediere de actualizare pentru acest panou.\n\n[Află mai multe]({learn_more_url})"
         }
       }
+    },
+    "panel_storage_low": {
+      "title": "{panel} is running out of storage",
+      "description": "{panel} keeps working, but its next app update may not fit.\n\nTo fix:\n1. Restart the panel, and unlock it if it asks. A restart can give back space that earlier versions of the app still take up.\n2. If this warning is still here ten minutes later, remove apps you do not use in the panel’s Android settings. Keep Panel Assistant and its data on the panel.\n\nThis warning clears by itself once there is enough room.\n\n[Learn more]({learn_more_url})"
     }
   },
   "options": {

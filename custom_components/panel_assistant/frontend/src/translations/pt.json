@@ -912,6 +912,7 @@
     "restoring": "A criar uma cópia de segurança de {panel} antes do restauro…",
     "restoreStarted": "{panel} está a restaurar a cópia de segurança.",
     "restoreNotBackedUp": "Não foi possível criar primeiro uma cópia de segurança do painel, pelo que nada foi restaurado.",
+    "restoreNoSpace": "The panel does not have enough free storage to restore this backup, so nothing was changed. Restart the panel, unlock it if it asks, then try again. If there is still not enough room, remove apps you do not use in the panel’s Android settings.",
     "restoreRefused": "The panel did not restore the backup: {reason}",
     "restoreFailed": "The restore could not be started. Nothing was changed.",
     "notConnected": "O painel precisa de estar ligado ao Panel Assistant para restaurar. Nada foi alterado.",

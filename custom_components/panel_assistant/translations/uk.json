@@ -13,7 +13,7 @@
     "webview_recovery_retry": "Операцію WebView було перервано або не вдалося завершити її підготовку. Перевірте підключення панелі та доступне місце у сховищі, а потім виберіть Спробувати ще раз. Якщо це повторюється, збережіть звіт для підтримки.",
     "webview_recovery_download": "Панель не змогла завантажити оновлення WebView із panel-assistant.io, тому його не встановлено. Дозвольте Home Assistant доступ до {webview_site}, щоб він міг завантажити оновлення й передати його панелі, або дозвольте панелі доступ до цього сайту, а потім виберіть «Спробувати ще раз». У журналі Home Assistant зазначено, що завадило завантаженню.",
     "panel_install_recovery_daemon_busy": "Допоміжний процес із правами root обслуговує пакети. Дочекайтеся завершення, а потім виберіть «Спробувати ще раз». Якщо збій повторюється, збережіть звіт через пункт «Звіт для підтримки».",
-    "panel_install_recovery_no_space": "В Android забракло місця для встановлення оновлення. Звільніть трохи місця у внутрішньому сховищі панелі, а потім виберіть «Спробувати ще раз». Залиште Panel Assistant і його дані на панелі.",
+    "panel_install_recovery_no_space": "The panel does not have enough free storage for this update. Restart the panel, unlock it if it asks, then select Try again. If there is still not enough room, remove apps you do not use in the panel’s Android settings. Keep Panel Assistant and its data on the panel.",
     "panel_install_recovery_staging_failed": "Панелі не вдалося підготувати файл оновлення. Перевірте внутрішнє сховище панелі, а потім виберіть «Спробувати ще раз». Якщо збій повторюється, збережіть звіт через пункт «Звіт для підтримки».",
     "panel_install_recovery_upload_failed": "Файл оновлення не надійшов до інсталятора панелі в неушкодженому вигляді. Підтримуйте з’єднання з панеллю, а потім виберіть «Спробувати ще раз». Якщо збій повторюється, збережіть звіт через пункт «Звіт для підтримки».",
     "panel_install_recovery_signature_mismatch": "Android відхилив підпис оновлення. Зверніться до посібника з відновлення, щоб знайти оновлення з таким самим підписом, як у встановленого пакета. Залиште встановлений пакет і його дані.",
@@ -1337,6 +1337,9 @@
     },
     "update_failed_on_panel": {
       "message": "Оновлення на панелі {panel} не завершилося. {reason}"
+    },
+    "update_no_space": {
+      "message": "{panel} does not have enough free storage for this update. Restart the panel, unlock it if it asks, then try again. If there is still not enough room, remove apps you do not use in the panel’s Android settings."
     }
   },
   "issues": {
@@ -3775,6 +3778,10 @@
           "update_not_confirmed": "Оновлення закінчилося, але Home Assistant не зміг підтвердити, що WebView на панелі {panel} тепер відповідає вимозі щодо мінімальної версії. Тому панель може й далі отримувати старішу версію панелі керування.\n\nЩоб виправити:\n1. Якщо в розділі **Налаштування** > **Оновлення** доступне оновлення для {panel}, установіть його.\n2. Інакше це виправлення може поки що закритися. Воно може з’явитися знову, коли Home Assistant підтвердить, що встановлена версія WebView нижча за мінімальну, для {panel} доступне оновлення до потрібної або новішої версії WebView і для цієї панелі немає іншого відкритого виправлення, пов’язаного з оновленням.\n\n[Докладніше]({learn_more_url})"
         }
       }
+    },
+    "panel_storage_low": {
+      "title": "{panel} is running out of storage",
+      "description": "{panel} keeps working, but its next app update may not fit.\n\nTo fix:\n1. Restart the panel, and unlock it if it asks. A restart can give back space that earlier versions of the app still take up.\n2. If this warning is still here ten minutes later, remove apps you do not use in the panel’s Android settings. Keep Panel Assistant and its data on the panel.\n\nThis warning clears by itself once there is enough room.\n\n[Learn more]({learn_more_url})"
     }
   },
   "options": {

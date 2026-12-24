@@ -912,6 +912,7 @@
     "restoring": "Zálohuje se panel {panel}, potom se spustí obnovení…",
     "restoreStarted": "Na panelu {panel} právě probíhá obnovení ze zálohy.",
     "restoreNotBackedUp": "Nepodařilo se nejprve vytvořit zálohu panelu, proto se nic neobnovilo.",
+    "restoreNoSpace": "The panel does not have enough free storage to restore this backup, so nothing was changed. Restart the panel, unlock it if it asks, then try again. If there is still not enough room, remove apps you do not use in the panel’s Android settings.",
     "restoreRefused": "Panel neprovedl obnovení ze zálohy: {reason}",
     "restoreFailed": "Obnovení se nepodařilo spustit. Nic se nezměnilo.",
     "notConnected": "K obnovení musí být panel připojen k Panel Assistant. Nic se nezměnilo.",

@@ -912,6 +912,7 @@
     "restoring": "A(z) {panel} panel biztonsági mentése, majd visszaállítása…",
     "restoreStarted": "A(z) {panel} panel éppen visszaállítja a biztonsági mentést.",
     "restoreNotBackedUp": "Előzetesen nem sikerült mentést készíteni a panelről, ezért nem történt visszaállítás.",
+    "restoreNoSpace": "The panel does not have enough free storage to restore this backup, so nothing was changed. Restart the panel, unlock it if it asks, then try again. If there is still not enough room, remove apps you do not use in the panel’s Android settings.",
     "restoreRefused": "The panel did not restore the backup: {reason}",
     "restoreFailed": "The restore could not be started. Nothing was changed.",
     "notConnected": "A visszaállításhoz a panelnek csatlakoznia kell a Panel Assistant rendszerhez. Semmi sem változott.",

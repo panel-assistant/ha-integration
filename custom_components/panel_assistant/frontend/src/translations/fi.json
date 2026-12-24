@@ -912,6 +912,7 @@
     "restoring": "Varmuuskopioidaan ensin paneeli {panel} ja käynnistetään sitten palautus…",
     "restoreStarted": "Paneeli {panel} palauttaa varmuuskopiota nyt.",
     "restoreNotBackedUp": "Paneelia ei voitu varmuuskopioida ensin, joten mitään ei palautettu.",
+    "restoreNoSpace": "The panel does not have enough free storage to restore this backup, so nothing was changed. Restart the panel, unlock it if it asks, then try again. If there is still not enough room, remove apps you do not use in the panel’s Android settings.",
     "restoreRefused": "The panel did not restore the backup: {reason}",
     "restoreFailed": "The restore could not be started. Nothing was changed.",
     "notConnected": "Palautus edellyttää, että paneeli on yhteydessä Panel Assistantiin. Mitään ei muutettu.",

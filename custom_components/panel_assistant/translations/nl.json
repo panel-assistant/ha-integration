@@ -13,7 +13,7 @@
     "webview_recovery_retry": "De WebView-bewerking is onderbroken of kon de voorbereiding niet voltooien. Controleer de verbinding en de beschikbare opslagruimte van het paneel en selecteer daarna Opnieuw proberen. Sla een ondersteuningsrapport op als dit opnieuw gebeurt.",
     "webview_recovery_download": "Het paneel kon de WebView-update niet downloaden van panel-assistant.io, dus deze is niet geïnstalleerd. Geef Home Assistant toegang tot {webview_site}, zodat het de update kan downloaden en aan het paneel kan doorgeven, of geef het paneel toegang tot die site. Selecteer daarna Opnieuw proberen. Het logboek van Home Assistant vermeldt waardoor de download is gestopt.",
     "panel_install_recovery_daemon_busy": "De root-helper is bezig met pakketonderhoud. Wacht totdat dit is afgerond en selecteer daarna Opnieuw proberen. Sla via Ondersteuningsrapport een rapport op als het blijft mislukken.",
-    "panel_install_recovery_no_space": "Android heeft niet genoeg ruimte om de update te installeren. Maak wat interne opslagruimte vrij op het paneel en selecteer daarna Opnieuw proberen. Laat Panel Assistant en de bijbehorende gegevens op het paneel staan.",
+    "panel_install_recovery_no_space": "The panel does not have enough free storage for this update. Restart the panel, unlock it if it asks, then select Try again. If there is still not enough room, remove apps you do not use in the panel’s Android settings. Keep Panel Assistant and its data on the panel.",
     "panel_install_recovery_staging_failed": "Het paneel kon het updatebestand niet voorbereiden. Controleer de interne opslag van het paneel en selecteer daarna Opnieuw proberen. Sla via Ondersteuningsrapport een rapport op als het blijft mislukken.",
     "panel_install_recovery_upload_failed": "Het updatebestand is niet intact aangekomen bij het installatieprogramma van het paneel. Houd het paneel verbonden en selecteer daarna Opnieuw proberen. Sla via Ondersteuningsrapport een rapport op als het blijft mislukken.",
     "panel_install_recovery_signature_mismatch": "Android heeft de handtekening van de update geweigerd. Raadpleeg de herstelhandleiding voor een update met dezelfde handtekening als het geïnstalleerde pakket. Behoud het geïnstalleerde pakket en de bijbehorende gegevens.",
@@ -1337,6 +1337,9 @@
     },
     "update_failed_on_panel": {
       "message": "De update op {panel} is niet voltooid. {reason}"
+    },
+    "update_no_space": {
+      "message": "{panel} does not have enough free storage for this update. Restart the panel, unlock it if it asks, then try again. If there is still not enough room, remove apps you do not use in the panel’s Android settings."
     }
   },
   "issues": {
@@ -3775,6 +3778,10 @@
           "update_not_confirmed": "De update is afgelopen, maar Home Assistant kon niet bevestigen dat WebView op {panel} nu aan de minimale versievereiste voldoet. Daardoor krijgt het paneel mogelijk nog steeds het oudere dashboard.\n\nOm dit op te lossen:\n1. Als er onder **Instellingen** > **Updates** een update voor {panel} wordt aangeboden, installeer die dan.\n2. Anders kan deze reparatie voorlopig verdwijnen. Deze kan opnieuw verschijnen als Home Assistant bevestigt dat de geïnstalleerde versie van WebView onder de minimumversie ligt, voor {panel} een update beschikbaar is die aan de minimale versievereiste voldoet en er voor het paneel geen andere reparatie voor een update openstaat.\n\n[Meer informatie]({learn_more_url})"
         }
       }
+    },
+    "panel_storage_low": {
+      "title": "{panel} is running out of storage",
+      "description": "{panel} keeps working, but its next app update may not fit.\n\nTo fix:\n1. Restart the panel, and unlock it if it asks. A restart can give back space that earlier versions of the app still take up.\n2. If this warning is still here ten minutes later, remove apps you do not use in the panel’s Android settings. Keep Panel Assistant and its data on the panel.\n\nThis warning clears by itself once there is enough room.\n\n[Learn more]({learn_more_url})"
     }
   },
   "options": {

@@ -912,6 +912,7 @@
     "restoring": "Створення резервної копії панелі {panel} перед відновленням…",
     "restoreStarted": "На панелі {panel} триває відновлення з резервної копії.",
     "restoreNotBackedUp": "Не вдалося спочатку створити резервну копію панелі, тому нічого не відновлено.",
+    "restoreNoSpace": "The panel does not have enough free storage to restore this backup, so nothing was changed. Restart the panel, unlock it if it asks, then try again. If there is still not enough room, remove apps you do not use in the panel’s Android settings.",
     "restoreRefused": "Панель не відновила дані з резервної копії: {reason}",
     "restoreFailed": "Не вдалося розпочати відновлення. Нічого не змінено.",
     "notConnected": "Для відновлення панель має бути підключена до Panel Assistant. Нічого не змінено.",

@@ -13,7 +13,7 @@
     "webview_recovery_retry": "A WebView-művelet megszakadt, vagy az előkészítés nem fejeződött be. Ellenőrizd a panel kapcsolatát és a szabad tárhelyet, majd válaszd a Próbáld újra lehetőséget. Ha megismétlődik, ments egy támogatási jelentést.",
     "webview_recovery_download": "A panel nem tudta letölteni a WebView-frissítést a panel-assistant.io oldalról, ezért nem telepítette. Engedélyezd, hogy a Home Assistant elérje ezt a címet: {webview_site}, és így letöltse és átadja a frissítést a panelnek. Vagy engedélyezd, hogy közvetlenül a panel érje el a címet. Ezután válaszd a Próbáld újra lehetőséget. A Home Assistant naplójából kiderül, mi akadályozta a letöltést.",
     "panel_install_recovery_daemon_busy": "A rootsegéd csomagkarbantartást végez. Várd meg, amíg befejezi, majd válaszd a Próbáld újra lehetőséget. Ha továbbra sem sikerül, ments egy támogatási jelentést.",
-    "panel_install_recovery_no_space": "Az Androidnak nem maradt elég helye a frissítés telepítéséhez. Szabadíts fel helyet a panel belső tárhelyén, majd válaszd a Próbáld újra lehetőséget. A Panel Assistant alkalmazást és adatait hagyd a panelen.",
+    "panel_install_recovery_no_space": "The panel does not have enough free storage for this update. Restart the panel, unlock it if it asks, then select Try again. If there is still not enough room, remove apps you do not use in the panel’s Android settings. Keep Panel Assistant and its data on the panel.",
     "panel_install_recovery_staging_failed": "A panel nem tudta előkészíteni a frissítési fájlt. Ellenőrizd a panel belső tárhelyét, majd válaszd a Próbáld újra lehetőséget. Ha továbbra sem sikerül, ments egy támogatási jelentést.",
     "panel_install_recovery_upload_failed": "A frissítési fájl nem sértetlenül érkezett meg a panel telepítőjéhez. Hagyd csatlakoztatva a panelt, majd válaszd a Próbáld újra lehetőséget. Ha továbbra sem sikerül, ments egy támogatási jelentést.",
     "panel_install_recovery_signature_mismatch": "Az Android elutasította a frissítés aláírását. A helyreállítási útmutató alapján keress olyan frissítést, amelynek aláírása megegyezik a telepített csomagéval. Tartsd meg a telepített csomagot és az adatait.",
@@ -1337,6 +1337,9 @@
     },
     "update_failed_on_panel": {
       "message": "The update on {panel} did not complete. {reason}"
+    },
+    "update_no_space": {
+      "message": "{panel} does not have enough free storage for this update. Restart the panel, unlock it if it asks, then try again. If there is still not enough room, remove apps you do not use in the panel’s Android settings."
     }
   },
   "issues": {
@@ -3775,6 +3778,10 @@
           "update_not_confirmed": "A frissítés véget ért, de a Home Assistant nem tudta megerősíteni, hogy a(z) {panel} panel WebView-ja már eléri a szükséges verziót, így a panel továbbra is a régi irányítópultot kaphatja.\n\nA javításhoz:\n1. Ha a **Beállítások** > **Frissítések** oldalon van frissítés a(z) {panel} panelhez, telepítsd.\n2. Egyébként ez a javítás egyelőre bezáródhat. Újra megjelenhet, ha a Home Assistant megerősíti, hogy a telepített WebView verziója a szükséges minimum alatt van, a(z) {panel} panelhez elérhető egy frissítés, amellyel a WebView eléri a szükséges verziót, és nincs nyitva másik frissítési javítás ehhez a panelhez.\n\n[További információ]({learn_more_url})"
         }
       }
+    },
+    "panel_storage_low": {
+      "title": "{panel} is running out of storage",
+      "description": "{panel} keeps working, but its next app update may not fit.\n\nTo fix:\n1. Restart the panel, and unlock it if it asks. A restart can give back space that earlier versions of the app still take up.\n2. If this warning is still here ten minutes later, remove apps you do not use in the panel’s Android settings. Keep Panel Assistant and its data on the panel.\n\nThis warning clears by itself once there is enough room.\n\n[Learn more]({learn_more_url})"
     }
   },
   "options": {

@@ -13,7 +13,7 @@
     "webview_recovery_retry": "WebView 作業中斷，或未能完成準備。請檢查面板連線及可用儲存空間，然後選取「再試一次」。若再次發生，請儲存支援報告。",
     "webview_recovery_download": "面板無法從 panel-assistant.io 下載 WebView 更新，因此未安裝更新。請允許 Home Assistant 連線至 {webview_site}，讓它下載更新並交給面板，或允許面板直接連線至該網站，再選取「再試一次」。Home Assistant 的日誌會指出下載受阻的原因。",
     "panel_install_recovery_daemon_busy": "具備 root 權限的輔助程式正在維護套件。請等候作業完成，再選取「再試一次」。如果持續失敗，請儲存支援報告。",
-    "panel_install_recovery_no_space": "Android 沒有足夠空間安裝更新。請釋出一些面板的內部儲存空間，再選取「再試一次」。請保留面板上的 Panel Assistant 和資料。",
+    "panel_install_recovery_no_space": "The panel does not have enough free storage for this update. Restart the panel, unlock it if it asks, then select Try again. If there is still not enough room, remove apps you do not use in the panel’s Android settings. Keep Panel Assistant and its data on the panel.",
     "panel_install_recovery_staging_failed": "面板無法準備更新檔案。請檢查面板的內部儲存空間，再選取「再試一次」。如果持續失敗，請儲存支援報告。",
     "panel_install_recovery_upload_failed": "更新檔案未完整送達面板的安裝程式。請保持面板連線，再選取「再試一次」。如果持續失敗，請儲存支援報告。",
     "panel_install_recovery_signature_mismatch": "Android 拒絕了更新的簽章。請參考復原指南，尋找與已安裝套件使用相同簽章的更新。請保留已安裝的套件及其資料。",
@@ -1337,6 +1337,9 @@
     },
     "update_failed_on_panel": {
       "message": "The update on {panel} did not complete. {reason}"
+    },
+    "update_no_space": {
+      "message": "{panel} does not have enough free storage for this update. Restart the panel, unlock it if it asks, then try again. If there is still not enough room, remove apps you do not use in the panel’s Android settings."
     }
   },
   "issues": {
@@ -3775,6 +3778,10 @@
           "update_not_confirmed": "更新已結束，但 Home Assistant 無法確認 {panel} 上的 WebView 已符合最低版本要求，因此面板可能仍會收到舊版儀表板。\n\n修復方式：\n1. 如果**設定** > **更新**中有適用於 {panel} 的更新，請安裝。\n2. 否則，這項修復事項可能會暫時關閉。如果 Home Assistant 確認已安裝的 WebView 低於最低版本要求，且 {panel} 有符合最低版本要求的更新，同時這台面板沒有其他尚未關閉的更新修復事項，這項修復事項就可能重新出現。\n\n[瞭解詳情]({learn_more_url})"
         }
       }
+    },
+    "panel_storage_low": {
+      "title": "{panel} is running out of storage",
+      "description": "{panel} keeps working, but its next app update may not fit.\n\nTo fix:\n1. Restart the panel, and unlock it if it asks. A restart can give back space that earlier versions of the app still take up.\n2. If this warning is still here ten minutes later, remove apps you do not use in the panel’s Android settings. Keep Panel Assistant and its data on the panel.\n\nThis warning clears by itself once there is enough room.\n\n[Learn more]({learn_more_url})"
     }
   },
   "options": {

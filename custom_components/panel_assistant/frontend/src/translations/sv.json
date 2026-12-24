@@ -912,6 +912,7 @@
     "restoring": "Säkerhetskopierar {panel} och återställer sedan…",
     "restoreStarted": "{panel} återställer nu säkerhetskopian.",
     "restoreNotBackedUp": "Panelen kunde inte säkerhetskopieras först, så inget återställdes.",
+    "restoreNoSpace": "The panel does not have enough free storage to restore this backup, so nothing was changed. Restart the panel, unlock it if it asks, then try again. If there is still not enough room, remove apps you do not use in the panel’s Android settings.",
     "restoreRefused": "The panel did not restore the backup: {reason}",
     "restoreFailed": "The restore could not be started. Nothing was changed.",
     "notConnected": "Panelen måste vara ansluten till Panel Assistant för att kunna återställas. Inget har ändrats.",

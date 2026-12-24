@@ -501,6 +501,7 @@ var n = Object.freeze({
 			restoring: "Backing up {panel}, then restoring…",
 			restoreStarted: "{panel} is restoring the backup now.",
 			restoreNotBackedUp: "The panel could not be backed up first, so nothing was restored.",
+			restoreNoSpace: "The panel does not have enough free storage to restore this backup, so nothing was changed. Restart the panel, unlock it if it asks, then try again. If there is still not enough room, remove apps you do not use in the panel’s Android settings.",
 			restoreRefused: "The panel did not restore the backup: {reason}",
 			restoreFailed: "The restore could not be started. Nothing was changed.",
 			notConnected: "The panel needs to be connected to Panel Assistant to restore. Nothing was changed.",
@@ -912,6 +913,7 @@ var n = Object.freeze({
 			restoring: "Zálohuje se panel {panel}, potom se spustí obnovení…",
 			restoreStarted: "Na panelu {panel} právě probíhá obnovení ze zálohy.",
 			restoreNotBackedUp: "Nepodařilo se nejprve vytvořit zálohu panelu, proto se nic neobnovilo.",
+			restoreNoSpace: "The panel does not have enough free storage to restore this backup, so nothing was changed. Restart the panel, unlock it if it asks, then try again. If there is still not enough room, remove apps you do not use in the panel’s Android settings.",
 			restoreRefused: "Panel neprovedl obnovení ze zálohy: {reason}",
 			restoreFailed: "Obnovení se nepodařilo spustit. Nic se nezměnilo.",
 			notConnected: "K obnovení musí být panel připojen k Panel Assistant. Nic se nezměnilo.",
@@ -1319,6 +1321,7 @@ var n = Object.freeze({
 			restoring: "Sikkerhedskopierer {panel} og gendanner derefter…",
 			restoreStarted: "{panel} gendanner sikkerhedskopien nu.",
 			restoreNotBackedUp: "Panelet kunne ikke sikkerhedskopieres først, så intet blev gendannet.",
+			restoreNoSpace: "The panel does not have enough free storage to restore this backup, so nothing was changed. Restart the panel, unlock it if it asks, then try again. If there is still not enough room, remove apps you do not use in the panel’s Android settings.",
 			restoreRefused: "The panel did not restore the backup: {reason}",
 			restoreFailed: "The restore could not be started. Nothing was changed.",
 			notConnected: "Panelet skal have forbindelse til Panel Assistant for at kunne gendannes. Intet blev ændret.",
@@ -1726,6 +1729,7 @@ var n = Object.freeze({
 			restoring: "{panel} wird gesichert und anschließend wiederhergestellt…",
 			restoreStarted: "{panel} stellt die Sicherung jetzt wieder her.",
 			restoreNotBackedUp: "Das Panel konnte vorab nicht gesichert werden. Deshalb wurde nichts wiederhergestellt.",
+			restoreNoSpace: "The panel does not have enough free storage to restore this backup, so nothing was changed. Restart the panel, unlock it if it asks, then try again. If there is still not enough room, remove apps you do not use in the panel’s Android settings.",
 			restoreRefused: "Das Panel hat die Sicherung nicht wiederhergestellt: {reason}",
 			restoreFailed: "Die Wiederherstellung konnte nicht gestartet werden. Es wurde nichts geändert.",
 			notConnected: "Für die Wiederherstellung muss das Panel mit Panel Assistant verbunden sein. Es wurde nichts geändert.",
@@ -2133,6 +2137,7 @@ var n = Object.freeze({
 			restoring: "Haciendo una copia de seguridad de {panel} antes de restaurarlo…",
 			restoreStarted: "{panel} está restaurando la copia de seguridad.",
 			restoreNotBackedUp: "No se ha podido hacer una copia de seguridad previa del panel, así que no se ha restaurado nada.",
+			restoreNoSpace: "The panel does not have enough free storage to restore this backup, so nothing was changed. Restart the panel, unlock it if it asks, then try again. If there is still not enough room, remove apps you do not use in the panel’s Android settings.",
 			restoreRefused: "El panel no ha restaurado la copia de seguridad: {reason}",
 			restoreFailed: "No se ha podido iniciar la restauración. No se ha cambiado nada.",
 			notConnected: "El panel debe estar conectado a Panel Assistant para restaurar la copia. No se ha cambiado nada.",
@@ -2540,6 +2545,7 @@ var n = Object.freeze({
 			restoring: "Varmuuskopioidaan ensin paneeli {panel} ja käynnistetään sitten palautus…",
 			restoreStarted: "Paneeli {panel} palauttaa varmuuskopiota nyt.",
 			restoreNotBackedUp: "Paneelia ei voitu varmuuskopioida ensin, joten mitään ei palautettu.",
+			restoreNoSpace: "The panel does not have enough free storage to restore this backup, so nothing was changed. Restart the panel, unlock it if it asks, then try again. If there is still not enough room, remove apps you do not use in the panel’s Android settings.",
 			restoreRefused: "The panel did not restore the backup: {reason}",
 			restoreFailed: "The restore could not be started. Nothing was changed.",
 			notConnected: "Palautus edellyttää, että paneeli on yhteydessä Panel Assistantiin. Mitään ei muutettu.",
@@ -2947,6 +2953,7 @@ var n = Object.freeze({
 			restoring: "Sauvegarde de {panel} avant sa restauration…",
 			restoreStarted: "{panel} restaure la sauvegarde.",
 			restoreNotBackedUp: "Le panneau n’a pas pu être sauvegardé au préalable. Rien n’a donc été restauré.",
+			restoreNoSpace: "The panel does not have enough free storage to restore this backup, so nothing was changed. Restart the panel, unlock it if it asks, then try again. If there is still not enough room, remove apps you do not use in the panel’s Android settings.",
 			restoreRefused: "Le panneau n’a pas restauré la sauvegarde\xA0: {reason}",
 			restoreFailed: "Impossible de lancer la restauration. Aucun changement n’a été effectué.",
 			notConnected: "Le panneau doit être connecté à Panel Assistant pour lancer la restauration. Aucun changement n’a été effectué.",
@@ -3354,6 +3361,7 @@ var n = Object.freeze({
 			restoring: "A(z) {panel} panel biztonsági mentése, majd visszaállítása…",
 			restoreStarted: "A(z) {panel} panel éppen visszaállítja a biztonsági mentést.",
 			restoreNotBackedUp: "Előzetesen nem sikerült mentést készíteni a panelről, ezért nem történt visszaállítás.",
+			restoreNoSpace: "The panel does not have enough free storage to restore this backup, so nothing was changed. Restart the panel, unlock it if it asks, then try again. If there is still not enough room, remove apps you do not use in the panel’s Android settings.",
 			restoreRefused: "The panel did not restore the backup: {reason}",
 			restoreFailed: "The restore could not be started. Nothing was changed.",
 			notConnected: "A visszaállításhoz a panelnek csatlakoznia kell a Panel Assistant rendszerhez. Semmi sem változott.",
@@ -3761,6 +3769,7 @@ var n = Object.freeze({
 			restoring: "Backup di {panel} in corso, seguito dal ripristino…",
 			restoreStarted: "{panel} sta ripristinando il backup.",
 			restoreNotBackedUp: "Non è stato possibile eseguire il backup preliminare del pannello, quindi non è stato ripristinato nulla.",
+			restoreNoSpace: "The panel does not have enough free storage to restore this backup, so nothing was changed. Restart the panel, unlock it if it asks, then try again. If there is still not enough room, remove apps you do not use in the panel’s Android settings.",
 			restoreRefused: "Il pannello non ha ripristinato il backup: {reason}",
 			restoreFailed: "Impossibile avviare il ripristino. Non è stato modificato nulla.",
 			notConnected: "Per eseguire il ripristino, il pannello deve essere connesso a Panel Assistant. Non è stato modificato nulla.",
@@ -4168,6 +4177,7 @@ var n = Object.freeze({
 			restoring: "Sikkerhetskopierer {panel} og gjenoppretter deretter …",
 			restoreStarted: "{panel} gjenoppretter sikkerhetskopien nå.",
 			restoreNotBackedUp: "Panelet kunne ikke sikkerhetskopieres først, så ingenting ble gjenopprettet.",
+			restoreNoSpace: "The panel does not have enough free storage to restore this backup, so nothing was changed. Restart the panel, unlock it if it asks, then try again. If there is still not enough room, remove apps you do not use in the panel’s Android settings.",
 			restoreRefused: "The panel did not restore the backup: {reason}",
 			restoreFailed: "The restore could not be started. Nothing was changed.",
 			notConnected: "Panelet må være koblet til Panel Assistant for å kunne gjenopprettes. Ingenting ble endret.",
@@ -4575,6 +4585,7 @@ var n = Object.freeze({
 			restoring: "Back-up van {panel} maken en daarna herstellen…",
 			restoreStarted: "{panel} zet de back-up nu terug.",
 			restoreNotBackedUp: "Er kon vooraf geen back-up van het paneel worden gemaakt. Er is niets hersteld.",
+			restoreNoSpace: "The panel does not have enough free storage to restore this backup, so nothing was changed. Restart the panel, unlock it if it asks, then try again. If there is still not enough room, remove apps you do not use in the panel’s Android settings.",
 			restoreRefused: "Het paneel heeft de back-up niet teruggezet: {reason}",
 			restoreFailed: "Het herstel kon niet worden gestart. Er is niets gewijzigd.",
 			notConnected: "Het paneel moet met Panel Assistant verbonden zijn om te herstellen. Er is niets gewijzigd.",
@@ -4982,6 +4993,7 @@ var n = Object.freeze({
 			restoring: "Tworzenie kopii zapasowej panelu {panel}, a następnie przywracanie…",
 			restoreStarted: "Trwa przywracanie kopii zapasowej na panelu {panel}.",
 			restoreNotBackedUp: "Nie udało się najpierw utworzyć kopii zapasowej panelu, dlatego niczego nie przywrócono.",
+			restoreNoSpace: "The panel does not have enough free storage to restore this backup, so nothing was changed. Restart the panel, unlock it if it asks, then try again. If there is still not enough room, remove apps you do not use in the panel’s Android settings.",
 			restoreRefused: "Panel nie przywrócił kopii zapasowej: {reason}",
 			restoreFailed: "Nie udało się rozpocząć przywracania. Nic się nie zmieniło.",
 			notConnected: "Panel musi mieć połączenie z Panel Assistant, aby można było go przywrócić. Nic się nie zmieniło.",
@@ -5389,6 +5401,7 @@ var n = Object.freeze({
 			restoring: "A criar uma cópia de segurança de {panel} antes do restauro…",
 			restoreStarted: "{panel} está a restaurar a cópia de segurança.",
 			restoreNotBackedUp: "Não foi possível criar primeiro uma cópia de segurança do painel, pelo que nada foi restaurado.",
+			restoreNoSpace: "The panel does not have enough free storage to restore this backup, so nothing was changed. Restart the panel, unlock it if it asks, then try again. If there is still not enough room, remove apps you do not use in the panel’s Android settings.",
 			restoreRefused: "The panel did not restore the backup: {reason}",
 			restoreFailed: "The restore could not be started. Nothing was changed.",
 			notConnected: "O painel precisa de estar ligado ao Panel Assistant para restaurar. Nada foi alterado.",
@@ -5796,6 +5809,7 @@ var n = Object.freeze({
 			restoring: "Fazendo backup de {panel} antes de restaurar…",
 			restoreStarted: "{panel} está restaurando o backup.",
 			restoreNotBackedUp: "Não foi possível fazer o backup do painel antes da restauração, por isso nada foi restaurado.",
+			restoreNoSpace: "The panel does not have enough free storage to restore this backup, so nothing was changed. Restart the panel, unlock it if it asks, then try again. If there is still not enough room, remove apps you do not use in the panel’s Android settings.",
 			restoreRefused: "O painel não restaurou o backup: {reason}",
 			restoreFailed: "Não foi possível iniciar a restauração. Nada foi alterado.",
 			notConnected: "Para restaurar, o painel precisa estar conectado ao Panel Assistant. Nada foi alterado.",
@@ -6203,6 +6217,7 @@ var n = Object.freeze({
 			restoring: "Se face o copie de rezervă pentru {panel}, apoi începe restaurarea…",
 			restoreStarted: "Panoul {panel} restaurează acum copia de rezervă.",
 			restoreNotBackedUp: "Nu s-a putut face mai întâi o copie de rezervă a panoului, așa că nu s-a restaurat nimic.",
+			restoreNoSpace: "The panel does not have enough free storage to restore this backup, so nothing was changed. Restart the panel, unlock it if it asks, then try again. If there is still not enough room, remove apps you do not use in the panel’s Android settings.",
 			restoreRefused: "The panel did not restore the backup: {reason}",
 			restoreFailed: "The restore could not be started. Nothing was changed.",
 			notConnected: "Pentru restaurare, panoul trebuie să fie conectat la Panel Assistant. Nu s-a modificat nimic.",
@@ -6610,6 +6625,7 @@ var n = Object.freeze({
 			restoring: "Säkerhetskopierar {panel} och återställer sedan…",
 			restoreStarted: "{panel} återställer nu säkerhetskopian.",
 			restoreNotBackedUp: "Panelen kunde inte säkerhetskopieras först, så inget återställdes.",
+			restoreNoSpace: "The panel does not have enough free storage to restore this backup, so nothing was changed. Restart the panel, unlock it if it asks, then try again. If there is still not enough room, remove apps you do not use in the panel’s Android settings.",
 			restoreRefused: "The panel did not restore the backup: {reason}",
 			restoreFailed: "The restore could not be started. Nothing was changed.",
 			notConnected: "Panelen måste vara ansluten till Panel Assistant för att kunna återställas. Inget har ändrats.",
@@ -7017,6 +7033,7 @@ var n = Object.freeze({
 			restoring: "Створення резервної копії панелі {panel} перед відновленням…",
 			restoreStarted: "На панелі {panel} триває відновлення з резервної копії.",
 			restoreNotBackedUp: "Не вдалося спочатку створити резервну копію панелі, тому нічого не відновлено.",
+			restoreNoSpace: "The panel does not have enough free storage to restore this backup, so nothing was changed. Restart the panel, unlock it if it asks, then try again. If there is still not enough room, remove apps you do not use in the panel’s Android settings.",
 			restoreRefused: "Панель не відновила дані з резервної копії: {reason}",
 			restoreFailed: "Не вдалося розпочати відновлення. Нічого не змінено.",
 			notConnected: "Для відновлення панель має бути підключена до Panel Assistant. Нічого не змінено.",
@@ -7589,6 +7606,7 @@ var n = Object.freeze({
 			restoring: "正在备份 {panel}，随后将进行恢复…",
 			restoreStarted: "{panel} 正在恢复备份。",
 			restoreNotBackedUp: "无法先备份面板，因此未恢复任何内容。",
+			restoreNoSpace: "The panel does not have enough free storage to restore this backup, so nothing was changed. Restart the panel, unlock it if it asks, then try again. If there is still not enough room, remove apps you do not use in the panel’s Android settings.",
 			restoreRefused: "面板未能恢复备份：{reason}",
 			restoreFailed: "无法启动恢复。未进行任何更改。",
 			notConnected: "面板需要连接到 Panel Assistant 才能恢复。未进行任何更改。",
@@ -8161,6 +8179,7 @@ var n = Object.freeze({
 			restoring: "正在備份 {panel}，接著會還原…",
 			restoreStarted: "{panel} 正在從備份還原。",
 			restoreNotBackedUp: "無法先備份面板，因此未還原任何資料。",
+			restoreNoSpace: "The panel does not have enough free storage to restore this backup, so nothing was changed. Restart the panel, unlock it if it asks, then try again. If there is still not enough room, remove apps you do not use in the panel’s Android settings.",
 			restoreRefused: "The panel did not restore the backup: {reason}",
 			restoreFailed: "The restore could not be started. Nothing was changed.",
 			notConnected: "面板必須連線到 Panel Assistant 才能還原。未變更任何項目。",
@@ -8794,18 +8813,15 @@ var Oe = class {
 			});
 		} catch (e) {
 			if (this.#u !== i) return;
+			let t = {
+				panel_backup_not_found: "notKept",
+				panel_busy: "panelBusy",
+				panel_storage_full: "restoreNoSpace"
+			}[e?.code] ?? "previewFailed";
 			Object.assign(i, {
 				phase: "error",
-				...e?.code === "panel_backup_not_found" ? {
-					key: "notKept",
-					values: {}
-				} : e?.code === "panel_busy" ? {
-					key: "panelBusy",
-					values: {}
-				} : {
-					key: "previewFailed",
-					values: {}
-				}
+				key: t,
+				values: {}
 			});
 		}
 		this.render();
@@ -8845,6 +8861,9 @@ var Oe = class {
 			values: {}
 		} : e?.code === "panel_busy" ? {
 			key: "panelBusy",
+			values: {}
+		} : e?.code === "panel_storage_full" ? {
+			key: "restoreNoSpace",
 			values: {}
 		} : e?.code === "panel_restore_failed" && e?.message ? {
 			key: "restoreRefused",

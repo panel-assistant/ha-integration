@@ -912,6 +912,7 @@
     "restoring": "Tworzenie kopii zapasowej panelu {panel}, a następnie przywracanie…",
     "restoreStarted": "Trwa przywracanie kopii zapasowej na panelu {panel}.",
     "restoreNotBackedUp": "Nie udało się najpierw utworzyć kopii zapasowej panelu, dlatego niczego nie przywrócono.",
+    "restoreNoSpace": "The panel does not have enough free storage to restore this backup, so nothing was changed. Restart the panel, unlock it if it asks, then try again. If there is still not enough room, remove apps you do not use in the panel’s Android settings.",
     "restoreRefused": "Panel nie przywrócił kopii zapasowej: {reason}",
     "restoreFailed": "Nie udało się rozpocząć przywracania. Nic się nie zmieniło.",
     "notConnected": "Panel musi mieć połączenie z Panel Assistant, aby można było go przywrócić. Nic się nie zmieniło.",
