@@ -14,6 +14,7 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.panel_assistant import repairs_failure
 from custom_components.panel_assistant.const import DOMAIN
+from custom_components.panel_assistant.entry_issues import async_reconcile_issues
 from custom_components.panel_assistant.failure_issues import (
     async_clear_adb_authorization,
     async_request_adb_authorization,
@@ -225,6 +226,79 @@ async def test_repairs_of_panels_removed_earlier_are_cleared_at_start(
     assert f"adb_update_authorization_{GONE}" not in remaining
     assert stale_failure not in remaining
     assert await async_failure_events(hass, stale_failure) == []
+
+
+def _raise_failures(hass: HomeAssistant, live: MockConfigEntry) -> set[str]:
+    """A live and a removed panel's update Repairs, and an install's."""
+    raised = {
+        panel_failure_issue_id(f"update:{live.entry_id}"): "installer_failure_update",
+        panel_failure_issue_id(f"update:{GONE}"): "installer_failure_update_panel",
+        panel_failure_issue_id("update:gone-held"): "installer_failure_retry_hold",
+        panel_failure_issue_id("install:SERIAL-1"): "installer_failure_install_failed",
+    }
+    for issue_id, key in raised.items():
+        _raise(
+            hass,
+            issue_id,
+            key,
+            is_fixable=True,
+            is_persistent=True,
+            data={"key": issue_id},
+        )
+    return set(raised)
+
+
+def _failures(hass: HomeAssistant) -> set[str]:
+    return {
+        issue_id
+        for domain, issue_id in ir.async_get(hass).issues
+        if domain == DOMAIN and issue_id.startswith("installer_failure_")
+    }
+
+
+async def test_a_removed_panels_repair_with_no_report_is_cleared_at_start(
+    hass: HomeAssistant, hass_storage: dict[str, Any]
+) -> None:
+    """Power lost after the removal saved the report's end, not the Repair's.
+
+    An install's Repair is raised before its report is saved, so it stays.
+    """
+    _raise_failures(hass, _entry(hass, "Hall"))
+    hass_storage[f"{DOMAIN}.failure_repairs"] = {
+        "version": 1,
+        "key": f"{DOMAIN}.failure_repairs",
+        "data": {},
+    }
+
+    assert await async_setup_component(hass, DOMAIN, {})
+    await hass.async_block_till_done()
+
+    assert _failures(hass) == {panel_failure_issue_id("install:SERIAL-1")}
+
+
+async def test_lost_reports_never_clear_a_repair(
+    hass: HomeAssistant, hass_storage: dict[str, Any]
+) -> None:
+    """Home Assistant sets a corrupt store aside, and it then reads as absent.
+
+    The Repairs also stay at the next start, when the store has been written anew.
+    """
+    live, other = _entry(hass, "Hall"), _entry(hass, "Office")
+    raised = _raise_failures(hass, live)
+
+    assert await async_setup_component(hass, DOMAIN, {})
+    await hass.async_block_till_done()
+    assert _failures(hass) == raised
+
+    await async_record_update_failure(
+        hass, other.entry_id, other.title, "1.0.0", RuntimeError("download failed")
+    )
+    assert f"{DOMAIN}.failure_repairs" in hass_storage
+    del hass.data[f"{DOMAIN}.failure_repair_store"]
+    await async_reconcile_issues(hass)
+    assert _failures(hass) == raised | {
+        panel_failure_issue_id(f"update:{other.entry_id}")
+    }
 
 
 @pytest.mark.parametrize(

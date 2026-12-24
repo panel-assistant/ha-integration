@@ -12,7 +12,11 @@ from homeassistant.helpers import issue_registry as ir
 from .const import DOMAIN, help_url
 from .failure_store import async_update_failure_entry_ids
 from .issue_ids import ISSUE_UPDATE_PANEL_FAILURE, panel_failure_issue_id
-from .repairs_failure import async_delete_issue_and_report, async_restore_update_failure
+from .repairs_failure import (
+    async_delete_ended_failures,
+    async_delete_issue_and_report,
+    async_restore_update_failure,
+)
 from .repairs_send import REPORT_ONLY_ISSUES
 
 
@@ -33,6 +37,7 @@ async def async_delete_entry_issues(hass: HomeAssistant, entry_id: str) -> None:
 
 async def async_reconcile_issues(hass: HomeAssistant) -> None:
     """Clear orphan Repairs and refresh links on retained persistent Repairs."""
+    await async_delete_ended_failures(hass)
     named = await async_update_failure_entry_ids(hass)
     for (domain, _), issue in ir.async_get(hass).issues.items():
         if domain == DOMAIN and isinstance(issue.data, dict):

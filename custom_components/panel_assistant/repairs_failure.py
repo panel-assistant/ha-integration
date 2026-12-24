@@ -36,7 +36,11 @@ from .failure_issues import _issue
 from .failure_store import _failure_store
 from .install_jobs import async_get_install_job_manager
 from .install_receipt import InstallPhase
-from .issue_ids import ISSUE_UPDATE_PANEL_FAILURE, panel_failure_issue_id
+from .issue_ids import (
+    ISSUE_INSTALLER_FAILURE,
+    ISSUE_UPDATE_PANEL_FAILURE,
+    panel_failure_issue_id,
+)
 from .saved_updates import (
     _BUNDLE_UNFINISHED,
     _awaited_builds,
@@ -735,6 +739,30 @@ def _await_cleared_before_upgrade(
     async_await_update(
         hass, entry, _awaited_builds(updates), bool(_unresolved_apk_updates(events))
     )
+
+
+async def async_delete_ended_failures(hass: HomeAssistant) -> None:
+    """Delete a Repair that outlived its report through the registry's delayed save.
+
+    These Repairs are raised only once their report is saved. An install's
+    first Repair is raised before that, so it is never judged here.
+    """
+    store = _failure_store(hass)
+    async with store.lock:
+        records = await store.load()
+        for (domain, issue_id), issue in list(ir.async_get(hass).issues.items()):
+            if (
+                domain == DOMAIN
+                and issue_id not in records
+                and (issue.translation_key or "").startswith(
+                    (
+                        f"{ISSUE_INSTALLER_FAILURE}_update",
+                        f"{ISSUE_INSTALLER_FAILURE}_retry_hold",
+                        f"{ISSUE_INSTALLER_FAILURE}_adb_authorization",
+                    )
+                )
+            ):
+                ir.async_delete_issue(hass, DOMAIN, issue_id)
 
 
 async def async_restore_update_failure(hass: HomeAssistant, entry_id: str) -> None:
