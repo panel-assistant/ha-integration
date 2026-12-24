@@ -33,7 +33,7 @@ from custom_components.panel_assistant.entity_filter_transport import (
 
 from .connection_messages import CONTRACT_FILE, MESSAGES, PREFIX, differences
 
-SHA256 = "5b588d24b8d32287dde05721416e406b2c42a85446fa7d1c9370148fe2a0cd4f"
+SHA256 = "271fc48f10e23ef03db490229d060ae3a87c669eb83b57c01a7a3499dca70d24"
 
 SCHEMAS: dict[str, Any] = {
     protocol.COMMAND_HELLO: protocol.HELLO_SCHEMA,
@@ -96,6 +96,7 @@ def test_the_version_vocabulary_and_limits_are_the_shared_ones() -> None:
     assert limits["upload_bytes"] == ui_relay.MAX_BROWSER_UPLOAD
     assert limits["backup_bytes"] == MAX_BACKUP_BYTES
     assert limits["filter_report_bytes"] == MAX_REPORT_BYTES
+    assert limits["light_ids"] == presence_protocol.MAX_AREA_LIGHTS
 
 
 @pytest.mark.parametrize("name", MESSAGES["panel_sends"])
@@ -133,6 +134,30 @@ def test_a_changed_message_to_the_panel_is_noticed() -> None:
     assert differences("reply to voice_played", {"later": 1}) == [
         "reply to voice_played: unlisted field later"
     ]
+
+
+def test_a_value_of_another_type_to_the_panel_is_noticed() -> None:
+    """Exact types: a flag is no number, and a whole number stays whole."""
+    kind = "reply to ha_read lux_sources"
+    row = MESSAGES["home_assistant_sends"][kind][0]["sources"][0]
+
+    def sent(*rows: dict[str, Any]) -> list[str]:
+        return differences(kind, {"sources": list(rows)})
+
+    assert sent() == sent(row) == sent(row | {"lux": 30}) == []
+    assert sent(row | {"lux": "30.0"}) == [f"{kind}: sources[].lux is str"]
+    assert sent(row | {"lux": None}) == [f"{kind}: sources[].lux is NoneType"]
+    assert sent(row | {"last_updated": 1.5}) == [
+        f"{kind}: sources[].last_updated is float"
+    ]
+    assert sent(row | {"last_updated": True}) == [
+        f"{kind}: sources[].last_updated is bool"
+    ]
+    # Every row is checked, not only the rows taken together.
+    assert sent(row, {key: row[key] for key in row if key != "name"}) == [
+        f"{kind}: missing field sources[].name"
+    ]
+    assert sent(row, row["entity_id"]) == [f"{kind}: sources[] is str"]
 
 
 def _log(**changes: Any) -> dict[str, Any]:
@@ -187,6 +212,11 @@ def _filter_report(ids: int) -> dict[str, Any]:
     return report | {"read": [f"light.l{index}" for index in range(ids)]}
 
 
+def _history(ids: int) -> dict[str, Any]:
+    read = MESSAGES["panel_sends"]["ha_read, presence_history"]
+    return read | {"entity_ids": [f"binary_sensor.s{index}" for index in range(ids)]}
+
+
 def _reset(token: int) -> dict[str, Any]:
     return {"type": voice.COMMAND_VOICE_STREAM_RESET, "session": "s" * token}
 
@@ -203,6 +233,7 @@ def _reset(token: int) -> dict[str, Any]:
         ("bluetooth_advert_age_ms", lambda size: _adverts(age_ms=size)),
         ("session_token_characters", _reset),
         ("filter_report_ids", _filter_report),
+        ("presence_history_ids", _history),
     ],
 )
 def test_a_message_at_the_shared_limit_is_accepted_and_one_over_it_refused(
