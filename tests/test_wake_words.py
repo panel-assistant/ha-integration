@@ -1063,6 +1063,72 @@ async def test_a_card_import_never_replaces_a_kept_word_of_the_same_name(
     assert len(_imports(kitchen)) == len(_imports(hall)) == 1
 
 
+@pytest.mark.parametrize("held", [None, b"the owner's own model"])
+async def test_removing_a_word_ends_its_repair_and_a_corrected_import_is_sent(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    entry: MockConfigEntry,  # noqa: F811
+    panels: tuple[SessionPanel, SessionPanel, MockConfigEntry],
+    held: bytes | None,
+) -> None:
+    """The panel refused the word, or kept its own model of that name."""
+    kitchen, hall, hall_entry = panels
+
+    async def refused(event: dict[str, Any]) -> dict[str, Any]:
+        return {
+            "outcome": "refused",
+            "code": "invalid_value",
+            "result": {"error": "the model was not accepted by the wake-word engine"},
+        }
+
+    kitchen.answers["voice.wake_words.import"] = _installed
+    hall.answers["voice.wake_words.import"] = refused
+    if held is not None:
+        await _report(hall, _word(held))
+
+    async def upload(manifest: str) -> None:
+        reply = await _card(
+            hass,
+            hass_ws_client,
+            type="panel_assistant/voice/import",
+            name="hey_pickle.json",
+            manifest=manifest,
+            model=base64.b64encode(MODEL).decode(),
+        )
+        assert reply["success"], reply
+        await hass.async_block_till_done(wait_background_tasks=True)
+
+    await _card(
+        hass,
+        hass_ws_client,
+        type="panel_assistant/voice/set",
+        wake_words=["okay_nabu"],
+    )
+    await upload(MANIFEST)
+    repair = f"wake_word_{hall_entry.entry_id}_hey_pickle"
+    assert ir.async_get(hass).async_get_issue(DOMAIN, repair) is not None
+    sent = len(_imports(hall))
+
+    reply = await _card(
+        hass,
+        hass_ws_client,
+        type="panel_assistant/voice/remove",
+        wake_word="hey_pickle",
+    )
+    assert reply["success"], reply
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert ir.async_get(hass).async_get_issue(DOMAIN, repair) is None
+
+    # The panel no longer holds a model of its own, and the .json is corrected.
+    await _report(hall)
+    hall.answers["voice.wake_words.import"] = _installed
+    corrected = json.dumps(json.loads(MANIFEST) | {"author": "Corrected"})
+    await upload(corrected)
+    assert len(_imports(hall)) == sent + 1
+    assert _imports(hall)[-1]["args"]["manifest"] == corrected
+    assert ir.async_get(hass).async_get_issue(DOMAIN, repair) is None
+
+
 async def test_removing_a_word_deletes_the_sent_copies_and_reaches_a_panel_later(
     hass: HomeAssistant,
     hass_ws_client: WsClientFactory,

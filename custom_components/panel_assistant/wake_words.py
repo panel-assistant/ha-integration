@@ -597,6 +597,14 @@ class SharedWakeWords:
                 )
             )[-MAX_EARLIER:]
             await self._async_save(words)
+        # A panel that refused the word, or kept its own, holds no copy to delete:
+        # its Repair ends here, and a corrected import is sent in this session.
+        for _, tried in self._tried.values():
+            tried.difference_update([key for key in tried if key[0] == wake_word_id])
+        for entry in self._hass.config_entries.async_entries(DOMAIN):
+            ir.async_delete_issue(
+                self._hass, DOMAIN, issue_id(entry.entry_id, wake_word_id)
+            )
         self._converge_all()
         return True
 
