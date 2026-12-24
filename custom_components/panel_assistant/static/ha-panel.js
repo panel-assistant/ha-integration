@@ -137,7 +137,7 @@ var n = Object.freeze({
 			start: "Continue",
 			cancel: "Cancel",
 			ready: "",
-			unavailable: "The installer isn’t available. Update Panel Assistant, then try again.",
+			unavailable: "No USB installer is published for this Panel Assistant build yet. Add the panel over the network instead: in Settings > Devices & services, add Panel Assistant and choose “Add a panel on your network”.",
 			admin: "Ask a Home Assistant administrator to install panels.",
 			waiting: "Continue in the new window.",
 			preparing: "Getting the app ready…",
@@ -153,6 +153,8 @@ var n = Object.freeze({
 			title: "Set up your panel",
 			preparing: "Getting the app ready…",
 			preparingSlow: "Still getting the app ready. Keep the Home Assistant tab open.",
+			handoffStopped: "The install was stopped in the Home Assistant tab. Open Home Assistant, start the install again, and keep that tab open until it finishes.",
+			handoffNotReady: "Home Assistant couldn’t get the app ready. Check that Home Assistant is running and connected to the internet, then start the install again there.",
 			connectHeading: "Connect your panel",
 			connectBody: "Plug the panel into this computer with a USB cable, then press Find my panel.",
 			usbDebugging: "USB debugging must be on in the panel’s developer options.",
@@ -674,18 +676,18 @@ var n = Object.freeze({
 			loadingHint: "Chvilku strpení",
 			empty: "Zatím nejsou připojené žádné panely.",
 			failed: "Panel se nepodařilo otevřít. Brzy proběhne další pokus.",
-			listFailed: "Your panels could not be loaded.",
+			listFailed: "Vaše panely se nepodařilo načíst.",
 			admin: "Tuto stránku musí otevřít správce.",
 			unreachableBody: "Home Assistant se k tomuto panelu momentálně nedostane.",
 			notLoadedBody: "Tento panel není v Home Assistant načtený.",
-			closed: "Home Assistant closed this panel’s page.",
+			closed: "Home Assistant zavřel stránku tohoto panelu.",
 			frameTitle: "Rozhraní panelu",
 			picklesStory: "Panda Pickles utekl a tropí neplechu. Je pomalý a tvrdohlavý, takže dostat ho zpátky může chvíli trvat.",
-			unreachableNext: "Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.",
-			notLoadedNext: "If Home Assistant has just started, wait a minute. Otherwise, open Integration settings and find this panel. If it is disabled, enable it; if not, reload it from its menu.",
-			failedNext: "If it has not opened after a few minutes, look at the panel’s screen for a sign-in or setup step, then check Repairs in Home Assistant.",
-			listFailedNext: "If they do not appear within a minute, reload this page in your browser. If that does not help, restart Home Assistant.",
-			closedNext: "It opens again by itself once Home Assistant can reach the panel. If it does not, check that the panel is powered on, then open Integration settings and check that this panel is not disabled.",
+			unreachableNext: "Zkontrolujte, zda je panel zapnutý a připojený ke své obvyklé síti Wi-Fi nebo kabelové síti. Pak na něm otevřete aplikaci Panel Assistant.",
+			notLoadedNext: "Pokud se Home Assistant právě spustil, počkejte minutu. Jinak otevřete „Nastavení integrace“ a najděte tento panel. Pokud je zakázaný, povolte ho. Jinak ho z jeho nabídky znovu načtěte.",
+			failedNext: "Pokud se panel ani po několika minutách neotevře, podívejte se na jeho obrazovku, zda se nemáte přihlásit nebo dokončit nastavení. Pak v Home Assistant zkontrolujte část „Opravy“.",
+			listFailedNext: "Pokud se panely do minuty nezobrazí, obnovte tuto stránku v prohlížeči. Pokud to nepomůže, restartujte Home Assistant.",
+			closedNext: "Jakmile se Home Assistant bude moci k panelu připojit, stránka se sama znovu otevře. Pokud se neotevře, zkontrolujte, zda je panel zapnutý. Pak otevřete „Nastavení integrace“ a ověřte, že tento panel není zakázaný.",
 			pillOpening: "Otevírání",
 			pillUnreachable: "Nedostupný",
 			pillNotLoaded: "Nenačtený",
@@ -729,7 +731,7 @@ var n = Object.freeze({
 			start: "Pokračovat",
 			cancel: "Zrušit",
 			ready: "",
-			unavailable: "Instalátor není dostupný. Aktualizujte Panel Assistant a pak to zkuste znovu.",
+			unavailable: "No USB installer is published for this Panel Assistant build yet. Add the panel over the network instead: in Settings > Devices & services, add Panel Assistant and choose “Add a panel on your network”.",
 			admin: "Požádejte správce Home Assistant o instalaci panelů.",
 			waiting: "Pokračujte v novém okně.",
 			preparing: "Příprava aplikace…",
@@ -745,6 +747,8 @@ var n = Object.freeze({
 			title: "Nastavte svůj panel",
 			preparing: "Příprava aplikace…",
 			preparingSlow: "Aplikace se stále připravuje. Nechte kartu Home Assistant otevřenou.",
+			handoffStopped: "The install was stopped in the Home Assistant tab. Open Home Assistant, start the install again, and keep that tab open until it finishes.",
+			handoffNotReady: "Home Assistant couldn’t get the app ready. Check that Home Assistant is running and connected to the internet, then start the install again there.",
 			connectHeading: "Připojte svůj panel",
 			connectBody: "Připojte panel k tomuto počítači kabelem USB a pak stiskněte Najít můj panel.",
 			usbDebugging: "Ladění přes USB musí být zapnuté v nastavení pro vývojáře na panelu.",
@@ -756,7 +760,7 @@ var n = Object.freeze({
 			shellyDeveloperConnect: "Otevřete „Android Settings“ a v nabídce „Developer options“ zapněte „USB debugging“. Poté připojte panel k tomuto počítači a pokračujte níže.",
 			connect: "Najít můj panel",
 			allowHeading: "Povolit tento počítač",
-			allowBody: "On the panel, tick “Always allow from this computer” and tap Allow, so Panel Assistant can update it later without the cable. The panel remembers this approval. To withdraw it later, on most panels open Developer options and select “Revoke USB debugging authorizations”.",
+			allowBody: "Na panelu zaškrtněte „Vždy povolit z tohoto počítače“ a klepněte na „Povolit“, aby mohl Panel Assistant později panel aktualizovat bez kabelu. Panel si toto oprávnění zapamatuje. Na většině panelů ho můžete později odvolat tak, že otevřete Možnosti pro vývojáře a vyberete „Zrušit oprávnění k ladění USB“.",
 			checkingPanel: "Kontrola panelu…",
 			confirmHeading: "Připraveno k instalaci",
 			confirmBody: "Tímto nainstalujete aplikaci a nastavíte ji jako domovskou obrazovku panelu. Panel Assistant vaše ostatní aplikace neodstraní ani nevypne.",
@@ -790,10 +794,10 @@ var n = Object.freeze({
 			errorHeading: "To se nepodařilo",
 			tryAgain: "Zkusit znovu",
 			details: "Podrobnosti pro podporu",
-			unsupported: "This browser can’t talk to USB devices. Open Home Assistant in Chrome or Edge on a computer and start the install again.",
-			handoffFailure: "The installer couldn’t get what it needs from Home Assistant. Open Home Assistant, start the install again, and keep that tab open until it finishes.",
-			noSelection: "No panel was chosen. Press Try again, then Find my panel, and pick it from the list. If it isn’t listed, check that USB debugging is on, then try another cable: some cables power the panel but carry no data. On Windows, a missing USB driver can also keep it off the list; a Mac doesn’t need one.",
-			connectionTimeout: "The panel took too long to answer. Check the cable is firmly in, wake the panel’s screen and answer any question it is showing. If Panel Assistant is already installed on the panel, open it there. Then press Try again.",
+			unsupported: "Tento prohlížeč nedokáže komunikovat se zařízeními USB. Na počítači otevřete Home Assistant v prohlížeči Chrome nebo Edge a spusťte instalaci znovu.",
+			handoffFailure: "Instalačnímu programu se nepodařilo získat od služby Home Assistant vše potřebné. Otevřete Home Assistant, spusťte instalaci znovu a nechte tuto kartu otevřenou až do dokončení instalace.",
+			noSelection: "Nebyl vybrán žádný panel. Stiskněte „Zkusit znovu“, pak „Najít můj panel“ a vyberte panel ze seznamu. Pokud v seznamu není, ověřte, že je zapnuté ladění USB, a pak zkuste jiný kabel. Některé kabely panel napájejí, ale nepřenášejí data. Ve Windows může panel v seznamu chybět také kvůli chybějícímu ovladači USB. Mac ho nepotřebuje.",
+			connectionTimeout: "Panel neodpověděl včas. Zkontrolujte, zda je kabel pevně zasunutý, probuďte obrazovku panelu a odpovězte na případné dotazy na obrazovce. Pokud už je na panelu nainstalovaná aplikace Panel Assistant, otevřete ji tam. Pak stiskněte „Zkusit znovu“.",
 			disconnected: "Panel byl odpojen. Znovu ho připojte, počkejte, až se spustí, a pak stiskněte Zkusit znovu.",
 			pageClosed: "Stránka byla zavřena.",
 			progress: "Průběh",
@@ -855,7 +859,7 @@ var n = Object.freeze({
 			wifiSettings: "Nastavení Wi-Fi",
 			webview: "WebView"
 		},
-		allPanels: /* @__PURE__ */ JSON.parse("{\"menu\":\"Nabídka\",\"allPanels\":\"Všechny panely\",\"panelsGroup\":\"Panely\",\"tabOverview\":\"Přehled\",\"tabSettings\":\"Nastavení\",\"tabLogs\":\"Protokoly\",\"logsCard\":\"Protokoly panelů\",\"logsCardHelp\":\"Jeden cíl a jedna úroveň protokolování pro všechny panely včetně těch, které přidáte později. Pokud je cíl nastaven na „Vypnuto“, na kartě Protokoly se nové řádky zobrazují v reálném čase jen po dobu, kdy je otevřená.\",\"logsHelp\":\"O protokolech panelů\",\"close\":\"Zavřít\",\"descDestination\":\"Kam každý panel odesílá své protokoly.\",\"descHost\":\"Název nebo adresa serveru Syslog nebo úplná HTTP URL.\",\"descPort\":\"Port služby Syslog na tomto serveru.\",\"descAlso\":\"Uchovávat kopii také v Home Assistant.\",\"descAppLevel\":\"Nejnižší závažnost zpráv aplikace, které se odesílají.\",\"descSystemLevel\":\"Nejnižší závažnost zpráv systému Android, které se odesílají.\",\"destination\":\"Cíl\",\"destinationOff\":\"Vypnuto\",\"destinationHomeAssistant\":\"Protokol Home Assistant\",\"destinationUdp\":\"Syslog (UDP)\",\"destinationTcp\":\"Syslog (TCP)\",\"destinationHttp\":\"HTTP\",\"destinationSaved\":\"{endpoint} ({protocol}), uloženo na panelu {panel}\",\"host\":\"Hostitel nebo HTTP URL\",\"port\":\"Port\",\"alsoHomeAssistant\":\"Zapisovat také do protokolu Home Assistant\",\"appLevel\":\"Úroveň protokolu aplikace\",\"systemLevel\":\"Úroveň systémového protokolu\",\"levelOff\":\"Vypnuto\",\"levelVerbose\":\"Podrobné\",\"levelDebug\":\"Ladění\",\"levelInfo\":\"Informace\",\"levelWarning\":\"Varování\",\"levelError\":\"Chyba\",\"levelFatal\":\"Kritická chyba\",\"saving\":\"Ukládání…\",\"saved\":\"Uloženo. Panely, které odesílají protokoly, se znovu připojí, aby převzaly nové nastavení.\",\"errorHost\":\"Zadejte hostitele nebo HTTP URL.\",\"errorSaved\":\"Tento uložený cíl již není dostupný. Vyberte jiný.\",\"errorInvalid\":\"Zkontrolujte hostitele, URL a port.\",\"errorFailed\":\"Panel Assistant nastavení neuložil. Zkuste to znovu.\",\"filterPanel\":\"Panel\",\"filterSource\":\"Zdroj\",\"filterPriority\":\"Minimální úroveň\",\"sourceAll\":\"Všechny zdroje\",\"sourceApp\":\"Aplikace\",\"sourceSystem\":\"Systém\",\"sourceConsole\":\"Konzole prohlížeče\",\"logsOff\":\"Pokud je cíl protokolů nastaven na „Vypnuto“, na této kartě se nové řádky zobrazují v reálném čase jen po dobu, kdy je otevřená. Chcete-li je uchovat, zvolte cíl v Nastavení.\",\"logsNotConnected\":\"{panel} is not connected, so it sends no logs now. Check that the panel is on, then see its status on the Overview tab.\",\"logsNotOffered\":\"{panel} runs an older app that cannot send its logs to Panel Assistant. Update the app on that panel.\",\"openSettings\":\"Změnit v Nastavení\",\"logsHint\":\"Řádky, které Panel Assistant přijal od každého panelu od spuštění Home Assistant, od nejnovějších, nejvýše 500 na panel. Neukládají se.\",\"logsEmpty\":\"Zatím žádné řádky protokolu. Nové řádky se zde objeví, jakmile je panely odešlou.\",\"logsFailed\":\"The logs could not be opened. Reload this page to try again.\",\"tabEntities\":\"Filtr entit\",\"tabProfiles\":\"Profily\",\"tabBackups\":\"Zálohy\",\"pause\":\"Pozastavit\",\"resume\":\"Pokračovat\",\"clear\":\"Vymazat\",\"follow\":\"Sledovat nové řádky\",\"filterText\":\"Filtrovat řádky\",\"searchCard\":\"Panely známé jiným aplikacím\",\"searchLabel\":\"Vyhledat je po spuštění Home Assistant\",\"descSearch\":\"Panel Assistant jednorázově, 15 minut po spuštění Home Assistant a pouze v době jeho nečinnosti, zkontroluje zařízení známá aplikacím Fully Kiosk, Shelly, ESPHome a Home Assistant Companion a nalezené panely nabídne v části Objeveno. Již přidané adresy nekontaktuje. Otevření Přidat integraci je vyhledá vždy.\",\"searchSaved\":\"Uloženo.\",\"voiceCard\":\"Hlasový asistent\",\"voiceWords\":\"Aktivační slova\",\"voiceWordsDesc\":\"Každý panel s mikrofonem reaguje na slova, která zaškrtnete.\",\"voiceListLabel\":\"Aktivační slova a hlasové postupy\",\"voiceUnseeded\":\"Zatím nejsou vybrána žádná společná slova. Dokud je zde nezaškrtnete, každý panel reaguje na vlastní aktivační slova.\",\"voiceWordHeader\":\"Aktivační slovo\",\"voiceStarts\":\"Spouští\",\"voicePreferred\":\"Preferovaný hlasový postup\",\"voicePipelineFor\":\"Hlasový postup pro „{word}“\",\"voiceListenFor\":\"Reagovat na „{word}“\",\"voiceCommunity\":\"Komunitní\",\"voiceOwn\":\"Vlastní\",\"voiceRemove\":\"Odebrat\",\"voiceRemoveLabel\":\"Odebrat „{word}“ ze všech panelů\",\"voiceAdd\":\"Přidat aktivační slovo\",\"voiceAddDesc\":\"Komunitní modely trénují a zveřejňují jiní uživatelé. Ověřte si jejich autora a licenci.\",\"voiceTrainLink\":\"Jak vytrénovat vlastní model\",\"voiceImport\":\"Importovat natrénované aktivační slovo…\",\"voiceAddButton\":\"Přidat\",\"voiceAdvancedMark\":\"Pokročilé nastavení\",\"voiceStopWord\":\"Slovo pro zastavení\",\"voiceStopWordDesc\":\"Vyslovením \\\"stop\\\" ukončíte odpověď, oznámení nebo zvonění časovače.\",\"voiceFollowing\":\"✓ Tato nastavení používají panely s mikrofonem ({count}).\",\"voiceFollowingOne\":\"✓ Tato nastavení používá 1 panel s mikrofonem.\",\"voiceInstalling\":\"{panel} does not have {words} yet. If this does not change, check Repairs in Home Assistant, or restart the panel to try again, and unlock it if it has a screen lock.\",\"voiceNoCopy\":\"{panel} does not have {words}, and Panel Assistant has no copy it can install. You can leave this: panels that already have the wake word keep using it. To install it on {panel}, add it again under Add a wake word in this card's advanced settings. For your own wake word you need its .json and .tflite files. Without them, do not untick it: you could not tick it again.\",\"voiceCannotFollow\":\"{panel} needs an app update to follow these settings.\",\"voiceDiffered\":\"Tyto panely dříve reagovaly na jiná aktivační slova. Teď používají toto nastavení:\",\"voiceDifferedAdds\":\"nově reaguje na {words}\",\"voiceDifferedDrops\":\"už nereaguje na {words}\",\"voiceDismiss\":\"Zavřít\",\"voiceShowAdvanced\":\"Zobrazit pokročilá nastavení ({count})\",\"voiceHideAdvanced\":\"Skrýt pokročilá nastavení\",\"voiceSaved\":\"Uloženo v Home Assistantu.\",\"voiceAdding\":\"Stahování a instalace na všech panelech…\",\"voiceErrorLastWord\":\"Every panel needs at least one wake word. Tick another one first.\",\"voiceErrorUnavailable\":\"That wake word is no longer available. Choose another. If it is still listed, remove it and add it again.\",\"voiceErrorDownload\":\"Panel Assistant could not add that wake word. Check that Home Assistant has an internet connection, then select Add again. If it still fails, choose another wake word.\",\"voiceErrorName\":\"That .json file name cannot be used for a new wake word. Another wake word may already use it. Give the file a different name that starts with a letter and uses only the letters a to z and numbers, then import both files again. To replace a wake word you added, remove it first.\",\"voiceErrorRefused\":\"Panel Assistant cannot use those files as a wake word. Choose the .json file and the .tflite file that belong together, then import both again. If that fails, see How to train your own.\",\"voiceImportFiles\":\"Vyberte současně soubor .json a odpovídající soubor .tflite pro aktivační slovo.\",\"descriptions\":\"Popisy\",\"gesturesCard\":\"Gesta\",\"gestureAbout\":\"O gestu „{gesture}“\",\"gestureNothing\":\"Žádná akce\",\"gestureOff\":\"Vypnuto\",\"gestureIgnoreNote\":\"Gesto se zachytí a ignoruje. Ovládací panel ho nedostane.\",\"gestureAdd\":\"Přidat gesto\",\"gestureAddDesc\":\"Tato gesta jsou na všech panelech pevně daná. Přejetím od dolního okraje nahoru zobrazíte navigační lištu, sedmi klepnutími v levém horním rohu odemknete ovládací panel a dotykem probudíte obrazovku.\",\"gestureChoose\":\"Vybrat…\",\"gestureAddButton\":\"Přidat\",\"gestureRunsInHa\":\"Spustí se v Home Assistant s názvem tohoto panelu a jeho oblastí.\",\"gestureHelpHa\":\"Skripty, automatizace, akce v oblasti i událost gesta se spouštějí v Home Assistant s názvem panelu, jeho oblastí a gestem. Stejná volba tak funguje v každé místnosti.\",\"gestureDiffers\":\"Liší se\",\"gestureDiffersLine\":\"{panel}: {action}.\",\"gestureReset\":\"Obnovit\",\"gestureResetLabel\":\"Obnovit gesto „{gesture}“ na panelu {panel} podle nastavení „Všechny panely“\",\"gestureRemove\":\"Odebrat\",\"gestureRemoveLabel\":\"Odebrat gesto „{gesture}“\",\"gestureRemoved\":\"Odebráno. Panely toto gesto opět předávají ovládacímu panelu.\",\"gestureSaved\":\"Uloženo. Připojené panely použijí nastavení hned, ostatní při příštím připojení.\",\"gestureResetDone\":\"Obnoveno. Panel se opět řídí nastavením „Všechny panely“.\",\"gestureErrorPanel\":\"Panel Assistant could not reach that panel, so its own choice was not reset. Check that the panel is on and connected to your network, then select Reset again.\",\"gestureErrorRefused\":\"Panel nezrušil své vlastní nastavení gesta. Zkuste to znovu.\",\"gestureErrorOldApp\":\"One of your panels needs an app update before gestures can be set for every panel.\",\"gestureTriggerEdgeTop\":\"Přejetí dolů od horního okraje\",\"gestureDescEdgeTop\":\"Začněte nejvýše 24 dp od horního okraje a přejeďte dolů.\",\"gestureTriggerEdgeLeft\":\"Přejetí dovnitř od levého okraje\",\"gestureDescEdgeLeft\":\"Jedním prstem od levého okraje.\",\"gestureTriggerEdgeRight\":\"Přejetí dovnitř od pravého okraje\",\"gestureDescEdgeRight\":\"Jedním prstem od pravého okraje.\",\"gestureTriggerTwoLeft\":\"Přejetí dvěma prsty doleva\",\"gestureDescTwoLeft\":\"Kdekoli na ovládacím panelu.\",\"gestureTriggerTwoRight\":\"Přejetí dvěma prsty doprava\",\"gestureDescTwoRight\":\"Kdekoli na ovládacím panelu.\",\"gestureTriggerTwoUp\":\"Přejetí dvěma prsty nahoru\",\"gestureDescTwoUp\":\"Kdekoli na ovládacím panelu.\",\"gestureTriggerTwoDown\":\"Přejetí dvěma prsty dolů\",\"gestureDescTwoDown\":\"Kdekoli na ovládacím panelu.\",\"gestureTriggerTwoDoubleTap\":\"Dvojité klepnutí dvěma prsty\",\"gestureDescTwoDoubleTap\":\"Kdekoli na ovládacím panelu.\",\"gestureTriggerHoldTopLeft\":\"Podržení levého horního rohu\",\"gestureDescHoldTopLeft\":\"Přibližně jednu sekundu. Sedm rychlých klepnutí v tomto rohu i nadále odemkne ovládací panel.\",\"gestureTriggerHoldTopRight\":\"Podržení pravého horního rohu\",\"gestureDescHoldTopRight\":\"Přibližně jednu sekundu.\",\"gestureTriggerHoldBottomLeft\":\"Podržení levého dolního rohu\",\"gestureDescHoldBottomLeft\":\"Přibližně jednu sekundu.\",\"gestureTriggerHoldBottomRight\":\"Podržení pravého dolního rohu\",\"gestureDescHoldBottomRight\":\"Přibližně jednu sekundu.\",\"gestureTriggerWave\":\"Mávnutí při vypnuté obrazovce\",\"gestureDescWave\":\"Máchněte rukou nad panelem, když je obrazovka vypnutá. Jen u panelů se snímačem přiblížení.\",\"gestureGroupNavigation\":\"Navigace\",\"gestureGroupDashboards\":\"Ovládací panely\",\"gestureGroupScreen\":\"Obrazovka\",\"gestureGroupPanel\":\"Panel\",\"gestureGroupCameras\":\"Kamery\",\"gestureGroupAssist\":\"Assist\",\"gestureGroupScripts\":\"Skripty\",\"gestureGroupAutomations\":\"Automatizace\",\"gestureGroupArea\":\"Oblast tohoto panelu\",\"gestureGroupHomeAssistant\":\"Home Assistant\",\"gestureGroupMedia\":\"Média\",\"gestureTargetDashboards\":\"Otevřít {name}\",\"gestureTargetCameras\":\"Zobrazit {name}\",\"gestureTargetScripts\":\"Spustit {name}\",\"gestureTargetAutomations\":\"Spustit {name}\",\"gestureActionBack\":\"Zpět\",\"gestureActionNextView\":\"Další zobrazení\",\"gestureActionPreviousView\":\"Předchozí zobrazení\",\"gestureActionDefaultDashboard\":\"Výchozí ovládací panel\",\"gestureActionReload\":\"Znovu načíst stránku\",\"gestureActionSearch\":\"Rychlé hledání\",\"gestureActionWake\":\"Probudit obrazovku\",\"gestureActionScreenOff\":\"Vypnout obrazovku\",\"gestureActionScreensaver\":\"Spustit nebo zastavit spořič\",\"gestureActionBrightnessUp\":\"Zvýšit jas\",\"gestureActionBrightnessDown\":\"Snížit jas\",\"gestureActionNavbar\":\"Zobrazit navigační lištu\",\"gestureActionSettings\":\"Otevřít nastavení panelu\",\"gestureActionLauncher\":\"Spouštěč aplikací\",\"gestureActionLock\":\"Zamknout nebo odemknout ovládací panel\",\"gestureActionGuide\":\"Zobrazit přehled gest\",\"gestureActionAssist\":\"Spustit Assist\",\"gestureActionAssistStop\":\"Zastavit Assist\",\"gestureActionAreaLightsOff\":\"Zhasnout světla v této oblasti\",\"gestureActionAreaLightsOn\":\"Rozsvítit světla v této oblasti\",\"gestureActionEvent\":\"Odeslat událost gesta\",\"gestureActionPlayPause\":\"Přehrát nebo pozastavit média panelu\",\"rendererCard\":\"Vestavěný vykreslovač\",\"rendererTheme\":\"Vzhled ovládacího panelu\",\"rendererThemeDesc\":\"Určuje, kdo vybírá světlý nebo tmavý vzhled: Home Assistant, panel nebo okolní světlo.\",\"rendererThemeFollow\":\"Podle Home Assistant\",\"rendererThemeDark\":\"Tmavý\",\"rendererThemeLight\":\"Světlý\",\"rendererThemeAmbient\":\"Okolní světlo\",\"rendererAmbientNoteOne\":\"Motiv „Okolní světlo“ vyžaduje zapnutou volbu „Automatické nastavení jasu“. Panel {panels} ji má vypnutou, proto se řídí Home Assistantem.\",\"rendererAmbientNoteMany\":\"Motiv „Okolní světlo“ vyžaduje zapnutou volbu „Automatické nastavení jasu“. Panely {panels} ji mají vypnutou, proto se řídí Home Assistantem.\",\"rendererIdle\":\"Návrat na úvodní ovládací panel po nečinnosti (min)\",\"rendererIdleDesc\":\"Počet minut nečinnosti, po kterých se panel vrátí na vlastní úvodní ovládací panel. Hodnota 0 návrat vypne.\",\"rendererIdleInvalid\":\"Zadejte počet minut jako celé číslo od 0 do 1440.\",\"rendererBars\":\"Skrýt systémové lišty Androidu\",\"rendererBarsDesc\":\"Skryje stavovou a navigační lištu za ovládacím panelem. Zobrazíte je tažením od okraje.\",\"rendererBarsNoteOne\":\"Platí pro {count} panel se systémovými lištami Androidu. Ostatní nemají žádné lišty ke skrytí.\",\"rendererBarsNoteMany\":\"Platí pro panely se systémovými lištami Androidu (počet: {count}). Ostatní nemají žádné lišty ke skrytí.\",\"rendererNav\":\"Skrýt navigaci Home Assistantu\",\"rendererNavDesc\":\"Požádá Home Assistant 2026.4.2 nebo novější o skrytí postranního panelu a záhlaví na ovládacím panelu.\",\"rendererOn\":\"Zapnuto\",\"rendererOff\":\"Vypnuto\",\"rendererDiffersLine\":\"{panel}: {value}.\",\"rendererResetLabel\":\"Vrátit nastavení „{setting}“ na panelu {panel} na hodnotu z části „Všechny panely“\",\"rendererSaved\":\"Uloženo. Připojené panely použijí nastavení hned, ostatní při příštím připojení.\",\"rendererResetDone\":\"Obnoveno. Panel se opět řídí nastavením „Všechny panely“.\",\"rendererErrorPanel\":\"Panel Assistant could not reach that panel, so its own value was not reset. Check that the panel is on and connected to your network, then select Reset again.\",\"rendererErrorRefused\":\"Panel se nevrátil k hodnotě platné pro všechny panely. Zkuste to znovu.\",\"rendererFollowingOne\":\"✓ Toto nastavení používá {count} panel.\",\"rendererFollowingMany\":\"✓ Počet panelů, které používají toto nastavení: {count}.\",\"rendererPendingOne\":\"Panel {panels} toto nastavení zatím nepoužil.\",\"rendererPendingMany\":\"Panely {panels} toto nastavení zatím nepoužily.\",\"rendererOlderOne\":\"{panels} needs an app update to follow these settings.\",\"rendererOlderMany\":\"{panels} need an app update to follow these settings.\",\"rendererShowAdvanced\":\"Zobrazit pokročilá nastavení ({count})\",\"rendererHideAdvanced\":\"Skrýt pokročilá nastavení\",\"rendererAdvancedMark\":\"Pokročilé nastavení\",\"systemCard\":\"Systém\",\"systemLanguage\":\"Jazyk rozhraní\",\"systemLanguageDesc\":\"Jazyk vlastních obrazovek Panel Assistantu na všech panelech.\",\"systemUpdates\":\"Automaticky aktualizovat panely\",\"systemUpdatesDesc\":\"Po aktualizaci Panel Assistantu se na všechny panely postupně nainstaluje novější aplikace, vždy na jeden panel najednou. Vypnutý panel ji nainstaluje, až bude opět dostupný.\",\"systemUpdatesStopped\":\"Stopped by {panel}: the new app was sent, but Home Assistant has not seen it running. Check that the panel is on and connected, then open its update Repair in Settings → System → Repairs and choose Try again. The other panels continue once the update succeeds, or if you choose Clear error.\",\"systemLanguageNote\":\"Při volbě „Automaticky“ se každý panel řídí jazykem uživatele, pod kterým se přihlašuje do Home Assistantu.\",\"systemLanguageAuto\":\"Automaticky\",\"systemNotifications\":\"Oznámení na panelu\",\"systemNotificationsDesc\":\"Zobrazovat oznámení z Home Assistantu v překryvné vrstvě nad ovládacím panelem a přehrávat jejich zvuky. Změna znovu načte ovládací panel na každém panelu.\",\"systemWarning\":\"Zobrazit síťové varování na ovládacím panelu\",\"systemWarningDesc\":\"Při ztrátě připojení panelu k síti zobrazí varování na ovládacím panelu. Kontroly a stav sítě zůstanou dostupné i po vypnutí.\",\"systemAdb\":\"Nechat ADB vypnuté\",\"systemAdbDesc\":\"Volitelné zabezpečení. Jakmile se panel připojí k Home Assistantu, vypne ADB přes síť i USB a ponechá ho vypnuté.\",\"systemAdbNoteOne\":\"Platí pro {count} panel, který může ovládat ADB. Pokud na panelu zapnete „Síťové ADB“, volba „Nechat ADB vypnuté“ na něm zůstane vypnutá.\",\"systemAdbNoteMany\":\"Počet panelů, pro které to platí a které mohou ovládat ADB: {count}. Pokud na panelu zapnete „Síťové ADB“, volba „Nechat ADB vypnuté“ na něm zůstane vypnutá.\",\"systemDiffersNetworkAdb\":\"{panel}: {value} (Síťové ADB je zapnuté).\",\"systemOwnOne\":\"{count} panel používá u některého nastavení vlastní hodnotu.\",\"systemOwnMany\":\"Počet panelů, které u některého nastavení používají vlastní hodnotu: {count}.\"}"),
+		allPanels: /* @__PURE__ */ JSON.parse("{\"menu\":\"Nabídka\",\"allPanels\":\"Všechny panely\",\"panelsGroup\":\"Panely\",\"tabOverview\":\"Přehled\",\"tabSettings\":\"Nastavení\",\"tabLogs\":\"Protokoly\",\"logsCard\":\"Protokoly panelů\",\"logsCardHelp\":\"Jeden cíl a jedna úroveň protokolování pro všechny panely včetně těch, které přidáte později. Pokud je cíl nastaven na „Vypnuto“, na kartě Protokoly se nové řádky zobrazují v reálném čase jen po dobu, kdy je otevřená.\",\"logsHelp\":\"O protokolech panelů\",\"close\":\"Zavřít\",\"descDestination\":\"Kam každý panel odesílá své protokoly.\",\"descHost\":\"Název nebo adresa serveru Syslog nebo úplná HTTP URL.\",\"descPort\":\"Port služby Syslog na tomto serveru.\",\"descAlso\":\"Uchovávat kopii také v Home Assistant.\",\"descAppLevel\":\"Nejnižší závažnost zpráv aplikace, které se odesílají.\",\"descSystemLevel\":\"Nejnižší závažnost zpráv systému Android, které se odesílají.\",\"destination\":\"Cíl\",\"destinationOff\":\"Vypnuto\",\"destinationHomeAssistant\":\"Protokol Home Assistant\",\"destinationUdp\":\"Syslog (UDP)\",\"destinationTcp\":\"Syslog (TCP)\",\"destinationHttp\":\"HTTP\",\"destinationSaved\":\"{endpoint} ({protocol}), uloženo na panelu {panel}\",\"host\":\"Hostitel nebo HTTP URL\",\"port\":\"Port\",\"alsoHomeAssistant\":\"Zapisovat také do protokolu Home Assistant\",\"appLevel\":\"Úroveň protokolu aplikace\",\"systemLevel\":\"Úroveň systémového protokolu\",\"levelOff\":\"Vypnuto\",\"levelVerbose\":\"Podrobné\",\"levelDebug\":\"Ladění\",\"levelInfo\":\"Informace\",\"levelWarning\":\"Varování\",\"levelError\":\"Chyba\",\"levelFatal\":\"Kritická chyba\",\"saving\":\"Ukládání…\",\"saved\":\"Uloženo. Panely, které odesílají protokoly, se znovu připojí, aby převzaly nové nastavení.\",\"errorHost\":\"Zadejte hostitele nebo HTTP URL.\",\"errorSaved\":\"Tento uložený cíl již není dostupný. Vyberte jiný.\",\"errorInvalid\":\"Zkontrolujte hostitele, URL a port.\",\"errorFailed\":\"Panel Assistant nastavení neuložil. Zkuste to znovu.\",\"filterPanel\":\"Panel\",\"filterSource\":\"Zdroj\",\"filterPriority\":\"Minimální úroveň\",\"sourceAll\":\"Všechny zdroje\",\"sourceApp\":\"Aplikace\",\"sourceSystem\":\"Systém\",\"sourceConsole\":\"Konzole prohlížeče\",\"logsOff\":\"Pokud je cíl protokolů nastaven na „Vypnuto“, na této kartě se nové řádky zobrazují v reálném čase jen po dobu, kdy je otevřená. Chcete-li je uchovat, zvolte cíl v Nastavení.\",\"logsNotConnected\":\"{panel} is not connected, so it sends no logs now. Check that the panel is on, then see its status on the Overview tab.\",\"logsNotOffered\":\"{panel} runs an older app that cannot send its logs to Panel Assistant. Update the app on that panel.\",\"openSettings\":\"Změnit v Nastavení\",\"logsHint\":\"Řádky, které Panel Assistant přijal od každého panelu od spuštění Home Assistant, od nejnovějších, nejvýše 500 na panel. Neukládají se.\",\"logsEmpty\":\"Zatím žádné řádky protokolu. Nové řádky se zde objeví, jakmile je panely odešlou.\",\"logsFailed\":\"The logs could not be opened. Reload this page to try again.\",\"tabEntities\":\"Filtr entit\",\"tabProfiles\":\"Profily\",\"tabBackups\":\"Zálohy\",\"pause\":\"Pozastavit\",\"resume\":\"Pokračovat\",\"clear\":\"Vymazat\",\"follow\":\"Sledovat nové řádky\",\"filterText\":\"Filtrovat řádky\",\"searchCard\":\"Panely známé jiným aplikacím\",\"searchLabel\":\"Vyhledat je po spuštění Home Assistant\",\"descSearch\":\"Panel Assistant jednorázově, 15 minut po spuštění Home Assistant a pouze v době jeho nečinnosti, zkontroluje zařízení známá aplikacím Fully Kiosk, Shelly, ESPHome a Home Assistant Companion a nalezené panely nabídne v části Objeveno. Již přidané adresy nekontaktuje. Otevření Přidat integraci je vyhledá vždy.\",\"searchSaved\":\"Uloženo.\",\"voiceCard\":\"Hlasový asistent\",\"voiceWords\":\"Aktivační slova\",\"voiceWordsDesc\":\"Každý panel s mikrofonem reaguje na slova, která zaškrtnete.\",\"voiceListLabel\":\"Aktivační slova a hlasové postupy\",\"voiceUnseeded\":\"Zatím nejsou vybrána žádná společná slova. Dokud je zde nezaškrtnete, každý panel reaguje na vlastní aktivační slova.\",\"voiceWordHeader\":\"Aktivační slovo\",\"voiceStarts\":\"Spouští\",\"voicePreferred\":\"Preferovaný hlasový postup\",\"voicePipelineFor\":\"Hlasový postup pro „{word}“\",\"voiceListenFor\":\"Reagovat na „{word}“\",\"voiceCommunity\":\"Komunitní\",\"voiceOwn\":\"Vlastní\",\"voiceRemove\":\"Odebrat\",\"voiceRemoveLabel\":\"Odebrat „{word}“ ze všech panelů\",\"voiceAdd\":\"Přidat aktivační slovo\",\"voiceAddDesc\":\"Komunitní modely trénují a zveřejňují jiní uživatelé. Ověřte si jejich autora a licenci.\",\"voiceTrainLink\":\"Jak vytrénovat vlastní model\",\"voiceImport\":\"Importovat natrénované aktivační slovo…\",\"voiceAddButton\":\"Přidat\",\"voiceAdvancedMark\":\"Pokročilé nastavení\",\"voiceStopWord\":\"Slovo pro zastavení\",\"voiceStopWordDesc\":\"Vyslovením \\\"stop\\\" ukončíte odpověď, oznámení nebo zvonění časovače.\",\"voiceFollowing\":\"✓ Tato nastavení používají panely s mikrofonem ({count}).\",\"voiceFollowingOne\":\"✓ Tato nastavení používá 1 panel s mikrofonem.\",\"voiceInstalling\":\"{panel} does not have {words} yet. If this does not change, check Repairs in Home Assistant, or restart the panel to try again, and unlock it if it has a screen lock.\",\"voiceNoCopy\":\"{panel} does not have {words}, and Panel Assistant has no copy it can install. You can leave this: panels that already have the wake word keep using it. To install it on {panel}, add it again under Add a wake word in this card's advanced settings. For your own wake word you need its .json and .tflite files. Without them, do not untick it: you could not tick it again.\",\"voiceCannotFollow\":\"{panel} needs an app update to follow these settings.\",\"voiceDiffered\":\"Tyto panely dříve reagovaly na jiná aktivační slova. Teď používají toto nastavení:\",\"voiceDifferedAdds\":\"nově reaguje na {words}\",\"voiceDifferedDrops\":\"už nereaguje na {words}\",\"voiceDismiss\":\"Zavřít\",\"voiceShowAdvanced\":\"Zobrazit pokročilá nastavení ({count})\",\"voiceHideAdvanced\":\"Skrýt pokročilá nastavení\",\"voiceSaved\":\"Uloženo v Home Assistantu.\",\"voiceAdding\":\"Stahování a instalace na všech panelech…\",\"voiceErrorLastWord\":\"Every panel needs at least one wake word. Tick another one first.\",\"voiceErrorUnavailable\":\"That wake word is no longer available. Choose another. If it is still listed, remove it and add it again.\",\"voiceErrorDownload\":\"Panel Assistant could not add that wake word. Check that Home Assistant has an internet connection, then select Add again. If it still fails, choose another wake word.\",\"voiceErrorName\":\"That .json file name cannot be used for a new wake word. Another wake word may already use it. Give the file a different name that starts with a letter and uses only the letters a to z and numbers, then import both files again. To replace a wake word you added, remove it first.\",\"voiceErrorRefused\":\"Panel Assistant cannot use those files as a wake word. Choose the .json file and the .tflite file that belong together, then import both again. If that fails, see How to train your own.\",\"voiceImportFiles\":\"Vyberte současně soubor .json a odpovídající soubor .tflite pro aktivační slovo.\",\"descriptions\":\"Popisy\",\"gesturesCard\":\"Gesta\",\"gestureAbout\":\"O gestu „{gesture}“\",\"gestureNothing\":\"Žádná akce\",\"gestureOff\":\"Vypnuto\",\"gestureIgnoreNote\":\"Gesto se zachytí a ignoruje. Ovládací panel ho nedostane.\",\"gestureAdd\":\"Přidat gesto\",\"gestureAddDesc\":\"Tato gesta jsou na všech panelech pevně daná. Přejetím od dolního okraje nahoru zobrazíte navigační lištu, sedmi klepnutími v levém horním rohu odemknete ovládací panel a dotykem probudíte obrazovku.\",\"gestureChoose\":\"Vybrat…\",\"gestureAddButton\":\"Přidat\",\"gestureRunsInHa\":\"Spustí se v Home Assistant s názvem tohoto panelu a jeho oblastí.\",\"gestureHelpHa\":\"Skripty, automatizace, akce v oblasti i událost gesta se spouštějí v Home Assistant s názvem panelu, jeho oblastí a gestem. Stejná volba tak funguje v každé místnosti.\",\"gestureDiffers\":\"Liší se\",\"gestureDiffersLine\":\"{panel}: {action}.\",\"gestureReset\":\"Obnovit\",\"gestureResetLabel\":\"Obnovit gesto „{gesture}“ na panelu {panel} podle nastavení „Všechny panely“\",\"gestureRemove\":\"Odebrat\",\"gestureRemoveLabel\":\"Odebrat gesto „{gesture}“\",\"gestureRemoved\":\"Odebráno. Panely toto gesto opět předávají ovládacímu panelu.\",\"gestureSaved\":\"Uloženo. Připojené panely použijí nastavení hned, ostatní při příštím připojení.\",\"gestureResetDone\":\"Obnoveno. Panel se opět řídí nastavením „Všechny panely“.\",\"gestureErrorPanel\":\"Panel Assistant could not reach that panel, so its own choice was not reset. Check that the panel is on and connected to your network, then select Reset again.\",\"gestureErrorRefused\":\"Panel nezrušil své vlastní nastavení gesta. Zkuste to znovu.\",\"gestureErrorOldApp\":\"One of your panels needs an app update before gestures can be set for every panel.\",\"gestureTriggerEdgeTop\":\"Přejetí dolů od horního okraje\",\"gestureDescEdgeTop\":\"Začněte nejvýše 24 dp od horního okraje a přejeďte dolů.\",\"gestureTriggerEdgeLeft\":\"Přejetí dovnitř od levého okraje\",\"gestureDescEdgeLeft\":\"Jedním prstem od levého okraje.\",\"gestureTriggerEdgeRight\":\"Přejetí dovnitř od pravého okraje\",\"gestureDescEdgeRight\":\"Jedním prstem od pravého okraje.\",\"gestureTriggerTwoLeft\":\"Přejetí dvěma prsty doleva\",\"gestureDescTwoLeft\":\"Kdekoli na ovládacím panelu.\",\"gestureTriggerTwoRight\":\"Přejetí dvěma prsty doprava\",\"gestureDescTwoRight\":\"Kdekoli na ovládacím panelu.\",\"gestureTriggerTwoUp\":\"Přejetí dvěma prsty nahoru\",\"gestureDescTwoUp\":\"Kdekoli na ovládacím panelu.\",\"gestureTriggerTwoDown\":\"Přejetí dvěma prsty dolů\",\"gestureDescTwoDown\":\"Kdekoli na ovládacím panelu.\",\"gestureTriggerTwoDoubleTap\":\"Dvojité klepnutí dvěma prsty\",\"gestureDescTwoDoubleTap\":\"Kdekoli na ovládacím panelu.\",\"gestureTriggerHoldTopLeft\":\"Podržení levého horního rohu\",\"gestureDescHoldTopLeft\":\"Přibližně jednu sekundu. Sedm rychlých klepnutí v tomto rohu i nadále odemkne ovládací panel.\",\"gestureTriggerHoldTopRight\":\"Podržení pravého horního rohu\",\"gestureDescHoldTopRight\":\"Přibližně jednu sekundu.\",\"gestureTriggerHoldBottomLeft\":\"Podržení levého dolního rohu\",\"gestureDescHoldBottomLeft\":\"Přibližně jednu sekundu.\",\"gestureTriggerHoldBottomRight\":\"Podržení pravého dolního rohu\",\"gestureDescHoldBottomRight\":\"Přibližně jednu sekundu.\",\"gestureTriggerWave\":\"Mávnutí při vypnuté obrazovce\",\"gestureDescWave\":\"Máchněte rukou nad panelem, když je obrazovka vypnutá. Jen u panelů se snímačem přiblížení.\",\"gestureGroupNavigation\":\"Navigace\",\"gestureGroupDashboards\":\"Ovládací panely\",\"gestureGroupScreen\":\"Obrazovka\",\"gestureGroupPanel\":\"Panel\",\"gestureGroupCameras\":\"Kamery\",\"gestureGroupAssist\":\"Assist\",\"gestureGroupScripts\":\"Skripty\",\"gestureGroupAutomations\":\"Automatizace\",\"gestureGroupArea\":\"Oblast tohoto panelu\",\"gestureGroupHomeAssistant\":\"Home Assistant\",\"gestureGroupMedia\":\"Média\",\"gestureTargetDashboards\":\"Otevřít {name}\",\"gestureTargetCameras\":\"Zobrazit {name}\",\"gestureTargetScripts\":\"Spustit {name}\",\"gestureTargetAutomations\":\"Spustit {name}\",\"gestureActionBack\":\"Zpět\",\"gestureActionNextView\":\"Další zobrazení\",\"gestureActionPreviousView\":\"Předchozí zobrazení\",\"gestureActionDefaultDashboard\":\"Výchozí ovládací panel\",\"gestureActionReload\":\"Znovu načíst stránku\",\"gestureActionSearch\":\"Rychlé hledání\",\"gestureActionWake\":\"Probudit obrazovku\",\"gestureActionScreenOff\":\"Vypnout obrazovku\",\"gestureActionScreensaver\":\"Spustit nebo zastavit spořič\",\"gestureActionBrightnessUp\":\"Zvýšit jas\",\"gestureActionBrightnessDown\":\"Snížit jas\",\"gestureActionNavbar\":\"Zobrazit navigační lištu\",\"gestureActionSettings\":\"Otevřít nastavení panelu\",\"gestureActionLauncher\":\"Spouštěč aplikací\",\"gestureActionLock\":\"Zamknout nebo odemknout ovládací panel\",\"gestureActionGuide\":\"Zobrazit přehled gest\",\"gestureActionAssist\":\"Spustit Assist\",\"gestureActionAssistStop\":\"Zastavit Assist\",\"gestureActionAreaLightsOff\":\"Zhasnout světla v této oblasti\",\"gestureActionAreaLightsOn\":\"Rozsvítit světla v této oblasti\",\"gestureActionEvent\":\"Odeslat událost gesta\",\"gestureActionPlayPause\":\"Přehrát nebo pozastavit média panelu\",\"rendererCard\":\"Vestavěný vykreslovač\",\"rendererTheme\":\"Vzhled ovládacího panelu\",\"rendererThemeDesc\":\"Určuje, kdo vybírá světlý nebo tmavý vzhled: Home Assistant, panel nebo okolní světlo.\",\"rendererThemeFollow\":\"Podle Home Assistant\",\"rendererThemeDark\":\"Tmavý\",\"rendererThemeLight\":\"Světlý\",\"rendererThemeAmbient\":\"Okolní světlo\",\"rendererAmbientNoteOne\":\"Motiv „Okolní světlo“ vyžaduje zapnutou volbu „Automatické nastavení jasu“. Panel {panels} ji má vypnutou, proto se řídí Home Assistantem.\",\"rendererAmbientNoteMany\":\"Motiv „Okolní světlo“ vyžaduje zapnutou volbu „Automatické nastavení jasu“. Panely {panels} ji mají vypnutou, proto se řídí Home Assistantem.\",\"rendererIdle\":\"Návrat na úvodní ovládací panel po nečinnosti (min)\",\"rendererIdleDesc\":\"Počet minut nečinnosti, po kterých se panel vrátí na vlastní úvodní ovládací panel. Hodnota 0 návrat vypne.\",\"rendererIdleInvalid\":\"Zadejte počet minut jako celé číslo od 0 do 1440.\",\"rendererBars\":\"Skrýt systémové lišty Androidu\",\"rendererBarsDesc\":\"Skryje stavovou a navigační lištu za ovládacím panelem. Zobrazíte je tažením od okraje.\",\"rendererBarsNoteOne\":\"Platí pro {count} panel se systémovými lištami Androidu. Ostatní nemají žádné lišty ke skrytí.\",\"rendererBarsNoteMany\":\"Platí pro panely se systémovými lištami Androidu (počet: {count}). Ostatní nemají žádné lišty ke skrytí.\",\"rendererNav\":\"Skrýt navigaci Home Assistantu\",\"rendererNavDesc\":\"Požádá Home Assistant 2026.4.2 nebo novější o skrytí postranního panelu a záhlaví na ovládacím panelu.\",\"rendererOn\":\"Zapnuto\",\"rendererOff\":\"Vypnuto\",\"rendererDiffersLine\":\"{panel}: {value}.\",\"rendererResetLabel\":\"Obnovit nastavení „{setting}“ na panelu {panel} na hodnotu z části „Všechny panely“\",\"rendererSaved\":\"Uloženo. Připojené panely použijí nastavení hned, ostatní při příštím připojení.\",\"rendererResetDone\":\"Obnoveno. Panel se opět řídí nastavením „Všechny panely“.\",\"rendererErrorPanel\":\"Panel Assistant could not reach that panel, so its own value was not reset. Check that the panel is on and connected to your network, then select Reset again.\",\"rendererErrorRefused\":\"Panel se nevrátil k hodnotě platné pro všechny panely. Zkuste to znovu.\",\"rendererFollowingOne\":\"✓ Toto nastavení používá {count} panel.\",\"rendererFollowingMany\":\"✓ Počet panelů, které používají toto nastavení: {count}.\",\"rendererPendingOne\":\"Panel {panels} toto nastavení zatím nepoužil.\",\"rendererPendingMany\":\"Panely {panels} toto nastavení zatím nepoužily.\",\"rendererOlderOne\":\"{panels} needs an app update to follow these settings.\",\"rendererOlderMany\":\"{panels} need an app update to follow these settings.\",\"rendererShowAdvanced\":\"Zobrazit pokročilá nastavení ({count})\",\"rendererHideAdvanced\":\"Skrýt pokročilá nastavení\",\"rendererAdvancedMark\":\"Pokročilé nastavení\",\"systemCard\":\"Systém\",\"systemLanguage\":\"Jazyk rozhraní\",\"systemLanguageDesc\":\"Jazyk vlastních obrazovek Panel Assistantu na všech panelech.\",\"systemUpdates\":\"Automaticky aktualizovat panely\",\"systemUpdatesDesc\":\"Po aktualizaci Panel Assistantu se na všechny panely postupně nainstaluje novější aplikace, vždy na jeden panel najednou. Vypnutý panel ji nainstaluje, až bude opět dostupný.\",\"systemUpdatesStopped\":\"Stopped by {panel}: the new app was sent, but Home Assistant has not seen it running. Check that the panel is on and connected, then open its update Repair in Settings → System → Repairs and choose Try again. The other panels continue once the update succeeds, or if you choose Clear error.\",\"systemLanguageNote\":\"Při volbě „Automaticky“ se každý panel řídí jazykem uživatele, pod kterým se přihlašuje do Home Assistantu.\",\"systemLanguageAuto\":\"Automaticky\",\"systemNotifications\":\"Oznámení na panelu\",\"systemNotificationsDesc\":\"Zobrazovat oznámení z Home Assistantu v překryvné vrstvě nad ovládacím panelem a přehrávat jejich zvuky. Změna znovu načte ovládací panel na každém panelu.\",\"systemWarning\":\"Zobrazit síťové varování na ovládacím panelu\",\"systemWarningDesc\":\"Při ztrátě připojení panelu k síti zobrazí varování na ovládacím panelu. Kontroly a stav sítě zůstanou dostupné i po vypnutí.\",\"systemAdb\":\"Nechat ADB vypnuté\",\"systemAdbDesc\":\"Volitelné zabezpečení. Jakmile se panel připojí k Home Assistantu, vypne ADB přes síť i USB a ponechá ho vypnuté.\",\"systemAdbNoteOne\":\"Platí pro {count} panel, který může ovládat ADB. Pokud na panelu zapnete „Síťové ADB“, volba „Nechat ADB vypnuté“ na něm zůstane vypnutá.\",\"systemAdbNoteMany\":\"Počet panelů, pro které to platí a které mohou ovládat ADB: {count}. Pokud na panelu zapnete „Síťové ADB“, volba „Nechat ADB vypnuté“ na něm zůstane vypnutá.\",\"systemDiffersNetworkAdb\":\"{panel}: {value} (Síťové ADB je zapnuté).\",\"systemOwnOne\":\"{count} panel používá u některého nastavení vlastní hodnotu.\",\"systemOwnMany\":\"Počet panelů, které u některého nastavení používají vlastní hodnotu: {count}.\"}"),
 		entityFilter: /* @__PURE__ */ JSON.parse("{\"liveUnavailable\":\"Průběžné aktualizace nejsou dostupné. Zobrazené údaje mohou být zastaralé. Znovu načtěte pro obnovení spojení.\",\"prototype\":\"Development\",\"notice\":\"v1.1 development. Each manual choice is stored in the authoritative dashboard document immediately. Stored choices do not change panel entity filters. Earlier preview choices are not imported.\",\"about\":\"O uložených volbách\",\"details\":\"Podrobnosti přehledu\",\"title\":\"Serverový filtr entit\",\"dashboard\":\"Přehled\",\"findings\":\"Zjištění\",\"findingsHelp\":\"Panel Assistant zjišťuje, které entity z tohoto přehledu každý panel potřebuje. Zjištění označuje kartu, u které to nedokáže určit úplně předem.\",\"noFindings\":\"Není potřeba nic dělat.\",\"entities\":\"Entity\",\"search\":\"Hledat na této stránce\",\"entityId\":\"ID entity\",\"addPin\":\"Připnout entitu\",\"entitiesHelp\":\"Každá změna režimu se ihned uloží. Režim „Automaticky“ ruší připnutí nebo vyloučení. Režim „Připnuto“ uloží zahrnutí entity, režim „Vyloučeno“ uloží její vyloučení. Zaškrtnutím entit je můžete změnit v jediné úpravě. Zaškrtnutí zůstávají zachována při přechodu mezi stránkami. Připnout můžete identifikátor entity, kterou Home Assistant zná, i když entita nemá aktuální stav. Vyhledávání filtruje pouze tuto stránku.\",\"noEntities\":\"Žádné odpovídající entity.\",\"previous\":\"Předchozí\",\"next\":\"Další\",\"automatic\":\"Automaticky\",\"pinned\":\"Připnuto\",\"excluded\":\"Vyloučeno\",\"invalidEntity\":\"Zadejte ID entity malými písmeny, například light.kitchen, o délce nejvýše 255 znaků.\",\"conflict\":\"Uložené volby se změnily jinde. Před dalším výběrem akce načtěte přehled znovu.\",\"unknownDashboard\":\"Tento přehled už není dostupný. Načtěte seznam přehledů znovu.\",\"confirmationRequired\":\"Panel Assistant needs an up-to-date reading of the dashboard before you can exclude entities. Select Reload, then try again.\",\"unavailable\":\"Panel Assistant has no up-to-date reading of the dashboard, so entities cannot be excluded and Include all is unavailable. It only reads a panel's home dashboard and the dashboards linked from it. Check that the dashboard opens in Home Assistant, wait a minute, then select Reload. If this message stays, restart Home Assistant.\",\"invalidEdit\":\"Panel Assistant tuto volbu odmítl uložit. Zkontrolujte ji a zkuste to znovu.\",\"failed\":\"Panel Assistant could not complete this request. Select Reload, then try again. If this message comes back, restart Home Assistant.\",\"excludeConfirm\":\"Uložený přehled odkazuje na entitu {entity}. Uložit její vyloučení? Filtry entit na panelech zůstanou beze změny.\",\"loading\":\"Načítání uložených údajů o přehledu…\",\"noDashboards\":\"No dashboards to show. A dashboard appears here once a connected panel uses it as its home dashboard. Check that a panel is connected, then select Reload.\",\"saving\":\"Ukládání volby…\",\"saved\":\"Ruční volba byla uložena. Filtry entit na panelech zůstaly beze změny.\",\"configReference\":\"Odkaz v přehledu\",\"candidate\":\"Kandidát\",\"manual\":\"Uložená ruční volba\",\"modeFor\":\"Režim pro {entity}\",\"page\":\"{first}–{last} z {total}\",\"summary\":\"Odkazy v přehledu: {static} · kandidáti: {candidates} · uložená připnutí: {pins} · uložená vyloučení: {exclusions}\",\"analyzedAt\":\"Analyzováno {time} · revize {revision}\",\"notAnalyzed\":\"Tento přehled zatím nebyl analyzován.\",\"reload\":\"Načíst znovu\",\"snapshotChanged\":\"Údaje o přehledu se při procházení stránek změnily. Před pokračováním je načtěte znovu.\",\"staleIncarnation\":\"Tento přehled byl nahrazen. Před dalším výběrem akce načtěte údaje znovu.\",\"unknownEntity\":\"Home Assistant has no entity with this id, so it cannot be pinned or excluded. It may be misspelled, renamed or removed. Check the id in Settings → Devices & services → Entities.\",\"storageError\":\"Panel Assistant could not confirm what is saved. Select Reload to check your choices. If this message comes back, restart Home Assistant.\",\"unauthorized\":\"Only a Home Assistant administrator can use this page. Sign in with an administrator account, then open this page again.\",\"observed\":\"Pozorováno\",\"refreshed\":\"Uložené údaje o přehledu byly znovu načteny. Filtry entit na panelech zůstaly beze změny.\",\"findingAccept\":\"Zahrnout vše\",\"findingRestore\":\"Vrátit zpět\",\"findingAccepted\":\"Zahrnuto\",\"findingStale\":\"Přehled se od zahrnutí těchto entit změnil\",\"findingAcceptConfirm\":\"Zahrnout všechny entity odpovídající tomuto pravidlu (celkem {size}, {source})? Panel Assistant volbu uloží. Filtry entit na panelech zůstanou beze změny.\",\"findingSaved\":\"Volba byla uložena. Filtry entit na panelech zůstaly beze změny.\",\"findingChanged\":\"Toto zjištění se změnilo nebo už není dostupné. Před dalším výběrem akce načtěte údaje znovu.\",\"findingNotAcceptable\":\"Tyto entity nelze zahrnout. Chcete-li zobrazit aktuální analýzu, načtěte údaje znovu.\",\"findingConfirmationRequired\":\"Panel Assistant needs an up-to-date reading of the dashboard before you can include these entities. Select Reload, then try again.\",\"findingsLearned\":\"Vlastní karty, šablony a generovaná zobrazení, u kterých se entity zjišťují za běhu panelu: {count}. Panel hlásí entity, které se v nich zobrazují.\",\"findingsUnavailable\":\"Zjištění se zobrazí po restartu Home Assistantu.\",\"findingSetDashboard\":\"Problémy s načtením tohoto přehledu\",\"findingSetDashboardHelp\":\"Panel Assistant nedokázal načíst celý přehled, takže panelu, který ho zobrazuje, mohou některé entity chybět. Dokud problém trvá, připněte na kartě „Entity“ každou entitu, jejíž údaje panel přestane aktualizovat.\",\"findingSetAreaRule\":\"Karty vybírající entity podle oblasti nebo pravidla\",\"findingSetAreaRuleHelp\":\"Tyto karty vybírají entity podle oblasti nebo podle pravidla, které Panel Assistant nedokáže ověřit předem. Panel hlásí zobrazené entity, takže obvykle není potřeba nic dělat. Pokud panel přestane aktualizovat údaje některé entity z těchto karet, připněte ji na kartě „Entity“.\",\"findingSetBroad\":\"Pravidla, kterým odpovídá mnoho entit\",\"findingSetBroadHelp\":\"Každému z těchto pravidel odpovídá víc entit, než by Panel Assistant pro panel jinak ponechal. Volba „Zahrnout vše“ uloží rozhodnutí ponechat pro tento přehled všechny entity, které teď pravidlu odpovídají. Filtry entit na panelech se zatím nezmění.\",\"findingSetExpression\":\"Výrazy, které Panel Assistant nedokáže přečíst\",\"findingSetExpressionHelp\":\"Tyto karty určují některé údaje, například styl, až za běhu. Panel Assistant je nedokáže přečíst předem. Pokud panel přestane aktualizovat údaje některé entity z těchto karet, připněte ji na kartě „Entity“.\",\"findingSetTemplate\":\"Šablony, které Panel Assistant nedokázal vyhodnotit\",\"findingSetTemplateHelp\":\"Tyto karty sestavují seznam entit pomocí šablony, která selhala, jejíž vyhodnocení trvalo příliš dlouho nebo která čte všechny entity. Panel hlásí zobrazené entity, takže obvykle není potřeba nic dělat. Pokud panel přestane aktualizovat údaje některé entity z těchto karet, připněte ji na kartě „Entity“ nebo opravte šablonu.\",\"findingSetOther\":\"Ostatní zjištění\",\"findingSetOtherHelp\":\"Panel Assistant nedokázal předem určit, které entity tyto karty používají. Panel hlásí zobrazené entity. Pokud přestane aktualizovat údaje některé z nich, připněte ji na kartě „Entity“.\",\"findingDismiss\":\"Skrýt\",\"findingShowAgain\":\"Zobrazit znovu\",\"findingDismissed\":\"Skryto: {title} ({count})\",\"findingDismissedDecided\":\"Volby „Zahrnout vše“ zůstávají uložené. Tlačítko „Vrátit zpět“ zruší volbu pro dané pravidlo.\",\"findingWhere\":\"Zobrazení {view} · {where}\",\"findingWholeDashboard\":\"Celý přehled\",\"findingWholeView\":\"Celé zobrazení\",\"findingCard\":\"karta {n}\",\"findingSection\":\"sekce {n}\",\"findingRule\":\"pravidlo {n}\",\"findingAbsent\":\"Už není v přehledu\",\"findingMatches\":\"Počet odpovídajících entit: {size}\",\"findingReasonArea\":\"Oblast se vybírá za běhu přehledu\",\"findingReasonExclusion\":\"Pravidlo pro vyloučení nelze ověřit předem\",\"findingReasonNoBound\":\"Počet entit v seznamu není omezen\",\"findingReasonTarget\":\"Cíl se vybírá za běhu přehledu\",\"findingReasonNoInclude\":\"Pravidlo neurčuje, co zahrnout\",\"findingReasonInvalidList\":\"Neplatná šablona seznamu entit\",\"findingReasonExpression\":\"Vyhodnocuje se za běhu karty\",\"findingReasonTimeout\":\"Vyhodnocení šablony trvalo příliš dlouho\",\"findingReasonAllStates\":\"Šablona čte všechny entity\",\"findingReasonTemplateError\":\"Šablonu se nepodařilo vyhodnotit\",\"retiredTitle\":\"Archivované přehledy\",\"retiredLoad\":\"Načíst katalog archivovaných dokumentů\",\"retiredHelp\":\"Prohlédněte si dřívější připnutí entit. Převzetím se přidají do aktuálního dokumentu téhož přehledu. Aktuální vyloučení mají stále přednost. Archivovaná vyloučení a rozhodnutí o zjištěních se nekopírují. Filtry entit na panelech zůstanou beze změny.\",\"retiredEmpty\":\"Žádné archivované dokumenty.\",\"retiredInspect\":\"Prohlédnout připnutí\",\"retiredAt\":\"Archivováno {time} · instance {incarnation}\",\"retiredCounts\":\"Archivovaná připnutí: {pins} · archivovaná vyloučení: {exclusions}\",\"retiredNoPins\":\"Tento archivovaný dokument neobsahuje žádná připnutí.\",\"retiredAdopt\":\"Převzít archivovaná připnutí\",\"retiredTargetRequired\":\"To adopt these pins, choose this dashboard under Dashboard above. If it is not listed there, its pins cannot be adopted.\",\"retiredConfirm\":\"Převzít všechna archivovaná připnutí (celkem {pins}) přehledu {dashboard} (instance {incarnation}) do jeho aktuálního dokumentu? Aktuální vyloučení mají stále přednost. Archivovaná vyloučení a rozhodnutí o zjištěních se nekopírují. Filtry entit na panelech zůstanou beze změny.\",\"retiredSaved\":\"Uložená připnutí: {added} · již připnuto: {already} · přeskočeno kvůli aktuálnímu vyloučení: {skipped}. Filtry entit na panelech zůstaly beze změny.\",\"retiredNotFound\":\"This retired document is no longer available. Select Reload, then Load retired documents.\",\"retirementPending\":\"Panel Assistant has not finished retiring this dashboard, so its pins cannot be adopted and its record cannot be removed yet. Reload and try again later. If this message returns, restart Home Assistant.\",\"retiredInvalid\":\"Panel Assistant cannot read the saved record of a retired dashboard, so its pins cannot be adopted and the record cannot be removed. If you still use that dashboard, reload, then pin the entities you need under Entities.\",\"retiredAttribution\":\"Dřívější volba „{mode}“ · {actor} · {time}\",\"activateExclusion\":\"Aktivovat vyloučení\",\"inactiveLabel\":\"Neaktivní vyloučení · {reason} · {time}\",\"inactiveUnknown\":\"Neaktivní vyloučení · podrobnosti nejsou dostupné\",\"inactivePanelConflict\":\"Konflikt s panelem\",\"inactivePreviouslyServed\":\"Server již tento panel obsluhoval\",\"inactiveUnverifiedImport\":\"Importované vyloučení vyžaduje kontrolu\",\"inactiveConfirm\":\"Aktivovat neaktivní vyloučení entity {entity} v přehledu {dashboard}? Dřívější důvod: {reason} · {time}. {impact} Aktivací se zruší případné aktuální připnutí této entity. Uloží se aktivní vyloučení. Filtry entit na panelech zůstanou beze změny.\",\"inactiveStaticImpact\":\"Aktuální konfigurace přehledu odkazuje na tuto entitu. Aktivace vyloučí tento odkaz z uložených údajů o přehledu.\",\"inactiveSaved\":\"Vyloučení bylo aktivováno a uloženo. Filtry entit na panelech zůstaly beze změny.\",\"inactiveChanged\":\"Toto neaktivní vyloučení se změnilo nebo už není dostupné. Před aktivací načtěte údaje znovu.\",\"inactiveConfirmationRequired\":\"An inactive exclusion is new or has changed. Reload, review it under Entities, then try again.\",\"inactiveCount\":\"Neaktivní vyloučení: {count}\",\"retiredRemove\":\"Odstranit archivovaný záznam\",\"retiredRemoveHelp\":\"Trvale odstraní tento archivovaný záznam. Aktuální přehled a filtry entit na panelech zůstanou beze změny.\",\"retiredRemoveConfirm\":\"Trvale odstranit archivovaný záznam přehledu {dashboard} (instance {incarnation})? Smažou se údaje z tohoto záznamu o připnutí entit, vyloučeních a rozhodnutích o zjištěních. Tuto akci nelze vrátit zpět. Aktuální přehled a filtry entit na panelech zůstanou beze změny.\",\"retiredRemoved\":\"Archivovaný záznam byl odstraněn.\",\"retiredRemovalMarker\":\"Čeká na odstranění · {actor} · {time}\",\"retiredRemoveRetry\":\"Zkusit odstranění znovu\",\"retiredRemovalPending\":\"Removing this archived record did not finish. Select Reload, then Load retired documents, then Retry removal beside the record.\",\"statusUnavailable\":\"Nedostupné\",\"documentTitle\":\"Název přehledu: {title}\",\"documentKey\":\"Klíč přehledu: {key}\",\"registrationStatus\":\"Registrace: {status}\",\"registrationRegistered\":\"Zaregistrován\",\"registrationMissing\":\"Chybí\",\"registrationReplaced\":\"Nahrazen\",\"observedCount\":\"Zachovaná pozorování: {count}\",\"clearObserved\":\"Vymazat pozorování z učení\",\"clearObservedConfirm\":\"Vymazat všechna pozorování z učení pro přehled {dashboard} (celkem {count})? Surová diagnostická data a ruční volby zůstanou zachovány. Tuto akci nelze vrátit zpět. Filtry entit na panelech zůstanou beze změny.\",\"observedCleared\":\"Pozorování z učení byla vymazána. Surová diagnostická data a ruční volby zůstaly zachovány. Filtry entit na panelech zůstaly beze změny.\",\"reportDay\":\"Den hlášení {day}\",\"lastChange\":\"Poslední změna množiny entit v dokumentu: {time} · přidáno: {added} · odebráno: {removed} · {reasons}\",\"discoveryTitle\":\"Jak se zjišťují entity\",\"discoveryHelp\":\"Panel Assistant ze tří zdrojů zjišťuje, které entity tento přehled používá. Každý řádek ukazuje, kdy byly v daném zdroji naposledy nalezeny entity.\",\"discoveryServer\":\"Konfigurace přehledu byla naposledy načtena {time}. Počet nalezených entit: {count}. Konfigurace se načítá při uložení přehledu a nejméně jednou za hodinu.\",\"discoveryServerNever\":\"Konfigurace přehledu zatím nebyla načtena.\",\"discoveryPanel\":\"Hlášení z panelů: celkový počet nahlášených entit je {count}, čas posledního hlášení je {time}. Počet entit automaticky přidaných do filtru, protože je některý panel potřeboval: {added}. Mimo filtr: {outside}.\",\"discoveryPanelNone\":\"Hlášení z panelů: za posledních 30 dní žádný panel neposlal hlášení k tomuto přehledu.\",\"discoveryBrowser\":\"Editor přehledu a prohlížeče: počet zaznamenaných entit je {count}, poslední záznam je z {time}. Z nich mimo filtr: {outside}.\",\"discoveryBrowserNone\":\"Editor přehledu a prohlížeče se nesledují. Panel Assistant na stránky systému Home Assistant nepřidává žádný skript, takže při úpravách přehledu žádné entity nezaznamenává. Uložením přehledu se spustí výše uvedené načtení konfigurace.\",\"lastChangeUnavailable\":\"Poslední změna množiny entit v dokumentu: {status}\",\"coverageStatus\":\"Pokrytí: {status}\",\"coverageUnqualified\":\"Nepotvrzeno\",\"panelConvergence\":\"Shoda stavu na panelech: {status}\",\"bulkPin\":\"Připnout vybrané\",\"bulkAutomatic\":\"Automatický režim pro vybrané\",\"bulkExclude\":\"Vyloučit vybrané\",\"bulkInactive\":\"U {count} z vybraných entit čeká vyloučení na aktivaci. Aktivujte každé vyloučení v příslušném řádku nebo zrušte výběr dané entity.\",\"bulkExcludeConfirmOne\":\"Uložit vyloučení pro {count} vybranou entitu? Filtry entit na panelech zůstanou beze změny.\",\"bulkExcludeConfirmOther\":\"Uložit vyloučení pro vybrané entity ({count})? Filtry entit na panelech zůstanou beze změny.\",\"bulkExcludeReferenced\":\"Uložený přehled odkazuje na {count} z nich.\",\"bulkSaved\":\"Změněno a uloženo v jedné úpravě: {changed} z {requested} ručních voleb. Filtry entit na panelech zůstaly beze změny.\",\"bulkSavedSkippedOne\":\"Změněno a uloženo v jedné úpravě: {changed} z {requested} ručních voleb. Jeden řádek zůstal beze změny, protože Home Assistant nezná entitu s tímto názvem. Filtry entit na panelech zůstaly beze změny.\",\"bulkSavedSkippedOther\":\"Změněno a uloženo v jedné úpravě: {changed} z {requested} ručních voleb. Beze změny zůstalo {skipped} z těchto řádků, protože Home Assistant nezná entity s těmito názvy. Filtry entit na panelech zůstaly beze změny.\",\"selectedNone\":\"Nic nevybráno\",\"selectedOne\":\"Vybráno: {count}\",\"selectedOther\":\"Vybráno: {count}\",\"selectPage\":\"Vybrat všechny zobrazené entity\",\"selectEntity\":\"Vybrat {entity}\",\"columnEntity\":\"Entita\",\"columnChanges\":\"Změny\",\"columnBytes\":\"Data\",\"columnPeriod\":\"poslední hodina / poslední den\",\"columnReason\":\"Důvod zobrazení\",\"columnLastRead\":\"Poslední čtení\",\"columnMode\":\"Režim\",\"notRecorded\":\"Bez záznamu\",\"volumeNote\":\"Údaje ve sloupcích Změny a Data pocházejí ze záznamníku Home Assistant. Jde o změny stavu entity zaznamenané za poslední hodinu a za poslední den a o velikost stavu a atributů obsažených v těchto změnách. Údaje odhadují, co obdrží panel, který tuto entitu odebírá. Zelená, oranžová a červená označují dolní, prostřední a horní třetinu entit tohoto přehledu. Opětovným načtením získáte novější údaje. Home Assistant je vypočítává nejvýše jednou za pět minut.\",\"volumeUnavailable\":\"Changes and Data are not shown because Panel Assistant could not read Home Assistant's recorder. If Home Assistant has just started, wait a few minutes, then select Reload.\",\"lastReadReportDay\":\"Poslední čtení: {day}\"}"),
 		profiles: /* @__PURE__ */ JSON.parse("{\"librarySize\":\"Velikost uloženého YAML: {size}\",\"deleteConfirm\":\"Trvale smazat tuto revizi profilu „{profile}“ z knihovny Home Assistantu? Kopie na panelech zůstanou. Panel může kopii z knihovny stále potřebovat k obnově.\",\"deleted\":\"Revize byla smazána z knihovny.\",\"new\":\"Nový profil\",\"fork\":\"Upravit kopii\",\"discard\":\"Zahodit úpravy\",\"yaml\":\"YAML profilu (pro import vložte YAML)\",\"save\":\"Uložit profil\",\"panelProfiles\":\"Profily na tomto panelu\",\"chooseProfile\":\"Vyberte profil nebo revizi\",\"choosePanel\":\"Vyberte panel\",\"stock\":\"Dodané\",\"custom\":\"Vlastní\",\"offline\":\"offline\",\"stockHelp\":\"Dodané revize zůstávají beze změny. Úpravy se ukládají jako vlastní revize.\",\"customHelp\":\"Úprava nejnovější revize aktualizuje všechny panely, které ji používají. Při uložení se zachovají starší revize, které může panel potřebovat.\",\"unsaved\":\"Neuložené úpravy. Tlačítko „Ověřit“ je vyzkouší bez uložení. Uložením sdíleného profilu se aktualizují panely, které jej používají.\",\"keepDraft\":\"Před výběrem jiného profilu úpravy uložte nebo zahoďte.\",\"forkHelp\":\"Upravte a uložte samostatný vlastní profil. Panely, které používají původní profil, si ponechají svůj současný profil.\",\"failed\":\"That did not work. Check that Home Assistant is still connected, then try again.\",\"working\":\"Pracuji…\",\"saved\":\"Profil uložen do knihovny.\",\"refreshed\":\"Stav panelu byl obnoven.\",\"activationRequested\":\"Aktivace byla vyžádána. Po restartu aplikace obnovte stav a ověřte aktivní revizi.\",\"refused\":\"The panel did not confirm that this worked. Wait a moment, then try again.\",\"activationState\":\"Stav aktivace\",\"active\":\"Aktivní profil\",\"reportedProfile\":\"Hlášený profil\",\"profileType\":\"Dodaný typ panelu\",\"chooseType\":\"Vyberte typ panelu\",\"assignmentSaved\":\"Přiřazení uloženo. Přiřazené panely se aktualizují automaticky.\",\"reconcileResult\":\"Výsledky doručení přijaty. Přiřazené panely se aktualizují také automaticky; níže ověřte potvrzený běžící profil.\",\"sendAgainFailed\":\"The panel did not confirm receiving the profile. Check that it is powered on and connected to your network. Panel Assistant sends the profile when the panel reconnects. If Send again is still shown, select it. If it still fails, choose another profile for it under Your panels.\",\"chooseRecovery\":\"Vyberte verzi\",\"storageUnreadable\":\"Your saved custom profiles could not be read, so only the supplied profiles are shown, and saving and choosing profiles is off. Restart Home Assistant. If your custom profiles are still missing afterwards, restore them from a Home Assistant backup.\",\"conflict\":\"This was not done, because something had changed or was still in progress. Any unsaved edits were kept. Check what is shown now, then try again.\",\"selection\":\"Výběr profilu na panelu\",\"stateAssigned\":\"Revize přiřazena\",\"stateUnassigned\":\"Žádné přiřazení\",\"stateAmbiguous\":\"More than one profile matches this panel. Choose one for it under Your panels.\",\"statePending\":\"Čeká se na automatickou aktualizaci profilu\",\"stateDelivered\":\"Revize doručena; aktivace beze změny\",\"stateRefused\":\"Doručení odmítnuto\",\"assignmentChanged\":\"The profiles or panel choices changed while this was being sent. Check this panel’s choice under Your panels, then select Send again if it is still shown.\",\"validating\":\"Ověřuji YAML…\",\"validationNeedsPanel\":\"Checking needs a connected panel. Check that this one is powered on and connected to your network, or choose another under Check on.\",\"valid\":\"Platný profil.\",\"incompatible\":\"Profil není kompatibilní; opravte hlášené problémy.\",\"invalidProfile\":\"Neplatný profil\",\"noIssues\":\"Ověření nezjistilo žádné problémy.\",\"notValidated\":\"Zatím neověřeno. Tlačítko „Ověřit“ tento YAML vyzkouší na panelu bez uložení.\",\"yamlChanged\":\"YAML byl změněn. Před uložením jej ověřte.\",\"yamlChangedIssue\":\"YAML byl změněn. Ověřte jej znovu a aktualizujte tak seznam problémů.\",\"lineColumn\":\"řádek {line}:{column}\",\"deliverSection\":\"Nástroje panelu\",\"selectAutoConfirm\":\"Použít automatický výběr profilu na panelu {panel}? Aplikace panelu se může restartovat.\",\"rollbackConfirm\":\"Vrátit panel {panel} k poslednímu funkčnímu profilu? Aplikace panelu se může restartovat.\",\"automaticRecoveryUncertain\":\"Tento panel nehlásí, který profil automatický výběr použije. Výchozí profil Panel Assistantu může profil vybraný panelem nahradit.\",\"centralRecoveryManaged\":\"This panel’s profile is managed by Panel Assistant, so going back here may be unavailable. Choose the profile you want for it under Your panels instead.\",\"compareNoChanges\":\"Oproti aktivnímu profilu nejsou žádné významové změny.\",\"compareUnset\":\"(nenastaveno)\",\"saveFollowers\":\"Uložení automaticky aktualizuje panely používající tento profil (počet: {count}). Panely offline se aktualizují po opětovném připojení.\",\"saveProfile\":\"Uložení vytvoří novou revizi tohoto sdíleného profilu. Panely, které jej používají, se aktualizují automaticky.\",\"copyHelp\":\"Toto je samostatná kopie. Panely, které používají původní profil, si ponechají svůj současný profil.\",\"openProfileFirst\":\"Profil není otevřený v editoru. Chcete-li jej odeslat, vyberte jej znovu.\",\"saveNew\":\"Uložením přidáte nový vlastní profil.\",\"sharedReplaced\":\"Someone else changed or deleted this profile since you opened it. Use Edit a copy to keep your edits as a new profile, or Discard edits to drop them.\",\"copyNeedsChange\":\"Tento YAML již existuje jako vlastní profil. Před uložením kopii změňte; stávající profily a panely, které je používají, zůstanou beze změny.\",\"revisionHistory\":\"Starší revize (pouze pro čtení); pro samostatné použití upravte kopii.\",\"stateOffline\":\"Čeká se na opětovné připojení panelu\",\"stateApplying\":\"Aplikování profilu\",\"stateApplied\":\"Použito\",\"stateRejected\":\"Profile rejected; choose another one\",\"stateRolledBack\":\"Profile rolled back; choose another one\",\"stateUnsupported\":\"Automatické profily vyžadují aktualizaci aplikace panelu\",\"stateError\":\"Aktualizace profilu selhala\",\"stateUnknown\":\"Nepotvrzeno\",\"discoveryFailed\":\"Some new panels may not be found automatically. If a custom profile is named below, correct it and save it. Otherwise, open this page again in a minute, and restart Home Assistant if this message is still shown.\",\"savedFollowing\":\"Profil uložen. Panely, které jej používají, se aktualizují automaticky.\",\"stateCurrent\":\"Aktuální\",\"panelsSection\":\"Vaše panely\",\"panelsHelp\":\"Panel automaticky používá profil pro svůj hardware, pokud zde nevyberete jiný.\",\"panelsCount\":\"Panely: {count}\",\"panelsAttention\":\"Vyžaduje pozornost: {count}\",\"panelsOffline\":\"Offline: {count}\",\"columnPanel\":\"Panel\",\"columnProfile\":\"Profil\",\"columnState\":\"Stav\",\"profileFor\":\"Profil pro {panel}\",\"automatic\":\"Automaticky\",\"automaticNamed\":\"Automaticky · {profile}\",\"everyType\":\"{profile} · pro všechny panely typu {type}\",\"stateUpToDate\":\"Aktuální\",\"stateRunning\":\"Aktivní\",\"offlineShort\":\"Offline\",\"updatesOnReconnect\":\"Aktualizuje se po opětovném připojení\",\"sendAgain\":\"Odeslat znovu\",\"editSection\":\"Upravit profil\",\"profileMenu\":\"Profil\",\"groupUsed\":\"Profily používané vašimi panely\",\"groupEarlier\":\"Starší verze profilu {profile}\",\"groupCustom\":\"Další vlastní profily\",\"groupSupplied\":\"Další dodané profily\",\"readOnlyVersion\":\"Verze {label} (pouze pro čtení)\",\"usedBy\":\"Používají jej: {panels}.\",\"yamlLines\":\"YAML profilu · počet řádků: {count}\",\"openFull\":\"Otevřít v plném zobrazení\",\"closeFull\":\"Zavřít plné zobrazení\",\"grip\":\"Tažením zobrazíte více řádků\",\"deleteVersion\":\"Smazat tuto verzi…\",\"checkSection\":\"Ověřit na panelu\",\"checkOn\":\"Ověřit na\",\"check\":\"Ověřit\",\"checkHelp\":\"Panel profil vyzkouší, aniž by jej uložil nebo začal používat.\",\"sendSection\":\"Odeslat\",\"saveNothing\":\"Zatím není co uložit.\",\"tryOn\":\"Vyzkoušet na panelu {panel}\",\"tryOnHelp\":\"Přepne panel {panel} na tento profil. Ostatní panely si ponechají svůj profil. Změnu můžete vrátit v části „Vaše panely“.\",\"tryNeedsSave\":\"Nejprve profil uložte.\",\"useForType\":\"Použít pro všechny panely typu {type}\",\"useForTypeHelp\":\"Panely s tímto hardwarem, které používají automatický profil, přejdou na tento profil. Panely s ručně vybraným profilem si jej ponechají.\",\"stopForType\":\"Přestat používat pro všechny panely typu {type}\",\"stopForTypeHelp\":\"Tyto panely se vrátí ke svému automatickému profilu.\",\"noType\":\"Otevřete profil, chcete-li jej použít pro všechny panely s odpovídajícím hardwarem.\",\"toolsSub\":\"· profily nainstalované na jednom panelu\",\"toolsPanel\":\"Panel\",\"refresh\":\"Obnovit\",\"installedNone\":\"Na tomto panelu není žádný aktivní profil ani profil odpovídající jeho hardwaru.\",\"installedOffline\":\"{panel} is offline. Check that it is powered on and connected to your network.\",\"installedReading\":\"Načítání údajů z panelu {panel}…\",\"installedNotRead\":\"The profiles on {panel} could not be read. Select Refresh to try again.\",\"chipRunning\":\"Aktivní\",\"chipSwitching\":\"Přepíná se na tento profil\",\"chipLastRunning\":\"Naposledy hlášen jako aktivní\",\"chipLastSwitching\":\"Naposledy hlášeno přepínání na tento profil\",\"rowAuto\":\"vybráno automaticky pro tento hardware\",\"rowPinned\":\"vybráno pro tento panel\",\"rowMatches\":\"odpovídá tomuto hardwaru\",\"copyToLibrary\":\"Zkopírovat do knihovny\",\"useThis\":\"Použít tento profil\",\"matchedOn\":\"Shoda podle těchto údajů: {predicates}\",\"matchPredicate\":\"{field}: {actual} (pravidlo: {operator} „{value}“)\",\"matchProductName\":\"název produktu\",\"matchModel\":\"model\",\"matchDevice\":\"zařízení\",\"matchEquals\":\"je rovno\",\"matchStartsWith\":\"začíná na\",\"matchContains\":\"obsahuje\",\"panelFacts\":\"Panel hlásí název produktu {product}, model {model} a zařízení {device}. Podle těchto údajů se hledají odpovídající dodané profily.\",\"lastReply\":\"Poslední odpověď panelu\",\"recoveryTitle\":\"Obnova\",\"recoverySub\":\"· při potížích s profilem panelu\",\"recoveryFor\":\"Pro panel {panel} (vybraný pod „Ověřit na“ a v části „Nástroje panelu“). Každá z těchto akcí může restartovat aplikaci na panelu.\",\"goAutomatic\":\"Vrátit se k automatickému výběru\",\"rollBackLast\":\"Obnovit poslední funkční profil\",\"previousVersions\":\"Starší verze\",\"openInEditor\":\"Otevřít v editoru\",\"previousHelp\":\"Otevře verzi v části „Upravit profil“ jako nový, dosud neuložený profil. Do uložení se nic nezmění.\",\"openedCopy\":\"Otevřeno jako nový, dosud neuložený profil. Do uložení se nic nezmění.\",\"runsProfile\":\"Používá profil {profile}\",\"lastRanProfile\":\"Naposledy zjištěný aktivní profil: {profile}\",\"rowSelected\":\"vybráno pro tento panel, zatím neaktivní\",\"chooseTypeHelp\":\"Vyberte hardware, pro který je tento vlastní profil určen.\"}"),
 		backups: {
@@ -1095,18 +1099,18 @@ var n = Object.freeze({
 			loadingHint: "Et øjeblik",
 			empty: "Der er endnu ingen paneler tilknyttet.",
 			failed: "Panelet kunne ikke åbnes. Der bliver snart gjort et nyt forsøg.",
-			listFailed: "Your panels could not be loaded.",
+			listFailed: "Dine paneler kunne ikke indlæses.",
 			admin: "En administrator skal åbne denne side.",
 			unreachableBody: "Home Assistant kan ikke nå panelet lige nu.",
 			notLoadedBody: "Panelet er ikke indlæst i Home Assistant.",
-			closed: "Home Assistant closed this panel’s page.",
+			closed: "Home Assistant lukkede siden for dette panel.",
 			frameTitle: "Panelets brugerflade",
 			picklesStory: "Pandaen Pickles er stukket af og laver ravage. Han er langsom og stædig, så det kan tage lidt tid at få ham tilbage.",
-			unreachableNext: "Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.",
-			notLoadedNext: "If Home Assistant has just started, wait a minute. Otherwise, open Integration settings and find this panel. If it is disabled, enable it; if not, reload it from its menu.",
-			failedNext: "If it has not opened after a few minutes, look at the panel’s screen for a sign-in or setup step, then check Repairs in Home Assistant.",
-			listFailedNext: "If they do not appear within a minute, reload this page in your browser. If that does not help, restart Home Assistant.",
-			closedNext: "It opens again by itself once Home Assistant can reach the panel. If it does not, check that the panel is powered on, then open Integration settings and check that this panel is not disabled.",
+			unreachableNext: "Tjek, at panelet er tændt og forbundet til sit sædvanlige netværk via Wi-Fi eller kabel. Åbn derefter Panel Assistant på panelet.",
+			notLoadedNext: "Hvis Home Assistant lige er startet, skal du vente et minut. Ellers skal du åbne ”Indstillinger for integrationen” og finde dette panel. Hvis det er deaktiveret, skal du aktivere det. Ellers skal du genindlæse det via panelets menu.",
+			failedNext: "Hvis panelet ikke er åbnet efter et par minutter, skal du se på panelets skærm, om du skal logge ind eller gennemføre et trin i opsætningen. Tjek derefter Reparationer i Home Assistant.",
+			listFailedNext: "Hvis panelerne ikke vises inden for et minut, skal du genindlæse denne side i browseren. Hvis det ikke hjælper, skal du genstarte Home Assistant.",
+			closedNext: "Siden åbnes automatisk igen, når Home Assistant kan få kontakt med panelet. Hvis den ikke åbnes, skal du tjekke, at panelet er tændt. Åbn derefter ”Indstillinger for integrationen”, og tjek, at dette panel ikke er deaktiveret.",
 			pillOpening: "Åbner",
 			pillUnreachable: "Kan ikke nås",
 			pillNotLoaded: "Ikke indlæst",
@@ -1150,7 +1154,7 @@ var n = Object.freeze({
 			start: "Fortsæt",
 			cancel: "Annuller",
 			ready: "",
-			unavailable: "Installationsprogrammet er ikke tilgængeligt. Opdatér Panel Assistant, og prøv igen.",
+			unavailable: "No USB installer is published for this Panel Assistant build yet. Add the panel over the network instead: in Settings > Devices & services, add Panel Assistant and choose “Add a panel on your network”.",
 			admin: "Bed en Home Assistant-administrator om at installere paneler.",
 			waiting: "Fortsæt i det nye vindue.",
 			preparing: "Gør appen klar…",
@@ -1166,6 +1170,8 @@ var n = Object.freeze({
 			title: "Sæt dit panel op",
 			preparing: "Gør appen klar…",
 			preparingSlow: "Appen er stadig ved at blive gjort klar. Hold fanen med Home Assistant åben.",
+			handoffStopped: "The install was stopped in the Home Assistant tab. Open Home Assistant, start the install again, and keep that tab open until it finishes.",
+			handoffNotReady: "Home Assistant couldn’t get the app ready. Check that Home Assistant is running and connected to the internet, then start the install again there.",
 			connectHeading: "Tilslut dit panel",
 			connectBody: "Slut panelet til denne computer med et USB-kabel, og tryk på Find mit panel.",
 			usbDebugging: "USB-fejlfinding skal være slået til i udviklerindstillingerne på panelet.",
@@ -1177,7 +1183,7 @@ var n = Object.freeze({
 			shellyDeveloperConnect: "Åbn indstillingerne i Android, og slå USB-fejlfinding til under Udviklerindstillinger. Slut derefter panelet til denne computer, og fortsæt nedenfor.",
 			connect: "Find mit panel",
 			allowHeading: "Tillad denne computer",
-			allowBody: "On the panel, tick “Always allow from this computer” and tap Allow, so Panel Assistant can update it later without the cable. The panel remembers this approval. To withdraw it later, on most panels open Developer options and select “Revoke USB debugging authorizations”.",
+			allowBody: "Markér ”Tillad altid fra denne computer” på panelet, og tryk på Tillad, så Panel Assistant senere kan opdatere panelet uden kablet. Panelet husker tilladelsen. På de fleste paneler kan du senere trække den tilbage ved at åbne Udviklerindstillinger og vælge ”Tilbagekald godkendelser til USB-fejlfinding”.",
 			checkingPanel: "Kontrollerer dit panel…",
 			confirmHeading: "Klar til installation",
 			confirmBody: "Appen installeres og bliver panelets startskærm. Panel Assistant fjerner eller deaktiverer ingen af dine andre apps.",
@@ -1211,10 +1217,10 @@ var n = Object.freeze({
 			errorHeading: "Det virkede ikke",
 			tryAgain: "Prøv igen",
 			details: "Oplysninger til support",
-			unsupported: "This browser can’t talk to USB devices. Open Home Assistant in Chrome or Edge on a computer and start the install again.",
-			handoffFailure: "The installer couldn’t get what it needs from Home Assistant. Open Home Assistant, start the install again, and keep that tab open until it finishes.",
-			noSelection: "No panel was chosen. Press Try again, then Find my panel, and pick it from the list. If it isn’t listed, check that USB debugging is on, then try another cable: some cables power the panel but carry no data. On Windows, a missing USB driver can also keep it off the list; a Mac doesn’t need one.",
-			connectionTimeout: "The panel took too long to answer. Check the cable is firmly in, wake the panel’s screen and answer any question it is showing. If Panel Assistant is already installed on the panel, open it there. Then press Try again.",
+			unsupported: "Denne browser kan ikke kommunikere med USB-enheder. Åbn Home Assistant i Chrome eller Edge på en computer, og start installationen igen.",
+			handoffFailure: "Installationsprogrammet kunne ikke hente det, det har brug for, fra Home Assistant. Åbn Home Assistant, start installationen igen, og lad fanen være åben, indtil installationen er færdig.",
+			noSelection: "Der blev ikke valgt et panel. Tryk på ”Prøv igen” og derefter på ”Find mit panel”. Vælg panelet på listen. Hvis det ikke er på listen, skal du tjekke, at USB-fejlfinding er slået til, og derefter prøve et andet kabel. Nogle kabler giver panelet strøm uden at overføre data. I Windows kan en manglende USB-driver også forhindre panelet i at blive vist på listen. På en Mac behøver du ikke sådan en driver.",
+			connectionTimeout: "Panelet var for længe om at svare. Tjek, at kablet sidder godt fast, væk panelets skærm, og svar på eventuelle spørgsmål på skærmen. Hvis Panel Assistant allerede er installeret på panelet, skal du åbne appen der. Tryk derefter på ”Prøv igen”.",
 			disconnected: "Panelet blev frakoblet. Tilslut det igen, vent på, at det starter, og tryk på Prøv igen.",
 			pageClosed: "Siden blev lukket.",
 			progress: "Status",
@@ -1516,18 +1522,18 @@ var n = Object.freeze({
 			loadingHint: "Einen Moment bitte",
 			empty: "Es sind noch keine Panels verbunden.",
 			failed: "Das Panel konnte nicht geöffnet werden. In Kürze wird es erneut versucht.",
-			listFailed: "Your panels could not be loaded.",
+			listFailed: "Deine Panels konnten nicht geladen werden.",
 			admin: "Diese Seite muss von einem Administrator geöffnet werden.",
 			unreachableBody: "Home Assistant kann dieses Panel gerade nicht erreichen.",
 			notLoadedBody: "Dieses Panel ist in Home Assistant nicht geladen.",
-			closed: "Home Assistant closed this panel’s page.",
+			closed: "Home Assistant hat die Seite dieses Panels geschlossen.",
 			frameTitle: "Panel-Oberfläche",
 			picklesStory: "Der Panda Pickles ist ausgebüxt und richtet Chaos an. Er ist langsam und stur, deshalb kann es einen Moment dauern, ihn zurückzuholen.",
-			unreachableNext: "Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.",
-			notLoadedNext: "If Home Assistant has just started, wait a minute. Otherwise, open Integration settings and find this panel. If it is disabled, enable it; if not, reload it from its menu.",
-			failedNext: "If it has not opened after a few minutes, look at the panel’s screen for a sign-in or setup step, then check Repairs in Home Assistant.",
-			listFailedNext: "If they do not appear within a minute, reload this page in your browser. If that does not help, restart Home Assistant.",
-			closedNext: "It opens again by itself once Home Assistant can reach the panel. If it does not, check that the panel is powered on, then open Integration settings and check that this panel is not disabled.",
+			unreachableNext: "Prüfe, ob das Panel eingeschaltet und wie gewohnt per WLAN oder Kabel mit seinem Netzwerk verbunden ist. Öffne dann Panel Assistant auf dem Panel.",
+			notLoadedNext: "Wenn Home Assistant gerade gestartet ist, warte eine Minute. Öffne andernfalls die „Integrationseinstellungen“ und suche dieses Panel. Wenn es deaktiviert ist, aktiviere es. Lade es sonst über sein Menü neu.",
+			failedNext: "Wenn sich das Panel nach einigen Minuten noch nicht geöffnet hat, sieh auf dem Bildschirm des Panels nach, ob du dich anmelden oder die Einrichtung fortsetzen musst. Prüfe dann in Home Assistant den Bereich „Reparaturen“.",
+			listFailedNext: "Wenn die Panels nicht innerhalb einer Minute erscheinen, lade diese Seite im Browser neu. Falls das nicht hilft, starte Home Assistant neu.",
+			closedNext: "Die Seite öffnet sich automatisch wieder, sobald Home Assistant das Panel erreichen kann. Falls das nicht passiert, prüfe, ob das Panel eingeschaltet ist. Öffne dann die „Integrationseinstellungen“ und stelle sicher, dass dieses Panel nicht deaktiviert ist.",
 			pillOpening: "Wird geöffnet",
 			pillUnreachable: "Nicht erreichbar",
 			pillNotLoaded: "Nicht geladen",
@@ -1571,7 +1577,7 @@ var n = Object.freeze({
 			start: "Weiter",
 			cancel: "Abbrechen",
 			ready: "",
-			unavailable: "Das Installationsprogramm ist nicht verfügbar. Aktualisiere Panel Assistant und versuche es erneut.",
+			unavailable: "No USB installer is published for this Panel Assistant build yet. Add the panel over the network instead: in Settings > Devices & services, add Panel Assistant and choose “Add a panel on your network”.",
 			admin: "Bitte einen Home Assistant-Administrator, Panels zu installieren.",
 			waiting: "Fahre im neuen Fenster fort.",
 			preparing: "Die App wird vorbereitet…",
@@ -1587,6 +1593,8 @@ var n = Object.freeze({
 			title: "Dein Panel einrichten",
 			preparing: "Die App wird vorbereitet…",
 			preparingSlow: "Die App wird noch vorbereitet. Lass den Home Assistant-Tab geöffnet.",
+			handoffStopped: "The install was stopped in the Home Assistant tab. Open Home Assistant, start the install again, and keep that tab open until it finishes.",
+			handoffNotReady: "Home Assistant couldn’t get the app ready. Check that Home Assistant is running and connected to the internet, then start the install again there.",
 			connectHeading: "Dein Panel verbinden",
 			connectBody: "Verbinde das Panel über ein USB-Kabel mit diesem Computer und drücke dann „Mein Panel finden“.",
 			usbDebugging: "USB-Debugging muss in den Entwicklereinstellungen des Panels aktiviert sein.",
@@ -1598,7 +1606,7 @@ var n = Object.freeze({
 			shellyDeveloperConnect: "Öffne „Android Settings“ und aktiviere „USB debugging“ unter „Developer options“. Verbinde danach das Panel mit diesem Computer und fahre unten fort.",
 			connect: "Mein Panel finden",
 			allowHeading: "Diesen Computer zulassen",
-			allowBody: "On the panel, tick “Always allow from this computer” and tap Allow, so Panel Assistant can update it later without the cable. The panel remembers this approval. To withdraw it later, on most panels open Developer options and select “Revoke USB debugging authorizations”.",
+			allowBody: "Setze auf dem Panel das Häkchen bei „Immer von diesem Computer aus zulassen“ und tippe auf „Zulassen“, damit Panel Assistant das Panel später ohne Kabel aktualisieren kann. Das Panel merkt sich diese Erlaubnis. Auf den meisten Panels kannst du sie später widerrufen, indem du die Entwickleroptionen öffnest und „USB-Debugging-Autorisierungen widerrufen“ wählst.",
 			checkingPanel: "Dein Panel wird geprüft…",
 			confirmHeading: "Bereit zur Installation",
 			confirmBody: "Die App wird installiert und als Startbildschirm deines Panels eingerichtet. Panel Assistant entfernt oder deaktiviert deine anderen Apps nicht.",
@@ -1632,10 +1640,10 @@ var n = Object.freeze({
 			errorHeading: "Das hat nicht geklappt",
 			tryAgain: "Erneut versuchen",
 			details: "Details für den Support",
-			unsupported: "This browser can’t talk to USB devices. Open Home Assistant in Chrome or Edge on a computer and start the install again.",
-			handoffFailure: "The installer couldn’t get what it needs from Home Assistant. Open Home Assistant, start the install again, and keep that tab open until it finishes.",
-			noSelection: "No panel was chosen. Press Try again, then Find my panel, and pick it from the list. If it isn’t listed, check that USB debugging is on, then try another cable: some cables power the panel but carry no data. On Windows, a missing USB driver can also keep it off the list; a Mac doesn’t need one.",
-			connectionTimeout: "The panel took too long to answer. Check the cable is firmly in, wake the panel’s screen and answer any question it is showing. If Panel Assistant is already installed on the panel, open it there. Then press Try again.",
+			unsupported: "Dieser Browser kann nicht mit USB-Geräten kommunizieren. Öffne Home Assistant auf einem Computer in Chrome oder Edge und starte die Installation erneut.",
+			handoffFailure: "Das Installationsprogramm konnte die benötigten Daten nicht von Home Assistant abrufen. Öffne Home Assistant, starte die Installation erneut und lass diesen Tab bis zum Abschluss der Installation geöffnet.",
+			noSelection: "Es wurde kein Panel ausgewählt. Drücke auf „Erneut versuchen“ und dann auf „Mein Panel finden“. Wähle dein Panel aus der Liste aus. Falls es fehlt, prüfe, ob USB-Debugging aktiviert ist, und probiere dann ein anderes Kabel aus. Manche Kabel versorgen das Panel mit Strom, übertragen aber keine Daten. Unter Windows kann auch ein fehlender USB-Treiber verhindern, dass das Panel angezeigt wird. Ein Mac braucht keinen solchen Treiber.",
+			connectionTimeout: "Das Panel hat zu lange gebraucht, um zu antworten. Prüfe, ob das Kabel fest sitzt, aktiviere den Bildschirm des Panels und beantworte alle angezeigten Fragen. Wenn Panel Assistant bereits auf dem Panel installiert ist, öffne die App dort. Drücke dann auf „Erneut versuchen“.",
 			disconnected: "Die Verbindung zum Panel wurde getrennt. Schließe es wieder an, warte, bis es gestartet ist, und drücke dann „Erneut versuchen“.",
 			pageClosed: "Die Seite wurde geschlossen.",
 			progress: "Fortschritt",
@@ -1937,18 +1945,18 @@ var n = Object.freeze({
 			loadingHint: "Un momento",
 			empty: "Aún no hay paneles vinculados.",
 			failed: "No se pudo abrir el panel. Se volverá a intentar en breve.",
-			listFailed: "Your panels could not be loaded.",
+			listFailed: "No se han podido cargar tus paneles.",
 			admin: "Un administrador debe abrir esta página.",
 			unreachableBody: "Home Assistant no puede acceder a este panel en este momento.",
 			notLoadedBody: "Este panel no está cargado en Home Assistant.",
-			closed: "Home Assistant closed this panel’s page.",
+			closed: "Home Assistant ha cerrado la página de este panel.",
 			frameTitle: "Interfaz del panel",
 			picklesStory: "Pickles el panda se ha escapado y está causando estragos. Es lento y testarudo, así que traerlo de vuelta puede llevar un momento.",
-			unreachableNext: "Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.",
-			notLoadedNext: "If Home Assistant has just started, wait a minute. Otherwise, open Integration settings and find this panel. If it is disabled, enable it; if not, reload it from its menu.",
-			failedNext: "If it has not opened after a few minutes, look at the panel’s screen for a sign-in or setup step, then check Repairs in Home Assistant.",
-			listFailedNext: "If they do not appear within a minute, reload this page in your browser. If that does not help, restart Home Assistant.",
-			closedNext: "It opens again by itself once Home Assistant can reach the panel. If it does not, check that the panel is powered on, then open Integration settings and check that this panel is not disabled.",
+			unreachableNext: "Comprueba que el panel esté encendido y conectado a su red habitual por Wi-Fi o por cable. Luego abre Panel Assistant en el panel.",
+			notLoadedNext: "Si Home Assistant acaba de iniciarse, espera un minuto. En caso contrario, abre Configuración de la integración y busca este panel. Si está deshabilitado, habilítalo. Si ya está habilitado, vuelve a cargarlo desde su menú.",
+			failedNext: "Si al cabo de unos minutos sigue sin abrirse, mira la pantalla del panel por si tienes que iniciar sesión o completar algún paso de configuración. Luego consulta Reparaciones en Home Assistant.",
+			listFailedNext: "Si los paneles no aparecen en un minuto, vuelve a cargar esta página en el navegador. Si eso no funciona, reinicia Home Assistant.",
+			closedNext: "La página volverá a abrirse automáticamente en cuanto Home Assistant pueda conectarse al panel. Si no se abre, comprueba que el panel esté encendido. Luego abre Configuración de la integración y comprueba que este panel no esté deshabilitado.",
 			pillOpening: "Abriendo",
 			pillUnreachable: "Inaccesible",
 			pillNotLoaded: "Sin cargar",
@@ -1992,7 +2000,7 @@ var n = Object.freeze({
 			start: "Continuar",
 			cancel: "Cancelar",
 			ready: "",
-			unavailable: "El instalador no está disponible. Actualiza Panel Assistant y vuelve a intentarlo.",
+			unavailable: "No USB installer is published for this Panel Assistant build yet. Add the panel over the network instead: in Settings > Devices & services, add Panel Assistant and choose “Add a panel on your network”.",
 			admin: "Pide a un administrador de Home Assistant que instale los paneles.",
 			waiting: "Continúa en la nueva ventana.",
 			preparing: "Preparando la aplicación…",
@@ -2008,6 +2016,8 @@ var n = Object.freeze({
 			title: "Configura tu panel",
 			preparing: "Preparando la aplicación…",
 			preparingSlow: "La aplicación aún se está preparando. Mantén abierta la pestaña de Home Assistant.",
+			handoffStopped: "The install was stopped in the Home Assistant tab. Open Home Assistant, start the install again, and keep that tab open until it finishes.",
+			handoffNotReady: "Home Assistant couldn’t get the app ready. Check that Home Assistant is running and connected to the internet, then start the install again there.",
 			connectHeading: "Conecta tu panel",
 			connectBody: "Conecta el panel a este ordenador con un cable USB y pulsa Buscar mi panel.",
 			usbDebugging: "La depuración por USB debe estar activada en los ajustes de desarrollador del panel.",
@@ -2019,7 +2029,7 @@ var n = Object.freeze({
 			shellyDeveloperConnect: "Abre «Android Settings» y activa «USB debugging» en «Developer options». Después, conecta el panel a este ordenador y continúa abajo.",
 			connect: "Buscar mi panel",
 			allowHeading: "Autoriza este ordenador",
-			allowBody: "On the panel, tick “Always allow from this computer” and tap Allow, so Panel Assistant can update it later without the cable. The panel remembers this approval. To withdraw it later, on most panels open Developer options and select “Revoke USB debugging authorizations”.",
+			allowBody: "En el panel, marca «Permitir siempre desde este ordenador» y toca «Permitir» para que Panel Assistant pueda actualizarlo más adelante sin el cable. El panel guarda esta autorización. Para revocarla más adelante, en la mayoría de los paneles puedes abrir Opciones de desarrollador y seleccionar «Revocar autorizaciones de depuración USB».",
 			checkingPanel: "Comprobando tu panel…",
 			confirmHeading: "Listo para instalar",
 			confirmBody: "Esto instala la aplicación y la convierte en la pantalla de inicio de tu panel. Panel Assistant no elimina ni desactiva tus otras aplicaciones.",
@@ -2053,10 +2063,10 @@ var n = Object.freeze({
 			errorHeading: "No ha funcionado",
 			tryAgain: "Volver a intentar",
 			details: "Detalles para soporte",
-			unsupported: "This browser can’t talk to USB devices. Open Home Assistant in Chrome or Edge on a computer and start the install again.",
-			handoffFailure: "The installer couldn’t get what it needs from Home Assistant. Open Home Assistant, start the install again, and keep that tab open until it finishes.",
-			noSelection: "No panel was chosen. Press Try again, then Find my panel, and pick it from the list. If it isn’t listed, check that USB debugging is on, then try another cable: some cables power the panel but carry no data. On Windows, a missing USB driver can also keep it off the list; a Mac doesn’t need one.",
-			connectionTimeout: "The panel took too long to answer. Check the cable is firmly in, wake the panel’s screen and answer any question it is showing. If Panel Assistant is already installed on the panel, open it there. Then press Try again.",
+			unsupported: "Este navegador no puede comunicarse con dispositivos USB. Abre Home Assistant en Chrome o Edge en un ordenador y vuelve a iniciar la instalación.",
+			handoffFailure: "El instalador no ha podido obtener de Home Assistant lo que necesita. Abre Home Assistant, vuelve a iniciar la instalación y deja esa pestaña abierta hasta que termine.",
+			noSelection: "No se ha seleccionado ningún panel. Pulsa «Volver a intentar», luego «Buscar mi panel» y selecciona el panel en la lista. Si no aparece, comprueba que la depuración USB esté activada y prueba con otro cable. Algunos cables alimentan el panel, pero no transmiten datos. En Windows, la falta de un controlador USB también puede impedir que el panel aparezca en la lista. En un Mac no hace falta ningún controlador.",
+			connectionTimeout: "El panel ha tardado demasiado en responder. Comprueba que el cable esté bien conectado, activa la pantalla del panel y responde a las preguntas que aparezcan. Si Panel Assistant ya está instalado en el panel, ábrelo allí. Luego pulsa «Volver a intentar».",
 			disconnected: "El panel se desconectó. Vuelve a conectarlo, espera a que inicie y pulsa Volver a intentar.",
 			pageClosed: "La página se cerró.",
 			progress: "Progreso",
@@ -2358,18 +2368,18 @@ var n = Object.freeze({
 			loadingHint: "Hetkinen",
 			empty: "Yhtään paneelia ei ole vielä liitetty.",
 			failed: "Paneelia ei voitu avata. Yritetään pian uudelleen.",
-			listFailed: "Your panels could not be loaded.",
+			listFailed: "Paneeleitasi ei voitu ladata.",
 			admin: "Sivun avaaminen edellyttää järjestelmänvalvojan oikeuksia.",
 			unreachableBody: "Home Assistant ei saa juuri nyt yhteyttä tähän paneeliin.",
 			notLoadedBody: "Tätä paneelia ei ole ladattu Home Assistantissa.",
-			closed: "Home Assistant closed this panel’s page.",
+			closed: "Home Assistant sulki tämän paneelin sivun.",
 			frameTitle: "Paneelin käyttöliittymä",
 			picklesStory: "Pickles-panda on karannut ja aiheuttaa kaaosta. Se on hidas ja itsepäinen, joten sen saaminen takaisin voi kestää hetken.",
-			unreachableNext: "Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.",
-			notLoadedNext: "If Home Assistant has just started, wait a minute. Otherwise, open Integration settings and find this panel. If it is disabled, enable it; if not, reload it from its menu.",
-			failedNext: "If it has not opened after a few minutes, look at the panel’s screen for a sign-in or setup step, then check Repairs in Home Assistant.",
-			listFailedNext: "If they do not appear within a minute, reload this page in your browser. If that does not help, restart Home Assistant.",
-			closedNext: "It opens again by itself once Home Assistant can reach the panel. If it does not, check that the panel is powered on, then open Integration settings and check that this panel is not disabled.",
+			unreachableNext: "Tarkista, että paneeli on päällä ja yhdistetty tavalliseen verkkoonsa Wi-Fi-yhteydellä tai kaapelilla. Avaa sitten Panel Assistant paneelissa.",
+			notLoadedNext: "Jos Home Assistant on juuri käynnistynyt, odota minuutti. Muussa tapauksessa avaa Integraation asetukset ja etsi tämä paneeli. Jos paneeli on poistettu käytöstä, ota se käyttöön. Muussa tapauksessa lataa paneeli uudelleen sen valikosta.",
+			failedNext: "Jos paneeli ei ole avautunut muutaman minuutin kuluttua, katso paneelin näytöstä, pyydetäänkö sinua kirjautumaan sisään tai suorittamaan jokin käyttöönoton vaihe. Tarkista sitten Home Assistantin Korjaukset.",
+			listFailedNext: "Jos paneelit eivät tule näkyviin minuutin kuluessa, lataa tämä sivu uudelleen selaimessa. Jos se ei auta, käynnistä Home Assistant uudelleen.",
+			closedNext: "Sivu avautuu uudelleen automaattisesti, kun Home Assistant saa yhteyden paneeliin. Jos sivu ei avaudu, tarkista, että paneeli on päällä. Avaa sitten Integraation asetukset ja tarkista, ettei tätä paneelia ole poistettu käytöstä.",
 			pillOpening: "Avataan",
 			pillUnreachable: "Ei tavoitettavissa",
 			pillNotLoaded: "Ei ladattu",
@@ -2413,7 +2423,7 @@ var n = Object.freeze({
 			start: "Jatka",
 			cancel: "Peruuta",
 			ready: "",
-			unavailable: "Asennusohjelma ei ole käytettävissä. Päivitä Panel Assistant ja yritä sitten uudelleen.",
+			unavailable: "No USB installer is published for this Panel Assistant build yet. Add the panel over the network instead: in Settings > Devices & services, add Panel Assistant and choose “Add a panel on your network”.",
 			admin: "Pyydä Home Assistantin järjestelmänvalvojaa asentamaan paneelit.",
 			waiting: "Jatka uudessa ikkunassa.",
 			preparing: "Valmistellaan sovellusta…",
@@ -2429,6 +2439,8 @@ var n = Object.freeze({
 			title: "Ota paneeli käyttöön",
 			preparing: "Valmistellaan sovellusta…",
 			preparingSlow: "Sovellusta valmistellaan edelleen. Pidä Home Assistantin välilehti auki.",
+			handoffStopped: "The install was stopped in the Home Assistant tab. Open Home Assistant, start the install again, and keep that tab open until it finishes.",
+			handoffNotReady: "Home Assistant couldn’t get the app ready. Check that Home Assistant is running and connected to the internet, then start the install again there.",
 			connectHeading: "Kytke paneeli",
 			connectBody: "Kytke paneeli tähän tietokoneeseen USB-kaapelilla ja paina sitten Etsi paneelini.",
 			usbDebugging: "USB-virheenkorjauksen on oltava käytössä paneelin kehittäjäasetuksissa.",
@@ -2440,7 +2452,7 @@ var n = Object.freeze({
 			shellyDeveloperConnect: "Avaa Androidin asetukset ja ota USB-virheenkorjaus käyttöön kehittäjäasetuksissa. Kytke paneeli sitten tähän tietokoneeseen ja jatka alla.",
 			connect: "Etsi paneelini",
 			allowHeading: "Salli tämä tietokone",
-			allowBody: "On the panel, tick “Always allow from this computer” and tap Allow, so Panel Assistant can update it later without the cable. The panel remembers this approval. To withdraw it later, on most panels open Developer options and select “Revoke USB debugging authorizations”.",
+			allowBody: "Valitse paneelissa ”Salli aina tältä tietokoneelta” ja napauta Salli, jotta Panel Assistant voi päivittää paneelin myöhemmin ilman kaapelia. Paneeli muistaa luvan. Useimmissa paneeleissa voit perua luvan myöhemmin avaamalla Kehittäjäasetukset ja valitsemalla ”Peru USB-virheenkorjauksen valtuutukset”.",
 			checkingPanel: "Tarkistetaan paneelia…",
 			confirmHeading: "Valmis asennettavaksi",
 			confirmBody: "Sovellus asennetaan paneeliin ja asetetaan sen aloitusnäytöksi. Panel Assistant ei poista muita sovelluksiasi eikä poista niitä käytöstä.",
@@ -2474,10 +2486,10 @@ var n = Object.freeze({
 			errorHeading: "Toiminto epäonnistui",
 			tryAgain: "Yritä uudelleen",
 			details: "Tiedot tukea varten",
-			unsupported: "This browser can’t talk to USB devices. Open Home Assistant in Chrome or Edge on a computer and start the install again.",
-			handoffFailure: "The installer couldn’t get what it needs from Home Assistant. Open Home Assistant, start the install again, and keep that tab open until it finishes.",
-			noSelection: "No panel was chosen. Press Try again, then Find my panel, and pick it from the list. If it isn’t listed, check that USB debugging is on, then try another cable: some cables power the panel but carry no data. On Windows, a missing USB driver can also keep it off the list; a Mac doesn’t need one.",
-			connectionTimeout: "The panel took too long to answer. Check the cable is firmly in, wake the panel’s screen and answer any question it is showing. If Panel Assistant is already installed on the panel, open it there. Then press Try again.",
+			unsupported: "Tämä selain ei voi viestiä USB-laitteiden kanssa. Avaa Home Assistant tietokoneella Chrome- tai Edge-selaimessa ja aloita asennus uudelleen.",
+			handoffFailure: "Asennusohjelma ei saanut Home Assistantilta kaikkea tarvitsemaansa. Avaa Home Assistant, aloita asennus uudelleen ja pidä kyseinen välilehti auki, kunnes asennus on valmis.",
+			noSelection: "Paneelia ei valittu. Paina ensin ”Yritä uudelleen” ja sitten ”Etsi paneelini”. Valitse paneeli luettelosta. Jos paneelia ei näy luettelossa, tarkista, että USB-virheenkorjaus on käytössä, ja kokeile sitten toista kaapelia. Jotkin kaapelit syöttävät paneeliin virtaa mutta eivät siirrä tietoja. Windowsissa myös puuttuva USB-ohjain voi estää paneelia näkymästä luettelossa. Macissa tällaista ohjainta ei tarvita.",
+			connectionTimeout: "Paneelin vastaaminen kesti liian kauan. Tarkista, että kaapeli on kunnolla kiinni, herätä paneelin näyttö ja vastaa mahdollisiin näytössä näkyviin kysymyksiin. Jos Panel Assistant on jo asennettu paneeliin, avaa se paneelissa. Paina sitten ”Yritä uudelleen”.",
 			disconnected: "Yhteys paneeliin katkesi. Kytke paneeli takaisin, odota sen käynnistymistä ja paina sitten Yritä uudelleen.",
 			pageClosed: "Sivu suljettiin.",
 			progress: "Eteneminen",
@@ -2779,18 +2791,18 @@ var n = Object.freeze({
 			loadingHint: "Un instant",
 			empty: "Aucun panneau n’est encore rattaché.",
 			failed: "Impossible d’ouvrir le panneau. Une nouvelle tentative aura lieu sous peu.",
-			listFailed: "Your panels could not be loaded.",
+			listFailed: "Impossible de charger vos panneaux.",
 			admin: "Un administrateur doit ouvrir cette page.",
 			unreachableBody: "Home Assistant ne peut pas joindre ce panneau pour le moment.",
 			notLoadedBody: "Ce panneau n’est pas chargé dans Home Assistant.",
-			closed: "Home Assistant closed this panel’s page.",
+			closed: "Home Assistant a fermé la page de ce panneau.",
 			frameTitle: "Interface du panneau",
 			picklesStory: "Pickles le panda s’est échappé et sème la pagaille. Il est lent et têtu, il faudra donc peut-être un moment pour le ramener.",
-			unreachableNext: "Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.",
-			notLoadedNext: "If Home Assistant has just started, wait a minute. Otherwise, open Integration settings and find this panel. If it is disabled, enable it; if not, reload it from its menu.",
-			failedNext: "If it has not opened after a few minutes, look at the panel’s screen for a sign-in or setup step, then check Repairs in Home Assistant.",
-			listFailedNext: "If they do not appear within a minute, reload this page in your browser. If that does not help, restart Home Assistant.",
-			closedNext: "It opens again by itself once Home Assistant can reach the panel. If it does not, check that the panel is powered on, then open Integration settings and check that this panel is not disabled.",
+			unreachableNext: "Vérifiez que le panneau est allumé et connecté à son réseau habituel par Wi-Fi ou par câble, puis ouvrez Panel Assistant sur le panneau.",
+			notLoadedNext: "Si Home Assistant vient de démarrer, attendez une minute. Sinon, ouvrez « Paramètres de l’intégration » et recherchez ce panneau. S’il est désactivé, activez-le. Sinon, rechargez-le depuis son menu.",
+			failedNext: "Si le panneau ne s’ouvre toujours pas au bout de quelques minutes, regardez sur son écran si vous devez vous connecter ou poursuivre la configuration. Consultez ensuite la rubrique « Réparations » dans Home Assistant.",
+			listFailedNext: "Si les panneaux n’apparaissent pas dans la minute qui suit, rechargez cette page dans votre navigateur. Si cela ne résout pas le problème, redémarrez Home Assistant.",
+			closedNext: "La page se rouvre automatiquement dès que Home Assistant peut joindre le panneau. Si elle ne se rouvre pas, vérifiez que le panneau est allumé, puis ouvrez « Paramètres de l’intégration » et vérifiez que ce panneau n’est pas désactivé.",
 			pillOpening: "Ouverture",
 			pillUnreachable: "Injoignable",
 			pillNotLoaded: "Non chargé",
@@ -2834,7 +2846,7 @@ var n = Object.freeze({
 			start: "Continuer",
 			cancel: "Annuler",
 			ready: "",
-			unavailable: "Le programme d’installation n’est pas disponible. Mettez à jour Panel Assistant, puis réessayez.",
+			unavailable: "No USB installer is published for this Panel Assistant build yet. Add the panel over the network instead: in Settings > Devices & services, add Panel Assistant and choose “Add a panel on your network”.",
 			admin: "Demandez à un administrateur Home Assistant d’installer les panneaux.",
 			waiting: "Continuez dans la nouvelle fenêtre.",
 			preparing: "Préparation de l’application…",
@@ -2850,6 +2862,8 @@ var n = Object.freeze({
 			title: "Configurer votre panneau",
 			preparing: "Préparation de l’application…",
 			preparingSlow: "La préparation de l’application se poursuit. Gardez l’onglet Home Assistant ouvert.",
+			handoffStopped: "The install was stopped in the Home Assistant tab. Open Home Assistant, start the install again, and keep that tab open until it finishes.",
+			handoffNotReady: "Home Assistant couldn’t get the app ready. Check that Home Assistant is running and connected to the internet, then start the install again there.",
 			connectHeading: "Connecter votre panneau",
 			connectBody: "Branchez le panneau à cet ordinateur avec un câble USB, puis appuyez sur « Trouver mon panneau ».",
 			usbDebugging: "Le débogage USB doit être activé dans les paramètres pour les développeurs du panneau.",
@@ -2861,7 +2875,7 @@ var n = Object.freeze({
 			shellyDeveloperConnect: "Ouvrez « Android Settings » et activez « USB debugging » dans « Developer options ». Branchez ensuite le panneau à cet ordinateur et poursuivez ci-dessous.",
 			connect: "Trouver mon panneau",
 			allowHeading: "Autoriser cet ordinateur",
-			allowBody: "On the panel, tick “Always allow from this computer” and tap Allow, so Panel Assistant can update it later without the cable. The panel remembers this approval. To withdraw it later, on most panels open Developer options and select “Revoke USB debugging authorizations”.",
+			allowBody: "Sur le panneau, cochez « Toujours autoriser sur cet ordinateur », puis touchez « Autoriser » pour que Panel Assistant puisse mettre à jour le panneau plus tard sans câble. Le panneau mémorise votre autorisation. Sur la plupart des panneaux, vous pouvez la retirer plus tard en ouvrant les options pour les développeurs et en sélectionnant « Révoquer les autorisations de débogage USB ».",
 			checkingPanel: "Vérification de votre panneau…",
 			confirmHeading: "Prêt à installer",
 			confirmBody: "L’application sera installée et deviendra l’écran d’accueil de votre panneau. Panel Assistant ne supprime ni ne désactive vos autres applications.",
@@ -2895,10 +2909,10 @@ var n = Object.freeze({
 			errorHeading: "Cela n’a pas fonctionné",
 			tryAgain: "Réessayer",
 			details: "Détails pour l’assistance",
-			unsupported: "This browser can’t talk to USB devices. Open Home Assistant in Chrome or Edge on a computer and start the install again.",
-			handoffFailure: "The installer couldn’t get what it needs from Home Assistant. Open Home Assistant, start the install again, and keep that tab open until it finishes.",
-			noSelection: "No panel was chosen. Press Try again, then Find my panel, and pick it from the list. If it isn’t listed, check that USB debugging is on, then try another cable: some cables power the panel but carry no data. On Windows, a missing USB driver can also keep it off the list; a Mac doesn’t need one.",
-			connectionTimeout: "The panel took too long to answer. Check the cable is firmly in, wake the panel’s screen and answer any question it is showing. If Panel Assistant is already installed on the panel, open it there. Then press Try again.",
+			unsupported: "Ce navigateur ne peut pas communiquer avec les appareils USB. Sur un ordinateur, ouvrez Home Assistant dans Chrome ou Edge et relancez l’installation.",
+			handoffFailure: "Le programme d’installation n’a pas pu obtenir les éléments nécessaires auprès de Home Assistant. Ouvrez Home Assistant, relancez l’installation et gardez cet onglet ouvert jusqu’à la fin de l’installation.",
+			noSelection: "Aucun panneau n’a été sélectionné. Appuyez sur « Réessayer », puis sur « Trouver mon panneau » et sélectionnez votre panneau dans la liste. S’il n’y figure pas, vérifiez que le débogage USB est activé, puis essayez un autre câble. Certains câbles alimentent le panneau sans transmettre de données. Sous Windows, l’absence d’un pilote USB peut aussi empêcher le panneau d’apparaître dans la liste. Un Mac n’a pas besoin de ce pilote.",
+			connectionTimeout: "Le panneau a mis trop de temps à répondre. Vérifiez que le câble est bien branché, réveillez l’écran du panneau et répondez aux éventuelles questions qui s’affichent. Si Panel Assistant est déjà installé sur le panneau, ouvrez l’application sur celui-ci. Appuyez ensuite sur « Réessayer ».",
 			disconnected: "Le panneau a été déconnecté. Rebranchez-le, attendez qu’il démarre, puis appuyez sur « Réessayer ».",
 			pageClosed: "La page a été fermée.",
 			progress: "Progression",
@@ -2960,7 +2974,7 @@ var n = Object.freeze({
 			wifiSettings: "Paramètres Wi-Fi",
 			webview: "WebView"
 		},
-		allPanels: /* @__PURE__ */ JSON.parse("{\"menu\":\"Menu\",\"allPanels\":\"Tous les panneaux\",\"panelsGroup\":\"Panneaux\",\"tabOverview\":\"Vue d’ensemble\",\"tabSettings\":\"Paramètres\",\"tabLogs\":\"Journaux\",\"logsCard\":\"Journaux des panneaux\",\"logsCardHelp\":\"Une destination et un niveau de journalisation communs à tous les panneaux, y compris ceux ajoutés par la suite. Quand la destination est réglée sur « Désactivé », l’onglet Journaux affiche les nouvelles lignes en direct uniquement tant qu’il est ouvert.\",\"logsHelp\":\"À propos des journaux des panneaux\",\"close\":\"Fermer\",\"descDestination\":\"Destination des journaux de chaque panneau.\",\"descHost\":\"Nom ou adresse du serveur Syslog, ou URL HTTP complète.\",\"descPort\":\"Port Syslog sur ce serveur.\",\"descAlso\":\"Conserver aussi une copie dans Home Assistant.\",\"descAppLevel\":\"Niveau minimal de gravité des messages de l’application envoyés.\",\"descSystemLevel\":\"Niveau minimal de gravité des messages Android envoyés.\",\"destination\":\"Destination\",\"destinationOff\":\"Désactivé\",\"destinationHomeAssistant\":\"Journal de Home Assistant\",\"destinationUdp\":\"Syslog (UDP)\",\"destinationTcp\":\"Syslog (TCP)\",\"destinationHttp\":\"HTTP\",\"destinationSaved\":\"{endpoint} ({protocol}), enregistré sur {panel}\",\"host\":\"Hôte ou URL HTTP\",\"port\":\"Port\",\"alsoHomeAssistant\":\"Écrire aussi dans le journal de Home Assistant\",\"appLevel\":\"Niveau de journalisation de l’application\",\"systemLevel\":\"Niveau de journalisation du système\",\"levelOff\":\"Désactivé\",\"levelVerbose\":\"Détaillé\",\"levelDebug\":\"Débogage\",\"levelInfo\":\"Information\",\"levelWarning\":\"Avertissement\",\"levelError\":\"Erreur\",\"levelFatal\":\"Fatal\",\"saving\":\"Enregistrement…\",\"saved\":\"Enregistré. Les panneaux qui envoient des journaux se reconnectent pour appliquer le nouveau paramètre.\",\"errorHost\":\"Saisissez un hôte ou une URL HTTP.\",\"errorSaved\":\"Cette destination enregistrée n’est plus disponible. Choisissez-en une autre.\",\"errorInvalid\":\"Vérifiez l’hôte, l’URL et le port.\",\"errorFailed\":\"Panel Assistant n’a pas enregistré le paramètre. Réessayez.\",\"filterPanel\":\"Panneau\",\"filterSource\":\"Source\",\"filterPriority\":\"Niveau minimum\",\"sourceAll\":\"Toutes les sources\",\"sourceApp\":\"Application\",\"sourceSystem\":\"Système\",\"sourceConsole\":\"Console du navigateur\",\"logsOff\":\"Quand la destination des journaux est réglée sur « Désactivé », cet onglet affiche les nouvelles lignes en direct uniquement tant qu’il est ouvert. Choisissez une destination dans les Paramètres pour les conserver.\",\"logsNotConnected\":\"{panel} is not connected, so it sends no logs now. Check that the panel is on, then see its status on the Overview tab.\",\"logsNotOffered\":\"{panel} runs an older app that cannot send its logs to Panel Assistant. Update the app on that panel.\",\"openSettings\":\"Modifier dans les Paramètres\",\"logsHint\":\"Lignes reçues par Panel Assistant de chaque panneau depuis le démarrage de Home Assistant, les plus récentes en premier, jusqu’à 500 par panneau. Elles ne sont pas enregistrées.\",\"logsEmpty\":\"Aucune ligne de journal pour le moment. Les nouvelles lignes apparaissent ici à mesure que les panneaux les envoient.\",\"logsFailed\":\"The logs could not be opened. Reload this page to try again.\",\"tabEntities\":\"Filtre d’entités\",\"tabProfiles\":\"Profils\",\"tabBackups\":\"Sauvegardes\",\"pause\":\"Mettre en pause\",\"resume\":\"Reprendre\",\"clear\":\"Effacer\",\"follow\":\"Suivre les nouvelles lignes\",\"filterText\":\"Filtrer les lignes\",\"searchCard\":\"Panneaux connus des autres applications\",\"searchLabel\":\"Les rechercher après le démarrage de Home Assistant\",\"descSearch\":\"Une seule fois, 15 minutes après le démarrage de Home Assistant et uniquement pendant son inactivité, Panel Assistant examine les appareils connus de Fully Kiosk, Shelly, ESPHome et de l’application Home Assistant Companion, puis propose les panneaux qu’il y trouve dans Découverts. Les adresses déjà ajoutées ne sont pas contactées. L’ouverture d’Ajouter une intégration lance toujours cette recherche.\",\"searchSaved\":\"Enregistré.\",\"descriptions\":\"Descriptions\",\"voiceCard\":\"Assistant vocal\",\"voiceWords\":\"Mots d’activation\",\"voiceWordsDesc\":\"Chaque panneau équipé d’un microphone reste à l’écoute des mots que vous cochez.\",\"voiceListLabel\":\"Mots d’activation et pipelines\",\"voiceUnseeded\":\"Aucune sélection pour le moment. Chaque panneau reste à l’écoute de ses propres mots d’activation tant que vous n’en cochez aucun ici.\",\"voiceWordHeader\":\"Mot d’activation\",\"voiceStarts\":\"Lance\",\"voicePreferred\":\"Pipeline préféré\",\"voicePipelineFor\":\"Pipeline pour {word}\",\"voiceListenFor\":\"Détecter {word}\",\"voiceCommunity\":\"Communauté\",\"voiceOwn\":\"Vos modèles\",\"voiceRemove\":\"Retirer\",\"voiceRemoveLabel\":\"Retirer {word} de tous les panneaux\",\"voiceAdd\":\"Ajouter un mot d’activation\",\"voiceAddDesc\":\"Les modèles de mots d’activation de la communauté sont entraînés et publiés par d’autres personnes. Vérifiez qui les a créés et sous quelle licence ils sont publiés.\",\"voiceTrainLink\":\"Comment entraîner votre propre mot d’activation\",\"voiceImport\":\"Importer un mot d’activation déjà entraîné…\",\"voiceAddButton\":\"Ajouter\",\"voiceAdvancedMark\":\"Paramètre avancé\",\"voiceStopWord\":\"Mot d’arrêt\",\"voiceStopWordDesc\":\"Dites \\\"stop\\\" pour interrompre une réponse ou une annonce, ou arrêter un minuteur qui sonne.\",\"voiceFollowing\":\"✓ {count} panneaux équipés d’un microphone utilisent ces paramètres.\",\"voiceFollowingOne\":\"✓ 1 panneau équipé d’un microphone utilise ces paramètres.\",\"voiceInstalling\":\"{panel} does not have {words} yet. If this does not change, check Repairs in Home Assistant, or restart the panel to try again, and unlock it if it has a screen lock.\",\"voiceNoCopy\":\"{panel} does not have {words}, and Panel Assistant has no copy it can install. You can leave this: panels that already have the wake word keep using it. To install it on {panel}, add it again under Add a wake word in this card's advanced settings. For your own wake word you need its .json and .tflite files. Without them, do not untick it: you could not tick it again.\",\"voiceCannotFollow\":\"{panel} needs an app update to follow these settings.\",\"voiceDiffered\":\"Ces panneaux écoutaient auparavant des mots d’activation différents. Ils utilisent désormais ces paramètres :\",\"voiceDifferedAdds\":\"détecte désormais aussi {words}\",\"voiceDifferedDrops\":\"ne détecte plus {words}\",\"voiceDismiss\":\"Fermer\",\"voiceShowAdvanced\":\"Afficher {count} paramètres avancés\",\"voiceHideAdvanced\":\"Masquer les paramètres avancés\",\"voiceSaved\":\"Enregistré dans Home Assistant.\",\"voiceAdding\":\"Téléchargement et installation en cours sur tous les panneaux…\",\"voiceErrorLastWord\":\"Every panel needs at least one wake word. Tick another one first.\",\"voiceErrorUnavailable\":\"That wake word is no longer available. Choose another. If it is still listed, remove it and add it again.\",\"voiceErrorDownload\":\"Panel Assistant could not add that wake word. Check that Home Assistant has an internet connection, then select Add again. If it still fails, choose another wake word.\",\"voiceErrorName\":\"That .json file name cannot be used for a new wake word. Another wake word may already use it. Give the file a different name that starts with a letter and uses only the letters a to z and numbers, then import both files again. To replace a wake word you added, remove it first.\",\"voiceErrorRefused\":\"Panel Assistant cannot use those files as a wake word. Choose the .json file and the .tflite file that belong together, then import both again. If that fails, see How to train your own.\",\"voiceImportFiles\":\"Sélectionnez à la fois le fichier .json et le fichier .tflite du mot d’activation.\",\"gesturesCard\":\"Gestes\",\"gestureAbout\":\"À propos de {gesture}\",\"gestureNothing\":\"Aucune action\",\"gestureOff\":\"Désactivé\",\"gestureIgnoreNote\":\"Le geste est intercepté puis ignoré. Le tableau de bord ne le reçoit pas.\",\"gestureAdd\":\"Ajouter un geste\",\"gestureAddDesc\":\"Ces gestes sont fixes sur tous les panneaux. Glissez vers le haut depuis le bord inférieur pour afficher la barre de navigation, touchez sept fois le coin supérieur gauche pour déverrouiller et touchez l’écran pour le rallumer.\",\"gestureChoose\":\"Choisir…\",\"gestureAddButton\":\"Ajouter\",\"gestureRunsInHa\":\"S’exécute dans Home Assistant avec le nom et la pièce de ce panneau.\",\"gestureHelpHa\":\"Les scripts, les automatisations, les actions de pièce et l’événement de geste s’exécutent dans Home Assistant avec le nom du panneau, sa pièce et le geste. Un même choix fonctionne ainsi dans chaque pièce.\",\"gestureDiffers\":\"Différent\",\"gestureDiffersLine\":\"{panel} : {action}.\",\"gestureReset\":\"Réinitialiser\",\"gestureResetLabel\":\"Rétablir pour {gesture} sur {panel} la valeur définie dans « Tous les panneaux »\",\"gestureRemove\":\"Retirer\",\"gestureRemoveLabel\":\"Retirer {gesture}\",\"gestureRemoved\":\"Geste retiré. Les panneaux laissent de nouveau le tableau de bord traiter ce geste.\",\"gestureSaved\":\"Enregistré. Les panneaux connectés appliquent le réglage immédiatement, les autres à leur prochaine connexion.\",\"gestureResetDone\":\"Réinitialisé. Ce panneau suit de nouveau le réglage de « Tous les panneaux ».\",\"gestureErrorPanel\":\"Panel Assistant could not reach that panel, so its own choice was not reset. Check that the panel is on and connected to your network, then select Reset again.\",\"gestureErrorRefused\":\"Le panneau n’a pas réinitialisé son réglage. Réessayez.\",\"gestureErrorOldApp\":\"One of your panels needs an app update before gestures can be set for every panel.\",\"gestureTriggerEdgeTop\":\"Glissement vers le bas depuis le bord supérieur\",\"gestureDescEdgeTop\":\"Commencez à 24 dp ou moins du bord supérieur et glissez vers le bas.\",\"gestureTriggerEdgeLeft\":\"Glissement vers l’intérieur depuis le bord gauche\",\"gestureDescEdgeLeft\":\"Faites glisser un doigt depuis le bord gauche.\",\"gestureTriggerEdgeRight\":\"Glissement vers l’intérieur depuis le bord droit\",\"gestureDescEdgeRight\":\"Faites glisser un doigt depuis le bord droit.\",\"gestureTriggerTwoLeft\":\"Glissement à deux doigts vers la gauche\",\"gestureDescTwoLeft\":\"N’importe où sur le tableau de bord.\",\"gestureTriggerTwoRight\":\"Glissement à deux doigts vers la droite\",\"gestureDescTwoRight\":\"N’importe où sur le tableau de bord.\",\"gestureTriggerTwoUp\":\"Glissement à deux doigts vers le haut\",\"gestureDescTwoUp\":\"N’importe où sur le tableau de bord.\",\"gestureTriggerTwoDown\":\"Glissement à deux doigts vers le bas\",\"gestureDescTwoDown\":\"N’importe où sur le tableau de bord.\",\"gestureTriggerTwoDoubleTap\":\"Double appui à deux doigts\",\"gestureDescTwoDoubleTap\":\"N’importe où sur le tableau de bord.\",\"gestureTriggerHoldTopLeft\":\"Appui long dans le coin supérieur gauche\",\"gestureDescHoldTopLeft\":\"Environ une seconde. Sept appuis rapides à cet endroit permettent toujours de déverrouiller le tableau de bord.\",\"gestureTriggerHoldTopRight\":\"Appui long dans le coin supérieur droit\",\"gestureDescHoldTopRight\":\"Environ une seconde.\",\"gestureTriggerHoldBottomLeft\":\"Appui long dans le coin inférieur gauche\",\"gestureDescHoldBottomLeft\":\"Environ une seconde.\",\"gestureTriggerHoldBottomRight\":\"Appui long dans le coin inférieur droit\",\"gestureDescHoldBottomRight\":\"Environ une seconde.\",\"gestureTriggerWave\":\"Passage de la main, écran éteint\",\"gestureDescWave\":\"Passez la main devant le panneau lorsque l’écran est éteint. Uniquement sur les panneaux équipés d’un capteur de proximité.\",\"gestureGroupNavigation\":\"Navigation\",\"gestureGroupDashboards\":\"Tableaux de bord\",\"gestureGroupScreen\":\"Écran\",\"gestureGroupPanel\":\"Panneau\",\"gestureGroupCameras\":\"Caméras\",\"gestureGroupAssist\":\"Assist\",\"gestureGroupScripts\":\"Scripts\",\"gestureGroupAutomations\":\"Automatisations\",\"gestureGroupArea\":\"Pièce de ce panneau\",\"gestureGroupHomeAssistant\":\"Home Assistant\",\"gestureGroupMedia\":\"Médias\",\"gestureTargetDashboards\":\"Ouvrir {name}\",\"gestureTargetCameras\":\"Afficher {name}\",\"gestureTargetScripts\":\"Exécuter {name}\",\"gestureTargetAutomations\":\"Déclencher {name}\",\"gestureActionBack\":\"Retour\",\"gestureActionNextView\":\"Vue suivante\",\"gestureActionPreviousView\":\"Vue précédente\",\"gestureActionDefaultDashboard\":\"Tableau de bord par défaut\",\"gestureActionReload\":\"Recharger la page\",\"gestureActionSearch\":\"Recherche rapide\",\"gestureActionWake\":\"Rallumer l’écran\",\"gestureActionScreenOff\":\"Éteindre l’écran\",\"gestureActionScreensaver\":\"Démarrer ou arrêter l’écran de veille\",\"gestureActionBrightnessUp\":\"Augmenter la luminosité\",\"gestureActionBrightnessDown\":\"Réduire la luminosité\",\"gestureActionNavbar\":\"Afficher la barre de navigation\",\"gestureActionSettings\":\"Ouvrir les paramètres du panneau\",\"gestureActionLauncher\":\"Lanceur d’applications\",\"gestureActionLock\":\"Verrouiller ou déverrouiller le tableau de bord\",\"gestureActionGuide\":\"Afficher le guide des gestes\",\"gestureActionAssist\":\"Démarrer Assist\",\"gestureActionAssistStop\":\"Arrêter Assist\",\"gestureActionAreaLightsOff\":\"Éteindre les lumières de cette pièce\",\"gestureActionAreaLightsOn\":\"Allumer les lumières de cette pièce\",\"gestureActionEvent\":\"Envoyer un événement de geste\",\"gestureActionPlayPause\":\"Lire ou mettre en pause le média de ce panneau\",\"rendererCard\":\"Moteur de rendu intégré\",\"rendererTheme\":\"Thème du tableau de bord\",\"rendererThemeDesc\":\"Détermine qui choisit le thème clair ou sombre : Home Assistant, le panneau ou la lumière ambiante.\",\"rendererThemeFollow\":\"Comme dans Home Assistant\",\"rendererThemeDark\":\"Sombre\",\"rendererThemeLight\":\"Clair\",\"rendererThemeAmbient\":\"Lumière ambiante\",\"rendererAmbientNoteOne\":\"Le thème « Lumière ambiante » nécessite l’option « Luminosité auto ». Elle est désactivée sur {panels}, qui suit donc Home Assistant.\",\"rendererAmbientNoteMany\":\"Le thème « Lumière ambiante » nécessite l’option « Luminosité auto ». Elle est désactivée sur {panels}, qui suivent donc Home Assistant.\",\"rendererIdle\":\"Retour à l’accueil après inactivité (min)\",\"rendererIdleDesc\":\"Durée d’inactivité avant que le panneau retourne à son propre tableau de bord d’accueil. Saisissez 0 pour désactiver ce retour.\",\"rendererIdleInvalid\":\"Saisissez un nombre entier de minutes entre 0 et 1440.\",\"rendererBars\":\"Masquer les barres système d’Android\",\"rendererBarsDesc\":\"Masque les barres d’état et de navigation derrière le tableau de bord. Balayez depuis un bord pour les afficher.\",\"rendererBarsNoteOne\":\"S’applique à {count} panneau doté de barres Android. Les autres n’en ont aucune à masquer.\",\"rendererBarsNoteMany\":\"S’applique aux panneaux dotés de barres Android (nombre\xA0: {count}). Les autres n’en ont aucune à masquer.\",\"rendererNav\":\"Masquer la navigation de Home Assistant\",\"rendererNavDesc\":\"Demande à Home Assistant 2026.4.2 ou ultérieur de masquer sa barre latérale et son en-tête sur le tableau de bord.\",\"rendererOn\":\"Activé\",\"rendererOff\":\"Désactivé\",\"rendererDiffersLine\":\"{panel} : {value}.\",\"rendererResetLabel\":\"Rétablir « {setting} » sur {panel} à la valeur de « Tous les panneaux »\",\"rendererSaved\":\"Enregistré. Les panneaux connectés appliquent le réglage immédiatement, les autres à leur prochaine connexion.\",\"rendererResetDone\":\"Réinitialisé. Ce panneau suit de nouveau le réglage de « Tous les panneaux ».\",\"rendererErrorPanel\":\"Panel Assistant could not reach that panel, so its own value was not reset. Check that the panel is on and connected to your network, then select Reset again.\",\"rendererErrorRefused\":\"Le panneau n’a pas réinitialisé sa propre valeur. Réessayez.\",\"rendererFollowingOne\":\"✓ {count} panneau utilise ces réglages.\",\"rendererFollowingMany\":\"✓ {count} panneaux utilisent ces réglages.\",\"rendererPendingOne\":\"{panels} n’a pas encore appliqué ces réglages.\",\"rendererPendingMany\":\"{panels} n’ont pas encore appliqué ces réglages.\",\"rendererOlderOne\":\"{panels} needs an app update to follow these settings.\",\"rendererOlderMany\":\"{panels} need an app update to follow these settings.\",\"rendererShowAdvanced\":\"Afficher {count} réglages avancés\",\"rendererHideAdvanced\":\"Masquer les réglages avancés\",\"rendererAdvancedMark\":\"Réglage avancé\",\"systemCard\":\"Système\",\"systemLanguage\":\"Langue de l’interface\",\"systemLanguageDesc\":\"Langue des écrans propres à Panel Assistant sur tous les panneaux.\",\"systemUpdates\":\"Mettre à jour les panneaux automatiquement\",\"systemUpdatesDesc\":\"Lorsque Panel Assistant est mis à jour, il installe la nouvelle version de l’application sur chaque panneau, un à la fois. Un panneau éteint l’installe lorsqu’il redevient disponible.\",\"systemUpdatesStopped\":\"Stopped by {panel}: the new app was sent, but Home Assistant has not seen it running. Check that the panel is on and connected, then open its update Repair in Settings → System → Repairs and choose Try again. The other panels continue once the update succeeds, or if you choose Clear error.\",\"systemLanguageNote\":\"Avec « Automatique », chaque panneau utilise la langue de l’utilisateur avec lequel il se connecte à Home Assistant.\",\"systemLanguageAuto\":\"Automatique\",\"systemNotifications\":\"Notifications du panneau\",\"systemNotificationsDesc\":\"Affiche les notifications de Home Assistant par-dessus le tableau de bord et joue leurs sons d’alerte. Toute modification recharge le tableau de bord de chaque panneau.\",\"systemWarning\":\"Afficher l’avertissement réseau sur le tableau de bord\",\"systemWarningDesc\":\"Affiche un avertissement sur le tableau de bord si un panneau perd sa connexion réseau. Les vérifications et l’état du réseau restent disponibles si l’avertissement est désactivé.\",\"systemAdb\":\"Laisser ADB désactivé\",\"systemAdbDesc\":\"Protection facultative. Dès qu’un panneau se connecte à Home Assistant, il coupe ADB sur le réseau et en USB et le maintient désactivé.\",\"systemAdbNoteOne\":\"S’applique à {count} panneau capable de contrôler ADB. Si vous activez « ADB réseau » sur un panneau, « Laisser ADB désactivé » y reste désactivé.\",\"systemAdbNoteMany\":\"Nombre de panneaux concernés qui peuvent contrôler ADB : {count}. Si vous activez « ADB réseau » sur un panneau, « Laisser ADB désactivé » y reste désactivé.\",\"systemDiffersNetworkAdb\":\"{panel} : {value} (ADB réseau activé).\",\"systemOwnOne\":\"{count} panneau utilise sa propre valeur pour un réglage.\",\"systemOwnMany\":\"Nombre de panneaux qui utilisent leur propre valeur pour un réglage : {count}.\"}"),
+		allPanels: /* @__PURE__ */ JSON.parse("{\"menu\":\"Menu\",\"allPanels\":\"Tous les panneaux\",\"panelsGroup\":\"Panneaux\",\"tabOverview\":\"Vue d’ensemble\",\"tabSettings\":\"Paramètres\",\"tabLogs\":\"Journaux\",\"logsCard\":\"Journaux des panneaux\",\"logsCardHelp\":\"Une destination et un niveau de journalisation communs à tous les panneaux, y compris ceux ajoutés par la suite. Quand la destination est réglée sur « Désactivé », l’onglet Journaux affiche les nouvelles lignes en direct uniquement tant qu’il est ouvert.\",\"logsHelp\":\"À propos des journaux des panneaux\",\"close\":\"Fermer\",\"descDestination\":\"Destination des journaux de chaque panneau.\",\"descHost\":\"Nom ou adresse du serveur Syslog, ou URL HTTP complète.\",\"descPort\":\"Port Syslog sur ce serveur.\",\"descAlso\":\"Conserver aussi une copie dans Home Assistant.\",\"descAppLevel\":\"Niveau minimal de gravité des messages de l’application envoyés.\",\"descSystemLevel\":\"Niveau minimal de gravité des messages Android envoyés.\",\"destination\":\"Destination\",\"destinationOff\":\"Désactivé\",\"destinationHomeAssistant\":\"Journal de Home Assistant\",\"destinationUdp\":\"Syslog (UDP)\",\"destinationTcp\":\"Syslog (TCP)\",\"destinationHttp\":\"HTTP\",\"destinationSaved\":\"{endpoint} ({protocol}), enregistré sur {panel}\",\"host\":\"Hôte ou URL HTTP\",\"port\":\"Port\",\"alsoHomeAssistant\":\"Écrire aussi dans le journal de Home Assistant\",\"appLevel\":\"Niveau de journalisation de l’application\",\"systemLevel\":\"Niveau de journalisation du système\",\"levelOff\":\"Désactivé\",\"levelVerbose\":\"Détaillé\",\"levelDebug\":\"Débogage\",\"levelInfo\":\"Information\",\"levelWarning\":\"Avertissement\",\"levelError\":\"Erreur\",\"levelFatal\":\"Fatal\",\"saving\":\"Enregistrement…\",\"saved\":\"Enregistré. Les panneaux qui envoient des journaux se reconnectent pour appliquer le nouveau paramètre.\",\"errorHost\":\"Saisissez un hôte ou une URL HTTP.\",\"errorSaved\":\"Cette destination enregistrée n’est plus disponible. Choisissez-en une autre.\",\"errorInvalid\":\"Vérifiez l’hôte, l’URL et le port.\",\"errorFailed\":\"Panel Assistant n’a pas enregistré le paramètre. Réessayez.\",\"filterPanel\":\"Panneau\",\"filterSource\":\"Source\",\"filterPriority\":\"Niveau minimum\",\"sourceAll\":\"Toutes les sources\",\"sourceApp\":\"Application\",\"sourceSystem\":\"Système\",\"sourceConsole\":\"Console du navigateur\",\"logsOff\":\"Quand la destination des journaux est réglée sur « Désactivé », cet onglet affiche les nouvelles lignes en direct uniquement tant qu’il est ouvert. Choisissez une destination dans les Paramètres pour les conserver.\",\"logsNotConnected\":\"{panel} is not connected, so it sends no logs now. Check that the panel is on, then see its status on the Overview tab.\",\"logsNotOffered\":\"{panel} runs an older app that cannot send its logs to Panel Assistant. Update the app on that panel.\",\"openSettings\":\"Modifier dans les Paramètres\",\"logsHint\":\"Lignes reçues par Panel Assistant de chaque panneau depuis le démarrage de Home Assistant, les plus récentes en premier, jusqu’à 500 par panneau. Elles ne sont pas enregistrées.\",\"logsEmpty\":\"Aucune ligne de journal pour le moment. Les nouvelles lignes apparaissent ici à mesure que les panneaux les envoient.\",\"logsFailed\":\"The logs could not be opened. Reload this page to try again.\",\"tabEntities\":\"Filtre d’entités\",\"tabProfiles\":\"Profils\",\"tabBackups\":\"Sauvegardes\",\"pause\":\"Mettre en pause\",\"resume\":\"Reprendre\",\"clear\":\"Effacer\",\"follow\":\"Suivre les nouvelles lignes\",\"filterText\":\"Filtrer les lignes\",\"searchCard\":\"Panneaux connus des autres applications\",\"searchLabel\":\"Les rechercher après le démarrage de Home Assistant\",\"descSearch\":\"Une seule fois, 15 minutes après le démarrage de Home Assistant et uniquement pendant son inactivité, Panel Assistant examine les appareils connus de Fully Kiosk, Shelly, ESPHome et de l’application Home Assistant Companion, puis propose les panneaux qu’il y trouve dans Découverts. Les adresses déjà ajoutées ne sont pas contactées. L’ouverture d’Ajouter une intégration lance toujours cette recherche.\",\"searchSaved\":\"Enregistré.\",\"descriptions\":\"Descriptions\",\"voiceCard\":\"Assistant vocal\",\"voiceWords\":\"Mots d’activation\",\"voiceWordsDesc\":\"Chaque panneau équipé d’un microphone reste à l’écoute des mots que vous cochez.\",\"voiceListLabel\":\"Mots d’activation et pipelines\",\"voiceUnseeded\":\"Aucune sélection pour le moment. Chaque panneau reste à l’écoute de ses propres mots d’activation tant que vous n’en cochez aucun ici.\",\"voiceWordHeader\":\"Mot d’activation\",\"voiceStarts\":\"Lance\",\"voicePreferred\":\"Pipeline préféré\",\"voicePipelineFor\":\"Pipeline pour {word}\",\"voiceListenFor\":\"Détecter {word}\",\"voiceCommunity\":\"Communauté\",\"voiceOwn\":\"Vos modèles\",\"voiceRemove\":\"Retirer\",\"voiceRemoveLabel\":\"Retirer {word} de tous les panneaux\",\"voiceAdd\":\"Ajouter un mot d’activation\",\"voiceAddDesc\":\"Les modèles de mots d’activation de la communauté sont entraînés et publiés par d’autres personnes. Vérifiez qui les a créés et sous quelle licence ils sont publiés.\",\"voiceTrainLink\":\"Comment entraîner votre propre mot d’activation\",\"voiceImport\":\"Importer un mot d’activation déjà entraîné…\",\"voiceAddButton\":\"Ajouter\",\"voiceAdvancedMark\":\"Paramètre avancé\",\"voiceStopWord\":\"Mot d’arrêt\",\"voiceStopWordDesc\":\"Dites \\\"stop\\\" pour interrompre une réponse ou une annonce, ou arrêter un minuteur qui sonne.\",\"voiceFollowing\":\"✓ {count} panneaux équipés d’un microphone utilisent ces paramètres.\",\"voiceFollowingOne\":\"✓ 1 panneau équipé d’un microphone utilise ces paramètres.\",\"voiceInstalling\":\"{panel} does not have {words} yet. If this does not change, check Repairs in Home Assistant, or restart the panel to try again, and unlock it if it has a screen lock.\",\"voiceNoCopy\":\"{panel} does not have {words}, and Panel Assistant has no copy it can install. You can leave this: panels that already have the wake word keep using it. To install it on {panel}, add it again under Add a wake word in this card's advanced settings. For your own wake word you need its .json and .tflite files. Without them, do not untick it: you could not tick it again.\",\"voiceCannotFollow\":\"{panel} needs an app update to follow these settings.\",\"voiceDiffered\":\"Ces panneaux écoutaient auparavant des mots d’activation différents. Ils utilisent désormais ces paramètres :\",\"voiceDifferedAdds\":\"détecte désormais aussi {words}\",\"voiceDifferedDrops\":\"ne détecte plus {words}\",\"voiceDismiss\":\"Fermer\",\"voiceShowAdvanced\":\"Afficher {count} paramètres avancés\",\"voiceHideAdvanced\":\"Masquer les paramètres avancés\",\"voiceSaved\":\"Enregistré dans Home Assistant.\",\"voiceAdding\":\"Téléchargement et installation en cours sur tous les panneaux…\",\"voiceErrorLastWord\":\"Every panel needs at least one wake word. Tick another one first.\",\"voiceErrorUnavailable\":\"That wake word is no longer available. Choose another. If it is still listed, remove it and add it again.\",\"voiceErrorDownload\":\"Panel Assistant could not add that wake word. Check that Home Assistant has an internet connection, then select Add again. If it still fails, choose another wake word.\",\"voiceErrorName\":\"That .json file name cannot be used for a new wake word. Another wake word may already use it. Give the file a different name that starts with a letter and uses only the letters a to z and numbers, then import both files again. To replace a wake word you added, remove it first.\",\"voiceErrorRefused\":\"Panel Assistant cannot use those files as a wake word. Choose the .json file and the .tflite file that belong together, then import both again. If that fails, see How to train your own.\",\"voiceImportFiles\":\"Sélectionnez à la fois le fichier .json et le fichier .tflite du mot d’activation.\",\"gesturesCard\":\"Gestes\",\"gestureAbout\":\"À propos de {gesture}\",\"gestureNothing\":\"Aucune action\",\"gestureOff\":\"Désactivé\",\"gestureIgnoreNote\":\"Le geste est intercepté puis ignoré. Le tableau de bord ne le reçoit pas.\",\"gestureAdd\":\"Ajouter un geste\",\"gestureAddDesc\":\"Ces gestes sont fixes sur tous les panneaux. Glissez vers le haut depuis le bord inférieur pour afficher la barre de navigation, touchez sept fois le coin supérieur gauche pour déverrouiller et touchez l’écran pour le rallumer.\",\"gestureChoose\":\"Choisir…\",\"gestureAddButton\":\"Ajouter\",\"gestureRunsInHa\":\"S’exécute dans Home Assistant avec le nom et la pièce de ce panneau.\",\"gestureHelpHa\":\"Les scripts, les automatisations, les actions de pièce et l’événement de geste s’exécutent dans Home Assistant avec le nom du panneau, sa pièce et le geste. Un même choix fonctionne ainsi dans chaque pièce.\",\"gestureDiffers\":\"Différent\",\"gestureDiffersLine\":\"{panel} : {action}.\",\"gestureReset\":\"Réinitialiser\",\"gestureResetLabel\":\"Réinitialiser {gesture} sur {panel} à la valeur de « Tous les panneaux »\",\"gestureRemove\":\"Retirer\",\"gestureRemoveLabel\":\"Retirer {gesture}\",\"gestureRemoved\":\"Geste retiré. Les panneaux laissent de nouveau le tableau de bord traiter ce geste.\",\"gestureSaved\":\"Enregistré. Les panneaux connectés appliquent le réglage immédiatement, les autres à leur prochaine connexion.\",\"gestureResetDone\":\"Réinitialisé. Ce panneau suit de nouveau le réglage de « Tous les panneaux ».\",\"gestureErrorPanel\":\"Panel Assistant could not reach that panel, so its own choice was not reset. Check that the panel is on and connected to your network, then select Reset again.\",\"gestureErrorRefused\":\"Le panneau n’a pas réinitialisé son réglage. Réessayez.\",\"gestureErrorOldApp\":\"One of your panels needs an app update before gestures can be set for every panel.\",\"gestureTriggerEdgeTop\":\"Glissement vers le bas depuis le bord supérieur\",\"gestureDescEdgeTop\":\"Commencez à 24 dp ou moins du bord supérieur et glissez vers le bas.\",\"gestureTriggerEdgeLeft\":\"Glissement vers l’intérieur depuis le bord gauche\",\"gestureDescEdgeLeft\":\"Faites glisser un doigt depuis le bord gauche.\",\"gestureTriggerEdgeRight\":\"Glissement vers l’intérieur depuis le bord droit\",\"gestureDescEdgeRight\":\"Faites glisser un doigt depuis le bord droit.\",\"gestureTriggerTwoLeft\":\"Glissement à deux doigts vers la gauche\",\"gestureDescTwoLeft\":\"N’importe où sur le tableau de bord.\",\"gestureTriggerTwoRight\":\"Glissement à deux doigts vers la droite\",\"gestureDescTwoRight\":\"N’importe où sur le tableau de bord.\",\"gestureTriggerTwoUp\":\"Glissement à deux doigts vers le haut\",\"gestureDescTwoUp\":\"N’importe où sur le tableau de bord.\",\"gestureTriggerTwoDown\":\"Glissement à deux doigts vers le bas\",\"gestureDescTwoDown\":\"N’importe où sur le tableau de bord.\",\"gestureTriggerTwoDoubleTap\":\"Double appui à deux doigts\",\"gestureDescTwoDoubleTap\":\"N’importe où sur le tableau de bord.\",\"gestureTriggerHoldTopLeft\":\"Appui long dans le coin supérieur gauche\",\"gestureDescHoldTopLeft\":\"Environ une seconde. Sept appuis rapides à cet endroit permettent toujours de déverrouiller le tableau de bord.\",\"gestureTriggerHoldTopRight\":\"Appui long dans le coin supérieur droit\",\"gestureDescHoldTopRight\":\"Environ une seconde.\",\"gestureTriggerHoldBottomLeft\":\"Appui long dans le coin inférieur gauche\",\"gestureDescHoldBottomLeft\":\"Environ une seconde.\",\"gestureTriggerHoldBottomRight\":\"Appui long dans le coin inférieur droit\",\"gestureDescHoldBottomRight\":\"Environ une seconde.\",\"gestureTriggerWave\":\"Passage de la main, écran éteint\",\"gestureDescWave\":\"Passez la main devant le panneau lorsque l’écran est éteint. Uniquement sur les panneaux équipés d’un capteur de proximité.\",\"gestureGroupNavigation\":\"Navigation\",\"gestureGroupDashboards\":\"Tableaux de bord\",\"gestureGroupScreen\":\"Écran\",\"gestureGroupPanel\":\"Panneau\",\"gestureGroupCameras\":\"Caméras\",\"gestureGroupAssist\":\"Assist\",\"gestureGroupScripts\":\"Scripts\",\"gestureGroupAutomations\":\"Automatisations\",\"gestureGroupArea\":\"Pièce de ce panneau\",\"gestureGroupHomeAssistant\":\"Home Assistant\",\"gestureGroupMedia\":\"Médias\",\"gestureTargetDashboards\":\"Ouvrir {name}\",\"gestureTargetCameras\":\"Afficher {name}\",\"gestureTargetScripts\":\"Exécuter {name}\",\"gestureTargetAutomations\":\"Déclencher {name}\",\"gestureActionBack\":\"Retour\",\"gestureActionNextView\":\"Vue suivante\",\"gestureActionPreviousView\":\"Vue précédente\",\"gestureActionDefaultDashboard\":\"Tableau de bord par défaut\",\"gestureActionReload\":\"Recharger la page\",\"gestureActionSearch\":\"Recherche rapide\",\"gestureActionWake\":\"Rallumer l’écran\",\"gestureActionScreenOff\":\"Éteindre l’écran\",\"gestureActionScreensaver\":\"Démarrer ou arrêter l’écran de veille\",\"gestureActionBrightnessUp\":\"Augmenter la luminosité\",\"gestureActionBrightnessDown\":\"Réduire la luminosité\",\"gestureActionNavbar\":\"Afficher la barre de navigation\",\"gestureActionSettings\":\"Ouvrir les paramètres du panneau\",\"gestureActionLauncher\":\"Lanceur d’applications\",\"gestureActionLock\":\"Verrouiller ou déverrouiller le tableau de bord\",\"gestureActionGuide\":\"Afficher le guide des gestes\",\"gestureActionAssist\":\"Démarrer Assist\",\"gestureActionAssistStop\":\"Arrêter Assist\",\"gestureActionAreaLightsOff\":\"Éteindre les lumières de cette pièce\",\"gestureActionAreaLightsOn\":\"Allumer les lumières de cette pièce\",\"gestureActionEvent\":\"Envoyer un événement de geste\",\"gestureActionPlayPause\":\"Lire ou mettre en pause le média de ce panneau\",\"rendererCard\":\"Moteur de rendu intégré\",\"rendererTheme\":\"Thème du tableau de bord\",\"rendererThemeDesc\":\"Détermine qui choisit le thème clair ou sombre : Home Assistant, le panneau ou la lumière ambiante.\",\"rendererThemeFollow\":\"Comme dans Home Assistant\",\"rendererThemeDark\":\"Sombre\",\"rendererThemeLight\":\"Clair\",\"rendererThemeAmbient\":\"Lumière ambiante\",\"rendererAmbientNoteOne\":\"Le thème « Lumière ambiante » nécessite l’option « Luminosité auto ». Elle est désactivée sur {panels}, qui suit donc Home Assistant.\",\"rendererAmbientNoteMany\":\"Le thème « Lumière ambiante » nécessite l’option « Luminosité auto ». Elle est désactivée sur {panels}, qui suivent donc Home Assistant.\",\"rendererIdle\":\"Retour à l’accueil après inactivité (min)\",\"rendererIdleDesc\":\"Durée d’inactivité avant que le panneau retourne à son propre tableau de bord d’accueil. Saisissez 0 pour désactiver ce retour.\",\"rendererIdleInvalid\":\"Saisissez un nombre entier de minutes entre 0 et 1440.\",\"rendererBars\":\"Masquer les barres système d’Android\",\"rendererBarsDesc\":\"Masque les barres d’état et de navigation derrière le tableau de bord. Balayez depuis un bord pour les afficher.\",\"rendererBarsNoteOne\":\"S’applique à {count} panneau doté de barres Android. Les autres n’en ont aucune à masquer.\",\"rendererBarsNoteMany\":\"S’applique aux panneaux dotés de barres Android (nombre\xA0: {count}). Les autres n’en ont aucune à masquer.\",\"rendererNav\":\"Masquer la navigation de Home Assistant\",\"rendererNavDesc\":\"Demande à Home Assistant 2026.4.2 ou ultérieur de masquer sa barre latérale et son en-tête sur le tableau de bord.\",\"rendererOn\":\"Activé\",\"rendererOff\":\"Désactivé\",\"rendererDiffersLine\":\"{panel} : {value}.\",\"rendererResetLabel\":\"Réinitialiser « {setting} » sur {panel} à la valeur de « Tous les panneaux »\",\"rendererSaved\":\"Enregistré. Les panneaux connectés appliquent le réglage immédiatement, les autres à leur prochaine connexion.\",\"rendererResetDone\":\"Réinitialisé. Ce panneau suit de nouveau le réglage de « Tous les panneaux ».\",\"rendererErrorPanel\":\"Panel Assistant could not reach that panel, so its own value was not reset. Check that the panel is on and connected to your network, then select Reset again.\",\"rendererErrorRefused\":\"Le panneau n’a pas réinitialisé sa propre valeur. Réessayez.\",\"rendererFollowingOne\":\"✓ {count} panneau utilise ces réglages.\",\"rendererFollowingMany\":\"✓ {count} panneaux utilisent ces réglages.\",\"rendererPendingOne\":\"{panels} n’a pas encore appliqué ces réglages.\",\"rendererPendingMany\":\"{panels} n’ont pas encore appliqué ces réglages.\",\"rendererOlderOne\":\"{panels} needs an app update to follow these settings.\",\"rendererOlderMany\":\"{panels} need an app update to follow these settings.\",\"rendererShowAdvanced\":\"Afficher {count} réglages avancés\",\"rendererHideAdvanced\":\"Masquer les réglages avancés\",\"rendererAdvancedMark\":\"Réglage avancé\",\"systemCard\":\"Système\",\"systemLanguage\":\"Langue de l’interface\",\"systemLanguageDesc\":\"Langue des écrans propres à Panel Assistant sur tous les panneaux.\",\"systemUpdates\":\"Mettre à jour les panneaux automatiquement\",\"systemUpdatesDesc\":\"Lorsque Panel Assistant est mis à jour, il installe la nouvelle version de l’application sur chaque panneau, un à la fois. Un panneau éteint l’installe lorsqu’il redevient disponible.\",\"systemUpdatesStopped\":\"Stopped by {panel}: the new app was sent, but Home Assistant has not seen it running. Check that the panel is on and connected, then open its update Repair in Settings → System → Repairs and choose Try again. The other panels continue once the update succeeds, or if you choose Clear error.\",\"systemLanguageNote\":\"Avec « Automatique », chaque panneau utilise la langue de l’utilisateur avec lequel il se connecte à Home Assistant.\",\"systemLanguageAuto\":\"Automatique\",\"systemNotifications\":\"Notifications du panneau\",\"systemNotificationsDesc\":\"Affiche les notifications de Home Assistant par-dessus le tableau de bord et joue leurs sons d’alerte. Toute modification recharge le tableau de bord de chaque panneau.\",\"systemWarning\":\"Afficher l’avertissement réseau sur le tableau de bord\",\"systemWarningDesc\":\"Affiche un avertissement sur le tableau de bord si un panneau perd sa connexion réseau. Les vérifications et l’état du réseau restent disponibles si l’avertissement est désactivé.\",\"systemAdb\":\"Laisser ADB désactivé\",\"systemAdbDesc\":\"Protection facultative. Dès qu’un panneau se connecte à Home Assistant, il coupe ADB sur le réseau et en USB et le maintient désactivé.\",\"systemAdbNoteOne\":\"S’applique à {count} panneau capable de contrôler ADB. Si vous activez « ADB réseau » sur un panneau, « Laisser ADB désactivé » y reste désactivé.\",\"systemAdbNoteMany\":\"Nombre de panneaux concernés qui peuvent contrôler ADB : {count}. Si vous activez « ADB réseau » sur un panneau, « Laisser ADB désactivé » y reste désactivé.\",\"systemDiffersNetworkAdb\":\"{panel} : {value} (ADB réseau activé).\",\"systemOwnOne\":\"{count} panneau utilise sa propre valeur pour un réglage.\",\"systemOwnMany\":\"Nombre de panneaux qui utilisent leur propre valeur pour un réglage : {count}.\"}"),
 		entityFilter: /* @__PURE__ */ JSON.parse("{\"liveUnavailable\":\"Les mises à jour en direct sont indisponibles. Les données affichées peuvent être obsolètes. Rechargez pour vous reconnecter.\",\"prototype\":\"Development\",\"notice\":\"v1.1 development. Each manual choice is stored in the authoritative dashboard document immediately. Stored choices do not change panel entity filters. Earlier preview choices are not imported.\",\"about\":\"À propos des choix enregistrés\",\"details\":\"Détails du tableau de bord\",\"title\":\"Filtre d’entités côté serveur\",\"dashboard\":\"Tableau de bord\",\"findings\":\"Constats\",\"findingsHelp\":\"Panel Assistant détermine, à partir de ce tableau de bord, les entités dont chaque panneau a besoin. Un constat signale une carte pour laquelle cette liste ne peut pas être établie entièrement à l’avance.\",\"noFindings\":\"Vous n’avez rien à faire ici.\",\"entities\":\"Entités\",\"search\":\"Rechercher sur cette page\",\"entityId\":\"Identifiant d’entité\",\"addPin\":\"Épingler une entité\",\"entitiesHelp\":\"Chaque changement de mode est enregistré immédiatement. «\xA0Automatique\xA0» retire une inclusion ou une exclusion manuelle. «\xA0Épinglée\xA0» enregistre une inclusion et «\xA0Exclue\xA0» enregistre une exclusion. Cochez plusieurs entités pour les modifier en une seule opération. La sélection est conservée d’une page à l’autre. Vous pouvez épingler un identifiant d’entité connu de Home Assistant, même si cette entité n’a pas d’état actuel. La recherche filtre uniquement cette page.\",\"noEntities\":\"Aucune entité correspondante.\",\"previous\":\"Précédent\",\"next\":\"Suivant\",\"automatic\":\"Automatique\",\"pinned\":\"Épinglée\",\"excluded\":\"Exclue\",\"invalidEntity\":\"Saisissez un identifiant d’entité en minuscules, par exemple light.kitchen, de 255 caractères au maximum.\",\"conflict\":\"Les choix enregistrés ont changé ailleurs. Rechargez le tableau de bord avant de choisir à nouveau une action.\",\"unknownDashboard\":\"Ce tableau de bord n’est plus disponible. Rechargez la liste des tableaux de bord.\",\"confirmationRequired\":\"Panel Assistant needs an up-to-date reading of the dashboard before you can exclude entities. Select Reload, then try again.\",\"unavailable\":\"Panel Assistant has no up-to-date reading of the dashboard, so entities cannot be excluded and Include all is unavailable. It only reads a panel's home dashboard and the dashboards linked from it. Check that the dashboard opens in Home Assistant, wait a minute, then select Reload. If this message stays, restart Home Assistant.\",\"invalidEdit\":\"Panel Assistant a refusé d’enregistrer ce choix. Vérifiez-le et réessayez.\",\"failed\":\"Panel Assistant could not complete this request. Select Reload, then try again. If this message comes back, restart Home Assistant.\",\"excludeConfirm\":\"Le tableau de bord enregistré fait référence à {entity}. Enregistrer une exclusion pour cette entité ? Les filtres d’entités des panneaux restent inchangés.\",\"loading\":\"Chargement des données enregistrées du tableau de bord…\",\"noDashboards\":\"No dashboards to show. A dashboard appears here once a connected panel uses it as its home dashboard. Check that a panel is connected, then select Reload.\",\"saving\":\"Enregistrement du choix…\",\"saved\":\"Choix manuel enregistré. Les filtres d’entités des panneaux restent inchangés.\",\"configReference\":\"Référence dans le tableau de bord\",\"candidate\":\"Entité candidate\",\"manual\":\"Choix manuel enregistré\",\"modeFor\":\"Mode de {entity}\",\"page\":\"{first}–{last} sur {total}\",\"summary\":\"Références dans le tableau de bord : {static} · candidates : {candidates} · épinglages enregistrés : {pins} · exclusions enregistrées : {exclusions}\",\"analyzedAt\":\"Analyse : {time} · révision {revision}\",\"notAnalyzed\":\"Ce tableau de bord n’a pas encore été analysé.\",\"reload\":\"Recharger\",\"snapshotChanged\":\"Les données du tableau de bord ont changé pendant la navigation entre les pages. Rechargez-les avant de continuer.\",\"staleIncarnation\":\"Ce tableau de bord a été remplacé. Rechargez les données avant de choisir à nouveau une action.\",\"unknownEntity\":\"Home Assistant has no entity with this id, so it cannot be pinned or excluded. It may be misspelled, renamed or removed. Check the id in Settings → Devices & services → Entities.\",\"storageError\":\"Panel Assistant could not confirm what is saved. Select Reload to check your choices. If this message comes back, restart Home Assistant.\",\"unauthorized\":\"Only a Home Assistant administrator can use this page. Sign in with an administrator account, then open this page again.\",\"observed\":\"Observée\",\"refreshed\":\"Les données enregistrées du tableau de bord ont été rechargées. Les filtres d’entités des panneaux restent inchangés.\",\"findingAccept\":\"Tout inclure\",\"findingRestore\":\"Annuler le choix\",\"findingAccepted\":\"Incluses\",\"findingStale\":\"Le tableau de bord a changé depuis leur inclusion.\",\"findingAcceptConfirm\":\"Inclure toutes les entités qui correspondent à cette règle du tableau de bord actuel ({size} au total, {source})\xA0? Panel Assistant enregistre ce choix. Les filtres d’entités des panneaux restent inchangés.\",\"findingSaved\":\"Choix enregistré. Les filtres d’entités des panneaux restent inchangés.\",\"findingChanged\":\"Ce constat a changé ou n’est plus disponible. Rechargez les données avant de choisir à nouveau une action.\",\"findingNotAcceptable\":\"Ces entités ne peuvent pas être incluses. Rechargez les données pour consulter l’analyse actuelle.\",\"findingConfirmationRequired\":\"Panel Assistant needs an up-to-date reading of the dashboard before you can include these entities. Select Reload, then try again.\",\"findingsLearned\":\"Cartes personnalisées, modèles et vues générées détectés pendant le fonctionnement du panneau\xA0: {count}. Le panneau signale les entités affichées par ces éléments.\",\"findingsUnavailable\":\"Les constats s’afficheront après le redémarrage de Home Assistant.\",\"findingSetDashboard\":\"Problèmes de lecture de ce tableau de bord\",\"findingSetDashboardHelp\":\"Panel Assistant n’a pas pu lire l’intégralité de ce tableau de bord. Il se peut donc qu’un panneau qui l’affiche passe à côté de certaines entités. Tant que le problème persiste, épinglez dans «\xA0Entités\xA0» celles dont un panneau ne met plus les données à jour.\",\"findingSetAreaRule\":\"Cartes qui sélectionnent les entités par zone ou par règle\",\"findingSetAreaRuleHelp\":\"Ces cartes sélectionnent leurs entités par zone ou selon une règle que Panel Assistant ne peut pas vérifier à l’avance. Le panneau signale les entités affichées. En général, vous n’avez rien à faire. Si un panneau cesse de mettre à jour les données d’une entité affichée par l’une de ces cartes, épinglez-la dans «\xA0Entités\xA0».\",\"findingSetBroad\":\"Règles qui correspondent à de nombreuses entités\",\"findingSetBroadHelp\":\"Chacune de ces règles correspond à plus d’entités que Panel Assistant n’en retiendrait normalement pour un panneau. «\xA0Tout inclure\xA0» enregistre votre choix de retenir pour ce tableau de bord toutes les entités qui correspondent à la règle. Les filtres d’entités des panneaux restent inchangés pour l’instant.\",\"findingSetExpression\":\"Expressions que Panel Assistant ne peut pas lire\",\"findingSetExpressionHelp\":\"Ces cartes calculent à l’affichage une valeur, par exemple un style, que Panel Assistant ne peut pas lire à l’avance. Si un panneau cesse de mettre à jour les données d’une entité affichée par l’une de ces cartes, épinglez-la dans «\xA0Entités\xA0».\",\"findingSetTemplate\":\"Modèles que Panel Assistant n’a pas pu évaluer\",\"findingSetTemplateHelp\":\"Ces cartes construisent leur liste d’entités à partir d’un modèle qui a échoué, a pris trop de temps ou lit toutes les entités. Le panneau signale les entités affichées. En général, vous n’avez rien à faire. Si un panneau cesse de mettre à jour les données d’une entité affichée par l’une de ces cartes, épinglez-la dans «\xA0Entités\xA0» ou corrigez le modèle.\",\"findingSetOther\":\"Autres constats\",\"findingSetOtherHelp\":\"Panel Assistant n’a pas pu déterminer à l’avance les entités de ces cartes. Le panneau signale les entités affichées. Si un panneau cesse de mettre à jour les données d’une entité affichée par l’une de ces cartes, épinglez-la dans «\xA0Entités\xA0».\",\"findingDismiss\":\"Masquer\",\"findingShowAgain\":\"Afficher de nouveau\",\"findingDismissed\":\"Masqué\xA0: {title} ({count})\",\"findingDismissedDecided\":\"Vos choix «\xA0Tout inclure\xA0» restent enregistrés. «\xA0Annuler le choix\xA0» efface le choix de la règle concernée.\",\"findingWhere\":\"Vue {view} · {where}\",\"findingWholeDashboard\":\"Tableau de bord entier\",\"findingWholeView\":\"Vue entière\",\"findingCard\":\"carte {n}\",\"findingSection\":\"section {n}\",\"findingRule\":\"règle {n}\",\"findingAbsent\":\"Ne figure plus sur le tableau de bord\",\"findingMatches\":\"Nombre d’entités correspondantes\xA0: {size}\",\"findingReasonArea\":\"Zone choisie à l’affichage du tableau de bord\",\"findingReasonExclusion\":\"La règle d’exclusion ne peut pas être vérifiée à l’avance\",\"findingReasonNoBound\":\"Aucune limite au nombre d’entités listées\",\"findingReasonTarget\":\"Cible choisie à l’affichage du tableau de bord\",\"findingReasonNoInclude\":\"La règle ne spécifie aucun élément à inclure\",\"findingReasonInvalidList\":\"Le modèle de liste d’entités n’est pas valide\",\"findingReasonExpression\":\"Valeur calculée à l’affichage de la carte\",\"findingReasonTimeout\":\"L’évaluation du modèle a pris trop de temps\",\"findingReasonAllStates\":\"Le modèle lit toutes les entités\",\"findingReasonTemplateError\":\"Le modèle n’a pas pu être évalué\",\"retiredTitle\":\"Tableaux de bord archivés\",\"retiredLoad\":\"Charger le catalogue des documents archivés\",\"retiredHelp\":\"Consultez les anciens épinglages d’entités. Si vous les reprenez, ils sont ajoutés au document actuel du même tableau de bord. Les exclusions actuelles restent prioritaires. Les exclusions archivées et les décisions relatives aux constats ne sont pas copiées. Les filtres d’entités des panneaux restent inchangés.\",\"retiredEmpty\":\"Aucun document archivé.\",\"retiredInspect\":\"Consulter les épinglages\",\"retiredAt\":\"Archivé : {time} · instance {incarnation}\",\"retiredCounts\":\"Épinglages archivés : {pins} · exclusions archivées : {exclusions}\",\"retiredNoPins\":\"Ce document archivé ne contient aucun épinglage d’entité.\",\"retiredAdopt\":\"Reprendre les épinglages archivés\",\"retiredTargetRequired\":\"To adopt these pins, choose this dashboard under Dashboard above. If it is not listed there, its pins cannot be adopted.\",\"retiredConfirm\":\"Reprendre tous les épinglages archivés de {dashboard} (instance {incarnation}) dans son document actuel ({pins} au total) ? Les exclusions actuelles restent prioritaires. Les exclusions archivées et les décisions relatives aux constats ne sont pas copiées. Les filtres d’entités des panneaux restent inchangés.\",\"retiredSaved\":\"Épinglages enregistrés : {added} · entités déjà épinglées : {already} · entités ignorées en raison d’une exclusion actuelle : {skipped}. Les filtres d’entités des panneaux restent inchangés.\",\"retiredNotFound\":\"This retired document is no longer available. Select Reload, then Load retired documents.\",\"retirementPending\":\"Panel Assistant has not finished retiring this dashboard, so its pins cannot be adopted and its record cannot be removed yet. Reload and try again later. If this message returns, restart Home Assistant.\",\"retiredInvalid\":\"Panel Assistant cannot read the saved record of a retired dashboard, so its pins cannot be adopted and the record cannot be removed. If you still use that dashboard, reload, then pin the entities you need under Entities.\",\"retiredAttribution\":\"Ancien choix « {mode} » · {actor} · {time}\",\"activateExclusion\":\"Activer l’exclusion\",\"inactiveLabel\":\"Exclusion inactive · {reason} · {time}\",\"inactiveUnknown\":\"Exclusion inactive · détails indisponibles\",\"inactivePanelConflict\":\"Conflit avec un panneau\",\"inactivePreviouslyServed\":\"Ce panneau a déjà été pris en charge par le serveur\",\"inactiveUnverifiedImport\":\"Exclusion importée à vérifier\",\"inactiveConfirm\":\"Activer l’exclusion inactive de {entity} dans {dashboard} ? Motif historique : {reason} · {time}. {impact} L’activation supprime tout épinglage actuel de cette entité. Une exclusion active sera enregistrée. Les filtres d’entités des panneaux restent inchangés.\",\"inactiveStaticImpact\":\"La configuration actuelle du tableau de bord fait référence à cette entité. L’activation exclut cette référence des données enregistrées du tableau de bord.\",\"inactiveSaved\":\"Exclusion activée et enregistrée. Les filtres d’entités des panneaux restent inchangés.\",\"inactiveChanged\":\"Cette exclusion inactive a changé ou n’est plus disponible. Rechargez les données avant de l’activer.\",\"inactiveConfirmationRequired\":\"An inactive exclusion is new or has changed. Reload, review it under Entities, then try again.\",\"inactiveCount\":\"Exclusions inactives : {count}\",\"retiredRemove\":\"Supprimer l’enregistrement archivé\",\"retiredRemoveHelp\":\"Supprime définitivement cet enregistrement archivé. Le tableau de bord actuel et les filtres d’entités des panneaux restent inchangés.\",\"retiredRemoveConfirm\":\"Supprimer définitivement l’enregistrement archivé de {dashboard} (instance {incarnation}) ? Les données de cet enregistrement sur les entités épinglées, les exclusions et les décisions relatives aux constats seront supprimées. Cette action est irréversible. Le tableau de bord actuel et les filtres d’entités des panneaux restent inchangés.\",\"retiredRemoved\":\"Enregistrement archivé supprimé.\",\"retiredRemovalMarker\":\"Suppression en attente · {actor} · {time}\",\"retiredRemoveRetry\":\"Réessayer la suppression\",\"retiredRemovalPending\":\"Removing this archived record did not finish. Select Reload, then Load retired documents, then Retry removal beside the record.\",\"statusUnavailable\":\"Indisponible\",\"documentTitle\":\"Titre du tableau de bord : {title}\",\"documentKey\":\"Clé du tableau de bord : {key}\",\"registrationStatus\":\"Inscription : {status}\",\"registrationRegistered\":\"Inscrit\",\"registrationMissing\":\"Absent\",\"registrationReplaced\":\"Remplacé\",\"observedCount\":\"Observations conservées : {count}\",\"clearObserved\":\"Effacer les observations issues de l’apprentissage\",\"clearObservedConfirm\":\"Effacer toutes les observations issues de l’apprentissage pour {dashboard} ({count} au total) ? Les données de diagnostic brutes et les choix manuels sont conservés. Cette action est irréversible. Les filtres d’entités des panneaux restent inchangés.\",\"observedCleared\":\"Les observations issues de l’apprentissage ont été effacées. Les données de diagnostic brutes et les choix manuels ont été conservés. Les filtres d’entités des panneaux restent inchangés.\",\"reportDay\":\"Jour de rapport {day}\",\"lastChange\":\"Dernière modification de l’ensemble d’entités du document : {time} · ajouts : {added} · retraits : {removed} · {reasons}\",\"discoveryTitle\":\"Comment les entités sont trouvées\",\"discoveryHelp\":\"Panel Assistant trouve à trois endroits les entités utilisées par ce tableau de bord. Chaque ligne indique quand quelque chose a été trouvé pour la dernière fois à l’endroit correspondant.\",\"discoveryServer\":\"Configuration du tableau de bord · Dernière lecture le {time}. Entités trouvées : {count}. La configuration est lue à l’enregistrement du tableau de bord et au moins une fois par heure.\",\"discoveryServerNever\":\"Configuration du tableau de bord · Pas encore lue.\",\"discoveryPanel\":\"Rapports des panneaux · Entités signalées : {count}. Dernier rapport le {time}. Entités ajoutées automatiquement au filtre parce qu’un panneau en avait besoin : {added}. Entités hors du filtre : {outside}.\",\"discoveryPanelNone\":\"Rapports des panneaux · Aucun panneau n’a envoyé de rapport pour ce tableau de bord au cours des 30 derniers jours.\",\"discoveryBrowser\":\"Éditeur de tableaux de bord et navigateurs · Entités observées : {count}. Dernière observation le {time}. Parmi elles, entités hors du filtre : {outside}.\",\"discoveryBrowserNone\":\"Éditeur de tableaux de bord et navigateurs · Aucune surveillance. Panel Assistant n’ajoute aucun script aux pages de Home Assistant et ne détecte donc aucune entité pendant la modification d’un tableau de bord. L’enregistrement du tableau de bord déclenche la lecture de la configuration décrite ci-dessus.\",\"lastChangeUnavailable\":\"Dernière modification de l’ensemble d’entités du document : {status}\",\"coverageStatus\":\"Couverture : {status}\",\"coverageUnqualified\":\"Non confirmée\",\"panelConvergence\":\"Convergence sur les panneaux : {status}\",\"bulkPin\":\"Épingler la sélection\",\"bulkAutomatic\":\"Passer la sélection en mode automatique\",\"bulkExclude\":\"Exclure la sélection\",\"bulkInactive\":\"Entités sélectionnées avec une exclusion à activer\xA0: {count}. Activez chaque exclusion sur la ligne correspondante ou décochez l’entité.\",\"bulkExcludeConfirmOne\":\"Enregistrer une exclusion pour {count} entité sélectionnée\xA0? Les filtres d’entités des panneaux restent inchangés.\",\"bulkExcludeConfirmOther\":\"Enregistrer des exclusions pour {count} entités sélectionnées\xA0? Les filtres d’entités des panneaux restent inchangés.\",\"bulkExcludeReferenced\":\"Le tableau de bord enregistré fait référence à {count} d’entre elles.\",\"bulkSaved\":\"{changed} choix manuels sur {requested} ont été modifiés et enregistrés en une seule opération. Les filtres d’entités des panneaux restent inchangés.\",\"bulkSavedSkippedOne\":\"{changed} choix manuels sur {requested} ont été modifiés et enregistrés en une seule opération. 1 ligne est restée telle quelle, car Home Assistant ne connaît aucune entité portant ce nom. Les filtres d’entités des panneaux restent inchangés.\",\"bulkSavedSkippedOther\":\"{changed} choix manuels sur {requested} ont été modifiés et enregistrés en une seule opération. {skipped} lignes sont restées telles quelles, car Home Assistant ne connaît aucune entité portant ces noms. Les filtres d’entités des panneaux restent inchangés.\",\"selectedNone\":\"Aucune entité sélectionnée\",\"selectedOne\":\"{count} entité sélectionnée\",\"selectedOther\":\"{count} entités sélectionnées\",\"selectPage\":\"Sélectionner toutes les entités affichées\",\"selectEntity\":\"Sélectionner {entity}\",\"columnEntity\":\"Entité\",\"columnChanges\":\"Changements\",\"columnBytes\":\"Données\",\"columnPeriod\":\"Dernière heure / dernières 24 h\",\"columnReason\":\"Motif\",\"columnLastRead\":\"Dernière lecture\",\"columnMode\":\"Mode\",\"notRecorded\":\"Non enregistré\",\"volumeNote\":\"Les colonnes «\xA0Changements\xA0» et «\xA0Données\xA0» s’appuient sur l’enregistreur de Home Assistant. Elles indiquent les changements d’état de l’entité enregistrés au cours de la dernière heure et des dernières 24 heures, ainsi que la taille de l’état et des attributs contenus dans ces changements. Ces chiffres donnent une estimation de ce que reçoit un panneau abonné à l’entité. Le vert, l’orange et le rouge distinguent les tiers inférieur, moyen et supérieur des entités de ce tableau de bord. Rechargez pour consulter des chiffres plus récents. Home Assistant les calcule au plus une fois toutes les cinq minutes.\",\"volumeUnavailable\":\"Changes and Data are not shown because Panel Assistant could not read Home Assistant's recorder. If Home Assistant has just started, wait a few minutes, then select Reload.\",\"lastReadReportDay\":\"Dernière lecture : {day}\"}"),
 		profiles: /* @__PURE__ */ JSON.parse("{\"librarySize\":\"YAML stocké : {size}\",\"deleteConfirm\":\"Supprimer définitivement cette révision de « {profile} » de la bibliothèque de Home Assistant ? Les copies présentes sur les panneaux sont conservées. Un panneau pourrait encore avoir besoin de la copie de la bibliothèque pour sa récupération.\",\"deleted\":\"Révision supprimée de la bibliothèque.\",\"new\":\"Nouveau profil\",\"fork\":\"Modifier une copie\",\"discard\":\"Abandonner les modifications\",\"yaml\":\"YAML du profil (collez du YAML pour importer)\",\"save\":\"Enregistrer le profil\",\"panelProfiles\":\"Profils sur ce panneau\",\"chooseProfile\":\"Choisir un profil ou une révision\",\"choosePanel\":\"Choisissez un panneau\",\"stock\":\"Fourni\",\"custom\":\"Personnalisé\",\"offline\":\"hors ligne\",\"stockHelp\":\"Les révisions fournies restent inchangées. Leur modification enregistre une révision personnalisée.\",\"customHelp\":\"Modifier la dernière révision met à jour tous les panneaux qui la suivent. L’enregistrement conserve les révisions précédentes dont un panneau peut avoir besoin.\",\"unsaved\":\"Modifications non enregistrées. Le bouton « Vérifier » les teste sans les enregistrer. L’enregistrement d’un profil partagé met à jour les panneaux qui l’utilisent.\",\"keepDraft\":\"Enregistrez ou abandonnez vos modifications avant de choisir un autre profil.\",\"forkHelp\":\"Modifiez et enregistrez un profil personnalisé indépendant. Les panneaux suivant l’original conservent leur profil actuel.\",\"failed\":\"That did not work. Check that Home Assistant is still connected, then try again.\",\"working\":\"En cours…\",\"saved\":\"Profil enregistré dans la bibliothèque.\",\"refreshed\":\"État du panneau actualisé.\",\"activationRequested\":\"Activation demandée. Actualisez l’état après le redémarrage de l’application pour vérifier la révision active.\",\"refused\":\"The panel did not confirm that this worked. Wait a moment, then try again.\",\"activationState\":\"État d’activation\",\"active\":\"Profil actif\",\"reportedProfile\":\"Profil signalé\",\"profileType\":\"Type de panneau fourni\",\"chooseType\":\"Quel type de panneau ?\",\"assignmentSaved\":\"Affectation enregistrée. Les panneaux affectés seront mis à jour automatiquement.\",\"reconcileResult\":\"Résultats du transfert reçus. Les panneaux affectés se mettent aussi à jour automatiquement ; vérifiez ci-dessous l’état d’exécution confirmé.\",\"sendAgainFailed\":\"The panel did not confirm receiving the profile. Check that it is powered on and connected to your network. Panel Assistant sends the profile when the panel reconnects. If Send again is still shown, select it. If it still fails, choose another profile for it under Your panels.\",\"chooseRecovery\":\"Choisir une version\",\"storageUnreadable\":\"Your saved custom profiles could not be read, so only the supplied profiles are shown, and saving and choosing profiles is off. Restart Home Assistant. If your custom profiles are still missing afterwards, restore them from a Home Assistant backup.\",\"conflict\":\"This was not done, because something had changed or was still in progress. Any unsaved edits were kept. Check what is shown now, then try again.\",\"selection\":\"Choix du panneau\",\"stateAssigned\":\"Révision affectée\",\"stateUnassigned\":\"Aucune affectation\",\"stateAmbiguous\":\"More than one profile matches this panel. Choose one for it under Your panels.\",\"statePending\":\"En attente de mise à jour automatique du profil\",\"stateDelivered\":\"Révision transférée ; activation inchangée\",\"stateRefused\":\"Transfert refusé\",\"assignmentChanged\":\"The profiles or panel choices changed while this was being sent. Check this panel’s choice under Your panels, then select Send again if it is still shown.\",\"validating\":\"Validation du YAML…\",\"validationNeedsPanel\":\"Checking needs a connected panel. Check that this one is powered on and connected to your network, or choose another under Check on.\",\"valid\":\"Profil valide.\",\"incompatible\":\"Le profil n’est pas compatible ; corrigez les problèmes signalés.\",\"invalidProfile\":\"Profil non valide\",\"noIssues\":\"Aucun problème de validation.\",\"notValidated\":\"Pas encore vérifié. Le bouton « Vérifier » teste ce YAML sur le panneau sans l’enregistrer.\",\"yamlChanged\":\"Le YAML a changé. Vérifiez-le avant de l’enregistrer.\",\"yamlChangedIssue\":\"Le YAML a changé. Vérifiez-le à nouveau pour actualiser la liste des problèmes.\",\"lineColumn\":\"ligne {line}:{column}\",\"deliverSection\":\"Outils du panneau\",\"selectAutoConfirm\":\"Utiliser la sélection automatique du profil sur {panel} ? L’application du panneau peut redémarrer.\",\"rollbackConfirm\":\"Rétablir le dernier profil fonctionnel de {panel} ? L’application du panneau peut redémarrer.\",\"automaticRecoveryUncertain\":\"Ce panneau n’indique pas quel profil sera utilisé par la sélection automatique. Le profil par défaut de Panel Assistant peut remplacer celui choisi par le panneau.\",\"centralRecoveryManaged\":\"This panel’s profile is managed by Panel Assistant, so going back here may be unavailable. Choose the profile you want for it under Your panels instead.\",\"compareNoChanges\":\"Aucun changement sémantique par rapport au profil actif.\",\"compareUnset\":\"(non défini)\",\"saveFollowers\":\"L’enregistrement met automatiquement à jour {count} panneaux suivant ce profil. Les panneaux hors ligne sont mis à jour à leur reconnexion.\",\"saveProfile\":\"L’enregistrement crée la révision suivante de ce profil partagé. Les panneaux qui l’utilisent se mettent à jour automatiquement.\",\"copyHelp\":\"Il s’agit d’une copie indépendante. Les panneaux suivant l’original conservent leur profil actuel.\",\"openProfileFirst\":\"Le profil n’est pas ouvert dans l’éditeur. Sélectionnez-le à nouveau pour l’envoyer.\",\"saveNew\":\"L’enregistrement ajoute un nouveau profil personnalisé.\",\"sharedReplaced\":\"Someone else changed or deleted this profile since you opened it. Use Edit a copy to keep your edits as a new profile, or Discard edits to drop them.\",\"copyNeedsChange\":\"Ce YAML existe déjà comme profil personnalisé. Modifiez la copie avant de l’enregistrer ; les profils existants et les panneaux qui les suivent restent inchangés.\",\"revisionHistory\":\"Révision précédente (lecture seule) ; modifiez une copie pour l’utiliser séparément.\",\"stateOffline\":\"En attente de reconnexion du panneau\",\"stateApplying\":\"Application du profil\",\"stateApplied\":\"Appliqué\",\"stateRejected\":\"Profile rejected; choose another one\",\"stateRolledBack\":\"Profile rolled back; choose another one\",\"stateUnsupported\":\"Une mise à jour de l’application du panneau est requise pour les profils automatiques\",\"stateError\":\"Échec de la mise à jour du profil\",\"stateUnknown\":\"Non confirmé\",\"discoveryFailed\":\"Some new panels may not be found automatically. If a custom profile is named below, correct it and save it. Otherwise, open this page again in a minute, and restart Home Assistant if this message is still shown.\",\"savedFollowing\":\"Profil enregistré. Les panneaux qui le suivent se mettent à jour automatiquement.\",\"stateCurrent\":\"À jour\",\"panelsSection\":\"Vos panneaux\",\"panelsHelp\":\"Chaque panneau utilise automatiquement le profil adapté à son matériel, sauf si vous en choisissez un autre ici.\",\"panelsCount\":\"Panneaux\xA0: {count}\",\"panelsAttention\":\"Attention requise\xA0: {count}\",\"panelsOffline\":\"Hors ligne\xA0: {count}\",\"columnPanel\":\"Panneau\",\"columnProfile\":\"Profil\",\"columnState\":\"État\",\"profileFor\":\"Profil de {panel}\",\"automatic\":\"Automatique\",\"automaticNamed\":\"Automatique · {profile}\",\"everyType\":\"{profile} · tous les panneaux de type {type}\",\"stateUpToDate\":\"À jour\",\"stateRunning\":\"Actif\",\"offlineShort\":\"Hors ligne\",\"updatesOnReconnect\":\"Mise à jour à la reconnexion\",\"sendAgain\":\"Renvoyer\",\"editSection\":\"Modifier un profil\",\"profileMenu\":\"Profil\",\"groupUsed\":\"Utilisés par vos panneaux\",\"groupEarlier\":\"Versions précédentes de {profile}\",\"groupCustom\":\"Autres profils personnalisés\",\"groupSupplied\":\"Autres profils fournis\",\"readOnlyVersion\":\"Version {label} (lecture seule)\",\"usedBy\":\"Utilisé par {panels}.\",\"yamlLines\":\"YAML du profil · lignes\xA0: {count}\",\"openFull\":\"Ouvrir en plein écran\",\"closeFull\":\"Fermer le plein écran\",\"grip\":\"Faites glisser pour afficher plus de lignes\",\"deleteVersion\":\"Supprimer cette version…\",\"checkSection\":\"Vérifier sur un panneau\",\"checkOn\":\"Vérifier sur\",\"check\":\"Vérifier\",\"checkHelp\":\"Le panneau teste le profil sans l’enregistrer ni l’utiliser.\",\"sendSection\":\"Envoyer\",\"saveNothing\":\"Rien à enregistrer pour le moment.\",\"tryOn\":\"Essayer sur {panel}\",\"tryOnHelp\":\"Fait passer {panel} à ce profil. Les autres panneaux conservent le leur. Annulez ce changement sous « Vos panneaux ».\",\"tryNeedsSave\":\"Enregistrez d’abord le profil.\",\"useForType\":\"Utiliser pour tous les panneaux de type {type}\",\"useForTypeHelp\":\"Les panneaux dotés de ce matériel qui utilisent leur profil automatique passent à ce profil. Ceux pour lesquels vous avez choisi un profil conservent le leur.\",\"stopForType\":\"Ne plus utiliser pour tous les panneaux de type {type}\",\"stopForTypeHelp\":\"Ces panneaux reviennent à leur profil automatique.\",\"noType\":\"Ouvrez un profil pour l’utiliser sur tous les panneaux dont le matériel correspond.\",\"toolsSub\":\"· profils installés sur un panneau\",\"toolsPanel\":\"Panneau\",\"refresh\":\"Actualiser\",\"installedNone\":\"Aucun profil n’est actif ni ne correspond au matériel de ce panneau.\",\"installedOffline\":\"{panel} is offline. Check that it is powered on and connected to your network.\",\"installedReading\":\"Lecture des données de {panel}…\",\"installedNotRead\":\"The profiles on {panel} could not be read. Select Refresh to try again.\",\"chipRunning\":\"Actif\",\"chipSwitching\":\"Activation en cours\",\"chipLastRunning\":\"Actif au dernier relevé\",\"chipLastSwitching\":\"Activation en cours au dernier relevé\",\"rowAuto\":\"choisi automatiquement pour ce matériel\",\"rowPinned\":\"choisi pour ce panneau\",\"rowMatches\":\"correspond à ce matériel\",\"copyToLibrary\":\"Copier dans la bibliothèque\",\"useThis\":\"Utiliser ce profil\",\"matchedOn\":\"Critères remplis\xA0: {predicates}\",\"matchPredicate\":\"{field}, {actual} (règle\xA0: {operator} «\xA0{value}\xA0»)\",\"matchProductName\":\"nom du produit\",\"matchModel\":\"modèle\",\"matchDevice\":\"appareil\",\"matchEquals\":\"est égal à\",\"matchStartsWith\":\"commence par\",\"matchContains\":\"contient\",\"panelFacts\":\"Ce panneau indique le nom de produit {product}, le modèle {model} et l’appareil {device}. Ces données servent à trouver les profils fournis qui correspondent.\",\"lastReply\":\"Dernière réponse du panneau\",\"recoveryTitle\":\"Récupération\",\"recoverySub\":\"· en cas de problème avec le profil d’un panneau\",\"recoveryFor\":\"Pour {panel} (sélectionné sous « Vérifier sur » et « Outils du panneau »). Chacune de ces actions peut redémarrer l’application du panneau.\",\"goAutomatic\":\"Revenir à la sélection automatique\",\"rollBackLast\":\"Rétablir le dernier profil fonctionnel\",\"previousVersions\":\"Versions précédentes\",\"openInEditor\":\"Ouvrir dans l’éditeur\",\"previousHelp\":\"Ouvre la version sous « Modifier un profil » comme un nouveau profil non enregistré. Rien ne change tant que vous ne l’enregistrez pas.\",\"openedCopy\":\"Ouvert comme un nouveau profil non enregistré. Rien ne change tant que vous ne l’enregistrez pas.\",\"runsProfile\":\"Utilise {profile}\",\"lastRanProfile\":\"Profil actif au dernier relevé\xA0: {profile}\",\"rowSelected\":\"choisi pour ce panneau, pas encore actif\",\"chooseTypeHelp\":\"Choisissez le matériel auquel ce profil personnalisé est destiné.\"}"),
 		backups: {
@@ -3200,18 +3214,18 @@ var n = Object.freeze({
 			loadingHint: "Egy pillanat",
 			empty: "Még nincs csatlakoztatott panel.",
 			failed: "Nem sikerült megnyitni a panelt. Hamarosan újra megpróbáljuk.",
-			listFailed: "Your panels could not be loaded.",
+			listFailed: "Nem sikerült betölteni a paneleket.",
 			admin: "Ezt az oldalt rendszergazdának kell megnyitnia.",
 			unreachableBody: "A Home Assistant jelenleg nem éri el ezt a panelt.",
 			notLoadedBody: "Ez a panel nincs betöltve a Home Assistant rendszerben.",
-			closed: "Home Assistant closed this panel’s page.",
+			closed: "A Home Assistant bezárta ennek a panelnek az oldalát.",
 			frameTitle: "Panel kezelőfelülete",
 			picklesStory: "Pickles, a panda megszökött, és felfordulást okoz. Lassú és makacs, így eltarthat egy ideig, mire visszahozzuk.",
-			unreachableNext: "Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.",
-			notLoadedNext: "If Home Assistant has just started, wait a minute. Otherwise, open Integration settings and find this panel. If it is disabled, enable it; if not, reload it from its menu.",
-			failedNext: "If it has not opened after a few minutes, look at the panel’s screen for a sign-in or setup step, then check Repairs in Home Assistant.",
-			listFailedNext: "If they do not appear within a minute, reload this page in your browser. If that does not help, restart Home Assistant.",
-			closedNext: "It opens again by itself once Home Assistant can reach the panel. If it does not, check that the panel is powered on, then open Integration settings and check that this panel is not disabled.",
+			unreachableNext: "Ellenőrizze, hogy a panel be van-e kapcsolva, és csatlakozik-e a megszokott Wi-Fi- vagy vezetékes hálózathoz. Ezután nyissa meg rajta a Panel Assistant alkalmazást.",
+			notLoadedNext: "Ha a Home Assistant épp most indult el, várjon egy percet. Egyébként nyissa meg az „Integráció beállításai” menüpontot, és keresse meg ezt a panelt. Ha le van tiltva, engedélyezze. Ha nincs letiltva, töltse be újra a panel menüjéből.",
+			failedNext: "Ha a panel néhány perc múlva sem nyílik meg, nézze meg a képernyőjén, hogy be kell-e jelentkeznie, vagy el kell-e végeznie egy beállítási lépést. Ezután ellenőrizze a Home Assistant „Javítások” részét.",
+			listFailedNext: "Ha a panelek egy percen belül nem jelennek meg, töltse be újra ezt az oldalt a böngészőben. Ha ez sem segít, indítsa újra a Home Assistant rendszert.",
+			closedNext: "Az oldal automatikusan újra megnyílik, amint a Home Assistant eléri a panelt. Ha ez nem történik meg, ellenőrizze, hogy a panel be van-e kapcsolva. Ezután nyissa meg az „Integráció beállításai” menüpontot, és győződjön meg arról, hogy ez a panel nincs letiltva.",
 			pillOpening: "Megnyitás",
 			pillUnreachable: "Nem érhető el",
 			pillNotLoaded: "Nincs betöltve",
@@ -3255,7 +3269,7 @@ var n = Object.freeze({
 			start: "Tovább",
 			cancel: "Mégse",
 			ready: "",
-			unavailable: "A telepítő nem érhető el. Frissítse a Panel Assistant integrációt, majd próbálja újra.",
+			unavailable: "No USB installer is published for this Panel Assistant build yet. Add the panel over the network instead: in Settings > Devices & services, add Panel Assistant and choose “Add a panel on your network”.",
 			admin: "Kérjen meg egy Home Assistant-rendszergazdát a panelek telepítésére.",
 			waiting: "Folytassa az új ablakban.",
 			preparing: "Az alkalmazás előkészítése…",
@@ -3271,6 +3285,8 @@ var n = Object.freeze({
 			title: "A panel beállítása",
 			preparing: "Az alkalmazás előkészítése…",
 			preparingSlow: "Az alkalmazás előkészítése még folyamatban van. Hagyja nyitva a Home Assistant lapot.",
+			handoffStopped: "The install was stopped in the Home Assistant tab. Open Home Assistant, start the install again, and keep that tab open until it finishes.",
+			handoffNotReady: "Home Assistant couldn’t get the app ready. Check that Home Assistant is running and connected to the internet, then start the install again there.",
 			connectHeading: "Csatlakoztassa a panelt",
 			connectBody: "Csatlakoztassa a panelt ehhez a számítógéphez USB-kábellel, majd válassza a Panel keresése lehetőséget.",
 			usbDebugging: "A panel fejlesztői beállításaiban be kell kapcsolni az USB-hibakeresést.",
@@ -3282,7 +3298,7 @@ var n = Object.freeze({
 			shellyDeveloperConnect: "Nyissa meg az Android beállításait, és kapcsolja be az USB-hibakeresést a fejlesztői beállításokban. Ezután csatlakoztassa a panelt ehhez a számítógéphez, és folytassa az alábbi lépésekkel.",
 			connect: "Panel keresése",
 			allowHeading: "Engedélyezze ezt a számítógépet",
-			allowBody: "On the panel, tick “Always allow from this computer” and tap Allow, so Panel Assistant can update it later without the cable. The panel remembers this approval. To withdraw it later, on most panels open Developer options and select “Revoke USB debugging authorizations”.",
+			allowBody: "A panelen jelölje be a „Mindig engedélyezze erről a számítógépről” lehetőséget, majd koppintson az „Engedélyezés” gombra, hogy a Panel Assistant később kábel nélkül is frissíthesse a panelt. A panel megjegyzi az engedélyt. A legtöbb panelen később úgy vonhatja vissza, hogy megnyitja a Fejlesztői beállítások menüt, és kiválasztja az „USB-hibakeresési engedélyek visszavonása” lehetőséget.",
 			checkingPanel: "A panel ellenőrzése…",
 			confirmHeading: "Telepítésre kész",
 			confirmBody: "A telepítő telepíti az alkalmazást, és azt állítja be a panel kezdőképernyőjeként. A Panel Assistant nem távolítja el és nem tiltja le a többi alkalmazást.",
@@ -3316,10 +3332,10 @@ var n = Object.freeze({
 			errorHeading: "A művelet nem sikerült",
 			tryAgain: "Próbálja újra",
 			details: "Részletek az ügyféltámogatáshoz",
-			unsupported: "This browser can’t talk to USB devices. Open Home Assistant in Chrome or Edge on a computer and start the install again.",
-			handoffFailure: "The installer couldn’t get what it needs from Home Assistant. Open Home Assistant, start the install again, and keep that tab open until it finishes.",
-			noSelection: "No panel was chosen. Press Try again, then Find my panel, and pick it from the list. If it isn’t listed, check that USB debugging is on, then try another cable: some cables power the panel but carry no data. On Windows, a missing USB driver can also keep it off the list; a Mac doesn’t need one.",
-			connectionTimeout: "The panel took too long to answer. Check the cable is firmly in, wake the panel’s screen and answer any question it is showing. If Panel Assistant is already installed on the panel, open it there. Then press Try again.",
+			unsupported: "Ez a böngésző nem tud kommunikálni az USB-eszközökkel. Számítógépen nyissa meg a Home Assistant felületét Chrome vagy Edge böngészőben, és kezdje újra a telepítést.",
+			handoffFailure: "A telepítő nem kapott meg mindent a Home Assistant rendszertől, amire szüksége van. Nyissa meg a Home Assistant felületét, kezdje újra a telepítést, és hagyja nyitva ezt a böngészőlapot a telepítés végéig.",
+			noSelection: "Nem választott ki panelt. Nyomja meg a „Próbálja újra”, majd a „Panel keresése” gombot, és válassza ki a panelt a listából. Ha nem szerepel a listán, ellenőrizze, hogy be van-e kapcsolva az USB-hibakeresés, majd próbáljon ki egy másik kábelt. Egyes kábelek árammal ellátják a panelt, de adatot nem továbbítanak. Windows alatt a panel akkor is hiányozhat a listáról, ha nincs telepítve az USB-illesztőprogram. Mac gépen erre nincs szükség.",
+			connectionTimeout: "A panel nem válaszolt időben. Ellenőrizze, hogy a kábel megfelelően csatlakozik-e, ébressze fel a panel képernyőjét, és válaszoljon az esetleg megjelenő kérdésekre. Ha a Panel Assistant alkalmazás már telepítve van a panelen, nyissa meg rajta. Ezután nyomja meg a „Próbálja újra” gombot.",
 			disconnected: "A panel kapcsolata megszakadt. Csatlakoztassa újra, várjon, amíg elindul, majd válassza a Próbálja újra lehetőséget.",
 			pageClosed: "Az oldalt bezárták.",
 			progress: "Folyamat állása",
@@ -3621,18 +3637,18 @@ var n = Object.freeze({
 			loadingHint: "Un momento",
 			empty: "Non è ancora collegato alcun pannello.",
 			failed: "Non è stato possibile aprire il pannello. Riproveremo tra poco.",
-			listFailed: "Your panels could not be loaded.",
+			listFailed: "Non è stato possibile caricare i tuoi pannelli.",
 			admin: "Questa pagina deve essere aperta da un amministratore.",
 			unreachableBody: "Home Assistant non riesce a raggiungere questo pannello al momento.",
 			notLoadedBody: "Questo pannello non è caricato in Home Assistant.",
-			closed: "Home Assistant closed this panel’s page.",
+			closed: "Home Assistant ha chiuso la pagina di questo pannello.",
 			frameTitle: "Interfaccia del pannello",
 			picklesStory: "Pickles il panda è scappato e sta creando scompiglio. È lento e testardo, quindi potrebbe volerci un momento per riportarlo indietro.",
-			unreachableNext: "Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.",
-			notLoadedNext: "If Home Assistant has just started, wait a minute. Otherwise, open Integration settings and find this panel. If it is disabled, enable it; if not, reload it from its menu.",
-			failedNext: "If it has not opened after a few minutes, look at the panel’s screen for a sign-in or setup step, then check Repairs in Home Assistant.",
-			listFailedNext: "If they do not appear within a minute, reload this page in your browser. If that does not help, restart Home Assistant.",
-			closedNext: "It opens again by itself once Home Assistant can reach the panel. If it does not, check that the panel is powered on, then open Integration settings and check that this panel is not disabled.",
+			unreachableNext: "Verifica che il pannello sia acceso e connesso alla rete abituale tramite Wi-Fi o cavo, poi apri Panel Assistant sul pannello.",
+			notLoadedNext: "Se Home Assistant si è appena avviato, attendi un minuto. Altrimenti, apri Impostazioni dell’integrazione e cerca questo pannello. Se è disabilitato, abilitalo. Se è già abilitato, ricaricalo dal suo menu.",
+			failedNext: "Se dopo qualche minuto la pagina non si è ancora aperta, controlla sullo schermo del pannello se devi effettuare l’accesso o completare un passaggio della configurazione. Poi consulta la sezione Riparazioni in Home Assistant.",
+			listFailedNext: "Se i pannelli non compaiono entro un minuto, ricarica questa pagina nel browser. Se il problema persiste, riavvia Home Assistant.",
+			closedNext: "La pagina si riapre automaticamente appena Home Assistant riesce a comunicare con il pannello. Se non si riapre, verifica che il pannello sia acceso, poi apri Impostazioni dell’integrazione e controlla che questo pannello non sia disabilitato.",
 			pillOpening: "Apertura",
 			pillUnreachable: "Non raggiungibile",
 			pillNotLoaded: "Non caricato",
@@ -3676,7 +3692,7 @@ var n = Object.freeze({
 			start: "Continua",
 			cancel: "Annulla",
 			ready: "",
-			unavailable: "Il programma di installazione non è disponibile. Aggiorna Panel Assistant, poi riprova.",
+			unavailable: "No USB installer is published for this Panel Assistant build yet. Add the panel over the network instead: in Settings > Devices & services, add Panel Assistant and choose “Add a panel on your network”.",
 			admin: "Chiedi a un amministratore di Home Assistant di installare i pannelli.",
 			waiting: "Continua nella nuova finestra.",
 			preparing: "Preparazione dell’app…",
@@ -3692,6 +3708,8 @@ var n = Object.freeze({
 			title: "Configura il tuo pannello",
 			preparing: "Preparazione dell’app…",
 			preparingSlow: "La preparazione dell’app è ancora in corso. Tieni aperta la scheda di Home Assistant.",
+			handoffStopped: "The install was stopped in the Home Assistant tab. Open Home Assistant, start the install again, and keep that tab open until it finishes.",
+			handoffNotReady: "Home Assistant couldn’t get the app ready. Check that Home Assistant is running and connected to the internet, then start the install again there.",
 			connectHeading: "Collega il tuo pannello",
 			connectBody: "Collega il pannello a questo computer con un cavo USB, poi premi Trova il mio pannello.",
 			usbDebugging: "Il debug USB deve essere attivo nelle impostazioni sviluppatore del pannello.",
@@ -3703,7 +3721,7 @@ var n = Object.freeze({
 			shellyDeveloperConnect: "Apri «Android Settings» e attiva «USB debugging» in «Developer options». Poi collega il pannello a questo computer e prosegui qui sotto.",
 			connect: "Trova il mio pannello",
 			allowHeading: "Autorizza questo computer",
-			allowBody: "On the panel, tick “Always allow from this computer” and tap Allow, so Panel Assistant can update it later without the cable. The panel remembers this approval. To withdraw it later, on most panels open Developer options and select “Revoke USB debugging authorizations”.",
+			allowBody: "Sul pannello, seleziona “Consenti sempre da questo computer” e tocca “Consenti” per permettere a Panel Assistant di aggiornarlo in seguito senza cavo. Il pannello memorizza questa autorizzazione. Per revocarla in seguito, sulla maggior parte dei pannelli puoi aprire Opzioni sviluppatore e selezionare “Revoca autorizzazioni debug USB”.",
 			checkingPanel: "Verifica del pannello…",
 			confirmHeading: "Pronto per l’installazione",
 			confirmBody: "Questa operazione installa l’app e la imposta come schermata iniziale del pannello. Panel Assistant non rimuove né disattiva le altre app.",
@@ -3737,10 +3755,10 @@ var n = Object.freeze({
 			errorHeading: "L’operazione non è riuscita",
 			tryAgain: "Riprova",
 			details: "Dettagli per l’assistenza",
-			unsupported: "This browser can’t talk to USB devices. Open Home Assistant in Chrome or Edge on a computer and start the install again.",
-			handoffFailure: "The installer couldn’t get what it needs from Home Assistant. Open Home Assistant, start the install again, and keep that tab open until it finishes.",
-			noSelection: "No panel was chosen. Press Try again, then Find my panel, and pick it from the list. If it isn’t listed, check that USB debugging is on, then try another cable: some cables power the panel but carry no data. On Windows, a missing USB driver can also keep it off the list; a Mac doesn’t need one.",
-			connectionTimeout: "The panel took too long to answer. Check the cable is firmly in, wake the panel’s screen and answer any question it is showing. If Panel Assistant is already installed on the panel, open it there. Then press Try again.",
+			unsupported: "Questo browser non può comunicare con i dispositivi USB. Apri Home Assistant in Chrome o Edge su un computer e avvia di nuovo l’installazione.",
+			handoffFailure: "Il programma di installazione non è riuscito a ottenere da Home Assistant ciò che gli serve. Apri Home Assistant, avvia di nuovo l’installazione e lascia aperta la scheda fino al termine dell’installazione.",
+			noSelection: "Non è stato selezionato alcun pannello. Premi “Riprova”, poi “Trova il mio pannello” e scegli il pannello dall’elenco. Se non compare, verifica che il debug USB sia attivo, poi prova un altro cavo. Alcuni cavi alimentano il pannello ma non trasmettono dati. Su Windows, anche la mancanza di un driver USB può impedire al pannello di comparire nell’elenco. Su Mac il driver non serve.",
+			connectionTimeout: "Il pannello ha impiegato troppo tempo a rispondere. Verifica che il cavo sia inserito bene, riattiva lo schermo del pannello e rispondi alle eventuali domande sullo schermo. Se Panel Assistant è già installato sul pannello, aprilo sul pannello. Poi premi “Riprova”.",
 			disconnected: "Il pannello è stato scollegato. Ricollegalo, attendi che si avvii, poi premi Riprova.",
 			pageClosed: "La pagina è stata chiusa.",
 			progress: "Avanzamento",
@@ -4042,18 +4060,18 @@ var n = Object.freeze({
 			loadingHint: "Et øyeblikk",
 			empty: "Ingen paneler er lagt til ennå.",
 			failed: "Kunne ikke åpne panelet. Et nytt forsøk gjøres snart.",
-			listFailed: "Your panels could not be loaded.",
+			listFailed: "Kunne ikke laste inn panelene dine.",
 			admin: "En administrator må åpne denne siden.",
 			unreachableBody: "Home Assistant kan ikke nå dette panelet akkurat nå.",
 			notLoadedBody: "Dette panelet er ikke lastet inn i Home Assistant.",
-			closed: "Home Assistant closed this panel’s page.",
+			closed: "Home Assistant lukket siden for dette panelet.",
 			frameTitle: "Panelgrensesnitt",
 			picklesStory: "Pandaen Pickles har rømt og lager kaos. Han er treg og sta, så det kan ta litt tid å få ham tilbake.",
-			unreachableNext: "Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.",
-			notLoadedNext: "If Home Assistant has just started, wait a minute. Otherwise, open Integration settings and find this panel. If it is disabled, enable it; if not, reload it from its menu.",
-			failedNext: "If it has not opened after a few minutes, look at the panel’s screen for a sign-in or setup step, then check Repairs in Home Assistant.",
-			listFailedNext: "If they do not appear within a minute, reload this page in your browser. If that does not help, restart Home Assistant.",
-			closedNext: "It opens again by itself once Home Assistant can reach the panel. If it does not, check that the panel is powered on, then open Integration settings and check that this panel is not disabled.",
+			unreachableNext: "Sjekk at panelet er slått på og koblet til det vanlige nettverket sitt via Wi-Fi eller kabel. Åpne deretter Panel Assistant på panelet.",
+			notLoadedNext: "Hvis Home Assistant nettopp har startet, venter du et minutt. Ellers åpner du «Innstillinger for integrasjonen» og finner dette panelet. Hvis det er deaktivert, aktiverer du det. Ellers laster du det inn på nytt via menyen til panelet.",
+			failedNext: "Hvis panelet ikke har åpnet seg etter noen minutter, ser du på skjermen til panelet om du må logge på eller fullføre et trinn i oppsettet. Sjekk deretter Reparasjoner i Home Assistant.",
+			listFailedNext: "Hvis panelene ikke vises innen et minutt, laster du inn denne siden på nytt i nettleseren. Hvis det ikke hjelper, starter du Home Assistant på nytt.",
+			closedNext: "Siden åpnes igjen automatisk når Home Assistant får kontakt med panelet. Hvis den ikke åpnes, sjekker du at panelet er slått på. Åpne deretter «Innstillinger for integrasjonen» og sjekk at dette panelet ikke er deaktivert.",
 			pillOpening: "Åpner",
 			pillUnreachable: "Kan ikke nås",
 			pillNotLoaded: "Ikke lastet inn",
@@ -4097,7 +4115,7 @@ var n = Object.freeze({
 			start: "Fortsett",
 			cancel: "Avbryt",
 			ready: "",
-			unavailable: "Installeringsprogrammet er ikke tilgjengelig. Oppdater Panel Assistant og prøv igjen.",
+			unavailable: "No USB installer is published for this Panel Assistant build yet. Add the panel over the network instead: in Settings > Devices & services, add Panel Assistant and choose “Add a panel on your network”.",
 			admin: "Be en Home Assistant-administrator om å installere panelene.",
 			waiting: "Fortsett i det nye vinduet.",
 			preparing: "Klargjør appen …",
@@ -4113,6 +4131,8 @@ var n = Object.freeze({
 			title: "Sett opp panelet",
 			preparing: "Klargjør appen …",
 			preparingSlow: "Appen klargjøres fortsatt. La Home Assistant-fanen stå åpen.",
+			handoffStopped: "The install was stopped in the Home Assistant tab. Open Home Assistant, start the install again, and keep that tab open until it finishes.",
+			handoffNotReady: "Home Assistant couldn’t get the app ready. Check that Home Assistant is running and connected to the internet, then start the install again there.",
 			connectHeading: "Koble til panelet",
 			connectBody: "Koble panelet til denne datamaskinen med en USB-kabel, og trykk deretter på Finn panelet mitt.",
 			usbDebugging: "USB-feilsøking må være slått på i utvikleralternativene på panelet.",
@@ -4124,7 +4144,7 @@ var n = Object.freeze({
 			shellyDeveloperConnect: "Åpne Android-innstillingene og slå på USB-feilsøking under Utvikleralternativer. Koble så panelet til denne datamaskinen og fortsett nedenfor.",
 			connect: "Finn panelet mitt",
 			allowHeading: "Gi denne datamaskinen tilgang",
-			allowBody: "On the panel, tick “Always allow from this computer” and tap Allow, so Panel Assistant can update it later without the cable. The panel remembers this approval. To withdraw it later, on most panels open Developer options and select “Revoke USB debugging authorizations”.",
+			allowBody: "Merk av for «Tillat alltid fra denne datamaskinen» på panelet og trykk på Tillat, slik at Panel Assistant kan oppdatere panelet senere uten kabelen. Panelet husker tillatelsen. På de fleste paneler kan du trekke den tilbake senere ved å åpne Utvikleralternativer og velge «Tilbakekall autorisasjoner for USB-feilsøking».",
 			checkingPanel: "Sjekker panelet …",
 			confirmHeading: "Klar til å installere",
 			confirmBody: "Appen installeres og blir startskjermen på panelet. Panel Assistant fjerner eller deaktiverer ingen av de andre appene dine.",
@@ -4158,10 +4178,10 @@ var n = Object.freeze({
 			errorHeading: "Det fungerte ikke",
 			tryAgain: "Prøv igjen",
 			details: "Detaljer for brukerstøtte",
-			unsupported: "This browser can’t talk to USB devices. Open Home Assistant in Chrome or Edge on a computer and start the install again.",
-			handoffFailure: "The installer couldn’t get what it needs from Home Assistant. Open Home Assistant, start the install again, and keep that tab open until it finishes.",
-			noSelection: "No panel was chosen. Press Try again, then Find my panel, and pick it from the list. If it isn’t listed, check that USB debugging is on, then try another cable: some cables power the panel but carry no data. On Windows, a missing USB driver can also keep it off the list; a Mac doesn’t need one.",
-			connectionTimeout: "The panel took too long to answer. Check the cable is firmly in, wake the panel’s screen and answer any question it is showing. If Panel Assistant is already installed on the panel, open it there. Then press Try again.",
+			unsupported: "Denne nettleseren kan ikke kommunisere med USB-enheter. Åpne Home Assistant i Chrome eller Edge på en datamaskin og start installasjonen på nytt.",
+			handoffFailure: "Installasjonsprogrammet kunne ikke hente det som trengs fra Home Assistant. Åpne Home Assistant, start installasjonen på nytt og la fanen stå åpen til installasjonen er ferdig.",
+			noSelection: "Ingen paneler ble valgt. Trykk på «Prøv igjen» og deretter på «Finn panelet mitt». Velg panelet i listen. Hvis det ikke står på listen, sjekker du at USB-feilsøking er slått på og prøver deretter en annen kabel. Noen kabler gir panelet strøm uten å overføre data. I Windows kan også en manglende USB-driver føre til at panelet ikke vises i listen. På en Mac trenger du ingen slik driver.",
+			connectionTimeout: "Panelet brukte for lang tid på å svare. Sjekk at kabelen sitter godt, vekk skjermen på panelet og svar på eventuelle spørsmål som vises. Hvis Panel Assistant allerede er installert på panelet, åpner du appen der. Trykk deretter på «Prøv igjen».",
 			disconnected: "Tilkoblingen til panelet ble brutt. Koble det til igjen, vent til det starter, og trykk på Prøv igjen.",
 			pageClosed: "Siden ble lukket.",
 			progress: "Fremdrift",
@@ -4463,18 +4483,18 @@ var n = Object.freeze({
 			loadingHint: "Een ogenblik",
 			empty: "Er zijn nog geen panelen gekoppeld.",
 			failed: "Het paneel kon niet worden geopend. Er wordt binnenkort opnieuw geprobeerd.",
-			listFailed: "Your panels could not be loaded.",
+			listFailed: "Je panelen konden niet worden geladen.",
 			admin: "Een beheerder moet deze pagina openen.",
 			unreachableBody: "Home Assistant kan dit paneel momenteel niet bereiken.",
 			notLoadedBody: "Dit paneel is niet geladen in Home Assistant.",
-			closed: "Home Assistant closed this panel’s page.",
+			closed: "Home Assistant heeft de pagina van dit paneel gesloten.",
 			frameTitle: "Paneelinterface",
 			picklesStory: "Pickles de panda is ontsnapt en richt een ravage aan. Hij is traag en koppig, dus het kan even duren om hem terug te krijgen.",
-			unreachableNext: "Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.",
-			notLoadedNext: "If Home Assistant has just started, wait a minute. Otherwise, open Integration settings and find this panel. If it is disabled, enable it; if not, reload it from its menu.",
-			failedNext: "If it has not opened after a few minutes, look at the panel’s screen for a sign-in or setup step, then check Repairs in Home Assistant.",
-			listFailedNext: "If they do not appear within a minute, reload this page in your browser. If that does not help, restart Home Assistant.",
-			closedNext: "It opens again by itself once Home Assistant can reach the panel. If it does not, check that the panel is powered on, then open Integration settings and check that this panel is not disabled.",
+			unreachableNext: "Controleer of het paneel aanstaat en via wifi of een kabel met het gebruikelijke netwerk is verbonden. Open daarna Panel Assistant op het paneel.",
+			notLoadedNext: "Als Home Assistant net is gestart, wacht dan een minuut. Open anders ‘Integratie-instellingen’ en zoek dit paneel. Schakel het in als het is uitgeschakeld. Laad het anders opnieuw via het menu van het paneel.",
+			failedNext: "Als het paneel na een paar minuten nog niet is geopend, kijk dan op het scherm van het paneel of je moet inloggen of de configuratie moet voortzetten. Controleer daarna ‘Reparaties’ in Home Assistant.",
+			listFailedNext: "Als de panelen niet binnen een minuut verschijnen, laad deze pagina dan opnieuw in je browser. Helpt dat niet, start Home Assistant dan opnieuw op.",
+			closedNext: "De pagina opent vanzelf weer zodra Home Assistant het paneel kan bereiken. Gebeurt dat niet, controleer dan of het paneel aanstaat. Open daarna ‘Integratie-instellingen’ en controleer of dit paneel niet is uitgeschakeld.",
 			pillOpening: "Openen",
 			pillUnreachable: "Onbereikbaar",
 			pillNotLoaded: "Niet geladen",
@@ -4518,7 +4538,7 @@ var n = Object.freeze({
 			start: "Doorgaan",
 			cancel: "Annuleren",
 			ready: "",
-			unavailable: "Het installatieprogramma is niet beschikbaar. Werk Panel Assistant bij en probeer het opnieuw.",
+			unavailable: "No USB installer is published for this Panel Assistant build yet. Add the panel over the network instead: in Settings > Devices & services, add Panel Assistant and choose “Add a panel on your network”.",
 			admin: "Vraag een Home Assistant-beheerder om panelen te installeren.",
 			waiting: "Ga verder in het nieuwe venster.",
 			preparing: "App voorbereiden…",
@@ -4534,6 +4554,8 @@ var n = Object.freeze({
 			title: "Je paneel instellen",
 			preparing: "App voorbereiden…",
 			preparingSlow: "De app wordt nog voorbereid. Houd het Home Assistant-tabblad open.",
+			handoffStopped: "The install was stopped in the Home Assistant tab. Open Home Assistant, start the install again, and keep that tab open until it finishes.",
+			handoffNotReady: "Home Assistant couldn’t get the app ready. Check that Home Assistant is running and connected to the internet, then start the install again there.",
 			connectHeading: "Je paneel verbinden",
 			connectBody: "Sluit het paneel met een USB-kabel aan op deze computer en druk op Mijn paneel zoeken.",
 			usbDebugging: "USB-foutopsporing moet aan staan in de ontwikkelaarsopties van het paneel.",
@@ -4545,7 +4567,7 @@ var n = Object.freeze({
 			shellyDeveloperConnect: "Open ‘Android Settings’ en zet ‘USB debugging’ aan bij ‘Developer options’. Sluit daarna het paneel aan op deze computer en ga hieronder verder.",
 			connect: "Mijn paneel zoeken",
 			allowHeading: "Deze computer toestaan",
-			allowBody: "On the panel, tick “Always allow from this computer” and tap Allow, so Panel Assistant can update it later without the cable. The panel remembers this approval. To withdraw it later, on most panels open Developer options and select “Revoke USB debugging authorizations”.",
+			allowBody: "Vink op het paneel ‘Altijd toestaan vanaf deze computer’ aan en tik op ‘Toestaan’, zodat Panel Assistant het paneel later zonder kabel kan bijwerken. Het paneel onthoudt je toestemming. Op de meeste panelen kun je die later intrekken door ‘Ontwikkelaarsopties’ te openen en ‘Autorisaties voor USB-foutopsporing intrekken’ te kiezen.",
 			checkingPanel: "Je paneel controleren…",
 			confirmHeading: "Klaar om te installeren",
 			confirmBody: "Hiermee installeer je de app en maak je die het startscherm van je paneel. Panel Assistant verwijdert je andere apps niet en schakelt ze niet uit.",
@@ -4579,10 +4601,10 @@ var n = Object.freeze({
 			errorHeading: "Dat is niet gelukt",
 			tryAgain: "Opnieuw proberen",
 			details: "Details voor ondersteuning",
-			unsupported: "This browser can’t talk to USB devices. Open Home Assistant in Chrome or Edge on a computer and start the install again.",
-			handoffFailure: "The installer couldn’t get what it needs from Home Assistant. Open Home Assistant, start the install again, and keep that tab open until it finishes.",
-			noSelection: "No panel was chosen. Press Try again, then Find my panel, and pick it from the list. If it isn’t listed, check that USB debugging is on, then try another cable: some cables power the panel but carry no data. On Windows, a missing USB driver can also keep it off the list; a Mac doesn’t need one.",
-			connectionTimeout: "The panel took too long to answer. Check the cable is firmly in, wake the panel’s screen and answer any question it is showing. If Panel Assistant is already installed on the panel, open it there. Then press Try again.",
+			unsupported: "Deze browser kan niet met USB-apparaten communiceren. Open Home Assistant in Chrome of Edge op een computer en start de installatie opnieuw.",
+			handoffFailure: "Het installatieprogramma kon de benodigde gegevens niet ophalen bij Home Assistant. Open Home Assistant, start de installatie opnieuw en houd dat tabblad open totdat de installatie is voltooid.",
+			noSelection: "Er is geen paneel gekozen. Druk op ‘Opnieuw proberen’ en daarna op ‘Mijn paneel zoeken’. Kies je paneel uit de lijst. Staat het er niet bij, controleer dan of USB-foutopsporing aanstaat en probeer daarna een andere kabel. Sommige kabels geven het paneel wel stroom maar dragen geen gegevens over. In Windows kan het paneel ook ontbreken in de lijst als er een USB-stuurprogramma ontbreekt. Een Mac heeft er geen nodig.",
+			connectionTimeout: "Het duurde te lang voordat het paneel antwoordde. Controleer of de kabel goed vastzit, haal het scherm van het paneel uit de slaapstand en beantwoord eventuele vragen op het scherm. Als Panel Assistant al op het paneel is geïnstalleerd, open de app dan daar. Druk daarna op ‘Opnieuw proberen’.",
 			disconnected: "Het paneel is losgekoppeld. Sluit het weer aan, wacht tot het start en druk op Opnieuw proberen.",
 			pageClosed: "De pagina is gesloten.",
 			progress: "Voortgang",
@@ -4884,18 +4906,18 @@ var n = Object.freeze({
 			loadingHint: "Chwileczkę",
 			empty: "Nie podłączono jeszcze żadnych paneli.",
 			failed: "Nie udało się otworzyć panelu. Wkrótce nastąpi kolejna próba.",
-			listFailed: "Your panels could not be loaded.",
+			listFailed: "Nie udało się wczytać Twoich paneli.",
 			admin: "Tę stronę musi otworzyć administrator.",
 			unreachableBody: "Home Assistant nie może teraz połączyć się z tym panelem.",
 			notLoadedBody: "Ten panel nie jest wczytany w Home Assistant.",
-			closed: "Home Assistant closed this panel’s page.",
+			closed: "Home Assistant zamknął stronę tego panelu.",
 			frameTitle: "Interfejs panelu",
 			picklesStory: "Panda Pickles uciekł i rozrabia. Jest powolny i uparty, więc sprowadzenie go z powrotem może chwilę potrwać.",
-			unreachableNext: "Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.",
-			notLoadedNext: "If Home Assistant has just started, wait a minute. Otherwise, open Integration settings and find this panel. If it is disabled, enable it; if not, reload it from its menu.",
-			failedNext: "If it has not opened after a few minutes, look at the panel’s screen for a sign-in or setup step, then check Repairs in Home Assistant.",
-			listFailedNext: "If they do not appear within a minute, reload this page in your browser. If that does not help, restart Home Assistant.",
-			closedNext: "It opens again by itself once Home Assistant can reach the panel. If it does not, check that the panel is powered on, then open Integration settings and check that this panel is not disabled.",
+			unreachableNext: "Sprawdź, czy panel jest włączony i połączony z siecią Wi-Fi lub siecią przewodową, z której zwykle korzysta. Następnie otwórz na nim aplikację Panel Assistant.",
+			notLoadedNext: "Jeśli Home Assistant właśnie się uruchomił, poczekaj minutę. W przeciwnym razie otwórz „Ustawienia integracji” i znajdź ten panel. Jeśli jest wyłączony, włącz go. Jeśli jest włączony, wczytaj go ponownie z jego menu.",
+			failedNext: "Jeśli po kilku minutach panel nadal się nie otworzy, sprawdź na jego ekranie, czy trzeba się zalogować lub wykonać krok konfiguracji. Następnie sprawdź sekcję „Naprawy” w Home Assistant.",
+			listFailedNext: "Jeśli panele nie pojawią się w ciągu minuty, odśwież tę stronę w przeglądarce. Jeśli to nie pomoże, uruchom ponownie Home Assistant.",
+			closedNext: "Strona otworzy się ponownie automatycznie, gdy tylko Home Assistant będzie mógł połączyć się z panelem. Jeśli się nie otworzy, sprawdź, czy panel jest włączony. Następnie otwórz „Ustawienia integracji” i upewnij się, że ten panel nie jest tam wyłączony.",
 			pillOpening: "Otwieranie",
 			pillUnreachable: "Nieosiągalny",
 			pillNotLoaded: "Niewczytany",
@@ -4939,7 +4961,7 @@ var n = Object.freeze({
 			start: "Kontynuuj",
 			cancel: "Anuluj",
 			ready: "",
-			unavailable: "Instalator jest niedostępny. Zaktualizuj Panel Assistant, a potem spróbuj ponownie.",
+			unavailable: "No USB installer is published for this Panel Assistant build yet. Add the panel over the network instead: in Settings > Devices & services, add Panel Assistant and choose “Add a panel on your network”.",
 			admin: "Poproś administratora Home Assistant o zainstalowanie paneli.",
 			waiting: "Kontynuuj w nowym oknie.",
 			preparing: "Przygotowywanie aplikacji…",
@@ -4955,6 +4977,8 @@ var n = Object.freeze({
 			title: "Skonfiguruj swój panel",
 			preparing: "Przygotowywanie aplikacji…",
 			preparingSlow: "Aplikacja nadal jest przygotowywana. Zostaw otwartą kartę Home Assistant.",
+			handoffStopped: "The install was stopped in the Home Assistant tab. Open Home Assistant, start the install again, and keep that tab open until it finishes.",
+			handoffNotReady: "Home Assistant couldn’t get the app ready. Check that Home Assistant is running and connected to the internet, then start the install again there.",
 			connectHeading: "Podłącz swój panel",
 			connectBody: "Podłącz panel do tego komputera kablem USB, a potem naciśnij Znajdź mój panel.",
 			usbDebugging: "Debugowanie USB musi być włączone w opcjach programisty panelu.",
@@ -4966,7 +4990,7 @@ var n = Object.freeze({
 			shellyDeveloperConnect: "Otwórz „Android Settings” i włącz „USB debugging” w sekcji „Developer options”. Następnie podłącz panel do tego komputera i przejdź dalej poniżej.",
 			connect: "Znajdź mój panel",
 			allowHeading: "Zezwól temu komputerowi",
-			allowBody: "On the panel, tick “Always allow from this computer” and tap Allow, so Panel Assistant can update it later without the cable. The panel remembers this approval. To withdraw it later, on most panels open Developer options and select “Revoke USB debugging authorizations”.",
+			allowBody: "Na panelu zaznacz „Zawsze zezwalaj z tego komputera” i dotknij „Zezwól”, aby Panel Assistant mógł później aktualizować panel bez kabla. Panel zapamięta tę zgodę. Aby później cofnąć tę zgodę, na większości paneli otwórz Opcje programistyczne i wybierz „Cofnij autoryzacje debugowania USB”.",
 			checkingPanel: "Sprawdzanie panelu…",
 			confirmHeading: "Gotowe do instalacji",
 			confirmBody: "To zainstaluje aplikację i ustawi ją jako ekran główny panelu. Panel Assistant nie usuwa ani nie wyłącza pozostałych aplikacji.",
@@ -5000,10 +5024,10 @@ var n = Object.freeze({
 			errorHeading: "Nie udało się",
 			tryAgain: "Spróbuj ponownie",
 			details: "Szczegóły dla pomocy technicznej",
-			unsupported: "This browser can’t talk to USB devices. Open Home Assistant in Chrome or Edge on a computer and start the install again.",
-			handoffFailure: "The installer couldn’t get what it needs from Home Assistant. Open Home Assistant, start the install again, and keep that tab open until it finishes.",
-			noSelection: "No panel was chosen. Press Try again, then Find my panel, and pick it from the list. If it isn’t listed, check that USB debugging is on, then try another cable: some cables power the panel but carry no data. On Windows, a missing USB driver can also keep it off the list; a Mac doesn’t need one.",
-			connectionTimeout: "The panel took too long to answer. Check the cable is firmly in, wake the panel’s screen and answer any question it is showing. If Panel Assistant is already installed on the panel, open it there. Then press Try again.",
+			unsupported: "Ta przeglądarka nie może komunikować się z urządzeniami USB. Otwórz Home Assistant na komputerze w przeglądarce Chrome lub Edge i ponownie rozpocznij instalację.",
+			handoffFailure: "Instalator nie mógł pobrać z Home Assistant wszystkiego, czego potrzebuje. Otwórz Home Assistant, ponownie rozpocznij instalację i pozostaw tę kartę otwartą do końca instalacji.",
+			noSelection: "Nie wybrano panelu. Naciśnij „Spróbuj ponownie”, następnie „Znajdź mój panel” i wybierz panel z listy. Jeśli go tam nie ma, sprawdź, czy debugowanie USB jest włączone, a następnie wypróbuj inny kabel. Niektóre kable zasilają panel, ale nie przesyłają danych. W systemie Windows panel może się też nie pojawić na liście z powodu braku sterownika USB. Mac go nie potrzebuje.",
+			connectionTimeout: "Panel nie odpowiedział na czas. Sprawdź, czy kabel jest dobrze podłączony, wybudź ekran panelu i odpowiedz na ewentualne pytania na ekranie. Jeśli aplikacja Panel Assistant jest już zainstalowana na panelu, otwórz ją na nim. Następnie naciśnij „Spróbuj ponownie”.",
 			disconnected: "Panel został odłączony. Podłącz go ponownie, poczekaj na jego uruchomienie, a potem naciśnij Spróbuj ponownie.",
 			pageClosed: "Strona została zamknięta.",
 			progress: "Postęp",
@@ -5065,7 +5089,7 @@ var n = Object.freeze({
 			wifiSettings: "Ustawienia Wi-Fi",
 			webview: "WebView"
 		},
-		allPanels: /* @__PURE__ */ JSON.parse("{\"menu\":\"Menu\",\"allPanels\":\"Wszystkie panele\",\"panelsGroup\":\"Panele\",\"tabOverview\":\"Przegląd\",\"tabSettings\":\"Ustawienia\",\"tabLogs\":\"Dzienniki\",\"logsCard\":\"Dzienniki paneli\",\"logsCardHelp\":\"Jedno miejsce docelowe i jeden poziom dziennika dla wszystkich paneli, również tych dodanych później. Gdy jako miejsce docelowe wybrano „Wyłączone”, karta „Dzienniki” pokazuje nowe wpisy na żywo tylko wtedy, gdy jest otwarta.\",\"logsHelp\":\"Informacje o dziennikach paneli\",\"close\":\"Zamknij\",\"descDestination\":\"Miejsce, do którego każdy panel wysyła dzienniki.\",\"descHost\":\"Nazwa lub adres serwera syslog albo pełny adres URL HTTP.\",\"descPort\":\"Port syslog na tym serwerze.\",\"descAlso\":\"Zachowuj kopię również w Home Assistant.\",\"descAppLevel\":\"Najniższy poziom ważności wysyłanych komunikatów aplikacji.\",\"descSystemLevel\":\"Najniższy poziom ważności wysyłanych komunikatów Androida.\",\"destination\":\"Miejsce docelowe\",\"destinationOff\":\"Wyłączone\",\"destinationHomeAssistant\":\"Dziennik Home Assistant\",\"destinationUdp\":\"Syslog (UDP)\",\"destinationTcp\":\"Syslog (TCP)\",\"destinationHttp\":\"HTTP\",\"destinationSaved\":\"{endpoint} ({protocol}), zapisano na panelu „{panel}”\",\"host\":\"Host lub adres URL HTTP\",\"port\":\"Port\",\"alsoHomeAssistant\":\"Zapisuj również w dzienniku Home Assistant\",\"appLevel\":\"Poziom dziennika aplikacji\",\"systemLevel\":\"Poziom dziennika systemu\",\"levelOff\":\"Wyłączone\",\"levelVerbose\":\"Szczegółowy\",\"levelDebug\":\"Debugowanie\",\"levelInfo\":\"Informacje\",\"levelWarning\":\"Ostrzeżenie\",\"levelError\":\"Błąd\",\"levelFatal\":\"Krytyczny\",\"saving\":\"Zapisywanie…\",\"saved\":\"Zapisano. Panele wysyłające dzienniki połączą się ponownie, aby zastosować nowe ustawienie.\",\"errorHost\":\"Podaj host lub adres URL HTTP.\",\"errorSaved\":\"To zapisane miejsce docelowe nie jest już dostępne. Wybierz inne.\",\"errorInvalid\":\"Sprawdź host, adres URL i port.\",\"errorFailed\":\"Panel Assistant nie zapisał ustawienia. Spróbuj ponownie.\",\"filterPanel\":\"Panel\",\"filterSource\":\"Źródło\",\"filterPriority\":\"Minimalny poziom\",\"sourceAll\":\"Wszystkie źródła\",\"sourceApp\":\"Aplikacja\",\"sourceSystem\":\"System\",\"sourceConsole\":\"Konsola przeglądarki\",\"logsOff\":\"Gdy jako miejsce docelowe dzienników wybrano „Wyłączone”, ta karta pokazuje nowe wpisy na żywo tylko wtedy, gdy jest otwarta. Aby je zachować, wybierz miejsce docelowe w „Ustawieniach”.\",\"logsNotConnected\":\"{panel} is not connected, so it sends no logs now. Check that the panel is on, then see its status on the Overview tab.\",\"logsNotOffered\":\"{panel} runs an older app that cannot send its logs to Panel Assistant. Update the app on that panel.\",\"openSettings\":\"Zmień w Ustawieniach\",\"logsHint\":\"Wiersze otrzymane przez Panel Assistant z każdego panelu od uruchomienia Home Assistant, od najnowszych, maksymalnie 500 na panel. Nie są zapisywane.\",\"logsEmpty\":\"Nie ma jeszcze wpisów w dzienniku. Nowe wiersze pojawią się tutaj, gdy panele je wyślą.\",\"logsFailed\":\"The logs could not be opened. Reload this page to try again.\",\"tabEntities\":\"Filtr encji\",\"tabProfiles\":\"Profile\",\"tabBackups\":\"Kopie zapasowe\",\"pause\":\"Wstrzymaj\",\"resume\":\"Wznów\",\"clear\":\"Wyczyść\",\"follow\":\"Śledź nowe wpisy\",\"filterText\":\"Filtruj wiersze\",\"searchCard\":\"Panele znane innym aplikacjom\",\"searchLabel\":\"Szukaj ich po uruchomieniu Home Assistant\",\"descSearch\":\"Jednorazowo, 15 minut po uruchomieniu Home Assistant i tylko podczas jego bezczynności, Panel Assistant sprawdza urządzenia znane Fully Kiosk, Shelly, ESPHome i aplikacji Home Assistant Companion, a znalezione wśród nich panele proponuje w sekcji Wykryte. Nie łączy się z adresami, które już dodano. Otwarcie opcji Dodaj integrację zawsze uruchamia takie wyszukiwanie.\",\"searchSaved\":\"Zapisano.\",\"voiceCard\":\"Asystent głosowy\",\"voiceWords\":\"Słowa budzące\",\"voiceWordsDesc\":\"Każdy panel z mikrofonem nasłuchuje zaznaczonych słów.\",\"voiceListLabel\":\"Słowa budzące i potoki głosowe\",\"voiceUnseeded\":\"Nie wybrano jeszcze wspólnych słów. Dopóki ich tu nie zaznaczysz, każdy panel nasłuchuje swoich słów budzących.\",\"voiceWordHeader\":\"Słowo budzące\",\"voiceStarts\":\"Uruchamia\",\"voicePreferred\":\"Preferowany potok głosowy\",\"voicePipelineFor\":\"Potok głosowy dla „{word}”\",\"voiceListenFor\":\"Nasłuchuj słowa „{word}”\",\"voiceCommunity\":\"Społeczność\",\"voiceOwn\":\"Własne\",\"voiceRemove\":\"Usuń\",\"voiceRemoveLabel\":\"Usuń „{word}” ze wszystkich paneli\",\"voiceAdd\":\"Dodaj słowo budzące\",\"voiceAddDesc\":\"Modele społeczności są trenowane i publikowane przez innych użytkowników. Sprawdź ich autorów i licencje.\",\"voiceTrainLink\":\"Jak wytrenować własny model\",\"voiceImport\":\"Importuj wytrenowane słowo budzące…\",\"voiceAddButton\":\"Dodaj\",\"voiceAdvancedMark\":\"Ustawienie zaawansowane\",\"voiceStopWord\":\"Słowo przerywające\",\"voiceStopWordDesc\":\"Powiedz \\\"stop\\\", aby przerwać odpowiedź, komunikat lub dźwięk minutnika.\",\"voiceFollowing\":\"✓ Z tych ustawień korzystają panele z mikrofonem ({count}).\",\"voiceFollowingOne\":\"✓ Z tych ustawień korzysta 1 panel z mikrofonem.\",\"voiceInstalling\":\"{panel} does not have {words} yet. If this does not change, check Repairs in Home Assistant, or restart the panel to try again, and unlock it if it has a screen lock.\",\"voiceNoCopy\":\"{panel} does not have {words}, and Panel Assistant has no copy it can install. You can leave this: panels that already have the wake word keep using it. To install it on {panel}, add it again under Add a wake word in this card's advanced settings. For your own wake word you need its .json and .tflite files. Without them, do not untick it: you could not tick it again.\",\"voiceCannotFollow\":\"{panel} needs an app update to follow these settings.\",\"voiceDiffered\":\"Te panele wcześniej nasłuchiwały innych słów budzących. Teraz korzystają z tych ustawień:\",\"voiceDifferedAdds\":\"zaczyna nasłuchiwać {words}\",\"voiceDifferedDrops\":\"przestaje nasłuchiwać {words}\",\"voiceDismiss\":\"Zamknij\",\"voiceShowAdvanced\":\"Pokaż ustawienia zaawansowane ({count})\",\"voiceHideAdvanced\":\"Ukryj ustawienia zaawansowane\",\"voiceSaved\":\"Zapisano w Home Assistant.\",\"voiceAdding\":\"Pobieranie i instalowanie na wszystkich panelach…\",\"voiceErrorLastWord\":\"Every panel needs at least one wake word. Tick another one first.\",\"voiceErrorUnavailable\":\"That wake word is no longer available. Choose another. If it is still listed, remove it and add it again.\",\"voiceErrorDownload\":\"Panel Assistant could not add that wake word. Check that Home Assistant has an internet connection, then select Add again. If it still fails, choose another wake word.\",\"voiceErrorName\":\"That .json file name cannot be used for a new wake word. Another wake word may already use it. Give the file a different name that starts with a letter and uses only the letters a to z and numbers, then import both files again. To replace a wake word you added, remove it first.\",\"voiceErrorRefused\":\"Panel Assistant cannot use those files as a wake word. Choose the .json file and the .tflite file that belong together, then import both again. If that fails, see How to train your own.\",\"voiceImportFiles\":\"Wybierz jednocześnie plik .json i odpowiadający mu plik .tflite dla słowa budzącego.\",\"descriptions\":\"Opisy\",\"gesturesCard\":\"Gesty\",\"gestureAbout\":\"Informacje o geście „{gesture}”\",\"gestureNothing\":\"Brak działania\",\"gestureOff\":\"Wył.\",\"gestureIgnoreNote\":\"Przechwycony i zignorowany. Gest nie trafia do pulpitu.\",\"gestureAdd\":\"Dodaj gest\",\"gestureAddDesc\":\"Stałe gesty na każdym panelu: przesunięcie palcem w górę od dolnej krawędzi (pasek nawigacji), siedem stuknięć w lewym górnym rogu (odblokowanie) i dotknięcie ekranu, aby go wybudzić.\",\"gestureChoose\":\"Wybierz…\",\"gestureAddButton\":\"Dodaj\",\"gestureRunsInHa\":\"Home Assistant wykonuje tę akcję, korzystając z nazwy i obszaru tego panelu.\",\"gestureHelpHa\":\"Home Assistant uruchamia skrypty i automatyzacje, wykonuje akcje dotyczące obszaru i obsługuje zdarzenie gestu, korzystając z nazwy i obszaru panelu oraz wykonanego gestu. Dzięki temu jeden wybór działa w każdym pomieszczeniu.\",\"gestureDiffers\":\"Inne ustawienie\",\"gestureDiffersLine\":\"{panel}: {action}.\",\"gestureReset\":\"Resetuj\",\"gestureResetLabel\":\"Przywróć dla gestu „{gesture}” na panelu {panel} wartość z sekcji „Wszystkie panele”\",\"gestureRemove\":\"Usuń\",\"gestureRemoveLabel\":\"Usuń „{gesture}”\",\"gestureRemoved\":\"Usunięto. Na panelach ten gest znów trafia do pulpitu.\",\"gestureSaved\":\"Zapisano. Połączone panele zastosują ustawienie od razu, a pozostałe przy następnym połączeniu.\",\"gestureResetDone\":\"Zresetowano. Panel znów korzysta z ustawienia z sekcji „Wszystkie panele”.\",\"gestureErrorPanel\":\"Panel Assistant could not reach that panel, so its own choice was not reset. Check that the panel is on and connected to your network, then select Reset again.\",\"gestureErrorRefused\":\"Panel nie zresetował własnego ustawienia. Spróbuj ponownie.\",\"gestureErrorOldApp\":\"One of your panels needs an app update before gestures can be set for every panel.\",\"gestureTriggerEdgeTop\":\"Pociągnięcie w dół od górnej krawędzi\",\"gestureDescEdgeTop\":\"Zacznij w odległości do 24 dp od górnej krawędzi i pociągnij w dół.\",\"gestureTriggerEdgeLeft\":\"Przesunięcie od lewej krawędzi do środka\",\"gestureDescEdgeLeft\":\"Przesuń jednym palcem od lewej krawędzi.\",\"gestureTriggerEdgeRight\":\"Przesunięcie od prawej krawędzi do środka\",\"gestureDescEdgeRight\":\"Przesuń jednym palcem od prawej krawędzi.\",\"gestureTriggerTwoLeft\":\"Przesunięcie dwoma palcami w lewo\",\"gestureDescTwoLeft\":\"W dowolnym miejscu pulpitu.\",\"gestureTriggerTwoRight\":\"Przesunięcie dwoma palcami w prawo\",\"gestureDescTwoRight\":\"W dowolnym miejscu pulpitu.\",\"gestureTriggerTwoUp\":\"Przesunięcie dwoma palcami w górę\",\"gestureDescTwoUp\":\"W dowolnym miejscu pulpitu.\",\"gestureTriggerTwoDown\":\"Przesunięcie dwoma palcami w dół\",\"gestureDescTwoDown\":\"W dowolnym miejscu pulpitu.\",\"gestureTriggerTwoDoubleTap\":\"Dwukrotne stuknięcie dwoma palcami\",\"gestureDescTwoDoubleTap\":\"W dowolnym miejscu pulpitu.\",\"gestureTriggerHoldTopLeft\":\"Przytrzymanie lewego górnego rogu\",\"gestureDescHoldTopLeft\":\"Około jednej sekundy. Siedem szybkich stuknięć w tym miejscu nadal odblokowuje pulpit.\",\"gestureTriggerHoldTopRight\":\"Przytrzymanie prawego górnego rogu\",\"gestureDescHoldTopRight\":\"Około jednej sekundy.\",\"gestureTriggerHoldBottomLeft\":\"Przytrzymanie lewego dolnego rogu\",\"gestureDescHoldBottomLeft\":\"Około jednej sekundy.\",\"gestureTriggerHoldBottomRight\":\"Przytrzymanie prawego dolnego rogu\",\"gestureDescHoldBottomRight\":\"Około jednej sekundy.\",\"gestureTriggerWave\":\"Machnięcie dłonią przy wyłączonym ekranie\",\"gestureDescWave\":\"Przesuń dłonią nad panelem, gdy ekran jest wyłączony. Działa tylko na panelach z czujnikiem zbliżeniowym.\",\"gestureGroupNavigation\":\"Nawigacja\",\"gestureGroupDashboards\":\"Pulpity\",\"gestureGroupScreen\":\"Ekran\",\"gestureGroupPanel\":\"Panel\",\"gestureGroupCameras\":\"Kamery\",\"gestureGroupAssist\":\"Assist\",\"gestureGroupScripts\":\"Skrypty\",\"gestureGroupAutomations\":\"Automatyzacje\",\"gestureGroupArea\":\"Obszar tego panelu\",\"gestureGroupHomeAssistant\":\"Home Assistant\",\"gestureGroupMedia\":\"Multimedia\",\"gestureTargetDashboards\":\"Otwórz {name}\",\"gestureTargetCameras\":\"Pokaż {name}\",\"gestureTargetScripts\":\"Uruchom {name}\",\"gestureTargetAutomations\":\"Wyzwól {name}\",\"gestureActionBack\":\"Wróć\",\"gestureActionNextView\":\"Następny widok\",\"gestureActionPreviousView\":\"Poprzedni widok\",\"gestureActionDefaultDashboard\":\"Pulpit domyślny\",\"gestureActionReload\":\"Odśwież stronę\",\"gestureActionSearch\":\"Szybkie wyszukiwanie\",\"gestureActionWake\":\"Wybudź ekran\",\"gestureActionScreenOff\":\"Wyłącz ekran\",\"gestureActionScreensaver\":\"Uruchom lub zatrzymaj wygaszacz ekranu\",\"gestureActionBrightnessUp\":\"Zwiększ jasność\",\"gestureActionBrightnessDown\":\"Zmniejsz jasność\",\"gestureActionNavbar\":\"Pokaż pasek nawigacji\",\"gestureActionSettings\":\"Otwórz ustawienia panelu\",\"gestureActionLauncher\":\"Program uruchamiający aplikacje\",\"gestureActionLock\":\"Zablokuj lub odblokuj pulpit\",\"gestureActionGuide\":\"Pokaż przewodnik po gestach\",\"gestureActionAssist\":\"Uruchom Assist\",\"gestureActionAssistStop\":\"Zatrzymaj Assist\",\"gestureActionAreaLightsOff\":\"Wyłącz światła w tym obszarze\",\"gestureActionAreaLightsOn\":\"Włącz światła w tym obszarze\",\"gestureActionEvent\":\"Wyślij zdarzenie gestu\",\"gestureActionPlayPause\":\"Odtwórz lub wstrzymaj multimedia na tym panelu\",\"rendererCard\":\"Wbudowany mechanizm renderowania\",\"rendererTheme\":\"Motyw pulpitu\",\"rendererThemeDesc\":\"Wybór jasnego lub ciemnego motywu zależy od Home Assistant, panelu lub oświetlenia otoczenia.\",\"rendererThemeFollow\":\"Zgodnie z Home Assistant\",\"rendererThemeDark\":\"Ciemny\",\"rendererThemeLight\":\"Jasny\",\"rendererThemeAmbient\":\"Według otoczenia\",\"rendererAmbientNoteOne\":\"Motyw „Według otoczenia” wymaga automatycznej jasności. Panel {panels} ma ją wyłączoną, więc stosuje motyw Home Assistant.\",\"rendererAmbientNoteMany\":\"Motyw „Według otoczenia” wymaga automatycznej jasności. Panele {panels} mają ją wyłączoną, więc stosują motyw Home Assistant.\",\"rendererIdle\":\"Powrót do pulpitu głównego po bezczynności (min)\",\"rendererIdleDesc\":\"Liczba minut bezczynności, po których panel wraca do własnego pulpitu głównego. Wartość 0 wyłącza powrót.\",\"rendererIdleInvalid\":\"Podaj liczbę minut od 0 do 1440 bez części ułamkowej.\",\"rendererBars\":\"Ukryj paski systemowe Androida\",\"rendererBarsDesc\":\"Ukrywa pasek stanu i pasek nawigacji za pulpitem. Przesuń palcem od krawędzi, aby je wyświetlić.\",\"rendererBarsNoteOne\":\"Dotyczy {count} panelu z paskami systemowymi Androida. Pozostałe nie mają pasków do ukrycia.\",\"rendererBarsNoteMany\":\"Dotyczy paneli z paskami systemowymi Androida (liczba: {count}). Pozostałe nie mają pasków do ukrycia.\",\"rendererNav\":\"Ukryj nawigację Home Assistant\",\"rendererNavDesc\":\"Prosi Home Assistant w wersji 2026.4.2 lub nowszej o ukrycie paska bocznego i nagłówka na pulpicie.\",\"rendererOn\":\"Włączone\",\"rendererOff\":\"Wyłączone\",\"rendererDiffersLine\":\"{panel}: {value}.\",\"rendererResetLabel\":\"Przywróć dla ustawienia „{setting}” na panelu {panel} wartość z sekcji „Wszystkie panele”\",\"rendererSaved\":\"Zapisano. Połączone panele zastosują ustawienie od razu, a pozostałe przy następnym połączeniu.\",\"rendererResetDone\":\"Zresetowano. Panel znów korzysta z ustawienia z sekcji „Wszystkie panele”.\",\"rendererErrorPanel\":\"Panel Assistant could not reach that panel, so its own value was not reset. Check that the panel is on and connected to your network, then select Reset again.\",\"rendererErrorRefused\":\"Panel nie zresetował swojej wartości. Spróbuj ponownie.\",\"rendererFollowingOne\":\"✓ {count} panel używa tych ustawień.\",\"rendererFollowingMany\":\"✓ Panele używające tych ustawień: {count}.\",\"rendererPendingOne\":\"Panel {panels} nie zastosował jeszcze tych ustawień.\",\"rendererPendingMany\":\"Panele {panels} nie zastosowały jeszcze tych ustawień.\",\"rendererOlderOne\":\"{panels} needs an app update to follow these settings.\",\"rendererOlderMany\":\"{panels} need an app update to follow these settings.\",\"rendererShowAdvanced\":\"Pokaż ustawienia zaawansowane ({count})\",\"rendererHideAdvanced\":\"Ukryj ustawienia zaawansowane\",\"rendererAdvancedMark\":\"Ustawienie zaawansowane\",\"systemCard\":\"System\",\"systemLanguage\":\"Język interfejsu\",\"systemLanguageDesc\":\"Język ekranów Panel Assistant na wszystkich panelach.\",\"systemUpdates\":\"Automatycznie aktualizuj panele\",\"systemUpdatesDesc\":\"Po aktualizacji Panel Assistant instaluje nowszą aplikację na każdym panelu, kolejno po jednym. Wyłączony panel zainstaluje ją, gdy znów będzie dostępny.\",\"systemUpdatesStopped\":\"Stopped by {panel}: the new app was sent, but Home Assistant has not seen it running. Check that the panel is on and connected, then open its update Repair in Settings → System → Repairs and choose Try again. The other panels continue once the update succeeds, or if you choose Clear error.\",\"systemLanguageNote\":\"Opcja „Automatycznie” wybiera na każdym panelu język użytkownika, który jest na nim zalogowany do Home Assistant.\",\"systemLanguageAuto\":\"Automatycznie\",\"systemNotifications\":\"Powiadomienia na panelu\",\"systemNotificationsDesc\":\"Pokazuje powiadomienia z Home Assistant na wierzchu pulpitu i odtwarza dźwięki alertów. Zmiana ustawienia ponownie wczytuje pulpit na każdym panelu.\",\"systemWarning\":\"Pokazuj ostrzeżenie sieciowe na pulpicie\",\"systemWarningDesc\":\"Pokazuje ostrzeżenie na pulpicie, gdy panel straci połączenie z siecią. Sprawdzanie i stan sieci nadal są dostępne po wyłączeniu ostrzeżenia.\",\"systemAdb\":\"Pozostaw ADB wyłączone\",\"systemAdbDesc\":\"Opcjonalne zabezpieczenie. Po połączeniu z Home Assistant panel wyłącza ADB przez sieć i USB i pozostawia je wyłączone.\",\"systemAdbNoteOne\":\"Dotyczy {count} panelu, który może sterować ADB. Jeśli włączysz na panelu „ADB przez sieć”, opcja „Pozostaw ADB wyłączone” pozostanie na nim wyłączona.\",\"systemAdbNoteMany\":\"Liczba paneli objętych tym ustawieniem, które mogą sterować ADB: {count}. Jeśli włączysz na panelu „ADB przez sieć”, opcja „Pozostaw ADB wyłączone” pozostanie na nim wyłączona.\",\"systemDiffersNetworkAdb\":\"{panel}: {value} (ADB przez sieć włączone).\",\"systemOwnOne\":\"{count} panel używa własnej wartości dla pewnego ustawienia.\",\"systemOwnMany\":\"Liczba paneli używających własnej wartości dla co najmniej jednego ustawienia: {count}.\"}"),
+		allPanels: /* @__PURE__ */ JSON.parse("{\"menu\":\"Menu\",\"allPanels\":\"Wszystkie panele\",\"panelsGroup\":\"Panele\",\"tabOverview\":\"Przegląd\",\"tabSettings\":\"Ustawienia\",\"tabLogs\":\"Dzienniki\",\"logsCard\":\"Dzienniki paneli\",\"logsCardHelp\":\"Jedno miejsce docelowe i jeden poziom dziennika dla wszystkich paneli, również tych dodanych później. Gdy jako miejsce docelowe wybrano „Wyłączone”, karta „Dzienniki” pokazuje nowe wpisy na żywo tylko wtedy, gdy jest otwarta.\",\"logsHelp\":\"Informacje o dziennikach paneli\",\"close\":\"Zamknij\",\"descDestination\":\"Miejsce, do którego każdy panel wysyła dzienniki.\",\"descHost\":\"Nazwa lub adres serwera syslog albo pełny adres URL HTTP.\",\"descPort\":\"Port syslog na tym serwerze.\",\"descAlso\":\"Zachowuj kopię również w Home Assistant.\",\"descAppLevel\":\"Najniższy poziom ważności wysyłanych komunikatów aplikacji.\",\"descSystemLevel\":\"Najniższy poziom ważności wysyłanych komunikatów Androida.\",\"destination\":\"Miejsce docelowe\",\"destinationOff\":\"Wyłączone\",\"destinationHomeAssistant\":\"Dziennik Home Assistant\",\"destinationUdp\":\"Syslog (UDP)\",\"destinationTcp\":\"Syslog (TCP)\",\"destinationHttp\":\"HTTP\",\"destinationSaved\":\"{endpoint} ({protocol}), zapisano na panelu „{panel}”\",\"host\":\"Host lub adres URL HTTP\",\"port\":\"Port\",\"alsoHomeAssistant\":\"Zapisuj również w dzienniku Home Assistant\",\"appLevel\":\"Poziom dziennika aplikacji\",\"systemLevel\":\"Poziom dziennika systemu\",\"levelOff\":\"Wyłączone\",\"levelVerbose\":\"Szczegółowy\",\"levelDebug\":\"Debugowanie\",\"levelInfo\":\"Informacje\",\"levelWarning\":\"Ostrzeżenie\",\"levelError\":\"Błąd\",\"levelFatal\":\"Krytyczny\",\"saving\":\"Zapisywanie…\",\"saved\":\"Zapisano. Panele wysyłające dzienniki połączą się ponownie, aby zastosować nowe ustawienie.\",\"errorHost\":\"Podaj host lub adres URL HTTP.\",\"errorSaved\":\"To zapisane miejsce docelowe nie jest już dostępne. Wybierz inne.\",\"errorInvalid\":\"Sprawdź host, adres URL i port.\",\"errorFailed\":\"Panel Assistant nie zapisał ustawienia. Spróbuj ponownie.\",\"filterPanel\":\"Panel\",\"filterSource\":\"Źródło\",\"filterPriority\":\"Minimalny poziom\",\"sourceAll\":\"Wszystkie źródła\",\"sourceApp\":\"Aplikacja\",\"sourceSystem\":\"System\",\"sourceConsole\":\"Konsola przeglądarki\",\"logsOff\":\"Gdy jako miejsce docelowe dzienników wybrano „Wyłączone”, ta karta pokazuje nowe wpisy na żywo tylko wtedy, gdy jest otwarta. Aby je zachować, wybierz miejsce docelowe w „Ustawieniach”.\",\"logsNotConnected\":\"{panel} is not connected, so it sends no logs now. Check that the panel is on, then see its status on the Overview tab.\",\"logsNotOffered\":\"{panel} runs an older app that cannot send its logs to Panel Assistant. Update the app on that panel.\",\"openSettings\":\"Zmień w Ustawieniach\",\"logsHint\":\"Wiersze otrzymane przez Panel Assistant z każdego panelu od uruchomienia Home Assistant, od najnowszych, maksymalnie 500 na panel. Nie są zapisywane.\",\"logsEmpty\":\"Nie ma jeszcze wpisów w dzienniku. Nowe wiersze pojawią się tutaj, gdy panele je wyślą.\",\"logsFailed\":\"The logs could not be opened. Reload this page to try again.\",\"tabEntities\":\"Filtr encji\",\"tabProfiles\":\"Profile\",\"tabBackups\":\"Kopie zapasowe\",\"pause\":\"Wstrzymaj\",\"resume\":\"Wznów\",\"clear\":\"Wyczyść\",\"follow\":\"Śledź nowe wpisy\",\"filterText\":\"Filtruj wiersze\",\"searchCard\":\"Panele znane innym aplikacjom\",\"searchLabel\":\"Szukaj ich po uruchomieniu Home Assistant\",\"descSearch\":\"Jednorazowo, 15 minut po uruchomieniu Home Assistant i tylko podczas jego bezczynności, Panel Assistant sprawdza urządzenia znane Fully Kiosk, Shelly, ESPHome i aplikacji Home Assistant Companion, a znalezione wśród nich panele proponuje w sekcji Wykryte. Nie łączy się z adresami, które już dodano. Otwarcie opcji Dodaj integrację zawsze uruchamia takie wyszukiwanie.\",\"searchSaved\":\"Zapisano.\",\"voiceCard\":\"Asystent głosowy\",\"voiceWords\":\"Słowa budzące\",\"voiceWordsDesc\":\"Każdy panel z mikrofonem nasłuchuje zaznaczonych słów.\",\"voiceListLabel\":\"Słowa budzące i potoki głosowe\",\"voiceUnseeded\":\"Nie wybrano jeszcze wspólnych słów. Dopóki ich tu nie zaznaczysz, każdy panel nasłuchuje swoich słów budzących.\",\"voiceWordHeader\":\"Słowo budzące\",\"voiceStarts\":\"Uruchamia\",\"voicePreferred\":\"Preferowany potok głosowy\",\"voicePipelineFor\":\"Potok głosowy dla „{word}”\",\"voiceListenFor\":\"Nasłuchuj słowa „{word}”\",\"voiceCommunity\":\"Społeczność\",\"voiceOwn\":\"Własne\",\"voiceRemove\":\"Usuń\",\"voiceRemoveLabel\":\"Usuń „{word}” ze wszystkich paneli\",\"voiceAdd\":\"Dodaj słowo budzące\",\"voiceAddDesc\":\"Modele społeczności są trenowane i publikowane przez innych użytkowników. Sprawdź ich autorów i licencje.\",\"voiceTrainLink\":\"Jak wytrenować własny model\",\"voiceImport\":\"Importuj wytrenowane słowo budzące…\",\"voiceAddButton\":\"Dodaj\",\"voiceAdvancedMark\":\"Ustawienie zaawansowane\",\"voiceStopWord\":\"Słowo przerywające\",\"voiceStopWordDesc\":\"Powiedz \\\"stop\\\", aby przerwać odpowiedź, komunikat lub dźwięk minutnika.\",\"voiceFollowing\":\"✓ Z tych ustawień korzystają panele z mikrofonem ({count}).\",\"voiceFollowingOne\":\"✓ Z tych ustawień korzysta 1 panel z mikrofonem.\",\"voiceInstalling\":\"{panel} does not have {words} yet. If this does not change, check Repairs in Home Assistant, or restart the panel to try again, and unlock it if it has a screen lock.\",\"voiceNoCopy\":\"{panel} does not have {words}, and Panel Assistant has no copy it can install. You can leave this: panels that already have the wake word keep using it. To install it on {panel}, add it again under Add a wake word in this card's advanced settings. For your own wake word you need its .json and .tflite files. Without them, do not untick it: you could not tick it again.\",\"voiceCannotFollow\":\"{panel} needs an app update to follow these settings.\",\"voiceDiffered\":\"Te panele wcześniej nasłuchiwały innych słów budzących. Teraz korzystają z tych ustawień:\",\"voiceDifferedAdds\":\"zaczyna nasłuchiwać {words}\",\"voiceDifferedDrops\":\"przestaje nasłuchiwać {words}\",\"voiceDismiss\":\"Zamknij\",\"voiceShowAdvanced\":\"Pokaż ustawienia zaawansowane ({count})\",\"voiceHideAdvanced\":\"Ukryj ustawienia zaawansowane\",\"voiceSaved\":\"Zapisano w Home Assistant.\",\"voiceAdding\":\"Pobieranie i instalowanie na wszystkich panelach…\",\"voiceErrorLastWord\":\"Every panel needs at least one wake word. Tick another one first.\",\"voiceErrorUnavailable\":\"That wake word is no longer available. Choose another. If it is still listed, remove it and add it again.\",\"voiceErrorDownload\":\"Panel Assistant could not add that wake word. Check that Home Assistant has an internet connection, then select Add again. If it still fails, choose another wake word.\",\"voiceErrorName\":\"That .json file name cannot be used for a new wake word. Another wake word may already use it. Give the file a different name that starts with a letter and uses only the letters a to z and numbers, then import both files again. To replace a wake word you added, remove it first.\",\"voiceErrorRefused\":\"Panel Assistant cannot use those files as a wake word. Choose the .json file and the .tflite file that belong together, then import both again. If that fails, see How to train your own.\",\"voiceImportFiles\":\"Wybierz jednocześnie plik .json i odpowiadający mu plik .tflite dla słowa budzącego.\",\"descriptions\":\"Opisy\",\"gesturesCard\":\"Gesty\",\"gestureAbout\":\"Informacje o geście „{gesture}”\",\"gestureNothing\":\"Brak działania\",\"gestureOff\":\"Wył.\",\"gestureIgnoreNote\":\"Przechwycony i zignorowany. Gest nie trafia do pulpitu.\",\"gestureAdd\":\"Dodaj gest\",\"gestureAddDesc\":\"Stałe gesty na każdym panelu: przesunięcie palcem w górę od dolnej krawędzi (pasek nawigacji), siedem stuknięć w lewym górnym rogu (odblokowanie) i dotknięcie ekranu, aby go wybudzić.\",\"gestureChoose\":\"Wybierz…\",\"gestureAddButton\":\"Dodaj\",\"gestureRunsInHa\":\"Home Assistant wykonuje tę akcję, korzystając z nazwy i obszaru tego panelu.\",\"gestureHelpHa\":\"Home Assistant uruchamia skrypty i automatyzacje, wykonuje akcje dotyczące obszaru i obsługuje zdarzenie gestu, korzystając z nazwy i obszaru panelu oraz wykonanego gestu. Dzięki temu jeden wybór działa w każdym pomieszczeniu.\",\"gestureDiffers\":\"Inne ustawienie\",\"gestureDiffersLine\":\"{panel}: {action}.\",\"gestureReset\":\"Resetuj\",\"gestureResetLabel\":\"Resetuj gest „{gesture}” na panelu {panel} do wartości z sekcji „Wszystkie panele”\",\"gestureRemove\":\"Usuń\",\"gestureRemoveLabel\":\"Usuń „{gesture}”\",\"gestureRemoved\":\"Usunięto. Na panelach ten gest znów trafia do pulpitu.\",\"gestureSaved\":\"Zapisano. Połączone panele zastosują ustawienie od razu, a pozostałe przy następnym połączeniu.\",\"gestureResetDone\":\"Zresetowano. Panel znów korzysta z ustawienia z sekcji „Wszystkie panele”.\",\"gestureErrorPanel\":\"Panel Assistant could not reach that panel, so its own choice was not reset. Check that the panel is on and connected to your network, then select Reset again.\",\"gestureErrorRefused\":\"Panel nie zresetował własnego ustawienia. Spróbuj ponownie.\",\"gestureErrorOldApp\":\"One of your panels needs an app update before gestures can be set for every panel.\",\"gestureTriggerEdgeTop\":\"Pociągnięcie w dół od górnej krawędzi\",\"gestureDescEdgeTop\":\"Zacznij w odległości do 24 dp od górnej krawędzi i pociągnij w dół.\",\"gestureTriggerEdgeLeft\":\"Przesunięcie od lewej krawędzi do środka\",\"gestureDescEdgeLeft\":\"Przesuń jednym palcem od lewej krawędzi.\",\"gestureTriggerEdgeRight\":\"Przesunięcie od prawej krawędzi do środka\",\"gestureDescEdgeRight\":\"Przesuń jednym palcem od prawej krawędzi.\",\"gestureTriggerTwoLeft\":\"Przesunięcie dwoma palcami w lewo\",\"gestureDescTwoLeft\":\"W dowolnym miejscu pulpitu.\",\"gestureTriggerTwoRight\":\"Przesunięcie dwoma palcami w prawo\",\"gestureDescTwoRight\":\"W dowolnym miejscu pulpitu.\",\"gestureTriggerTwoUp\":\"Przesunięcie dwoma palcami w górę\",\"gestureDescTwoUp\":\"W dowolnym miejscu pulpitu.\",\"gestureTriggerTwoDown\":\"Przesunięcie dwoma palcami w dół\",\"gestureDescTwoDown\":\"W dowolnym miejscu pulpitu.\",\"gestureTriggerTwoDoubleTap\":\"Dwukrotne stuknięcie dwoma palcami\",\"gestureDescTwoDoubleTap\":\"W dowolnym miejscu pulpitu.\",\"gestureTriggerHoldTopLeft\":\"Przytrzymanie lewego górnego rogu\",\"gestureDescHoldTopLeft\":\"Około jednej sekundy. Siedem szybkich stuknięć w tym miejscu nadal odblokowuje pulpit.\",\"gestureTriggerHoldTopRight\":\"Przytrzymanie prawego górnego rogu\",\"gestureDescHoldTopRight\":\"Około jednej sekundy.\",\"gestureTriggerHoldBottomLeft\":\"Przytrzymanie lewego dolnego rogu\",\"gestureDescHoldBottomLeft\":\"Około jednej sekundy.\",\"gestureTriggerHoldBottomRight\":\"Przytrzymanie prawego dolnego rogu\",\"gestureDescHoldBottomRight\":\"Około jednej sekundy.\",\"gestureTriggerWave\":\"Machnięcie dłonią przy wyłączonym ekranie\",\"gestureDescWave\":\"Przesuń dłonią nad panelem, gdy ekran jest wyłączony. Działa tylko na panelach z czujnikiem zbliżeniowym.\",\"gestureGroupNavigation\":\"Nawigacja\",\"gestureGroupDashboards\":\"Pulpity\",\"gestureGroupScreen\":\"Ekran\",\"gestureGroupPanel\":\"Panel\",\"gestureGroupCameras\":\"Kamery\",\"gestureGroupAssist\":\"Assist\",\"gestureGroupScripts\":\"Skrypty\",\"gestureGroupAutomations\":\"Automatyzacje\",\"gestureGroupArea\":\"Obszar tego panelu\",\"gestureGroupHomeAssistant\":\"Home Assistant\",\"gestureGroupMedia\":\"Multimedia\",\"gestureTargetDashboards\":\"Otwórz {name}\",\"gestureTargetCameras\":\"Pokaż {name}\",\"gestureTargetScripts\":\"Uruchom {name}\",\"gestureTargetAutomations\":\"Wyzwól {name}\",\"gestureActionBack\":\"Wróć\",\"gestureActionNextView\":\"Następny widok\",\"gestureActionPreviousView\":\"Poprzedni widok\",\"gestureActionDefaultDashboard\":\"Pulpit domyślny\",\"gestureActionReload\":\"Odśwież stronę\",\"gestureActionSearch\":\"Szybkie wyszukiwanie\",\"gestureActionWake\":\"Wybudź ekran\",\"gestureActionScreenOff\":\"Wyłącz ekran\",\"gestureActionScreensaver\":\"Uruchom lub zatrzymaj wygaszacz ekranu\",\"gestureActionBrightnessUp\":\"Zwiększ jasność\",\"gestureActionBrightnessDown\":\"Zmniejsz jasność\",\"gestureActionNavbar\":\"Pokaż pasek nawigacji\",\"gestureActionSettings\":\"Otwórz ustawienia panelu\",\"gestureActionLauncher\":\"Program uruchamiający aplikacje\",\"gestureActionLock\":\"Zablokuj lub odblokuj pulpit\",\"gestureActionGuide\":\"Pokaż przewodnik po gestach\",\"gestureActionAssist\":\"Uruchom Assist\",\"gestureActionAssistStop\":\"Zatrzymaj Assist\",\"gestureActionAreaLightsOff\":\"Wyłącz światła w tym obszarze\",\"gestureActionAreaLightsOn\":\"Włącz światła w tym obszarze\",\"gestureActionEvent\":\"Wyślij zdarzenie gestu\",\"gestureActionPlayPause\":\"Odtwórz lub wstrzymaj multimedia na tym panelu\",\"rendererCard\":\"Wbudowany mechanizm renderowania\",\"rendererTheme\":\"Motyw pulpitu\",\"rendererThemeDesc\":\"Wybór jasnego lub ciemnego motywu zależy od Home Assistant, panelu lub oświetlenia otoczenia.\",\"rendererThemeFollow\":\"Zgodnie z Home Assistant\",\"rendererThemeDark\":\"Ciemny\",\"rendererThemeLight\":\"Jasny\",\"rendererThemeAmbient\":\"Według otoczenia\",\"rendererAmbientNoteOne\":\"Motyw „Według otoczenia” wymaga automatycznej jasności. Panel {panels} ma ją wyłączoną, więc stosuje motyw Home Assistant.\",\"rendererAmbientNoteMany\":\"Motyw „Według otoczenia” wymaga automatycznej jasności. Panele {panels} mają ją wyłączoną, więc stosują motyw Home Assistant.\",\"rendererIdle\":\"Powrót do pulpitu głównego po bezczynności (min)\",\"rendererIdleDesc\":\"Liczba minut bezczynności, po których panel wraca do własnego pulpitu głównego. Wartość 0 wyłącza powrót.\",\"rendererIdleInvalid\":\"Podaj liczbę minut od 0 do 1440 bez części ułamkowej.\",\"rendererBars\":\"Ukryj paski systemowe Androida\",\"rendererBarsDesc\":\"Ukrywa pasek stanu i pasek nawigacji za pulpitem. Przesuń palcem od krawędzi, aby je wyświetlić.\",\"rendererBarsNoteOne\":\"Dotyczy {count} panelu z paskami systemowymi Androida. Pozostałe nie mają pasków do ukrycia.\",\"rendererBarsNoteMany\":\"Dotyczy paneli z paskami systemowymi Androida (liczba: {count}). Pozostałe nie mają pasków do ukrycia.\",\"rendererNav\":\"Ukryj nawigację Home Assistant\",\"rendererNavDesc\":\"Prosi Home Assistant w wersji 2026.4.2 lub nowszej o ukrycie paska bocznego i nagłówka na pulpicie.\",\"rendererOn\":\"Włączone\",\"rendererOff\":\"Wyłączone\",\"rendererDiffersLine\":\"{panel}: {value}.\",\"rendererResetLabel\":\"Resetuj ustawienie „{setting}” na panelu {panel} do wartości z sekcji „Wszystkie panele”\",\"rendererSaved\":\"Zapisano. Połączone panele zastosują ustawienie od razu, a pozostałe przy następnym połączeniu.\",\"rendererResetDone\":\"Zresetowano. Panel znów korzysta z ustawienia z sekcji „Wszystkie panele”.\",\"rendererErrorPanel\":\"Panel Assistant could not reach that panel, so its own value was not reset. Check that the panel is on and connected to your network, then select Reset again.\",\"rendererErrorRefused\":\"Panel nie zresetował swojej wartości. Spróbuj ponownie.\",\"rendererFollowingOne\":\"✓ {count} panel używa tych ustawień.\",\"rendererFollowingMany\":\"✓ Panele używające tych ustawień: {count}.\",\"rendererPendingOne\":\"Panel {panels} nie zastosował jeszcze tych ustawień.\",\"rendererPendingMany\":\"Panele {panels} nie zastosowały jeszcze tych ustawień.\",\"rendererOlderOne\":\"{panels} needs an app update to follow these settings.\",\"rendererOlderMany\":\"{panels} need an app update to follow these settings.\",\"rendererShowAdvanced\":\"Pokaż ustawienia zaawansowane ({count})\",\"rendererHideAdvanced\":\"Ukryj ustawienia zaawansowane\",\"rendererAdvancedMark\":\"Ustawienie zaawansowane\",\"systemCard\":\"System\",\"systemLanguage\":\"Język interfejsu\",\"systemLanguageDesc\":\"Język ekranów Panel Assistant na wszystkich panelach.\",\"systemUpdates\":\"Automatycznie aktualizuj panele\",\"systemUpdatesDesc\":\"Po aktualizacji Panel Assistant instaluje nowszą aplikację na każdym panelu, kolejno po jednym. Wyłączony panel zainstaluje ją, gdy znów będzie dostępny.\",\"systemUpdatesStopped\":\"Stopped by {panel}: the new app was sent, but Home Assistant has not seen it running. Check that the panel is on and connected, then open its update Repair in Settings → System → Repairs and choose Try again. The other panels continue once the update succeeds, or if you choose Clear error.\",\"systemLanguageNote\":\"Opcja „Automatycznie” wybiera na każdym panelu język użytkownika, który jest na nim zalogowany do Home Assistant.\",\"systemLanguageAuto\":\"Automatycznie\",\"systemNotifications\":\"Powiadomienia na panelu\",\"systemNotificationsDesc\":\"Pokazuje powiadomienia z Home Assistant na wierzchu pulpitu i odtwarza dźwięki alertów. Zmiana ustawienia ponownie wczytuje pulpit na każdym panelu.\",\"systemWarning\":\"Pokazuj ostrzeżenie sieciowe na pulpicie\",\"systemWarningDesc\":\"Pokazuje ostrzeżenie na pulpicie, gdy panel straci połączenie z siecią. Sprawdzanie i stan sieci nadal są dostępne po wyłączeniu ostrzeżenia.\",\"systemAdb\":\"Pozostaw ADB wyłączone\",\"systemAdbDesc\":\"Opcjonalne zabezpieczenie. Po połączeniu z Home Assistant panel wyłącza ADB przez sieć i USB i pozostawia je wyłączone.\",\"systemAdbNoteOne\":\"Dotyczy {count} panelu, który może sterować ADB. Jeśli włączysz na panelu „ADB przez sieć”, opcja „Pozostaw ADB wyłączone” pozostanie na nim wyłączona.\",\"systemAdbNoteMany\":\"Liczba paneli objętych tym ustawieniem, które mogą sterować ADB: {count}. Jeśli włączysz na panelu „ADB przez sieć”, opcja „Pozostaw ADB wyłączone” pozostanie na nim wyłączona.\",\"systemDiffersNetworkAdb\":\"{panel}: {value} (ADB przez sieć włączone).\",\"systemOwnOne\":\"{count} panel używa własnej wartości dla pewnego ustawienia.\",\"systemOwnMany\":\"Liczba paneli używających własnej wartości dla co najmniej jednego ustawienia: {count}.\"}"),
 		entityFilter: /* @__PURE__ */ JSON.parse("{\"liveUnavailable\":\"Aktualizacje na żywo są niedostępne. Wyświetlane dane mogą być nieaktualne. Wczytaj ponownie, aby połączyć się ponownie.\",\"prototype\":\"Development\",\"notice\":\"v1.1 development. Each manual choice is stored in the authoritative dashboard document immediately. Stored choices do not change panel entity filters. Earlier preview choices are not imported.\",\"about\":\"Informacje o zapisanych wyborach\",\"details\":\"Szczegóły pulpitu\",\"title\":\"Filtr encji na serwerze\",\"dashboard\":\"Pulpit\",\"findings\":\"Wyniki analizy\",\"findingsHelp\":\"Panel Assistant ustala, których encji z tego pulpitu potrzebuje każdy panel. Wynik analizy wskazuje kartę, dla której nie da się tego w pełni ustalić z wyprzedzeniem.\",\"noFindings\":\"Nie trzeba nic robić.\",\"entities\":\"Encje\",\"search\":\"Przeszukaj tę stronę\",\"entityId\":\"Identyfikator encji\",\"addPin\":\"Przypnij encję\",\"entitiesHelp\":\"Każda zmiana trybu jest zapisywana od razu. Tryb „Automatyczny” usuwa przypięcie lub wykluczenie. Tryb „Przypięta” zapisuje uwzględnienie encji, a „Wykluczona” zapisuje jej wykluczenie. Zaznacz encje, aby zmienić kilka naraz w jednej operacji. Zaznaczenia pozostają po przejściu na inną stronę. Możesz przypiąć identyfikator encji znanej Home Assistant, nawet jeśli encja nie ma bieżącego stanu. Wyszukiwanie filtruje tylko tę stronę.\",\"noEntities\":\"Brak pasujących encji.\",\"previous\":\"Poprzednia\",\"next\":\"Następna\",\"automatic\":\"Automatyczny\",\"pinned\":\"Przypięta\",\"excluded\":\"Wykluczona\",\"invalidEntity\":\"Wpisz identyfikator encji małymi literami, na przykład light.kitchen, o długości do 255 znaków.\",\"conflict\":\"Zapisane wybory zmieniono w innym miejscu. Wczytaj pulpit ponownie, zanim jeszcze raz wybierzesz działanie.\",\"unknownDashboard\":\"Ten pulpit nie jest już dostępny. Wczytaj ponownie listę pulpitów.\",\"confirmationRequired\":\"Panel Assistant needs an up-to-date reading of the dashboard before you can exclude entities. Select Reload, then try again.\",\"unavailable\":\"Panel Assistant has no up-to-date reading of the dashboard, so entities cannot be excluded and Include all is unavailable. It only reads a panel's home dashboard and the dashboards linked from it. Check that the dashboard opens in Home Assistant, wait a minute, then select Reload. If this message stays, restart Home Assistant.\",\"invalidEdit\":\"Panel Assistant odrzucił próbę zapisania tego wyboru. Sprawdź wybór i spróbuj ponownie.\",\"failed\":\"Panel Assistant could not complete this request. Select Reload, then try again. If this message comes back, restart Home Assistant.\",\"excludeConfirm\":\"Zapisany pulpit odwołuje się do encji {entity}. Zapisać dla niej wykluczenie? Filtry encji na panelach pozostaną bez zmian.\",\"loading\":\"Wczytywanie zapisanych danych pulpitu…\",\"noDashboards\":\"No dashboards to show. A dashboard appears here once a connected panel uses it as its home dashboard. Check that a panel is connected, then select Reload.\",\"saving\":\"Zapisywanie wyboru…\",\"saved\":\"Zapisano ręczny wybór. Filtry encji na panelach pozostają bez zmian.\",\"configReference\":\"Odwołanie z pulpitu\",\"candidate\":\"Kandydat\",\"manual\":\"Zapisany ręczny wybór\",\"modeFor\":\"Tryb encji {entity}\",\"page\":\"{first}–{last} z {total}\",\"summary\":\"Odwołania z pulpitu: {static} · Kandydaci: {candidates} · Zapisane przypięcia: {pins} · Zapisane wykluczenia: {exclusions}\",\"analyzedAt\":\"Przeanalizowano {time} · rewizja {revision}\",\"notAnalyzed\":\"Tego pulpitu jeszcze nie przeanalizowano.\",\"reload\":\"Wczytaj ponownie\",\"snapshotChanged\":\"Dane pulpitu zmieniły się podczas przechodzenia między stronami. Wczytaj je ponownie, aby kontynuować.\",\"staleIncarnation\":\"Ten pulpit został zastąpiony. Wczytaj ponownie, zanim jeszcze raz wybierzesz działanie.\",\"unknownEntity\":\"Home Assistant has no entity with this id, so it cannot be pinned or excluded. It may be misspelled, renamed or removed. Check the id in Settings → Devices & services → Entities.\",\"storageError\":\"Panel Assistant could not confirm what is saved. Select Reload to check your choices. If this message comes back, restart Home Assistant.\",\"unauthorized\":\"Only a Home Assistant administrator can use this page. Sign in with an administrator account, then open this page again.\",\"observed\":\"Zaobserwowana\",\"refreshed\":\"Zapisane dane pulpitu wczytano ponownie. Filtry encji na panelach pozostają bez zmian.\",\"findingAccept\":\"Uwzględnij wszystkie\",\"findingRestore\":\"Cofnij\",\"findingAccepted\":\"Uwzględniono\",\"findingStale\":\"Pulpit zmienił się od czasu uwzględnienia tych encji\",\"findingAcceptConfirm\":\"Uwzględnić wszystkie encje pasujące do tej reguły (liczba: {size}, {source})? Panel Assistant zapisze wybór. Filtry encji na panelach pozostaną bez zmian.\",\"findingSaved\":\"Zapisano wybór. Filtry encji na panelach pozostają bez zmian.\",\"findingChanged\":\"Ten wynik analizy zmienił się lub jest już niedostępny. Wczytaj ponownie, zanim jeszcze raz wybierzesz działanie.\",\"findingNotAcceptable\":\"Nie można uwzględnić tych encji. Wczytaj dane ponownie, aby zobaczyć aktualną analizę.\",\"findingConfirmationRequired\":\"Panel Assistant needs an up-to-date reading of the dashboard before you can include these entities. Select Reload, then try again.\",\"findingsLearned\":\"Liczba kart niestandardowych, szablonów i generowanych widoków, dla których encje są wykrywane podczas pracy panelu: {count}. Panel zgłasza wyświetlane w nich encje.\",\"findingsUnavailable\":\"Wyniki analizy pojawią się po ponownym uruchomieniu Home Assistant.\",\"findingSetDashboard\":\"Problemy z odczytaniem tego pulpitu\",\"findingSetDashboardHelp\":\"Panel Assistant nie zdołał odczytać całego pulpitu, więc na panelu, który go wyświetla, może brakować encji. Dopóki problem występuje, przypnij na karcie „Encje” każdą encję, której dane panel przestanie aktualizować.\",\"findingSetAreaRule\":\"Karty wybierające encje według obszaru lub reguły\",\"findingSetAreaRuleHelp\":\"Te karty wybierają encje według obszaru albo według reguły, której Panel Assistant nie może sprawdzić z wyprzedzeniem. Panel zgłasza wyświetlane encje, więc zwykle nie trzeba nic robić. Jeśli panel przestanie aktualizować dane którejś encji wyświetlanej na tych kartach, przypnij ją na karcie „Encje”.\",\"findingSetBroad\":\"Reguły pasujące do wielu encji\",\"findingSetBroadHelp\":\"Do każdej z tych reguł pasuje więcej encji, niż Panel Assistant zwykle zachowałby dla panelu. Opcja „Uwzględnij wszystkie” zapisuje decyzję o zachowaniu dla tego pulpitu wszystkich encji, które obecnie pasują do reguły. Filtry encji na panelach na razie się nie zmieniają.\",\"findingSetExpression\":\"Wyrażenia, których Panel Assistant nie może odczytać\",\"findingSetExpressionHelp\":\"Te karty ustalają niektóre wartości, na przykład styl, dopiero podczas działania. Panel Assistant nie może ich odczytać z wyprzedzeniem. Jeśli panel przestanie aktualizować dane którejś encji wyświetlanej na tych kartach, przypnij ją na karcie „Encje”.\",\"findingSetTemplate\":\"Szablony, których Panel Assistant nie zdołał przetworzyć\",\"findingSetTemplateHelp\":\"Te karty tworzą listę encji za pomocą szablonu, który zwrócił błąd, działał zbyt długo lub odczytuje wszystkie encje. Panel zgłasza wyświetlane encje, więc zwykle nie trzeba nic robić. Jeśli panel przestanie aktualizować dane którejś encji wyświetlanej na tych kartach, przypnij ją na karcie „Encje” lub popraw szablon.\",\"findingSetOther\":\"Pozostałe wyniki analizy\",\"findingSetOtherHelp\":\"Panel Assistant nie zdołał z wyprzedzeniem ustalić, których encji używają te karty. Panel zgłasza wyświetlane encje. Jeśli przestanie aktualizować dane którejś z nich, przypnij ją na karcie „Encje”.\",\"findingDismiss\":\"Ukryj\",\"findingShowAgain\":\"Pokaż ponownie\",\"findingDismissed\":\"Ukryto: {title} ({count})\",\"findingDismissedDecided\":\"Wybory dokonane za pomocą opcji „Uwzględnij wszystkie” zostają zachowane. „Cofnij” usuwa wybór dla danej reguły.\",\"findingWhere\":\"Widok {view} · {where}\",\"findingWholeDashboard\":\"Cały pulpit\",\"findingWholeView\":\"Cały widok\",\"findingCard\":\"karta {n}\",\"findingSection\":\"sekcja {n}\",\"findingRule\":\"reguła {n}\",\"findingAbsent\":\"Nie ma już na pulpicie\",\"findingMatches\":\"Liczba pasujących encji: {size}\",\"findingReasonArea\":\"Obszar wybierany podczas działania pulpitu\",\"findingReasonExclusion\":\"Reguły wykluczania nie można sprawdzić z wyprzedzeniem\",\"findingReasonNoBound\":\"Brak limitu liczby encji na liście\",\"findingReasonTarget\":\"Cel wybierany podczas działania pulpitu\",\"findingReasonNoInclude\":\"Reguła nie określa, co uwzględnić\",\"findingReasonInvalidList\":\"Nieprawidłowy szablon listy encji\",\"findingReasonExpression\":\"Obliczane podczas działania karty\",\"findingReasonTimeout\":\"Przetwarzanie szablonu trwało zbyt długo\",\"findingReasonAllStates\":\"Szablon odczytuje wszystkie encje\",\"findingReasonTemplateError\":\"Nie udało się przetworzyć szablonu\",\"retiredTitle\":\"Wycofane pulpity\",\"retiredLoad\":\"Załaduj katalog wycofanych dokumentów\",\"retiredHelp\":\"Sprawdź dawne przypięcia. Przejęcie doda je do bieżącego dokumentu tego samego pulpitu z zachowaniem pierwszeństwa bieżących wykluczeń. Zarchiwizowane wykluczenia i decyzje dotyczące wyników analizy nie zostaną skopiowane. Filtry encji na panelach pozostaną bez zmian.\",\"retiredEmpty\":\"Brak wycofanych dokumentów.\",\"retiredInspect\":\"Sprawdź przypięcia\",\"retiredAt\":\"Wycofano {time} · instancja {incarnation}\",\"retiredCounts\":\"Zarchiwizowane przypięcia: {pins} · Zarchiwizowane wykluczenia: {exclusions}\",\"retiredNoPins\":\"Ten wycofany dokument nie zawiera przypięć.\",\"retiredAdopt\":\"Przejmij zarchiwizowane przypięcia\",\"retiredTargetRequired\":\"To adopt these pins, choose this dashboard under Dashboard above. If it is not listed there, its pins cannot be adopted.\",\"retiredConfirm\":\"Przejąć wszystkie zarchiwizowane przypięcia ({pins}) z pulpitu {dashboard} ({incarnation}) do jego bieżącego dokumentu? Bieżące wykluczenia zachowują pierwszeństwo. Zarchiwizowane wykluczenia i decyzje dotyczące wyników analizy nie zostaną skopiowane. Filtry encji na panelach pozostaną bez zmian.\",\"retiredSaved\":\"Liczba zapisanych przypięć: {added}. Już przypięte: {already}. Pominięte ze względu na bieżące wykluczenia: {skipped}. Filtry encji na panelach pozostają bez zmian.\",\"retiredNotFound\":\"This retired document is no longer available. Select Reload, then Load retired documents.\",\"retirementPending\":\"Panel Assistant has not finished retiring this dashboard, so its pins cannot be adopted and its record cannot be removed yet. Reload and try again later. If this message returns, restart Home Assistant.\",\"retiredInvalid\":\"Panel Assistant cannot read the saved record of a retired dashboard, so its pins cannot be adopted and the record cannot be removed. If you still use that dashboard, reload, then pin the entities you need under Entities.\",\"retiredAttribution\":\"Dawny wybór: {mode} · {actor} · {time}\",\"activateExclusion\":\"Aktywuj wykluczenie\",\"inactiveLabel\":\"Nieaktywne wykluczenie · {reason} · {time}\",\"inactiveUnknown\":\"Nieaktywne wykluczenie · szczegóły niedostępne\",\"inactivePanelConflict\":\"Konflikt z panelem\",\"inactivePreviouslyServed\":\"Panel był już obsługiwany przez serwer\",\"inactiveUnverifiedImport\":\"Zaimportowane wykluczenie wymaga sprawdzenia\",\"inactiveConfirm\":\"Aktywować nieaktywne wykluczenie encji {entity} na pulpicie {dashboard}? Poprzedni powód: {reason} · {time}. {impact} Aktywacja usunie ewentualne bieżące przypięcie tej encji i zapisze wykluczenie jako aktywne. Filtry encji na panelach pozostaną bez zmian.\",\"inactiveStaticImpact\":\"Bieżąca konfiguracja pulpitu odwołuje się do tej encji. Aktywacja wykluczy to odwołanie z zapisanych danych pulpitu.\",\"inactiveSaved\":\"Wykluczenie aktywowano i zapisano. Filtry encji na panelach pozostają bez zmian.\",\"inactiveChanged\":\"To nieaktywne wykluczenie zmieniło się lub jest już niedostępne. Wczytaj ponownie przed jego aktywacją.\",\"inactiveConfirmationRequired\":\"An inactive exclusion is new or has changed. Reload, review it under Entities, then try again.\",\"inactiveCount\":\"Nieaktywne wykluczenia: {count}\",\"retiredRemove\":\"Usuń zarchiwizowany wpis\",\"retiredRemoveHelp\":\"Trwale usuń ten zarchiwizowany wpis. Bieżący pulpit i filtry encji na panelach pozostaną bez zmian.\",\"retiredRemoveConfirm\":\"Trwale usunąć zarchiwizowany wpis pulpitu {dashboard} (instancja {incarnation})? Zostaną usunięte jego zarchiwizowane przypięcia, wykluczenia oraz decyzje dotyczące wyników analizy. Tej operacji nie można cofnąć. Bieżący pulpit i filtry encji na panelach pozostaną bez zmian.\",\"retiredRemoved\":\"Zarchiwizowany wpis usunięty.\",\"retiredRemovalMarker\":\"Usuwanie nieukończone · {actor} · {time}\",\"retiredRemoveRetry\":\"Ponów usuwanie\",\"retiredRemovalPending\":\"Removing this archived record did not finish. Select Reload, then Load retired documents, then Retry removal beside the record.\",\"statusUnavailable\":\"Niedostępne\",\"documentTitle\":\"Tytuł pulpitu: {title}\",\"documentKey\":\"Klucz pulpitu: {key}\",\"registrationStatus\":\"Rejestracja: {status}\",\"registrationRegistered\":\"Zarejestrowano\",\"registrationMissing\":\"Brak\",\"registrationReplaced\":\"Zastąpiono\",\"observedCount\":\"Zachowane obserwacje: {count}\",\"clearObserved\":\"Wyczyść obserwacje z procesu uczenia\",\"clearObservedConfirm\":\"Wyczyścić wszystkie obserwacje z procesu uczenia dla pulpitu {dashboard} ({count})? Surowe dane diagnostyczne i ręczne wybory zostaną zachowane. Tej operacji nie można cofnąć. Filtry encji na panelach pozostaną bez zmian.\",\"observedCleared\":\"Wyczyszczono obserwacje z procesu uczenia. Surowe dane diagnostyczne i ręczne wybory zostały zachowane. Filtry encji na panelach pozostają bez zmian.\",\"reportDay\":\"Dzień raportowania {day}\",\"lastChange\":\"Ostatnia zmiana zbioru encji w dokumencie: {time} · dodano: {added} · usunięto: {removed} · {reasons}\",\"discoveryTitle\":\"Jak wykrywa się encje\",\"discoveryHelp\":\"Panel Assistant wykrywa encje używane na tym pulpicie na podstawie danych z trzech źródeł. Każdy wiersz pokazuje, kiedy ostatnio wykryto encje w danym źródle.\",\"discoveryServer\":\"Ostatni odczyt konfiguracji pulpitu: {time}. Liczba znalezionych encji: {count}. Konfiguracja jest odczytywana przy zapisywaniu pulpitu i co najmniej raz na godzinę.\",\"discoveryServerNever\":\"Konfiguracja pulpitu nie została jeszcze odczytana.\",\"discoveryPanel\":\"Raporty z paneli: łączna liczba zgłoszonych encji to {count}, a ostatni raport pochodzi z {time}. Liczba encji dodanych automatycznie do filtra, ponieważ panel ich potrzebował: {added}. Poza filtrem: {outside}.\",\"discoveryPanelNone\":\"Raporty z paneli: w ciągu ostatnich 30 dni żaden panel nie przesłał raportu dotyczącego tego pulpitu.\",\"discoveryBrowser\":\"Edytor pulpitu i przeglądarki: liczba zaobserwowanych encji to {count}, a ostatnia obserwacja pochodzi z {time}. Spośród nich poza filtrem: {outside}.\",\"discoveryBrowserNone\":\"Edytor pulpitu i przeglądarki nie są monitorowane. Panel Assistant nie dodaje skryptu do stron Home Assistant, więc podczas edycji pulpitu nie są rejestrowane żadne encje. Zapisanie pulpitu uruchamia opisany powyżej odczyt konfiguracji.\",\"lastChangeUnavailable\":\"Ostatnia zmiana zbioru encji w dokumencie: {status}\",\"coverageStatus\":\"Pokrycie: {status}\",\"coverageUnqualified\":\"Niepotwierdzone\",\"panelConvergence\":\"Zgodność stanu paneli: {status}\",\"bulkPin\":\"Przypnij wybrane\",\"bulkAutomatic\":\"Tryb automatyczny dla wybranych\",\"bulkExclude\":\"Wyklucz wybrane\",\"bulkInactive\":\"W przypadku {count} z wybranych encji wykluczenie czeka na aktywację. Aktywuj każde wykluczenie w odpowiednim wierszu lub odznacz daną encję.\",\"bulkExcludeConfirmOne\":\"Zapisać wykluczenie dla {count} wybranej encji? Filtry encji na panelach pozostaną bez zmian.\",\"bulkExcludeConfirmOther\":\"Zapisać wykluczenie dla wybranych encji ({count})? Filtry encji na panelach pozostaną bez zmian.\",\"bulkExcludeReferenced\":\"Zapisany pulpit odwołuje się do {count} spośród nich.\",\"bulkSaved\":\"Liczba ręcznych wyborów zmienionych i zapisanych w jednej operacji: {changed} z {requested}. Filtry encji na panelach pozostały bez zmian.\",\"bulkSavedSkippedOne\":\"Liczba ręcznych wyborów zmienionych i zapisanych w jednej operacji: {changed} z {requested}. Jeden wiersz pozostał bez zmian, ponieważ Home Assistant nie zna encji o tej nazwie. Filtry encji na panelach pozostały bez zmian.\",\"bulkSavedSkippedOther\":\"Liczba ręcznych wyborów zmienionych i zapisanych w jednej operacji: {changed} z {requested}. Pozostawiono bez zmian {skipped} spośród tych wierszy, ponieważ Home Assistant nie zna encji o tych nazwach. Filtry encji na panelach pozostały bez zmian.\",\"selectedNone\":\"Nic nie wybrano\",\"selectedOne\":\"Wybrano: {count}\",\"selectedOther\":\"Wybrano: {count}\",\"selectPage\":\"Zaznacz wszystkie widoczne encje\",\"selectEntity\":\"Zaznacz {entity}\",\"columnEntity\":\"Encja\",\"columnChanges\":\"Zmiany\",\"columnBytes\":\"Dane\",\"columnPeriod\":\"ostatnia godzina / ostatnia doba\",\"columnReason\":\"Powód wyświetlenia\",\"columnLastRead\":\"Ostatni odczyt\",\"columnMode\":\"Tryb\",\"notRecorded\":\"Brak zapisu\",\"volumeNote\":\"Wartości w kolumnach Zmiany i Dane pochodzą z rejestratora Home Assistant. Obejmują zmiany stanu encji zarejestrowane w ciągu ostatniej godziny i ostatniej doby oraz rozmiar stanu i atrybutów powiązanych z tymi zmianami. Pozwalają oszacować, co otrzymuje panel subskrybujący daną encję. Zielony, pomarańczowy i czerwony odpowiadają kolejno dolnej, środkowej i górnej jednej trzeciej encji na tym pulpicie. Ponowne wczytanie pobiera nowsze wartości. Home Assistant oblicza je nie częściej niż raz na pięć minut.\",\"volumeUnavailable\":\"Changes and Data are not shown because Panel Assistant could not read Home Assistant's recorder. If Home Assistant has just started, wait a few minutes, then select Reload.\",\"lastReadReportDay\":\"Ostatni odczyt: {day}\"}"),
 		profiles: /* @__PURE__ */ JSON.parse("{\"librarySize\":\"Zapisane dane YAML: {size}\",\"deleteConfirm\":\"Trwale usunąć tę wersję profilu „{profile}” z biblioteki Home Assistant? Kopie na panelach pozostaną na miejscu. Panel może nadal potrzebować kopii z biblioteki do odzyskiwania.\",\"deleted\":\"Wersja została usunięta z biblioteki.\",\"new\":\"Nowy profil\",\"fork\":\"Edytuj kopię\",\"discard\":\"Odrzuć zmiany\",\"yaml\":\"YAML profilu (wklej YAML, aby zaimportować)\",\"save\":\"Zapisz profil\",\"panelProfiles\":\"Profile na tym panelu\",\"chooseProfile\":\"Wybierz profil lub wersję\",\"choosePanel\":\"Wybierz panel\",\"stock\":\"Dostarczone\",\"custom\":\"Własne\",\"offline\":\"offline\",\"stockHelp\":\"Dostarczone wersje pozostają bez zmian. Edycja zapisuje własną wersję.\",\"customHelp\":\"Edycja najnowszej wersji aktualizuje wszystkie korzystające z niej panele. Podczas zapisywania zachowywane są wcześniejsze wersje, których panel może potrzebować.\",\"unsaved\":\"Niezapisane zmiany. Użyj opcji „Sprawdź”, aby je przetestować bez zapisywania. Zapisanie udostępnionego profilu aktualizuje panele, które z niego korzystają.\",\"keepDraft\":\"Przed wybraniem innego profilu zapisz lub odrzuć zmiany.\",\"forkHelp\":\"Edytuj i zapisz niezależny profil niestandardowy. Panele korzystające z oryginału zachowają obecny profil.\",\"failed\":\"That did not work. Check that Home Assistant is still connected, then try again.\",\"working\":\"Przetwarzanie…\",\"saved\":\"Profil zapisany w bibliotece.\",\"refreshed\":\"Odświeżono stan panelu.\",\"activationRequested\":\"Zażądano aktywacji. Po ponownym uruchomieniu aplikacji odśwież stan, aby sprawdzić aktywną wersję.\",\"refused\":\"The panel did not confirm that this worked. Wait a moment, then try again.\",\"activationState\":\"Stan aktywacji\",\"active\":\"Aktywny profil\",\"reportedProfile\":\"Zgłoszony profil\",\"profileType\":\"Dostarczony typ panelu\",\"chooseType\":\"Wybierz typ panelu\",\"assignmentSaved\":\"Przypisanie zapisane. Przypisane panele zaktualizują się automatycznie.\",\"reconcileResult\":\"Otrzymano wyniki dostarczenia. Przypisane panele aktualizują się także automatycznie; sprawdź poniżej potwierdzony stan działania.\",\"sendAgainFailed\":\"The panel did not confirm receiving the profile. Check that it is powered on and connected to your network. Panel Assistant sends the profile when the panel reconnects. If Send again is still shown, select it. If it still fails, choose another profile for it under Your panels.\",\"chooseRecovery\":\"Wybierz wersję\",\"storageUnreadable\":\"Your saved custom profiles could not be read, so only the supplied profiles are shown, and saving and choosing profiles is off. Restart Home Assistant. If your custom profiles are still missing afterwards, restore them from a Home Assistant backup.\",\"conflict\":\"This was not done, because something had changed or was still in progress. Any unsaved edits were kept. Check what is shown now, then try again.\",\"selection\":\"Wybór profilu na panelu\",\"stateAssigned\":\"Rewizja przypisana\",\"stateUnassigned\":\"Brak przypisania\",\"stateAmbiguous\":\"More than one profile matches this panel. Choose one for it under Your panels.\",\"statePending\":\"Oczekiwanie na automatyczną aktualizację profilu\",\"stateDelivered\":\"Rewizja przesłana; aktywacja bez zmian\",\"stateRefused\":\"Przesyłanie odrzucone\",\"assignmentChanged\":\"The profiles or panel choices changed while this was being sent. Check this panel’s choice under Your panels, then select Send again if it is still shown.\",\"validating\":\"Sprawdzanie YAML…\",\"validationNeedsPanel\":\"Checking needs a connected panel. Check that this one is powered on and connected to your network, or choose another under Check on.\",\"valid\":\"Profil jest prawidłowy.\",\"incompatible\":\"Profil jest niezgodny; rozwiąż zgłoszone problemy.\",\"invalidProfile\":\"Nieprawidłowy profil\",\"noIssues\":\"Sprawdzenie nie wykazało problemów.\",\"notValidated\":\"Jeszcze nie sprawdzono. Użyj opcji „Sprawdź”, aby przetestować ten YAML na panelu bez zapisywania.\",\"yamlChanged\":\"Zmieniono YAML. Sprawdź go przed zapisaniem.\",\"yamlChangedIssue\":\"Zmieniono YAML. Sprawdź go, aby odświeżyć listę problemów.\",\"lineColumn\":\"wiersz {line}:{column}\",\"deliverSection\":\"Narzędzia panelu\",\"selectAutoConfirm\":\"Włączyć automatyczny wybór profilu na panelu {panel}? Aplikacja panelu może uruchomić się ponownie.\",\"rollbackConfirm\":\"Przywrócić ostatni działający profil panelu {panel}? Aplikacja panelu może uruchomić się ponownie.\",\"automaticRecoveryUncertain\":\"Ten panel nie zgłasza, którego profilu użyje automatyczny wybór. Domyślny profil Panel Assistant może zastąpić profil wybrany przez panel.\",\"centralRecoveryManaged\":\"This panel’s profile is managed by Panel Assistant, so going back here may be unavailable. Choose the profile you want for it under Your panels instead.\",\"compareNoChanges\":\"Brak zmian znaczeniowych względem aktywnego profilu.\",\"compareUnset\":\"(nie ustawiono)\",\"saveFollowers\":\"Zapis automatycznie aktualizuje panele korzystające z tego profilu (liczba paneli: {count}). Panele offline aktualizują się po ponownym połączeniu.\",\"saveProfile\":\"Zapis tworzy kolejną wersję tego współdzielonego profilu. Korzystające z niego panele aktualizują się automatycznie.\",\"copyHelp\":\"To niezależna kopia. Panele korzystające z oryginału zachowają obecny profil.\",\"openProfileFirst\":\"Profil nie jest otwarty w edytorze. Wybierz go ponownie, aby go wysłać.\",\"saveNew\":\"Zapisanie spowoduje dodanie nowego własnego profilu.\",\"sharedReplaced\":\"Someone else changed or deleted this profile since you opened it. Use Edit a copy to keep your edits as a new profile, or Discard edits to drop them.\",\"copyNeedsChange\":\"Ten YAML już istnieje jako profil niestandardowy. Zmień kopię przed zapisaniem; istniejące profile i korzystające z nich panele pozostaną bez zmian.\",\"revisionHistory\":\"Poprzednia wersja (tylko do odczytu); edytuj kopię, aby używać jej osobno.\",\"stateOffline\":\"Oczekiwanie na ponowne połączenie panelu\",\"stateApplying\":\"Stosowanie profilu\",\"stateApplied\":\"Zastosowano\",\"stateRejected\":\"Profile rejected; choose another one\",\"stateRolledBack\":\"Profile rolled back; choose another one\",\"stateUnsupported\":\"Automatyczne profile wymagają aktualizacji aplikacji panelu\",\"stateError\":\"Aktualizacja profilu nie powiodła się\",\"stateUnknown\":\"Niepotwierdzone\",\"discoveryFailed\":\"Some new panels may not be found automatically. If a custom profile is named below, correct it and save it. Otherwise, open this page again in a minute, and restart Home Assistant if this message is still shown.\",\"savedFollowing\":\"Profil zapisany. Korzystające z niego panele aktualizują się automatycznie.\",\"stateCurrent\":\"Aktualny\",\"panelsSection\":\"Twoje panele\",\"panelsHelp\":\"Panel automatycznie używa profilu dopasowanego do sprzętu, chyba że wybierzesz tutaj inny profil.\",\"panelsCount\":\"Panele: {count}\",\"panelsAttention\":\"Wymagają uwagi: {count}\",\"panelsOffline\":\"{count} offline\",\"columnPanel\":\"Panel\",\"columnProfile\":\"Profil\",\"columnState\":\"Stan\",\"profileFor\":\"Profil panelu {panel}\",\"automatic\":\"Automatycznie\",\"automaticNamed\":\"Automatycznie · {profile}\",\"everyType\":\"{profile} · wszystkie panele typu {type}\",\"stateUpToDate\":\"Aktualny\",\"stateRunning\":\"Aktywny\",\"offlineShort\":\"Offline\",\"updatesOnReconnect\":\"Profil zostanie zaktualizowany po ponownym połączeniu panelu\",\"sendAgain\":\"Wyślij ponownie\",\"editSection\":\"Edytuj profil\",\"profileMenu\":\"Profil\",\"groupUsed\":\"Używane przez Twoje panele\",\"groupEarlier\":\"Wcześniejsze wersje profilu {profile}\",\"groupCustom\":\"Inne własne profile\",\"groupSupplied\":\"Inne dostarczone profile\",\"readOnlyVersion\":\"Wersja {label} (tylko do odczytu)\",\"usedBy\":\"Panele używające profilu: {panels}.\",\"yamlLines\":\"YAML profilu · liczba wierszy: {count}\",\"openFull\":\"Otwórz w pełnym oknie\",\"closeFull\":\"Zamknij pełne okno\",\"grip\":\"Przeciągnij, aby wyświetlić więcej wierszy\",\"deleteVersion\":\"Usuń tę wersję…\",\"checkSection\":\"Sprawdź na panelu\",\"checkOn\":\"Sprawdź na\",\"check\":\"Sprawdź\",\"checkHelp\":\"Panel testuje profil bez zapisywania go ani włączania.\",\"sendSection\":\"Wyślij\",\"saveNothing\":\"Nie ma jeszcze nic do zapisania.\",\"tryOn\":\"Wypróbuj na panelu {panel}\",\"tryOnHelp\":\"Przełącza panel {panel} na ten profil. Pozostałe panele zachowują swoje profile. Poprzedni profil możesz przywrócić w sekcji „Twoje panele”.\",\"tryNeedsSave\":\"Najpierw zapisz profil.\",\"useForType\":\"Używaj na wszystkich panelach typu {type}\",\"useForTypeHelp\":\"Panele z tym sprzętem, które używają profilu dobieranego automatycznie, przełączą się na ten profil. Panele, dla których wybrano profil, zachowają swój profil.\",\"stopForType\":\"Przestań używać na panelach typu {type}\",\"stopForTypeHelp\":\"Te panele wrócą do profilu dobieranego automatycznie.\",\"noType\":\"Otwórz profil, aby używać go na wszystkich panelach z odpowiadającym mu sprzętem.\",\"toolsSub\":\"· co zainstalowano na danym panelu\",\"toolsPanel\":\"Panel\",\"refresh\":\"Odśwież\",\"installedNone\":\"Żaden profil na tym panelu nie jest aktywny ani nie pasuje do jego sprzętu.\",\"installedOffline\":\"{panel} is offline. Check that it is powered on and connected to your network.\",\"installedReading\":\"Odczytywanie danych panelu {panel}…\",\"installedNotRead\":\"The profiles on {panel} could not be read. Select Refresh to try again.\",\"chipRunning\":\"Aktywny\",\"chipSwitching\":\"Trwa przełączanie\",\"chipLastRunning\":\"Ostatnio zgłoszony jako aktywny\",\"chipLastSwitching\":\"Przełączanie według ostatniego odczytu\",\"rowAuto\":\"wybrany automatycznie dla tego sprzętu\",\"rowPinned\":\"wybrany dla tego panelu\",\"rowMatches\":\"pasuje do tego sprzętu\",\"copyToLibrary\":\"Skopiuj do biblioteki\",\"useThis\":\"Użyj tego profilu\",\"matchedOn\":\"Dopasowanie według następujących danych: {predicates}\",\"matchPredicate\":\"{field}: {actual} (reguła: {operator} „{value}”)\",\"matchProductName\":\"nazwa produktu\",\"matchModel\":\"model\",\"matchDevice\":\"urządzenie\",\"matchEquals\":\"jest równe\",\"matchStartsWith\":\"zaczyna się od\",\"matchContains\":\"zawiera\",\"panelFacts\":\"Panel zgłasza nazwę produktu {product}, model {model} i urządzenie {device}. Te dane służą do dopasowania dostarczonych profili.\",\"lastReply\":\"Ostatnia odpowiedź panelu\",\"recoveryTitle\":\"Odzyskiwanie\",\"recoverySub\":\"· gdy profil panelu sprawia problemy\",\"recoveryFor\":\"Dotyczy panelu {panel}, wybranego w polu „Sprawdź na” i w sekcji „Narzędzia panelu”. Każda czynność może spowodować ponowne uruchomienie aplikacji panelu.\",\"goAutomatic\":\"Wróć do automatycznego wyboru\",\"rollBackLast\":\"Przywróć ostatni działający profil\",\"previousVersions\":\"Poprzednie wersje\",\"openInEditor\":\"Otwórz w edytorze\",\"previousHelp\":\"Otwiera wersję w sekcji „Edytuj profil” jako nowy, niezapisany profil. Do czasu zapisania profilu nic się nie zmieni.\",\"openedCopy\":\"Otwarto jako nowy, niezapisany profil. Do czasu zapisania profilu nic się nie zmieni.\",\"runsProfile\":\"Aktywny profil: {profile}\",\"lastRanProfile\":\"Ostatni profil zgłoszony jako aktywny: {profile}\",\"rowSelected\":\"wybrany dla tego panelu, jeszcze nieaktywny\",\"chooseTypeHelp\":\"Wybierz sprzęt, dla którego przeznaczony jest ten własny profil.\"}"),
 		backups: {
@@ -5305,18 +5329,18 @@ var n = Object.freeze({
 			loadingHint: "Aguarde um momento",
 			empty: "Ainda não há painéis associados.",
 			failed: "Não foi possível abrir o painel. Será feita uma nova tentativa dentro de instantes.",
-			listFailed: "Your panels could not be loaded.",
+			listFailed: "Não foi possível carregar os seus painéis.",
 			admin: "É necessário que um administrador abra esta página.",
 			unreachableBody: "O Home Assistant não consegue aceder a este painel neste momento.",
 			notLoadedBody: "O painel não está carregado no Home Assistant.",
-			closed: "Home Assistant closed this panel’s page.",
+			closed: "O Home Assistant fechou a página deste painel.",
 			frameTitle: "Interface do painel",
 			picklesStory: "O panda Pickles fugiu e está a causar confusão. É lento e teimoso, por isso pode demorar algum tempo a trazê-lo de volta.",
-			unreachableNext: "Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.",
-			notLoadedNext: "If Home Assistant has just started, wait a minute. Otherwise, open Integration settings and find this panel. If it is disabled, enable it; if not, reload it from its menu.",
-			failedNext: "If it has not opened after a few minutes, look at the panel’s screen for a sign-in or setup step, then check Repairs in Home Assistant.",
-			listFailedNext: "If they do not appear within a minute, reload this page in your browser. If that does not help, restart Home Assistant.",
-			closedNext: "It opens again by itself once Home Assistant can reach the panel. If it does not, check that the panel is powered on, then open Integration settings and check that this panel is not disabled.",
+			unreachableNext: "Verifique se o painel está ligado e tem ligação à rede habitual por Wi-Fi ou por cabo. Depois, abra o Panel Assistant no painel.",
+			notLoadedNext: "Se o Home Assistant acabou de iniciar, aguarde um minuto. Caso contrário, abra Definições da integração e procure este painel. Se estiver desativado, ative-o. Se já estiver ativo, recarregue-o através do respetivo menu.",
+			failedNext: "Se ao fim de alguns minutos a página ainda não tiver aberto, veja no ecrã do painel se é necessário iniciar sessão ou concluir algum passo de configuração. Depois, consulte Reparações no Home Assistant.",
+			listFailedNext: "Se os painéis não aparecerem no espaço de um minuto, recarregue esta página no navegador. Se isso não resolver o problema, reinicie o Home Assistant.",
+			closedNext: "A página volta a abrir automaticamente assim que o Home Assistant conseguir comunicar com o painel. Se não abrir, verifique se o painel está ligado. Depois, abra Definições da integração e confirme que este painel não está desativado.",
 			pillOpening: "A abrir",
 			pillUnreachable: "Inacessível",
 			pillNotLoaded: "Não carregado",
@@ -5360,7 +5384,7 @@ var n = Object.freeze({
 			start: "Continuar",
 			cancel: "Cancelar",
 			ready: "",
-			unavailable: "O instalador não está disponível. Atualize o Panel Assistant e tente novamente.",
+			unavailable: "No USB installer is published for this Panel Assistant build yet. Add the panel over the network instead: in Settings > Devices & services, add Panel Assistant and choose “Add a panel on your network”.",
 			admin: "Peça a um administrador do Home Assistant para instalar painéis.",
 			waiting: "Continue na nova janela.",
 			preparing: "A preparar a aplicação…",
@@ -5376,6 +5400,8 @@ var n = Object.freeze({
 			title: "Configure o seu painel",
 			preparing: "A preparar a aplicação…",
 			preparingSlow: "A aplicação ainda está a ser preparada. Mantenha aberto o separador do Home Assistant.",
+			handoffStopped: "The install was stopped in the Home Assistant tab. Open Home Assistant, start the install again, and keep that tab open until it finishes.",
+			handoffNotReady: "Home Assistant couldn’t get the app ready. Check that Home Assistant is running and connected to the internet, then start the install again there.",
 			connectHeading: "Ligue o painel",
 			connectBody: "Ligue o painel a este computador com um cabo USB e selecione Encontrar o meu painel.",
 			usbDebugging: "A depuração USB tem de estar ativada nas opções de programador do painel.",
@@ -5387,7 +5413,7 @@ var n = Object.freeze({
 			shellyDeveloperConnect: "Abra as definições do Android e ative Depuração USB em Opções de programador. Em seguida, ligue o painel a este computador e continue abaixo.",
 			connect: "Encontrar o meu painel",
 			allowHeading: "Permita a ligação a este computador",
-			allowBody: "On the panel, tick “Always allow from this computer” and tap Allow, so Panel Assistant can update it later without the cable. The panel remembers this approval. To withdraw it later, on most panels open Developer options and select “Revoke USB debugging authorizations”.",
+			allowBody: "No painel, assinale «Permitir sempre a partir deste computador» e toque em «Permitir» para que o Panel Assistant possa atualizá-lo mais tarde sem o cabo. O painel guarda esta autorização. Para a revogar mais tarde, na maioria dos painéis pode abrir Opções de programador e selecionar «Revogar autorizações de depuração USB».",
 			checkingPanel: "A verificar o painel…",
 			confirmHeading: "Pronto para instalar",
 			confirmBody: "A instalação adiciona a aplicação e torna-a o ecrã inicial do painel. O Panel Assistant não remove nem desativa as suas outras aplicações.",
@@ -5421,10 +5447,10 @@ var n = Object.freeze({
 			errorHeading: "Não foi possível concluir",
 			tryAgain: "Tentar novamente",
 			details: "Detalhes para o suporte",
-			unsupported: "This browser can’t talk to USB devices. Open Home Assistant in Chrome or Edge on a computer and start the install again.",
-			handoffFailure: "The installer couldn’t get what it needs from Home Assistant. Open Home Assistant, start the install again, and keep that tab open until it finishes.",
-			noSelection: "No panel was chosen. Press Try again, then Find my panel, and pick it from the list. If it isn’t listed, check that USB debugging is on, then try another cable: some cables power the panel but carry no data. On Windows, a missing USB driver can also keep it off the list; a Mac doesn’t need one.",
-			connectionTimeout: "The panel took too long to answer. Check the cable is firmly in, wake the panel’s screen and answer any question it is showing. If Panel Assistant is already installed on the panel, open it there. Then press Try again.",
+			unsupported: "Este navegador não consegue comunicar com dispositivos USB. Num computador, abra o Home Assistant no Chrome ou no Edge e volte a iniciar a instalação.",
+			handoffFailure: "O instalador não conseguiu obter do Home Assistant o que precisa. Abra o Home Assistant, volte a iniciar a instalação e mantenha esse separador aberto até a instalação terminar.",
+			noSelection: "Não foi selecionado nenhum painel. Prima «Tentar novamente», depois «Encontrar o meu painel» e escolha o painel na lista. Se não aparecer, confirme que a depuração USB está ativada e experimente outro cabo. Alguns cabos fornecem energia ao painel, mas não transmitem dados. No Windows, a falta de um controlador USB também pode impedir que o painel apareça na lista. Num Mac não é necessário um controlador.",
+			connectionTimeout: "O painel demorou demasiado tempo a responder. Verifique se o cabo está bem encaixado, ative o ecrã do painel e responda a qualquer pergunta que apareça. Se o Panel Assistant já estiver instalado no painel, abra-o no próprio painel. Depois, prima «Tentar novamente».",
 			disconnected: "O painel foi desligado do computador. Volte a ligá-lo, aguarde que arranque e selecione Tentar novamente.",
 			pageClosed: "A página foi fechada.",
 			progress: "Progresso",
@@ -5726,18 +5752,18 @@ var n = Object.freeze({
 			loadingHint: "Só um momento",
 			empty: "Ainda não há painéis vinculados.",
 			failed: "Não foi possível abrir o painel. Uma nova tentativa será feita em breve.",
-			listFailed: "Your panels could not be loaded.",
+			listFailed: "Não foi possível carregar seus painéis.",
 			admin: "Um administrador precisa abrir esta página.",
 			unreachableBody: "O Home Assistant não consegue acessar este painel no momento.",
 			notLoadedBody: "Este painel não está carregado no Home Assistant.",
-			closed: "Home Assistant closed this panel’s page.",
+			closed: "O Home Assistant fechou a página deste painel.",
 			frameTitle: "Interface do painel",
 			picklesStory: "Pickles, o panda, escapou e está fazendo uma bagunça. Ele é lento e teimoso, então trazê-lo de volta pode levar um tempinho.",
-			unreachableNext: "Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.",
-			notLoadedNext: "If Home Assistant has just started, wait a minute. Otherwise, open Integration settings and find this panel. If it is disabled, enable it; if not, reload it from its menu.",
-			failedNext: "If it has not opened after a few minutes, look at the panel’s screen for a sign-in or setup step, then check Repairs in Home Assistant.",
-			listFailedNext: "If they do not appear within a minute, reload this page in your browser. If that does not help, restart Home Assistant.",
-			closedNext: "It opens again by itself once Home Assistant can reach the panel. If it does not, check that the panel is powered on, then open Integration settings and check that this panel is not disabled.",
+			unreachableNext: "Verifique se o painel está ligado e conectado à rede de sempre por Wi-Fi ou por cabo. Depois, abra o Panel Assistant no painel.",
+			notLoadedNext: "Se o Home Assistant acabou de iniciar, aguarde um minuto. Caso contrário, abra Configurações da integração e procure este painel. Se estiver desativado, ative-o. Se já estiver ativo, recarregue-o pelo menu do painel.",
+			failedNext: "Se a página não abrir depois de alguns minutos, veja na tela do painel se é preciso fazer login ou concluir alguma etapa da configuração. Depois, consulte Reparos no Home Assistant.",
+			listFailedNext: "Se os painéis não aparecerem em um minuto, recarregue esta página no navegador. Se isso não resolver o problema, reinicie o Home Assistant.",
+			closedNext: "A página volta a abrir automaticamente assim que o Home Assistant consegue se comunicar com o painel. Se isso não acontecer, verifique se o painel está ligado. Depois, abra Configurações da integração e confirme que este painel não está desativado.",
 			pillOpening: "Abrindo",
 			pillUnreachable: "Inacessível",
 			pillNotLoaded: "Não carregado",
@@ -5781,7 +5807,7 @@ var n = Object.freeze({
 			start: "Continuar",
 			cancel: "Cancelar",
 			ready: "",
-			unavailable: "O instalador não está disponível. Atualize o Panel Assistant e tente novamente.",
+			unavailable: "No USB installer is published for this Panel Assistant build yet. Add the panel over the network instead: in Settings > Devices & services, add Panel Assistant and choose “Add a panel on your network”.",
 			admin: "Peça a um administrador do Home Assistant para instalar os painéis.",
 			waiting: "Continue na nova janela.",
 			preparing: "Preparando o aplicativo…",
@@ -5797,6 +5823,8 @@ var n = Object.freeze({
 			title: "Configure seu painel",
 			preparing: "Preparando o aplicativo…",
 			preparingSlow: "Ainda estamos preparando o aplicativo. Mantenha a aba do Home Assistant aberta.",
+			handoffStopped: "The install was stopped in the Home Assistant tab. Open Home Assistant, start the install again, and keep that tab open until it finishes.",
+			handoffNotReady: "Home Assistant couldn’t get the app ready. Check that Home Assistant is running and connected to the internet, then start the install again there.",
 			connectHeading: "Conecte seu painel",
 			connectBody: "Conecte o painel a este computador com um cabo USB e pressione Encontrar meu painel.",
 			usbDebugging: "A depuração USB deve estar ativada nas configurações de desenvolvedor do painel.",
@@ -5808,7 +5836,7 @@ var n = Object.freeze({
 			shellyDeveloperConnect: "Abra “Android Settings” e ative “USB debugging” em “Developer options”. Depois, conecte o painel a este computador e continue abaixo.",
 			connect: "Encontrar meu painel",
 			allowHeading: "Permita este computador",
-			allowBody: "On the panel, tick “Always allow from this computer” and tap Allow, so Panel Assistant can update it later without the cable. The panel remembers this approval. To withdraw it later, on most panels open Developer options and select “Revoke USB debugging authorizations”.",
+			allowBody: "No painel, marque “Sempre permitir neste computador” e toque em “Permitir” para que o Panel Assistant possa atualizá-lo mais tarde sem o cabo. O painel salva essa autorização. Para revogá-la mais tarde, na maioria dos painéis você pode abrir Opções do desenvolvedor e selecionar “Revogar autorizações de depuração USB”.",
 			checkingPanel: "Verificando seu painel…",
 			confirmHeading: "Pronto para instalar",
 			confirmBody: "Isso instala o aplicativo e o torna a tela inicial do seu painel. O Panel Assistant não remove nem desativa seus outros aplicativos.",
@@ -5842,10 +5870,10 @@ var n = Object.freeze({
 			errorHeading: "Não deu certo",
 			tryAgain: "Tentar novamente",
 			details: "Detalhes para suporte",
-			unsupported: "This browser can’t talk to USB devices. Open Home Assistant in Chrome or Edge on a computer and start the install again.",
-			handoffFailure: "The installer couldn’t get what it needs from Home Assistant. Open Home Assistant, start the install again, and keep that tab open until it finishes.",
-			noSelection: "No panel was chosen. Press Try again, then Find my panel, and pick it from the list. If it isn’t listed, check that USB debugging is on, then try another cable: some cables power the panel but carry no data. On Windows, a missing USB driver can also keep it off the list; a Mac doesn’t need one.",
-			connectionTimeout: "The panel took too long to answer. Check the cable is firmly in, wake the panel’s screen and answer any question it is showing. If Panel Assistant is already installed on the panel, open it there. Then press Try again.",
+			unsupported: "Este navegador não consegue se comunicar com dispositivos USB. Em um computador, abra o Home Assistant no Chrome ou no Edge e inicie a instalação novamente.",
+			handoffFailure: "O instalador não conseguiu obter do Home Assistant o que precisa. Abra o Home Assistant, inicie a instalação novamente e mantenha essa guia aberta até a instalação terminar.",
+			noSelection: "Nenhum painel foi selecionado. Pressione “Tentar novamente”, depois “Encontrar meu painel” e escolha o painel na lista. Se ele não aparecer, verifique se a depuração USB está ativada e teste outro cabo. Alguns cabos fornecem energia ao painel, mas não transmitem dados. No Windows, a falta de um driver USB também pode impedir que o painel apareça na lista. No Mac, esse driver não é necessário.",
+			connectionTimeout: "O painel demorou muito para responder. Verifique se o cabo está bem encaixado, ative a tela do painel e responda a qualquer pergunta que aparecer. Se o Panel Assistant já estiver instalado no painel, abra-o no próprio painel. Depois, pressione “Tentar novamente”.",
 			disconnected: "O painel foi desconectado. Conecte-o novamente, aguarde a inicialização e pressione Tentar novamente.",
 			pageClosed: "A página foi fechada.",
 			progress: "Progresso",
@@ -5907,7 +5935,7 @@ var n = Object.freeze({
 			wifiSettings: "Configurações de Wi-Fi",
 			webview: "WebView"
 		},
-		allPanels: /* @__PURE__ */ JSON.parse("{\"menu\":\"Menu\",\"allPanels\":\"Todos os painéis\",\"panelsGroup\":\"Painéis\",\"tabOverview\":\"Visão geral\",\"tabSettings\":\"Configurações\",\"tabLogs\":\"Logs\",\"logsCard\":\"Logs dos painéis\",\"logsCardHelp\":\"Um único destino e um único nível de log para todos os painéis, inclusive os adicionados depois. Quando o destino está definido como “Desativado”, a aba “Logs” exibe linhas em tempo real apenas enquanto está aberta.\",\"logsHelp\":\"Sobre os logs dos painéis\",\"close\":\"Fechar\",\"descDestination\":\"Destino dos logs enviados por todos os painéis.\",\"descHost\":\"Nome ou endereço do servidor syslog ou URL HTTP completo.\",\"descPort\":\"Porta syslog nesse servidor.\",\"descAlso\":\"Manter uma cópia também no Home Assistant.\",\"descAppLevel\":\"Menor nível de gravidade das mensagens do aplicativo enviadas.\",\"descSystemLevel\":\"Menor nível de gravidade das mensagens do Android enviadas.\",\"destination\":\"Destino\",\"destinationOff\":\"Desativado\",\"destinationHomeAssistant\":\"Log do Home Assistant\",\"destinationUdp\":\"Syslog (UDP)\",\"destinationTcp\":\"Syslog (TCP)\",\"destinationHttp\":\"HTTP\",\"destinationSaved\":\"{endpoint} ({protocol}), salvo em {panel}\",\"host\":\"Host ou URL HTTP\",\"port\":\"Porta\",\"alsoHomeAssistant\":\"Gravar também no log do Home Assistant\",\"appLevel\":\"Nível de log do aplicativo\",\"systemLevel\":\"Nível de log do sistema\",\"levelOff\":\"Desativado\",\"levelVerbose\":\"Detalhado\",\"levelDebug\":\"Depuração\",\"levelInfo\":\"Informação\",\"levelWarning\":\"Aviso\",\"levelError\":\"Erro\",\"levelFatal\":\"Fatal\",\"saving\":\"Salvando…\",\"saved\":\"Salvo. Os painéis que enviam logs se reconectam para aplicar a nova configuração.\",\"errorHost\":\"Informe um host ou uma URL HTTP.\",\"errorSaved\":\"Esse destino salvo não está mais disponível. Escolha outro.\",\"errorInvalid\":\"Verifique o host, a URL e a porta.\",\"errorFailed\":\"O Panel Assistant não salvou a configuração. Tente novamente.\",\"filterPanel\":\"Painel\",\"filterSource\":\"Origem\",\"filterPriority\":\"Nível mínimo\",\"sourceAll\":\"Todas as origens\",\"sourceApp\":\"Aplicativo\",\"sourceSystem\":\"Sistema\",\"sourceConsole\":\"Console do navegador\",\"logsOff\":\"Quando o destino dos logs está definido como “Desativado”, esta aba exibe linhas em tempo real apenas enquanto está aberta. Escolha um destino em “Configurações” para salvar essas linhas.\",\"logsNotConnected\":\"{panel} is not connected, so it sends no logs now. Check that the panel is on, then see its status on the Overview tab.\",\"logsNotOffered\":\"{panel} runs an older app that cannot send its logs to Panel Assistant. Update the app on that panel.\",\"openSettings\":\"Alterar nas Configurações\",\"logsHint\":\"Linhas que o Panel Assistant recebeu de cada painel desde que o Home Assistant foi iniciado, com as mais recentes primeiro, até 500 por painel. Elas não são salvas.\",\"logsEmpty\":\"Ainda não há linhas de log. Novas linhas aparecem aqui conforme os painéis as enviam.\",\"logsFailed\":\"The logs could not be opened. Reload this page to try again.\",\"tabEntities\":\"Filtro de entidades\",\"tabProfiles\":\"Perfis\",\"tabBackups\":\"Backups\",\"pause\":\"Pausar\",\"resume\":\"Retomar\",\"clear\":\"Limpar\",\"follow\":\"Acompanhar novas linhas\",\"filterText\":\"Filtrar linhas\",\"searchCard\":\"Painéis conhecidos por outros aplicativos\",\"searchLabel\":\"Procurar após o início do Home Assistant\",\"descSearch\":\"Uma única vez, 15 minutos após o início do Home Assistant e apenas enquanto ele está ocioso, o Panel Assistant verifica os dispositivos conhecidos pelo Fully Kiosk, Shelly, ESPHome e pelo aplicativo Home Assistant Companion e apresenta os painéis encontrados entre eles em Descobertos. Endereços já adicionados não são contatados. Abrir Adicionar integração sempre faz essa busca.\",\"searchSaved\":\"Salvo.\",\"voiceCard\":\"Assistente de voz\",\"voiceWords\":\"Palavras de ativação\",\"voiceWordsDesc\":\"Cada painel com microfone escuta as palavras que você marcar.\",\"voiceListLabel\":\"Palavras de ativação e pipelines\",\"voiceUnseeded\":\"Até você marcar as palavras aqui, cada painel continua escutando suas próprias palavras de ativação.\",\"voiceWordHeader\":\"Palavra de ativação\",\"voiceStarts\":\"Inicia\",\"voicePreferred\":\"Pipeline preferido\",\"voicePipelineFor\":\"Pipeline para {word}\",\"voiceListenFor\":\"Escutar {word}\",\"voiceCommunity\":\"Comunidade\",\"voiceOwn\":\"Modelos próprios\",\"voiceRemove\":\"Remover\",\"voiceRemoveLabel\":\"Remover {word} de todos os painéis\",\"voiceAdd\":\"Adicionar uma palavra de ativação\",\"voiceAddDesc\":\"Os modelos da comunidade são treinados e publicados por outras pessoas. Confira quem os criou e qual é a licença.\",\"voiceTrainLink\":\"Como treinar seu próprio modelo\",\"voiceImport\":\"Importar um modelo já treinado para uma palavra de ativação…\",\"voiceAddButton\":\"Adicionar\",\"voiceAdvancedMark\":\"Configuração avançada\",\"voiceStopWord\":\"Palavra de parada\",\"voiceStopWordDesc\":\"Diga \\\"stop\\\" para interromper uma resposta, um anúncio ou um timer que está tocando.\",\"voiceFollowing\":\"✓ {count} painéis com microfone usam estas configurações.\",\"voiceFollowingOne\":\"✓ 1 painel com microfone usa estas configurações.\",\"voiceInstalling\":\"{panel} does not have {words} yet. If this does not change, check Repairs in Home Assistant, or restart the panel to try again, and unlock it if it has a screen lock.\",\"voiceNoCopy\":\"{panel} does not have {words}, and Panel Assistant has no copy it can install. You can leave this: panels that already have the wake word keep using it. To install it on {panel}, add it again under Add a wake word in this card's advanced settings. For your own wake word you need its .json and .tflite files. Without them, do not untick it: you could not tick it again.\",\"voiceCannotFollow\":\"{panel} needs an app update to follow these settings.\",\"voiceDiffered\":\"Estes painéis escutavam palavras de ativação diferentes antes. Agora usam estas configurações:\",\"voiceDifferedAdds\":\"passa a escutar {words}\",\"voiceDifferedDrops\":\"deixa de escutar {words}\",\"voiceDismiss\":\"Fechar\",\"voiceShowAdvanced\":\"Mostrar {count} configurações avançadas\",\"voiceHideAdvanced\":\"Ocultar configurações avançadas\",\"voiceSaved\":\"Salvo no Home Assistant.\",\"voiceAdding\":\"Baixando e instalando em todos os painéis…\",\"voiceErrorLastWord\":\"Every panel needs at least one wake word. Tick another one first.\",\"voiceErrorUnavailable\":\"That wake word is no longer available. Choose another. If it is still listed, remove it and add it again.\",\"voiceErrorDownload\":\"Panel Assistant could not add that wake word. Check that Home Assistant has an internet connection, then select Add again. If it still fails, choose another wake word.\",\"voiceErrorName\":\"That .json file name cannot be used for a new wake word. Another wake word may already use it. Give the file a different name that starts with a letter and uses only the letters a to z and numbers, then import both files again. To replace a wake word you added, remove it first.\",\"voiceErrorRefused\":\"Panel Assistant cannot use those files as a wake word. Choose the .json file and the .tflite file that belong together, then import both again. If that fails, see How to train your own.\",\"voiceImportFiles\":\"Selecione juntos os arquivos .json e .tflite da palavra de ativação.\",\"descriptions\":\"Descrições\",\"gesturesCard\":\"Gestos\",\"gestureAbout\":\"Sobre {gesture}\",\"gestureNothing\":\"Nenhuma ação\",\"gestureOff\":\"Desativado\",\"gestureIgnoreNote\":\"O gesto é interceptado e ignorado. O dashboard não o recebe.\",\"gestureAdd\":\"Adicionar um gesto\",\"gestureAddDesc\":\"Estes gestos são fixos em todos os painéis. Deslize para cima a partir da borda inferior para mostrar a barra de navegação, dê sete toques no canto superior esquerdo para desbloquear e toque na tela para acendê-la.\",\"gestureChoose\":\"Escolher…\",\"gestureAddButton\":\"Adicionar\",\"gestureRunsInHa\":\"A ação é executada no Home Assistant com o nome e a Área deste painel.\",\"gestureHelpHa\":\"Os scripts, as automações, as ações de Área e o evento de gesto são executados no Home Assistant com o nome do painel, sua Área e o gesto. Assim, a mesma opção funciona em todos os cômodos.\",\"gestureDiffers\":\"Diferente\",\"gestureDiffersLine\":\"{panel}: {action}.\",\"gestureReset\":\"Redefinir\",\"gestureResetLabel\":\"Redefinir {gesture} em {panel} para o valor de “Todos os painéis”\",\"gestureRemove\":\"Remover\",\"gestureRemoveLabel\":\"Remover {gesture}\",\"gestureRemoved\":\"Gesto removido. Os painéis voltam a deixar esse gesto a cargo do dashboard.\",\"gestureSaved\":\"Salvo. Os painéis conectados aplicam o ajuste agora e os demais na próxima conexão.\",\"gestureResetDone\":\"Redefinido. O painel voltou a usar o ajuste de “Todos os painéis”.\",\"gestureErrorPanel\":\"Panel Assistant could not reach that panel, so its own choice was not reset. Check that the panel is on and connected to your network, then select Reset again.\",\"gestureErrorRefused\":\"O painel não redefiniu seu ajuste. Tente novamente.\",\"gestureErrorOldApp\":\"One of your panels needs an app update before gestures can be set for every panel.\",\"gestureTriggerEdgeTop\":\"Deslize para baixo a partir da borda superior\",\"gestureDescEdgeTop\":\"Comece a uma distância de até 24 dp da borda superior e deslize para baixo.\",\"gestureTriggerEdgeLeft\":\"Deslize para dentro a partir da borda esquerda\",\"gestureDescEdgeLeft\":\"Deslize um dedo a partir da borda esquerda.\",\"gestureTriggerEdgeRight\":\"Deslize para dentro a partir da borda direita\",\"gestureDescEdgeRight\":\"Deslize um dedo a partir da borda direita.\",\"gestureTriggerTwoLeft\":\"Deslize para a esquerda com dois dedos\",\"gestureDescTwoLeft\":\"Em qualquer ponto do dashboard.\",\"gestureTriggerTwoRight\":\"Deslize para a direita com dois dedos\",\"gestureDescTwoRight\":\"Em qualquer ponto do dashboard.\",\"gestureTriggerTwoUp\":\"Deslize para cima com dois dedos\",\"gestureDescTwoUp\":\"Em qualquer ponto do dashboard.\",\"gestureTriggerTwoDown\":\"Deslize para baixo com dois dedos\",\"gestureDescTwoDown\":\"Em qualquer ponto do dashboard.\",\"gestureTriggerTwoDoubleTap\":\"Toque duas vezes com dois dedos\",\"gestureDescTwoDoubleTap\":\"Em qualquer ponto do dashboard.\",\"gestureTriggerHoldTopLeft\":\"Mantenha pressionado o canto superior esquerdo\",\"gestureDescHoldTopLeft\":\"Cerca de um segundo. Sete toques rápidos nesse ponto ainda desbloqueiam o dashboard.\",\"gestureTriggerHoldTopRight\":\"Mantenha pressionado o canto superior direito\",\"gestureDescHoldTopRight\":\"Cerca de um segundo.\",\"gestureTriggerHoldBottomLeft\":\"Mantenha pressionado o canto inferior esquerdo\",\"gestureDescHoldBottomLeft\":\"Cerca de um segundo.\",\"gestureTriggerHoldBottomRight\":\"Mantenha pressionado o canto inferior direito\",\"gestureDescHoldBottomRight\":\"Cerca de um segundo.\",\"gestureTriggerWave\":\"Passe a mão com a tela apagada\",\"gestureDescWave\":\"Passe a mão na frente do painel enquanto a tela estiver apagada. Apenas em painéis com sensor de proximidade.\",\"gestureGroupNavigation\":\"Navegação\",\"gestureGroupDashboards\":\"Dashboards\",\"gestureGroupScreen\":\"Tela\",\"gestureGroupPanel\":\"Painel\",\"gestureGroupCameras\":\"Câmeras\",\"gestureGroupAssist\":\"Assist\",\"gestureGroupScripts\":\"Scripts\",\"gestureGroupAutomations\":\"Automações\",\"gestureGroupArea\":\"Área deste painel\",\"gestureGroupHomeAssistant\":\"Home Assistant\",\"gestureGroupMedia\":\"Mídia\",\"gestureTargetDashboards\":\"Abrir {name}\",\"gestureTargetCameras\":\"Mostrar {name}\",\"gestureTargetScripts\":\"Executar {name}\",\"gestureTargetAutomations\":\"Acionar {name}\",\"gestureActionBack\":\"Voltar\",\"gestureActionNextView\":\"Próxima visualização\",\"gestureActionPreviousView\":\"Visualização anterior\",\"gestureActionDefaultDashboard\":\"Dashboard padrão\",\"gestureActionReload\":\"Recarregar a página\",\"gestureActionSearch\":\"Busca rápida\",\"gestureActionWake\":\"Acender a tela\",\"gestureActionScreenOff\":\"Apagar a tela\",\"gestureActionScreensaver\":\"Iniciar ou parar o protetor de tela\",\"gestureActionBrightnessUp\":\"Aumentar o brilho\",\"gestureActionBrightnessDown\":\"Diminuir o brilho\",\"gestureActionNavbar\":\"Mostrar a barra de navegação\",\"gestureActionSettings\":\"Abrir as configurações do painel\",\"gestureActionLauncher\":\"Inicializador de apps\",\"gestureActionLock\":\"Bloquear ou desbloquear o dashboard\",\"gestureActionGuide\":\"Mostrar o guia de gestos\",\"gestureActionAssist\":\"Iniciar o Assist\",\"gestureActionAssistStop\":\"Parar o Assist\",\"gestureActionAreaLightsOff\":\"Apagar as luzes desta Área\",\"gestureActionAreaLightsOn\":\"Acender as luzes desta Área\",\"gestureActionEvent\":\"Enviar um evento de gesto\",\"gestureActionPlayPause\":\"Reproduzir ou pausar a mídia deste painel\",\"rendererCard\":\"Renderizador integrado\",\"rendererTheme\":\"Tema do dashboard\",\"rendererThemeDesc\":\"Define quem escolhe o tema claro ou escuro: o Home Assistant, o painel ou a luz ambiente.\",\"rendererThemeFollow\":\"Seguir o Home Assistant\",\"rendererThemeDark\":\"Escuro\",\"rendererThemeLight\":\"Claro\",\"rendererThemeAmbient\":\"Ambiente\",\"rendererAmbientNoteOne\":\"O tema Ambiente precisa do brilho automático. Em {panels}, o brilho automático está desativado, então o painel segue o Home Assistant.\",\"rendererAmbientNoteMany\":\"O tema Ambiente precisa do brilho automático. Em {panels}, o brilho automático está desativado, então os painéis seguem o Home Assistant.\",\"rendererIdle\":\"Voltar ao início após inatividade (min)\",\"rendererIdleDesc\":\"Minutos de inatividade até o painel voltar ao próprio dashboard inicial. Use 0 para desativar esse retorno.\",\"rendererIdleInvalid\":\"Insira um número inteiro de minutos entre 0 e 1440.\",\"rendererBars\":\"Ocultar as barras do sistema Android\",\"rendererBarsDesc\":\"Oculta as barras de status e de navegação atrás do dashboard. Deslize a partir de uma borda para vê-las.\",\"rendererBarsNoteOne\":\"Aplica-se a {count} painel com barras do Android. Os demais não têm barras para ocultar.\",\"rendererBarsNoteMany\":\"Aplica-se a {count} painéis com barras do Android. Os demais não têm barras para ocultar.\",\"rendererNav\":\"Ocultar a navegação do Home Assistant\",\"rendererNavDesc\":\"Solicita ao Home Assistant 2026.4.2 ou posterior que oculte a barra lateral e o cabeçalho no dashboard.\",\"rendererOn\":\"Ativado\",\"rendererOff\":\"Desativado\",\"rendererDiffersLine\":\"{panel}: {value}.\",\"rendererResetLabel\":\"Restaurar “{setting}” em {panel} para o valor de “Todos os painéis”\",\"rendererSaved\":\"Salvo. Os painéis conectados aplicam o ajuste agora e os demais na próxima conexão.\",\"rendererResetDone\":\"Redefinido. O painel voltou a usar o ajuste de “Todos os painéis”.\",\"rendererErrorPanel\":\"Panel Assistant could not reach that panel, so its own value was not reset. Check that the panel is on and connected to your network, then select Reset again.\",\"rendererErrorRefused\":\"O painel não redefiniu seu valor específico. Tente novamente.\",\"rendererFollowingOne\":\"✓ {count} painel usa estas configurações.\",\"rendererFollowingMany\":\"✓ {count} painéis usam estas configurações.\",\"rendererPendingOne\":\"{panels} ainda não aplicou estas configurações.\",\"rendererPendingMany\":\"{panels} ainda não aplicaram estas configurações.\",\"rendererOlderOne\":\"{panels} needs an app update to follow these settings.\",\"rendererOlderMany\":\"{panels} need an app update to follow these settings.\",\"rendererShowAdvanced\":\"Mostrar {count} configurações avançadas\",\"rendererHideAdvanced\":\"Ocultar configurações avançadas\",\"rendererAdvancedMark\":\"Configuração avançada\",\"systemCard\":\"Sistema\",\"systemLanguage\":\"Idioma da interface\",\"systemLanguageDesc\":\"Idioma das telas do próprio Panel Assistant em todos os painéis.\",\"systemUpdates\":\"Atualizar os painéis automaticamente\",\"systemUpdatesDesc\":\"Quando o Panel Assistant é atualizado, ele instala uma versão mais nova do aplicativo em todos os painéis, um de cada vez. Um painel desligado o instala quando volta a ficar disponível.\",\"systemUpdatesStopped\":\"Stopped by {panel}: the new app was sent, but Home Assistant has not seen it running. Check that the panel is on and connected, then open its update Repair in Settings → System → Repairs and choose Try again. The other panels continue once the update succeeds, or if you choose Clear error.\",\"systemLanguageNote\":\"Com “Automático”, cada painel usa o idioma do usuário com que entra no Home Assistant.\",\"systemLanguageAuto\":\"Automático\",\"systemNotifications\":\"Notificações do painel\",\"systemNotificationsDesc\":\"Mostra as notificações do Home Assistant por cima do dashboard e reproduz os sons de alerta. Alterar esta opção recarrega o dashboard de cada painel.\",\"systemWarning\":\"Mostrar aviso de rede no dashboard\",\"systemWarningDesc\":\"Mostra um aviso no dashboard se um painel perder a conexão de rede. As verificações e o status da rede continuam disponíveis com o aviso desativado.\",\"systemAdb\":\"Manter o ADB desativado\",\"systemAdbDesc\":\"Proteção opcional. Assim que um painel se conecta ao Home Assistant, ele desativa o ADB pela rede e por USB e o mantém desativado.\",\"systemAdbNoteOne\":\"Aplica-se a {count} painel que pode controlar o ADB. Se você ativar “ADB pela rede” em um painel, a opção “Manter o ADB desativado” continua desligada nesse painel.\",\"systemAdbNoteMany\":\"Número de painéis aos quais a opção se aplica por poderem controlar o ADB: {count}. Se você ativar “ADB pela rede” em um painel, a opção “Manter o ADB desativado” continua desligada nesse painel.\",\"systemDiffersNetworkAdb\":\"{panel}: {value} (ADB pela rede ativado).\",\"systemOwnOne\":\"{count} painel usa um valor próprio para alguma configuração.\",\"systemOwnMany\":\"{count} painéis usam valores próprios para alguma configuração.\"}"),
+		allPanels: /* @__PURE__ */ JSON.parse("{\"menu\":\"Menu\",\"allPanels\":\"Todos os painéis\",\"panelsGroup\":\"Painéis\",\"tabOverview\":\"Visão geral\",\"tabSettings\":\"Configurações\",\"tabLogs\":\"Logs\",\"logsCard\":\"Logs dos painéis\",\"logsCardHelp\":\"Um único destino e um único nível de log para todos os painéis, inclusive os adicionados depois. Quando o destino está definido como “Desativado”, a aba “Logs” exibe linhas em tempo real apenas enquanto está aberta.\",\"logsHelp\":\"Sobre os logs dos painéis\",\"close\":\"Fechar\",\"descDestination\":\"Destino dos logs enviados por todos os painéis.\",\"descHost\":\"Nome ou endereço do servidor syslog ou URL HTTP completo.\",\"descPort\":\"Porta syslog nesse servidor.\",\"descAlso\":\"Manter uma cópia também no Home Assistant.\",\"descAppLevel\":\"Menor nível de gravidade das mensagens do aplicativo enviadas.\",\"descSystemLevel\":\"Menor nível de gravidade das mensagens do Android enviadas.\",\"destination\":\"Destino\",\"destinationOff\":\"Desativado\",\"destinationHomeAssistant\":\"Log do Home Assistant\",\"destinationUdp\":\"Syslog (UDP)\",\"destinationTcp\":\"Syslog (TCP)\",\"destinationHttp\":\"HTTP\",\"destinationSaved\":\"{endpoint} ({protocol}), salvo em {panel}\",\"host\":\"Host ou URL HTTP\",\"port\":\"Porta\",\"alsoHomeAssistant\":\"Gravar também no log do Home Assistant\",\"appLevel\":\"Nível de log do aplicativo\",\"systemLevel\":\"Nível de log do sistema\",\"levelOff\":\"Desativado\",\"levelVerbose\":\"Detalhado\",\"levelDebug\":\"Depuração\",\"levelInfo\":\"Informação\",\"levelWarning\":\"Aviso\",\"levelError\":\"Erro\",\"levelFatal\":\"Fatal\",\"saving\":\"Salvando…\",\"saved\":\"Salvo. Os painéis que enviam logs se reconectam para aplicar a nova configuração.\",\"errorHost\":\"Informe um host ou uma URL HTTP.\",\"errorSaved\":\"Esse destino salvo não está mais disponível. Escolha outro.\",\"errorInvalid\":\"Verifique o host, a URL e a porta.\",\"errorFailed\":\"O Panel Assistant não salvou a configuração. Tente novamente.\",\"filterPanel\":\"Painel\",\"filterSource\":\"Origem\",\"filterPriority\":\"Nível mínimo\",\"sourceAll\":\"Todas as origens\",\"sourceApp\":\"Aplicativo\",\"sourceSystem\":\"Sistema\",\"sourceConsole\":\"Console do navegador\",\"logsOff\":\"Quando o destino dos logs está definido como “Desativado”, esta aba exibe linhas em tempo real apenas enquanto está aberta. Escolha um destino em “Configurações” para salvar essas linhas.\",\"logsNotConnected\":\"{panel} is not connected, so it sends no logs now. Check that the panel is on, then see its status on the Overview tab.\",\"logsNotOffered\":\"{panel} runs an older app that cannot send its logs to Panel Assistant. Update the app on that panel.\",\"openSettings\":\"Alterar nas Configurações\",\"logsHint\":\"Linhas que o Panel Assistant recebeu de cada painel desde que o Home Assistant foi iniciado, com as mais recentes primeiro, até 500 por painel. Elas não são salvas.\",\"logsEmpty\":\"Ainda não há linhas de log. Novas linhas aparecem aqui conforme os painéis as enviam.\",\"logsFailed\":\"The logs could not be opened. Reload this page to try again.\",\"tabEntities\":\"Filtro de entidades\",\"tabProfiles\":\"Perfis\",\"tabBackups\":\"Backups\",\"pause\":\"Pausar\",\"resume\":\"Retomar\",\"clear\":\"Limpar\",\"follow\":\"Acompanhar novas linhas\",\"filterText\":\"Filtrar linhas\",\"searchCard\":\"Painéis conhecidos por outros aplicativos\",\"searchLabel\":\"Procurar após o início do Home Assistant\",\"descSearch\":\"Uma única vez, 15 minutos após o início do Home Assistant e apenas enquanto ele está ocioso, o Panel Assistant verifica os dispositivos conhecidos pelo Fully Kiosk, Shelly, ESPHome e pelo aplicativo Home Assistant Companion e apresenta os painéis encontrados entre eles em Descobertos. Endereços já adicionados não são contatados. Abrir Adicionar integração sempre faz essa busca.\",\"searchSaved\":\"Salvo.\",\"voiceCard\":\"Assistente de voz\",\"voiceWords\":\"Palavras de ativação\",\"voiceWordsDesc\":\"Cada painel com microfone escuta as palavras que você marcar.\",\"voiceListLabel\":\"Palavras de ativação e pipelines\",\"voiceUnseeded\":\"Até você marcar as palavras aqui, cada painel continua escutando suas próprias palavras de ativação.\",\"voiceWordHeader\":\"Palavra de ativação\",\"voiceStarts\":\"Inicia\",\"voicePreferred\":\"Pipeline preferido\",\"voicePipelineFor\":\"Pipeline para {word}\",\"voiceListenFor\":\"Escutar {word}\",\"voiceCommunity\":\"Comunidade\",\"voiceOwn\":\"Modelos próprios\",\"voiceRemove\":\"Remover\",\"voiceRemoveLabel\":\"Remover {word} de todos os painéis\",\"voiceAdd\":\"Adicionar uma palavra de ativação\",\"voiceAddDesc\":\"Os modelos da comunidade são treinados e publicados por outras pessoas. Confira quem os criou e qual é a licença.\",\"voiceTrainLink\":\"Como treinar seu próprio modelo\",\"voiceImport\":\"Importar um modelo já treinado para uma palavra de ativação…\",\"voiceAddButton\":\"Adicionar\",\"voiceAdvancedMark\":\"Configuração avançada\",\"voiceStopWord\":\"Palavra de parada\",\"voiceStopWordDesc\":\"Diga \\\"stop\\\" para interromper uma resposta, um anúncio ou um timer que está tocando.\",\"voiceFollowing\":\"✓ {count} painéis com microfone usam estas configurações.\",\"voiceFollowingOne\":\"✓ 1 painel com microfone usa estas configurações.\",\"voiceInstalling\":\"{panel} does not have {words} yet. If this does not change, check Repairs in Home Assistant, or restart the panel to try again, and unlock it if it has a screen lock.\",\"voiceNoCopy\":\"{panel} does not have {words}, and Panel Assistant has no copy it can install. You can leave this: panels that already have the wake word keep using it. To install it on {panel}, add it again under Add a wake word in this card's advanced settings. For your own wake word you need its .json and .tflite files. Without them, do not untick it: you could not tick it again.\",\"voiceCannotFollow\":\"{panel} needs an app update to follow these settings.\",\"voiceDiffered\":\"Estes painéis escutavam palavras de ativação diferentes antes. Agora usam estas configurações:\",\"voiceDifferedAdds\":\"passa a escutar {words}\",\"voiceDifferedDrops\":\"deixa de escutar {words}\",\"voiceDismiss\":\"Fechar\",\"voiceShowAdvanced\":\"Mostrar {count} configurações avançadas\",\"voiceHideAdvanced\":\"Ocultar configurações avançadas\",\"voiceSaved\":\"Salvo no Home Assistant.\",\"voiceAdding\":\"Baixando e instalando em todos os painéis…\",\"voiceErrorLastWord\":\"Every panel needs at least one wake word. Tick another one first.\",\"voiceErrorUnavailable\":\"That wake word is no longer available. Choose another. If it is still listed, remove it and add it again.\",\"voiceErrorDownload\":\"Panel Assistant could not add that wake word. Check that Home Assistant has an internet connection, then select Add again. If it still fails, choose another wake word.\",\"voiceErrorName\":\"That .json file name cannot be used for a new wake word. Another wake word may already use it. Give the file a different name that starts with a letter and uses only the letters a to z and numbers, then import both files again. To replace a wake word you added, remove it first.\",\"voiceErrorRefused\":\"Panel Assistant cannot use those files as a wake word. Choose the .json file and the .tflite file that belong together, then import both again. If that fails, see How to train your own.\",\"voiceImportFiles\":\"Selecione juntos os arquivos .json e .tflite da palavra de ativação.\",\"descriptions\":\"Descrições\",\"gesturesCard\":\"Gestos\",\"gestureAbout\":\"Sobre {gesture}\",\"gestureNothing\":\"Nenhuma ação\",\"gestureOff\":\"Desativado\",\"gestureIgnoreNote\":\"O gesto é interceptado e ignorado. O dashboard não o recebe.\",\"gestureAdd\":\"Adicionar um gesto\",\"gestureAddDesc\":\"Estes gestos são fixos em todos os painéis. Deslize para cima a partir da borda inferior para mostrar a barra de navegação, dê sete toques no canto superior esquerdo para desbloquear e toque na tela para acendê-la.\",\"gestureChoose\":\"Escolher…\",\"gestureAddButton\":\"Adicionar\",\"gestureRunsInHa\":\"A ação é executada no Home Assistant com o nome e a Área deste painel.\",\"gestureHelpHa\":\"Os scripts, as automações, as ações de Área e o evento de gesto são executados no Home Assistant com o nome do painel, sua Área e o gesto. Assim, a mesma opção funciona em todos os cômodos.\",\"gestureDiffers\":\"Diferente\",\"gestureDiffersLine\":\"{panel}: {action}.\",\"gestureReset\":\"Redefinir\",\"gestureResetLabel\":\"Redefinir {gesture} em {panel} para o valor de “Todos os painéis”\",\"gestureRemove\":\"Remover\",\"gestureRemoveLabel\":\"Remover {gesture}\",\"gestureRemoved\":\"Gesto removido. Os painéis voltam a deixar esse gesto a cargo do dashboard.\",\"gestureSaved\":\"Salvo. Os painéis conectados aplicam o ajuste agora e os demais na próxima conexão.\",\"gestureResetDone\":\"Redefinido. O painel voltou a usar o ajuste de “Todos os painéis”.\",\"gestureErrorPanel\":\"Panel Assistant could not reach that panel, so its own choice was not reset. Check that the panel is on and connected to your network, then select Reset again.\",\"gestureErrorRefused\":\"O painel não redefiniu seu ajuste. Tente novamente.\",\"gestureErrorOldApp\":\"One of your panels needs an app update before gestures can be set for every panel.\",\"gestureTriggerEdgeTop\":\"Deslize para baixo a partir da borda superior\",\"gestureDescEdgeTop\":\"Comece a uma distância de até 24 dp da borda superior e deslize para baixo.\",\"gestureTriggerEdgeLeft\":\"Deslize para dentro a partir da borda esquerda\",\"gestureDescEdgeLeft\":\"Deslize um dedo a partir da borda esquerda.\",\"gestureTriggerEdgeRight\":\"Deslize para dentro a partir da borda direita\",\"gestureDescEdgeRight\":\"Deslize um dedo a partir da borda direita.\",\"gestureTriggerTwoLeft\":\"Deslize para a esquerda com dois dedos\",\"gestureDescTwoLeft\":\"Em qualquer ponto do dashboard.\",\"gestureTriggerTwoRight\":\"Deslize para a direita com dois dedos\",\"gestureDescTwoRight\":\"Em qualquer ponto do dashboard.\",\"gestureTriggerTwoUp\":\"Deslize para cima com dois dedos\",\"gestureDescTwoUp\":\"Em qualquer ponto do dashboard.\",\"gestureTriggerTwoDown\":\"Deslize para baixo com dois dedos\",\"gestureDescTwoDown\":\"Em qualquer ponto do dashboard.\",\"gestureTriggerTwoDoubleTap\":\"Toque duas vezes com dois dedos\",\"gestureDescTwoDoubleTap\":\"Em qualquer ponto do dashboard.\",\"gestureTriggerHoldTopLeft\":\"Mantenha pressionado o canto superior esquerdo\",\"gestureDescHoldTopLeft\":\"Cerca de um segundo. Sete toques rápidos nesse ponto ainda desbloqueiam o dashboard.\",\"gestureTriggerHoldTopRight\":\"Mantenha pressionado o canto superior direito\",\"gestureDescHoldTopRight\":\"Cerca de um segundo.\",\"gestureTriggerHoldBottomLeft\":\"Mantenha pressionado o canto inferior esquerdo\",\"gestureDescHoldBottomLeft\":\"Cerca de um segundo.\",\"gestureTriggerHoldBottomRight\":\"Mantenha pressionado o canto inferior direito\",\"gestureDescHoldBottomRight\":\"Cerca de um segundo.\",\"gestureTriggerWave\":\"Passe a mão com a tela apagada\",\"gestureDescWave\":\"Passe a mão na frente do painel enquanto a tela estiver apagada. Apenas em painéis com sensor de proximidade.\",\"gestureGroupNavigation\":\"Navegação\",\"gestureGroupDashboards\":\"Dashboards\",\"gestureGroupScreen\":\"Tela\",\"gestureGroupPanel\":\"Painel\",\"gestureGroupCameras\":\"Câmeras\",\"gestureGroupAssist\":\"Assist\",\"gestureGroupScripts\":\"Scripts\",\"gestureGroupAutomations\":\"Automações\",\"gestureGroupArea\":\"Área deste painel\",\"gestureGroupHomeAssistant\":\"Home Assistant\",\"gestureGroupMedia\":\"Mídia\",\"gestureTargetDashboards\":\"Abrir {name}\",\"gestureTargetCameras\":\"Mostrar {name}\",\"gestureTargetScripts\":\"Executar {name}\",\"gestureTargetAutomations\":\"Acionar {name}\",\"gestureActionBack\":\"Voltar\",\"gestureActionNextView\":\"Próxima visualização\",\"gestureActionPreviousView\":\"Visualização anterior\",\"gestureActionDefaultDashboard\":\"Dashboard padrão\",\"gestureActionReload\":\"Recarregar a página\",\"gestureActionSearch\":\"Busca rápida\",\"gestureActionWake\":\"Acender a tela\",\"gestureActionScreenOff\":\"Apagar a tela\",\"gestureActionScreensaver\":\"Iniciar ou parar o protetor de tela\",\"gestureActionBrightnessUp\":\"Aumentar o brilho\",\"gestureActionBrightnessDown\":\"Diminuir o brilho\",\"gestureActionNavbar\":\"Mostrar a barra de navegação\",\"gestureActionSettings\":\"Abrir as configurações do painel\",\"gestureActionLauncher\":\"Inicializador de apps\",\"gestureActionLock\":\"Bloquear ou desbloquear o dashboard\",\"gestureActionGuide\":\"Mostrar o guia de gestos\",\"gestureActionAssist\":\"Iniciar o Assist\",\"gestureActionAssistStop\":\"Parar o Assist\",\"gestureActionAreaLightsOff\":\"Apagar as luzes desta Área\",\"gestureActionAreaLightsOn\":\"Acender as luzes desta Área\",\"gestureActionEvent\":\"Enviar um evento de gesto\",\"gestureActionPlayPause\":\"Reproduzir ou pausar a mídia deste painel\",\"rendererCard\":\"Renderizador integrado\",\"rendererTheme\":\"Tema do dashboard\",\"rendererThemeDesc\":\"Define quem escolhe o tema claro ou escuro: o Home Assistant, o painel ou a luz ambiente.\",\"rendererThemeFollow\":\"Seguir o Home Assistant\",\"rendererThemeDark\":\"Escuro\",\"rendererThemeLight\":\"Claro\",\"rendererThemeAmbient\":\"Ambiente\",\"rendererAmbientNoteOne\":\"O tema Ambiente precisa do brilho automático. Em {panels}, o brilho automático está desativado, então o painel segue o Home Assistant.\",\"rendererAmbientNoteMany\":\"O tema Ambiente precisa do brilho automático. Em {panels}, o brilho automático está desativado, então os painéis seguem o Home Assistant.\",\"rendererIdle\":\"Voltar ao início após inatividade (min)\",\"rendererIdleDesc\":\"Minutos de inatividade até o painel voltar ao próprio dashboard inicial. Use 0 para desativar esse retorno.\",\"rendererIdleInvalid\":\"Insira um número inteiro de minutos entre 0 e 1440.\",\"rendererBars\":\"Ocultar as barras do sistema Android\",\"rendererBarsDesc\":\"Oculta as barras de status e de navegação atrás do dashboard. Deslize a partir de uma borda para vê-las.\",\"rendererBarsNoteOne\":\"Aplica-se a {count} painel com barras do Android. Os demais não têm barras para ocultar.\",\"rendererBarsNoteMany\":\"Aplica-se a {count} painéis com barras do Android. Os demais não têm barras para ocultar.\",\"rendererNav\":\"Ocultar a navegação do Home Assistant\",\"rendererNavDesc\":\"Solicita ao Home Assistant 2026.4.2 ou posterior que oculte a barra lateral e o cabeçalho no dashboard.\",\"rendererOn\":\"Ativado\",\"rendererOff\":\"Desativado\",\"rendererDiffersLine\":\"{panel}: {value}.\",\"rendererResetLabel\":\"Redefinir “{setting}” em {panel} para o valor de “Todos os painéis”\",\"rendererSaved\":\"Salvo. Os painéis conectados aplicam o ajuste agora e os demais na próxima conexão.\",\"rendererResetDone\":\"Redefinido. O painel voltou a usar o ajuste de “Todos os painéis”.\",\"rendererErrorPanel\":\"Panel Assistant could not reach that panel, so its own value was not reset. Check that the panel is on and connected to your network, then select Reset again.\",\"rendererErrorRefused\":\"O painel não redefiniu seu valor específico. Tente novamente.\",\"rendererFollowingOne\":\"✓ {count} painel usa estas configurações.\",\"rendererFollowingMany\":\"✓ {count} painéis usam estas configurações.\",\"rendererPendingOne\":\"{panels} ainda não aplicou estas configurações.\",\"rendererPendingMany\":\"{panels} ainda não aplicaram estas configurações.\",\"rendererOlderOne\":\"{panels} needs an app update to follow these settings.\",\"rendererOlderMany\":\"{panels} need an app update to follow these settings.\",\"rendererShowAdvanced\":\"Mostrar {count} configurações avançadas\",\"rendererHideAdvanced\":\"Ocultar configurações avançadas\",\"rendererAdvancedMark\":\"Configuração avançada\",\"systemCard\":\"Sistema\",\"systemLanguage\":\"Idioma da interface\",\"systemLanguageDesc\":\"Idioma das telas do próprio Panel Assistant em todos os painéis.\",\"systemUpdates\":\"Atualizar os painéis automaticamente\",\"systemUpdatesDesc\":\"Quando o Panel Assistant é atualizado, ele instala uma versão mais nova do aplicativo em todos os painéis, um de cada vez. Um painel desligado o instala quando volta a ficar disponível.\",\"systemUpdatesStopped\":\"Stopped by {panel}: the new app was sent, but Home Assistant has not seen it running. Check that the panel is on and connected, then open its update Repair in Settings → System → Repairs and choose Try again. The other panels continue once the update succeeds, or if you choose Clear error.\",\"systemLanguageNote\":\"Com “Automático”, cada painel usa o idioma do usuário com que entra no Home Assistant.\",\"systemLanguageAuto\":\"Automático\",\"systemNotifications\":\"Notificações do painel\",\"systemNotificationsDesc\":\"Mostra as notificações do Home Assistant por cima do dashboard e reproduz os sons de alerta. Alterar esta opção recarrega o dashboard de cada painel.\",\"systemWarning\":\"Mostrar aviso de rede no dashboard\",\"systemWarningDesc\":\"Mostra um aviso no dashboard se um painel perder a conexão de rede. As verificações e o status da rede continuam disponíveis com o aviso desativado.\",\"systemAdb\":\"Manter o ADB desativado\",\"systemAdbDesc\":\"Proteção opcional. Assim que um painel se conecta ao Home Assistant, ele desativa o ADB pela rede e por USB e o mantém desativado.\",\"systemAdbNoteOne\":\"Aplica-se a {count} painel que pode controlar o ADB. Se você ativar “ADB pela rede” em um painel, a opção “Manter o ADB desativado” continua desligada nesse painel.\",\"systemAdbNoteMany\":\"Número de painéis aos quais a opção se aplica por poderem controlar o ADB: {count}. Se você ativar “ADB pela rede” em um painel, a opção “Manter o ADB desativado” continua desligada nesse painel.\",\"systemDiffersNetworkAdb\":\"{panel}: {value} (ADB pela rede ativado).\",\"systemOwnOne\":\"{count} painel usa um valor próprio para alguma configuração.\",\"systemOwnMany\":\"{count} painéis usam valores próprios para alguma configuração.\"}"),
 		entityFilter: /* @__PURE__ */ JSON.parse("{\"liveUnavailable\":\"As atualizações em tempo real estão indisponíveis. Os dados exibidos podem estar desatualizados. Recarregue para reconectar.\",\"prototype\":\"Development\",\"notice\":\"v1.1 development. Each manual choice is stored in the authoritative dashboard document immediately. Stored choices do not change panel entity filters. Earlier preview choices are not imported.\",\"about\":\"Sobre as escolhas salvas\",\"details\":\"Detalhes do dashboard\",\"title\":\"Filtro de entidades no servidor\",\"dashboard\":\"Dashboard\",\"findings\":\"Resultados da análise\",\"findingsHelp\":\"O Panel Assistant analisa este dashboard para identificar as entidades de que cada painel precisa. Se não conseguir identificar de antemão todas as entidades necessárias para um cartão, ele exibe o cartão em “Resultados da análise”.\",\"noFindings\":\"Nenhuma ação é necessária aqui.\",\"entities\":\"Entidades\",\"search\":\"Buscar nesta página\",\"entityId\":\"ID da entidade\",\"addPin\":\"Fixar entidade\",\"entitiesHelp\":\"Cada mudança de modo é salva imediatamente. O modo “Automático” desfaz a fixação ou a exclusão. A opção “Fixada” registra a inclusão da entidade, e “Excluída” registra a exclusão. Marque as entidades para alterar várias em uma única edição. As marcações são mantidas ao mudar de página. Você pode fixar o ID de uma entidade conhecida pelo Home Assistant, mesmo que ela não tenha um estado atual. A busca filtra apenas esta página.\",\"noEntities\":\"Nenhuma entidade correspondente.\",\"previous\":\"Anterior\",\"next\":\"Próxima\",\"automatic\":\"Automático\",\"pinned\":\"Fixada\",\"excluded\":\"Excluída\",\"invalidEntity\":\"Digite um ID de entidade em letras minúsculas, como light.kitchen, com até 255 caracteres.\",\"conflict\":\"As escolhas salvas foram alteradas em outro lugar. Recarregue o dashboard antes de escolher uma ação novamente.\",\"unknownDashboard\":\"Este dashboard não está mais disponível. Recarregue a lista de dashboards.\",\"confirmationRequired\":\"Panel Assistant needs an up-to-date reading of the dashboard before you can exclude entities. Select Reload, then try again.\",\"unavailable\":\"Panel Assistant has no up-to-date reading of the dashboard, so entities cannot be excluded and Include all is unavailable. It only reads a panel's home dashboard and the dashboards linked from it. Check that the dashboard opens in Home Assistant, wait a minute, then select Reload. If this message stays, restart Home Assistant.\",\"invalidEdit\":\"O Panel Assistant recusou o salvamento desta escolha. Revise-a e tente novamente.\",\"failed\":\"Panel Assistant could not complete this request. Select Reload, then try again. If this message comes back, restart Home Assistant.\",\"excludeConfirm\":\"O dashboard salvo faz referência a {entity}. Salvar uma exclusão para essa entidade? Os filtros de entidades dos painéis permanecerão inalterados.\",\"loading\":\"Carregando dados salvos do dashboard…\",\"noDashboards\":\"No dashboards to show. A dashboard appears here once a connected panel uses it as its home dashboard. Check that a panel is connected, then select Reload.\",\"saving\":\"Salvando escolha…\",\"saved\":\"Escolha manual salva. Os filtros de entidades dos painéis permanecem inalterados.\",\"configReference\":\"Referência no dashboard\",\"candidate\":\"Candidata\",\"manual\":\"Escolha manual salva\",\"modeFor\":\"Modo de {entity}\",\"page\":\"{first}–{last} de {total}\",\"summary\":\"Referências no dashboard: {static} · Candidatas: {candidates} · Fixações salvas: {pins} · Exclusões salvas: {exclusions}\",\"analyzedAt\":\"Analisado em {time} · revisão {revision}\",\"notAnalyzed\":\"Este dashboard ainda não foi analisado.\",\"reload\":\"Recarregar\",\"snapshotChanged\":\"Os dados do dashboard mudaram durante a navegação entre as páginas. Recarregue antes de continuar.\",\"staleIncarnation\":\"Este dashboard foi substituído. Recarregue antes de escolher uma ação novamente.\",\"unknownEntity\":\"Home Assistant has no entity with this id, so it cannot be pinned or excluded. It may be misspelled, renamed or removed. Check the id in Settings → Devices & services → Entities.\",\"storageError\":\"Panel Assistant could not confirm what is saved. Select Reload to check your choices. If this message comes back, restart Home Assistant.\",\"unauthorized\":\"Only a Home Assistant administrator can use this page. Sign in with an administrator account, then open this page again.\",\"observed\":\"Observada\",\"refreshed\":\"Dados salvos do dashboard recarregados. Os filtros de entidades dos painéis permanecem inalterados.\",\"findingAccept\":\"Incluir todas\",\"findingRestore\":\"Desfazer\",\"findingAccepted\":\"Incluídas\",\"findingStale\":\"O dashboard mudou desde que essas entidades foram incluídas\",\"findingAcceptConfirm\":\"Incluir todas as entidades que correspondem a esta regra agora ({size} no total, {source})? O Panel Assistant salva essa escolha. Os filtros de entidades dos painéis permanecem inalterados.\",\"findingSaved\":\"Escolha salva. Os filtros de entidades dos painéis permanecem inalterados.\",\"findingChanged\":\"Este resultado da análise foi alterado ou não está mais disponível. Recarregue antes de escolher uma ação novamente.\",\"findingNotAcceptable\":\"Não é possível incluir essas entidades. Recarregue para ver a análise atual.\",\"findingConfirmationRequired\":\"Panel Assistant needs an up-to-date reading of the dashboard before you can include these entities. Select Reload, then try again.\",\"findingsLearned\":\"Durante o uso, o painel aprende com os cartões personalizados, os modelos e as visualizações geradas ({count} no total). O painel informa quais entidades eles exibem.\",\"findingsUnavailable\":\"Os resultados da análise serão exibidos após o Home Assistant reiniciar.\",\"findingSetDashboard\":\"Problemas na leitura deste dashboard\",\"findingSetDashboardHelp\":\"O Panel Assistant não conseguiu ler todo o dashboard, então um painel que o exibe pode deixar de encontrar algumas entidades. Até que isso seja resolvido, fixe em “Entidades” qualquer entidade que um painel deixar de atualizar.\",\"findingSetAreaRule\":\"Cartões que selecionam entidades por área ou regra\",\"findingSetAreaRuleHelp\":\"Esses cartões selecionam entidades por área ou por uma regra que o Panel Assistant não consegue verificar de antemão. O painel informa quais entidades eles exibem, então geralmente não é preciso fazer nada. Se um painel deixar de atualizar uma dessas entidades, fixe-a em “Entidades”.\",\"findingSetBroad\":\"Regras que correspondem a muitas entidades\",\"findingSetBroadHelp\":\"Cada regra deste grupo corresponde a mais entidades do que o Panel Assistant normalmente manteria para um painel. “Incluir todas” salva sua escolha de manter para este dashboard todas as entidades que correspondem à regra agora. Por enquanto, os filtros de entidades dos painéis permanecem inalterados.\",\"findingSetExpression\":\"Expressões que o Panel Assistant não consegue ler\",\"findingSetExpressionHelp\":\"Ao serem exibidos, esses cartões calculam valores, como um estilo que o Panel Assistant não consegue ler de antemão. Se um painel deixar de atualizar uma entidade exibida por um desses cartões, fixe-a em “Entidades”.\",\"findingSetTemplate\":\"Modelos que o Panel Assistant não conseguiu avaliar\",\"findingSetTemplateHelp\":\"Esses cartões montam sua lista de entidades a partir de um modelo que falhou, demorou demais ou lê todas as entidades. O painel informa quais entidades eles exibem, então geralmente não é preciso fazer nada. Se um painel deixar de atualizar uma dessas entidades, fixe-a em “Entidades” ou corrija o modelo.\",\"findingSetOther\":\"Outros resultados da análise\",\"findingSetOtherHelp\":\"O Panel Assistant não conseguiu identificar de antemão as entidades de que esses cartões precisam. O painel informa quais entidades eles exibem. Se um painel deixar de atualizar uma dessas entidades, fixe-a em “Entidades”.\",\"findingDismiss\":\"Ocultar\",\"findingShowAgain\":\"Mostrar novamente\",\"findingDismissed\":\"Grupo oculto: {title} ({count})\",\"findingDismissedDecided\":\"Suas escolhas de “Incluir todas” são mantidas. “Desfazer” remove a escolha da regra correspondente.\",\"findingWhere\":\"Visualização {view} · {where}\",\"findingWholeDashboard\":\"Dashboard inteiro\",\"findingWholeView\":\"Visualização inteira\",\"findingCard\":\"cartão {n}\",\"findingSection\":\"seção {n}\",\"findingRule\":\"regra {n}\",\"findingAbsent\":\"Não está mais no dashboard\",\"findingMatches\":\"Entidades correspondentes: {size}\",\"findingReasonArea\":\"A área é selecionada quando o dashboard é exibido\",\"findingReasonExclusion\":\"A regra de exclusão não pode ser verificada de antemão\",\"findingReasonNoBound\":\"Não há limite para as entidades listadas\",\"findingReasonTarget\":\"O alvo é selecionado quando o dashboard é exibido\",\"findingReasonNoInclude\":\"A regra não tem nada para incluir\",\"findingReasonInvalidList\":\"O modelo de lista de entidades é inválido\",\"findingReasonExpression\":\"Calculado quando o cartão é exibido\",\"findingReasonTimeout\":\"O modelo demorou demais para ser avaliado\",\"findingReasonAllStates\":\"O modelo lê todas as entidades\",\"findingReasonTemplateError\":\"Não foi possível avaliar o modelo\",\"retiredTitle\":\"Dashboards arquivados\",\"retiredLoad\":\"Carregar catálogo de documentos arquivados\",\"retiredHelp\":\"Consulte as antigas marcações de entidades fixadas. Ao incorporá-las, elas serão adicionadas ao documento atual do mesmo dashboard, e as exclusões atuais terão prioridade. As exclusões arquivadas e as decisões sobre os resultados da análise não serão copiadas. Os filtros de entidades dos painéis permanecerão inalterados.\",\"retiredEmpty\":\"Nenhum documento arquivado.\",\"retiredInspect\":\"Ver fixações\",\"retiredAt\":\"Arquivado em {time} · instância {incarnation}\",\"retiredCounts\":\"Fixações arquivadas: {pins} · Exclusões arquivadas: {exclusions}\",\"retiredNoPins\":\"Este documento arquivado não contém fixações.\",\"retiredAdopt\":\"Incorporar fixações arquivadas\",\"retiredTargetRequired\":\"To adopt these pins, choose this dashboard under Dashboard above. If it is not listed there, its pins cannot be adopted.\",\"retiredConfirm\":\"Incorporar todas as fixações arquivadas ({pins}) de {dashboard} ({incarnation}) ao documento atual? As exclusões atuais terão prioridade. As exclusões arquivadas e as decisões sobre os resultados da análise não serão copiadas. Os filtros de entidades dos painéis permanecerão inalterados.\",\"retiredSaved\":\"Fixações salvas: {added}. Já fixadas: {already}. Ignoradas por exclusão atual: {skipped}. Os filtros de entidades dos painéis permanecem inalterados.\",\"retiredNotFound\":\"This retired document is no longer available. Select Reload, then Load retired documents.\",\"retirementPending\":\"Panel Assistant has not finished retiring this dashboard, so its pins cannot be adopted and its record cannot be removed yet. Reload and try again later. If this message returns, restart Home Assistant.\",\"retiredInvalid\":\"Panel Assistant cannot read the saved record of a retired dashboard, so its pins cannot be adopted and the record cannot be removed. If you still use that dashboard, reload, then pin the entities you need under Entities.\",\"retiredAttribution\":\"Escolha anterior: {mode} · {actor} · {time}\",\"activateExclusion\":\"Ativar exclusão\",\"inactiveLabel\":\"Exclusão inativa · {reason} · {time}\",\"inactiveUnknown\":\"Exclusão inativa · detalhes indisponíveis\",\"inactivePanelConflict\":\"Conflito com um painel\",\"inactivePreviouslyServed\":\"Painel já atendido pelo servidor\",\"inactiveUnverifiedImport\":\"A exclusão importada precisa de revisão\",\"inactiveConfirm\":\"Ativar a exclusão inativa de {entity} no dashboard {dashboard}? Motivo original: {reason} · {time}. {impact} A ativação remove qualquer fixação atual dessa entidade. A exclusão será salva como ativa. Os filtros de entidades dos painéis permanecerão inalterados.\",\"inactiveStaticImpact\":\"A configuração atual do dashboard faz referência a esta entidade. A ativação exclui essa referência dos dados salvos do dashboard.\",\"inactiveSaved\":\"Exclusão ativada e salva. Os filtros de entidades dos painéis permanecem inalterados.\",\"inactiveChanged\":\"Esta exclusão inativa foi alterada ou não está mais disponível. Recarregue antes de ativá-la.\",\"inactiveConfirmationRequired\":\"An inactive exclusion is new or has changed. Reload, review it under Entities, then try again.\",\"inactiveCount\":\"Exclusões inativas: {count}\",\"retiredRemove\":\"Remover registro arquivado\",\"retiredRemoveHelp\":\"Remova permanentemente este registro arquivado. O dashboard atual e os filtros de entidades dos painéis permanecerão inalterados.\",\"retiredRemoveConfirm\":\"Remover permanentemente o registro arquivado do dashboard {dashboard} (instância {incarnation})? As marcações de entidades fixadas, as exclusões e as decisões sobre os resultados da análise armazenadas nesse registro serão excluídas. Esta ação não pode ser desfeita. O dashboard atual e os filtros de entidades dos painéis permanecerão inalterados.\",\"retiredRemoved\":\"Registro arquivado removido.\",\"retiredRemovalMarker\":\"Remoção pendente · {actor} · {time}\",\"retiredRemoveRetry\":\"Tentar remover novamente\",\"retiredRemovalPending\":\"Removing this archived record did not finish. Select Reload, then Load retired documents, then Retry removal beside the record.\",\"statusUnavailable\":\"Indisponível\",\"documentTitle\":\"Título do dashboard: {title}\",\"documentKey\":\"Chave do dashboard: {key}\",\"registrationStatus\":\"Registro: {status}\",\"registrationRegistered\":\"Registrado\",\"registrationMissing\":\"Ausente\",\"registrationReplaced\":\"Substituído\",\"observedCount\":\"Observações mantidas: {count}\",\"clearObserved\":\"Limpar observações do aprendizado\",\"clearObservedConfirm\":\"Limpar todas as observações do aprendizado do dashboard {dashboard} ({count})? Os dados brutos de diagnóstico e as escolhas manuais serão mantidos. Esta ação não pode ser desfeita. Os filtros de entidades dos painéis permanecerão inalterados.\",\"observedCleared\":\"As observações do aprendizado foram apagadas. Os dados brutos de diagnóstico e as escolhas manuais foram mantidos. Os filtros de entidades dos painéis permanecem inalterados.\",\"reportDay\":\"Dia de relatório {day}\",\"lastChange\":\"Última alteração do conjunto de entidades do documento: {time} · adicionadas: {added} · removidas: {removed} · {reasons}\",\"discoveryTitle\":\"Como as entidades são encontradas\",\"discoveryHelp\":\"O Panel Assistant encontra as entidades usadas por este dashboard em três fontes. Cada linha mostra quando a fonte correspondente encontrou entidades pela última vez.\",\"discoveryServer\":\"Última leitura da configuração do dashboard: {time}. Total de entidades encontradas: {count}. A configuração é lida quando o dashboard é salvo e pelo menos uma vez por hora.\",\"discoveryServerNever\":\"A configuração do dashboard ainda não foi lida.\",\"discoveryPanel\":\"Relatórios dos painéis: o total de entidades informadas é {count}, com o último relatório em {time}. Entidades incluídas automaticamente no filtro porque um painel precisava delas: {added}. Fora do filtro: {outside}.\",\"discoveryPanelNone\":\"Relatórios dos painéis: nenhum painel enviou um relatório sobre este dashboard nos últimos 30 dias.\",\"discoveryBrowser\":\"Editor do dashboard e navegadores: o total de entidades observadas é {count}, com a última observação em {time}. Desse total, fora do filtro: {outside}.\",\"discoveryBrowserNone\":\"O editor do dashboard e os navegadores não são monitorados. O Panel Assistant não adiciona nenhum script às páginas do Home Assistant, por isso nenhuma entidade é observada durante a edição do dashboard. Salvar o dashboard inicia a leitura da configuração indicada acima.\",\"lastChangeUnavailable\":\"Última alteração do conjunto de entidades do documento: {status}\",\"coverageStatus\":\"Cobertura: {status}\",\"coverageUnqualified\":\"Não qualificada\",\"panelConvergence\":\"Convergência dos painéis: {status}\",\"bulkPin\":\"Fixar selecionadas\",\"bulkAutomatic\":\"Modo automático para selecionadas\",\"bulkExclude\":\"Excluir selecionadas\",\"bulkInactive\":\"Para {count} das entidades selecionadas, há uma exclusão aguardando ativação. Ative cada exclusão na linha correspondente ou desmarque a entidade.\",\"bulkExcludeConfirmOne\":\"Salvar uma exclusão para {count} entidade selecionada? Os filtros de entidades dos painéis permanecerão inalterados.\",\"bulkExcludeConfirmOther\":\"Salvar uma exclusão para {count} entidades selecionadas? Os filtros de entidades dos painéis permanecerão inalterados.\",\"bulkExcludeReferenced\":\"O dashboard salvo faz referência a {count} delas.\",\"bulkSaved\":\"{changed} de {requested} escolhas manuais foram alteradas e salvas em uma única edição. Os filtros de entidades dos painéis permanecem inalterados.\",\"bulkSavedSkippedOne\":\"{changed} de {requested} escolhas manuais foram alteradas e salvas em uma única edição. Uma linha ficou como estava porque o Home Assistant não tem uma entidade com esse nome. Os filtros de entidades dos painéis permanecem inalterados.\",\"bulkSavedSkippedOther\":\"{changed} de {requested} escolhas manuais foram alteradas e salvas em uma única edição. {skipped} linhas ficaram como estavam porque o Home Assistant não tem entidades com esses nomes. Os filtros de entidades dos painéis permanecem inalterados.\",\"selectedNone\":\"Nenhuma selecionada\",\"selectedOne\":\"{count} selecionada\",\"selectedOther\":\"{count} selecionadas\",\"selectPage\":\"Selecionar todas as entidades exibidas\",\"selectEntity\":\"Selecionar {entity}\",\"columnEntity\":\"Entidade\",\"columnChanges\":\"Alterações\",\"columnBytes\":\"Dados\",\"columnPeriod\":\"última hora / último dia\",\"columnReason\":\"Motivo da exibição\",\"columnLastRead\":\"Última leitura\",\"columnMode\":\"Modo\",\"notRecorded\":\"Sem registro\",\"volumeNote\":\"Os valores em Alterações e Dados vêm do gravador do Home Assistant. São as mudanças de estado registradas para a entidade na última hora e no último dia e o tamanho do estado e dos atributos associados a essas mudanças. Esses valores estimam o que um painel inscrito na entidade recebe. Verde, âmbar e vermelho indicam, respectivamente, o terço inferior, o intermediário e o superior das entidades deste dashboard. Recarregue para obter números mais recentes. O Home Assistant calcula esses valores no máximo uma vez a cada cinco minutos.\",\"volumeUnavailable\":\"Changes and Data are not shown because Panel Assistant could not read Home Assistant's recorder. If Home Assistant has just started, wait a few minutes, then select Reload.\",\"lastReadReportDay\":\"Última leitura: {day}\"}"),
 		profiles: /* @__PURE__ */ JSON.parse("{\"librarySize\":\"YAML armazenado: {size}\",\"deleteConfirm\":\"Excluir permanentemente esta revisão de “{profile}” da biblioteca do Home Assistant? As cópias nos painéis são mantidas. Um painel ainda pode precisar da cópia da biblioteca para recuperação.\",\"deleted\":\"Revisão excluída da biblioteca.\",\"new\":\"Novo perfil\",\"fork\":\"Editar uma cópia\",\"discard\":\"Descartar alterações\",\"yaml\":\"YAML do perfil (cole YAML para importar)\",\"save\":\"Salvar perfil\",\"panelProfiles\":\"Perfis neste painel\",\"chooseProfile\":\"Escolha um perfil ou revisão\",\"choosePanel\":\"Escolha um painel\",\"stock\":\"Fornecido\",\"custom\":\"Personalizado\",\"offline\":\"offline\",\"stockHelp\":\"As versões fornecidas permanecem inalteradas. A edição salva uma versão personalizada.\",\"customHelp\":\"Editar a revisão mais recente atualiza todos os painéis que a seguem. Ao salvar, são mantidas as revisões anteriores de que um painel possa precisar.\",\"unsaved\":\"Alterações não salvas. Use “Verificar” para testá-las sem salvar. Salvar um perfil compartilhado atualiza os painéis que o seguem.\",\"keepDraft\":\"Salve ou descarte as alterações antes de escolher outro perfil.\",\"forkHelp\":\"Edite e salve um perfil personalizado independente. Os painéis que seguem o original mantêm o perfil atual.\",\"failed\":\"That did not work. Check that Home Assistant is still connected, then try again.\",\"working\":\"Processando…\",\"saved\":\"Perfil salvo na biblioteca.\",\"refreshed\":\"Status do painel atualizado.\",\"activationRequested\":\"Ativação solicitada. Atualize o status após a reinicialização do aplicativo para verificar a revisão ativa.\",\"refused\":\"The panel did not confirm that this worked. Wait a moment, then try again.\",\"activationState\":\"Estado da ativação\",\"active\":\"Perfil ativo\",\"reportedProfile\":\"Perfil informado\",\"profileType\":\"Tipo de painel fornecido\",\"chooseType\":\"Escolha um tipo de painel\",\"assignmentSaved\":\"Atribuição salva. Os painéis atribuídos serão atualizados automaticamente.\",\"reconcileResult\":\"Resultados da entrega recebidos. Os painéis atribuídos também são atualizados automaticamente; verifique abaixo o estado de execução confirmado.\",\"sendAgainFailed\":\"The panel did not confirm receiving the profile. Check that it is powered on and connected to your network. Panel Assistant sends the profile when the panel reconnects. If Send again is still shown, select it. If it still fails, choose another profile for it under Your panels.\",\"chooseRecovery\":\"Escolha uma versão\",\"storageUnreadable\":\"Your saved custom profiles could not be read, so only the supplied profiles are shown, and saving and choosing profiles is off. Restart Home Assistant. If your custom profiles are still missing afterwards, restore them from a Home Assistant backup.\",\"conflict\":\"This was not done, because something had changed or was still in progress. Any unsaved edits were kept. Check what is shown now, then try again.\",\"selection\":\"Seleção do painel\",\"stateAssigned\":\"Revisão atribuída\",\"stateUnassigned\":\"Sem atribuição\",\"stateAmbiguous\":\"More than one profile matches this panel. Choose one for it under Your panels.\",\"statePending\":\"Aguardando atualização automática do perfil\",\"stateDelivered\":\"Revisão transferida; ativação inalterada\",\"stateRefused\":\"Transferência recusada\",\"assignmentChanged\":\"The profiles or panel choices changed while this was being sent. Check this panel’s choice under Your panels, then select Send again if it is still shown.\",\"validating\":\"Validando YAML…\",\"validationNeedsPanel\":\"Checking needs a connected panel. Check that this one is powered on and connected to your network, or choose another under Check on.\",\"valid\":\"Perfil válido.\",\"incompatible\":\"O perfil não é compatível; corrija os problemas informados.\",\"invalidProfile\":\"Perfil inválido\",\"noIssues\":\"Nenhum problema de validação.\",\"notValidated\":\"Ainda não verificado. Use “Verificar” para testar este YAML no painel sem salvá-lo.\",\"yamlChanged\":\"O YAML foi alterado. Verifique-o antes de salvar.\",\"yamlChangedIssue\":\"O YAML foi alterado. Verifique-o para atualizar a lista de problemas.\",\"lineColumn\":\"linha {line}:{column}\",\"deliverSection\":\"Ferramentas do painel\",\"selectAutoConfirm\":\"Usar a seleção automática de perfil em {panel}? O aplicativo do painel pode reiniciar.\",\"rollbackConfirm\":\"Restaurar o último perfil funcional de {panel}? O aplicativo do painel pode reiniciar.\",\"automaticRecoveryUncertain\":\"Este painel não informa qual perfil será usado pela seleção automática. O perfil padrão do Panel Assistant pode substituir o perfil escolhido pelo painel.\",\"centralRecoveryManaged\":\"This panel’s profile is managed by Panel Assistant, so going back here may be unavailable. Choose the profile you want for it under Your panels instead.\",\"compareNoChanges\":\"Nenhuma alteração semântica em relação ao perfil ativo.\",\"compareUnset\":\"(não definido)\",\"saveFollowers\":\"Salvar atualiza automaticamente {count} painéis que seguem este perfil. Painéis offline são atualizados quando se reconectam.\",\"saveProfile\":\"Salvar cria a próxima revisão deste perfil compartilhado. Os painéis que o usam são atualizados automaticamente.\",\"copyHelp\":\"Esta é uma cópia independente. Os painéis que seguem o original mantêm o perfil atual.\",\"openProfileFirst\":\"O perfil não está aberto no editor. Selecione-o novamente para enviá-lo.\",\"saveNew\":\"Ao salvar, um novo perfil personalizado será adicionado.\",\"sharedReplaced\":\"Someone else changed or deleted this profile since you opened it. Use Edit a copy to keep your edits as a new profile, or Discard edits to drop them.\",\"copyNeedsChange\":\"Este YAML já existe como perfil personalizado. Altere a cópia antes de salvar; os perfis existentes e os painéis que os seguem permanecem inalterados.\",\"revisionHistory\":\"Revisão anterior (somente leitura); edite uma cópia para usá-la separadamente.\",\"stateOffline\":\"Aguardando o painel se reconectar\",\"stateApplying\":\"Aplicando perfil\",\"stateApplied\":\"Aplicado\",\"stateRejected\":\"Profile rejected; choose another one\",\"stateRolledBack\":\"Profile rolled back; choose another one\",\"stateUnsupported\":\"Os perfis automáticos exigem atualização do app do painel\",\"stateError\":\"Falha na atualização do perfil\",\"stateUnknown\":\"Não confirmado\",\"discoveryFailed\":\"Some new panels may not be found automatically. If a custom profile is named below, correct it and save it. Otherwise, open this page again in a minute, and restart Home Assistant if this message is still shown.\",\"savedFollowing\":\"Perfil salvo. Os painéis que o seguem são atualizados automaticamente.\",\"stateCurrent\":\"Atualizado\",\"panelsSection\":\"Seus painéis\",\"panelsHelp\":\"Cada painel usa automaticamente o perfil correspondente ao seu hardware, a menos que você escolha outro aqui.\",\"panelsCount\":\"Painéis: {count}\",\"panelsAttention\":\"Precisam de atenção: {count}\",\"panelsOffline\":\"{count} offline\",\"columnPanel\":\"Painel\",\"columnProfile\":\"Perfil\",\"columnState\":\"Estado\",\"profileFor\":\"Perfil de {panel}\",\"automatic\":\"Automático\",\"automaticNamed\":\"Automático · {profile}\",\"everyType\":\"{profile} · todos do tipo {type}\",\"stateUpToDate\":\"Atualizado\",\"stateRunning\":\"Em uso\",\"offlineShort\":\"Offline\",\"updatesOnReconnect\":\"Será atualizado quando o painel se reconectar\",\"sendAgain\":\"Enviar novamente\",\"editSection\":\"Editar um perfil\",\"profileMenu\":\"Perfil\",\"groupUsed\":\"Em uso nos seus painéis\",\"groupEarlier\":\"Versões anteriores de {profile}\",\"groupCustom\":\"Outros perfis personalizados\",\"groupSupplied\":\"Outros perfis fornecidos\",\"readOnlyVersion\":\"Versão {label} (somente leitura)\",\"usedBy\":\"Em uso em {panels}.\",\"yamlLines\":\"YAML do perfil · linhas: {count}\",\"openFull\":\"Abrir em janela inteira\",\"closeFull\":\"Fechar janela inteira\",\"grip\":\"Arraste para mostrar mais linhas\",\"deleteVersion\":\"Excluir esta versão…\",\"checkSection\":\"Verificar em um painel\",\"checkOn\":\"Verificar em\",\"check\":\"Verificar\",\"checkHelp\":\"O painel testa o perfil sem salvá-lo nem colocá-lo em uso.\",\"sendSection\":\"Enviar\",\"saveNothing\":\"Ainda não há nada para salvar.\",\"tryOn\":\"Experimentar em {panel}\",\"tryOnHelp\":\"Troca o perfil de {panel} por este. Os demais painéis mantêm seus perfis. Para voltar ao perfil anterior, use “Seus painéis”.\",\"tryNeedsSave\":\"Salve o perfil primeiro.\",\"useForType\":\"Usar em todos os painéis do tipo {type}\",\"useForTypeHelp\":\"Os painéis com este hardware que usam o perfil automático passarão a usar este perfil. Os painéis para os quais você escolheu um perfil mantêm o perfil atual.\",\"stopForType\":\"Deixar de usar nos painéis do tipo {type}\",\"stopForTypeHelp\":\"Esses painéis voltam a usar o perfil automático.\",\"noType\":\"Abra um perfil para usá-lo em todos os painéis com o hardware correspondente.\",\"toolsSub\":\"· o que está instalado em um painel\",\"toolsPanel\":\"Painel\",\"refresh\":\"Atualizar\",\"installedNone\":\"Nenhum perfil neste painel está em uso ou corresponde ao hardware do painel.\",\"installedOffline\":\"{panel} is offline. Check that it is powered on and connected to your network.\",\"installedReading\":\"Consultando {panel}…\",\"installedNotRead\":\"The profiles on {panel} could not be read. Select Refresh to try again.\",\"chipRunning\":\"Em uso\",\"chipSwitching\":\"Trocando de perfil\",\"chipLastRunning\":\"Último registro: em uso\",\"chipLastSwitching\":\"Último registro: trocando de perfil\",\"rowAuto\":\"selecionado automaticamente para este hardware\",\"rowPinned\":\"selecionado para este painel\",\"rowMatches\":\"corresponde a este hardware\",\"copyToLibrary\":\"Copiar para a biblioteca\",\"useThis\":\"Usar este perfil\",\"matchedOn\":\"Critérios atendidos: {predicates}\",\"matchPredicate\":\"{field}: {actual} (regra: {operator} “{value}”)\",\"matchProductName\":\"nome do produto\",\"matchModel\":\"modelo\",\"matchDevice\":\"dispositivo\",\"matchEquals\":\"é igual a\",\"matchStartsWith\":\"começa com\",\"matchContains\":\"contém\",\"panelFacts\":\"Este painel informa o nome de produto {product}, o modelo {model} e o dispositivo {device}. Esses dados são usados para identificar os perfis fornecidos correspondentes.\",\"lastReply\":\"Última resposta do painel\",\"recoveryTitle\":\"Recuperação\",\"recoverySub\":\"· quando há um problema com o perfil de um painel\",\"recoveryFor\":\"Para {panel}, selecionado em “Verificar em” e “Ferramentas do painel”. Cada ação pode reiniciar o aplicativo do painel.\",\"goAutomatic\":\"Voltar à seleção automática\",\"rollBackLast\":\"Restaurar o último perfil funcional\",\"previousVersions\":\"Versões anteriores\",\"openInEditor\":\"Abrir no editor\",\"previousHelp\":\"Abre a versão em “Editar um perfil” como um novo perfil ainda não salvo. Nada muda até você salvá-lo.\",\"openedCopy\":\"Aberto como um novo perfil ainda não salvo. Nada muda até você salvá-lo.\",\"runsProfile\":\"Em uso no painel: {profile}\",\"lastRanProfile\":\"Em uso na última consulta: {profile}\",\"rowSelected\":\"selecionado para este painel, ainda não está em uso\",\"chooseTypeHelp\":\"Escolha o hardware ao qual este perfil personalizado se destina.\"}"),
 		backups: {
@@ -6147,18 +6175,18 @@ var n = Object.freeze({
 			loadingHint: "Încă un moment",
 			empty: "Încă nu este atașat niciun panou.",
 			failed: "Panoul nu a putut fi deschis. Se va încerca din nou în curând.",
-			listFailed: "Your panels could not be loaded.",
+			listFailed: "Panourile tale nu au putut fi încărcate.",
 			admin: "Această pagină trebuie deschisă de un administrator.",
 			unreachableBody: "Home Assistant nu poate contacta acest panou momentan.",
 			notLoadedBody: "Acest panou nu este încărcat în Home Assistant.",
-			closed: "Home Assistant closed this panel’s page.",
+			closed: "Home Assistant a închis pagina acestui panou.",
 			frameTitle: "Interfața panoului",
 			picklesStory: "Ursul panda Pickles a scăpat și face ravagii. E lent și încăpățânat, așa că poate dura puțin până îl aducem înapoi.",
-			unreachableNext: "Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.",
-			notLoadedNext: "If Home Assistant has just started, wait a minute. Otherwise, open Integration settings and find this panel. If it is disabled, enable it; if not, reload it from its menu.",
-			failedNext: "If it has not opened after a few minutes, look at the panel’s screen for a sign-in or setup step, then check Repairs in Home Assistant.",
-			listFailedNext: "If they do not appear within a minute, reload this page in your browser. If that does not help, restart Home Assistant.",
-			closedNext: "It opens again by itself once Home Assistant can reach the panel. If it does not, check that the panel is powered on, then open Integration settings and check that this panel is not disabled.",
+			unreachableNext: "Verifică dacă panoul este pornit și conectat la rețeaua obișnuită prin Wi-Fi sau prin cablu. Apoi deschide Panel Assistant pe panou.",
+			notLoadedNext: "Dacă Home Assistant tocmai a pornit, așteaptă un minut. În caz contrar, deschide „Configurarea integrării” și caută acest panou. Dacă este dezactivat, activează-l. Dacă nu este dezactivat, reîncarcă-l din meniul său.",
+			failedNext: "Dacă pagina nu se deschide după câteva minute, verifică pe ecranul panoului dacă trebuie să te autentifici sau să parcurgi un pas de configurare, apoi verifică secțiunea „Reparații” din Home Assistant.",
+			listFailedNext: "Dacă panourile nu apar în decurs de un minut, reîncarcă această pagină în browser. Dacă problema persistă, repornește Home Assistant.",
+			closedNext: "Pagina se redeschide automat imediat ce Home Assistant se poate conecta la panou. Dacă nu se redeschide, verifică dacă panoul este pornit, apoi deschide „Configurarea integrării” și verifică dacă acest panou nu este dezactivat.",
 			pillOpening: "Deschidere",
 			pillUnreachable: "Inaccesibil",
 			pillNotLoaded: "Neîncărcat",
@@ -6202,7 +6230,7 @@ var n = Object.freeze({
 			start: "Continuă",
 			cancel: "Anulează",
 			ready: "",
-			unavailable: "Programul de instalare nu este disponibil. Actualizează Panel Assistant, apoi încearcă din nou.",
+			unavailable: "No USB installer is published for this Panel Assistant build yet. Add the panel over the network instead: in Settings > Devices & services, add Panel Assistant and choose “Add a panel on your network”.",
 			admin: "Cere unui administrator Home Assistant să instaleze panourile.",
 			waiting: "Continuă în fereastra nouă.",
 			preparing: "Se pregătește aplicația…",
@@ -6218,6 +6246,8 @@ var n = Object.freeze({
 			title: "Configurează panoul",
 			preparing: "Se pregătește aplicația…",
 			preparingSlow: "Aplicația încă se pregătește. Lasă deschisă fila Home Assistant.",
+			handoffStopped: "The install was stopped in the Home Assistant tab. Open Home Assistant, start the install again, and keep that tab open until it finishes.",
+			handoffNotReady: "Home Assistant couldn’t get the app ready. Check that Home Assistant is running and connected to the internet, then start the install again there.",
 			connectHeading: "Conectează panoul",
 			connectBody: "Conectează panoul la acest computer cu un cablu USB, apoi apasă pe Găsește panoul.",
 			usbDebugging: "Depanarea USB trebuie să fie activată în opțiunile pentru dezvoltatori ale panoului.",
@@ -6229,7 +6259,7 @@ var n = Object.freeze({
 			shellyDeveloperConnect: "Deschide setările Android și activează depanarea USB în opțiunile pentru dezvoltatori. Apoi conectează panoul la acest computer și continuă mai jos.",
 			connect: "Găsește panoul",
 			allowHeading: "Autorizează acest computer",
-			allowBody: "On the panel, tick “Always allow from this computer” and tap Allow, so Panel Assistant can update it later without the cable. The panel remembers this approval. To withdraw it later, on most panels open Developer options and select “Revoke USB debugging authorizations”.",
+			allowBody: "Pe panou, bifează „Permite întotdeauna de pe acest computer” și apasă pe „Permite”, pentru ca Panel Assistant să poată actualiza panoul mai târziu fără cablu. Panoul reține autorizarea. Dacă vrei să o retragi mai târziu, pe majoritatea panourilor poți deschide „Opțiuni pentru dezvoltatori” și selecta „Revocă autorizările pentru depanarea USB”.",
 			checkingPanel: "Se verifică panoul…",
 			confirmHeading: "Gata de instalare",
 			confirmBody: "Aplicația va fi instalată și va deveni ecranul de pornire al panoului. Panel Assistant nu elimină și nu dezactivează celelalte aplicații.",
@@ -6263,10 +6293,10 @@ var n = Object.freeze({
 			errorHeading: "Operațiunea nu a reușit",
 			tryAgain: "Încearcă din nou",
 			details: "Detalii pentru asistență",
-			unsupported: "This browser can’t talk to USB devices. Open Home Assistant in Chrome or Edge on a computer and start the install again.",
-			handoffFailure: "The installer couldn’t get what it needs from Home Assistant. Open Home Assistant, start the install again, and keep that tab open until it finishes.",
-			noSelection: "No panel was chosen. Press Try again, then Find my panel, and pick it from the list. If it isn’t listed, check that USB debugging is on, then try another cable: some cables power the panel but carry no data. On Windows, a missing USB driver can also keep it off the list; a Mac doesn’t need one.",
-			connectionTimeout: "The panel took too long to answer. Check the cable is firmly in, wake the panel’s screen and answer any question it is showing. If Panel Assistant is already installed on the panel, open it there. Then press Try again.",
+			unsupported: "Acest browser nu poate comunica cu dispozitivele USB. Deschide Home Assistant în Chrome sau Edge pe un computer și reia instalarea de la început.",
+			handoffFailure: "Programul de instalare nu a putut obține de la Home Assistant tot ce îi trebuie. Deschide Home Assistant, reia instalarea de la început și lasă fila respectivă deschisă până la finalizarea instalării.",
+			noSelection: "Nu ai ales niciun panou. Apasă pe „Încearcă din nou”, apoi pe „Găsește panoul” și alege panoul din listă. Dacă nu apare în listă, verifică dacă depanarea USB este activată, apoi încearcă alt cablu. Unele cabluri alimentează panoul fără să transmită date. În Windows, panoul poate lipsi din listă și dacă lipsește un driver USB. Pe Mac nu ai nevoie de un astfel de driver.",
+			connectionTimeout: "Panoul a întârziat prea mult să răspundă. Verifică dacă este bine conectat cablul, activează ecranul panoului și răspunde la orice întrebare afișată. Dacă aplicația Panel Assistant este deja instalată pe panou, deschide-o acolo. Apoi apasă pe „Încearcă din nou”.",
 			disconnected: "Panoul a fost deconectat. Reconectează-l, așteaptă să pornească, apoi apasă pe Încearcă din nou.",
 			pageClosed: "Pagina a fost închisă.",
 			progress: "Progres",
@@ -6568,18 +6598,18 @@ var n = Object.freeze({
 			loadingHint: "Ett ögonblick",
 			empty: "Inga paneler har anslutits än.",
 			failed: "Det gick inte att öppna panelen. Ett nytt försök görs snart.",
-			listFailed: "Your panels could not be loaded.",
+			listFailed: "Det gick inte att läsa in dina paneler.",
 			admin: "En administratör måste öppna den här sidan.",
 			unreachableBody: "Home Assistant kan inte nå panelen just nu.",
 			notLoadedBody: "Panelen är inte inläst i Home Assistant.",
-			closed: "Home Assistant closed this panel’s page.",
+			closed: "Home Assistant stängde sidan för den här panelen.",
 			frameTitle: "Panelens gränssnitt",
 			picklesStory: "Pandan Pickles har rymt och ställer till det. Han är långsam och envis, så det kan ta en stund att få tillbaka honom.",
-			unreachableNext: "Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.",
-			notLoadedNext: "If Home Assistant has just started, wait a minute. Otherwise, open Integration settings and find this panel. If it is disabled, enable it; if not, reload it from its menu.",
-			failedNext: "If it has not opened after a few minutes, look at the panel’s screen for a sign-in or setup step, then check Repairs in Home Assistant.",
-			listFailedNext: "If they do not appear within a minute, reload this page in your browser. If that does not help, restart Home Assistant.",
-			closedNext: "It opens again by itself once Home Assistant can reach the panel. If it does not, check that the panel is powered on, then open Integration settings and check that this panel is not disabled.",
+			unreachableNext: "Kontrollera att panelen är påslagen och ansluten till sitt vanliga Wi-Fi-nätverk eller trådbundna nätverk. Öppna sedan Panel Assistant på panelen.",
+			notLoadedNext: "Om Home Assistant precis har startat väntar du en minut. Öppna annars Integrationsinställningar och leta upp den här panelen. Om den är inaktiverad aktiverar du den. Annars läser du in den på nytt via panelens meny.",
+			failedNext: "Om panelen inte har öppnats efter några minuter kontrollerar du om panelens skärm visar att du behöver logga in eller slutföra konfigurationen. Kontrollera sedan Reparationer i Home Assistant.",
+			listFailedNext: "Om panelerna inte visas inom en minut laddar du om den här sidan i webbläsaren. Starta om Home Assistant om det inte hjälper.",
+			closedNext: "Sidan öppnas automatiskt igen när Home Assistant kan nå panelen. Om den inte öppnas kontrollerar du att panelen är påslagen. Öppna sedan Integrationsinställningar och kontrollera att den här panelen inte är inaktiverad.",
 			pillOpening: "Öppnar",
 			pillUnreachable: "Kan inte nås",
 			pillNotLoaded: "Inte inläst",
@@ -6623,7 +6653,7 @@ var n = Object.freeze({
 			start: "Fortsätt",
 			cancel: "Avbryt",
 			ready: "",
-			unavailable: "Installationsprogrammet är inte tillgängligt. Uppdatera Panel Assistant och försök sedan igen.",
+			unavailable: "No USB installer is published for this Panel Assistant build yet. Add the panel over the network instead: in Settings > Devices & services, add Panel Assistant and choose “Add a panel on your network”.",
 			admin: "Be en administratör i Home Assistant att installera paneler.",
 			waiting: "Fortsätt i det nya fönstret.",
 			preparing: "Förbereder appen…",
@@ -6639,6 +6669,8 @@ var n = Object.freeze({
 			title: "Konfigurera panelen",
 			preparing: "Förbereder appen…",
 			preparingSlow: "Appen förbereds fortfarande. Låt fliken Home Assistant vara öppen.",
+			handoffStopped: "The install was stopped in the Home Assistant tab. Open Home Assistant, start the install again, and keep that tab open until it finishes.",
+			handoffNotReady: "Home Assistant couldn’t get the app ready. Check that Home Assistant is running and connected to the internet, then start the install again there.",
 			connectHeading: "Anslut panelen",
 			connectBody: "Anslut panelen till datorn med en USB-kabel och klicka sedan på Hitta min panel.",
 			usbDebugging: "USB-felsökning måste vara aktiverad i panelens utvecklaralternativ.",
@@ -6650,7 +6682,7 @@ var n = Object.freeze({
 			shellyDeveloperConnect: "Öppna Androids inställningar och aktivera USB-felsökning i utvecklaralternativen. Anslut sedan panelen till datorn och fortsätt nedan.",
 			connect: "Hitta min panel",
 			allowHeading: "Tillåt den här datorn",
-			allowBody: "On the panel, tick “Always allow from this computer” and tap Allow, so Panel Assistant can update it later without the cable. The panel remembers this approval. To withdraw it later, on most panels open Developer options and select “Revoke USB debugging authorizations”.",
+			allowBody: "Markera ”Tillåt alltid från den här datorn” på panelen och tryck på Tillåt så att Panel Assistant kan uppdatera panelen senare utan kabeln. Panelen sparar godkännandet. På de flesta paneler kan du återkalla det senare genom att öppna Utvecklaralternativ och välja ”Återkalla behörigheter för USB-felsökning”.",
 			checkingPanel: "Kontrollerar panelen…",
 			confirmHeading: "Klar för installation",
 			confirmBody: "Det här installerar appen och gör den till panelens startskärm. Panel Assistant varken tar bort eller inaktiverar dina andra appar.",
@@ -6684,10 +6716,10 @@ var n = Object.freeze({
 			errorHeading: "Det gick inte",
 			tryAgain: "Försök igen",
 			details: "Information för support",
-			unsupported: "This browser can’t talk to USB devices. Open Home Assistant in Chrome or Edge on a computer and start the install again.",
-			handoffFailure: "The installer couldn’t get what it needs from Home Assistant. Open Home Assistant, start the install again, and keep that tab open until it finishes.",
-			noSelection: "No panel was chosen. Press Try again, then Find my panel, and pick it from the list. If it isn’t listed, check that USB debugging is on, then try another cable: some cables power the panel but carry no data. On Windows, a missing USB driver can also keep it off the list; a Mac doesn’t need one.",
-			connectionTimeout: "The panel took too long to answer. Check the cable is firmly in, wake the panel’s screen and answer any question it is showing. If Panel Assistant is already installed on the panel, open it there. Then press Try again.",
+			unsupported: "Den här webbläsaren kan inte kommunicera med USB-enheter. Öppna Home Assistant i Chrome eller Edge på en dator och starta installationen igen.",
+			handoffFailure: "Installationsprogrammet kunde inte hämta det som behövs från Home Assistant. Öppna Home Assistant, starta installationen igen och låt fliken vara öppen tills installationen är klar.",
+			noSelection: "Ingen panel valdes. Tryck på Försök igen och sedan på Hitta min panel. Välj panelen i listan. Om den saknas kontrollerar du att USB-felsökning är aktiverad och provar sedan en annan kabel. Vissa kablar ger panelen ström men överför inga data. I Windows kan panelen också saknas i listan om en USB-drivrutin saknas. På en Mac behövs ingen sådan drivrutin.",
+			connectionTimeout: "Det tog för lång tid för panelen att svara. Kontrollera att kabeln sitter ordentligt, väck panelens skärm och svara på eventuella frågor som visas. Om Panel Assistant redan är installerad på panelen öppnar du appen där. Tryck sedan på Försök igen.",
 			disconnected: "Panelen kopplades från. Anslut den igen, vänta tills den har startat och klicka sedan på Försök igen.",
 			pageClosed: "Sidan stängdes.",
 			progress: "Förlopp",
@@ -6989,18 +7021,18 @@ var n = Object.freeze({
 			loadingHint: "Зачекайте мить",
 			empty: "Панелей ще не приєднано.",
 			failed: "Не вдалося відкрити панель. Незабаром спробу буде повторено.",
-			listFailed: "Your panels could not be loaded.",
+			listFailed: "Не вдалося завантажити ваші панелі.",
 			admin: "Цю сторінку має відкрити адміністратор.",
 			unreachableBody: "Home Assistant зараз не може зв’язатися з цією панеллю.",
 			notLoadedBody: "Цю панель не завантажено в Home Assistant.",
-			closed: "Home Assistant closed this panel’s page.",
+			closed: "Home Assistant закрив сторінку цієї панелі.",
 			frameTitle: "Інтерфейс панелі",
 			picklesStory: "Панда Pickles утік і спричиняє безлад. Він повільний та впертий, тому його повернення може зайняти трохи часу.",
-			unreachableNext: "Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.",
-			notLoadedNext: "If Home Assistant has just started, wait a minute. Otherwise, open Integration settings and find this panel. If it is disabled, enable it; if not, reload it from its menu.",
-			failedNext: "If it has not opened after a few minutes, look at the panel’s screen for a sign-in or setup step, then check Repairs in Home Assistant.",
-			listFailedNext: "If they do not appear within a minute, reload this page in your browser. If that does not help, restart Home Assistant.",
-			closedNext: "It opens again by itself once Home Assistant can reach the panel. If it does not, check that the panel is powered on, then open Integration settings and check that this panel is not disabled.",
+			unreachableNext: "Переконайтеся, що панель увімкнено й підключено до звичної для неї мережі Wi-Fi або дротової мережі. Потім відкрийте на ній програму Panel Assistant.",
+			notLoadedNext: "Якщо Home Assistant щойно запустився, зачекайте хвилину. В іншому разі відкрийте «Налаштування інтеграції» та знайдіть цю панель. Якщо її вимкнено, увімкніть її. Якщо ввімкнено, завантажте її повторно через її меню.",
+			failedNext: "Якщо за кілька хвилин панель так і не відкриється, подивіться на її екран і перевірте, чи не потрібно ввійти в обліковий запис або виконати крок налаштування. Потім перевірте розділ «Виправлення» в Home Assistant.",
+			listFailedNext: "Якщо панелі не з’являться протягом хвилини, оновіть цю сторінку в браузері. Якщо це не допоможе, перезапустіть Home Assistant.",
+			closedNext: "Сторінка знову відкриється автоматично, щойно Home Assistant зможе зв’язатися з панеллю. Якщо цього не станеться, перевірте, чи ввімкнено панель. Потім відкрийте «Налаштування інтеграції» та переконайтеся, що цю панель там не вимкнено.",
 			pillOpening: "Відкриття",
 			pillUnreachable: "Недоступна",
 			pillNotLoaded: "Не завантажено",
@@ -7044,7 +7076,7 @@ var n = Object.freeze({
 			start: "Продовжити",
 			cancel: "Скасувати",
 			ready: "",
-			unavailable: "Засіб встановлення недоступний. Оновіть Panel Assistant і повторіть спробу.",
+			unavailable: "No USB installer is published for this Panel Assistant build yet. Add the panel over the network instead: in Settings > Devices & services, add Panel Assistant and choose “Add a panel on your network”.",
 			admin: "Попросіть адміністратора Home Assistant встановити панелі.",
 			waiting: "Продовжуйте в новому вікні.",
 			preparing: "Підготовка програми…",
@@ -7060,6 +7092,8 @@ var n = Object.freeze({
 			title: "Налаштуйте панель",
 			preparing: "Підготовка програми…",
 			preparingSlow: "Підготовка програми ще триває. Залиште вкладку Home Assistant відкритою.",
+			handoffStopped: "The install was stopped in the Home Assistant tab. Open Home Assistant, start the install again, and keep that tab open until it finishes.",
+			handoffNotReady: "Home Assistant couldn’t get the app ready. Check that Home Assistant is running and connected to the internet, then start the install again there.",
 			connectHeading: "Під’єднайте панель",
 			connectBody: "Під’єднайте панель до цього комп’ютера кабелем USB, а потім натисніть «Знайти мою панель».",
 			usbDebugging: "Налагодження USB має бути ввімкнено в налаштуваннях розробника на панелі.",
@@ -7071,7 +7105,7 @@ var n = Object.freeze({
 			shellyDeveloperConnect: "Відкрийте «Android Settings» і ввімкніть «USB debugging» у розділі «Developer options». Потім під’єднайте панель до цього комп’ютера й продовжте нижче.",
 			connect: "Знайти мою панель",
 			allowHeading: "Дозволити цьому комп’ютеру",
-			allowBody: "On the panel, tick “Always allow from this computer” and tap Allow, so Panel Assistant can update it later without the cable. The panel remembers this approval. To withdraw it later, on most panels open Developer options and select “Revoke USB debugging authorizations”.",
+			allowBody: "На панелі встановіть прапорець «Завжди дозволяти з цього комп’ютера» й натисніть «Дозволити», щоб Panel Assistant міг згодом оновлювати панель без кабелю. Панель запам’ятає цей дозвіл. Щоб згодом відкликати його, на більшості панелей відкрийте параметри розробника й виберіть «Відкликати дозволи на налагодження через USB».",
 			checkingPanel: "Перевірка панелі…",
 			confirmHeading: "Готово до встановлення",
 			confirmBody: "Це встановить програму й зробить її головним екраном панелі. Panel Assistant не видаляє і не вимикає інші ваші програми.",
@@ -7105,10 +7139,10 @@ var n = Object.freeze({
 			errorHeading: "Не вдалося",
 			tryAgain: "Спробувати ще раз",
 			details: "Подробиці для служби підтримки",
-			unsupported: "This browser can’t talk to USB devices. Open Home Assistant in Chrome or Edge on a computer and start the install again.",
-			handoffFailure: "The installer couldn’t get what it needs from Home Assistant. Open Home Assistant, start the install again, and keep that tab open until it finishes.",
-			noSelection: "No panel was chosen. Press Try again, then Find my panel, and pick it from the list. If it isn’t listed, check that USB debugging is on, then try another cable: some cables power the panel but carry no data. On Windows, a missing USB driver can also keep it off the list; a Mac doesn’t need one.",
-			connectionTimeout: "The panel took too long to answer. Check the cable is firmly in, wake the panel’s screen and answer any question it is showing. If Panel Assistant is already installed on the panel, open it there. Then press Try again.",
+			unsupported: "Цей браузер не може обмінюватися даними з USB-пристроями. Відкрийте Home Assistant на комп’ютері в браузері Chrome або Edge й почніть встановлення знову.",
+			handoffFailure: "Програма встановлення не змогла отримати від Home Assistant усе необхідне. Відкрийте Home Assistant, почніть встановлення знову й не закривайте цю вкладку до завершення встановлення.",
+			noSelection: "Панель не вибрано. Натисніть «Спробувати ще раз», потім «Знайти мою панель» і виберіть панель зі списку. Якщо її немає в списку, перевірте, чи ввімкнено налагодження через USB, а потім спробуйте інший кабель. Деякі кабелі живлять панель, але не передають дані. У Windows панель може не з’явитися в списку також через відсутність драйвера USB. На Mac такий драйвер не потрібен.",
+			connectionTimeout: "Панель не відповіла вчасно. Перевірте, чи надійно під’єднано кабель, активуйте екран панелі й дайте відповідь на запитання, якщо вони з’явилися на екрані. Якщо на панелі вже встановлено програму Panel Assistant, відкрийте її там. Потім натисніть «Спробувати ще раз».",
 			disconnected: "Панель було від’єднано. Під’єднайте її знову, дочекайтеся запуску й натисніть «Спробувати ще раз».",
 			pageClosed: "Сторінку було закрито.",
 			progress: "Перебіг",
@@ -7170,7 +7204,7 @@ var n = Object.freeze({
 			wifiSettings: "Налаштування Wi-Fi",
 			webview: "WebView"
 		},
-		allPanels: /* @__PURE__ */ JSON.parse("{\"menu\":\"Меню\",\"allPanels\":\"Усі панелі\",\"panelsGroup\":\"Панелі\",\"tabOverview\":\"Огляд\",\"tabSettings\":\"Налаштування\",\"tabLogs\":\"Журнали\",\"logsCard\":\"Журнали панелей\",\"logsCardHelp\":\"Для всіх панелей, зокрема доданих пізніше, діють одне місце призначення й один рівень журналу. Якщо для місця призначення вибрано «Вимкнено», вкладка «Журнали» показує рядки в реальному часі лише доти, доки вона відкрита.\",\"logsHelp\":\"Про журнали панелей\",\"close\":\"Закрити\",\"descDestination\":\"Куди кожна панель надсилає свої журнали.\",\"descHost\":\"Ім’я або адреса сервера Syslog чи повна HTTP URL-адреса.\",\"descPort\":\"Порт Syslog на цьому сервері.\",\"descAlso\":\"Також зберігати копію в Home Assistant.\",\"descAppLevel\":\"Найнижчий рівень важливості повідомлень програми, які надсилаються.\",\"descSystemLevel\":\"Найнижчий рівень важливості повідомлень Android, які надсилаються.\",\"destination\":\"Місце призначення\",\"destinationOff\":\"Вимкнено\",\"destinationHomeAssistant\":\"Журнал Home Assistant\",\"destinationUdp\":\"Syslog (UDP)\",\"destinationTcp\":\"Syslog (TCP)\",\"destinationHttp\":\"HTTP\",\"destinationSaved\":\"{endpoint} ({protocol}), збережено на панелі «{panel}»\",\"host\":\"Хост або HTTP URL\",\"port\":\"Порт\",\"alsoHomeAssistant\":\"Також записувати в журнал Home Assistant\",\"appLevel\":\"Рівень журналу програми\",\"systemLevel\":\"Рівень журналу системи\",\"levelOff\":\"Вимкнено\",\"levelVerbose\":\"Докладний\",\"levelDebug\":\"Налагодження\",\"levelInfo\":\"Інформація\",\"levelWarning\":\"Попередження\",\"levelError\":\"Помилка\",\"levelFatal\":\"Критичний\",\"saving\":\"Збереження…\",\"saved\":\"Збережено. Панелі, що надсилають журнали, повторно підключаються, щоб застосувати нове налаштування.\",\"errorHost\":\"Введіть хост або HTTP URL.\",\"errorSaved\":\"Це збережене місце призначення більше недоступне. Виберіть інше.\",\"errorInvalid\":\"Перевірте хост, URL і порт.\",\"errorFailed\":\"Panel Assistant не зберіг налаштування. Спробуйте ще раз.\",\"filterPanel\":\"Панель\",\"filterSource\":\"Джерело\",\"filterPriority\":\"Мінімальний рівень\",\"sourceAll\":\"Усі джерела\",\"sourceApp\":\"Програма\",\"sourceSystem\":\"Система\",\"sourceConsole\":\"Консоль браузера\",\"logsOff\":\"Якщо для місця призначення журналів вибрано «Вимкнено», ця вкладка показує рядки в реальному часі лише доти, доки вона відкрита. Щоб зберігати ці рядки, виберіть місце призначення в розділі «Налаштування».\",\"logsNotConnected\":\"{panel} is not connected, so it sends no logs now. Check that the panel is on, then see its status on the Overview tab.\",\"logsNotOffered\":\"{panel} runs an older app that cannot send its logs to Panel Assistant. Update the app on that panel.\",\"openSettings\":\"Змінити в Налаштуваннях\",\"logsHint\":\"Рядки, які Panel Assistant отримав від кожної панелі з моменту запуску Home Assistant: спочатку найновіші, до 500 на панель. Вони не зберігаються.\",\"logsEmpty\":\"Рядків журналу ще немає. Нові рядки з’являтимуться тут, коли панелі їх надсилатимуть.\",\"logsFailed\":\"The logs could not be opened. Reload this page to try again.\",\"tabEntities\":\"Фільтр сутностей\",\"tabProfiles\":\"Профілі\",\"tabBackups\":\"Резервні копії\",\"pause\":\"Призупинити\",\"resume\":\"Відновити\",\"clear\":\"Очистити\",\"follow\":\"Стежити за новими рядками\",\"filterText\":\"Фільтрувати рядки\",\"searchCard\":\"Панелі, відомі іншим програмам\",\"searchLabel\":\"Шукати їх після запуску Home Assistant\",\"descSearch\":\"Один раз, через 15 хвилин після запуску Home Assistant і лише за відсутності активних завдань, Panel Assistant перевіряє пристрої, відомі Fully Kiosk, Shelly, ESPHome та застосунку Home Assistant Companion, і пропонує знайдені серед них панелі в розділі «Виявлено». За вже доданими адресами запити не надсилаються. Відкриття пункту «Додати інтеграцію» завжди запускає цей пошук.\",\"searchSaved\":\"Збережено.\",\"voiceCard\":\"Голосовий помічник\",\"voiceWords\":\"Слова активації\",\"voiceWordsDesc\":\"Кожна панель із мікрофоном реагує на слова, які ви позначите.\",\"voiceListLabel\":\"Слова активації та голосові конвеєри\",\"voiceUnseeded\":\"Спільні слова ще не вибрано. Поки ви не позначите їх тут, кожна панель реагуватиме на власні слова активації.\",\"voiceWordHeader\":\"Слово активації\",\"voiceStarts\":\"Запускає\",\"voicePreferred\":\"Пріоритетний голосовий конвеєр\",\"voicePipelineFor\":\"Голосовий конвеєр для «{word}»\",\"voiceListenFor\":\"Реагувати на «{word}»\",\"voiceCommunity\":\"Від спільноти\",\"voiceOwn\":\"Власні\",\"voiceRemove\":\"Видалити\",\"voiceRemoveLabel\":\"Видалити «{word}» з усіх панелей\",\"voiceAdd\":\"Додати слово активації\",\"voiceAddDesc\":\"Інші користувачі навчають і публікують моделі від спільноти. Перевірте авторів і ліцензії моделей.\",\"voiceTrainLink\":\"Як навчити власну модель\",\"voiceImport\":\"Імпортувати навчене слово активації…\",\"voiceAddButton\":\"Додати\",\"voiceAdvancedMark\":\"Розширене налаштування\",\"voiceStopWord\":\"Слово для зупинки\",\"voiceStopWordDesc\":\"Скажіть \\\"stop\\\", щоб перервати відповідь, оголошення або сигнал таймера.\",\"voiceFollowing\":\"✓ Панелі з мікрофоном, які використовують ці налаштування: {count}.\",\"voiceFollowingOne\":\"✓ Ці налаштування використовує 1 панель із мікрофоном.\",\"voiceInstalling\":\"{panel} does not have {words} yet. If this does not change, check Repairs in Home Assistant, or restart the panel to try again, and unlock it if it has a screen lock.\",\"voiceNoCopy\":\"{panel} does not have {words}, and Panel Assistant has no copy it can install. You can leave this: panels that already have the wake word keep using it. To install it on {panel}, add it again under Add a wake word in this card's advanced settings. For your own wake word you need its .json and .tflite files. Without them, do not untick it: you could not tick it again.\",\"voiceCannotFollow\":\"{panel} needs an app update to follow these settings.\",\"voiceDiffered\":\"Раніше ці панелі реагували на інші слова активації. Тепер вони використовують ці налаштування:\",\"voiceDifferedAdds\":\"тепер реагує на {words}\",\"voiceDifferedDrops\":\"більше не реагує на {words}\",\"voiceDismiss\":\"Закрити\",\"voiceShowAdvanced\":\"Показати розширені налаштування ({count})\",\"voiceHideAdvanced\":\"Приховати розширені налаштування\",\"voiceSaved\":\"Збережено в Home Assistant.\",\"voiceAdding\":\"Завантаження та встановлення на всіх панелях…\",\"voiceErrorLastWord\":\"Every panel needs at least one wake word. Tick another one first.\",\"voiceErrorUnavailable\":\"That wake word is no longer available. Choose another. If it is still listed, remove it and add it again.\",\"voiceErrorDownload\":\"Panel Assistant could not add that wake word. Check that Home Assistant has an internet connection, then select Add again. If it still fails, choose another wake word.\",\"voiceErrorName\":\"That .json file name cannot be used for a new wake word. Another wake word may already use it. Give the file a different name that starts with a letter and uses only the letters a to z and numbers, then import both files again. To replace a wake word you added, remove it first.\",\"voiceErrorRefused\":\"Panel Assistant cannot use those files as a wake word. Choose the .json file and the .tflite file that belong together, then import both again. If that fails, see How to train your own.\",\"voiceImportFiles\":\"Виберіть одночасно файл .json і відповідний йому файл .tflite для слова активації.\",\"descriptions\":\"Описи\",\"gesturesCard\":\"Жести\",\"gestureAbout\":\"Опис жесту «{gesture}»\",\"gestureNothing\":\"Без дії\",\"gestureOff\":\"Вимкнено\",\"gestureIgnoreNote\":\"Жест перехоплюється й ігнорується. Інформаційна панель його не отримує.\",\"gestureAdd\":\"Додати жест\",\"gestureAddDesc\":\"Ці жести незмінні на всіх панелях. Проведіть угору від нижнього краю, щоб відкрити панель навігації, сім разів торкніться верхнього лівого кута, щоб розблокувати інформаційну панель, і торкніться екрана, щоб пробудити його.\",\"gestureChoose\":\"Вибрати…\",\"gestureAddButton\":\"Додати\",\"gestureRunsInHa\":\"Виконується в Home Assistant із назвою цієї панелі та її приміщенням.\",\"gestureHelpHa\":\"Скрипти, автоматизації, дії в приміщенні та подія жесту виконуються в Home Assistant із назвою панелі, її приміщенням і жестом. Тож один варіант працює в кожній кімнаті.\",\"gestureDiffers\":\"Відрізняється\",\"gestureDiffersLine\":\"{panel}: {action}.\",\"gestureReset\":\"Скинути\",\"gestureResetLabel\":\"Скинути жест «{gesture}» на панелі {panel} до значення в розділі «Усі панелі»\",\"gestureRemove\":\"Видалити\",\"gestureRemoveLabel\":\"Видалити жест «{gesture}»\",\"gestureRemoved\":\"Видалено. Панелі знову передають цей жест інформаційній панелі.\",\"gestureSaved\":\"Збережено. Підключені панелі застосують це налаштування одразу, решта — коли підключаться знову.\",\"gestureResetDone\":\"Скинуто. Ця панель знову використовує налаштування з розділу «Усі панелі».\",\"gestureErrorPanel\":\"Panel Assistant could not reach that panel, so its own choice was not reset. Check that the panel is on and connected to your network, then select Reset again.\",\"gestureErrorRefused\":\"Панель не скинула власне налаштування. Спробуйте ще раз.\",\"gestureErrorOldApp\":\"One of your panels needs an app update before gestures can be set for every panel.\",\"gestureTriggerEdgeTop\":\"Провести вниз від верхнього краю\",\"gestureDescEdgeTop\":\"Почніть на відстані не більше ніж 24 dp від верхнього краю й проведіть униз.\",\"gestureTriggerEdgeLeft\":\"Провести всередину від лівого краю\",\"gestureDescEdgeLeft\":\"Одним пальцем від лівого краю.\",\"gestureTriggerEdgeRight\":\"Провести всередину від правого краю\",\"gestureDescEdgeRight\":\"Одним пальцем від правого краю.\",\"gestureTriggerTwoLeft\":\"Провести двома пальцями ліворуч\",\"gestureDescTwoLeft\":\"У будь-якому місці інформаційної панелі.\",\"gestureTriggerTwoRight\":\"Провести двома пальцями праворуч\",\"gestureDescTwoRight\":\"У будь-якому місці інформаційної панелі.\",\"gestureTriggerTwoUp\":\"Провести двома пальцями вгору\",\"gestureDescTwoUp\":\"У будь-якому місці інформаційної панелі.\",\"gestureTriggerTwoDown\":\"Провести двома пальцями вниз\",\"gestureDescTwoDown\":\"У будь-якому місці інформаційної панелі.\",\"gestureTriggerTwoDoubleTap\":\"Двічі торкнутися двома пальцями\",\"gestureDescTwoDoubleTap\":\"У будь-якому місці інформаційної панелі.\",\"gestureTriggerHoldTopLeft\":\"Утримувати верхній лівий кут\",\"gestureDescHoldTopLeft\":\"Близько секунди. Сім швидких дотиків у цьому куті, як і раніше, розблоковують інформаційну панель.\",\"gestureTriggerHoldTopRight\":\"Утримувати верхній правий кут\",\"gestureDescHoldTopRight\":\"Близько секунди.\",\"gestureTriggerHoldBottomLeft\":\"Утримувати нижній лівий кут\",\"gestureDescHoldBottomLeft\":\"Близько секунди.\",\"gestureTriggerHoldBottomRight\":\"Утримувати нижній правий кут\",\"gestureDescHoldBottomRight\":\"Близько секунди.\",\"gestureTriggerWave\":\"Змах рукою, коли екран вимкнено\",\"gestureDescWave\":\"Проведіть рукою над панеллю, коли екран вимкнено. Лише для панелей із датчиком наближення.\",\"gestureGroupNavigation\":\"Навігація\",\"gestureGroupDashboards\":\"Інформаційні панелі\",\"gestureGroupScreen\":\"Екран\",\"gestureGroupPanel\":\"Панель\",\"gestureGroupCameras\":\"Камери\",\"gestureGroupAssist\":\"Assist\",\"gestureGroupScripts\":\"Скрипти\",\"gestureGroupAutomations\":\"Автоматизації\",\"gestureGroupArea\":\"Приміщення цієї панелі\",\"gestureGroupHomeAssistant\":\"Home Assistant\",\"gestureGroupMedia\":\"Медіа\",\"gestureTargetDashboards\":\"Відкрити {name}\",\"gestureTargetCameras\":\"Показати {name}\",\"gestureTargetScripts\":\"Запустити {name}\",\"gestureTargetAutomations\":\"Запустити {name}\",\"gestureActionBack\":\"Назад\",\"gestureActionNextView\":\"Наступне подання\",\"gestureActionPreviousView\":\"Попереднє подання\",\"gestureActionDefaultDashboard\":\"Типова інформаційна панель\",\"gestureActionReload\":\"Перезавантажити сторінку\",\"gestureActionSearch\":\"Швидкий пошук\",\"gestureActionWake\":\"Пробудити екран\",\"gestureActionScreenOff\":\"Вимкнути екран\",\"gestureActionScreensaver\":\"Запустити або зупинити заставку\",\"gestureActionBrightnessUp\":\"Збільшити яскравість\",\"gestureActionBrightnessDown\":\"Зменшити яскравість\",\"gestureActionNavbar\":\"Показати панель навігації\",\"gestureActionSettings\":\"Відкрити налаштування панелі\",\"gestureActionLauncher\":\"Панель запуску застосунків\",\"gestureActionLock\":\"Заблокувати або розблокувати інформаційну панель\",\"gestureActionGuide\":\"Показати довідник жестів\",\"gestureActionAssist\":\"Запустити Assist\",\"gestureActionAssistStop\":\"Зупинити Assist\",\"gestureActionAreaLightsOff\":\"Вимкнути світло в цьому приміщенні\",\"gestureActionAreaLightsOn\":\"Увімкнути світло в цьому приміщенні\",\"gestureActionEvent\":\"Надіслати подію жесту\",\"gestureActionPlayPause\":\"Відтворити або призупинити медіа на цій панелі\",\"rendererCard\":\"Вбудований рушій відображення\",\"rendererTheme\":\"Тема інформаційної панелі\",\"rendererThemeDesc\":\"Вибір світлої чи темної теми залежить від Home Assistant, панелі або освітлення в кімнаті.\",\"rendererThemeFollow\":\"Як у Home Assistant\",\"rendererThemeDark\":\"Темна\",\"rendererThemeLight\":\"Світла\",\"rendererThemeAmbient\":\"За освітленням\",\"rendererAmbientNoteOne\":\"Для теми «За освітленням» потрібна автояскравість. На панелі {panels} її вимкнено, тому панель використовує тему Home Assistant.\",\"rendererAmbientNoteMany\":\"Для теми «За освітленням» потрібна автояскравість. На панелях {panels} її вимкнено, тому вони використовують тему Home Assistant.\",\"rendererIdle\":\"Повернення на головну інформаційну панель після бездіяльності (хв)\",\"rendererIdleDesc\":\"Кількість хвилин бездіяльності, після яких панель повертається на власну головну інформаційну панель. Значення 0 вимикає повернення.\",\"rendererIdleInvalid\":\"Введіть цілу кількість хвилин від 0 до 1440.\",\"rendererBars\":\"Приховати системні панелі Android\",\"rendererBarsDesc\":\"Приховує рядок стану й панель навігації за інформаційною панеллю. Щоб їх побачити, проведіть пальцем від краю екрана.\",\"rendererBarsNoteOne\":\"Застосовується до {count} панелі із системними панелями Android. На решті приховувати нічого.\",\"rendererBarsNoteMany\":\"Застосовується до панелей із системними панелями Android (кількість: {count}). На решті приховувати нічого.\",\"rendererNav\":\"Приховати навігацію Home Assistant\",\"rendererNavDesc\":\"Просить Home Assistant версії 2026.4.2 або новішої приховати бічну панель і заголовок на інформаційній панелі.\",\"rendererOn\":\"Увімкнено\",\"rendererOff\":\"Вимкнено\",\"rendererDiffersLine\":\"{panel}: {value}.\",\"rendererResetLabel\":\"Повернути для «{setting}» на панелі {panel} значення з розділу «Усі панелі»\",\"rendererSaved\":\"Збережено. Підключені панелі застосують це налаштування одразу, решта — коли підключаться знову.\",\"rendererResetDone\":\"Скинуто. Ця панель знову використовує налаштування з розділу «Усі панелі».\",\"rendererErrorPanel\":\"Panel Assistant could not reach that panel, so its own value was not reset. Check that the panel is on and connected to your network, then select Reset again.\",\"rendererErrorRefused\":\"Панель не скинула власне значення. Спробуйте ще раз.\",\"rendererFollowingOne\":\"✓ {count} панель використовує ці налаштування.\",\"rendererFollowingMany\":\"✓ Панелі, що використовують ці налаштування: {count}.\",\"rendererPendingOne\":\"Панель {panels} ще не застосувала ці налаштування.\",\"rendererPendingMany\":\"Панелі {panels} ще не застосували ці налаштування.\",\"rendererOlderOne\":\"{panels} needs an app update to follow these settings.\",\"rendererOlderMany\":\"{panels} need an app update to follow these settings.\",\"rendererShowAdvanced\":\"Показати розширені налаштування ({count})\",\"rendererHideAdvanced\":\"Приховати розширені налаштування\",\"rendererAdvancedMark\":\"Розширене налаштування\",\"systemCard\":\"Система\",\"systemLanguage\":\"Мова інтерфейсу\",\"systemLanguageDesc\":\"Мова екранів самого Panel Assistant на всіх панелях.\",\"systemUpdates\":\"Автоматично оновлювати панелі\",\"systemUpdatesDesc\":\"Після оновлення Panel Assistant установлює новішу програму на кожну панель, по одній за раз. Вимкнена панель установлює її, коли знову стає доступною.\",\"systemUpdatesStopped\":\"Stopped by {panel}: the new app was sent, but Home Assistant has not seen it running. Check that the panel is on and connected, then open its update Repair in Settings → System → Repairs and choose Try again. The other panels continue once the update succeeds, or if you choose Clear error.\",\"systemLanguageNote\":\"У режимі «Автоматично» кожна панель використовує мову користувача, під обліковим записом якого вона входить у Home Assistant.\",\"systemLanguageAuto\":\"Автоматично\",\"systemNotifications\":\"Сповіщення на панелі\",\"systemNotificationsDesc\":\"Показує сповіщення з Home Assistant поверх інформаційної панелі та відтворює їхні звуки. Зміна цього параметра перезавантажує інформаційну панель на кожному пристрої.\",\"systemWarning\":\"Показувати мережеве попередження на інформаційній панелі\",\"systemWarningDesc\":\"Показує попередження на інформаційній панелі, коли панель втрачає з’єднання з мережею. Перевірки та стан мережі залишаються доступними після вимкнення попередження.\",\"systemAdb\":\"Залишати ADB вимкненим\",\"systemAdbDesc\":\"Необов’язковий захід безпеки. Щойно панель під’єднується до Home Assistant, вона вимикає ADB через мережу та USB і залишає його вимкненим.\",\"systemAdbNoteOne\":\"Застосовується до {count} панелі, яка може керувати ADB. Якщо на панелі ввімкнути «ADB через мережу», параметр «Залишати ADB вимкненим» на ній залишиться вимкненим.\",\"systemAdbNoteMany\":\"Кількість панелей із можливістю керувати ADB, до яких застосовується параметр: {count}. Якщо на панелі ввімкнути «ADB через мережу», параметр «Залишати ADB вимкненим» на ній залишиться вимкненим.\",\"systemDiffersNetworkAdb\":\"{panel}: {value} (ADB через мережу ввімкнено).\",\"systemOwnOne\":\"{count} панель використовує власне значення для одного з параметрів.\",\"systemOwnMany\":\"Кількість панелей, які використовують власне значення хоча б для одного параметра: {count}.\"}"),
+		allPanels: /* @__PURE__ */ JSON.parse("{\"menu\":\"Меню\",\"allPanels\":\"Усі панелі\",\"panelsGroup\":\"Панелі\",\"tabOverview\":\"Огляд\",\"tabSettings\":\"Налаштування\",\"tabLogs\":\"Журнали\",\"logsCard\":\"Журнали панелей\",\"logsCardHelp\":\"Для всіх панелей, зокрема доданих пізніше, діють одне місце призначення й один рівень журналу. Якщо для місця призначення вибрано «Вимкнено», вкладка «Журнали» показує рядки в реальному часі лише доти, доки вона відкрита.\",\"logsHelp\":\"Про журнали панелей\",\"close\":\"Закрити\",\"descDestination\":\"Куди кожна панель надсилає свої журнали.\",\"descHost\":\"Ім’я або адреса сервера Syslog чи повна HTTP URL-адреса.\",\"descPort\":\"Порт Syslog на цьому сервері.\",\"descAlso\":\"Також зберігати копію в Home Assistant.\",\"descAppLevel\":\"Найнижчий рівень важливості повідомлень програми, які надсилаються.\",\"descSystemLevel\":\"Найнижчий рівень важливості повідомлень Android, які надсилаються.\",\"destination\":\"Місце призначення\",\"destinationOff\":\"Вимкнено\",\"destinationHomeAssistant\":\"Журнал Home Assistant\",\"destinationUdp\":\"Syslog (UDP)\",\"destinationTcp\":\"Syslog (TCP)\",\"destinationHttp\":\"HTTP\",\"destinationSaved\":\"{endpoint} ({protocol}), збережено на панелі «{panel}»\",\"host\":\"Хост або HTTP URL\",\"port\":\"Порт\",\"alsoHomeAssistant\":\"Також записувати в журнал Home Assistant\",\"appLevel\":\"Рівень журналу програми\",\"systemLevel\":\"Рівень журналу системи\",\"levelOff\":\"Вимкнено\",\"levelVerbose\":\"Докладний\",\"levelDebug\":\"Налагодження\",\"levelInfo\":\"Інформація\",\"levelWarning\":\"Попередження\",\"levelError\":\"Помилка\",\"levelFatal\":\"Критичний\",\"saving\":\"Збереження…\",\"saved\":\"Збережено. Панелі, що надсилають журнали, повторно підключаються, щоб застосувати нове налаштування.\",\"errorHost\":\"Введіть хост або HTTP URL.\",\"errorSaved\":\"Це збережене місце призначення більше недоступне. Виберіть інше.\",\"errorInvalid\":\"Перевірте хост, URL і порт.\",\"errorFailed\":\"Panel Assistant не зберіг налаштування. Спробуйте ще раз.\",\"filterPanel\":\"Панель\",\"filterSource\":\"Джерело\",\"filterPriority\":\"Мінімальний рівень\",\"sourceAll\":\"Усі джерела\",\"sourceApp\":\"Програма\",\"sourceSystem\":\"Система\",\"sourceConsole\":\"Консоль браузера\",\"logsOff\":\"Якщо для місця призначення журналів вибрано «Вимкнено», ця вкладка показує рядки в реальному часі лише доти, доки вона відкрита. Щоб зберігати ці рядки, виберіть місце призначення в розділі «Налаштування».\",\"logsNotConnected\":\"{panel} is not connected, so it sends no logs now. Check that the panel is on, then see its status on the Overview tab.\",\"logsNotOffered\":\"{panel} runs an older app that cannot send its logs to Panel Assistant. Update the app on that panel.\",\"openSettings\":\"Змінити в Налаштуваннях\",\"logsHint\":\"Рядки, які Panel Assistant отримав від кожної панелі з моменту запуску Home Assistant: спочатку найновіші, до 500 на панель. Вони не зберігаються.\",\"logsEmpty\":\"Рядків журналу ще немає. Нові рядки з’являтимуться тут, коли панелі їх надсилатимуть.\",\"logsFailed\":\"The logs could not be opened. Reload this page to try again.\",\"tabEntities\":\"Фільтр сутностей\",\"tabProfiles\":\"Профілі\",\"tabBackups\":\"Резервні копії\",\"pause\":\"Призупинити\",\"resume\":\"Відновити\",\"clear\":\"Очистити\",\"follow\":\"Стежити за новими рядками\",\"filterText\":\"Фільтрувати рядки\",\"searchCard\":\"Панелі, відомі іншим програмам\",\"searchLabel\":\"Шукати їх після запуску Home Assistant\",\"descSearch\":\"Один раз, через 15 хвилин після запуску Home Assistant і лише за відсутності активних завдань, Panel Assistant перевіряє пристрої, відомі Fully Kiosk, Shelly, ESPHome та застосунку Home Assistant Companion, і пропонує знайдені серед них панелі в розділі «Виявлено». За вже доданими адресами запити не надсилаються. Відкриття пункту «Додати інтеграцію» завжди запускає цей пошук.\",\"searchSaved\":\"Збережено.\",\"voiceCard\":\"Голосовий помічник\",\"voiceWords\":\"Слова активації\",\"voiceWordsDesc\":\"Кожна панель із мікрофоном реагує на слова, які ви позначите.\",\"voiceListLabel\":\"Слова активації та голосові конвеєри\",\"voiceUnseeded\":\"Спільні слова ще не вибрано. Поки ви не позначите їх тут, кожна панель реагуватиме на власні слова активації.\",\"voiceWordHeader\":\"Слово активації\",\"voiceStarts\":\"Запускає\",\"voicePreferred\":\"Пріоритетний голосовий конвеєр\",\"voicePipelineFor\":\"Голосовий конвеєр для «{word}»\",\"voiceListenFor\":\"Реагувати на «{word}»\",\"voiceCommunity\":\"Від спільноти\",\"voiceOwn\":\"Власні\",\"voiceRemove\":\"Видалити\",\"voiceRemoveLabel\":\"Видалити «{word}» з усіх панелей\",\"voiceAdd\":\"Додати слово активації\",\"voiceAddDesc\":\"Інші користувачі навчають і публікують моделі від спільноти. Перевірте авторів і ліцензії моделей.\",\"voiceTrainLink\":\"Як навчити власну модель\",\"voiceImport\":\"Імпортувати навчене слово активації…\",\"voiceAddButton\":\"Додати\",\"voiceAdvancedMark\":\"Розширене налаштування\",\"voiceStopWord\":\"Слово для зупинки\",\"voiceStopWordDesc\":\"Скажіть \\\"stop\\\", щоб перервати відповідь, оголошення або сигнал таймера.\",\"voiceFollowing\":\"✓ Панелі з мікрофоном, які використовують ці налаштування: {count}.\",\"voiceFollowingOne\":\"✓ Ці налаштування використовує 1 панель із мікрофоном.\",\"voiceInstalling\":\"{panel} does not have {words} yet. If this does not change, check Repairs in Home Assistant, or restart the panel to try again, and unlock it if it has a screen lock.\",\"voiceNoCopy\":\"{panel} does not have {words}, and Panel Assistant has no copy it can install. You can leave this: panels that already have the wake word keep using it. To install it on {panel}, add it again under Add a wake word in this card's advanced settings. For your own wake word you need its .json and .tflite files. Without them, do not untick it: you could not tick it again.\",\"voiceCannotFollow\":\"{panel} needs an app update to follow these settings.\",\"voiceDiffered\":\"Раніше ці панелі реагували на інші слова активації. Тепер вони використовують ці налаштування:\",\"voiceDifferedAdds\":\"тепер реагує на {words}\",\"voiceDifferedDrops\":\"більше не реагує на {words}\",\"voiceDismiss\":\"Закрити\",\"voiceShowAdvanced\":\"Показати розширені налаштування ({count})\",\"voiceHideAdvanced\":\"Приховати розширені налаштування\",\"voiceSaved\":\"Збережено в Home Assistant.\",\"voiceAdding\":\"Завантаження та встановлення на всіх панелях…\",\"voiceErrorLastWord\":\"Every panel needs at least one wake word. Tick another one first.\",\"voiceErrorUnavailable\":\"That wake word is no longer available. Choose another. If it is still listed, remove it and add it again.\",\"voiceErrorDownload\":\"Panel Assistant could not add that wake word. Check that Home Assistant has an internet connection, then select Add again. If it still fails, choose another wake word.\",\"voiceErrorName\":\"That .json file name cannot be used for a new wake word. Another wake word may already use it. Give the file a different name that starts with a letter and uses only the letters a to z and numbers, then import both files again. To replace a wake word you added, remove it first.\",\"voiceErrorRefused\":\"Panel Assistant cannot use those files as a wake word. Choose the .json file and the .tflite file that belong together, then import both again. If that fails, see How to train your own.\",\"voiceImportFiles\":\"Виберіть одночасно файл .json і відповідний йому файл .tflite для слова активації.\",\"descriptions\":\"Описи\",\"gesturesCard\":\"Жести\",\"gestureAbout\":\"Опис жесту «{gesture}»\",\"gestureNothing\":\"Без дії\",\"gestureOff\":\"Вимкнено\",\"gestureIgnoreNote\":\"Жест перехоплюється й ігнорується. Інформаційна панель його не отримує.\",\"gestureAdd\":\"Додати жест\",\"gestureAddDesc\":\"Ці жести незмінні на всіх панелях. Проведіть угору від нижнього краю, щоб відкрити панель навігації, сім разів торкніться верхнього лівого кута, щоб розблокувати інформаційну панель, і торкніться екрана, щоб пробудити його.\",\"gestureChoose\":\"Вибрати…\",\"gestureAddButton\":\"Додати\",\"gestureRunsInHa\":\"Виконується в Home Assistant із назвою цієї панелі та її приміщенням.\",\"gestureHelpHa\":\"Скрипти, автоматизації, дії в приміщенні та подія жесту виконуються в Home Assistant із назвою панелі, її приміщенням і жестом. Тож один варіант працює в кожній кімнаті.\",\"gestureDiffers\":\"Відрізняється\",\"gestureDiffersLine\":\"{panel}: {action}.\",\"gestureReset\":\"Скинути\",\"gestureResetLabel\":\"Скинути жест «{gesture}» на панелі {panel} до значення в розділі «Усі панелі»\",\"gestureRemove\":\"Видалити\",\"gestureRemoveLabel\":\"Видалити жест «{gesture}»\",\"gestureRemoved\":\"Видалено. Панелі знову передають цей жест інформаційній панелі.\",\"gestureSaved\":\"Збережено. Підключені панелі застосують це налаштування одразу, решта — коли підключаться знову.\",\"gestureResetDone\":\"Скинуто. Ця панель знову використовує налаштування з розділу «Усі панелі».\",\"gestureErrorPanel\":\"Panel Assistant could not reach that panel, so its own choice was not reset. Check that the panel is on and connected to your network, then select Reset again.\",\"gestureErrorRefused\":\"Панель не скинула власне налаштування. Спробуйте ще раз.\",\"gestureErrorOldApp\":\"One of your panels needs an app update before gestures can be set for every panel.\",\"gestureTriggerEdgeTop\":\"Провести вниз від верхнього краю\",\"gestureDescEdgeTop\":\"Почніть на відстані не більше ніж 24 dp від верхнього краю й проведіть униз.\",\"gestureTriggerEdgeLeft\":\"Провести всередину від лівого краю\",\"gestureDescEdgeLeft\":\"Одним пальцем від лівого краю.\",\"gestureTriggerEdgeRight\":\"Провести всередину від правого краю\",\"gestureDescEdgeRight\":\"Одним пальцем від правого краю.\",\"gestureTriggerTwoLeft\":\"Провести двома пальцями ліворуч\",\"gestureDescTwoLeft\":\"У будь-якому місці інформаційної панелі.\",\"gestureTriggerTwoRight\":\"Провести двома пальцями праворуч\",\"gestureDescTwoRight\":\"У будь-якому місці інформаційної панелі.\",\"gestureTriggerTwoUp\":\"Провести двома пальцями вгору\",\"gestureDescTwoUp\":\"У будь-якому місці інформаційної панелі.\",\"gestureTriggerTwoDown\":\"Провести двома пальцями вниз\",\"gestureDescTwoDown\":\"У будь-якому місці інформаційної панелі.\",\"gestureTriggerTwoDoubleTap\":\"Двічі торкнутися двома пальцями\",\"gestureDescTwoDoubleTap\":\"У будь-якому місці інформаційної панелі.\",\"gestureTriggerHoldTopLeft\":\"Утримувати верхній лівий кут\",\"gestureDescHoldTopLeft\":\"Близько секунди. Сім швидких дотиків у цьому куті, як і раніше, розблоковують інформаційну панель.\",\"gestureTriggerHoldTopRight\":\"Утримувати верхній правий кут\",\"gestureDescHoldTopRight\":\"Близько секунди.\",\"gestureTriggerHoldBottomLeft\":\"Утримувати нижній лівий кут\",\"gestureDescHoldBottomLeft\":\"Близько секунди.\",\"gestureTriggerHoldBottomRight\":\"Утримувати нижній правий кут\",\"gestureDescHoldBottomRight\":\"Близько секунди.\",\"gestureTriggerWave\":\"Змах рукою, коли екран вимкнено\",\"gestureDescWave\":\"Проведіть рукою над панеллю, коли екран вимкнено. Лише для панелей із датчиком наближення.\",\"gestureGroupNavigation\":\"Навігація\",\"gestureGroupDashboards\":\"Інформаційні панелі\",\"gestureGroupScreen\":\"Екран\",\"gestureGroupPanel\":\"Панель\",\"gestureGroupCameras\":\"Камери\",\"gestureGroupAssist\":\"Assist\",\"gestureGroupScripts\":\"Скрипти\",\"gestureGroupAutomations\":\"Автоматизації\",\"gestureGroupArea\":\"Приміщення цієї панелі\",\"gestureGroupHomeAssistant\":\"Home Assistant\",\"gestureGroupMedia\":\"Медіа\",\"gestureTargetDashboards\":\"Відкрити {name}\",\"gestureTargetCameras\":\"Показати {name}\",\"gestureTargetScripts\":\"Запустити {name}\",\"gestureTargetAutomations\":\"Запустити {name}\",\"gestureActionBack\":\"Назад\",\"gestureActionNextView\":\"Наступне подання\",\"gestureActionPreviousView\":\"Попереднє подання\",\"gestureActionDefaultDashboard\":\"Типова інформаційна панель\",\"gestureActionReload\":\"Перезавантажити сторінку\",\"gestureActionSearch\":\"Швидкий пошук\",\"gestureActionWake\":\"Пробудити екран\",\"gestureActionScreenOff\":\"Вимкнути екран\",\"gestureActionScreensaver\":\"Запустити або зупинити заставку\",\"gestureActionBrightnessUp\":\"Збільшити яскравість\",\"gestureActionBrightnessDown\":\"Зменшити яскравість\",\"gestureActionNavbar\":\"Показати панель навігації\",\"gestureActionSettings\":\"Відкрити налаштування панелі\",\"gestureActionLauncher\":\"Панель запуску застосунків\",\"gestureActionLock\":\"Заблокувати або розблокувати інформаційну панель\",\"gestureActionGuide\":\"Показати довідник жестів\",\"gestureActionAssist\":\"Запустити Assist\",\"gestureActionAssistStop\":\"Зупинити Assist\",\"gestureActionAreaLightsOff\":\"Вимкнути світло в цьому приміщенні\",\"gestureActionAreaLightsOn\":\"Увімкнути світло в цьому приміщенні\",\"gestureActionEvent\":\"Надіслати подію жесту\",\"gestureActionPlayPause\":\"Відтворити або призупинити медіа на цій панелі\",\"rendererCard\":\"Вбудований рушій відображення\",\"rendererTheme\":\"Тема інформаційної панелі\",\"rendererThemeDesc\":\"Вибір світлої чи темної теми залежить від Home Assistant, панелі або освітлення в кімнаті.\",\"rendererThemeFollow\":\"Як у Home Assistant\",\"rendererThemeDark\":\"Темна\",\"rendererThemeLight\":\"Світла\",\"rendererThemeAmbient\":\"За освітленням\",\"rendererAmbientNoteOne\":\"Для теми «За освітленням» потрібна автояскравість. На панелі {panels} її вимкнено, тому панель використовує тему Home Assistant.\",\"rendererAmbientNoteMany\":\"Для теми «За освітленням» потрібна автояскравість. На панелях {panels} її вимкнено, тому вони використовують тему Home Assistant.\",\"rendererIdle\":\"Повернення на головну інформаційну панель після бездіяльності (хв)\",\"rendererIdleDesc\":\"Кількість хвилин бездіяльності, після яких панель повертається на власну головну інформаційну панель. Значення 0 вимикає повернення.\",\"rendererIdleInvalid\":\"Введіть цілу кількість хвилин від 0 до 1440.\",\"rendererBars\":\"Приховати системні панелі Android\",\"rendererBarsDesc\":\"Приховує рядок стану й панель навігації за інформаційною панеллю. Щоб їх побачити, проведіть пальцем від краю екрана.\",\"rendererBarsNoteOne\":\"Застосовується до {count} панелі із системними панелями Android. На решті приховувати нічого.\",\"rendererBarsNoteMany\":\"Застосовується до панелей із системними панелями Android (кількість: {count}). На решті приховувати нічого.\",\"rendererNav\":\"Приховати навігацію Home Assistant\",\"rendererNavDesc\":\"Просить Home Assistant версії 2026.4.2 або новішої приховати бічну панель і заголовок на інформаційній панелі.\",\"rendererOn\":\"Увімкнено\",\"rendererOff\":\"Вимкнено\",\"rendererDiffersLine\":\"{panel}: {value}.\",\"rendererResetLabel\":\"Скинути налаштування «{setting}» на панелі {panel} до значення в розділі «Усі панелі»\",\"rendererSaved\":\"Збережено. Підключені панелі застосують це налаштування одразу, решта — коли підключаться знову.\",\"rendererResetDone\":\"Скинуто. Ця панель знову використовує налаштування з розділу «Усі панелі».\",\"rendererErrorPanel\":\"Panel Assistant could not reach that panel, so its own value was not reset. Check that the panel is on and connected to your network, then select Reset again.\",\"rendererErrorRefused\":\"Панель не скинула власне значення. Спробуйте ще раз.\",\"rendererFollowingOne\":\"✓ {count} панель використовує ці налаштування.\",\"rendererFollowingMany\":\"✓ Панелі, що використовують ці налаштування: {count}.\",\"rendererPendingOne\":\"Панель {panels} ще не застосувала ці налаштування.\",\"rendererPendingMany\":\"Панелі {panels} ще не застосували ці налаштування.\",\"rendererOlderOne\":\"{panels} needs an app update to follow these settings.\",\"rendererOlderMany\":\"{panels} need an app update to follow these settings.\",\"rendererShowAdvanced\":\"Показати розширені налаштування ({count})\",\"rendererHideAdvanced\":\"Приховати розширені налаштування\",\"rendererAdvancedMark\":\"Розширене налаштування\",\"systemCard\":\"Система\",\"systemLanguage\":\"Мова інтерфейсу\",\"systemLanguageDesc\":\"Мова екранів самого Panel Assistant на всіх панелях.\",\"systemUpdates\":\"Автоматично оновлювати панелі\",\"systemUpdatesDesc\":\"Після оновлення Panel Assistant установлює новішу програму на кожну панель, по одній за раз. Вимкнена панель установлює її, коли знову стає доступною.\",\"systemUpdatesStopped\":\"Stopped by {panel}: the new app was sent, but Home Assistant has not seen it running. Check that the panel is on and connected, then open its update Repair in Settings → System → Repairs and choose Try again. The other panels continue once the update succeeds, or if you choose Clear error.\",\"systemLanguageNote\":\"У режимі «Автоматично» кожна панель використовує мову користувача, під обліковим записом якого вона входить у Home Assistant.\",\"systemLanguageAuto\":\"Автоматично\",\"systemNotifications\":\"Сповіщення на панелі\",\"systemNotificationsDesc\":\"Показує сповіщення з Home Assistant поверх інформаційної панелі та відтворює їхні звуки. Зміна цього параметра перезавантажує інформаційну панель на кожному пристрої.\",\"systemWarning\":\"Показувати мережеве попередження на інформаційній панелі\",\"systemWarningDesc\":\"Показує попередження на інформаційній панелі, коли панель втрачає з’єднання з мережею. Перевірки та стан мережі залишаються доступними після вимкнення попередження.\",\"systemAdb\":\"Залишати ADB вимкненим\",\"systemAdbDesc\":\"Необов’язковий захід безпеки. Щойно панель під’єднується до Home Assistant, вона вимикає ADB через мережу та USB і залишає його вимкненим.\",\"systemAdbNoteOne\":\"Застосовується до {count} панелі, яка може керувати ADB. Якщо на панелі ввімкнути «ADB через мережу», параметр «Залишати ADB вимкненим» на ній залишиться вимкненим.\",\"systemAdbNoteMany\":\"Кількість панелей із можливістю керувати ADB, до яких застосовується параметр: {count}. Якщо на панелі ввімкнути «ADB через мережу», параметр «Залишати ADB вимкненим» на ній залишиться вимкненим.\",\"systemDiffersNetworkAdb\":\"{panel}: {value} (ADB через мережу ввімкнено).\",\"systemOwnOne\":\"{count} панель використовує власне значення для одного з параметрів.\",\"systemOwnMany\":\"Кількість панелей, які використовують власне значення хоча б для одного параметра: {count}.\"}"),
 		entityFilter: /* @__PURE__ */ JSON.parse("{\"liveUnavailable\":\"Оновлення в реальному часі недоступні. Показані дані можуть бути застарілими. Перезавантажте, щоб відновити з’єднання.\",\"prototype\":\"Development\",\"notice\":\"v1.1 development. Each manual choice is stored in the authoritative dashboard document immediately. Stored choices do not change panel entity filters. Earlier preview choices are not imported.\",\"about\":\"Про збережені рішення\",\"details\":\"Відомості про інформаційну панель\",\"title\":\"Серверний фільтр сутностей\",\"dashboard\":\"Інформаційна панель\",\"findings\":\"Результати аналізу\",\"findingsHelp\":\"Panel Assistant визначає, які сутності із цієї інформаційної панелі потрібні кожній панелі. Результат аналізу вказує на картку, для якої це неможливо повністю визначити заздалегідь.\",\"noFindings\":\"Жодних дій не потрібно.\",\"entities\":\"Сутності\",\"search\":\"Пошук на цій сторінці\",\"entityId\":\"Ідентифікатор сутності\",\"addPin\":\"Закріпити сутність\",\"entitiesHelp\":\"Кожна зміна режиму зберігається одразу. «Автоматично» скасовує закріплення або виключення. «Закріплено» зберігає рішення включити сутність, а «Виключено» — рішення виключити її. Позначте сутності, щоб змінити їх однією правкою. Позначки зберігаються під час переходу між сторінками. Можна закріпити ідентифікатор відомої Home Assistant сутності, навіть якщо вона не має поточного стану. Пошук фільтрує лише цю сторінку.\",\"noEntities\":\"Немає відповідних сутностей.\",\"previous\":\"Попередня\",\"next\":\"Наступна\",\"automatic\":\"Автоматично\",\"pinned\":\"Закріплено\",\"excluded\":\"Виключено\",\"invalidEntity\":\"Введіть ідентифікатор сутності малими літерами, наприклад light.kitchen, довжиною до 255 символів.\",\"conflict\":\"Збережені рішення змінено в іншому місці. Перезавантажте інформаційну панель, перш ніж знову вибрати дію.\",\"unknownDashboard\":\"Ця інформаційна панель більше недоступна. Перезавантажте список інформаційних панелей.\",\"confirmationRequired\":\"Panel Assistant needs an up-to-date reading of the dashboard before you can exclude entities. Select Reload, then try again.\",\"unavailable\":\"Panel Assistant has no up-to-date reading of the dashboard, so entities cannot be excluded and Include all is unavailable. It only reads a panel's home dashboard and the dashboards linked from it. Check that the dashboard opens in Home Assistant, wait a minute, then select Reload. If this message stays, restart Home Assistant.\",\"invalidEdit\":\"Panel Assistant відхилив спробу зберегти це рішення. Перевірте його й спробуйте ще раз.\",\"failed\":\"Panel Assistant could not complete this request. Select Reload, then try again. If this message comes back, restart Home Assistant.\",\"excludeConfirm\":\"Збережена інформаційна панель посилається на {entity}. Зберегти виключення для цієї сутності? Фільтри сутностей на панелях залишаться без змін.\",\"loading\":\"Завантаження збережених даних інформаційної панелі…\",\"noDashboards\":\"No dashboards to show. A dashboard appears here once a connected panel uses it as its home dashboard. Check that a panel is connected, then select Reload.\",\"saving\":\"Збереження рішення…\",\"saved\":\"Рішення, прийняте вручну, збережено. Фільтри сутностей на панелях залишилися без змін.\",\"configReference\":\"Посилання з інформаційної панелі\",\"candidate\":\"Кандидат\",\"manual\":\"Збережене рішення, прийняте вручну\",\"modeFor\":\"Режим для {entity}\",\"page\":\"{first}–{last} з {total}\",\"summary\":\"Посилання з інформаційної панелі: {static} · Кандидати: {candidates} · Збережені закріплення: {pins} · Збережені виключення: {exclusions}\",\"analyzedAt\":\"Проаналізовано {time} · ревізія {revision}\",\"notAnalyzed\":\"Цю інформаційну панель ще не проаналізовано.\",\"reload\":\"Перезавантажити\",\"snapshotChanged\":\"Дані інформаційної панелі змінилися під час переходу між сторінками. Перезавантажте дані перед тим, як продовжити.\",\"staleIncarnation\":\"Цю інформаційну панель замінили. Перезавантажте дані, перш ніж знову вибрати дію.\",\"unknownEntity\":\"Home Assistant has no entity with this id, so it cannot be pinned or excluded. It may be misspelled, renamed or removed. Check the id in Settings → Devices & services → Entities.\",\"storageError\":\"Panel Assistant could not confirm what is saved. Select Reload to check your choices. If this message comes back, restart Home Assistant.\",\"unauthorized\":\"Only a Home Assistant administrator can use this page. Sign in with an administrator account, then open this page again.\",\"observed\":\"Спостережено\",\"refreshed\":\"Збережені дані інформаційної панелі перезавантажено. Фільтри сутностей на панелях залишилися без змін.\",\"findingAccept\":\"Врахувати всі\",\"findingRestore\":\"Скасувати\",\"findingAccepted\":\"Враховано\",\"findingStale\":\"Інформаційна панель змінилася відтоді, як ці сутності було враховано\",\"findingAcceptConfirm\":\"Врахувати всі сутності, що відповідають цьому правилу (кількість: {size}, {source})? Panel Assistant збереже вибір. Фільтри сутностей на панелях залишаться без змін.\",\"findingSaved\":\"Вибір збережено. Фільтри сутностей на панелях залишилися без змін.\",\"findingChanged\":\"Цей результат аналізу змінився або більше недоступний. Перезавантажте дані, перш ніж знову вибрати дію.\",\"findingNotAcceptable\":\"Ці сутності неможливо врахувати. Перезавантажте дані, щоб переглянути актуальний аналіз.\",\"findingConfirmationRequired\":\"Panel Assistant needs an up-to-date reading of the dashboard before you can include these entities. Select Reload, then try again.\",\"findingsLearned\":\"Кількість користувацьких карток, шаблонів і згенерованих подань, для яких сутності визначаються під час роботи панелі: {count}. Панель повідомляє, які сутності в них відображаються.\",\"findingsUnavailable\":\"Результати аналізу з’являться після перезапуску Home Assistant.\",\"findingSetDashboard\":\"Проблеми зі зчитуванням цієї інформаційної панелі\",\"findingSetDashboardHelp\":\"Panel Assistant не вдалося повністю зчитати цю інформаційну панель, тож панель, яка її показує, може пропустити деякі сутності. Поки проблема зберігається, закріплюйте на вкладці «Сутності» ті сутності, дані яких панель перестає оновлювати.\",\"findingSetAreaRule\":\"Картки, які вибирають сутності за областю або правилом\",\"findingSetAreaRuleHelp\":\"Ці картки вибирають сутності за областю або за правилом, яке Panel Assistant не може перевірити заздалегідь. Панель повідомляє, які сутності вони відображають, тож зазвичай жодних дій не потрібно. Якщо панель перестане оновлювати дані сутності, яку показує одна із цих карток, закріпіть її на вкладці «Сутності».\",\"findingSetBroad\":\"Правила, яким відповідає багато сутностей\",\"findingSetBroadHelp\":\"Кожному із цих правил відповідає більше сутностей, ніж Panel Assistant зазвичай залишив би для панелі. Дія «Врахувати всі» зберігає ваш вибір залишити для цієї інформаційної панелі всі сутності, які зараз відповідають правилу. Фільтри сутностей на панелях поки що не змінюються.\",\"findingSetExpression\":\"Вирази, які Panel Assistant не може зчитати\",\"findingSetExpressionHelp\":\"Ці картки визначають деякі значення, наприклад стиль, лише під час роботи. Panel Assistant не може зчитати їх заздалегідь. Якщо панель перестане оновлювати дані сутності, яку показує одна із цих карток, закріпіть її на вкладці «Сутності».\",\"findingSetTemplate\":\"Шаблони, які Panel Assistant не вдалося обробити\",\"findingSetTemplateHelp\":\"Ці картки формують список сутностей за допомогою шаблону, який завершився з помилкою, оброблявся надто довго або зчитує всі сутності. Панель повідомляє, які сутності вони відображають, тож зазвичай жодних дій не потрібно. Якщо панель перестане оновлювати дані сутності, яку показує одна із цих карток, закріпіть її на вкладці «Сутності» або виправте шаблон.\",\"findingSetOther\":\"Інші результати аналізу\",\"findingSetOtherHelp\":\"Panel Assistant не вдалося заздалегідь визначити, які сутності використовують ці картки. Панель повідомляє, які сутності вони відображають. Якщо вона перестане оновлювати дані якоїсь із них, закріпіть її на вкладці «Сутності».\",\"findingDismiss\":\"Приховати\",\"findingShowAgain\":\"Показати знову\",\"findingDismissed\":\"Приховано: {title} ({count})\",\"findingDismissedDecided\":\"Зроблений за допомогою «Врахувати всі» вибір зберігається. «Скасувати» видаляє вибір для відповідного правила.\",\"findingWhere\":\"Подання {view} · {where}\",\"findingWholeDashboard\":\"Уся інформаційна панель\",\"findingWholeView\":\"Усе подання\",\"findingCard\":\"картка {n}\",\"findingSection\":\"розділ {n}\",\"findingRule\":\"правило {n}\",\"findingAbsent\":\"Більше немає на інформаційній панелі\",\"findingMatches\":\"Кількість відповідних сутностей: {size}\",\"findingReasonArea\":\"Область вибирається під час роботи інформаційної панелі\",\"findingReasonExclusion\":\"Правило виключення неможливо перевірити заздалегідь\",\"findingReasonNoBound\":\"Кількість сутностей у списку не обмежено\",\"findingReasonTarget\":\"Ціль вибирається під час роботи інформаційної панелі\",\"findingReasonNoInclude\":\"У правилі не вказано, що врахувати\",\"findingReasonInvalidList\":\"Недійсний шаблон списку сутностей\",\"findingReasonExpression\":\"Обчислюється під час роботи картки\",\"findingReasonTimeout\":\"Обробка шаблону тривала надто довго\",\"findingReasonAllStates\":\"Шаблон зчитує всі сутності\",\"findingReasonTemplateError\":\"Не вдалося обробити шаблон\",\"retiredTitle\":\"Архівні інформаційні панелі\",\"retiredLoad\":\"Завантажити каталог архівних документів\",\"retiredHelp\":\"Перегляньте попередні закріплення. Архівні закріплення можна скопіювати до поточного документа тієї самої інформаційної панелі. Поточні виключення матимуть пріоритет. Архівні виключення й рішення щодо результатів аналізу не копіюються. Фільтри сутностей на панелях залишаться без змін.\",\"retiredEmpty\":\"Немає архівних документів.\",\"retiredInspect\":\"Переглянути закріплення\",\"retiredAt\":\"Архівовано {time} · екземпляр {incarnation}\",\"retiredCounts\":\"Архівні закріплення: {pins} · Архівні виключення: {exclusions}\",\"retiredNoPins\":\"Цей архівний документ не містить закріплень.\",\"retiredAdopt\":\"Скопіювати архівні закріплення\",\"retiredTargetRequired\":\"To adopt these pins, choose this dashboard under Dashboard above. If it is not listed there, its pins cannot be adopted.\",\"retiredConfirm\":\"Скопіювати всі архівні закріплення ({pins}) з інформаційної панелі {dashboard} ({incarnation}) до її поточного документа? Поточні виключення матимуть пріоритет. Архівні виключення й рішення щодо результатів аналізу не копіюються. Фільтри сутностей на панелях залишаться без змін.\",\"retiredSaved\":\"Збережені закріплення: {added}. Уже закріплено: {already}. Пропущено через поточні виключення: {skipped}. Фільтри сутностей на панелях залишилися без змін.\",\"retiredNotFound\":\"This retired document is no longer available. Select Reload, then Load retired documents.\",\"retirementPending\":\"Panel Assistant has not finished retiring this dashboard, so its pins cannot be adopted and its record cannot be removed yet. Reload and try again later. If this message returns, restart Home Assistant.\",\"retiredInvalid\":\"Panel Assistant cannot read the saved record of a retired dashboard, so its pins cannot be adopted and the record cannot be removed. If you still use that dashboard, reload, then pin the entities you need under Entities.\",\"retiredAttribution\":\"Попередній вибір: {mode} · {actor} · {time}\",\"activateExclusion\":\"Активувати виключення\",\"inactiveLabel\":\"Неактивне виключення · {reason} · {time}\",\"inactiveUnknown\":\"Неактивне виключення · відомості недоступні\",\"inactivePanelConflict\":\"Конфлікт із панеллю\",\"inactivePreviouslyServed\":\"Панель раніше обслуговував сервер\",\"inactiveUnverifiedImport\":\"Імпортоване виключення потребує перевірки\",\"inactiveConfirm\":\"Активувати неактивне виключення для {entity} на інформаційній панелі {dashboard}? Попередня причина: {reason} · {time}. {impact} Активація прибере наявне закріплення цієї сутності, якщо воно є. Виключення буде збережено як активне. Фільтри сутностей на панелях залишаться без змін.\",\"inactiveStaticImpact\":\"Поточна конфігурація інформаційної панелі посилається на цю сутність. Активація виключає це посилання зі збережених даних інформаційної панелі.\",\"inactiveSaved\":\"Виключення активовано й збережено. Фільтри сутностей на панелях залишилися без змін.\",\"inactiveChanged\":\"Це неактивне виключення змінилося або більше недоступне. Перезавантажте дані, перш ніж активувати його.\",\"inactiveConfirmationRequired\":\"An inactive exclusion is new or has changed. Reload, review it under Entities, then try again.\",\"inactiveCount\":\"Неактивні виключення: {count}\",\"retiredRemove\":\"Видалити архівний запис\",\"retiredRemoveHelp\":\"Видаліть цей архівний запис назавжди. Поточна інформаційна панель і фільтри сутностей на панелях залишаться без змін.\",\"retiredRemoveConfirm\":\"Назавжди видалити архівний запис інформаційної панелі {dashboard} (екземпляр {incarnation})? Збережені в ньому закріплення, виключення й рішення щодо результатів аналізу буде видалено. Цю дію неможливо скасувати. Поточна інформаційна панель і фільтри сутностей на панелях залишаться без змін.\",\"retiredRemoved\":\"Архівний запис видалено.\",\"retiredRemovalMarker\":\"Видалення не завершено · {actor} · {time}\",\"retiredRemoveRetry\":\"Повторити видалення\",\"retiredRemovalPending\":\"Removing this archived record did not finish. Select Reload, then Load retired documents, then Retry removal beside the record.\",\"statusUnavailable\":\"Недоступно\",\"documentTitle\":\"Назва інформаційної панелі: {title}\",\"documentKey\":\"Ключ інформаційної панелі: {key}\",\"registrationStatus\":\"Реєстрація: {status}\",\"registrationRegistered\":\"Зареєстровано\",\"registrationMissing\":\"Відсутня\",\"registrationReplaced\":\"Замінено\",\"observedCount\":\"Збережені спостереження: {count}\",\"clearObserved\":\"Очистити спостереження, отримані під час навчання\",\"clearObservedConfirm\":\"Очистити всі спостереження, отримані під час навчання для інформаційної панелі {dashboard} ({count})? Необроблені діагностичні дані та рішення, прийняті вручну, буде збережено. Цю дію неможливо скасувати. Фільтри сутностей на панелях залишаться без змін.\",\"observedCleared\":\"Спостереження, отримані під час навчання, очищено. Необроблені діагностичні дані та рішення, прийняті вручну, збережено. Фільтри сутностей на панелях залишилися без змін.\",\"reportDay\":\"Звітний день {day}\",\"lastChange\":\"Остання зміна набору сутностей у документі: {time} · додано: {added} · вилучено: {removed} · {reasons}\",\"discoveryTitle\":\"Як виявляють сутності\",\"discoveryHelp\":\"Panel Assistant виявляє сутності, які використовує ця інформаційна панель, за даними з трьох джерел. У кожному рядку вказано, коли востаннє виявлено сутності з відповідного джерела.\",\"discoveryServer\":\"Останнє зчитування конфігурації інформаційної панелі: {time}. Кількість знайдених сутностей: {count}. Конфігурацію зчитують під час збереження інформаційної панелі та щонайменше раз на годину.\",\"discoveryServerNever\":\"Конфігурацію інформаційної панелі ще не зчитано.\",\"discoveryPanel\":\"Звіти від панелей: кількість сутностей у звітах — {count}, час останнього звіту — {time}. Автоматично додано до фільтра, бо ці сутності були потрібні одній із панелей: {added}. Поза фільтром: {outside}.\",\"discoveryPanelNone\":\"Звіти від панелей: за останні 30 днів жодна панель не надіслала звіту щодо цієї інформаційної панелі.\",\"discoveryBrowser\":\"Редактор інформаційної панелі та браузери: кількість зафіксованих сутностей — {count}, час останнього спостереження — {time}. Із них поза фільтром: {outside}.\",\"discoveryBrowserNone\":\"Редактор інформаційної панелі та браузери: відстеження не ведеться. Panel Assistant не додає скрипт на сторінки Home Assistant, тому під час редагування інформаційної панелі сутності не фіксуються. Збереження інформаційної панелі запускає описане вище зчитування конфігурації.\",\"lastChangeUnavailable\":\"Остання зміна набору сутностей у документі: {status}\",\"coverageStatus\":\"Охоплення: {status}\",\"coverageUnqualified\":\"Не підтверджено\",\"panelConvergence\":\"Узгодженість стану панелей: {status}\",\"bulkPin\":\"Закріпити вибрані\",\"bulkAutomatic\":\"Автоматичний режим для вибраних\",\"bulkExclude\":\"Виключити вибрані\",\"bulkInactive\":\"У {count} із вибраних сутностей виключення очікує на активацію. Активуйте кожне виключення у відповідному рядку або зніміть позначку з цієї сутності.\",\"bulkExcludeConfirmOne\":\"Зберегти виключення для {count} вибраної сутності? Фільтри сутностей на панелях залишаться без змін.\",\"bulkExcludeConfirmOther\":\"Зберегти виключення для вибраних сутностей ({count})? Фільтри сутностей на панелях залишаться без змін.\",\"bulkExcludeReferenced\":\"Збережена інформаційна панель посилається на {count} із них.\",\"bulkSaved\":\"За одну правку змінено й збережено {changed} із {requested} режимів, вибраних вручну. Фільтри сутностей на панелях залишилися без змін.\",\"bulkSavedSkippedOne\":\"За одну правку змінено й збережено {changed} із {requested} режимів, вибраних вручну. Один рядок залишено без змін, бо в Home Assistant немає сутності з такою назвою. Фільтри сутностей на панелях залишилися без змін.\",\"bulkSavedSkippedOther\":\"За одну правку змінено й збережено {changed} із {requested} режимів, вибраних вручну. Без змін залишено {skipped} із цих рядків, бо в Home Assistant немає сутностей із такими назвами. Фільтри сутностей на панелях залишилися без змін.\",\"selectedNone\":\"Нічого не вибрано\",\"selectedOne\":\"Вибрано: {count}\",\"selectedOther\":\"Вибрано: {count}\",\"selectPage\":\"Вибрати всі відображені сутності\",\"selectEntity\":\"Вибрати {entity}\",\"columnEntity\":\"Сутність\",\"columnChanges\":\"Зміни\",\"columnBytes\":\"Дані\",\"columnPeriod\":\"остання година / остання доба\",\"columnReason\":\"Причина появи в списку\",\"columnLastRead\":\"Останнє зчитування\",\"columnMode\":\"Режим\",\"notRecorded\":\"Без запису\",\"volumeNote\":\"Значення у стовпцях «Зміни» й «Дані» надходять із реєстратора Home Assistant. Вони відображають зміни стану сутності, записані за останню годину та за останню добу, і розмір даних про стан та атрибути, пов’язаних із цими змінами. За цими значеннями можна приблизно оцінити, що отримує панель, підписана на сутність. Зелений, бурштиновий і червоний кольори позначають нижню, середню й верхню третини сутностей цієї інформаційної панелі. Повторне завантаження показує новіші значення. Home Assistant обчислює їх не частіше ніж раз на п’ять хвилин.\",\"volumeUnavailable\":\"Changes and Data are not shown because Panel Assistant could not read Home Assistant's recorder. If Home Assistant has just started, wait a few minutes, then select Reload.\",\"lastReadReportDay\":\"Останнє зчитування: {day}\"}"),
 		profiles: /* @__PURE__ */ JSON.parse("{\"librarySize\":\"Збережені дані YAML: {size}\",\"deleteConfirm\":\"Назавжди видалити цю редакцію профілю «{profile}» з бібліотеки Home Assistant? Копії на панелях залишаться. Панелі все ще може знадобитися копія з бібліотеки для відновлення.\",\"deleted\":\"Редакцію видалено з бібліотеки.\",\"new\":\"Новий профіль\",\"fork\":\"Редагувати копію\",\"discard\":\"Відкинути зміни\",\"yaml\":\"YAML профілю (вставте YAML для імпорту)\",\"save\":\"Зберегти профіль\",\"panelProfiles\":\"Профілі на цій панелі\",\"chooseProfile\":\"Виберіть профіль або редакцію\",\"choosePanel\":\"Виберіть панель\",\"stock\":\"Вбудовані\",\"custom\":\"Власні\",\"offline\":\"офлайн\",\"stockHelp\":\"Вбудовані версії залишаються незмінними. Редагування зберігає власну версію.\",\"customHelp\":\"Редагування найновішої редакції оновлює всі панелі, які її використовують. Під час збереження залишаються попередні редакції, які можуть знадобитися панелі.\",\"unsaved\":\"Є незбережені зміни. Натисніть «Перевірити», щоб протестувати їх без збереження. Збереження спільного профілю оновлює панелі, які його використовують.\",\"keepDraft\":\"Збережіть або відкиньте зміни, перш ніж вибрати інший профіль.\",\"forkHelp\":\"Відредагуйте й збережіть незалежний власний профіль. Панелі, що використовують оригінал, збережуть поточний профіль.\",\"failed\":\"That did not work. Check that Home Assistant is still connected, then try again.\",\"working\":\"Виконується…\",\"saved\":\"Профіль збережено в бібліотеці.\",\"refreshed\":\"Стан панелі оновлено.\",\"activationRequested\":\"Запит на активацію надіслано. Оновіть стан після перезапуску програми, щоб перевірити активну версію.\",\"refused\":\"The panel did not confirm that this worked. Wait a moment, then try again.\",\"activationState\":\"Стан активації\",\"active\":\"Активний профіль\",\"reportedProfile\":\"Профіль, про який повідомила панель\",\"profileType\":\"Наданий тип панелі\",\"chooseType\":\"Виберіть тип панелі\",\"assignmentSaved\":\"Призначення збережено. Призначені панелі оновляться автоматично.\",\"reconcileResult\":\"Отримано результати передавання. Призначені панелі також оновлюються автоматично; перевірте підтверджений стан роботи нижче.\",\"sendAgainFailed\":\"The panel did not confirm receiving the profile. Check that it is powered on and connected to your network. Panel Assistant sends the profile when the panel reconnects. If Send again is still shown, select it. If it still fails, choose another profile for it under Your panels.\",\"chooseRecovery\":\"Виберіть версію\",\"storageUnreadable\":\"Your saved custom profiles could not be read, so only the supplied profiles are shown, and saving and choosing profiles is off. Restart Home Assistant. If your custom profiles are still missing afterwards, restore them from a Home Assistant backup.\",\"conflict\":\"This was not done, because something had changed or was still in progress. Any unsaved edits were kept. Check what is shown now, then try again.\",\"selection\":\"Вибір профілю на панелі\",\"stateAssigned\":\"Редакцію призначено\",\"stateUnassigned\":\"Немає призначення\",\"stateAmbiguous\":\"More than one profile matches this panel. Choose one for it under Your panels.\",\"statePending\":\"Очікування автоматичного оновлення профілю\",\"stateDelivered\":\"Редакцію передано; активація без змін\",\"stateRefused\":\"Передавання відхилено\",\"assignmentChanged\":\"The profiles or panel choices changed while this was being sent. Check this panel’s choice under Your panels, then select Send again if it is still shown.\",\"validating\":\"Перевірка YAML…\",\"validationNeedsPanel\":\"Checking needs a connected panel. Check that this one is powered on and connected to your network, or choose another under Check on.\",\"valid\":\"Коректний профіль.\",\"incompatible\":\"Профіль несумісний; виправте зазначені проблеми.\",\"invalidProfile\":\"Некоректний профіль\",\"noIssues\":\"Проблем під час перевірки не виявлено.\",\"notValidated\":\"Ще не перевірено. Натисніть «Перевірити», щоб протестувати цей YAML на панелі без збереження.\",\"yamlChanged\":\"YAML змінено. Перевірте його перед збереженням.\",\"yamlChangedIssue\":\"YAML змінено. Перевірте його, щоб оновити список проблем.\",\"lineColumn\":\"рядок {line}:{column}\",\"deliverSection\":\"Інструменти панелі\",\"selectAutoConfirm\":\"Вибирати профіль автоматично на панелі {panel}? Застосунок панелі може перезапуститися.\",\"rollbackConfirm\":\"Відновити останній робочий профіль панелі {panel}? Застосунок панелі може перезапуститися.\",\"automaticRecoveryUncertain\":\"Ця панель не повідомляє, який профіль буде вибрано автоматично. Стандартний профіль Panel Assistant може замінити профіль, вибраний панеллю.\",\"centralRecoveryManaged\":\"This panel’s profile is managed by Panel Assistant, so going back here may be unavailable. Choose the profile you want for it under Your panels instead.\",\"compareNoChanges\":\"Семантичних змін порівняно з активним профілем немає.\",\"compareUnset\":\"(не задано)\",\"saveFollowers\":\"Збереження автоматично оновлює {count} панелей, які використовують цей профіль. Панелі поза мережею оновлюються після повторного підключення.\",\"saveProfile\":\"Збереження створює наступну редакцію цього спільного профілю. Панелі, які його використовують, оновлюються автоматично.\",\"copyHelp\":\"Це незалежна копія. Панелі, що використовують оригінал, збережуть поточний профіль.\",\"openProfileFirst\":\"Профіль не відкрито в редакторі. Виберіть його ще раз, щоб надіслати.\",\"saveNew\":\"Під час збереження буде додано новий власний профіль.\",\"sharedReplaced\":\"Someone else changed or deleted this profile since you opened it. Use Edit a copy to keep your edits as a new profile, or Discard edits to drop them.\",\"copyNeedsChange\":\"Цей YAML уже існує як власний профіль. Змініть копію перед збереженням; наявні профілі та панелі, які їх використовують, залишаться без змін.\",\"revisionHistory\":\"Попередня редакція (лише читання); відредагуйте копію, щоб використовувати її окремо.\",\"stateOffline\":\"Очікування повторного підключення панелі\",\"stateApplying\":\"Застосування профілю\",\"stateApplied\":\"Застосовано\",\"stateRejected\":\"Profile rejected; choose another one\",\"stateRolledBack\":\"Profile rolled back; choose another one\",\"stateUnsupported\":\"Автоматичні профілі потребують оновлення застосунку панелі\",\"stateError\":\"Помилка оновлення профілю\",\"stateUnknown\":\"Не підтверджено\",\"discoveryFailed\":\"Some new panels may not be found automatically. If a custom profile is named below, correct it and save it. Otherwise, open this page again in a minute, and restart Home Assistant if this message is still shown.\",\"savedFollowing\":\"Профіль збережено. Панелі, які його використовують, оновлюються автоматично.\",\"stateCurrent\":\"Актуальний\",\"panelsSection\":\"Ваші панелі\",\"panelsHelp\":\"Панель автоматично використовує профіль для свого обладнання, якщо ви не вибрали тут інший профіль.\",\"panelsCount\":\"Панелей: {count}\",\"panelsAttention\":\"Потребують уваги: {count}\",\"panelsOffline\":\"Поза мережею: {count}\",\"columnPanel\":\"Панель\",\"columnProfile\":\"Профіль\",\"columnState\":\"Стан\",\"profileFor\":\"Профіль для панелі {panel}\",\"automatic\":\"Автоматично\",\"automaticNamed\":\"Автоматично · {profile}\",\"everyType\":\"{profile} · усі панелі типу {type}\",\"stateUpToDate\":\"Актуальний\",\"stateRunning\":\"Активний\",\"offlineShort\":\"Поза мережею\",\"updatesOnReconnect\":\"Профіль оновиться після повторного підключення панелі\",\"sendAgain\":\"Надіслати повторно\",\"editSection\":\"Редагувати профіль\",\"profileMenu\":\"Профіль\",\"groupUsed\":\"На ваших панелях\",\"groupEarlier\":\"Попередні версії профілю {profile}\",\"groupCustom\":\"Інші власні профілі\",\"groupSupplied\":\"Інші вбудовані профілі\",\"readOnlyVersion\":\"Версія {label} (лише читання)\",\"usedBy\":\"Використовують панелі: {panels}.\",\"yamlLines\":\"YAML профілю · рядків: {count}\",\"openFull\":\"Відкрити на все вікно\",\"closeFull\":\"Закрити повнорозмірне вікно\",\"grip\":\"Перетягніть, щоб показати більше рядків\",\"deleteVersion\":\"Видалити цю версію…\",\"checkSection\":\"Перевірити на панелі\",\"checkOn\":\"Перевірити на\",\"check\":\"Перевірити\",\"checkHelp\":\"Панель протестує профіль без збереження чи застосування.\",\"sendSection\":\"Надіслати\",\"saveNothing\":\"Поки що нічого зберігати.\",\"tryOn\":\"Випробувати на панелі {panel}\",\"tryOnHelp\":\"Перемикає панель {panel} на цей профіль. Інші панелі збережуть свої профілі. Попередній профіль можна повернути в розділі «Ваші панелі».\",\"tryNeedsSave\":\"Спочатку збережіть профіль.\",\"useForType\":\"Використовувати на всіх панелях типу {type}\",\"useForTypeHelp\":\"Панелі з цим обладнанням, які використовують автоматично підібраний профіль, перейдуть на цей профіль. Панелі, для яких ви вибрали профіль, збережуть свій профіль.\",\"stopForType\":\"Припинити використання для типу {type}\",\"stopForTypeHelp\":\"Ці панелі повернуться до автоматично підібраного профілю.\",\"noType\":\"Відкрийте профіль, щоб використовувати його на всіх панелях із відповідним обладнанням.\",\"toolsSub\":\"· що встановлено на вибраній панелі\",\"toolsPanel\":\"Панель\",\"refresh\":\"Оновити\",\"installedNone\":\"На цій панелі немає активних профілів або профілів, що відповідають її обладнанню.\",\"installedOffline\":\"{panel} is offline. Check that it is powered on and connected to your network.\",\"installedReading\":\"Зчитування даних панелі {panel}…\",\"installedNotRead\":\"The profiles on {panel} could not be read. Select Refresh to try again.\",\"chipRunning\":\"Активний\",\"chipSwitching\":\"Триває перемикання\",\"chipLastRunning\":\"Активний за останніми даними\",\"chipLastSwitching\":\"Тривало перемикання за останніми даними\",\"rowAuto\":\"вибрано автоматично для цього обладнання\",\"rowPinned\":\"вибрано для цієї панелі\",\"rowMatches\":\"відповідає цьому обладнанню\",\"copyToLibrary\":\"Копіювати до бібліотеки\",\"useThis\":\"Використовувати цей профіль\",\"matchedOn\":\"Збіг за такими ознаками: {predicates}\",\"matchPredicate\":\"{field}: {actual} (правило: {operator} «{value}»)\",\"matchProductName\":\"назва продукту\",\"matchModel\":\"модель\",\"matchDevice\":\"пристрій\",\"matchEquals\":\"дорівнює\",\"matchStartsWith\":\"починається з\",\"matchContains\":\"містить\",\"panelFacts\":\"Панель повідомляє назву продукту {product}, модель {model} і пристрій {device}. За цими даними визначаються відповідні вбудовані профілі.\",\"lastReply\":\"Остання відповідь панелі\",\"recoveryTitle\":\"Відновлення\",\"recoverySub\":\"· якщо виникла проблема з профілем панелі\",\"recoveryFor\":\"Для панелі {panel}, вибраної в полі «Перевірити на» й у розділі «Інструменти панелі». Кожна дія може перезапустити застосунок панелі.\",\"goAutomatic\":\"Повернутися до автоматичного вибору\",\"rollBackLast\":\"Відновити останній робочий профіль\",\"previousVersions\":\"Попередні версії\",\"openInEditor\":\"Відкрити в редакторі\",\"previousHelp\":\"Відкриває версію в розділі «Редагувати профіль» як новий незбережений профіль. Поки ви його не збережете, нічого не зміниться.\",\"openedCopy\":\"Відкрито як новий незбережений профіль. Поки ви його не збережете, нічого не зміниться.\",\"runsProfile\":\"Активний профіль: {profile}\",\"lastRanProfile\":\"Активний за останніми даними: {profile}\",\"rowSelected\":\"вибрано для цієї панелі, ще не активний\",\"chooseTypeHelp\":\"Виберіть обладнання, для якого призначено цей власний профіль.\"}"),
 		backups: {
@@ -7410,18 +7444,18 @@ var n = Object.freeze({
 			loadingHint: "请稍候",
 			empty: "尚未接入任何面板。",
 			failed: "无法打开面板。稍后会再次尝试。",
-			listFailed: "Your panels could not be loaded.",
+			listFailed: "无法加载您的面板列表。",
 			admin: "此页面必须由管理员打开。",
 			unreachableBody: "Home Assistant 目前无法连接到此面板。",
 			notLoadedBody: "此面板尚未在 Home Assistant 中加载。",
-			closed: "Home Assistant closed this panel’s page.",
+			closed: "Home Assistant 已关闭此面板的页面。",
 			frameTitle: "面板界面",
 			picklesStory: "熊猫 Pickles 逃跑了，正在到处捣乱。他动作慢又固执，要把他带回来可能需要一点时间。",
-			unreachableNext: "Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.",
-			notLoadedNext: "If Home Assistant has just started, wait a minute. Otherwise, open Integration settings and find this panel. If it is disabled, enable it; if not, reload it from its menu.",
-			failedNext: "If it has not opened after a few minutes, look at the panel’s screen for a sign-in or setup step, then check Repairs in Home Assistant.",
-			listFailedNext: "If they do not appear within a minute, reload this page in your browser. If that does not help, restart Home Assistant.",
-			closedNext: "It opens again by itself once Home Assistant can reach the panel. If it does not, check that the panel is powered on, then open Integration settings and check that this panel is not disabled.",
+			unreachableNext: "请确认面板已开机并已连接到平时使用的 Wi-Fi 或有线网络，然后在面板上打开 Panel Assistant。",
+			notLoadedNext: "如果 Home Assistant 刚刚启动，请等待一分钟。否则，请打开“集成设置”，找到此面板。如果面板已停用，请启用它。如果未停用，请从面板的菜单中重新加载它。",
+			failedNext: "如果几分钟后页面仍未打开，请查看面板屏幕上是否有登录或设置提示，然后查看 Home Assistant 中的“修复”。",
+			listFailedNext: "如果一分钟内仍未显示面板，请在浏览器中重新加载此页面。如果问题仍然存在，请重启 Home Assistant。",
+			closedNext: "Home Assistant 能再次连接到面板时，页面会自动重新打开。如果页面没有重新打开，请确认面板已开机，然后打开“集成设置”，确认此面板未被停用。",
 			pillOpening: "正在打开",
 			pillUnreachable: "无法连接",
 			pillNotLoaded: "未加载",
@@ -7465,7 +7499,7 @@ var n = Object.freeze({
 			start: "继续",
 			cancel: "取消",
 			ready: "",
-			unavailable: "安装程序不可用。请更新 Panel Assistant 后重试。",
+			unavailable: "No USB installer is published for this Panel Assistant build yet. Add the panel over the network instead: in Settings > Devices & services, add Panel Assistant and choose “Add a panel on your network”.",
 			admin: "请让 Home Assistant 管理员安装面板。",
 			waiting: "请在新窗口中继续。",
 			preparing: "正在准备应用…",
@@ -7481,6 +7515,8 @@ var n = Object.freeze({
 			title: "设置您的面板",
 			preparing: "正在准备应用…",
 			preparingSlow: "仍在准备应用。请保持 Home Assistant 标签页打开。",
+			handoffStopped: "The install was stopped in the Home Assistant tab. Open Home Assistant, start the install again, and keep that tab open until it finishes.",
+			handoffNotReady: "Home Assistant couldn’t get the app ready. Check that Home Assistant is running and connected to the internet, then start the install again there.",
 			connectHeading: "连接您的面板",
 			connectBody: "用 USB 数据线将面板连接到此电脑，然后点击“查找我的面板”。",
 			usbDebugging: "必须在面板的开发者选项中开启 USB 调试。",
@@ -7492,7 +7528,7 @@ var n = Object.freeze({
 			shellyDeveloperConnect: "打开“Android Settings”，在“Developer options”中开启“USB debugging”。然后将面板连接到这台电脑，再继续下方的操作。",
 			connect: "查找我的面板",
 			allowHeading: "允许此电脑连接",
-			allowBody: "On the panel, tick “Always allow from this computer” and tap Allow, so Panel Assistant can update it later without the cable. The panel remembers this approval. To withdraw it later, on most panels open Developer options and select “Revoke USB debugging authorizations”.",
+			allowBody: "请在面板上勾选“一律允许使用这台计算机进行调试”，然后点按“允许”，这样 Panel Assistant 以后无需连接数据线就能更新面板。面板会记住这项授权。日后如需撤销授权，在大多数面板上，您可以打开“开发者选项”，选择“撤销 USB 调试授权”。",
 			checkingPanel: "正在检查您的面板…",
 			confirmHeading: "可以开始安装",
 			confirmBody: "这会安装应用，并将其设为面板的主屏幕。Panel Assistant 不会移除或停用您的其他应用。",
@@ -7526,10 +7562,10 @@ var n = Object.freeze({
 			errorHeading: "未能完成",
 			tryAgain: "重试",
 			details: "技术支持详细信息",
-			unsupported: "This browser can’t talk to USB devices. Open Home Assistant in Chrome or Edge on a computer and start the install again.",
-			handoffFailure: "The installer couldn’t get what it needs from Home Assistant. Open Home Assistant, start the install again, and keep that tab open until it finishes.",
-			noSelection: "No panel was chosen. Press Try again, then Find my panel, and pick it from the list. If it isn’t listed, check that USB debugging is on, then try another cable: some cables power the panel but carry no data. On Windows, a missing USB driver can also keep it off the list; a Mac doesn’t need one.",
-			connectionTimeout: "The panel took too long to answer. Check the cable is firmly in, wake the panel’s screen and answer any question it is showing. If Panel Assistant is already installed on the panel, open it there. Then press Try again.",
+			unsupported: "此浏览器无法与 USB 设备通信。请在电脑上使用 Chrome 或 Edge 打开 Home Assistant，重新开始安装。",
+			handoffFailure: "安装程序无法从 Home Assistant 获取安装所需的内容。请打开 Home Assistant，重新开始安装，并保持该标签页打开，直到安装完成。",
+			noSelection: "未选择面板。请点击“重试”，再点击“查找我的面板”，然后从列表中选择面板。如果列表中没有该面板，请确认已开启 USB 调试，然后换一根线试试。有些线只能给面板供电，无法传输数据。在 Windows 上，缺少 USB 驱动程序也可能导致面板不在列表中显示。Mac 无需安装该驱动程序。",
+			connectionTimeout: "面板响应超时。请检查线缆是否插紧，唤醒面板屏幕，并回答屏幕上显示的所有问题。如果面板上已安装 Panel Assistant，请在面板上打开它。然后点击“重试”。",
 			disconnected: "面板已断开连接。请重新连接，等待面板启动后点击“重试”。",
 			pageClosed: "页面已关闭。",
 			progress: "进度",
@@ -7831,18 +7867,18 @@ var n = Object.freeze({
 			loadingHint: "請稍候",
 			empty: "目前尚未加入任何面板。",
 			failed: "無法開啟面板，稍後會自動再試一次。",
-			listFailed: "Your panels could not be loaded.",
+			listFailed: "無法載入你的面板清單。",
 			admin: "必須由管理員開啟此頁面。",
 			unreachableBody: "Home Assistant 目前無法連線至此面板。",
 			notLoadedBody: "此面板未在 Home Assistant 中載入。",
-			closed: "Home Assistant closed this panel’s page.",
+			closed: "Home Assistant 已關閉此面板的頁面。",
 			frameTitle: "面板介面",
 			picklesStory: "貓熊 Pickles 跑出來搗亂了。牠動作慢又固執，把牠帶回來可能得花一點時間。",
-			unreachableNext: "Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.",
-			notLoadedNext: "If Home Assistant has just started, wait a minute. Otherwise, open Integration settings and find this panel. If it is disabled, enable it; if not, reload it from its menu.",
-			failedNext: "If it has not opened after a few minutes, look at the panel’s screen for a sign-in or setup step, then check Repairs in Home Assistant.",
-			listFailedNext: "If they do not appear within a minute, reload this page in your browser. If that does not help, restart Home Assistant.",
-			closedNext: "It opens again by itself once Home Assistant can reach the panel. If it does not, check that the panel is powered on, then open Integration settings and check that this panel is not disabled.",
+			unreachableNext: "請確認面板已開機，並已連上平常使用的 Wi-Fi 或有線網路，然後在面板上開啟 Panel Assistant。",
+			notLoadedNext: "如果 Home Assistant 剛啟動，請等一分鐘。否則，請開啟「整合設定」，找出此面板。如果面板已停用，請啟用它。如果未停用，請從面板的選單重新載入它。",
+			failedNext: "如果幾分鐘後頁面仍未開啟，請查看面板畫面上是否有登入或設定提示，再查看 Home Assistant 中的「修復」。",
+			listFailedNext: "如果一分鐘內仍未顯示面板，請在瀏覽器中重新載入此頁面。如果問題仍未解決，請重新啟動 Home Assistant。",
+			closedNext: "Home Assistant 能再次連上面板時，頁面就會自動重新開啟。如果頁面沒有重新開啟，請確認面板已開機，再開啟「整合設定」，確認此面板未停用。",
 			pillOpening: "正在開啟",
 			pillUnreachable: "無法連線",
 			pillNotLoaded: "未載入",
@@ -7886,7 +7922,7 @@ var n = Object.freeze({
 			start: "繼續",
 			cancel: "取消",
 			ready: "",
-			unavailable: "安裝程式無法使用。請更新 Panel Assistant 後再試。",
+			unavailable: "No USB installer is published for this Panel Assistant build yet. Add the panel over the network instead: in Settings > Devices & services, add Panel Assistant and choose “Add a panel on your network”.",
 			admin: "請洽 Home Assistant 管理員安裝面板。",
 			waiting: "請在新視窗中繼續。",
 			preparing: "正在準備應用程式…",
@@ -7902,6 +7938,8 @@ var n = Object.freeze({
 			title: "設定面板",
 			preparing: "正在準備應用程式…",
 			preparingSlow: "仍在準備應用程式。請讓 Home Assistant 分頁保持開啟。",
+			handoffStopped: "The install was stopped in the Home Assistant tab. Open Home Assistant, start the install again, and keep that tab open until it finishes.",
+			handoffNotReady: "Home Assistant couldn’t get the app ready. Check that Home Assistant is running and connected to the internet, then start the install again there.",
 			connectHeading: "連接面板",
 			connectBody: "用 USB 傳輸線將面板連接到這部電腦，然後按「尋找我的面板」。",
 			usbDebugging: "請務必在面板的開發人員選項中開啟 USB 偵錯。",
@@ -7913,7 +7951,7 @@ var n = Object.freeze({
 			shellyDeveloperConnect: "開啟 Android 設定（Android Settings），並在開發人員選項（Developer options）中開啟 USB 偵錯。接著將面板連接到這部電腦，再繼續下方步驟。",
 			connect: "尋找我的面板",
 			allowHeading: "允許這部電腦連線",
-			allowBody: "On the panel, tick “Always allow from this computer” and tap Allow, so Panel Assistant can update it later without the cable. The panel remembers this approval. To withdraw it later, on most panels open Developer options and select “Revoke USB debugging authorizations”.",
+			allowBody: "請在面板上勾選「一律允許這部電腦」，再點選「允許」，這樣 Panel Assistant 之後就能在不接傳輸線的情況下更新面板。面板會記住這項授權。日後若要撤銷授權，在大多數面板上都可以開啟「開發人員選項」，選取「撤銷 USB 偵錯授權」。",
 			checkingPanel: "正在檢查面板…",
 			confirmHeading: "可以開始安裝",
 			confirmBody: "這會安裝應用程式，並將它設為面板的主畫面。Panel Assistant 不會移除或停用其他應用程式。",
@@ -7947,10 +7985,10 @@ var n = Object.freeze({
 			errorHeading: "操作未成功",
 			tryAgain: "再試一次",
 			details: "提供支援用的詳細資料",
-			unsupported: "This browser can’t talk to USB devices. Open Home Assistant in Chrome or Edge on a computer and start the install again.",
-			handoffFailure: "The installer couldn’t get what it needs from Home Assistant. Open Home Assistant, start the install again, and keep that tab open until it finishes.",
-			noSelection: "No panel was chosen. Press Try again, then Find my panel, and pick it from the list. If it isn’t listed, check that USB debugging is on, then try another cable: some cables power the panel but carry no data. On Windows, a missing USB driver can also keep it off the list; a Mac doesn’t need one.",
-			connectionTimeout: "The panel took too long to answer. Check the cable is firmly in, wake the panel’s screen and answer any question it is showing. If Panel Assistant is already installed on the panel, open it there. Then press Try again.",
+			unsupported: "此瀏覽器無法與 USB 裝置通訊。請在電腦上使用 Chrome 或 Edge 開啟 Home Assistant，重新開始安裝。",
+			handoffFailure: "安裝程式無法從 Home Assistant 取得安裝所需的內容。請開啟 Home Assistant，重新開始安裝，並保持該分頁開啟，直到安裝完成。",
+			noSelection: "尚未選取面板。請按「再試一次」，再按「尋找我的面板」，然後從清單中選取面板。如果清單中沒有該面板，請確認已開啟 USB 偵錯，再換一條線試試看。有些線只能為面板供電，無法傳輸資料。在 Windows 上，缺少 USB 驅動程式也可能導致面板未顯示在清單中。Mac 不需要安裝這個驅動程式。",
+			connectionTimeout: "等候面板回應的時間過長。請確認傳輸線已插牢，喚醒面板螢幕，並回答畫面上顯示的所有問題。如果面板已安裝 Panel Assistant，請在面板上開啟它。然後按「再試一次」。",
 			disconnected: "面板已中斷連線。請重新插上傳輸線，等待面板啟動，再按「再試一次」。",
 			pageClosed: "頁面已關閉。",
 			progress: "進度",
@@ -8215,15 +8253,15 @@ function f(e, t) {
 }
 Object.freeze({
 	repository: "panel-assistant/android",
-	commit: "07fd9238c167e4e8cb3a6bab6348d3b286344c18",
+	commit: "f8a099decb66d8ad9cc9432cfaff7644fd97bd35",
 	sha256: {
-		TOKENS_CSS: "d5414aa1d2f10251f1b8ecb93928cf7753918e693e9168a7fc45ae27f4c00395",
-		COMPONENTS_CSS: "d77cccc57c3d97a7a3f150cde94ecc9d840de74de85a71a3ae6f2a876d009d43",
+		TOKENS_CSS: "06dd4bd233929b6c28deecf0c491f04bd0cb98206ca8b6977664629a53365749",
+		COMPONENTS_CSS: "48a003935ee8920e238a5d0a8441661b24402a02fd4321b8d348f353c3b490b6",
 		ICON_SVG: "7c67447903573a39586503128cf5cab60989f86ba3fdaa45070a1211990278d7",
 		NAME_SVG: "62d6cba58c86fd2fe160822da9e8eeb09e1a2157738e63ffb2305c5a87208568"
 	}
 });
-var p = "/* Generated from tools/tokens/tokens.json by tools/tokens/tokens.py; do not edit.\n   Dark is the default. The light values apply when the viewing browser prefers light, unless\n   ?theme=dark pinned dark (`data-theme` on the document, `theme` on a Panel Assistant host), and\n   whenever ?theme=light pinned light. `:host` serves a shadow root, `:root` a page. */\n:root,:host{color-scheme:dark;\n  --bg:#111;--card:#181818;--card-head:#222;--input-bg:#1c1c1c;--input-bg2:#161616;--card-border:#242424;\n  --divider:#2a2a2a;--config-divider:#3a3a3a;--border:#333;--border2:#383838;--border-strong:#444;--text:#eee;\n  --text-bright:#fff;--text-soft:#ccc;--tab:#bbb;--dim:#888;--accent:#9af;--accent2:#9cf;--ok-dim:#8a8;\n  --icon:#7c8a99;--icon-dim:#6a7a8a;--hover:#1a1a1a;--knob:#eee;--disabled-bg:#222;--disabled-fg:#666;\n  --shadow:#000;--shimA:#141414;--shimB:#1f1f1f;--plot:#0d0d0d;--vtagrec-bg:#1f4d2e;--vtagrec-fg:#8fe0a8;\n  --setup-bg:#3a2f10;--setup-fg:#f5c451;--setup-link:#ffd97a;--crit-bg:#3a1512;--crit-fg:#ffb3a6;\n  --profile-danger-fg:#ffb3a6;--crit-link:#ffc9bf;--info-bg:#12233a;--info-bd:#2a557a;--info-fg:#9cc4ee;\n  --info-link:#bcd9f5;--api-desc:#667;--api-error:#d9534f;--api-ok:#5ad18a;\n  --autobright-band:rgba(74,158,255,.15);--autobright-grid:#343a44;--autobright-label:#888;\n  --backup-plain-warn:#c88;--cap-degraded:#d9a528;--cap-none:#d04a3b;--cap-ok:#48c774;--cfglink:#4a6a8a;\n  --chart-bg:#0d0d0d;--chart-blocked:#f5a623;--chart-cpu:#4a9eff;--chart-expected:#f1bd52;--chart-gpu:#f5a623;\n  --chart-grid:#383838;--chart-interaction:#d04a3b;--chart-label:#888;--chart-observed:#4a9eff;\n  --chart-proposed:#b77cff;--chart-ram:#48c774;--chart-updates:#4a9eff;--edge-crit:#e05a48;\n  --edge-info:#3d7fd0;--fact-warn:#f5c451;--fg-bad:#d04a3b;--fg-faint:#666;--fg-muted:#888;--fg-ok:#48c774;\n  --fg-warn:#d9a528;--highlight:#4a9eff;--install-rule:#2a2a2a;--link:#9cf;--listbox-shadow:rgba(0,0,0,.28);\n  --log-error:#f07868;--log-info:#cfcfcf;--log-verbose:#777;--log-warn:#f5c451;--primary-text:#fff;\n  --pkg-active:#3fb950;--pkg-dialog-bg:#1a1a1a;--pkg-dialog-border:#333;--pkg-dialog-fg:#eee;\n  --pkg-divider:#222;--pkg-note:#9aa;--pkg-protected:#777;--primary:#2557a7;--profile-danger-border:#8b342f;\n  --profile-editor-active-line:rgba(127,153,204,.09);--profile-editor-selection:rgba(77,121,195,.35);\n  --profile-issue-error:#d05248;--profile-issue-info:#4284bb;--profile-issue-warning:#c6952d;\n  --profile-modal-backdrop:rgba(0,0,0,.66);--profile-modal-shadow:rgba(0,0,0,.5);--profile-ok-fg:#9ee5ad;\n  --pswitch-border:#2a3550;--pswitch-border-hover:#4a6ba0;--screenshot-backdrop:rgba(0,0,0,.72);\n  --screenshot-error:#e07868;--screenshot-frame-bg:#000;--self-row-border:#2a2a2a;--shot-failed-fg:#a88;\n  --sleep-allow:#9aafc2;--sleep-allow-fg:#172533;--sleep-blocked-a:#a33b3b;--sleep-blocked-b:#5b2626;\n  --sleep-detected:#c89a18;--sleep-detected-fg:#17130a;--sleep-hold:#287dcc;--sleep-inhibited-stripe:#f1bd52;\n  --sleep-interval-fg:#fff;--sleep-loading-overlay:rgba(18,22,28,.76);--sleep-off:#68727f;\n  --sleep-off-fg:#f4f6f8;--sleep-policy-lane:rgba(74,158,255,.11);--status-bad:#d34b42;--status-ok:#45a65a;\n  --status-warn:#c58a16;--uninstall-select-bg:#1c1c1c;--uninstall-select-border:#444;\n  --uninstall-select-fg:#eee;--api-response-fg:#cdd;}\n@media (prefers-color-scheme: light){:root:not([data-theme=dark]),:host(:not([theme=dark])){color-scheme:light;\n  --bg:#f2f3f5;--card:#fff;--card-head:#e7ebef;--input-bg:#f6f7f9;--input-bg2:#fafbfc;--card-border:#d9dde3;\n  --divider:#e4e7ec;--config-divider:#e4e7ec;--border:#c9cfd7;--border2:#c4cad2;--border-strong:#b6bec8;\n  --text:#1b2430;--text-bright:#000;--text-soft:#2c3644;--tab:#4a5462;--dim:#6a7480;--accent:#1e56a8;\n  --accent2:#0b6a8e;--ok-dim:#3f7d49;--icon:#5b6b7a;--icon-dim:#74818f;--hover:#e9ecef;--knob:#fff;\n  --disabled-bg:#e2e5e9;--disabled-fg:#9aa3ad;--shadow:rgba(0,0,0,.18);--shimA:#e8eaee;--shimB:#f6f7f9;\n  --plot:#e8ecf0;--vtagrec-bg:#d9efe0;--vtagrec-fg:#1f6b3a;--setup-bg:#fcf4dc;--setup-fg:#7a5a10;\n  --setup-link:#8a6400;--crit-bg:#fceceb;--crit-fg:#a02c20;--profile-danger-fg:#a02c20;--crit-link:#7c1f16;\n  --info-bg:#e9f1fb;--info-bd:#b9d2ec;--info-fg:#26567e;--info-link:#1a4468;}}\n:root[data-theme=light],:host([theme=light]){color-scheme:light;\n  --bg:#f2f3f5;--card:#fff;--card-head:#e7ebef;--input-bg:#f6f7f9;--input-bg2:#fafbfc;--card-border:#d9dde3;\n  --divider:#e4e7ec;--config-divider:#e4e7ec;--border:#c9cfd7;--border2:#c4cad2;--border-strong:#b6bec8;\n  --text:#1b2430;--text-bright:#000;--text-soft:#2c3644;--tab:#4a5462;--dim:#6a7480;--accent:#1e56a8;\n  --accent2:#0b6a8e;--ok-dim:#3f7d49;--icon:#5b6b7a;--icon-dim:#74818f;--hover:#e9ecef;--knob:#fff;\n  --disabled-bg:#e2e5e9;--disabled-fg:#9aa3ad;--shadow:rgba(0,0,0,.18);--shimA:#e8eaee;--shimB:#f6f7f9;\n  --plot:#e8ecf0;--vtagrec-bg:#d9efe0;--vtagrec-fg:#1f6b3a;--setup-bg:#fcf4dc;--setup-fg:#7a5a10;\n  --setup-link:#8a6400;--crit-bg:#fceceb;--crit-fg:#a02c20;--profile-danger-fg:#a02c20;--crit-link:#7c1f16;\n  --info-bg:#e9f1fb;--info-bd:#b9d2ec;--info-fg:#26567e;--info-link:#1a4468;}\n", m = ".topbar{position:sticky;top:0;z-index:20;background:var(--bg);box-shadow:0 6px 14px -10px var(--shadow);margin-bottom:16px}\n.topbar .nav{margin-bottom:0;padding-bottom:2px}\n/* Page header lock-up from the brand asset set (website src/brand): beside a mark H high the name is drawn\n   0.536 H tall (Sora 40 beside a 56 mark; name.svg is its 30-unit ink box), 0.18 H away, with its baseline\n   on the bottom edge of the house, 0.233 H above the mark's foot. The version caption fills that 0.233 H\n   under the name, so the header keeps the old logo's height (H = 2.1 x 1.3rem) and its first-paint size. */\n.logo{height:2.73rem;width:3.64rem;margin-right:.49rem;flex:none}\n.brand{display:flex;flex-direction:column;align-self:flex-end;flex:none;white-space:nowrap;color:var(--text)}\n.brand-name{display:block;height:1.4625rem;width:14.084rem;fill:currentColor}\n.brand-version{display:block;height:.636rem;font-size:11px;line-height:.636rem;color:var(--dim);font-weight:400}\n.cards{columns:400px;column-gap:18px;container:panelcards/inline-size}\n.card{background:var(--card);border:1px solid var(--card-border);border-radius:12px;padding:14px 16px;margin:0 0 18px;break-inside:avoid;-webkit-column-break-inside:avoid;box-sizing:border-box;--single-column:0}\n/* A list of setting rows laid out as a card wall: each row stays whole in its column. */\n.cards>.frow{break-inside:avoid;-webkit-column-break-inside:avoid}\n/* Card title-bar: a subtly demarcated full-width header (slight tint + divider) separating the title\n   from content. Also the intended drag handle for card reordering + home for a collapse triangle. */\n.card h2{margin:-14px -16px 12px;padding:9px 16px;background:var(--card-head);border-bottom:1px solid var(--divider);border-radius:12px 12px 0 0;font-size:.95rem;color:var(--accent2);text-transform:uppercase;letter-spacing:.04em}\n@container panelcards (width < 818px){.card{content-visibility:auto;contain-intrinsic-size:auto 300px;--single-column:1}}\n.note{color:var(--ok-dim);margin-top:8px;font-size:.82rem;overflow-wrap:break-word}   /* a long code sample or package id breaks rather than scrolling the page */\n/* Self-contained so it looks identical on <button> AND <a> (the \"Open in HA\" link) — anchors don't\n   inherit the button{} border/radius/colour, so spell them out + kill the link underline. */\n.pbtn{font-size:.8rem;padding:6px 12px;background:var(--input-bg);border:1px solid var(--border-strong);border-radius:8px;color:var(--text);cursor:pointer;text-decoration:none;display:inline-block;line-height:1.3;font-family:inherit}\n/* Button: bare <button> and .pbtn.primary are the primary action, .pbtn the quiet one; .on is a pressed quiet button. */\n.pbtn.primary,.pbtn.on{background:var(--primary);border-color:var(--primary);color:var(--primary-text)}\n.pbtn.danger{border-color:var(--profile-danger-border);color:var(--profile-danger-fg)}   /* a quiet button whose action cannot be taken back */\n.pbtn:disabled{opacity:.4;cursor:not-allowed}   /* capability missing (no a11y / no root) — shown but inert */\n/* Notice row: every advisory on these pages, one line the height of the old strip. Severity is the pill\n   word (Notice.kt / HaNotice in i18n.js), never a fill: the five that ask for attention carry one accent\n   dot, Unavailable and Resolved an outlined pill with none. Narrow widths wrap the action under the text. */\n.notice{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;background:var(--card);border:1px solid var(--border);border-radius:8px;padding:12px 14px;margin:10px 0!important;color:var(--text);font-size:.92rem;overflow-wrap:anywhere}\n/* Pill: one word in an outlined capsule, the one badge on every page. A pill that asks for attention\n   carries the accent dot (.pill.dot; a notice row's pill unless it is Unavailable or Resolved); state is\n   the word, never a fill colour. */\n.pill,.notice-pill{display:inline-flex;align-items:center;gap:6px;flex:0 0 auto;white-space:nowrap;padding:0 10px;line-height:1.3;border-radius:999px;border:1px solid var(--border-strong);font-size:.82rem;font-weight:600;vertical-align:middle}\n.pill.dot::before,.notice-pill::before{content:\"\";width:7px;height:7px;border-radius:50%;background:var(--accent)}\n.card h2 .pill{float:right;color:var(--text)}   /* the title bar is accent-coloured; elsewhere a pill takes its context's colour */\n.notice[data-severity=unavailable] .notice-pill::before,.notice[data-severity=resolved] .notice-pill::before{display:none}\n.notice[data-severity=unavailable],.notice[data-severity=resolved]{color:var(--dim)}\n.notice-text{flex:1 1 18rem;min-width:0}\n.notice-title{font-weight:600}\n.notice-detail{color:var(--dim)}\n.notice a{color:var(--accent);font-weight:600}\n.notice-action{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-left:auto}\n.nav{display:flex;gap:2px;flex-wrap:wrap;margin:0 0 16px;border-bottom:1px solid var(--card-border)}\n.nav a{padding:9px 16px;color:var(--tab);text-decoration:none;border-bottom:2px solid transparent;font-size:.95rem}\n.nav a:hover{color:var(--text);background:var(--hover)}\n.nav a.active{color:var(--text-bright);border-bottom-color:var(--primary)}\n.nav .disabled-tab{padding:9px 16px;color:var(--dim);opacity:.45;border-bottom:2px solid transparent;cursor:not-allowed}\n.entity-bulk{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}\n.entity-pager{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px}\n.tablewrap{overflow:hidden;max-width:100%;container:entitytable/inline-size}.entity-table{width:100%;table-layout:fixed;border-collapse:collapse;font-size:.85rem}.entity-table th,.entity-table td{padding:8px 10px;border-bottom:1px solid var(--card-border);text-align:left;vertical-align:middle;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.entity-table .col-select{width:34px;padding-left:6px;padding-right:4px}.entity-table .col-entity{width:auto}.entity-table .col-access{width:190px;text-align:center}.entity-table .col-rate{width:185px;text-align:center}.entity-table .col-reason{width:145px}.entity-table .col-last{width:95px}.entity-table .col-override{width:115px}.entity-table code{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.35}.entity-table select{width:auto;max-width:100%}.metric-rank{font-family:inherit;font-variant-numeric:tabular-nums}.rank-low{color:var(--status-ok)}.rank-mid{color:var(--status-warn)}.rank-high{color:var(--status-bad)}.reason-icons{display:none}.reason-icon{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;margin-right:3px;border:1px solid var(--border);border-radius:50%;font-size:.76rem;color:var(--dim)}\n@container entitytable (width <= 1126px){.entity-table .col-last{display:none}.entity-table .col-entity{width:auto}}\n@container entitytable (width <= 876px){.entity-table .col-access{display:none}}\n@container entitytable (width <= 710px){.entity-table .col-rate{display:none}}\n@container entitytable (width <= 550px){.entity-table .col-reason{width:82px}.entity-table .reason-text{display:none}.entity-table .reason-icons{display:inline-flex}.entity-table .col-override{width:104px}.entity-table th,.entity-table td{padding-left:6px;padding-right:6px}}\n.entity-table th button{appearance:none;display:inline-block;border:0;background:transparent;color:inherit;font:inherit;font-weight:700;padding:0;cursor:pointer}.entity-table th button:hover,.entity-table th button.sorted{color:var(--accent2)}.entity-table th button.sorted::after{content:attr(data-dir);font-size:0}.entity-table th button[data-dir=\"asc\"]::after{content:\" \\2191\";font-size:inherit}.entity-table th button[data-dir=\"desc\"]::after{content:\" \\2193\";font-size:inherit}\n/* Sortable headers are buttons, which an ellipsis cannot shorten: the header row may grow instead, each\n   button stays on one line, its period hint sits on its own line, and the metric columns are wide enough\n   for the longest shipped label so no header is clipped or slides under its neighbour. */\n.entity-table th{white-space:normal;vertical-align:bottom}\n.entity-table th button{white-space:nowrap;text-align:inherit;max-width:100%}\n.entity-table th small{display:block;font-weight:400;white-space:normal}\n.entity-table .col-rate{width:215px}\n.entity-table .col-last{width:135px}\n.entity-table .col-override{width:140px}\n@container entitytable (width <= 550px){.entity-table .col-reason{width:72px}.entity-table .col-override{width:132px}\n  /* The entity id is the row's identity: wrap it rather than cut it to a few characters. */\n  .entity-table td.col-entity,.entity-table td.col-entity code{white-space:normal;overflow-wrap:anywhere}}\n/* The entity table's sortable headers are single words that cannot wrap: smaller header type lets the\n   Override column fit its longest translation while the entity column keeps its own header whole. The\n   width is in rem so it grows with the header text under a larger browser text size. */\n@container entitytable (width <= 429px){.entity-table th{font-size:.72rem}.entity-table .col-override{width:7.75rem}}\n/* On a phone-width table three columns leave the entity a few characters a line. Each entity takes two\n   lines instead: its tick and its name and id at full width, then why it is listed beside its menu. The heading row\n   takes the same two lines, so every sort control stays where its column is. */\n@container entitytable (width <= 429px){\n  .entity-table,.entity-table thead,.entity-table tbody{display:block}\n  .entity-table tr{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;border-bottom:1px solid var(--card-border)}\n  .entity-table tr>th,.entity-table tr>td{display:block;width:auto;border-bottom:0}\n  .entity-table tr>.col-select{grid-column:1;grid-row:1 / 3}\n  .entity-table tr>.col-entity{grid-column:2 / 4;grid-row:1;padding-bottom:0}\n  .entity-table tr>.col-reason{grid-column:2;grid-row:2;width:auto;padding-top:0;padding-bottom:6px;white-space:normal}\n  .entity-table tr>.col-override{grid-column:3;grid-row:2;padding-top:0;padding-bottom:6px;width:7.75rem}\n  .entity-table tr>th.col-select{grid-row:1}\n  .entity-table .reason-text{display:inline}.entity-table .reason-icons{display:none}\n}\n.navburger{display:none;flex:none;align-self:center;font-size:1rem;line-height:1}\n.nav-collapsed .navburger{display:inline-flex;align-items:center}\n.nav-collapsed .nav{display:none}                  /* collapsed + closed: just the hamburger */\n/* Open menu: an OVERLAY dropdown (absolute, anchored below the header inside the sticky .topbar) so it\n   floats over the page instead of pushing content down. */\n.nav-collapsed.nav-open .nav{display:flex;flex-direction:column;flex-wrap:nowrap;gap:0;\n  position:absolute;top:100%;left:0;z-index:30;min-width:180px;\n  background:var(--input-bg);border:1px solid var(--divider);border-radius:0 0 10px 10px;box-shadow:0 10px 22px -6px var(--shadow);overflow:hidden}\n.nav-collapsed.nav-open .nav a{width:100%;box-sizing:border-box;border-bottom:1px solid var(--card-border);border-left:3px solid transparent}\n.nav-collapsed.nav-open .nav a:last-child{border-bottom:0}\n.nav-collapsed.nav-open .nav a.active{border-left-color:var(--primary);background:var(--card)}\n.nav.nav-measure{flex-wrap:nowrap;overflow:hidden}     /* measurement only — force one line so overflow is detectable */\n/* A label's last word, the advanced diamond and the help button never wrap apart. */\n.flabel-tail{white-space:nowrap}\n.adv-mark{display:inline-block;margin-left:.3rem;font-size:.55em;line-height:1;color:var(--dim);vertical-align:middle}\n.info-btn{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;margin-left:.4rem;padding:0;vertical-align:middle;position:relative;top:-.1em;border-radius:50%;border:1px solid var(--border-strong);background:transparent;color:var(--accent2);font:italic 700 .72rem/1 Georgia,serif;cursor:pointer}\n.info-btn::before{content:\"i\"}\n.info-btn:hover,.info-btn[aria-expanded=true]{background:var(--info-bg);border-color:var(--info-bd)}\n/* One help popover per page, in the top layer where supported, fixed otherwise. It scrolls within\n   itself and never hands a scroll on to the page. */\n.cfg-help{display:none;position:fixed;inset:auto;margin:0;z-index:40;box-sizing:border-box;width:min(360px,calc(100vw - 32px));max-height:min(60vh,420px);overflow:auto;overscroll-behavior:contain;background:var(--card);color:var(--text);border:1px solid var(--border-strong);border-radius:10px;box-shadow:0 18px 55px var(--shadow);padding:12px 14px}\n.cfg-help.open{display:block}\n.cfg-help::backdrop{background:transparent}\n.cfg-help-head{display:flex;align-items:flex-start;gap:8px;margin-bottom:6px}\n.cfg-help-head b{flex:1;min-width:0;font-size:.9rem;color:var(--accent)}\n.cfg-help-close{flex:0 0 auto;width:26px;height:26px;line-height:1;padding:0;display:inline-flex;align-items:center;justify-content:center;background:none;border:1px solid var(--border);border-radius:6px;color:var(--dim);cursor:pointer;font-size:1rem}\n.cfg-help-body{font-size:.84rem;line-height:1.45;overflow-wrap:anywhere}\n.cfg-help-body p{margin:0 0 8px}.cfg-help-body p:last-child{margin-bottom:0}\n.cfg-help-body ul{margin:0 0 8px;padding-left:18px}.cfg-help-body li{margin:2px 0}\n.cfg-help-body a,.cfg-help-foot a{color:var(--accent2)}\n.cfg-help-body code{font-size:.92em}\n.cfg-help-foot{margin-top:8px;padding-top:8px;border-top:1px solid var(--divider);font-size:.76rem}\n@media (max-width:600px){.cfg-help{left:16px;right:16px;top:auto;bottom:calc(16px + env(safe-area-inset-bottom,0px));width:auto;max-height:55vh}}\n/* A label's first line shares the text baseline of the control beside it. A switch or an icon button has no\n   text, so each carries a zero-width strut that puts its baseline where centred text would sit. */\n.frow{display:flex;align-items:baseline;gap:12px;padding:10px 0;border-top:1px solid var(--config-divider)}\n.toggle,.pip{display:inline-flex;align-items:center}\n.toggle::before,.pip::before{content:\"\";flex:none;width:0;height:.68rem}\n/* Labels start level with the top of their control rather than centring on a tall one. */\n.frow .flabel>span:first-child{display:block;min-height:24px;line-height:24px}\n.card>h2+.frow{border-top:0}\n/* The label keeps room for its last word and help button; a control that no longer fits beside it\n   wraps below instead of covering the button. */\n.frow{flex-wrap:wrap}\n.frow .flabel{flex:1;min-width:min-content;max-width:100%}\n.frow .fctl{margin-left:auto}\n.frow .flabel small,.frow>small{display:block;color:var(--dim);font-weight:400;font-size:.8em;margin-top:2px;overflow-wrap:anywhere}\n.frow>small{flex:1 1 100%;order:1;margin-top:-8px}\n.frow p.flabel,.frow .flabel p{margin:0}\n.frow .fctl{flex:0 0 auto;display:flex;align-items:center;gap:12px;max-width:50%}\n/* A text field keeps its 170px beside its HA-exposure button even where half the row is less (a 400px card\n   at 1280px): the label yields the width, or the control moves under it, instead of the field running\n   past the card. A flex item's automatic minimum is capped by its max-width; an explicit one is not. A\n   menu is left to shrink: its widest choice can be far wider than the row. */\n.frow .fctl:has(>input[type=text],>input[type=password],>input[type=number],>input[type=search],>.ha-entity-picker){min-width:min-content}\n/* An action row keeps its button on one line: when a translation no longer fits beside the label, the\n   button moves below it intact instead of wrapping inside itself. The label starts at its title's width,\n   so a title and its button share the line whenever they fit and the button wraps only when they do not;\n   the lines under the title take the width the title leaves and do not size the label. (A fixed 10em start\n   wrapped a short title's button in four languages at 1280 px; no start at all let a Chinese label shrink to\n   one character beside a file picker.) */\n.frow.frow-action{flex-wrap:wrap}\n.frow.frow-action .flabel{flex:1 1 auto}\n.frow.frow-action .flabel>:not(:first-child){contain:inline-size}\n.frow.frow-action .fctl{max-width:100%;margin-left:auto;flex-wrap:wrap}\n/* A button in any row keeps its text on one line; the control beside it yields the width instead. */\n.frow .fctl>.pbtn{white-space:nowrap;flex-shrink:0}\n.frow.dependency-disabled{opacity:.48}\n/* Keep native dropdowns aligned with the text fields beside them.  WebView's native select\n   metrics are otherwise shorter than equivalent inputs even when padding and font match. */\n.frow input[type=text],.frow input[type=password],.frow input[type=number],.frow input[type=search],.frow select{box-sizing:border-box;height:34px;background:var(--input-bg2);border:1px solid var(--border2);color:var(--text);border-radius:6px;padding:6px 8px;min-width:170px;font:inherit}\n/* A linked setting adds its HA-exposure button beside the control. Let a direct native select yield\n   its 170px preferred width inside the 50% control column instead of spilling the exact button+gap\n   excess beyond a 400px masonry card. Wrapped pickers retain their narrower dedicated rules below. */\n.frow .fctl>select{min-width:0;max-width:100%}\n/* WebKit keeps a select's vertical padding inside the fixed 34px box and clips the value text; the\n   browser centres select text itself, so only the horizontal padding is needed. */\n.frow select{padding-top:0;padding-bottom:0}\n/* A field row on a wide page: the menu or field follows its label directly and takes the spare width, up to\n   a reading width; a button stays after it. It wraps under the label when the row is too narrow. */\n.frow.frow-field .flabel{flex:0 0 auto}\n.frow.frow-field .fctl{flex:1 1 0;min-width:min(12em,100%);max-width:40rem;margin-left:0}\n.frow.frow-field .fctl{flex-wrap:wrap}\n/* A menu is as wide as its longest choice and a text field has one set width; neither stretches to the card. */\n.frow.frow-field .fctl>select{flex:0 1 auto;min-width:min(8rem,100%)}.frow.frow-field .fctl>input{flex:0 1 20rem;min-width:0}\n/* How a gesture is done (gesture-animation.js): a panel drawn in the page's own colours, a finger in the accent,\n   looping every 2.6 s; still under prefers-reduced-motion. A gesture's help shows it above the text, and Add shows\n   it beside the chosen gesture's description and the Add button (.gesture-preview, the row's full width). */\n.gx{display:block;width:100%;max-width:240px;height:auto;margin:0 0 8px}\n.gx-body{fill:var(--card-head);stroke:var(--border-strong);stroke-width:1}\n.gx-screen{fill:var(--bg)}\n.gx-tile{fill:var(--card)}\n.gx-dark .gx-screen{fill:var(--screenshot-frame-bg)}\n.gx-band{fill:var(--accent);opacity:.18}\n.gx-trail{fill:none;stroke:var(--accent);stroke-opacity:.4;stroke-width:3;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:0}\n.gx-tip{fill:var(--accent);fill-opacity:.4}\n.gx-finger{fill:var(--accent)}\n.gx-halo{fill:var(--accent);opacity:.25}\n.gx-ring{fill:none;stroke:var(--accent);stroke-width:2.2;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:0}\n.gx-ripple{fill:none;stroke:var(--accent);stroke-width:1.4;opacity:0}\n.gx-times{font-size:7px;fill:var(--dim)}\n.gx-hand{fill:var(--text-soft);opacity:.85}\n.gx-sensor{fill:var(--dim)}\n.gx-glow{fill:var(--accent);opacity:0}\n.gx-trail,.gx-ring,.gx-tap,.gx-ripple,.gx-press,.gx-hand,.gx-glow,[class^=\"gx-m-\"]{animation-duration:2.6s;animation-iteration-count:infinite;animation-timing-function:ease-in-out}\n.gx-tap,.gx-ripple,.gx-press{transform-box:fill-box;transform-origin:center}\n.gx-trail{animation-name:gx-trail}\n.gx-ring{animation-name:gx-fill}\n.gx-tap{animation-name:gx-tap}\n.gx-ripple{animation-name:gx-ripple}\n.gx-press{animation-name:gx-press}\n.gx-hand{animation-name:gx-hand}\n.gx-glow{animation-name:gx-glow}\n.gx-m-edge_top{animation-name:gx-m-edge_top}\n.gx-m-edge_left{animation-name:gx-m-edge_left}\n.gx-m-edge_right{animation-name:gx-m-edge_right}\n.gx-m-two_left{animation-name:gx-m-two_left}\n.gx-m-two_right{animation-name:gx-m-two_right}\n.gx-m-two_up{animation-name:gx-m-two_up}\n.gx-m-two_down{animation-name:gx-m-two_down}\n@keyframes gx-trail{0%,10%{stroke-dashoffset:1}62%,100%{stroke-dashoffset:0}}\n@keyframes gx-m-edge_top{0%{transform:translate(0,0);opacity:0}10%{transform:translate(0,0);opacity:1}62%{transform:translate(0,30px);opacity:1}76%,100%{transform:translate(0,30px);opacity:0}}\n@keyframes gx-m-edge_left{0%{transform:translate(0,0);opacity:0}10%{transform:translate(0,0);opacity:1}62%{transform:translate(34px,0);opacity:1}76%,100%{transform:translate(34px,0);opacity:0}}\n@keyframes gx-m-edge_right{0%{transform:translate(0,0);opacity:0}10%{transform:translate(0,0);opacity:1}62%{transform:translate(-34px,0);opacity:1}76%,100%{transform:translate(-34px,0);opacity:0}}\n@keyframes gx-m-two_left{0%{transform:translate(0,0);opacity:0}10%{transform:translate(0,0);opacity:1}62%{transform:translate(-36px,0);opacity:1}76%,100%{transform:translate(-36px,0);opacity:0}}\n@keyframes gx-m-two_right{0%{transform:translate(0,0);opacity:0}10%{transform:translate(0,0);opacity:1}62%{transform:translate(36px,0);opacity:1}76%,100%{transform:translate(36px,0);opacity:0}}\n@keyframes gx-m-two_up{0%{transform:translate(0,0);opacity:0}10%{transform:translate(0,0);opacity:1}62%{transform:translate(0,-30px);opacity:1}76%,100%{transform:translate(0,-30px);opacity:0}}\n@keyframes gx-m-two_down{0%{transform:translate(0,0);opacity:0}10%{transform:translate(0,0);opacity:1}62%{transform:translate(0,30px);opacity:1}76%,100%{transform:translate(0,30px);opacity:0}}\n@keyframes gx-tap{0%,8%{opacity:0;transform:scale(.6)}12%{opacity:1;transform:scale(1)}20%{opacity:.3}28%{opacity:1;transform:scale(1)}36%{opacity:.3}46%,100%{opacity:0;transform:scale(.8)}}\n@keyframes gx-ripple{0%,10%{opacity:0;transform:scale(.6)}14%{opacity:.8}24%{opacity:0;transform:scale(1.8)}26%{opacity:.8;transform:scale(.6)}36%,100%{opacity:0;transform:scale(1.8)}}\n@keyframes gx-press{0%{opacity:0;transform:scale(.6)}8%,70%{opacity:1;transform:scale(1)}82%,100%{opacity:0;transform:scale(1)}}\n@keyframes gx-fill{0%,10%{stroke-dashoffset:1;opacity:1}56%,70%{stroke-dashoffset:0;opacity:1}82%,100%{stroke-dashoffset:0;opacity:0}}\n@keyframes gx-hand{0%{transform:translate(-40px,0)}70%,100%{transform:translate(150px,0)}}\n@keyframes gx-glow{0%,24%{opacity:0}34%{opacity:.9}52%,100%{opacity:0}}\n@media (prefers-reduced-motion:reduce){.gx *{animation:none!important}.gx-hand{transform:translate(55px,0)}.gx-glow{opacity:.9}.gx-tap{opacity:1}}\n.gesture-preview{flex:1 0 100%;box-sizing:border-box;min-width:0;order:2;display:grid;grid-template-columns:132px minmax(0,1fr);gap:12px;align-items:center;margin-top:2px;padding:10px;border:1px solid var(--border);border-radius:10px}\n.gesture-preview .gx{margin:0}\n.gesture-preview p{margin:0 0 8px;font-size:.85em;color:var(--text-soft)}\n.cfg-help-body .gx{max-width:180px}\n/* While a gesture is chosen its name fills the Set for this panel menu, so on a phone the menu goes under the label rather than squeezing it. */\n.frow.gesture-set .flabel{min-width:min(12em,100%)}\n@media (max-width:420px){.gesture-preview{grid-template-columns:96px minmax(0,1fr)}}\n.toggle{position:relative;box-sizing:content-box;width:40px;height:22px;border-radius:12px;background:var(--border);border:1px solid var(--border-strong);cursor:pointer;transition:.15s;flex:0 0 auto}\n.toggle.on,input:checked+.toggle{background:var(--primary);border-color:var(--primary)}\n.toggle.blocked{opacity:.4;cursor:not-allowed}\n.toggle::after{content:\"\";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:var(--knob);transition:.15s}\n.toggle.on::after,input:checked+.toggle::after{left:20px}\n.toggle:focus-visible,input:focus-visible+.toggle,.pip:focus-visible{outline:2px solid var(--accent);outline-offset:3px}\n.muted{color:var(--dim)}\n\n/* On a phone a row keeps its control beside the label whenever the two fit, as on a wide page: the rules above\n   wrap the control under the label only when they do not. A menu, number or button keeps its natural width,\n   up to the whole row; a number field is as wide as a few digits, not a text field's 170px. A free-text field\n   (a name, an address, a token) takes the whole row under its label, since its content has no natural width\n   and a label squeezed beside it reads worse than the two stacked. A switch row never wraps. */\n@media(max-width:600px){\n  .frow{gap:8px}\n  .frow .fctl{max-width:100%}\n  .frow .fctl:has(>input[type=text],>input[type=password],>input[type=search],>.ha-entity-picker,textarea){flex:1 1 100%}\n  .frow .fctl>input:is([type=text],[type=password],[type=search]){flex:1 1 auto;min-width:0}\n  .frow .fctl>input[type=number]{min-width:0;width:6em}\n  .frow.frow-compact .flabel{flex:1 1 0;min-width:0}\n}\n.log-toolbar{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:0 0 10px}\n.log-source,.log-actions{display:flex;align-items:center;gap:8px;flex:0 0 auto}\n.log-source{font-size:.8rem}\n.log-toolbar select{font:inherit;font-size:.8rem;padding:6px 8px;border-radius:8px;border:1px solid var(--border-strong);background:var(--input-bg);color:var(--text)}\n.log-toolbar .log-filter{width:auto;min-width:140px;flex:1 1 220px;margin:0;box-sizing:border-box;font-size:.95rem;padding:8px 11px;border-radius:8px;border:1px solid var(--border-strong);background:var(--input-bg);color:var(--text)}\n.log-actions{margin-left:auto}\n.log-toolbar .log-follow{display:flex;flex-direction:row;align-items:center;gap:4px;margin:0;white-space:nowrap}\n.logview{height:60vh;overflow-y:auto;background:var(--chart-bg);border:1px solid var(--divider);border-radius:8px;padding:8px 10px;font:.78rem/1.45 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;word-break:break-all}\n/* On a phone, wrap log lines at spaces before splitting a word. */\n@media(max-width:600px){.logview{word-break:normal;overflow-wrap:anywhere}}\n.lg-line{min-height:1em}\n.lg-V,.lg-D{color:var(--log-verbose)}\n.lg-I{color:var(--log-info)}\n.lg-W{color:var(--log-warn)}\n.lg-E,.lg-F{color:var(--log-error)}\n/* Guided setup (/setup) — one linear column, deliberately NOT the .cards masonry: a journey has an\n   order, and multi-column layout destroys it. Reuses the theme tokens and the .notice row so\n   the wizard inherits dark/light for free. */\n.wiz{max-width:520px;margin:0 auto;padding:4px 0 24px}\n.wiz-step .card{margin:0 0 14px}\n.wiz-step h2{text-transform:none;letter-spacing:0;font-size:1.15rem;color:var(--text)}\n/* The step heading is focused programmatically (tabindex=-1) so screen readers announce each new\n   step, but it is not keyboard-reachable, so its default focus ring is pure visual noise — it made the\n   title bar look like a selected text field on load. Suppress the ring; the announcement remains. */\n.wiz-step h2:focus{outline:none}\n.wiz-lead{color:var(--dim);margin:2px 0 14px}\n/* Wizard selects match the form's field metrics — browser-default select text read as tiny against the\n   1rem inputs on hardware review; proportionate, not dominant, not minuscule. */\n.wiz select{width:100%;font:inherit;font-size:1rem;min-height:42px;padding:8px 10px;margin:6px 0;background:var(--input-bg2);border:1px solid var(--border2);color:var(--text);border-radius:6px}\n/* The Custom dashboard-path input sits directly beneath the wizard's select and has to read as the\n   same control family; the generic input metrics are visibly smaller than .wiz select on hardware. */\n.wiz .hd-custom-input{font-size:1rem;min-height:42px;padding:8px 10px;margin:6px 0}\n.wiz .hd-custom-note{display:block;color:var(--dim);line-height:1.45}\n.wiz-fld{display:block;margin:14px 0}\n.wiz-fld>b{display:block;margin-bottom:5px;font-size:.92rem}\n.wiz-fld>small{display:block;color:var(--dim);margin-top:5px;line-height:1.45}\n.wiz-consequence{color:var(--dim);font-size:.88rem;line-height:1.5;margin:10px 0 0;border-left:3px solid var(--divider);padding-left:10px}\n/* Live entity-id preview and wizard banners can contain maximum-length entity IDs or opaque backend\n   values with no break opportunities. Keep those values inside the Setup card without changing the\n   wrapping policy of banners on the other management pages. */\n.wiz-preview,.wiz .notice{overflow-wrap:anywhere;word-break:break-word}\n/* Live entity-id preview: the consequence of the panel-id choice, shown rather than explained. */\n.wiz-preview{margin:8px 0 0;padding:8px 10px;background:var(--input-bg);border:1px solid var(--divider);border-radius:8px;font:.8rem/1.6 ui-monospace,Menlo,Consolas,monospace;color:var(--dim)}\n.wiz-preview b{color:var(--text);font-weight:600}\n/* The one forward affordance on every step: full width, labelled with its consequence. */\n.wiz button.wiz-primary{display:block;width:100%;min-height:46px;font-size:1rem;margin-top:16px}\n/* A pressed save must LOOK pressed: an unstyled disabled state read as \"nothing happened\" on hardware\n   review, and users re-clicked. */\n.wiz .wiz-secondary{display:block;box-sizing:border-box;width:100%;min-height:42px;margin-top:8px;font-size:.95rem}\n.wiz-dots{display:flex;gap:14px;justify-content:center;list-style:none;margin:4px 0 14px;padding:0;flex-wrap:wrap}\n.wiz-dots li{display:flex;align-items:center;gap:6px;font-size:.8rem;color:var(--dim)}\n.wiz-dots li::before{content:\"\";flex:none;width:.55rem;height:.55rem;border-radius:50%;background:var(--dim);opacity:.35}\n.wiz-dots li.done::before{background:var(--ok-dim);opacity:1}\n.wiz-dots li.current{color:var(--text);font-weight:600}\n.wiz-dots li.current::before{background:var(--primary);opacity:1}\n/* Verification is a STATE of a dot, not its own step — users don't experience waiting as a stage. */\n.wiz-dots li.busy::before{background:var(--primary);opacity:1;animation:wiz-breathe 1.6s ease-in-out infinite}\n/* Async status line. The breathing dot is never the only signal — the TEXT changes as time passes, so\n   reduced-motion and screen-reader users get strictly more information than the dot conveys. */\n.wiz-status{display:flex;align-items:baseline;gap:8px;margin:14px 0 0;min-height:1.4em}\n.wiz-status::before{content:\"\";flex:none;width:.55rem;height:.55rem;border-radius:50%;background:var(--primary);animation:wiz-breathe 1.6s ease-in-out infinite;align-self:center}\n.wiz-status.ok::before{background:var(--ok-dim);animation:none}\n@keyframes wiz-breathe{0%,100%{opacity:.35}50%{opacity:1}}\n@media (prefers-reduced-motion:reduce){.wiz-dots li.busy::before,.wiz-status::before{animation:none;opacity:.85}}\n/* The area confirmation that shares the wizard's dashboard page. */\n/* Deterministic bring-up milestones (proof card): real signals, no spinner. */\n.wiz-milestones{margin:12px 0 0;border-left:3px solid var(--divider);padding-left:12px}\n.wiz-milestone{margin:4px 0;color:var(--dim);font-size:.88rem;line-height:1.5;overflow-wrap:anywhere}\n.wiz-milestones progress{display:block;width:100%;max-width:100%;accent-color:var(--primary)}\n.hd-area-label{display:block;margin:16px 0 5px;font-size:.92rem}\n.hd-area-note{display:block;color:var(--dim);margin-top:5px;line-height:1.45}\n/* Sign-in routes: the recommended one first and visually primary, both honest about the account. */\n.wiz-route{border:1px solid var(--divider);border-radius:10px;padding:12px 14px;margin:10px 0}\n.wiz-route.recommended{border-color:var(--primary)}\n.wiz-route .pill{margin-left:6px}\n.wiz-route p{margin:6px 0;color:var(--dim);font-size:.9rem;line-height:1.5}\n.wiz-escape{text-align:center;margin:6px 0 0}\n.wiz-escape a{color:var(--dim)}\n.wiz details{margin:10px 0 0}\n.wiz details summary{cursor:pointer;color:var(--accent)}\n.wiz details p{color:var(--dim);font-size:.9rem;line-height:1.55}\n@media (max-width:600px){.wiz{padding-left:2px;padding-right:2px}.wiz-dots{gap:10px}}\n/* Status text: muted, and the error colour when the controller marks it. */\n.muted[data-kind=error]{color:var(--status-bad)}\n/* The checkbox behind a .toggle switch is kept for state and focus but not drawn. */\n:where(input):has(+.toggle){position:absolute;opacity:0;width:1px;height:1px;margin:0}\n/* A multi-line text field in a row: full row width under its label, field colours, monospace. */\n.frow textarea{box-sizing:border-box;flex:1 1 100%;width:100%;min-height:18em;resize:vertical;padding:6px 8px;background:var(--input-bg2);border:1px solid var(--border2);border-radius:6px;color:var(--text);font:.8rem/1.6 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;tab-size:2}\n/* A preview block written into a pre keeps its line breaks and wraps; an empty one takes no space. */\npre.wiz-preview{white-space:pre-wrap}\npre.wiz-preview:empty{display:none}\n/* A log line built from parts reads as one text run. */\n.lg-line>span+span::before{content:\" \"}\n/* A row whose menu sits directly in the row (no .fctl) lets a long unbroken label, such as an entity id, wrap. */\n.frow:has(>select) .flabel{min-width:0;overflow-wrap:anywhere}\n/* Phone width (Panel Assistant sidebar on a phone): a card title keeps one line in every locale, so the uppercase\n   tracking goes and the type steps down; its lowercase status suffix drops onto its own line beneath.\n   Long translated action labels keep one line: tighter side padding, never wider than the card. */\n@media (max-width:479px){.card h2{font-size:.8rem;letter-spacing:0}.card h2 small{display:block}\n  .pbtn{font-size:.75rem;padding-left:8px;padding-right:8px;max-width:100%;box-sizing:border-box}}\n/* Inline advisories keep their host's footprint and type size; severity uses the shared pill. */\n.notice.notice-inline{background:transparent;border:0;border-radius:0;padding:0;margin:0!important;\n  gap:6px 9px;font-size:inherit;color:inherit}\n.notice-inline .notice-text{flex:1 1 12rem}\n/* A note kept to a reading measure on a wide page instead of one line across it. */\n.note-measure{max-width:80ch}\n/* Collapsible card: <details class=\"card\"><summary>Title</summary>…</details>. The summary is the card's\n   title bar, drawn as .card h2 is, with a disclosure triangle before the title. Closed, the card is its\n   title bar alone; the bar keeps its height and border width in both states, so opening never moves it. */\ndetails.card>summary{display:block;list-style:none;position:relative;margin:-14px -16px 12px;padding:9px 16px 9px 32px;background:var(--card-head);border-bottom:1px solid var(--divider);border-radius:12px 12px 0 0;font-size:.95rem;font-weight:700;color:var(--accent2);text-transform:uppercase;letter-spacing:.04em;cursor:pointer;-webkit-user-select:none;user-select:none}\ndetails.card>summary::-webkit-details-marker{display:none}\ndetails.card>summary::before{content:\"\";position:absolute;left:14px;top:50%;margin-top:-5px;border-style:solid;border-width:5px 0 5px 7px;border-color:transparent transparent transparent currentColor;transition:transform .15s}\ndetails.card[open]>summary::before{transform:rotate(90deg)}\ndetails.card:not([open])>summary{margin-bottom:-14px;border-bottom-color:transparent;border-radius:12px}\ndetails.card>summary:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}\ndetails.card>summary small{text-transform:none;letter-spacing:0;color:var(--ok-dim);font-weight:400}\ndetails.card>summary .pill{float:right;color:var(--text)}\ndetails.card>summary+.frow{border-top:0}\n/* An off-screen closed card is only its title bar, so its single-column placeholder is that size. */\ndetails.card:not([open]){contain-intrinsic-size:auto 40px}\n@media (max-width:479px){details.card>summary{font-size:.8rem;letter-spacing:0}details.card>summary small{display:block}}\n/* Light in-card disclosure for secondary text, the guided setup's look: <details class=\"disclosure\"><summary>…</summary><p>…</p></details>. */\ndetails.disclosure{margin:10px 0 0}\ndetails.disclosure>summary{cursor:pointer;color:var(--accent)}\ndetails.disclosure>summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:2px}\ndetails.disclosure p{color:var(--dim);font-size:.9rem;line-height:1.55}\n/* Profile editor surface: a toolbar of pickers and action groups, the editor pane (CodeMirror host or its\n   textarea fallback), a status line, issue rows by severity and an empty state. The CodeMirror theme itself\n   lives in the editor bundle and reads the --profile-editor-* tokens. */\n.profile-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px;margin:0 0 10px;background:var(--card);border:1px solid var(--card-border);border-radius:10px;box-shadow:0 6px 14px -12px var(--shadow)}\n.profile-pickers{display:flex;align-items:center;gap:8px;min-width:min(280px,100%);max-width:640px;flex:1 1 280px}\n.profile-pickers>label{flex:none;white-space:nowrap}\n.profile-toolbar select{min-width:0;max-width:100%;flex:0 1 auto;contain:paint}\n.profile-actions{display:flex;align-items:center;justify-content:flex-end;gap:12px;flex:0 1 auto;margin-left:auto;flex-wrap:wrap}\n/* A toolbar whose actions follow the picker directly instead of standing at the far edge. */\n.profile-toolbar.profile-toolbar-start .profile-actions{margin-left:0}\n.profile-action-group{display:flex;align-items:center;gap:7px;flex-wrap:wrap}\n.profile-action-group+.profile-action-group{padding-left:12px;border-left:1px solid var(--divider)}\n.profile-actions [hidden]{display:none}\n.profile-status{min-height:1.4em;margin:0 2px 10px;color:var(--text-soft)}\n.profile-status.error,.profile-status[data-kind=error]{color:var(--profile-danger-fg)}\n.profile-status.ok,.profile-status[data-kind=ok]{color:var(--profile-ok-fg)}\n.profile-editor-pane{display:flex;flex-direction:column;min-width:0;margin:0 0 14px;background:var(--card);border:1px solid var(--card-border);border-radius:12px;overflow:hidden}\n.profile-editor-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 12px;background:var(--card-head);border-bottom:1px solid var(--divider)}\n.profile-editor-head h2{margin:0}\n.profile-editor-meta{font-size:.78rem;color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}\n.profile-editor,.profile-source-fallback{height:min(60vh,640px);min-height:272px}\n.profile-editor{background:var(--input-bg2)}\n.profile-editor .cm-editor{height:100%;font-size:13px}\n.profile-editor .cm-scroller{overflow:auto;font-family:ui-monospace,SFMono-Regular,Consolas,\"Liberation Mono\",monospace;line-height:1.45}\n.profile-editor .cm-gutters{background:var(--input-bg);color:var(--dim);border-right:1px solid var(--divider)}\n.profile-editor .cm-content{caret-color:var(--text)}\n.profile-editor .cm-activeLine,.profile-editor .cm-activeLineGutter{background:var(--profile-editor-active-line)}\n.profile-editor .cm-selectionBackground{background:var(--profile-editor-selection)!important}\n.profile-editor .cm-tooltip{background:var(--card);color:var(--text);border-color:var(--border-strong)}\n.profile-source-fallback{display:block;box-sizing:border-box;width:100%;margin:0;padding:12px 16px;resize:vertical;border:0;border-radius:0;background:var(--input-bg2);color:var(--text);font:13px/1.45 ui-monospace,SFMono-Regular,Consolas,\"Liberation Mono\",monospace;tab-size:2}\n.profile-issues{display:flex;flex-direction:column;gap:7px}\n.profile-issue{border-left:3px solid var(--border-strong);padding:6px 8px;background:var(--input-bg2);border-radius:0 6px 6px 0;font-size:.84rem;overflow-wrap:anywhere}\n.profile-issue.error{border-left-color:var(--profile-issue-error)}\n.profile-issue.warning{border-left-color:var(--profile-issue-warning)}\n.profile-issue.info{border-left-color:var(--profile-issue-info)}\n.profile-issue-loc{display:block;color:var(--dim);font-size:.74rem;margin-bottom:2px}\n.profile-empty{font-size:.84rem;color:var(--dim)}\n/* Review under the editor: validation issues and the changes against the panel's active profile, side by side\n   on a wide page and stacked on a narrow one. A comparison row is the path, then before → after. */\n.profile-review{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 16px;align-items:start}\n.profile-review>section{min-width:0}\n.profile-review h3{font-size:.76rem;text-transform:uppercase;letter-spacing:.05em;color:var(--accent2);margin:0 0 7px}\n.profile-diff{display:flex;flex-direction:column;gap:7px}\n.profile-diff-row{display:grid;grid-template-columns:minmax(90px,.8fr) minmax(0,1.2fr);gap:8px;padding:6px 0;border-bottom:1px solid var(--divider);font-size:.82rem}\n.profile-diff-row:last-child{border-bottom:0}\n.profile-diff-path{color:var(--accent);font-family:ui-monospace,SFMono-Regular,Consolas,monospace;min-width:0;overflow-wrap:anywhere}\n.profile-diff-value{min-width:0;overflow-wrap:anywhere}\n@media (max-width:857px){.profile-review{grid-template-columns:1fr}.profile-toolbar{padding:8px}.profile-actions .pbtn{text-align:center;padding-left:5px;padding-right:5px}.profile-editor,.profile-source-fallback{height:52vh;min-height:226px}.profile-editor-meta{display:none}}\n@media (max-width:520px){.profile-pickers{min-width:100%;max-width:none}.profile-actions{width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-left:0}.profile-action-group{display:contents}.profile-action-group+.profile-action-group{padding-left:0;border-left:0}.profile-toolbar select{font-size:.82rem}.profile-editor-head{padding:8px 10px}}\n/* Wide-page layouts used by Panel Assistant's All panels page; no Android page uses these classes. */\n/* A start-aligned toolbar: one control height, centred on its line, its picker in medium weight. */\n.profile-toolbar.profile-toolbar-start{align-items:center}\n.profile-toolbar-start select,.profile-toolbar-start .pbtn{box-sizing:border-box;height:32px}\n.profile-toolbar-start select{padding:0 8px;border-radius:6px;border:1px solid var(--border2);background:var(--input-bg2);color:var(--text);font:inherit;font-weight:600}\n.profile-toolbar-start .profile-pickers{flex:1 1 22rem;min-width:min(14rem,100%)}\n.profile-toolbar-status{flex:1 1 14rem;min-width:0;color:var(--dim);font-size:.82rem;overflow-wrap:anywhere}\n.profile-toolbar-status [data-kind=error]{color:var(--profile-danger-fg)}\n/* A compact toolbar keeps its few actions beside the picker on a phone; the picker yields the width. */\n@media (max-width:600px){.profile-toolbar-status{flex-basis:100%}}\n@media (max-width:520px){.profile-toolbar-compact .profile-pickers{flex:1 1 0;min-width:0}\n  .profile-toolbar-compact .profile-actions{width:auto;display:flex}}\n/* A disclosure whose summary is a line of facts: pill, text and summary share a baseline; open, the text\n   follows below at reading width. */\ndetails.disclosure.disclosure-line{margin:18px 0}\n.disclosure-line>summary{list-style:none}\n.disclosure-line>summary::-webkit-details-marker{display:none}\n.disclosure-line>summary .pill{vertical-align:baseline;color:var(--text);margin-right:10px}\n.disclosure-line>summary .muted{margin-right:10px}\n/* The disclosure triangle belongs to the link text and wraps with it as one unit. */\n.disclosure-line>summary>:last-child{display:inline-block;white-space:nowrap}\n.disclosure-line>summary>:last-child::before{content:\"\";display:inline-block;margin-right:6px;border-style:solid;border-width:5px 0 5px 7px;border-color:transparent transparent transparent currentColor;transition:transform .15s}\n.disclosure-line[open]>summary>:last-child::before{transform:rotate(90deg)}\n/* A disclosure with the standard gap above and below. */\ndetails.disclosure.disclosure-spaced{margin:18px 0}\n.disclosure-line>p{max-width:80ch}\n/* A filter bar: label then field, two fields of equal width on one line, wrapping when it must; on a phone\n   each label sits above its field and a button stays beside the last field. */\n.field-bar{display:grid;grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr) auto;align-items:center;gap:10px 8px;padding:10px 0}\n.field-bar>input+label{padding-left:16px}\n.field-bar>input{box-sizing:border-box;width:100%;min-width:0;height:32px;padding:0 8px;background:var(--input-bg2);border:1px solid var(--border2);border-radius:6px;color:var(--text);font:inherit}\n.field-bar>.pbtn{box-sizing:border-box;height:32px;white-space:nowrap}\n@media (max-width:900px){.field-bar{grid-template-columns:auto minmax(0,1fr) auto}.field-bar>input:first-of-type{grid-column:span 2}.field-bar>input+label{padding-left:0}}\n@media (max-width:600px){.field-bar{grid-template-columns:minmax(0,1fr) auto;gap:6px 8px}.field-bar>label{grid-column:1/-1}.field-bar>input:first-of-type{grid-column:1/-1;margin-bottom:6px}}\n/* A grid of setting rows: rows align across columns and read left to right; each cell is the name with\n   its control top-aligned at the right and the facts under the name. */\n.row-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(380px,100%),1fr));column-gap:28px}\n.row-grid>.frow{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto auto auto 1fr;gap:0 12px}\n.row-grid>.frow>.flabel{display:contents}\n.row-grid>.frow>.flabel>*{grid-column:1;min-width:0;overflow-wrap:anywhere}\n.row-grid>.frow>.fctl{grid-column:2;grid-row:1/-1;align-self:start;display:flex;flex-direction:column;align-items:flex-end;gap:6px;margin:0;width:auto;max-width:none}\n.row-grid>.frow>.fctl>select{box-sizing:border-box;width:9.5rem;height:32px;min-width:0;flex:none}\n.row-grid>.frow>.fctl>.pbtn{box-sizing:border-box;min-height:32px}\n@media (max-width:600px){.row-grid>.frow{padding:3px 0;grid-template-rows:none}\n  .row-grid>.frow>.flabel>span:first-child{min-height:0;line-height:1.15}\n  .row-grid>.frow>.flabel>small{margin-top:0;font-size:.74rem;line-height:1.15}\n  .row-grid>.frow>.flabel>:nth-child(n+3){grid-column:1/-1}\n  .row-grid>.frow>.fctl{grid-row:1/span 2}.row-grid>.frow>.fctl>select{width:auto;height:28px}\n  .row-grid>.frow>.fctl:has(>select){display:contents}\n  .row-grid>.frow>.fctl:has(>select)>select{grid-column:2;grid-row:1/span 2;justify-self:end}\n  .row-grid>.frow>.fctl:has(>select)>:not(select){grid-column:1/-1;justify-self:end;margin-top:4px}}\n/* A grid of cards: both engines lay out the same columns, cards top-aligned. */\n.card-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(400px,100%),1fr));gap:18px;align-items:start;margin:0 0 18px}\n.card-grid>.card{margin:0}\n@media (max-width:857px){.card-grid{gap:10px}}\n/* Label and value rows in a card: the value is quiet and may carry the full identifier in its title. */\n.fact-rows>.frow{padding:6px 0}\n.fact-rows>.note{margin:8px 0 2px}\n/* A group of related buttons: each as wide as its own label, wrapping from the left. */\n.frow.frow-buttons .fctl{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-start;gap:8px;width:100%;max-width:none;margin-left:0}\n.frow.frow-buttons .fctl>.pbtn{flex:0 1 auto;white-space:normal;text-align:center}\n/* A line of facts: each fact stays whole and carries its separator in front; the separator of the first fact\n   on any line falls in the clipped margin, so no line starts or ends with one. */\n.fact-line{display:block;overflow:hidden}\n.fact-run{display:block;margin-left:-1.1em}\n.fact{display:inline-block;max-width:100%;overflow-wrap:anywhere}\n.fact-sep{display:inline-block;width:1.1em;text-align:center}\n/* A field row's button matches its field's height. */\n.frow.frow-field .fctl>.pbtn{box-sizing:border-box;height:34px}\n/* A toolbar whose controls share one height. */\n.log-toolbar.log-toolbar-even select,.log-toolbar.log-toolbar-even .log-filter,.log-toolbar.log-toolbar-even .pbtn{box-sizing:border-box;height:32px;padding-top:0;padding-bottom:0}\n/* The profile editor beside its review on a wide page: the editor about 60%, the review column as tall as\n   the editor with each list scrolling inside it. */\n/* Review panes drawn as the editor pane is: bordered, with a header bar carrying the title and a body that\n   scrolls its list. Side by side under the editor, stacked on a phone. */\n.profile-review.profile-review-panes{gap:14px;margin:0 0 14px;align-items:stretch}\n.profile-review-panes>section{display:flex;flex-direction:column;min-height:0;background:var(--card);border:1px solid var(--card-border);border-radius:12px;overflow:hidden}\n.profile-review-panes>section>h3{margin:0;padding:9px 12px;background:var(--card-head);border-bottom:1px solid var(--divider);font-size:1rem;font-weight:400;text-transform:none;letter-spacing:0;color:var(--text)}\n.profile-review-panes>section>div{flex:1 1 auto;min-height:0;overflow:auto;padding:10px 12px}\n/* Under the editor, a long list scrolls inside its pane instead of lengthening the page. */\n@media (max-width:1439px){.profile-review-panes>section>div{max-height:max(240px,40vh)}}\n@media (min-width:1440px){\n  .profile-workspace{display:grid;grid-template-columns:minmax(720px,60%) minmax(0,1fr);column-gap:18px;margin:0 0 14px}\n  .profile-workspace>.profile-side{display:contents}\n  .profile-side>.note{grid-column:1/-1;grid-row:1;margin:0 0 8px}\n  .profile-side>.profile-status{grid-column:1/-1;grid-row:2}\n  .profile-workspace>.profile-editor-pane{grid-column:1;grid-row:3;margin:0}\n  .profile-side>.profile-review{grid-column:2;grid-row:3;grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) minmax(0,1fr);margin:0;contain:size}}\n", h = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"24 32 60 45\">\n<path d=\"M28,32 h52 a4,4 0 0 1 4,4 v37 a4,4 0 0 1 -4,4 h-52 a4,4 0 0 1 -4,-4 v-37 a4,4 0 0 1 4,-4 z\" fill=\"#607D8B\"/>\n<path d=\"M29,35 h50 a2,2 0 0 1 2,2 v35 a2,2 0 0 1 -2,2 h-50 a2,2 0 0 1 -2,-2 v-35 a2,2 0 0 1 2,-2 z\" fill=\"#10284A\" stroke=\"#CFD8DC\" stroke-width=\"1\"/>\n<g transform=\"translate(42.00,42.50) scale(0.1000)\">\n<path fill=\"#F2F4F9\" d=\"M240 224.813C240 233.063 233.25 239.813 225 239.813H15C6.75 239.813 0 233.063 0 224.813V134.813C0 126.563 4.77 115.043 10.61 109.203L109.39 10.423C115.22 4.59304 124.77 4.59304 130.6 10.423L229.39 109.213C235.22 115.043 240 126.573 240 134.823V224.823V224.813Z\"/>\n<path fill=\"#18BCF2\" d=\"M229.39 109.203L130.61 10.423C124.78 4.59304 115.23 4.59304 109.4 10.423L10.61 109.203C4.78 115.033 0 126.563 0 134.813V224.813C0 233.063 6.75 239.813 15 239.813H107.27L66.64 199.183C64.55 199.903 62.32 200.313 60 200.313C48.7 200.313 39.5 191.113 39.5 179.813C39.5 168.513 48.7 159.313 60 159.313C71.3 159.313 80.5 168.513 80.5 179.813C80.5 182.143 80.09 184.373 79.37 186.463L111 218.093V102.213C104.2 98.873 99.5 91.893 99.5 83.823C99.5 72.523 108.7 63.323 120 63.323C131.3 63.323 140.5 72.523 140.5 83.823C140.5 91.893 135.8 98.873 129 102.213V183.483L160.46 152.023C159.84 150.063 159.5 147.983 159.5 145.823C159.5 134.523 168.7 125.323 180 125.323C191.3 125.323 200.5 134.523 200.5 145.823C200.5 157.123 191.3 166.323 180 166.323C177.5 166.323 175.12 165.853 172.91 165.033L129 208.943V239.823H225C233.25 239.823 240 233.073 240 224.823V134.823C240 126.573 235.23 115.053 229.39 109.213V109.203Z\"/>\n</g>\n</svg>\n", g = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"288.90\" height=\"30\" viewBox=\"0 -30 288.90 30\">\n<path fill=\"currentColor\" d=\"M7.92 -9.56L7.92 -13.76L14 -13.76Q15.92 -13.76 17.18 -14.5Q18.44 -15.24 19.1 -16.54Q19.76 -17.84 19.76 -19.48Q19.76 -21.12 19.1 -22.42Q18.44 -23.72 17.18 -24.46Q15.92 -25.2 14 -25.2L7.92 -25.2L7.92 -29.4L13.44 -29.4Q17.08 -29.4 19.58 -28.22Q22.08 -27.04 23.38 -24.88Q24.68 -22.72 24.68 -19.8L24.68 -19.16Q24.68 -16.24 23.38 -14.08Q22.08 -11.92 19.58 -10.74Q17.08 -9.56 13.44 -9.56ZM3.92 0L3.92 -29.4L8.72 -29.4L8.72 0ZM40.64 0L40.64 -6.44L39.88 -6.44L39.88 -13.68Q39.88 -15.72 38.84 -16.74Q37.8 -17.76 35.76 -17.76Q34.64 -17.76 33.28 -17.72Q31.92 -17.68 30.6 -17.64Q29.28 -17.6 28.28 -17.52L28.28 -21.56Q29.2 -21.64 30.26 -21.7Q31.32 -21.76 32.46 -21.8Q33.6 -21.84 34.64 -21.84Q37.92 -21.84 40.08 -21Q42.24 -20.16 43.3 -18.34Q44.36 -16.52 44.36 -13.48L44.36 0ZM33.64 0.56Q31.28 0.56 29.52 -0.26Q27.76 -1.08 26.8 -2.66Q25.84 -4.24 25.84 -6.44Q25.84 -8.76 26.94 -10.28Q28.04 -11.8 30.08 -12.56Q32.12 -13.32 34.96 -13.32L40.36 -13.32L40.36 -10.24L34.84 -10.24Q32.72 -10.24 31.6 -9.22Q30.48 -8.2 30.48 -6.56Q30.48 -4.92 31.6 -3.94Q32.72 -2.96 34.84 -2.96Q36.08 -2.96 37.2 -3.42Q38.32 -3.88 39.06 -4.96Q39.8 -6.04 39.88 -8L41.08 -6.44Q40.88 -4.16 39.98 -2.62Q39.08 -1.08 37.5 -0.26Q35.92 0.56 33.64 0.56ZM49.35 0L49.35 -21.56L53.11 -21.56L53.11 -12.32L52.67 -12.32Q52.67 -15.52 53.53 -17.72Q54.39 -19.92 56.15 -21.06Q57.91 -22.2 60.51 -22.2L60.71 -22.2Q64.71 -22.2 66.67 -19.68Q68.63 -17.16 68.63 -12.32L68.63 0L63.91 0L63.91 -12.96Q63.91 -15.2 62.65 -16.56Q61.39 -17.92 59.15 -17.92Q56.87 -17.92 55.47 -16.52Q54.07 -15.12 54.07 -12.76L54.07 0ZM83.05 0.76Q80.25 0.76 78.17 -0.2Q76.09 -1.16 74.75 -2.76Q73.41 -4.36 72.75 -6.34Q72.09 -8.32 72.09 -10.4L72.09 -11.16Q72.09 -13.28 72.75 -15.26Q73.41 -17.24 74.75 -18.82Q76.09 -20.4 78.11 -21.34Q80.13 -22.28 82.81 -22.28Q86.29 -22.28 88.61 -20.76Q90.93 -19.24 92.09 -16.82Q93.25 -14.4 93.25 -11.6L93.25 -9.72L74.13 -9.72L74.13 -12.88L90.09 -12.88L88.77 -11.24Q88.77 -13.44 88.11 -15Q87.45 -16.56 86.13 -17.42Q84.81 -18.28 82.81 -18.28Q80.73 -18.28 79.33 -17.34Q77.93 -16.4 77.25 -14.72Q76.57 -13.04 76.57 -10.76Q76.57 -8.6 77.25 -6.9Q77.93 -5.2 79.37 -4.22Q80.81 -3.24 83.05 -3.24Q85.29 -3.24 86.73 -4.22Q88.17 -5.2 88.49 -6.52L92.85 -6.52Q92.41 -4.32 91.07 -2.68Q89.73 -1.04 87.69 -0.14Q85.65 0.76 83.05 0.76ZM97.03 0L97.03 -29.2L101.75 -29.2L101.75 0ZM94.19 -25.6L94.19 -29.2L101.75 -29.2L101.75 -25.6ZM111.97 0L122.21 -29.2L130.17 -29.2L140.73 0L135.77 0L126.53 -25.96L128.49 -25.04L123.65 -25.04L125.73 -25.96L116.77 0ZM118.61 -8.24L120.13 -12.4L132.37 -12.4L133.93 -8.24ZM150.93 0.68Q146.57 0.68 144.15 -1.18Q141.73 -3.04 141.61 -6.28L145.93 -6.28Q146.01 -5.08 147.17 -4.08Q148.33 -3.08 150.97 -3.08Q153.21 -3.08 154.49 -3.96Q155.77 -4.84 155.77 -6.16Q155.77 -7.36 154.81 -8.06Q153.85 -8.76 151.65 -8.96L149.53 -9.2Q146.21 -9.56 144.27 -11.14Q142.33 -12.72 142.33 -15.48Q142.33 -17.64 143.41 -19.12Q144.49 -20.6 146.39 -21.4Q148.29 -22.2 150.77 -22.2Q154.61 -22.2 156.97 -20.5Q159.33 -18.8 159.41 -15.52L155.09 -15.52Q155.05 -16.72 153.95 -17.58Q152.85 -18.44 150.77 -18.44Q148.77 -18.44 147.71 -17.64Q146.65 -16.84 146.65 -15.6Q146.65 -14.48 147.45 -13.84Q148.25 -13.2 150.05 -13L152.17 -12.8Q155.81 -12.4 157.95 -10.78Q160.09 -9.16 160.09 -6.28Q160.09 -4.2 158.93 -2.64Q157.77 -1.08 155.71 -0.2Q153.65 0.68 150.93 0.68ZM171.13 0.68Q166.77 0.68 164.35 -1.18Q161.93 -3.04 161.81 -6.28L166.13 -6.28Q166.21 -5.08 167.37 -4.08Q168.53 -3.08 171.17 -3.08Q173.41 -3.08 174.69 -3.96Q175.97 -4.84 175.97 -6.16Q175.97 -7.36 175.01 -8.06Q174.05 -8.76 171.85 -8.96L169.73 -9.2Q166.41 -9.56 164.47 -11.14Q162.53 -12.72 162.53 -15.48Q162.53 -17.64 163.61 -19.12Q164.69 -20.6 166.59 -21.4Q168.49 -22.2 170.97 -22.2Q174.81 -22.2 177.17 -20.5Q179.53 -18.8 179.61 -15.52L175.29 -15.52Q175.25 -16.72 174.15 -17.58Q173.05 -18.44 170.97 -18.44Q168.97 -18.44 167.91 -17.64Q166.85 -16.84 166.85 -15.6Q166.85 -14.48 167.65 -13.84Q168.45 -13.2 170.25 -13L172.37 -12.8Q176.01 -12.4 178.15 -10.78Q180.29 -9.16 180.29 -6.28Q180.29 -4.2 179.13 -2.64Q177.97 -1.08 175.91 -0.2Q173.85 0.68 171.13 0.68ZM184.93 0L184.93 -21.56L189.61 -21.56L189.61 0ZM181.77 -17.96L181.77 -21.56L189.61 -21.56L189.61 -17.96ZM186.45 -24.56Q185.01 -24.56 184.31 -25.32Q183.61 -26.08 183.61 -27.28Q183.61 -28.44 184.31 -29.22Q185.01 -30 186.45 -30Q187.93 -30 188.63 -29.22Q189.33 -28.44 189.33 -27.28Q189.33 -26.08 188.63 -25.32Q187.93 -24.56 186.45 -24.56ZM202.49 0.68Q198.13 0.68 195.71 -1.18Q193.29 -3.04 193.17 -6.28L197.49 -6.28Q197.57 -5.08 198.73 -4.08Q199.89 -3.08 202.53 -3.08Q204.77 -3.08 206.05 -3.96Q207.33 -4.84 207.33 -6.16Q207.33 -7.36 206.37 -8.06Q205.41 -8.76 203.21 -8.96L201.09 -9.2Q197.77 -9.56 195.83 -11.14Q193.89 -12.72 193.89 -15.48Q193.89 -17.64 194.97 -19.12Q196.05 -20.6 197.95 -21.4Q199.85 -22.2 202.33 -22.2Q206.17 -22.2 208.53 -20.5Q210.89 -18.8 210.97 -15.52L206.65 -15.52Q206.61 -16.72 205.51 -17.58Q204.41 -18.44 202.33 -18.44Q200.33 -18.44 199.27 -17.64Q198.21 -16.84 198.21 -15.6Q198.21 -14.48 199.01 -13.84Q199.81 -13.2 201.61 -13L203.73 -12.8Q207.37 -12.4 209.51 -10.78Q211.65 -9.16 211.65 -6.28Q211.65 -4.2 210.49 -2.64Q209.33 -1.08 207.27 -0.2Q205.21 0.68 202.49 0.68ZM224.09 0.28Q221.41 0.28 219.57 -0.46Q217.73 -1.2 216.77 -2.96Q215.81 -4.72 215.81 -7.72L215.85 -27.84L220.29 -27.84L220.29 -7.32Q220.29 -5.64 221.19 -4.74Q222.09 -3.84 223.73 -3.84L227.33 -3.84L227.33 0.28ZM212.25 -18.04L212.25 -21.56L227.33 -21.56L227.33 -18.04ZM243.81 0L243.81 -6.44L243.05 -6.44L243.05 -13.68Q243.05 -15.72 242.01 -16.74Q240.97 -17.76 238.93 -17.76Q237.81 -17.76 236.45 -17.72Q235.09 -17.68 233.77 -17.64Q232.45 -17.6 231.45 -17.52L231.45 -21.56Q232.37 -21.64 233.43 -21.7Q234.49 -21.76 235.63 -21.8Q236.77 -21.84 237.81 -21.84Q241.09 -21.84 243.25 -21Q245.41 -20.16 246.47 -18.34Q247.53 -16.52 247.53 -13.48L247.53 0ZM236.81 0.56Q234.45 0.56 232.69 -0.26Q230.93 -1.08 229.97 -2.66Q229.01 -4.24 229.01 -6.44Q229.01 -8.76 230.11 -10.28Q231.21 -11.8 233.25 -12.56Q235.29 -13.32 238.13 -13.32L243.53 -13.32L243.53 -10.24L238.01 -10.24Q235.89 -10.24 234.77 -9.22Q233.65 -8.2 233.65 -6.56Q233.65 -4.92 234.77 -3.94Q235.89 -2.96 238.01 -2.96Q239.25 -2.96 240.37 -3.42Q241.49 -3.88 242.23 -4.96Q242.97 -6.04 243.05 -8L244.25 -6.44Q244.05 -4.16 243.15 -2.62Q242.25 -1.08 240.67 -0.26Q239.09 0.56 236.81 0.56ZM252.52 0L252.52 -21.56L256.28 -21.56L256.28 -12.32L255.84 -12.32Q255.84 -15.52 256.7 -17.72Q257.56 -19.92 259.32 -21.06Q261.08 -22.2 263.68 -22.2L263.88 -22.2Q267.88 -22.2 269.84 -19.68Q271.8 -17.16 271.8 -12.32L271.8 0L267.08 0L267.08 -12.96Q267.08 -15.2 265.82 -16.56Q264.56 -17.92 262.32 -17.92Q260.04 -17.92 258.64 -16.52Q257.24 -15.12 257.24 -12.76L257.24 0ZM285.66 0.28Q282.98 0.28 281.14 -0.46Q279.3 -1.2 278.34 -2.96Q277.38 -4.72 277.38 -7.72L277.42 -27.84L281.86 -27.84L281.86 -7.32Q281.86 -5.64 282.76 -4.74Q283.66 -3.84 285.3 -3.84L288.9 -3.84L288.9 0.28ZM273.82 -18.04L273.82 -21.56L288.9 -21.56L288.9 -18.04Z\"/>\n</svg>\n";
+var p = "/* Generated from tools/tokens/tokens.json by tools/tokens/tokens.py; do not edit.\n   Dark is the default. The light values apply when the viewing browser prefers light, unless\n   ?theme=dark pinned dark (`data-theme` on the document, `theme` on a Panel Assistant host), and\n   whenever ?theme=light pinned light. `:host` serves a shadow root, `:root` a page. */\n:root,:host{color-scheme:dark;\n  --bg:#111;--card:#181818;--card-head:#222;--input-bg:#1c1c1c;--input-bg2:#161616;--card-border:#242424;\n  --divider:#2a2a2a;--config-divider:#3a3a3a;--border:#333;--border2:#6e6e6e;--border-strong:#444;--text:#eee;\n  --text-bright:#fff;--text-soft:#ccc;--tab:#bbb;--dim:#8c8c8c;--accent:#9af;--accent2:#9cf;--ok-dim:#8a8;\n  --icon:#7c8a99;--icon-dim:#6a7a8a;--hover:#1a1a1a;--knob:#eee;--disabled-bg:#222;--disabled-fg:#666;\n  --shadow:#000;--shimA:#141414;--shimB:#1f1f1f;--plot:#0d0d0d;--vtagrec-bg:#1f4d2e;--vtagrec-fg:#8fe0a8;\n  --setup-bg:#3a2f10;--setup-fg:#f5c451;--setup-link:#ffd97a;--crit-bg:#3a1512;--crit-fg:#ffb3a6;\n  --profile-danger-fg:#ffb3a6;--crit-link:#ffc9bf;--info-bg:#12233a;--info-bd:#2a557a;--info-fg:#9cc4ee;\n  --info-link:#bcd9f5;--fg-ok:#48c774;--fg-warn:#d9a528;--fg-bad:#f07868;--primary:#2f6fd0;\n  --sleep-allow:#9aafc2;--sleep-detected:#c89a18;--sleep-hold:#2574bf;--sleep-off:#68727f;\n  --autobright-band:rgba(74,158,255,.15);--autobright-grid:#343a44;--autobright-label:#888;--chart-bg:#0d0d0d;\n  --chart-blocked:#f5a623;--chart-cpu:#4a9eff;--chart-expected:#f1bd52;--chart-gpu:#f5a623;\n  --chart-grid:#383838;--chart-interaction:#d04a3b;--chart-label:#888;--chart-observed:#4a9eff;\n  --chart-proposed:#b77cff;--chart-ram:#48c774;--chart-updates:#4a9eff;--edge-crit:#e05a48;\n  --edge-info:#3d7fd0;--install-rule:#2a2a2a;--listbox-shadow:rgba(0,0,0,.28);--log-error:#f07868;\n  --log-info:#cfcfcf;--log-verbose:#888;--log-warn:#f5c451;--primary-text:#fff;\n  --profile-danger-border:#8b342f;--profile-editor-active-line:rgba(127,153,204,.09);\n  --profile-editor-selection:rgba(77,121,195,.35);--profile-issue-error:#d05248;--profile-issue-info:#4284bb;\n  --profile-modal-backdrop:rgba(0,0,0,.66);--profile-modal-shadow:rgba(0,0,0,.5);\n  --screenshot-backdrop:rgba(0,0,0,.72);--screenshot-frame-bg:#000;--self-row-border:#2a2a2a;\n  --sleep-allow-fg:#172533;--sleep-blocked-a:#c05050;--sleep-blocked-b:#5b2626;--sleep-detected-fg:#17130a;\n  --sleep-interval-fg:#fff;--sleep-loading-overlay:rgba(18,22,28,.76);--sleep-off-fg:#f4f6f8;\n  --sleep-policy-lane:rgba(74,158,255,.11);--api-response-fg:#cdd;}\n@media (prefers-color-scheme: light){:root:not([data-theme=dark]),:host(:not([theme=dark])){color-scheme:light;\n  --bg:#f2f3f5;--card:#fff;--card-head:#e7ebef;--input-bg:#f6f7f9;--input-bg2:#fafbfc;--card-border:#d9dde3;\n  --divider:#e4e7ec;--config-divider:#e4e7ec;--border:#c9cfd7;--border2:#828b96;--border-strong:#b6bec8;\n  --text:#1b2430;--text-bright:#000;--text-soft:#2c3644;--tab:#4a5462;--dim:#5f6975;--accent:#1e56a8;\n  --accent2:#0b6a8e;--ok-dim:#39733f;--icon:#5b6b7a;--icon-dim:#74818f;--hover:#e9ecef;--knob:#fff;\n  --disabled-bg:#e2e5e9;--disabled-fg:#9aa3ad;--shadow:rgba(0,0,0,.18);--shimA:#e8eaee;--shimB:#f6f7f9;\n  --plot:#e8ecf0;--vtagrec-bg:#d9efe0;--vtagrec-fg:#1f6b3a;--setup-bg:#fcf4dc;--setup-fg:#7a5a10;\n  --setup-link:#8a6400;--crit-bg:#fceceb;--crit-fg:#a02c20;--profile-danger-fg:#a02c20;--crit-link:#7c1f16;\n  --info-bg:#e9f1fb;--info-bd:#b9d2ec;--info-fg:#26567e;--info-link:#1a4468;--fg-ok:#1f6b3a;--fg-warn:#7a5a10;\n  --fg-bad:#a02c20;--primary:#2557a7;--sleep-allow:#778da1;--sleep-detected:#a87f10;--sleep-hold:#1d5a96;\n  --sleep-off:#4a5360;}}\n:root[data-theme=light],:host([theme=light]){color-scheme:light;\n  --bg:#f2f3f5;--card:#fff;--card-head:#e7ebef;--input-bg:#f6f7f9;--input-bg2:#fafbfc;--card-border:#d9dde3;\n  --divider:#e4e7ec;--config-divider:#e4e7ec;--border:#c9cfd7;--border2:#828b96;--border-strong:#b6bec8;\n  --text:#1b2430;--text-bright:#000;--text-soft:#2c3644;--tab:#4a5462;--dim:#5f6975;--accent:#1e56a8;\n  --accent2:#0b6a8e;--ok-dim:#39733f;--icon:#5b6b7a;--icon-dim:#74818f;--hover:#e9ecef;--knob:#fff;\n  --disabled-bg:#e2e5e9;--disabled-fg:#9aa3ad;--shadow:rgba(0,0,0,.18);--shimA:#e8eaee;--shimB:#f6f7f9;\n  --plot:#e8ecf0;--vtagrec-bg:#d9efe0;--vtagrec-fg:#1f6b3a;--setup-bg:#fcf4dc;--setup-fg:#7a5a10;\n  --setup-link:#8a6400;--crit-bg:#fceceb;--crit-fg:#a02c20;--profile-danger-fg:#a02c20;--crit-link:#7c1f16;\n  --info-bg:#e9f1fb;--info-bd:#b9d2ec;--info-fg:#26567e;--info-link:#1a4468;--fg-ok:#1f6b3a;--fg-warn:#7a5a10;\n  --fg-bad:#a02c20;--primary:#2557a7;--sleep-allow:#778da1;--sleep-detected:#a87f10;--sleep-hold:#1d5a96;\n  --sleep-off:#4a5360;}\n", m = ".topbar{position:sticky;top:0;z-index:20;background:var(--bg);box-shadow:0 6px 14px -10px var(--shadow);margin-bottom:16px}\n.topbar .nav{margin-bottom:0;padding-bottom:2px}\n/* Page header lock-up from the brand asset set (website src/brand): beside a mark H high the name is drawn\n   0.536 H tall (Sora 40 beside a 56 mark; name.svg is its 30-unit ink box), 0.18 H away, with its baseline\n   on the bottom edge of the house, 0.233 H above the mark's foot. The version caption fills that 0.233 H\n   under the name, so the header keeps the old logo's height (H = 2.1 x 1.3rem) and its first-paint size. */\n.logo{height:2.73rem;width:3.64rem;margin-right:.49rem;flex:none}\n.brand{display:flex;flex-direction:column;align-self:flex-end;flex:none;white-space:nowrap;color:var(--text)}\n.brand-name{display:block;height:1.4625rem;width:14.084rem;fill:currentColor}\n.brand-version{display:block;height:.636rem;font-size:11px;line-height:.636rem;color:var(--dim);font-weight:400}\n.cards{columns:400px;column-gap:18px;container:panelcards/inline-size}\n.card{background:var(--card);border:1px solid var(--card-border);border-radius:12px;padding:14px 16px;margin:0 0 18px;break-inside:avoid;-webkit-column-break-inside:avoid;box-sizing:border-box;--single-column:0}\n/* A list of setting rows laid out as a card wall: each row stays whole in its column. */\n.cards>.frow{break-inside:avoid;-webkit-column-break-inside:avoid}\n/* Card title-bar: a subtly demarcated full-width header (slight tint + divider) separating the title\n   from content. Also the intended drag handle for card reordering + home for a collapse triangle. */\n.card h2{margin:-14px -16px 12px;padding:9px 16px;background:var(--card-head);border-bottom:1px solid var(--divider);border-radius:12px 12px 0 0;font-size:.95rem;color:var(--accent2);text-transform:uppercase;letter-spacing:.04em}\n@container panelcards (width < 818px){.card{content-visibility:auto;contain-intrinsic-size:auto 300px;--single-column:1}}\n.note{color:var(--ok-dim);margin-top:8px;font-size:.82rem;overflow-wrap:break-word}   /* a long code sample or package id breaks rather than scrolling the page */\n/* Self-contained so it looks identical on <button> AND <a> (the \"Open in HA\" link) — anchors don't\n   inherit the button{} border/radius/colour, so spell them out + kill the link underline. */\n.pbtn{font-size:.8rem;padding:6px 12px;background:var(--input-bg);border:1px solid var(--border-strong);border-radius:8px;color:var(--text);cursor:pointer;text-decoration:none;display:inline-block;line-height:1.3;font-family:inherit}\n/* Button: bare <button> and .pbtn.primary are the primary action, .pbtn the quiet one; .on is a pressed quiet button. */\n.pbtn.primary,.pbtn.on{background:var(--primary);border-color:var(--primary);color:var(--primary-text)}\n.pbtn.danger{border-color:var(--profile-danger-border);color:var(--profile-danger-fg)}   /* a quiet button whose action cannot be taken back */\n.pbtn:disabled{opacity:.4;cursor:not-allowed}   /* capability missing (no a11y / no root) — shown but inert */\n/* Notice row: every advisory on these pages, one line the height of the old strip. Severity is the pill\n   word (Notice.kt / HaNotice in i18n.js), never a fill: the five that ask for attention carry one accent\n   dot, Unavailable and Resolved an outlined pill with none. Narrow widths wrap the action under the text. */\n.notice{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;background:var(--card);border:1px solid var(--border);border-radius:8px;padding:12px 14px;margin:10px 0!important;color:var(--text);font-size:.92rem;overflow-wrap:anywhere}\n/* Pill: one word in an outlined capsule, the one badge on every page. A pill that asks for attention\n   carries the accent dot (.pill.dot; a notice row's pill unless it is Unavailable or Resolved); state is\n   the word, never a fill colour. */\n.pill,.notice-pill{display:inline-flex;align-items:center;gap:6px;flex:0 0 auto;white-space:nowrap;padding:0 10px;line-height:1.3;border-radius:999px;border:1px solid var(--border-strong);font-size:.82rem;font-weight:600;vertical-align:middle}\n.pill.dot::before,.notice-pill::before{content:\"\";width:7px;height:7px;border-radius:50%;background:var(--accent)}\n.card h2 .pill{float:right;color:var(--text)}   /* the title bar is accent-coloured; elsewhere a pill takes its context's colour */\n.notice[data-severity=unavailable] .notice-pill::before,.notice[data-severity=resolved] .notice-pill::before{display:none}\n.notice[data-severity=unavailable],.notice[data-severity=resolved]{color:var(--dim)}\n.notice-text{flex:1 1 18rem;min-width:0}\n.notice-title{font-weight:600}\n.notice-detail{color:var(--dim)}\n.notice a{color:var(--accent);font-weight:600}\n.notice-action{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-left:auto}\n.nav{display:flex;gap:2px;flex-wrap:wrap;margin:0 0 16px;border-bottom:1px solid var(--card-border)}\n.nav a{padding:9px 16px;color:var(--tab);text-decoration:none;border-bottom:2px solid transparent;font-size:.95rem}\n.nav a:hover{color:var(--text);background:var(--hover)}\n.nav a.active{color:var(--text-bright);border-bottom-color:var(--accent)}\n.nav .disabled-tab{padding:9px 16px;color:var(--dim);opacity:.45;border-bottom:2px solid transparent;cursor:not-allowed}\n.entity-bulk{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}\n.entity-pager{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px}\n.tablewrap{overflow:hidden;max-width:100%;container:entitytable/inline-size}.entity-table{width:100%;table-layout:fixed;border-collapse:collapse;font-size:.85rem}.entity-table th,.entity-table td{padding:8px 10px;border-bottom:1px solid var(--card-border);text-align:left;vertical-align:middle;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.entity-table .col-select{width:34px;padding-left:6px;padding-right:4px}.entity-table .col-entity{width:auto}.entity-table .col-access{width:190px;text-align:center}.entity-table .col-rate{width:185px;text-align:center}.entity-table .col-reason{width:145px}.entity-table .col-last{width:95px}.entity-table .col-override{width:115px}.entity-table code{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.35}.entity-table select{width:auto;max-width:100%}.metric-rank{font-family:inherit;font-variant-numeric:tabular-nums}.rank-low{color:var(--fg-ok)}.rank-mid{color:var(--fg-warn)}.rank-high{color:var(--fg-bad)}.reason-icons{display:none}.reason-icon{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;margin-right:3px;border:1px solid var(--border);border-radius:50%;font-size:.76rem;color:var(--dim)}\n@container entitytable (width <= 1126px){.entity-table .col-last{display:none}.entity-table .col-entity{width:auto}}\n@container entitytable (width <= 876px){.entity-table .col-access{display:none}}\n@container entitytable (width <= 710px){.entity-table .col-rate{display:none}}\n@container entitytable (width <= 550px){.entity-table .col-reason{width:82px}.entity-table .reason-text{display:none}.entity-table .reason-icons{display:inline-flex}.entity-table .col-override{width:104px}.entity-table th,.entity-table td{padding-left:6px;padding-right:6px}}\n.entity-table th button{appearance:none;display:inline-block;border:0;background:transparent;color:inherit;font:inherit;font-weight:700;padding:0;cursor:pointer}.entity-table th button:hover,.entity-table th button.sorted{color:var(--accent2)}.entity-table th button.sorted::after{content:attr(data-dir);font-size:0}.entity-table th button[data-dir=\"asc\"]::after{content:\" \\2191\";font-size:inherit}.entity-table th button[data-dir=\"desc\"]::after{content:\" \\2193\";font-size:inherit}\n/* Sortable headers are buttons, which an ellipsis cannot shorten: the header row may grow instead, each\n   button stays on one line, its period hint sits on its own line, and the metric columns are wide enough\n   for the longest shipped label so no header is clipped or slides under its neighbour. */\n.entity-table th{white-space:normal;vertical-align:bottom}\n.entity-table th button{white-space:nowrap;text-align:inherit;max-width:100%}\n.entity-table th small{display:block;font-weight:400;white-space:normal}\n.entity-table .col-rate{width:215px}\n.entity-table .col-last{width:135px}\n.entity-table .col-override{width:140px}\n@container entitytable (width <= 550px){.entity-table .col-reason{width:72px}.entity-table .col-override{width:132px}\n  /* The entity id is the row's identity: wrap it rather than cut it to a few characters. */\n  .entity-table td.col-entity,.entity-table td.col-entity code{white-space:normal;overflow-wrap:anywhere}}\n/* The entity table's sortable headers are single words that cannot wrap: smaller header type lets the\n   Override column fit its longest translation while the entity column keeps its own header whole. The\n   width is in rem so it grows with the header text under a larger browser text size. */\n@container entitytable (width <= 429px){.entity-table th{font-size:.72rem}.entity-table .col-override{width:7.75rem}}\n/* On a phone-width table three columns leave the entity a few characters a line. Each entity takes two\n   lines instead: its tick and its name and id at full width, then why it is listed beside its menu. The heading row\n   takes the same two lines, so every sort control stays where its column is. */\n@container entitytable (width <= 429px){\n  .entity-table,.entity-table thead,.entity-table tbody{display:block}\n  .entity-table tr{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;border-bottom:1px solid var(--card-border)}\n  .entity-table tr>th,.entity-table tr>td{display:block;width:auto;border-bottom:0}\n  .entity-table tr>.col-select{grid-column:1;grid-row:1 / 3}\n  .entity-table tr>.col-entity{grid-column:2 / 4;grid-row:1;padding-bottom:0}\n  .entity-table tr>.col-reason{grid-column:2;grid-row:2;width:auto;padding-top:0;padding-bottom:6px;white-space:normal}\n  .entity-table tr>.col-override{grid-column:3;grid-row:2;padding-top:0;padding-bottom:6px;width:7.75rem}\n  .entity-table tr>th.col-select{grid-row:1}\n  .entity-table .reason-text{display:inline}.entity-table .reason-icons{display:none}\n}\n.navburger{display:none;flex:none;align-self:center;font-size:1rem;line-height:1}\n.nav-collapsed .navburger{display:inline-flex;align-items:center}\n.nav-collapsed .nav{display:none}                  /* collapsed + closed: just the hamburger */\n/* Open menu: an OVERLAY dropdown (absolute, anchored below the header inside the sticky .topbar) so it\n   floats over the page instead of pushing content down. */\n.nav-collapsed.nav-open .nav{display:flex;flex-direction:column;flex-wrap:nowrap;gap:0;\n  position:absolute;top:100%;left:0;z-index:30;min-width:180px;\n  background:var(--input-bg);border:1px solid var(--divider);border-radius:0 0 10px 10px;box-shadow:0 10px 22px -6px var(--shadow);overflow:hidden}\n.nav-collapsed.nav-open .nav a{width:100%;box-sizing:border-box;border-bottom:1px solid var(--card-border);border-left:3px solid transparent}\n.nav-collapsed.nav-open .nav a:last-child{border-bottom:0}\n.nav-collapsed.nav-open .nav a.active{border-left-color:var(--accent);background:var(--card)}\n.nav.nav-measure{flex-wrap:nowrap;overflow:hidden}     /* measurement only — force one line so overflow is detectable */\n/* A label's last word, the advanced diamond and the help button never wrap apart. */\n.flabel-tail{white-space:nowrap}\n.adv-mark{display:inline-block;margin-left:.3rem;font-size:.55em;line-height:1;color:var(--dim);vertical-align:middle}\n.info-btn{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;margin-left:.4rem;padding:0;vertical-align:middle;position:relative;top:-.1em;border-radius:50%;border:1px solid var(--border-strong);background:transparent;color:var(--accent2);font:italic 700 .72rem/1 Georgia,serif;cursor:pointer}\n.info-btn::before{content:\"i\"}\n.info-btn:hover,.info-btn[aria-expanded=true]{background:var(--info-bg);border-color:var(--info-bd)}\n/* One help popover per page, in the top layer where supported, fixed otherwise. It scrolls within\n   itself and never hands a scroll on to the page. */\n.cfg-help{display:none;position:fixed;inset:auto;margin:0;z-index:40;box-sizing:border-box;width:min(360px,calc(100vw - 32px));max-height:min(60vh,420px);overflow:auto;overscroll-behavior:contain;background:var(--card);color:var(--text);border:1px solid var(--border-strong);border-radius:10px;box-shadow:0 18px 55px var(--shadow);padding:12px 14px}\n.cfg-help.open{display:block}\n.cfg-help::backdrop{background:transparent}\n.cfg-help-head{display:flex;align-items:flex-start;gap:8px;margin-bottom:6px}\n.cfg-help-head b{flex:1;min-width:0;font-size:.9rem;color:var(--accent)}\n.cfg-help-close{flex:0 0 auto;width:26px;height:26px;line-height:1;padding:0;display:inline-flex;align-items:center;justify-content:center;background:none;border:1px solid var(--border);border-radius:6px;color:var(--dim);cursor:pointer;font-size:1rem}\n.cfg-help-body{font-size:.84rem;line-height:1.45;overflow-wrap:anywhere}\n.cfg-help-body p{margin:0 0 8px}.cfg-help-body p:last-child{margin-bottom:0}\n.cfg-help-body ul{margin:0 0 8px;padding-left:18px}.cfg-help-body li{margin:2px 0}\n.cfg-help-body a,.cfg-help-foot a{color:var(--accent2)}\n.cfg-help-body code{font-size:.92em}\n.cfg-help-foot{margin-top:8px;padding-top:8px;border-top:1px solid var(--divider);font-size:.76rem}\n@media (max-width:600px){.cfg-help{left:16px;right:16px;top:auto;bottom:calc(16px + env(safe-area-inset-bottom,0px));width:auto;max-height:55vh}}\n/* A label's first line shares the text baseline of the control beside it. A switch or an icon button has no\n   text, so each carries a zero-width strut that puts its baseline where centred text would sit. */\n.frow{display:flex;align-items:baseline;gap:12px;padding:10px 0;border-top:1px solid var(--config-divider)}\n.toggle,.pip{display:inline-flex;align-items:center}\n.toggle::before,.pip::before{content:\"\";flex:none;width:0;height:.68rem}\n/* Labels start level with the top of their control rather than centring on a tall one. */\n.frow .flabel>span:first-child{display:block;min-height:24px;line-height:24px}\n.card>h2+.frow{border-top:0}\n/* The label keeps room for its last word and help button; a control that no longer fits beside it\n   wraps below instead of covering the button. */\n.frow{flex-wrap:wrap}\n.frow .flabel{flex:1;min-width:min-content;max-width:100%}\n.frow .fctl{margin-left:auto}\n.frow .flabel small,.frow>small{display:block;color:var(--dim);font-weight:400;font-size:.8em;margin-top:2px;overflow-wrap:anywhere}\n.frow>small{flex:1 1 100%;order:1;margin-top:-8px}\n.frow p.flabel,.frow .flabel p{margin:0}\n.frow .fctl{flex:0 0 auto;display:flex;align-items:center;gap:12px;max-width:50%}\n/* A text field keeps its 170px beside its HA-exposure button even where half the row is less (a 400px card\n   at 1280px): the label yields the width, or the control moves under it, instead of the field running\n   past the card. A flex item's automatic minimum is capped by its max-width; an explicit one is not. A\n   menu is left to shrink: its widest choice can be far wider than the row. */\n.frow .fctl:has(>input[type=text],>input[type=password],>input[type=number],>input[type=search],>.ha-entity-picker){min-width:min-content}\n/* An action row keeps its button on one line: when a translation no longer fits beside the label, the\n   button moves below it intact instead of wrapping inside itself. The label starts at its title's width,\n   so a title and its button share the line whenever they fit and the button wraps only when they do not;\n   the lines under the title take the width the title leaves and do not size the label. (A fixed 10em start\n   wrapped a short title's button in four languages at 1280 px; no start at all let a Chinese label shrink to\n   one character beside a file picker.) */\n.frow.frow-action{flex-wrap:wrap}\n.frow.frow-action .flabel{flex:1 1 auto}\n.frow.frow-action .flabel>:not(:first-child){contain:inline-size}\n.frow.frow-action .fctl{max-width:100%;margin-left:auto;flex-wrap:wrap}\n/* A button in any row keeps its text on one line; the control beside it yields the width instead. */\n.frow .fctl>.pbtn{white-space:nowrap;flex-shrink:0}\n/* Keep native dropdowns aligned with the text fields beside them.  WebView's native select\n   metrics are otherwise shorter than equivalent inputs even when padding and font match. */\n.frow input[type=text],.frow input[type=password],.frow input[type=number],.frow input[type=search],.frow select{box-sizing:border-box;height:34px;background:var(--input-bg2);border:1px solid var(--border2);color:var(--text);border-radius:6px;padding:6px 8px;min-width:170px;font:inherit}\n.frow input:disabled,.frow select:disabled{background:var(--disabled-bg);color:var(--disabled-fg);cursor:not-allowed}\n::placeholder{color:var(--dim);opacity:1}\n/* A linked setting adds its HA-exposure button beside the control. Let a direct native select yield\n   its 170px preferred width inside the 50% control column instead of spilling the exact button+gap\n   excess beyond a 400px masonry card. Wrapped pickers retain their narrower dedicated rules below. */\n.frow .fctl>select{min-width:0;max-width:100%}\n/* WebKit keeps a select's vertical padding inside the fixed 34px box and clips the value text; the\n   browser centres select text itself, so only the horizontal padding is needed. */\n.frow select{padding-top:0;padding-bottom:0}\n/* A field row on a wide page: the menu or field follows its label directly and takes the spare width, up to\n   a reading width; a button stays after it. It wraps under the label when the row is too narrow. */\n.frow.frow-field .flabel{flex:0 0 auto}\n.frow.frow-field .fctl{flex:1 1 0;min-width:min(12em,100%);max-width:40rem;margin-left:0}\n.frow.frow-field .fctl{flex-wrap:wrap}\n/* A menu is as wide as its longest choice and a text field has one set width; neither stretches to the card. */\n.frow.frow-field .fctl>select{flex:0 1 auto;min-width:min(8rem,100%)}.frow.frow-field .fctl>input{flex:0 1 20rem;min-width:0}\n/* How a gesture is done (gesture-animation.js): a panel drawn in the page's own colours, a finger in the accent,\n   looping every 2.6 s; still under prefers-reduced-motion. A gesture's help shows it above the text, and Add shows\n   it beside the chosen gesture's description and the Add button (.gesture-preview, the row's full width). */\n.gx{display:block;width:100%;max-width:240px;height:auto;margin:0 0 8px}\n.gx-body{fill:var(--card-head);stroke:var(--border-strong);stroke-width:1}\n.gx-screen{fill:var(--bg)}\n.gx-tile{fill:var(--card)}\n.gx-dark .gx-screen{fill:var(--screenshot-frame-bg)}\n.gx-band{fill:var(--accent);opacity:.18}\n.gx-trail{fill:none;stroke:var(--accent);stroke-opacity:.4;stroke-width:3;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:0}\n.gx-tip{fill:var(--accent);fill-opacity:.4}\n.gx-finger{fill:var(--accent)}\n.gx-halo{fill:var(--accent);opacity:.25}\n.gx-ring{fill:none;stroke:var(--accent);stroke-width:2.2;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:0}\n.gx-ripple{fill:none;stroke:var(--accent);stroke-width:1.4;opacity:0}\n.gx-times{font-size:7px;fill:var(--dim)}\n.gx-hand{fill:var(--text-soft);opacity:.85}\n.gx-sensor{fill:var(--dim)}\n.gx-glow{fill:var(--accent);opacity:0}\n.gx-trail,.gx-ring,.gx-tap,.gx-ripple,.gx-press,.gx-hand,.gx-glow,[class^=\"gx-m-\"]{animation-duration:2.6s;animation-iteration-count:infinite;animation-timing-function:ease-in-out}\n.gx-tap,.gx-ripple,.gx-press{transform-box:fill-box;transform-origin:center}\n.gx-trail{animation-name:gx-trail}\n.gx-ring{animation-name:gx-fill}\n.gx-tap{animation-name:gx-tap}\n.gx-ripple{animation-name:gx-ripple}\n.gx-press{animation-name:gx-press}\n.gx-hand{animation-name:gx-hand}\n.gx-glow{animation-name:gx-glow}\n.gx-m-edge_top{animation-name:gx-m-edge_top}\n.gx-m-edge_left{animation-name:gx-m-edge_left}\n.gx-m-edge_right{animation-name:gx-m-edge_right}\n.gx-m-two_left{animation-name:gx-m-two_left}\n.gx-m-two_right{animation-name:gx-m-two_right}\n.gx-m-two_up{animation-name:gx-m-two_up}\n.gx-m-two_down{animation-name:gx-m-two_down}\n@keyframes gx-trail{0%,10%{stroke-dashoffset:1}62%,100%{stroke-dashoffset:0}}\n@keyframes gx-m-edge_top{0%{transform:translate(0,0);opacity:0}10%{transform:translate(0,0);opacity:1}62%{transform:translate(0,30px);opacity:1}76%,100%{transform:translate(0,30px);opacity:0}}\n@keyframes gx-m-edge_left{0%{transform:translate(0,0);opacity:0}10%{transform:translate(0,0);opacity:1}62%{transform:translate(34px,0);opacity:1}76%,100%{transform:translate(34px,0);opacity:0}}\n@keyframes gx-m-edge_right{0%{transform:translate(0,0);opacity:0}10%{transform:translate(0,0);opacity:1}62%{transform:translate(-34px,0);opacity:1}76%,100%{transform:translate(-34px,0);opacity:0}}\n@keyframes gx-m-two_left{0%{transform:translate(0,0);opacity:0}10%{transform:translate(0,0);opacity:1}62%{transform:translate(-36px,0);opacity:1}76%,100%{transform:translate(-36px,0);opacity:0}}\n@keyframes gx-m-two_right{0%{transform:translate(0,0);opacity:0}10%{transform:translate(0,0);opacity:1}62%{transform:translate(36px,0);opacity:1}76%,100%{transform:translate(36px,0);opacity:0}}\n@keyframes gx-m-two_up{0%{transform:translate(0,0);opacity:0}10%{transform:translate(0,0);opacity:1}62%{transform:translate(0,-30px);opacity:1}76%,100%{transform:translate(0,-30px);opacity:0}}\n@keyframes gx-m-two_down{0%{transform:translate(0,0);opacity:0}10%{transform:translate(0,0);opacity:1}62%{transform:translate(0,30px);opacity:1}76%,100%{transform:translate(0,30px);opacity:0}}\n@keyframes gx-tap{0%,8%{opacity:0;transform:scale(.6)}12%{opacity:1;transform:scale(1)}20%{opacity:.3}28%{opacity:1;transform:scale(1)}36%{opacity:.3}46%,100%{opacity:0;transform:scale(.8)}}\n@keyframes gx-ripple{0%,10%{opacity:0;transform:scale(.6)}14%{opacity:.8}24%{opacity:0;transform:scale(1.8)}26%{opacity:.8;transform:scale(.6)}36%,100%{opacity:0;transform:scale(1.8)}}\n@keyframes gx-press{0%{opacity:0;transform:scale(.6)}8%,70%{opacity:1;transform:scale(1)}82%,100%{opacity:0;transform:scale(1)}}\n@keyframes gx-fill{0%,10%{stroke-dashoffset:1;opacity:1}56%,70%{stroke-dashoffset:0;opacity:1}82%,100%{stroke-dashoffset:0;opacity:0}}\n@keyframes gx-hand{0%{transform:translate(-40px,0)}70%,100%{transform:translate(150px,0)}}\n@keyframes gx-glow{0%,24%{opacity:0}34%{opacity:.9}52%,100%{opacity:0}}\n@media (prefers-reduced-motion:reduce){.gx *{animation:none!important}.gx-hand{transform:translate(55px,0)}.gx-glow{opacity:.9}.gx-tap{opacity:1}}\n.gesture-preview{flex:1 0 100%;box-sizing:border-box;min-width:0;order:2;display:grid;grid-template-columns:132px minmax(0,1fr);gap:12px;align-items:center;margin-top:2px;padding:10px;border:1px solid var(--border);border-radius:10px}\n.gesture-preview .gx{margin:0}\n.gesture-preview p{margin:0 0 8px;font-size:.85em;color:var(--text-soft)}\n.cfg-help-body .gx{max-width:180px}\n/* While a gesture is chosen its name fills the Set for this panel menu, so on a phone the menu goes under the label rather than squeezing it. */\n.frow.gesture-set .flabel{min-width:min(12em,100%)}\n@media (max-width:420px){.gesture-preview{grid-template-columns:96px minmax(0,1fr)}}\n.toggle{position:relative;box-sizing:content-box;width:40px;height:22px;border-radius:12px;background:var(--icon-dim);border:1px solid var(--icon-dim);cursor:pointer;transition:.15s;flex:0 0 auto}\n.toggle.on,input:checked+.toggle{background:var(--primary);border-color:var(--primary)}\n.toggle.blocked{opacity:.4;cursor:not-allowed}\n.toggle::after{content:\"\";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:var(--knob);transition:.15s}\n.toggle.on::after,input:checked+.toggle::after{left:20px}\n.toggle:focus-visible,input:focus-visible+.toggle,.pip:focus-visible{outline:2px solid var(--accent);outline-offset:3px}\n.muted{color:var(--dim)}\n\n/* On a phone a row keeps its control beside the label whenever the two fit, as on a wide page: the rules above\n   wrap the control under the label only when they do not. A menu, number or button keeps its natural width,\n   up to the whole row; a number field is as wide as a few digits, not a text field's 170px. A free-text field\n   (a name, an address, a token) takes the whole row under its label, since its content has no natural width\n   and a label squeezed beside it reads worse than the two stacked. A switch row never wraps. */\n@media(max-width:600px){\n  .frow{gap:8px}\n  .frow .fctl{max-width:100%}\n  .frow .fctl:has(>input[type=text],>input[type=password],>input[type=search],>.ha-entity-picker,textarea){flex:1 1 100%}\n  .frow .fctl>input:is([type=text],[type=password],[type=search]){flex:1 1 auto;min-width:0}\n  .frow .fctl>input[type=number]{min-width:0;width:6em}\n  .frow.frow-compact .flabel{flex:1 1 0;min-width:0}\n}\n.log-toolbar{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:0 0 10px}\n.log-source,.log-actions{display:flex;align-items:center;gap:8px;flex:0 0 auto}\n.log-source{font-size:.8rem}\n.log-toolbar select{font:inherit;font-size:.8rem;padding:6px 8px;border-radius:8px;border:1px solid var(--border2);background:var(--input-bg);color:var(--text)}\n.log-toolbar .log-filter{width:auto;min-width:140px;flex:1 1 220px;margin:0;box-sizing:border-box;font-size:.95rem;padding:8px 11px;border-radius:8px;border:1px solid var(--border2);background:var(--input-bg);color:var(--text)}\n.log-actions{margin-left:auto}\n.log-toolbar .log-follow{display:flex;flex-direction:row;align-items:center;gap:4px;margin:0;white-space:nowrap}\n.logview{height:60vh;overflow-y:auto;background:var(--chart-bg);border:1px solid var(--divider);border-radius:8px;padding:8px 10px;font:.78rem/1.45 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;word-break:break-all}\n/* On a phone, wrap log lines at spaces before splitting a word. */\n@media(max-width:600px){.logview{word-break:normal;overflow-wrap:anywhere}}\n.lg-line{min-height:1em}\n.lg-V,.lg-D{color:var(--log-verbose)}\n.lg-I{color:var(--log-info)}\n.lg-W{color:var(--log-warn)}\n.lg-E,.lg-F{color:var(--log-error)}\n/* Guided setup (/setup) — one linear column, deliberately NOT the .cards masonry: a journey has an\n   order, and multi-column layout destroys it. Reuses the theme tokens and the .notice row so\n   the wizard inherits dark/light for free. */\n.wiz{max-width:520px;margin:0 auto;padding:4px 0 24px}\n.wiz-step .card{margin:0 0 14px}\n.wiz-step h2{text-transform:none;letter-spacing:0;font-size:1.15rem;color:var(--text)}\n/* The step heading is focused programmatically (tabindex=-1) so screen readers announce each new\n   step, but it is not keyboard-reachable, so its default focus ring is pure visual noise — it made the\n   title bar look like a selected text field on load. Suppress the ring; the announcement remains. */\n.wiz-step h2:focus{outline:none}\n.wiz-lead{color:var(--dim);margin:2px 0 14px}\n/* Wizard selects match the form's field metrics — browser-default select text read as tiny against the\n   1rem inputs on hardware review; proportionate, not dominant, not minuscule. */\n.wiz select{width:100%;font:inherit;font-size:1rem;min-height:42px;padding:8px 10px;margin:6px 0;background:var(--input-bg2);border:1px solid var(--border2);color:var(--text);border-radius:6px}\n/* The Custom dashboard-path input sits directly beneath the wizard's select and has to read as the\n   same control family; the generic input metrics are visibly smaller than .wiz select on hardware. */\n.wiz .hd-custom-input{font-size:1rem;min-height:42px;padding:8px 10px;margin:6px 0}\n.wiz .hd-custom-note{display:block;color:var(--dim);line-height:1.45}\n.wiz-fld{display:block;margin:14px 0}\n.wiz-fld>b{display:block;margin-bottom:5px;font-size:.92rem}\n.wiz-fld>small{display:block;color:var(--dim);margin-top:5px;line-height:1.45}\n.wiz-consequence{color:var(--dim);font-size:.88rem;line-height:1.5;margin:10px 0 0;border-left:3px solid var(--divider);padding-left:10px}\n/* Live entity-id preview and wizard banners can contain maximum-length entity IDs or opaque backend\n   values with no break opportunities. Keep those values inside the Setup card without changing the\n   wrapping policy of banners on the other management pages. */\n.wiz-preview,.wiz .notice{overflow-wrap:anywhere;word-break:break-word}\n/* Live entity-id preview: the consequence of the panel-id choice, shown rather than explained. */\n.wiz-preview{margin:8px 0 0;padding:8px 10px;background:var(--input-bg);border:1px solid var(--divider);border-radius:8px;font:.8rem/1.6 ui-monospace,Menlo,Consolas,monospace;color:var(--dim)}\n.wiz-preview b{color:var(--text);font-weight:600}\n/* The one forward affordance on every step: full width, labelled with its consequence. */\n.wiz button.wiz-primary{display:block;width:100%;min-height:46px;font-size:1rem;margin-top:16px}\n/* A pressed save must LOOK pressed: an unstyled disabled state read as \"nothing happened\" on hardware\n   review, and users re-clicked. */\n.wiz .wiz-secondary{display:block;box-sizing:border-box;width:100%;min-height:42px;margin-top:8px;font-size:.95rem}\n.wiz-dots{display:flex;gap:14px;justify-content:center;list-style:none;margin:4px 0 14px;padding:0;flex-wrap:wrap}\n.wiz-dots li{display:flex;align-items:center;gap:6px;font-size:.8rem;color:var(--dim)}\n.wiz-dots li::before{content:\"\";flex:none;width:.55rem;height:.55rem;border-radius:50%;background:var(--dim);opacity:.35}\n.wiz-dots li.done::before{background:var(--ok-dim);opacity:1}\n.wiz-dots li.current{color:var(--text);font-weight:600}\n.wiz-dots li.current::before{background:var(--primary);opacity:1}\n/* Verification is a STATE of a dot, not its own step — users don't experience waiting as a stage. */\n.wiz-dots li.busy::before{background:var(--primary);opacity:1;animation:wiz-breathe 1.6s ease-in-out infinite}\n/* Async status line. The breathing dot is never the only signal — the TEXT changes as time passes, so\n   reduced-motion and screen-reader users get strictly more information than the dot conveys. */\n.wiz-status{display:flex;align-items:baseline;gap:8px;margin:14px 0 0;min-height:1.4em}\n.wiz-status::before{content:\"\";flex:none;width:.55rem;height:.55rem;border-radius:50%;background:var(--primary);animation:wiz-breathe 1.6s ease-in-out infinite;align-self:center}\n.wiz-status.ok::before{background:var(--ok-dim);animation:none}\n@keyframes wiz-breathe{0%,100%{opacity:.35}50%{opacity:1}}\n@media (prefers-reduced-motion:reduce){.wiz-dots li.busy::before,.wiz-status::before{animation:none;opacity:.85}}\n/* The area confirmation that shares the wizard's dashboard page. */\n/* Deterministic bring-up milestones (proof card): real signals, no spinner. */\n.wiz-milestones{margin:12px 0 0;border-left:3px solid var(--divider);padding-left:12px}\n.wiz-milestone{margin:4px 0;color:var(--dim);font-size:.88rem;line-height:1.5;overflow-wrap:anywhere}\n.wiz-milestones progress{display:block;width:100%;max-width:100%;accent-color:var(--primary)}\n.hd-area-label{display:block;margin:16px 0 5px;font-size:.92rem}\n.hd-area-note{display:block;color:var(--dim);margin-top:5px;line-height:1.45}\n/* Sign-in routes: the recommended one first and visually primary, both honest about the account. */\n.wiz-route{border:1px solid var(--divider);border-radius:10px;padding:12px 14px;margin:10px 0}\n.wiz-route.recommended{border-color:var(--primary)}\n.wiz-route .pill{margin-left:6px}\n.wiz-route p{margin:6px 0;color:var(--dim);font-size:.9rem;line-height:1.5}\n.wiz-escape{text-align:center;margin:6px 0 0}\n.wiz-escape a{color:var(--dim)}\n.wiz details{margin:10px 0 0}\n.wiz details summary{cursor:pointer;color:var(--accent)}\n.wiz details p{color:var(--dim);font-size:.9rem;line-height:1.55}\n@media (max-width:600px){.wiz{padding-left:2px;padding-right:2px}.wiz-dots{gap:10px}}\n/* Status text: muted, and the error colour when the controller marks it. */\n.muted[data-kind=error]{color:var(--fg-bad)}\n/* The checkbox behind a .toggle switch is kept for state and focus but not drawn. */\n:where(input):has(+.toggle){position:absolute;opacity:0;width:1px;height:1px;margin:0}\n/* A multi-line text field in a row: full row width under its label, field colours, monospace. */\n.frow textarea{box-sizing:border-box;flex:1 1 100%;width:100%;min-height:18em;resize:vertical;padding:6px 8px;background:var(--input-bg2);border:1px solid var(--border2);border-radius:6px;color:var(--text);font:.8rem/1.6 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;tab-size:2}\n/* A preview block written into a pre keeps its line breaks and wraps; an empty one takes no space. */\npre.wiz-preview{white-space:pre-wrap}\npre.wiz-preview:empty{display:none}\n/* A log line built from parts reads as one text run. */\n.lg-line>span+span::before{content:\" \"}\n/* A row whose menu sits directly in the row (no .fctl) lets a long unbroken label, such as an entity id, wrap. */\n.frow:has(>select) .flabel{min-width:0;overflow-wrap:anywhere}\n/* Phone width (Panel Assistant sidebar on a phone): a card title keeps one line in every locale, so the uppercase\n   tracking goes and the type steps down; its lowercase status suffix drops onto its own line beneath.\n   Long translated action labels keep one line: tighter side padding, never wider than the card. */\n@media (max-width:479px){.card h2{font-size:.8rem;letter-spacing:0}.card h2 small{display:block}\n  .pbtn{font-size:.75rem;padding-left:8px;padding-right:8px;max-width:100%;box-sizing:border-box}}\n/* Inline advisories keep their host's footprint and type size; severity uses the shared pill. */\n.notice.notice-inline{background:transparent;border:0;border-radius:0;padding:0;margin:0!important;\n  gap:6px 9px;font-size:inherit;color:inherit}\n.notice-inline .notice-text{flex:1 1 12rem}\n/* A note kept to a reading measure on a wide page instead of one line across it. */\n.note-measure{max-width:80ch}\n/* Collapsible card: <details class=\"card\"><summary>Title</summary>…</details>. The summary is the card's\n   title bar, drawn as .card h2 is, with a disclosure triangle before the title. Closed, the card is its\n   title bar alone; the bar keeps its height and border width in both states, so opening never moves it. */\ndetails.card>summary{display:block;list-style:none;position:relative;margin:-14px -16px 12px;padding:9px 16px 9px 32px;background:var(--card-head);border-bottom:1px solid var(--divider);border-radius:12px 12px 0 0;font-size:.95rem;font-weight:700;color:var(--accent2);text-transform:uppercase;letter-spacing:.04em;cursor:pointer;-webkit-user-select:none;user-select:none}\ndetails.card>summary::-webkit-details-marker{display:none}\ndetails.card>summary::before{content:\"\";position:absolute;left:14px;top:50%;margin-top:-5px;border-style:solid;border-width:5px 0 5px 7px;border-color:transparent transparent transparent currentColor;transition:transform .15s}\ndetails.card[open]>summary::before{transform:rotate(90deg)}\ndetails.card:not([open])>summary{margin-bottom:-14px;border-bottom-color:transparent;border-radius:12px}\ndetails.card>summary:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}\ndetails.card>summary small{text-transform:none;letter-spacing:0;color:var(--ok-dim);font-weight:400}\ndetails.card>summary .pill{float:right;color:var(--text)}\ndetails.card>summary+.frow{border-top:0}\n/* An off-screen closed card is only its title bar, so its single-column placeholder is that size. */\ndetails.card:not([open]){contain-intrinsic-size:auto 40px}\n@media (max-width:479px){details.card>summary{font-size:.8rem;letter-spacing:0}details.card>summary small{display:block}}\n/* Light in-card disclosure for secondary text, the guided setup's look: <details class=\"disclosure\"><summary>…</summary><p>…</p></details>. */\ndetails.disclosure{margin:10px 0 0}\ndetails.disclosure>summary{cursor:pointer;color:var(--accent)}\ndetails.disclosure>summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:2px}\ndetails.disclosure p{color:var(--dim);font-size:.9rem;line-height:1.55}\n/* Profile editor surface: a toolbar of pickers and action groups, the editor pane (CodeMirror host or its\n   textarea fallback), a status line, issue rows by severity and an empty state. The CodeMirror theme itself\n   lives in the editor bundle and reads the --profile-editor-* tokens. */\n.profile-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px;margin:0 0 10px;background:var(--card);border:1px solid var(--card-border);border-radius:10px;box-shadow:0 6px 14px -12px var(--shadow)}\n.profile-pickers{display:flex;align-items:center;gap:8px;min-width:min(280px,100%);max-width:640px;flex:1 1 280px}\n.profile-pickers>label{flex:none;white-space:nowrap}\n.profile-toolbar select{min-width:0;max-width:100%;flex:0 1 auto;contain:paint}\n.profile-actions{display:flex;align-items:center;justify-content:flex-end;gap:12px;flex:0 1 auto;margin-left:auto;flex-wrap:wrap}\n/* A toolbar whose actions follow the picker directly instead of standing at the far edge. */\n.profile-toolbar.profile-toolbar-start .profile-actions{margin-left:0}\n.profile-action-group{display:flex;align-items:center;gap:7px;flex-wrap:wrap}\n.profile-action-group+.profile-action-group{padding-left:12px;border-left:1px solid var(--divider)}\n.profile-actions [hidden]{display:none}\n.profile-status{min-height:1.4em;margin:0 2px 10px;color:var(--text-soft)}\n.profile-status.error,.profile-status[data-kind=error]{color:var(--profile-danger-fg)}\n.profile-status.ok,.profile-status[data-kind=ok]{color:var(--fg-ok)}\n.profile-editor-pane{display:flex;flex-direction:column;min-width:0;margin:0 0 14px;background:var(--card);border:1px solid var(--card-border);border-radius:12px;overflow:hidden}\n.profile-editor-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 12px;background:var(--card-head);border-bottom:1px solid var(--divider)}\n.profile-editor-head h2{margin:0}\n.profile-editor-meta{font-size:.78rem;color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}\n.profile-editor,.profile-source-fallback{height:min(60vh,640px);min-height:272px}\n.profile-editor{background:var(--input-bg2)}\n.profile-editor .cm-editor{height:100%;font-size:13px}\n.profile-editor .cm-scroller{overflow:auto;font-family:ui-monospace,SFMono-Regular,Consolas,\"Liberation Mono\",monospace;line-height:1.45}\n.profile-editor .cm-gutters{background:var(--input-bg);color:var(--dim);border-right:1px solid var(--divider)}\n.profile-editor .cm-content{caret-color:var(--text)}\n.profile-editor .cm-activeLine,.profile-editor .cm-activeLineGutter{background:var(--profile-editor-active-line)}\n.profile-editor .cm-selectionBackground{background:var(--profile-editor-selection)!important}\n.profile-editor .cm-tooltip{background:var(--card);color:var(--text);border-color:var(--border-strong)}\n.profile-source-fallback{display:block;box-sizing:border-box;width:100%;margin:0;padding:12px 16px;resize:vertical;border:0;border-radius:0;background:var(--input-bg2);color:var(--text);font:13px/1.45 ui-monospace,SFMono-Regular,Consolas,\"Liberation Mono\",monospace;tab-size:2}\n.profile-issues{display:flex;flex-direction:column;gap:7px}\n.profile-issue{border-left:3px solid var(--border-strong);padding:6px 8px;background:var(--input-bg2);border-radius:0 6px 6px 0;font-size:.84rem;overflow-wrap:anywhere}\n.profile-issue.error{border-left-color:var(--profile-issue-error)}\n.profile-issue.warning{border-left-color:var(--fg-warn)}\n.profile-issue.info{border-left-color:var(--profile-issue-info)}\n.profile-issue-loc{display:block;color:var(--dim);font-size:.74rem;margin-bottom:2px}\n.profile-empty{font-size:.84rem;color:var(--dim)}\n/* Review under the editor: validation issues and the changes against the panel's active profile, side by side\n   on a wide page and stacked on a narrow one. A comparison row is the path, then before → after. */\n.profile-review{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 16px;align-items:start}\n.profile-review>section{min-width:0}\n.profile-review h3{font-size:.76rem;text-transform:uppercase;letter-spacing:.05em;color:var(--accent2);margin:0 0 7px}\n.profile-diff{display:flex;flex-direction:column;gap:7px}\n.profile-diff-row{display:grid;grid-template-columns:minmax(90px,.8fr) minmax(0,1.2fr);gap:8px;padding:6px 0;border-bottom:1px solid var(--divider);font-size:.82rem}\n.profile-diff-row:last-child{border-bottom:0}\n.profile-diff-path{color:var(--accent);font-family:ui-monospace,SFMono-Regular,Consolas,monospace;min-width:0;overflow-wrap:anywhere}\n.profile-diff-value{min-width:0;overflow-wrap:anywhere}\n@media (max-width:857px){.profile-review{grid-template-columns:1fr}.profile-toolbar{padding:8px}.profile-actions .pbtn{text-align:center;padding-left:5px;padding-right:5px}.profile-editor,.profile-source-fallback{height:52vh;min-height:226px}.profile-editor-meta{display:none}}\n@media (max-width:520px){.profile-pickers{min-width:100%;max-width:none}.profile-actions{width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-left:0}.profile-action-group{display:contents}.profile-action-group+.profile-action-group{padding-left:0;border-left:0}.profile-toolbar select{font-size:.82rem}.profile-editor-head{padding:8px 10px}}\n/* Wide-page layouts used by Panel Assistant's All panels page; no Android page uses these classes. */\n/* A start-aligned toolbar: one control height, centred on its line, its picker in medium weight. */\n.profile-toolbar.profile-toolbar-start{align-items:center}\n.profile-toolbar-start select,.profile-toolbar-start .pbtn{box-sizing:border-box;height:32px}\n.profile-toolbar-start select{padding:0 8px;border-radius:6px;border:1px solid var(--border2);background:var(--input-bg2);color:var(--text);font:inherit;font-weight:600}\n.profile-toolbar-start .profile-pickers{flex:1 1 22rem;min-width:min(14rem,100%)}\n.profile-toolbar-status{flex:1 1 14rem;min-width:0;color:var(--dim);font-size:.82rem;overflow-wrap:anywhere}\n.profile-toolbar-status [data-kind=error]{color:var(--profile-danger-fg)}\n/* A compact toolbar keeps its few actions beside the picker on a phone; the picker yields the width. */\n@media (max-width:600px){.profile-toolbar-status{flex-basis:100%}}\n@media (max-width:520px){.profile-toolbar-compact .profile-pickers{flex:1 1 0;min-width:0}\n  .profile-toolbar-compact .profile-actions{width:auto;display:flex}}\n/* A disclosure whose summary is a line of facts: pill, text and summary share a baseline; open, the text\n   follows below at reading width. */\ndetails.disclosure.disclosure-line{margin:18px 0}\n.disclosure-line>summary{list-style:none}\n.disclosure-line>summary::-webkit-details-marker{display:none}\n.disclosure-line>summary .pill{vertical-align:baseline;color:var(--text);margin-right:10px}\n.disclosure-line>summary .muted{margin-right:10px}\n/* The disclosure triangle belongs to the link text and wraps with it as one unit. */\n.disclosure-line>summary>:last-child{display:inline-block;white-space:nowrap}\n.disclosure-line>summary>:last-child::before{content:\"\";display:inline-block;margin-right:6px;border-style:solid;border-width:5px 0 5px 7px;border-color:transparent transparent transparent currentColor;transition:transform .15s}\n.disclosure-line[open]>summary>:last-child::before{transform:rotate(90deg)}\n/* A disclosure with the standard gap above and below. */\ndetails.disclosure.disclosure-spaced{margin:18px 0}\n.disclosure-line>p{max-width:80ch}\n/* A filter bar: label then field, two fields of equal width on one line, wrapping when it must; on a phone\n   each label sits above its field and a button stays beside the last field. */\n.field-bar{display:grid;grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr) auto;align-items:center;gap:10px 8px;padding:10px 0}\n.field-bar>input+label{padding-left:16px}\n.field-bar>input{box-sizing:border-box;width:100%;min-width:0;height:32px;padding:0 8px;background:var(--input-bg2);border:1px solid var(--border2);border-radius:6px;color:var(--text);font:inherit}\n.field-bar>.pbtn{box-sizing:border-box;height:32px;white-space:nowrap}\n@media (max-width:900px){.field-bar{grid-template-columns:auto minmax(0,1fr) auto}.field-bar>input:first-of-type{grid-column:span 2}.field-bar>input+label{padding-left:0}}\n@media (max-width:600px){.field-bar{grid-template-columns:minmax(0,1fr) auto;gap:6px 8px}.field-bar>label{grid-column:1/-1}.field-bar>input:first-of-type{grid-column:1/-1;margin-bottom:6px}}\n/* A grid of setting rows: rows align across columns and read left to right; each cell is the name with\n   its control top-aligned at the right and the facts under the name. */\n.row-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(380px,100%),1fr));column-gap:28px}\n.row-grid>.frow{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto auto auto 1fr;gap:0 12px}\n.row-grid>.frow>.flabel{display:contents}\n.row-grid>.frow>.flabel>*{grid-column:1;min-width:0;overflow-wrap:anywhere}\n.row-grid>.frow>.fctl{grid-column:2;grid-row:1/-1;align-self:start;display:flex;flex-direction:column;align-items:flex-end;gap:6px;margin:0;width:auto;max-width:none}\n.row-grid>.frow>.fctl>select{box-sizing:border-box;width:9.5rem;height:32px;min-width:0;flex:none}\n.row-grid>.frow>.fctl>.pbtn{box-sizing:border-box;min-height:32px}\n@media (max-width:600px){.row-grid>.frow{padding:3px 0;grid-template-rows:none}\n  .row-grid>.frow>.flabel>span:first-child{min-height:0;line-height:1.15}\n  .row-grid>.frow>.flabel>small{margin-top:0;font-size:.74rem;line-height:1.15}\n  .row-grid>.frow>.flabel>:nth-child(n+3){grid-column:1/-1}\n  .row-grid>.frow>.fctl{grid-row:1/span 2}.row-grid>.frow>.fctl>select{width:auto;height:28px}\n  .row-grid>.frow>.fctl:has(>select){display:contents}\n  .row-grid>.frow>.fctl:has(>select)>select{grid-column:2;grid-row:1/span 2;justify-self:end}\n  .row-grid>.frow>.fctl:has(>select)>:not(select){grid-column:1/-1;justify-self:end;margin-top:4px}}\n/* A grid of cards: both engines lay out the same columns, cards top-aligned. */\n.card-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(400px,100%),1fr));gap:18px;align-items:start;margin:0 0 18px}\n.card-grid>.card{margin:0}\n@media (max-width:857px){.card-grid{gap:10px}}\n/* Label and value rows in a card: the value is quiet and may carry the full identifier in its title. */\n.fact-rows>.frow{padding:6px 0}\n.fact-rows>.note{margin:8px 0 2px}\n/* A group of related buttons: each as wide as its own label, wrapping from the left. */\n.frow.frow-buttons .fctl{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-start;gap:8px;width:100%;max-width:none;margin-left:0}\n.frow.frow-buttons .fctl>.pbtn{flex:0 1 auto;white-space:normal;text-align:center}\n/* A line of facts: each fact stays whole and carries its separator in front; the separator of the first fact\n   on any line falls in the clipped margin, so no line starts or ends with one. */\n.fact-line{display:block;overflow:hidden}\n.fact-run{display:block;margin-left:-1.1em}\n.fact{display:inline-block;max-width:100%;overflow-wrap:anywhere}\n.fact-sep{display:inline-block;width:1.1em;text-align:center}\n/* A field row's button matches its field's height. */\n.frow.frow-field .fctl>.pbtn{box-sizing:border-box;height:34px}\n/* A toolbar whose controls share one height. */\n.log-toolbar.log-toolbar-even select,.log-toolbar.log-toolbar-even .log-filter,.log-toolbar.log-toolbar-even .pbtn{box-sizing:border-box;height:32px;padding-top:0;padding-bottom:0}\n/* The profile editor beside its review on a wide page: the editor about 60%, the review column as tall as\n   the editor with each list scrolling inside it. */\n/* Review panes drawn as the editor pane is: bordered, with a header bar carrying the title and a body that\n   scrolls its list. Side by side under the editor, stacked on a phone. */\n.profile-review.profile-review-panes{gap:14px;margin:0 0 14px;align-items:stretch}\n.profile-review-panes>section{display:flex;flex-direction:column;min-height:0;background:var(--card);border:1px solid var(--card-border);border-radius:12px;overflow:hidden}\n.profile-review-panes>section>h3{margin:0;padding:9px 12px;background:var(--card-head);border-bottom:1px solid var(--divider);font-size:1rem;font-weight:400;text-transform:none;letter-spacing:0;color:var(--text)}\n.profile-review-panes>section>div{flex:1 1 auto;min-height:0;overflow:auto;padding:10px 12px}\n/* Under the editor, a long list scrolls inside its pane instead of lengthening the page. */\n@media (max-width:1439px){.profile-review-panes>section>div{max-height:max(240px,40vh)}}\n@media (min-width:1440px){\n  .profile-workspace{display:grid;grid-template-columns:minmax(720px,60%) minmax(0,1fr);column-gap:18px;margin:0 0 14px}\n  .profile-workspace>.profile-side{display:contents}\n  .profile-side>.note{grid-column:1/-1;grid-row:1;margin:0 0 8px}\n  .profile-side>.profile-status{grid-column:1/-1;grid-row:2}\n  .profile-workspace>.profile-editor-pane{grid-column:1;grid-row:3;margin:0}\n  .profile-side>.profile-review{grid-column:2;grid-row:3;grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) minmax(0,1fr);margin:0;contain:size}}\n", h = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"24 32 60 45\">\n<path d=\"M28,32 h52 a4,4 0 0 1 4,4 v37 a4,4 0 0 1 -4,4 h-52 a4,4 0 0 1 -4,-4 v-37 a4,4 0 0 1 4,-4 z\" fill=\"#607D8B\"/>\n<path d=\"M29,35 h50 a2,2 0 0 1 2,2 v35 a2,2 0 0 1 -2,2 h-50 a2,2 0 0 1 -2,-2 v-35 a2,2 0 0 1 2,-2 z\" fill=\"#10284A\" stroke=\"#CFD8DC\" stroke-width=\"1\"/>\n<g transform=\"translate(42.00,42.50) scale(0.1000)\">\n<path fill=\"#F2F4F9\" d=\"M240 224.813C240 233.063 233.25 239.813 225 239.813H15C6.75 239.813 0 233.063 0 224.813V134.813C0 126.563 4.77 115.043 10.61 109.203L109.39 10.423C115.22 4.59304 124.77 4.59304 130.6 10.423L229.39 109.213C235.22 115.043 240 126.573 240 134.823V224.823V224.813Z\"/>\n<path fill=\"#18BCF2\" d=\"M229.39 109.203L130.61 10.423C124.78 4.59304 115.23 4.59304 109.4 10.423L10.61 109.203C4.78 115.033 0 126.563 0 134.813V224.813C0 233.063 6.75 239.813 15 239.813H107.27L66.64 199.183C64.55 199.903 62.32 200.313 60 200.313C48.7 200.313 39.5 191.113 39.5 179.813C39.5 168.513 48.7 159.313 60 159.313C71.3 159.313 80.5 168.513 80.5 179.813C80.5 182.143 80.09 184.373 79.37 186.463L111 218.093V102.213C104.2 98.873 99.5 91.893 99.5 83.823C99.5 72.523 108.7 63.323 120 63.323C131.3 63.323 140.5 72.523 140.5 83.823C140.5 91.893 135.8 98.873 129 102.213V183.483L160.46 152.023C159.84 150.063 159.5 147.983 159.5 145.823C159.5 134.523 168.7 125.323 180 125.323C191.3 125.323 200.5 134.523 200.5 145.823C200.5 157.123 191.3 166.323 180 166.323C177.5 166.323 175.12 165.853 172.91 165.033L129 208.943V239.823H225C233.25 239.823 240 233.073 240 224.823V134.823C240 126.573 235.23 115.053 229.39 109.213V109.203Z\"/>\n</g>\n</svg>\n", g = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"288.90\" height=\"30\" viewBox=\"0 -30 288.90 30\">\n<path fill=\"currentColor\" d=\"M7.92 -9.56L7.92 -13.76L14 -13.76Q15.92 -13.76 17.18 -14.5Q18.44 -15.24 19.1 -16.54Q19.76 -17.84 19.76 -19.48Q19.76 -21.12 19.1 -22.42Q18.44 -23.72 17.18 -24.46Q15.92 -25.2 14 -25.2L7.92 -25.2L7.92 -29.4L13.44 -29.4Q17.08 -29.4 19.58 -28.22Q22.08 -27.04 23.38 -24.88Q24.68 -22.72 24.68 -19.8L24.68 -19.16Q24.68 -16.24 23.38 -14.08Q22.08 -11.92 19.58 -10.74Q17.08 -9.56 13.44 -9.56ZM3.92 0L3.92 -29.4L8.72 -29.4L8.72 0ZM40.64 0L40.64 -6.44L39.88 -6.44L39.88 -13.68Q39.88 -15.72 38.84 -16.74Q37.8 -17.76 35.76 -17.76Q34.64 -17.76 33.28 -17.72Q31.92 -17.68 30.6 -17.64Q29.28 -17.6 28.28 -17.52L28.28 -21.56Q29.2 -21.64 30.26 -21.7Q31.32 -21.76 32.46 -21.8Q33.6 -21.84 34.64 -21.84Q37.92 -21.84 40.08 -21Q42.24 -20.16 43.3 -18.34Q44.36 -16.52 44.36 -13.48L44.36 0ZM33.64 0.56Q31.28 0.56 29.52 -0.26Q27.76 -1.08 26.8 -2.66Q25.84 -4.24 25.84 -6.44Q25.84 -8.76 26.94 -10.28Q28.04 -11.8 30.08 -12.56Q32.12 -13.32 34.96 -13.32L40.36 -13.32L40.36 -10.24L34.84 -10.24Q32.72 -10.24 31.6 -9.22Q30.48 -8.2 30.48 -6.56Q30.48 -4.92 31.6 -3.94Q32.72 -2.96 34.84 -2.96Q36.08 -2.96 37.2 -3.42Q38.32 -3.88 39.06 -4.96Q39.8 -6.04 39.88 -8L41.08 -6.44Q40.88 -4.16 39.98 -2.62Q39.08 -1.08 37.5 -0.26Q35.92 0.56 33.64 0.56ZM49.35 0L49.35 -21.56L53.11 -21.56L53.11 -12.32L52.67 -12.32Q52.67 -15.52 53.53 -17.72Q54.39 -19.92 56.15 -21.06Q57.91 -22.2 60.51 -22.2L60.71 -22.2Q64.71 -22.2 66.67 -19.68Q68.63 -17.16 68.63 -12.32L68.63 0L63.91 0L63.91 -12.96Q63.91 -15.2 62.65 -16.56Q61.39 -17.92 59.15 -17.92Q56.87 -17.92 55.47 -16.52Q54.07 -15.12 54.07 -12.76L54.07 0ZM83.05 0.76Q80.25 0.76 78.17 -0.2Q76.09 -1.16 74.75 -2.76Q73.41 -4.36 72.75 -6.34Q72.09 -8.32 72.09 -10.4L72.09 -11.16Q72.09 -13.28 72.75 -15.26Q73.41 -17.24 74.75 -18.82Q76.09 -20.4 78.11 -21.34Q80.13 -22.28 82.81 -22.28Q86.29 -22.28 88.61 -20.76Q90.93 -19.24 92.09 -16.82Q93.25 -14.4 93.25 -11.6L93.25 -9.72L74.13 -9.72L74.13 -12.88L90.09 -12.88L88.77 -11.24Q88.77 -13.44 88.11 -15Q87.45 -16.56 86.13 -17.42Q84.81 -18.28 82.81 -18.28Q80.73 -18.28 79.33 -17.34Q77.93 -16.4 77.25 -14.72Q76.57 -13.04 76.57 -10.76Q76.57 -8.6 77.25 -6.9Q77.93 -5.2 79.37 -4.22Q80.81 -3.24 83.05 -3.24Q85.29 -3.24 86.73 -4.22Q88.17 -5.2 88.49 -6.52L92.85 -6.52Q92.41 -4.32 91.07 -2.68Q89.73 -1.04 87.69 -0.14Q85.65 0.76 83.05 0.76ZM97.03 0L97.03 -29.2L101.75 -29.2L101.75 0ZM94.19 -25.6L94.19 -29.2L101.75 -29.2L101.75 -25.6ZM111.97 0L122.21 -29.2L130.17 -29.2L140.73 0L135.77 0L126.53 -25.96L128.49 -25.04L123.65 -25.04L125.73 -25.96L116.77 0ZM118.61 -8.24L120.13 -12.4L132.37 -12.4L133.93 -8.24ZM150.93 0.68Q146.57 0.68 144.15 -1.18Q141.73 -3.04 141.61 -6.28L145.93 -6.28Q146.01 -5.08 147.17 -4.08Q148.33 -3.08 150.97 -3.08Q153.21 -3.08 154.49 -3.96Q155.77 -4.84 155.77 -6.16Q155.77 -7.36 154.81 -8.06Q153.85 -8.76 151.65 -8.96L149.53 -9.2Q146.21 -9.56 144.27 -11.14Q142.33 -12.72 142.33 -15.48Q142.33 -17.64 143.41 -19.12Q144.49 -20.6 146.39 -21.4Q148.29 -22.2 150.77 -22.2Q154.61 -22.2 156.97 -20.5Q159.33 -18.8 159.41 -15.52L155.09 -15.52Q155.05 -16.72 153.95 -17.58Q152.85 -18.44 150.77 -18.44Q148.77 -18.44 147.71 -17.64Q146.65 -16.84 146.65 -15.6Q146.65 -14.48 147.45 -13.84Q148.25 -13.2 150.05 -13L152.17 -12.8Q155.81 -12.4 157.95 -10.78Q160.09 -9.16 160.09 -6.28Q160.09 -4.2 158.93 -2.64Q157.77 -1.08 155.71 -0.2Q153.65 0.68 150.93 0.68ZM171.13 0.68Q166.77 0.68 164.35 -1.18Q161.93 -3.04 161.81 -6.28L166.13 -6.28Q166.21 -5.08 167.37 -4.08Q168.53 -3.08 171.17 -3.08Q173.41 -3.08 174.69 -3.96Q175.97 -4.84 175.97 -6.16Q175.97 -7.36 175.01 -8.06Q174.05 -8.76 171.85 -8.96L169.73 -9.2Q166.41 -9.56 164.47 -11.14Q162.53 -12.72 162.53 -15.48Q162.53 -17.64 163.61 -19.12Q164.69 -20.6 166.59 -21.4Q168.49 -22.2 170.97 -22.2Q174.81 -22.2 177.17 -20.5Q179.53 -18.8 179.61 -15.52L175.29 -15.52Q175.25 -16.72 174.15 -17.58Q173.05 -18.44 170.97 -18.44Q168.97 -18.44 167.91 -17.64Q166.85 -16.84 166.85 -15.6Q166.85 -14.48 167.65 -13.84Q168.45 -13.2 170.25 -13L172.37 -12.8Q176.01 -12.4 178.15 -10.78Q180.29 -9.16 180.29 -6.28Q180.29 -4.2 179.13 -2.64Q177.97 -1.08 175.91 -0.2Q173.85 0.68 171.13 0.68ZM184.93 0L184.93 -21.56L189.61 -21.56L189.61 0ZM181.77 -17.96L181.77 -21.56L189.61 -21.56L189.61 -17.96ZM186.45 -24.56Q185.01 -24.56 184.31 -25.32Q183.61 -26.08 183.61 -27.28Q183.61 -28.44 184.31 -29.22Q185.01 -30 186.45 -30Q187.93 -30 188.63 -29.22Q189.33 -28.44 189.33 -27.28Q189.33 -26.08 188.63 -25.32Q187.93 -24.56 186.45 -24.56ZM202.49 0.68Q198.13 0.68 195.71 -1.18Q193.29 -3.04 193.17 -6.28L197.49 -6.28Q197.57 -5.08 198.73 -4.08Q199.89 -3.08 202.53 -3.08Q204.77 -3.08 206.05 -3.96Q207.33 -4.84 207.33 -6.16Q207.33 -7.36 206.37 -8.06Q205.41 -8.76 203.21 -8.96L201.09 -9.2Q197.77 -9.56 195.83 -11.14Q193.89 -12.72 193.89 -15.48Q193.89 -17.64 194.97 -19.12Q196.05 -20.6 197.95 -21.4Q199.85 -22.2 202.33 -22.2Q206.17 -22.2 208.53 -20.5Q210.89 -18.8 210.97 -15.52L206.65 -15.52Q206.61 -16.72 205.51 -17.58Q204.41 -18.44 202.33 -18.44Q200.33 -18.44 199.27 -17.64Q198.21 -16.84 198.21 -15.6Q198.21 -14.48 199.01 -13.84Q199.81 -13.2 201.61 -13L203.73 -12.8Q207.37 -12.4 209.51 -10.78Q211.65 -9.16 211.65 -6.28Q211.65 -4.2 210.49 -2.64Q209.33 -1.08 207.27 -0.2Q205.21 0.68 202.49 0.68ZM224.09 0.28Q221.41 0.28 219.57 -0.46Q217.73 -1.2 216.77 -2.96Q215.81 -4.72 215.81 -7.72L215.85 -27.84L220.29 -27.84L220.29 -7.32Q220.29 -5.64 221.19 -4.74Q222.09 -3.84 223.73 -3.84L227.33 -3.84L227.33 0.28ZM212.25 -18.04L212.25 -21.56L227.33 -21.56L227.33 -18.04ZM243.81 0L243.81 -6.44L243.05 -6.44L243.05 -13.68Q243.05 -15.72 242.01 -16.74Q240.97 -17.76 238.93 -17.76Q237.81 -17.76 236.45 -17.72Q235.09 -17.68 233.77 -17.64Q232.45 -17.6 231.45 -17.52L231.45 -21.56Q232.37 -21.64 233.43 -21.7Q234.49 -21.76 235.63 -21.8Q236.77 -21.84 237.81 -21.84Q241.09 -21.84 243.25 -21Q245.41 -20.16 246.47 -18.34Q247.53 -16.52 247.53 -13.48L247.53 0ZM236.81 0.56Q234.45 0.56 232.69 -0.26Q230.93 -1.08 229.97 -2.66Q229.01 -4.24 229.01 -6.44Q229.01 -8.76 230.11 -10.28Q231.21 -11.8 233.25 -12.56Q235.29 -13.32 238.13 -13.32L243.53 -13.32L243.53 -10.24L238.01 -10.24Q235.89 -10.24 234.77 -9.22Q233.65 -8.2 233.65 -6.56Q233.65 -4.92 234.77 -3.94Q235.89 -2.96 238.01 -2.96Q239.25 -2.96 240.37 -3.42Q241.49 -3.88 242.23 -4.96Q242.97 -6.04 243.05 -8L244.25 -6.44Q244.05 -4.16 243.15 -2.62Q242.25 -1.08 240.67 -0.26Q239.09 0.56 236.81 0.56ZM252.52 0L252.52 -21.56L256.28 -21.56L256.28 -12.32L255.84 -12.32Q255.84 -15.52 256.7 -17.72Q257.56 -19.92 259.32 -21.06Q261.08 -22.2 263.68 -22.2L263.88 -22.2Q267.88 -22.2 269.84 -19.68Q271.8 -17.16 271.8 -12.32L271.8 0L267.08 0L267.08 -12.96Q267.08 -15.2 265.82 -16.56Q264.56 -17.92 262.32 -17.92Q260.04 -17.92 258.64 -16.52Q257.24 -15.12 257.24 -12.76L257.24 0ZM285.66 0.28Q282.98 0.28 281.14 -0.46Q279.3 -1.2 278.34 -2.96Q277.38 -4.72 277.38 -7.72L277.42 -27.84L281.86 -27.84L281.86 -7.32Q281.86 -5.64 282.76 -4.74Q283.66 -3.84 285.3 -3.84L288.9 -3.84L288.9 0.28ZM273.82 -18.04L273.82 -21.56L288.9 -21.56L288.9 -18.04Z\"/>\n</svg>\n";
 function _(e) {
 	return e.replace(/(^|[^\w.#])(\d*\.?\d+)rem\b/g, (e, t, n) => `${t}${+(Number(n) * 16).toFixed(4)}px`);
 }
@@ -8256,28 +8294,28 @@ var T = `${p}${m}
    foot. Drop the text clear of it without growing the lock-up: the name stays on the house's edge. */
 .wiz-brand .brand-version{margin:3px 0 -3px}
 .wiz a.wiz-primary{display:flex;align-items:center;justify-content:center;width:100%;min-height:46px;margin-top:16px;font-size:1rem}
-.bar{height:.5rem;border-radius:1rem;background:var(--divider);overflow:hidden;margin:1rem 0 .9rem}
+.bar{height:.5rem;border-radius:1rem;background:var(--card);border:1px solid var(--border2);overflow:hidden;margin:1rem 0 .9rem}
 .bar>div{height:100%;width:0;background:var(--primary);transition:width .4s ease}
 @media (prefers-reduced-motion:reduce){.bar>div{transition:none}}
 [hidden]{display:none!important}
-`, E = /* @__PURE__ */ new Set(["marketplace", "hacs"]), D = /\/panel_assistant\/icon\.png(?:[?#]|$)/, ee = /^[0-9A-Za-z.+-]{1,32}$/, O = 5, k = 200, A = {
+`, E = /* @__PURE__ */ new Set(["marketplace", "hacs"]), D = /\/panel_assistant\/icon\.png(?:[?#]|$)/, O = /^[0-9A-Za-z.+-]{1,32}$/, k = 5, ee = 200, A = {
 	update: "M12,20C7.59,20 4,16.41 4,12C4,7.59 7.59,4 12,4C16.41,4 20,7.59 20,12C20,16.41 16.41,20 12,20M12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22M11,10.83V16H13V10.83L15.59,13.41L17,12L12,7L7,12L8.41,13.41L11,10.83Z",
 	restart: "M12,4C14.1,4 16.1,4.8 17.6,6.3C20.7,9.4 20.7,14.5 17.6,17.6C15.8,19.5 13.3,20.2 10.9,19.9L11.4,17.9C13.1,18.1 14.9,17.5 16.2,16.2C18.5,13.9 18.5,10.1 16.2,7.7C15.1,6.6 13.5,6 12,6V10.6L7,5.6L12,0.6V4M6.3,17.6C3.7,15 3.3,11 5.1,7.9L6.6,9.4C5.5,11.6 5.9,14.4 7.8,16.2C8.3,16.7 8.9,17.1 9.6,17.4L9,19.4C8,19 7.1,18.4 6.3,17.6Z"
-}, te = "\n      #update{position:relative;flex-shrink:0;display:inline-flex}\n      #update-button{position:relative;width:40px;height:40px;min-height:40px;border-radius:50%}\n      #update-button:focus-visible{outline:2px solid currentColor;outline-offset:-2px}\n      #update-dot{pointer-events:none;position:absolute;top:6px;inset-inline-end:6px;width:8px;height:8px;box-sizing:content-box;background:var(--accent-color,#ff9800);border-radius:50%;border:2px solid var(--app-header-background-color,var(--primary-color,#03a9f4))}\n      #update-pop{position:absolute;z-index:3;top:100%;inset-inline-start:0;width:340px;max-width:calc(100vw - 32px);box-sizing:border-box;padding:16px;display:flex;flex-direction:column;gap:8px;background:var(--card-background-color,#fff);color:var(--primary-text-color,#212121);border-radius:8px;box-shadow:0 2px 4px -1px rgba(0,0,0,.2),0 4px 5px rgba(0,0,0,.14),0 1px 10px rgba(0,0,0,.12);font-size:.875rem;line-height:1.45}\n      #update-pop p,#update-pop ul{margin:0}\n      #update-title{font-size:1rem;font-weight:500;overflow-wrap:anywhere}\n      #update-detail{color:var(--secondary-text-color,#727272);overflow-wrap:anywhere}\n      #update-prerelease{color:var(--secondary-text-color,#727272);overflow-wrap:anywhere}\n      #update-notes{padding-inline-start:18px;overflow-wrap:anywhere}\n      #update-actions,#update-confirm{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px;margin-top:4px}\n      #update-pop a{color:var(--primary-color,#03a9f4);min-height:36px;display:inline-flex;align-items:center;padding:0 4px;margin-inline-end:auto}\n      #update-pop .pbtn{min-height:36px;padding:0 14px;white-space:nowrap}\n      #update-pop .pbtn,#update-pop a{font-size:.875rem}\n      [data-narrow] #update-pop{position:fixed;top:56px;inset-inline:16px;width:auto;max-width:none}", ne = "<span id=\"update\" hidden><button id=\"update-button\" type=\"button\" aria-haspopup=\"dialog\" aria-expanded=\"false\" aria-controls=\"update-pop\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path id=\"update-icon\"/></svg><span id=\"update-dot\"></span></button><div id=\"update-pop\" role=\"dialog\" aria-labelledby=\"update-title\" hidden><p id=\"update-title\"></p><p id=\"update-detail\"></p><ul id=\"update-notes\"></ul><div id=\"update-store\" hidden><p id=\"update-prerelease\"></p><a id=\"update-store-link\"></a></div><div id=\"update-actions\"><a id=\"update-link\" target=\"_blank\" rel=\"noopener\"></a><a id=\"update-discuss\" target=\"_blank\" rel=\"noopener\"></a><button id=\"update-action\" class=\"pbtn primary\" type=\"button\"></button></div><div id=\"update-confirm\" hidden><button id=\"update-cancel\" class=\"pbtn\" type=\"button\"></button><button id=\"update-restart\" class=\"pbtn primary\" type=\"button\"></button></div></div></span>", re = (e) => typeof e == "string" && ee.test(e) ? e : null, ie = (e) => typeof e == "string" ? e.replace(/^v(?=\d)/, "") : e, ae = (e) => Number.isSafeInteger(e) && e >= 0 ? e : null;
-function oe(e) {
+}, te = "\n      #update{position:relative;flex-shrink:0;display:inline-flex}\n      #update-button{position:relative;width:40px;height:40px;min-height:40px;border-radius:50%}\n      #update-button:focus-visible{outline:2px solid currentColor;outline-offset:-2px}\n      #update-dot{pointer-events:none;position:absolute;top:6px;inset-inline-end:6px;width:8px;height:8px;box-sizing:content-box;background:var(--accent-color,#ff9800);border-radius:50%;border:2px solid var(--app-header-background-color,var(--primary-color,#03a9f4));box-shadow:inset 0 0 0 1px currentColor}\n      #update-pop{position:absolute;z-index:3;top:100%;inset-inline-start:0;width:340px;max-width:calc(100vw - 32px);box-sizing:border-box;padding:16px;display:flex;flex-direction:column;gap:8px;background:var(--card-background-color,#fff);color:var(--primary-text-color,#212121);border-radius:8px;box-shadow:0 2px 4px -1px rgba(0,0,0,.2),0 4px 5px rgba(0,0,0,.14),0 1px 10px rgba(0,0,0,.12);font-size:.875rem;line-height:1.45}\n      #update-pop p,#update-pop ul{margin:0}\n      #update-title{font-size:1rem;font-weight:500;overflow-wrap:anywhere}\n      #update-detail{color:var(--secondary-text-color,#727272);overflow-wrap:anywhere}\n      #update-prerelease{color:var(--secondary-text-color,#727272);overflow-wrap:anywhere}\n      #update-notes{padding-inline-start:18px;overflow-wrap:anywhere}\n      #update-actions,#update-confirm{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px;margin-top:4px}\n      #update-pop a{color:var(--accent);min-height:36px;display:inline-flex;align-items:center;padding:0 4px;margin-inline-end:auto}\n      #update-pop .pbtn{min-height:36px;padding:0 14px;white-space:nowrap}\n      #update-pop .pbtn,#update-pop a{font-size:.875rem}\n      [data-narrow] #update-pop{position:fixed;top:56px;inset-inline:16px;width:auto;max-width:none}", j = "<span id=\"update\" hidden><button id=\"update-button\" type=\"button\" aria-haspopup=\"dialog\" aria-expanded=\"false\" aria-controls=\"update-pop\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path id=\"update-icon\"/></svg><span id=\"update-dot\"></span></button><div id=\"update-pop\" role=\"dialog\" aria-labelledby=\"update-title\" hidden><p id=\"update-title\"></p><p id=\"update-detail\" role=\"status\"></p><ul id=\"update-notes\"></ul><div id=\"update-store\" hidden><p id=\"update-prerelease\"></p><a id=\"update-store-link\"></a></div><div id=\"update-actions\"><a id=\"update-link\" target=\"_blank\" rel=\"noopener\"></a><a id=\"update-discuss\" target=\"_blank\" rel=\"noopener\"></a><button id=\"update-action\" class=\"pbtn primary\" type=\"button\"></button></div><div id=\"update-confirm\" hidden><button id=\"update-cancel\" class=\"pbtn\" type=\"button\"></button><button id=\"update-restart\" class=\"pbtn primary\" type=\"button\"></button></div></div></span>", ne = (e) => typeof e == "string" && O.test(e) ? e : null, re = (e) => typeof e == "string" ? e.replace(/^v(?=\d)/, "") : e, ie = (e) => Number.isSafeInteger(e) && e >= 0 ? e : null;
+function ae(e) {
 	if (!e || typeof e != "object") return null;
 	let t = {
-		loadedVersion: re(e.loaded_version),
-		loadedBuild: ae(e.loaded_build),
-		installedVersion: re(e.installed_version),
-		installedBuild: ae(e.installed_build)
+		loadedVersion: ne(e.loaded_version),
+		loadedBuild: ie(e.loaded_build),
+		installedVersion: ne(e.installed_version),
+		installedBuild: ie(e.installed_build)
 	};
 	return Object.values(t).every((e) => e !== null) ? t : null;
 }
-function se(e) {
+function oe(e) {
 	return Object.entries(e?.entities ?? {}).filter(([e, t]) => e.startsWith("update.") && E.has(t?.platform)).map(([e]) => e);
 }
-function ce(e, t = se(e), n) {
+function se(e, t = oe(e), n) {
 	for (let r of t) {
 		if (n && e?.entities?.[r]?.platform !== n) continue;
 		let t = e?.states?.[r]?.attributes?.entity_picture;
@@ -8285,11 +8323,11 @@ function ce(e, t = se(e), n) {
 	}
 	return null;
 }
-function le(e, t, n) {
+function ce(e, t, n) {
 	let r = t ? e?.states?.[t] : null;
 	if (r?.state !== "on") return null;
-	let i = r.attributes ?? {}, a = re(i.latest_version), o = re(i.installed_version);
-	return !a || !o || ie(o) !== ie(n) ? null : {
+	let i = r.attributes ?? {}, a = ne(i.latest_version), o = ne(i.installed_version);
+	return !a || !o || re(o) !== re(n) ? null : {
 		entityId: t,
 		latest: a,
 		installed: o,
@@ -8297,7 +8335,7 @@ function le(e, t, n) {
 		installing: !!i.in_progress
 	};
 }
-function ue(e, t) {
+function le(e, t) {
 	return e ? {
 		kind: "restart",
 		...e
@@ -8306,21 +8344,21 @@ function ue(e, t) {
 		...t
 	} : null;
 }
-function de(e) {
+function ue(e) {
 	if (typeof e != "string") return [];
 	let t = [];
 	for (let n of e.split("\n")) {
 		let e = n.trim();
 		if (!e || e.startsWith("#") || e.startsWith("<") || /^[-*_]{3,}$/.test(e)) continue;
 		let r = e.replace(/^[-*+]\s+|^\d+\.\s+/, "").replace(/!\[[^\]]*\]\([^)]*\)/g, "").replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/[*_`]/g, "").trim();
-		if (r && (t.push(r.length > k ? `${r.slice(0, 199)}…` : r), t.length === O)) break;
+		if (r && (t.push(r.length > ee ? `${r.slice(0, 199)}…` : r), t.length === k)) break;
 	}
 	return t;
 }
-var fe = (e, t, n) => f(u("sidebar", e).versionLabel, {
+var de = (e, t, n) => f(u("sidebar", e).versionLabel, {
 	version: t,
 	build: n
-}), pe = class {
+}), fe = class {
 	#e;
 	#t;
 	#n;
@@ -8371,7 +8409,7 @@ var fe = (e, t, n) => f(u("sidebar", e).versionLabel, {
 		this.#d = !1, this.#b(!1);
 	}
 	setIntegrationStatus(e) {
-		this.#o = oe(e?.pending);
+		this.#o = ae(e?.pending);
 		let t = e?.store_prerelease;
 		this.#s = [
 			"on",
@@ -8382,8 +8420,8 @@ var fe = (e, t, n) => f(u("sidebar", e).versionLabel, {
 	}
 	refresh() {
 		let e = this.#n();
-		e?.entities !== this.#i && (this.#i = e?.entities, this.#a = se(e));
-		let t = ce(e, this.#a, this.#s?.store), n = ue(this.#o, le(e, t, this.#r())) ?? (this.#s ? { kind: "status" } : null), r = JSON.stringify([n, this.#h()]), i = r === this.#l;
+		e?.entities !== this.#i && (this.#i = e?.entities, this.#a = oe(e));
+		let t = se(e, this.#a, this.#s?.store), n = le(this.#o, ce(e, t, this.#r())) ?? (this.#s ? { kind: "status" } : null), r = JSON.stringify([n, this.#h()]), i = r === this.#l;
 		this.#c = n, this.#l = r;
 		let a = (e) => this.#e.querySelector(`#${e}`);
 		if (a("update").hidden = n === null, n === null) {
@@ -8431,7 +8469,7 @@ var fe = (e, t, n) => f(u("sidebar", e).versionLabel, {
 			entity_id: e.entityId
 		})).then((e) => {
 			let n = typeof e == "string" ? e : e?.release_notes;
-			this.#f.set(t, de(n)), this.#v();
+			this.#f.set(t, ue(n)), this.#v();
 		}).catch(() => {
 			this.#f.delete(t);
 		}));
@@ -8444,8 +8482,8 @@ var fe = (e, t, n) => f(u("sidebar", e).versionLabel, {
 		let t = (e) => this.#e.querySelector(`#${e}`);
 		t("update-confirm").hidden = !e, t("update-actions").hidden = e || this.#c?.kind === "status", t("update-store").hidden = e || !this.#s;
 		let n = this.#c, r = this.#m(), i = this.#h(), a = e ? r.updateRestartConfirm : n?.kind === "restart" ? f(r.updateRestartDetail, {
-			installed: fe(i, n.installedVersion, n.installedBuild),
-			loaded: fe(i, n.loadedVersion, n.loadedBuild)
+			installed: de(i, n.installedVersion, n.installedBuild),
+			loaded: de(i, n.loadedVersion, n.loadedBuild)
 		}) : n?.installed ? f(r.updateCurrent, { version: n.installed }) : "";
 		t("update-detail").textContent = a, t("update-detail").hidden = !a;
 	}
@@ -8459,45 +8497,48 @@ var fe = (e, t, n) => f(u("sidebar", e).versionLabel, {
 	}
 };
 // src/dom-update.mjs
-function j(e, t) {
+function M(e, t) {
 	let n = String(t ?? "");
 	e.textContent !== n && (e.textContent = n);
 }
-function M(e, t, n) {
+function N(e, t, n) {
 	n == null || n === !1 ? e.getAttribute(t) !== null && e.removeAttribute(t) : e.getAttribute(t) !== String(n) && e.setAttribute(t, String(n));
 }
-function N(e, t) {
+function P(e, t) {
 	e.hidden !== !!t && (e.hidden = !!t);
 }
-function P(e, t) {
+function F(e, t) {
 	e.disabled !== !!t && (e.disabled = !!t);
 }
-function F(e, t, n, r, i) {
+function I(e, t, n, r, i) {
 	let a = /* @__PURE__ */ new Map();
 	for (let t of e.children) t.rowKey !== void 0 && a.set(t.rowKey, t);
 	let o = t.map((e) => {
 		let t = n(e), o = r(e), s = a.get(t);
 		return a.delete(t), s && s.rowSignature === o || (s = i(e, () => s.item), s.rowKey = t, s.rowSignature = o), s.item = e, s;
-	}), s = Array.from(e.children);
-	return (s.length !== o.length || o.some((e, t) => s[t] !== e)) && e.replaceChildren(...o), o;
+	}), s = new Set(o);
+	for (let t of Array.from(e.children)) s.has(t) || e.removeChild(t);
+	return o.forEach((t, n) => {
+		e.children[n] !== t && e.insertBefore(t, e.children[n] ?? null);
+	}), o;
 }
 // src/panel-backups.mjs
-var me = "panel_assistant/panel_backups", he = {
+var pe = "panel_assistant/panel_backups", me = {
 	scheduled: "triggerScheduled",
 	change: "triggerChange",
 	before_update: "triggerBeforeUpdate",
 	before_restore: "triggerBeforeRestore",
 	manual: "triggerManual"
-}, ge = {
+}, he = {
 	stored: "checkStored",
 	unchanged: "checkUnchanged",
 	failed: "checkFailed"
-}, _e = /* @__PURE__ */ new Map([
+}, ge = /* @__PURE__ */ new Map([
 	["pending", "reclaimPending"],
 	["reclaimed", "reclaimCompleted"],
 	["retained", "reclaimRetained"],
 	["failed", "reclaimFailed"]
-]), ve = /* @__PURE__ */ new Map([
+]), _e = /* @__PURE__ */ new Map([
 	["busy", "reclaimBusy"],
 	["unsupported", "reclaimUnsupported"],
 	["changed", "reclaimChanged"],
@@ -8508,12 +8549,12 @@ var me = "panel_assistant/panel_backups", he = {
 	["expired", "reclaimExpired"],
 	["central-recovery-unavailable", "reclaimCentralUnavailable"],
 	["transfer-failed", "reclaimTransferFailed"]
-]), ye = "/* Backups: a backup card reads well from about 300 px, so the wall uses narrower tracks than the shared\n     400 px card grid and a laptop shows three across (four or five on a wide window). A grid, not a column\n     wall: Safari's column balancing poured every card into the first column while the others stood empty,\n     on and off as the cards changed (seen 2026-12-11), and a grid's track count follows only its width. */\n  .all #pb-panels{grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr))}", be = "<div id=\"all-backups\" hidden>\n  <p id=\"pb-intro\" class=\"note note-measure\"></p>\n  <p id=\"pb-status\" class=\"muted\" role=\"status\" aria-live=\"polite\" hidden></p>\n  <div id=\"pb-panels\" class=\"card-grid\"></div>\n</div>", xe = { "pb-intro": "intro" }, Se = (e) => {
+]), ve = "/* Backups: a backup card reads well from about 300 px, so the wall uses narrower tracks than the shared\n     400 px card grid and a laptop shows three across (four or five on a wide window). A grid, not a column\n     wall: Safari's column balancing poured every card into the first column while the others stood empty,\n     on and off as the cards changed (seen 2026-12-11), and a grid's track count follows only its width. */\n  .all #pb-panels{grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr))}", ye = "<div id=\"all-backups\" hidden>\n  <span id=\"pb-live\" class=\"ov-live\" role=\"status\"></span>\n  <p id=\"pb-intro\" class=\"note note-measure\"></p>\n  <p id=\"pb-status\" class=\"muted\" hidden></p>\n  <div id=\"pb-panels\" class=\"card-grid\"></div>\n</div>", be = { "pb-intro": "intro" }, xe = (e) => {
 	let t = Date.parse(e ?? "");
 	return Number.isNaN(t) ? null : t;
 };
-function I(e, t, n) {
-	let r = Se(e);
+function L(e, t, n) {
+	let r = xe(e);
 	if (r === null) return String(e ?? "");
 	let i = new Date(r).getFullYear() === (/* @__PURE__ */ new Date()).getFullYear() ? {} : { year: "numeric" };
 	try {
@@ -8528,7 +8569,7 @@ function I(e, t, n) {
 		return new Date(r).toLocaleString();
 	}
 }
-function Ce(e, t) {
+function Se(e, t) {
 	let n = Number(e) || 0, [r, i] = n < 1e3 ? ["byte", n] : n < 1e6 ? ["kilobyte", n / 1e3] : ["megabyte", n / 1e6];
 	try {
 		return new Intl.NumberFormat(t || void 0, {
@@ -8540,18 +8581,18 @@ function Ce(e, t) {
 		return `${i.toFixed(1)} ${r}`;
 	}
 }
-function we(e) {
-	return (Array.isArray(e) ? e : []).filter((e) => ge[e?.event] && Se(e.at) !== null).reduce((e, t) => !e || Se(t.at) > Se(e.at) ? t : e, null);
+function Ce(e) {
+	return (Array.isArray(e) ? e : []).filter((e) => he[e?.event] && xe(e.at) !== null).reduce((e, t) => !e || xe(t.at) > xe(e.at) ? t : e, null);
 }
-var Te = (e) => [...Array.isArray(e) ? e : []].sort((e, t) => (Se(t.taken_at) ?? 0) - (Se(e.taken_at) ?? 0));
-function Ee(e, t) {
+var we = (e) => [...Array.isArray(e) ? e : []].sort((e, t) => (xe(t.taken_at) ?? 0) - (xe(e.taken_at) ?? 0));
+function Te(e, t) {
 	let n = e.find((e) => e.entry_id === t)?.profile ?? null;
 	return e.filter((e) => e.entry_id !== t && e.snapshots.length && (n === null || e.profile === null || e.profile === n)).map((e) => ({
 		panel: e,
-		snapshots: Te(e.snapshots)
+		snapshots: we(e.snapshots)
 	}));
 }
-function De(e) {
+function Ee(e) {
 	return Array.isArray(e?.panels) ? e.panels.filter((e) => e && typeof e.entry_id == "string").map((e) => ({
 		entry_id: e.entry_id,
 		name: typeof e.name == "string" && e.name ? e.name : e.entry_id,
@@ -8559,7 +8600,7 @@ function De(e) {
 		stored_bytes: Number(e.stored_bytes) || 0,
 		delete_after: typeof e.delete_after == "string" ? e.delete_after : null,
 		profile: typeof e.profile == "string" && e.profile ? e.profile : null,
-		snapshots: Te((Array.isArray(e.snapshots) ? e.snapshots : []).filter((e) => e && typeof e.id == "string")),
+		snapshots: we((Array.isArray(e.snapshots) ? e.snapshots : []).filter((e) => e && typeof e.id == "string")),
 		log: Array.isArray(e.log) ? e.log : [],
 		registered: e.registered !== !1,
 		reclaim: e.reclaim,
@@ -8567,19 +8608,19 @@ function De(e) {
 		automatic_backups_available: e.automatic_backups_available !== !1
 	})) : null;
 }
-function L(e, t = {}, n) {
+function R(e, t = {}, n) {
 	let r = document.createElement(e);
 	for (let [e, n] of Object.entries(t)) r.setAttribute(e, n);
 	return n !== void 0 && (r.textContent = n), r;
 }
-var R = (e, t, n) => {
-	let r = L("button", {
+var z = (e, t, n) => {
+	let r = R("button", {
 		class: t ? `pbtn ${t}` : "pbtn",
 		type: "button"
 	}, e);
 	return r.addEventListener("click", n), r;
 };
-function Oe(e, t) {
+function De(e, t) {
 	let n = [];
 	if (!e || typeof e != "object") return n;
 	let r = (e, r) => {
@@ -8591,7 +8632,7 @@ function Oe(e, t) {
 	for (let t of i(e.config_warnings)) a.some((e) => t.startsWith(`${e}:`)) || n.push(t);
 	return e.profile_restart_required === !0 && n.push(t.previewRestart), e.state_unavailable === !0 && n.push(t.previewStateUnavailable), n;
 }
-var ke = (e) => e?.error?.code === 3, Ae = class {
+var Oe = (e) => e?.error?.code === 3, ke = class {
 	#e;
 	#t;
 	#n = !1;
@@ -8603,15 +8644,16 @@ var ke = (e) => e?.error?.code === 3, Ae = class {
 	#c = /* @__PURE__ */ new Set();
 	#l = /* @__PURE__ */ new Map();
 	#u = null;
-	#d = (e) => this.#e.querySelector(`#${e}`);
+	#d = null;
+	#f = (e) => this.#e.querySelector(`#${e}`);
 	constructor(e, t) {
 		this.#e = e, this.#t = t;
 	}
-	get #f() {
+	get #p() {
 		let e = this.#t.hass();
 		return e?.locale?.language ?? e?.language;
 	}
-	get #p() {
+	get #m() {
 		return u("backups", this.#t.hass()?.language);
 	}
 	show() {
@@ -8626,7 +8668,7 @@ var ke = (e) => e?.error?.code === 3, Ae = class {
 		if (!this.#n || !e?.callWS) return;
 		let t = ++this.#a;
 		try {
-			let n = De(await e.callWS({ type: me }));
+			let n = Ee(await e.callWS({ type: pe }));
 			if (t !== this.#a) return;
 			this.#r = n ?? this.#r, this.#i = !n;
 		} catch {
@@ -8635,100 +8677,94 @@ var ke = (e) => e?.error?.code === 3, Ae = class {
 		}
 		this.render();
 	}
-	#m(e) {
+	#h(e) {
 		return this.#r?.find((t) => t.entry_id === e);
 	}
-	#h(e, t, n, r = {}) {
-		this.#o.set(e, {
+	#g(e, t, n, r = {}) {
+		this.#d = {
 			kind: t,
 			key: n,
 			values: r
-		}), this.render();
+		}, this.#o.set(e, this.#d);
 	}
-	async #g(e) {
-		this.#h(e, "busy", "backingUp");
+	#_(...e) {
+		this.#g(...e), this.render();
+	}
+	#v() {
+		this.#d = null, this.render();
+	}
+	#y(e, t) {
+		this.#d = Object.assign(e, t);
+	}
+	async #b(e) {
+		this.#_(e, "busy", "backingUp");
 		try {
 			await this.#t.hass().callWS({
-				type: `${me}/back_up`,
+				type: `${pe}/back_up`,
 				entry_id: e
-			}), this.#o.set(e, {
-				kind: "ok",
-				key: "backedUp",
-				values: {}
-			});
+			}), this.#g(e, "ok", "backedUp");
 		} catch (t) {
-			this.#o.set(e, {
-				kind: "error",
-				key: ke(t) ? "backUpUnknown" : t?.code === "panel_busy" ? "panelBusy" : "backUpFailed",
-				values: {}
-			});
+			this.#g(e, "error", Oe(t) ? "backUpUnknown" : t?.code === "panel_busy" ? "panelBusy" : "backUpFailed");
 		}
 		await this.load();
 	}
-	async #_(e, t, n) {
-		let r = this.#p;
-		if (window.confirm(f(r.deleteConfirm, { time: I(t, this.#f) }))) {
+	async #x(e, t, n) {
+		let r = this.#m;
+		if (window.confirm(f(r.deleteConfirm, { time: L(t, this.#p) }))) {
+			this.#v();
 			try {
 				await this.#t.hass().callWS({
-					type: `${me}/delete`,
+					type: `${pe}/delete`,
 					entry_id: e,
 					...n
-				}), this.#o.set(e, {
-					kind: "ok",
-					key: "deleted",
-					values: {}
-				});
+				}), this.#g(e, "ok", "deleted");
 			} catch (t) {
 				let n = t?.code === "panel_backup_pinned" ? "backupPinned" : t?.code === "panel_backup_not_found" ? "notKept" : "deleteFailed";
-				this.#o.set(e, {
-					kind: "error",
-					key: n,
-					values: {}
-				});
+				this.#g(e, "error", n);
 			}
 			await this.load();
 		}
 	}
-	async #v(e, t, n) {
+	async #S(e, t, n) {
+		this.#v();
 		let r = this.#t.hass();
 		try {
-			let i = await r.fetchWithAuth(`/api/${me}/${encodeURIComponent(e)}/${t}`);
+			let i = await r.fetchWithAuth(`/api/${pe}/${encodeURIComponent(e)}/${t}`);
 			if (!i.ok) throw Error(String(i.status));
-			let a = URL.createObjectURL(await i.blob()), o = L("a", {
+			let a = URL.createObjectURL(await i.blob()), o = R("a", {
 				href: a,
 				download: n
 			});
 			this.#e.append?.(o), o.click(), o.remove?.(), setTimeout(() => URL.revokeObjectURL(a), 1e3);
 		} catch {
-			this.#h(e, "error", "downloadFailed");
+			this.#_(e, "error", "downloadFailed");
 		}
 	}
-	async #y(e, t, n) {
-		let r = this.#m(t)?.snapshots.find((e) => e.id === n);
+	async #C(e, t, n) {
+		let r = this.#h(t)?.snapshots.find((e) => e.id === n);
 		if (!r || this.#u?.phase === "applying") return;
 		let i = {
 			target: e,
 			source: t,
-			snapshot: r,
-			phase: "previewing"
+			snapshot: r
 		};
-		this.#u = i, this.render();
+		this.#u = i, this.#y(i, { phase: "previewing" }), this.render();
 		try {
 			let n = await this.#t.hass().callWS({
-				type: `${me}/restore`,
+				type: `${pe}/restore`,
 				entry_id: e,
 				source_entry_id: t,
 				snapshot_id: r.id,
 				dry_run: !0
 			});
 			if (this.#u !== i) return;
-			Object.assign(i, {
+			this.#y(i, {
 				phase: "preview",
-				lines: Oe(n, this.#p)
+				lines: De(n, this.#m)
 			});
 		} catch (e) {
 			if (this.#u !== i) return;
-			Object.assign(i, {
+			this.#y(i, {
 				phase: "error",
 				...e?.code === "panel_backup_not_found" ? {
 					key: "restoreBackupUnusable",
@@ -8744,30 +8780,30 @@ var ke = (e) => e?.error?.code === 3, Ae = class {
 		}
 		this.render();
 	}
-	async #b() {
+	async #w() {
 		let e = this.#u;
 		if (e?.phase === "preview") {
-			e.phase = "applying", this.render();
+			this.#y(e, { phase: "applying" }), this.render();
 			try {
 				if (await this.#t.hass().callWS({
-					type: `${me}/restore`,
+					type: `${pe}/restore`,
 					entry_id: e.target,
 					source_entry_id: e.source,
 					snapshot_id: e.snapshot.id,
 					dry_run: !1
 				}), this.#u !== e) return;
-				e.phase = "started";
+				this.#y(e, { phase: "started" });
 			} catch (t) {
 				if (this.#u !== e) return;
-				Object.assign(e, {
+				this.#y(e, {
 					phase: "error",
-					...this.#x(t)
+					...this.#T(t)
 				});
 			}
 			await this.load(), this.render();
 		}
 	}
-	#x(e) {
+	#T(e) {
 		return e?.code === "panel_backup_not_found" ? {
 			key: "restoreBackupUnusable",
 			values: {}
@@ -8783,7 +8819,7 @@ var ke = (e) => e?.error?.code === 3, Ae = class {
 		} : e?.code === "panel_restore_failed" && e?.message ? {
 			key: "restoreRefused",
 			values: { reason: e.message }
-		} : ke(e) ? {
+		} : Oe(e) ? {
 			key: "restoreUnknown",
 			values: {}
 		} : {
@@ -8791,149 +8827,162 @@ var ke = (e) => e?.error?.code === 3, Ae = class {
 			values: {}
 		};
 	}
-	#S() {
+	#E() {
 		this.#u && this.#l.delete(this.#u.target), this.#u = null, this.render();
 	}
+	#D(e, t) {
+		let n = this.#d;
+		if (!n?.phase) return n ? f(e[n.key], n.values) : "";
+		if (n !== this.#u) return "";
+		let { title: r, lines: i, detail: a } = this.#j(e, t);
+		return [
+			r,
+			...i,
+			a
+		].join(" ");
+	}
 	render() {
-		if (N(this.#d("all-backups"), !this.#n), !this.#n) return;
-		let e = this.#p;
-		for (let [t, n] of Object.entries(xe)) j(this.#d(t), e[n]);
-		let t = this.#d("pb-status"), n = this.#i ? "loadFailed" : this.#r === null ? "loading" : this.#r.length ? "" : "noPanels";
-		j(t, n ? e[n] : ""), M(t, "data-kind", this.#i ? "error" : null), N(t, !n);
-		let r = this.#r ?? [], i = this.#f;
-		F(this.#d("pb-panels"), r, (e) => e.entry_id, (t) => JSON.stringify([
+		if (P(this.#f("all-backups"), !this.#n), !this.#n) return;
+		let e = this.#m;
+		for (let [t, n] of Object.entries(be)) M(this.#f(t), e[n]);
+		let t = this.#f("pb-status"), n = this.#i ? "loadFailed" : this.#r === null ? "loading" : this.#r.length ? "" : "noPanels";
+		M(t, n ? e[n] : ""), N(t, "data-kind", this.#i ? "error" : null), P(t, !n);
+		let r = this.#r ?? [], i = this.#p;
+		M(this.#f("pb-live"), n ? e[n] : this.#D(e, i)), I(this.#f("pb-panels"), r, (e) => e.entry_id, (t) => JSON.stringify([
 			t,
 			this.#o.get(t.entry_id),
 			this.#u?.target === t.entry_id ? this.#u : null,
-			t.registered && !t.removed_at ? Ee(r, t.entry_id) : null,
+			t.registered && !t.removed_at ? Te(r, t.entry_id) : null,
 			this.#s.has(t.entry_id),
 			this.#c.has(t.entry_id),
 			e.intro,
 			i
-		]), (t) => this.#C(t, r, e, i));
+		]), (t) => this.#O(t, r, e, i));
 	}
-	#C(e, t, n, r) {
-		let i = e.registered && !e.removed_at, a = L("section", {
+	#O(e, t, n, r) {
+		let i = e.registered && !e.removed_at, a = R("section", {
 			class: "card",
 			"data-entry": e.entry_id
-		}), o = L("h2", {}, e.name);
-		i || o.append(L("span", { class: "pill" }, n.removed)), a.append(o);
-		let s = e.snapshots[0], c = L("div", { class: "frow frow-action" }), l = L("div", { class: "flabel" });
-		(s || i) && l.append(L("span", {}, s ? f(n.lastBackup, {
-			time: I(s.taken_at, r),
-			reason: n[he[s.trigger]] ?? s.trigger
+		}), o = R("h2", {}, e.name);
+		i || o.append(R("span", { class: "pill" }, n.removed)), a.append(o);
+		let s = e.snapshots[0], c = R("div", { class: "frow frow-action" }), l = R("div", { class: "flabel" });
+		(s || i) && l.append(R("span", {}, s ? f(n.lastBackup, {
+			time: L(s.taken_at, r),
+			reason: n[me[s.trigger]] ?? s.trigger
 		}) : n.noBackups));
-		let u = we(e.log);
-		(i || u) && l.append(L("small", {}, u ? f(n[ge[u.event]], { time: I(u.at, r) }) : n.notChecked)), (e.snapshots.length || e.recovery_files.length) && l.append(L("small", {}, f(n.spaceUsed, { size: Ce(e.stored_bytes, r) }))), e.removed_at && e.delete_after ? l.append(L("small", {}, f(n.removedNote, {
-			removed: I(e.removed_at, r, { dateStyle: "medium" }),
-			due: I(e.delete_after, r, { dateStyle: "medium" })
-		}))) : i && !e.automatic_backups_available ? l.append(L("small", {}, n.automaticBackupsUnavailable)) : i && !s && l.append(L("small", {}, n.whenBackedUp));
-		let p = _e.get(e.reclaim?.status);
+		let u = Ce(e.log);
+		(i || u) && l.append(R("small", {}, u ? f(n[he[u.event]], { time: L(u.at, r) }) : n.notChecked)), (e.snapshots.length || e.recovery_files.length) && l.append(R("small", {}, f(n.spaceUsed, { size: Se(e.stored_bytes, r) }))), e.removed_at && e.delete_after ? l.append(R("small", {}, f(n.removedNote, {
+			removed: L(e.removed_at, r, { dateStyle: "medium" }),
+			due: L(e.delete_after, r, { dateStyle: "medium" })
+		}))) : i && !e.automatic_backups_available ? l.append(R("small", {}, n.automaticBackupsUnavailable)) : i && !s && l.append(R("small", {}, n.whenBackedUp));
+		let p = ge.get(e.reclaim?.status);
 		if (p) {
-			e.reclaim.reason !== "unsupported" && l.append(L("small", {}, n[p])), e.reclaim.reclaimed_bytes > 0 && l.append(L("small", {}, f(n.reclaimBytes, { size: Ce(e.reclaim.reclaimed_bytes, r) })));
-			let t = ve.get(e.reclaim.reason);
-			t && l.append(L("small", {}, n[t]));
+			e.reclaim.reason !== "unsupported" && l.append(R("small", {}, n[p])), e.reclaim.reclaimed_bytes > 0 && l.append(R("small", {}, f(n.reclaimBytes, { size: Se(e.reclaim.reclaimed_bytes, r) })));
+			let t = _e.get(e.reclaim.reason);
+			t && l.append(R("small", {}, n[t]));
 		}
 		if (c.append(l), i) {
-			let t = L("div", { class: "fctl" }), r = this.#o.get(e.entry_id)?.kind === "busy", i = R(n.backUpNow, "", () => {
-				r || this.#g(e.entry_id);
+			let t = R("div", { class: "fctl" }), r = this.#o.get(e.entry_id)?.kind === "busy", i = z(n.backUpNow, "", () => {
+				r || this.#b(e.entry_id);
 			});
 			i.disabled = r, t.append(i), c.append(t);
 		}
 		(l.children.length || i) && a.append(c);
 		let m = this.#o.get(e.entry_id);
 		if (m) {
-			let e = L("p", {
+			let e = R("p", {
 				class: "muted",
-				role: "status",
-				"aria-live": "polite",
 				"data-kind": m.kind
 			}, f(n[m.key], m.values));
 			a.append(e);
 		}
 		if (e.snapshots.length) {
-			let t = L("details", { class: "disclosure" });
+			let t = R("details", { class: "disclosure" });
 			t.open = this.#s.has(e.entry_id), t.addEventListener("toggle", () => {
 				t.open ? this.#s.add(e.entry_id) : this.#s.delete(e.entry_id);
-			}), t.append(L("summary", {}, d(n, "backups", "backupsMany", e.snapshots.length, { count: e.snapshots.length })));
-			let i = L("div", { class: "fact-rows" });
+			}), t.append(R("summary", {}, d(n, "backups", "backupsMany", e.snapshots.length, { count: e.snapshots.length })));
+			let i = R("div", { class: "fact-rows" });
 			for (let t of e.snapshots) {
-				i.append(this.#w(e, t, n, r));
+				i.append(this.#k(e, t, n, r));
 				let a = this.#u;
-				a?.target === e.entry_id && a.source === e.entry_id && a.snapshot.id === t.id && i.append(this.#E(e, n, r));
+				a?.target === e.entry_id && a.source === e.entry_id && a.snapshot.id === t.id && i.append(this.#M(n, r));
 			}
 			t.append(i), a.append(t);
 		}
-		e.recovery_files.length && a.append(this.#T(e, n, r));
-		let h = i ? Ee(t, e.entry_id) : [];
+		e.recovery_files.length && a.append(this.#A(e, n, r));
+		let h = i ? Te(t, e.entry_id) : [];
 		if (h.length) {
-			let t = L("div", { class: "frow frow-action" }), i = `pb-source-${e.entry_id}`, o = L("div", { class: "flabel" }), s = L("span");
-			s.append(L("label", { for: i }, n.fromAnother)), o.append(s, L("small", {}, n.fromAnotherHelp));
-			let c = L("div", { class: "fctl" }), l = L("select", { id: i });
-			l.append(L("option", { value: "" }, n.chooseBackup));
+			let t = R("div", { class: "frow frow-action" }), i = `pb-source-${e.entry_id}`, o = R("div", { class: "flabel" }), s = R("span");
+			s.append(R("label", { for: i }, n.fromAnother)), o.append(s, R("small", {}, n.fromAnotherHelp));
+			let c = R("div", { class: "fctl" }), l = R("select", { id: i });
+			l.append(R("option", { value: "" }, n.chooseBackup));
 			for (let { panel: e, snapshots: t } of h) {
-				let i = L("optgroup", { label: e.removed_at ? f(n.removedPanelName, { panel: e.name }) : e.name });
-				for (let a of t) i.append(L("option", { value: `${e.entry_id}\n${a.id}` }, `${I(a.taken_at, r)} · ${n[he[a.trigger]] ?? a.trigger}`));
+				let i = R("optgroup", { label: e.removed_at ? f(n.removedPanelName, { panel: e.name }) : e.name });
+				for (let a of t) i.append(R("option", { value: `${e.entry_id}\n${a.id}` }, `${L(a.taken_at, r)} · ${n[me[a.trigger]] ?? a.trigger}`));
 				l.append(i);
 			}
 			l.value = this.#l.get(e.entry_id) ?? "", l.addEventListener("change", (t) => {
 				let n = String(t?.target?.value ?? l.value ?? "");
 				n ? this.#l.set(e.entry_id, n) : this.#l.delete(e.entry_id);
 				let [r, i] = n.split("\n");
-				r && i ? this.#y(e.entry_id, r, i) : this.#u?.target === e.entry_id && this.#u.phase !== "applying" && this.#S();
+				r && i ? this.#C(e.entry_id, r, i) : this.#u?.target === e.entry_id && this.#u.phase !== "applying" && this.#E();
 			}), c.append(l), t.append(o, c), a.append(t);
 		}
-		return this.#u?.target === e.entry_id && this.#u.source !== e.entry_id && a.append(this.#E(e, n, r)), a;
+		return this.#u?.target === e.entry_id && this.#u.source !== e.entry_id && a.append(this.#M(n, r)), a;
 	}
-	#w(e, t, n, r) {
-		let i = L("div", {
+	#k(e, t, n, r) {
+		let i = R("div", {
 			class: "frow frow-action",
 			"data-snapshot": t.id
-		}), a = L("div", { class: "flabel" });
-		a.append(L("span", {}, I(t.taken_at, r)));
-		let o = [n[he[t.trigger]] ?? t.trigger];
-		Number.isInteger(t.version_code) && o.push(f(n.appBuild, { build: t.version_code })), o.push(Ce(t.archive_size, r)), a.append(L("small", {}, o.join(" · ")));
-		let s = L("div", { class: "fctl" });
-		return s.append(R(n.download, "", () => this.#v(e.entry_id, encodeURIComponent(t.id), `panel-backup-${t.id}.zip`))), e.registered && !e.removed_at && s.append(R(n.restore, "", () => this.#y(e.entry_id, e.entry_id, t.id))), s.append(R(n.delete, "danger", () => this.#_(e.entry_id, t.taken_at, { snapshot_id: t.id }))), i.append(a, s), i;
+		}), a = R("div", { class: "flabel" });
+		a.append(R("span", {}, L(t.taken_at, r)));
+		let o = [n[me[t.trigger]] ?? t.trigger];
+		Number.isInteger(t.version_code) && o.push(f(n.appBuild, { build: t.version_code })), o.push(Se(t.archive_size, r)), a.append(R("small", {}, o.join(" · ")));
+		let s = R("div", { class: "fctl" });
+		return s.append(z(n.download, "", () => this.#S(e.entry_id, encodeURIComponent(t.id), `panel-backup-${t.id}.zip`))), e.registered && !e.removed_at && s.append(z(n.restore, "", () => this.#C(e.entry_id, e.entry_id, t.id))), s.append(z(n.delete, "danger", () => this.#x(e.entry_id, t.taken_at, { snapshot_id: t.id }))), i.append(a, s), i;
 	}
-	#T(e, t, n) {
-		let r = L("details", { class: "disclosure" });
+	#A(e, t, n) {
+		let r = R("details", { class: "disclosure" });
 		r.open = this.#c.has(e.entry_id), r.addEventListener("toggle", () => {
 			r.open ? this.#c.add(e.entry_id) : this.#c.delete(e.entry_id);
-		}), r.append(L("summary", {}, t.recoveryFiles), L("p", { class: "muted" }, t.recoveryFilesHelp));
-		let i = L("div", { class: "fact-rows" });
+		}), r.append(R("summary", {}, t.recoveryFiles), R("p", { class: "muted" }, t.recoveryFilesHelp));
+		let i = R("div", { class: "fact-rows" });
 		for (let r of e.recovery_files) {
-			let a = L("div", { class: "frow frow-action" }), o = L("div", { class: "flabel" });
-			o.append(L("span", {}, I(r.stored_at, n)), L("small", {}, `${r.digest.slice(0, 12)} · ${Ce(r.size, n)}`));
-			let s = L("div", { class: "fctl" });
-			s.append(R(t.download, "", () => this.#v(e.entry_id, `recovery/${r.digest}`, `panel-recovery-${r.digest}.sqlite`))), r.pinned || s.append(R(t.delete, "danger", () => this.#_(e.entry_id, r.stored_at, { recovery_digest: r.digest }))), a.append(o, s), i.append(a);
+			let a = R("div", { class: "frow frow-action" }), o = R("div", { class: "flabel" });
+			o.append(R("span", {}, L(r.stored_at, n)), R("small", {}, `${r.digest.slice(0, 12)} · ${Se(r.size, n)}`));
+			let s = R("div", { class: "fctl" });
+			s.append(z(t.download, "", () => this.#S(e.entry_id, `recovery/${r.digest}`, `panel-recovery-${r.digest}.sqlite`))), r.pinned || s.append(z(t.delete, "danger", () => this.#x(e.entry_id, r.stored_at, { recovery_digest: r.digest }))), a.append(o, s), i.append(a);
 		}
 		return r.append(i), r;
 	}
-	#E(e, t, n) {
-		let r = this.#u, i = this.#m(r.source), a = {
-			panel: e.name,
-			source: i?.name ?? r.source,
-			time: I(r.snapshot.taken_at, n)
-		}, o = L("div", {
-			class: "notice",
-			role: "status",
-			"aria-live": "polite",
-			"data-phase": r.phase
-		}), s = L("div", { class: "notice-text" }), c = r.source === r.target ? t.restoreTitle : t.restoreTitleOther;
-		s.append(L("div", { class: "notice-title" }, f(c, a)));
-		let l = (e) => s.append(L("div", { class: "notice-detail" }, f(t[e], {
-			...a,
-			...r.values ?? {}
-		}))), u = L("div", { class: "notice-action" });
-		if (r.phase === "previewing") l("previewing");
-		else if (r.phase === "preview") {
-			for (let e of r.lines.length ? r.lines : [t.previewNoSummary]) s.append(L("div", {}, e));
-			l("restoreSafety"), u.append(R(t.restoreNow, "primary", () => this.#b()), R(t.cancel, "", () => this.#S()));
-		} else r.phase === "applying" ? l("restoring") : r.phase === "started" ? (l("restoreStarted"), u.append(R(t.close, "", () => this.#S()))) : (l(r.key), u.append(R(t.close, "", () => this.#S())));
-		return o.append(s), u.children.length && o.append(u), o;
+	#j(e, t) {
+		let { target: n, source: r, snapshot: i, phase: a, lines: o, key: s, values: c } = this.#u, l = (e) => this.#h(e)?.name ?? e, u = (a) => f(e[a], {
+			panel: l(n),
+			source: l(r),
+			time: L(i.taken_at, t),
+			...c
+		}), d = {
+			previewing: "previewing",
+			preview: "restoreSafety",
+			applying: "restoring",
+			started: "restoreStarted"
+		}[a] ?? s;
+		return {
+			title: u(r === n ? "restoreTitle" : "restoreTitleOther"),
+			lines: a === "preview" ? o.length ? o : [e.previewNoSummary] : [],
+			detail: u(d)
+		};
 	}
-}, je = class {
+	#M(e, t) {
+		let { phase: n } = this.#u, { title: r, lines: i, detail: a } = this.#j(e, t), o = R("div", {
+			class: "notice",
+			"data-phase": n
+		}), s = R("div", { class: "notice-text" });
+		s.append(R("div", { class: "notice-title" }, r), ...i.map((e) => R("div", {}, e)), R("div", { class: "notice-detail" }, a));
+		let c = R("div", { class: "notice-action" });
+		return n === "preview" ? c.append(z(e.restoreNow, "primary", () => this.#w()), z(e.cancel, "", () => this.#E())) : (n === "started" || n === "error") && c.append(z(e.close, "", () => this.#E())), o.append(s), c.children.length && o.append(c), o;
+	}
+}, Ae = class {
 	#e = /* @__PURE__ */ new Map();
 	#t = /* @__PURE__ */ new Map();
 	#n = /* @__PURE__ */ new Map();
@@ -9002,26 +9051,26 @@ var ke = (e) => e?.error?.code === 3, Ae = class {
 	moved(e) {
 		return new Set(e.filter((e) => e.online && this.#t.get(e.entry_id) !== this.key(e.entry_id)).map((e) => e.entry_id));
 	}
-}, Me = `/panel_assistant/usb/profile-editor/codemirror.js?v=${Object.freeze({
+}, je = `/panel_assistant/usb/profile-editor/codemirror.js?v=${Object.freeze({
 	repository: "panel-assistant/android",
-	commit: "8fb4a2d4a560471913588698142c5fe13db8a978",
+	commit: "f8a099decb66d8ad9cc9432cfaff7644fd97bd35",
 	sha256: {
-		"codemirror.js": "5c75fc7f29dfbae1b32eb591a42ab54142ef556d871cb61850a21ea926ede0d1",
+		"codemirror.js": "f872a68ad6a860b90b1a2240da04e817299dbde99d6083461d8bd1e3381a8064",
 		"LICENSE.txt": "b397b483bd014c66b49328713f652f4be9247af965b20812549502d9a6215f11",
-		"NOTICE.txt": "559e60b90c7099d9804b5c159825bf65c35db114391bb5d73fe2b0733e91918b"
+		"NOTICE.txt": "45f2abc44b80b005c0a4349fce32701814de04018579f9fd7b5ec4fa5d7e88c2"
 	}
-}).sha256["codemirror.js"].slice(0, 16)}`, Ne = null;
-function Pe(e = Me) {
-	return globalThis.ProfileCodeEditor?.create ? Promise.resolve(globalThis.ProfileCodeEditor) : (Ne ??= new Promise((t) => {
+}).sha256["codemirror.js"].slice(0, 16)}`, Me = null;
+function Ne(e = je) {
+	return globalThis.ProfileCodeEditor?.create ? Promise.resolve(globalThis.ProfileCodeEditor) : (Me ??= new Promise((t) => {
 		try {
 			let n = document.createElement("script");
 			n.src = e, n.async = !0, n.addEventListener("load", () => t(globalThis.ProfileCodeEditor?.create ? globalThis.ProfileCodeEditor : null)), n.addEventListener("error", () => t(null)), document.head.append(n);
 		} catch {
 			t(null);
 		}
-	}).then((e) => (e || (Ne = null), e)), Ne);
+	}).then((e) => (e || (Me = null), e)), Me);
 }
-function Fe(e, t = {}) {
+function Pe(e, t = {}) {
 	let { codeEditor: n, textarea: r, label: i, ...a } = t;
 	if (n?.create) try {
 		return n.create(e, a);
@@ -9042,7 +9091,11 @@ function Fe(e, t = {}) {
 	};
 }
 // src/profiles-editor.mjs
-var Ie = 34;
+var Fe = 34, Ie = {
+	error: "levelError",
+	warning: "levelWarning",
+	info: "levelInfo"
+};
 function Le(e, t) {
 	if (t.offset != null) {
 		let e = Number(t.offset) || 0;
@@ -9089,7 +9142,7 @@ var Re = class {
 		return typeof e == "boolean" ? e ? "dark" : "light" : null;
 	}
 	constructor(e, t, { changed: n, moved: r }) {
-		this.#e = e, this.#t = t, this.#n = n, this.#r = r, this.#i = Fe(this.#p("editor"), {
+		this.#e = e, this.#t = t, this.#n = n, this.#r = r, this.#i = Pe(this.#p("editor"), {
 			textarea: this.#p("yaml"),
 			codeEditor: null,
 			readOnly: !0,
@@ -9160,24 +9213,27 @@ var Re = class {
 		}, 0);
 	}
 	#v() {
-		let e = this.#p("grip"), t = this.#p("editor-frame");
-		t.style && (t.style.height = `calc(${Ie} * 1.45 * 13px + 8px)`);
-		let n = (e) => {
-			t.style.height = `${Math.max(160, Math.round(e))}px`;
-		}, r = 0, i = 0;
+		let e = this.#p("grip"), t = this.#p("editor-frame"), n = (t) => {
+			e.setAttribute("aria-valuenow", String(t)), e.setAttribute("aria-valuemax", String(Math.max(2e3, t)));
+		};
+		t.style && (t.style.height = `calc(${Fe} * 1.45 * 13px + 8px)`), n(649);
+		let r = (e) => {
+			let r = Math.max(160, Math.round(e));
+			t.style.height = `${r}px`, n(r);
+		}, i = 0, a = 0;
 		e.addEventListener("pointerdown", (n) => {
-			r = n.clientY, i = t.getBoundingClientRect().height, e.setPointerCapture?.(n.pointerId);
+			i = n.clientY, a = t.getBoundingClientRect().height, e.setPointerCapture?.(n.pointerId);
 		}), e.addEventListener("pointermove", (t) => {
-			e.hasPointerCapture?.(t.pointerId) && n(i + t.clientY - r);
+			e.hasPointerCapture?.(t.pointerId) && r(a + t.clientY - i);
 		}), e.addEventListener("keydown", (e) => {
-			let r = e.key === "ArrowDown" ? 40 : e.key === "ArrowUp" ? -40 : 0;
-			r && (e.preventDefault(), n(t.getBoundingClientRect().height + r));
+			let n = e.key === "ArrowDown" ? 40 : e.key === "ArrowUp" ? -40 : 0;
+			n && (e.preventDefault(), r(t.getBoundingClientRect().height + n));
 		});
 	}
 	async start() {
 		if (this.#s) return;
 		this.#s = !0;
-		let e = await Pe();
+		let e = await Ne();
 		if (!e) {
 			this.#s = !1;
 			return;
@@ -9198,41 +9254,41 @@ var Re = class {
 		} finally {
 			this.#o = !1;
 		}
-		this.#p("yaml").hidden = !0, this.#i = n, this.#c = this.#h ?? "", this.#u && n.setSchema(this.#u), this.#y();
+		this.#p("yaml").hidden = !0, t.querySelector?.(".cm-content")?.setAttribute("aria-labelledby", "pr-yaml-label"), this.#i = n, this.#c = this.#h ?? "", this.#u && n.setSchema(this.#u), this.#y();
 	}
 	#y() {
 		this.#l = this.#t.hass()?.language;
-		let e = this.#m, t = this.#p("issues");
-		t.replaceChildren();
-		let n = this.text, r = [];
+		let e = this.#m, t = u("allPanels", this.#l), n = this.#p("issues");
+		n.replaceChildren();
+		let r = this.text, i = [];
 		if (!this.#d?.length) {
-			let n = document.createElement("p");
-			n.className = "profile-empty", n.textContent = this.#d ? e.noIssues : e.notValidated, t.append(n);
+			let t = document.createElement("p");
+			t.className = "profile-empty", t.textContent = this.#d ? e.noIssues : e.notValidated, n.append(t);
 		}
-		for (let i of this.#d ?? []) {
-			let a = String(i.severity ?? "error").toLowerCase(), o = [
+		for (let a of this.#d ?? []) {
+			let o = String(a.severity ?? "error").toLowerCase(), s = [
 				"info",
 				"warning",
 				"error"
-			].includes(a) ? a : "error", s = document.createElement("div");
-			s.className = `profile-issue ${o}`;
-			let c = [];
-			i.path && c.push(String(i.path)), i.line && c.push(i.column ? f(e.lineColumn, {
-				line: i.line,
-				column: i.column
-			}) : `line ${i.line}`);
-			let l = document.createElement("span");
-			l.className = "profile-issue-loc", l.textContent = c.join(" · ") || o;
+			].includes(o) ? o : "error", c = document.createElement("div");
+			c.className = `profile-issue ${s}`;
+			let l = [t[Ie[s]]];
+			a.path && l.push(String(a.path)), a.line && l.push(a.column ? f(e.lineColumn, {
+				line: a.line,
+				column: a.column
+			}) : `line ${a.line}`);
 			let u = document.createElement("span");
-			u.textContent = String(i.message || i.code || e[i.key] || e.invalidProfile), s.append(l, u), t.append(s);
-			let d = i.path || i.offset != null ? Le(n, i) : null;
-			d && r.push({
-				...d,
-				severity: o,
-				message: u.textContent
+			u.className = "profile-issue-loc", u.textContent = l.join(" · ");
+			let d = document.createElement("span");
+			d.textContent = String(a.message || a.code || e[a.key] || e.invalidProfile), c.append(u, d), n.append(c);
+			let p = a.path || a.offset != null ? Le(r, a) : null;
+			p && i.push({
+				...p,
+				severity: s,
+				message: d.textContent
 			});
 		}
-		this.#i.setDiagnostics(r), this.#b();
+		this.#i.setDiagnostics(i), this.#b();
 	}
 	#b() {
 		let e = this.#m, t = this.#p("diff");
@@ -9252,7 +9308,7 @@ var Re = class {
 			a.className = "profile-diff-value", a.textContent = `${n(e.before)} → ${n(e.after)}`, r.append(i, a), t.append(r);
 		}
 	}
-}, z = (e, t) => !!e && !!t && e.id === t.id && e.revision === t.revision, ze = class {
+}, B = (e, t) => !!e && !!t && e.id === t.id && e.revision === t.revision, ze = class {
 	panels = [];
 	profiles = [];
 	assignments = [];
@@ -9286,7 +9342,7 @@ var Re = class {
 		return this.profiles.find((t) => t.source === "stock" && t.ref.id === e && t.is_head !== !1)?.display_name ?? e;
 	}
 	#t(e) {
-		let t = this.profiles.filter((t) => z(t.ref, e?.ref)), n = e?.origin === "bundled" ? "stock" : e?.origin === "imported" ? "custom" : null, r = t.filter((e) => e.source === n), i = r.length ? r : t;
+		let t = this.profiles.filter((t) => B(t.ref, e?.ref)), n = e?.origin === "bundled" ? "stock" : e?.origin === "imported" ? "custom" : null, r = t.filter((e) => e.source === n), i = r.length ? r : t;
 		return i.find((e) => e.is_head !== !1) ?? i[0];
 	}
 	same(e, t) {
@@ -9389,10 +9445,10 @@ function qe(e, t) {
 	}[e]] ?? e ?? "—";
 }
 function Je(e, t, n) {
-	let r = (t && (!e.convergence || z(t.desired_ref, e.convergence.desired_ref)) ? t : e.convergence) ?? {}, i = !!r.desired_ref && !["unassigned", "ambiguous"].includes(r.state), a = r.state === "applied" && !z(r.desired_ref, r.applied_ref) ? "pending" : r.state;
+	let r = (t && (!e.convergence || B(t.desired_ref, e.convergence.desired_ref)) ? t : e.convergence) ?? {}, i = !!r.desired_ref && !["unassigned", "ambiguous"].includes(r.state), a = r.state === "applied" && !B(r.desired_ref, r.applied_ref) ? "pending" : r.state;
 	if (["current", "applied"].includes(a) && n?.fresh) {
 		let e = n.catalog?.active, t = n.catalog?.activation?.state;
-		e ? z(r.desired_ref, e.ref) ? t !== "active" && (a = [
+		e ? B(r.desired_ref, e.ref) ? t !== "active" && (a = [
 			"pending",
 			"applying",
 			"rejected",
@@ -9400,7 +9456,7 @@ function Je(e, t, n) {
 		].includes(t) ? t : "unknown") : a = "pending" : a = "unknown";
 	}
 	!["current", "applied"].includes(a) || e.online && n?.fresh || (a = e.online ? "unknown" : "offline"), r.error && ["current", "applied"].includes(a) && (a = "error");
-	let o = i && ["current", "applied"].includes(a) && n?.fresh && n.catalog?.activation?.state === "active" && z(r.desired_ref, n.catalog?.active?.ref) && !r.error;
+	let o = i && ["current", "applied"].includes(a) && n?.fresh && n.catalog?.activation?.state === "active" && B(r.desired_ref, n.catalog?.active?.ref) && !r.error;
 	return {
 		status: r,
 		state: a ?? "unknown",
@@ -9458,7 +9514,7 @@ function Ze(e, t) {
 function Qe(e, { library: t, fresh: n, rules: r, messages: i }) {
 	let a = e?.selection?.mode === "pinned";
 	return He(e).map((e) => {
-		let o = t.profiles.some((t) => z(t.ref, e.ref)), s = t.profiles.find((t) => t.is_head !== !1 && t.source === (e.origin === "bundled" ? "stock" : "custom") && z(t.ref, e.ref));
+		let o = t.profiles.some((t) => B(t.ref, e.ref)), s = t.profiles.find((t) => t.is_head !== !1 && t.source === (e.origin === "bundled" ? "stock" : "custom") && B(t.ref, e.ref));
 		return {
 			ref: e.ref,
 			name: e.display_name ?? e.ref.id,
@@ -9498,7 +9554,7 @@ function $e(e, t) {
 	return n;
 }
 // src/profiles-library.mjs
-var et = ".all #all-profiles .note,.all #all-profiles pre{overflow-wrap:anywhere}\n  /* Check, Send, Panel tools and Recovery: one row of four when four fit, else two by two, else one column.\n     Four fit from 1610 px: the Check card's panel menu and button need 389 px on one line (355 px measured in\n     WebKit, plus 34 px of card padding and border), and four cards take three 18 px gaps. */\n  .all #all-profiles{container:prtab/inline-size}\n  .all .pr-steps{grid-template-columns:minmax(0,1fr)}\n  @container prtab (min-width:618px){.all .pr-steps{grid-template-columns:repeat(2,minmax(0,1fr))}}\n  @container prtab (min-width:1610px){.all .pr-steps{grid-template-columns:repeat(4,minmax(0,1fr))}}\n  /* Profiles tab (2026-11 redesign): the order of work runs down the page. A numbered step sits before\n     its card title; the four cards after the editor share rows as width allows and stack on a phone. */\n  .all #all-profiles>.card,.all #all-profiles>.pr-warning{margin:0 0 18px}\n  .all .pr-step::before{content:attr(data-step)}\n  .all .pr-step{display:inline-grid;place-items:center;width:1.35em;height:1.35em;margin-right:6px;border-radius:50%;background:var(--primary);color:var(--primary-text);font-size:.78em;letter-spacing:0;vertical-align:.1em}\n  .all .pr-warning{background:var(--setup-bg);color:var(--setup-fg);border-radius:10px;padding:10px 14px}\n  .all .pr-quiet{color:var(--dim);font-size:.82rem;margin:4px 0}\n  .all #pr-panels-section>summary .pill{font-weight:400;text-transform:none;letter-spacing:0}\n  .all .pr-attention{color:var(--fg-warn);font-weight:600}\n  /* A menu and the button beside it share the label's text baseline, not the row's centre line. */\n  .all #all-profiles .frow-field>.fctl{align-items:baseline}\n  /* Your panels: one grid per row, with the same column widths in every row so the menus line up. */\n  .all .pr-prow{display:grid;grid-template-columns:minmax(9em,1fr) minmax(14em,1.6fr) 19em;gap:4px 16px;align-items:baseline;padding:10px 0;border-top:1px solid var(--config-divider)}\n  .all .pr-prow-head{border-top:0;padding:0 0 4px;margin-top:10px;font-size:.75rem;color:var(--dim);text-transform:uppercase;letter-spacing:.04em}\n  .all .pr-prow-head>:last-child,.all .pr-pstate{justify-self:end;text-align:right}\n  .all .pr-pname{font-weight:600;min-width:0;overflow-wrap:anywhere}\n  .all .pr-pname small{display:block;font-weight:400;color:var(--dim);font-size:.78rem}\n  .all .pr-pchoice{min-width:0}\n  .all .pr-pchoice select{max-width:100%}\n  .all .pr-pstate{display:flex;gap:10px;align-items:center;justify-content:flex-end}\n  .all .pr-pstate small{display:block;color:var(--dim);font-size:.75rem;margin-top:2px}\n  .all .pr-chip{display:inline-block;font-size:.72rem;line-height:1.3;padding:1px 7px;border-radius:10px;border:1px solid var(--border-strong);color:var(--text-soft);white-space:nowrap}\n  .all .pr-chip.ok{color:var(--fg-ok);border-color:currentColor}\n  .all .pr-chip.wait{color:var(--fg-warn);border-color:currentColor}\n  .all .pr-chip.bad{color:var(--fg-bad);border-color:currentColor}\n  .all .pr-chip.run{background:var(--primary);border-color:var(--primary);color:var(--primary-text)}\n  /* Viewport queries, not a container: a container would hold the full-window editor inside it. */\n  @media (max-width:760px){\n    .all .pr-prow{grid-template-columns:minmax(0,1fr) fit-content(60%)}\n    .all .pr-prow-head{display:none}\n    .all .pr-pchoice{grid-column:1 / -1;grid-row:2}\n    .all .pr-pchoice select{width:100%;min-width:0}\n    .all .pr-pstate{min-width:0;overflow-wrap:anywhere}\n    .all .pr-pstate .pr-chip{white-space:normal}\n  }\n  /* Edit: the editor keeps the height its bar was dragged to; over the whole window it fills it. */\n  .all .pr-editor-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;margin:10px 0 6px;font-size:.82rem;color:var(--dim)}\n  .all .pr-editor-frame{border:1px solid var(--border);border-bottom:0;border-radius:8px 8px 0 0;overflow:hidden}\n  .all .pr-editor-frame .profile-editor,.all .pr-editor-frame .profile-source-fallback{height:100%;min-height:0}\n  .all .pr-grip{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:.72rem;color:var(--dim);border:1px solid var(--border);border-radius:0 0 8px 8px;padding:4px 0 5px;cursor:ns-resize;user-select:none;touch-action:none;background:var(--input-bg)}\n  .all .pr-grip-bar{width:40px;height:4px;border-radius:2px;background:var(--border-strong)}\n  .all .pr-grip:focus-visible{outline:2px solid var(--accent);outline-offset:2px}\n  .all .pr-edit-foot{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:baseline;justify-content:space-between;margin-top:10px}\n  .all .pr-edit-foot .note{margin:0}\n  .all .pr-full{position:fixed;inset:0;z-index:20;background:var(--bg);display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:10px;padding:12px max(16px,env(safe-area-inset-right,0px)) 12px max(16px,env(safe-area-inset-left,0px))}\n  .all .pr-full[hidden]{display:none}\n  .all .pr-full:focus{outline:none}\n  .all .pr-full-bar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:baseline}\n  .all .pr-full-bar b{margin-right:auto}\n  .all .pr-full-home{min-height:0;min-width:0}\n  .all .pr-editor-frame.pr-editor-full{height:100%!important;border-bottom:1px solid var(--border);border-radius:8px}\n  /* Check: problems, then the changes against what the panel runs. */\n  .all .pr-result{display:grid;gap:10px}\n  /* Send: buttons and their descriptions top-aligned, descriptions sharing one left edge. */\n  .all .pr-send{display:grid;grid-template-columns:fit-content(45%) minmax(0,1fr);column-gap:14px;align-items:start}\n  .all .pr-send .pbtn{white-space:normal;height:auto;min-height:32px;text-align:left}\n  /* The type menu takes a line of its own under its button and help, across the card, so a long type name is not cut. */\n  .all .pr-send-row>.pr-type-pick{grid-column:1/-1;border-top:0;padding-top:0}\n  /* A menu sizes itself to its longest choice; at 100% of its cell it takes the column's width instead of setting it. */\n  .all .pr-type-pick select{width:100%;min-width:0}\n  .all .pr-send-row{display:contents}\n  .all .pr-send-row>*{padding:10px 0;border-top:1px solid var(--config-divider)}\n  .all .pr-send-row:first-child>*{border-top:0;padding-top:0}\n  .all .pr-send-row p{margin:0;font-size:.85rem;color:var(--text-soft);line-height:1.4}\n  @media (max-width:560px){.all .pr-send{grid-template-columns:minmax(0,1fr)}.all .pr-send-row>p{border-top:0;padding-top:0}}\n  /* Panel tools: one line per listed profile, its own button at the end. */\n  .all .pr-irow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center;padding:8px 0;border-top:1px solid var(--config-divider)}\n  .all .pr-irow:first-child{border-top:0}\n  .all .pr-iname{font-weight:600}\n  .all .pr-irow small{grid-column:1;color:var(--dim);font-size:.78rem;overflow-wrap:anywhere}\n  .all .pr-irow>.pbtn{grid-column:2;grid-row:1 / span 2}", tt = "<div id=\"all-profiles\" hidden>\n<p id=\"pr-storage\" class=\"pr-warning\" role=\"alert\" hidden></p>\n<details id=\"pr-panels-section\" class=\"card\" open>\n  <summary><span id=\"pr-panels-title\"></span><span class=\"pill\"><small id=\"pr-panels-count\"></small><span id=\"pr-panels-attention\" class=\"pr-attention\"></span></span></summary>\n  <p id=\"pr-panels-help\" class=\"note\"></p>\n  <div class=\"pr-prow pr-prow-head\" aria-hidden=\"true\"><span id=\"pr-col-panel\"></span><span id=\"pr-col-profile\"></span><span id=\"pr-col-state\"></span></div>\n  <div id=\"pr-panels\" class=\"pr-panels\"></div>\n  <p id=\"pr-discovery\" class=\"note\" role=\"status\" hidden></p>\n</details>\n<section id=\"pr-edit-section\" class=\"card\">\n  <h2><span class=\"pr-step\" data-step=\"1\"></span><span id=\"pr-title\"></span></h2>\n  <div class=\"frow frow-field\"><label id=\"pr-library-label\" class=\"flabel\" for=\"pr-library\"></label><div class=\"fctl\"><select id=\"pr-library\"></select><button id=\"pr-fork\" class=\"pbtn\" type=\"button\"></button><button id=\"pr-new\" class=\"pbtn\" type=\"button\"></button></div></div>\n  <p id=\"pr-source\" class=\"note\"></p>\n  <div class=\"pr-editor-head\"><label id=\"pr-yaml-label\" for=\"pr-yaml\"></label><button id=\"pr-expand\" class=\"pbtn\" type=\"button\" aria-controls=\"pr-full\"></button></div>\n  <div id=\"pr-editor-home\"><div id=\"pr-editor-frame\" class=\"pr-editor-frame\">\n    <div id=\"pr-editor\" class=\"profile-editor\" hidden></div>\n    <textarea id=\"pr-yaml\" class=\"profile-source-fallback\" spellcheck=\"false\" autocomplete=\"off\"></textarea>\n  </div></div>\n  <div id=\"pr-grip\" class=\"pr-grip\" role=\"separator\" aria-orientation=\"horizontal\" aria-controls=\"pr-editor-frame\" tabindex=\"0\"><span class=\"pr-grip-bar\"></span><span id=\"pr-grip-label\"></span></div>\n  <div class=\"pr-edit-foot\"><div class=\"fctl\"><button id=\"pr-discard\" class=\"pbtn\" type=\"button\"></button><button id=\"pr-delete\" class=\"pbtn danger\" type=\"button\"></button></div><span id=\"pr-library-size\" class=\"note\" hidden></span></div>\n</section>\n<div class=\"card-grid pr-steps\">\n<section id=\"pr-check-section\" class=\"card\">\n  <h2><span class=\"pr-step\" data-step=\"2\"></span><span id=\"pr-check-title\"></span></h2>\n  <div class=\"frow frow-field\"><label id=\"pr-target-label\" class=\"flabel\" for=\"pr-target\"></label><div class=\"fctl\"><select id=\"pr-target\"></select><button id=\"pr-validate\" class=\"pbtn primary\" type=\"button\"></button></div></div>\n  <p id=\"pr-check-help\" class=\"note\"></p>\n  <p id=\"pr-validate-note\" class=\"note\" hidden></p>\n  <p id=\"pr-status\" class=\"profile-status\" role=\"status\" aria-live=\"polite\"></p>\n  <div class=\"pr-result\"><div id=\"pr-issues\" class=\"profile-issues\" aria-live=\"polite\"></div><div id=\"pr-diff\" class=\"profile-diff\" aria-live=\"polite\"></div></div>\n</section>\n<section id=\"pr-send-section\" class=\"card\">\n  <h2><span class=\"pr-step\" data-step=\"3\"></span><span id=\"pr-send-title\"></span></h2>\n  <div class=\"pr-send\">\n    <div class=\"pr-send-row\"><div><button id=\"pr-save\" class=\"pbtn primary\" type=\"button\"></button></div><p id=\"pr-save-impact\"></p></div>\n    <div class=\"pr-send-row\"><div><button id=\"pr-assign-panel\" class=\"pbtn\" type=\"button\"></button></div><p id=\"pr-assign-panel-help\"></p></div>\n    <div class=\"pr-send-row\"><div><button id=\"pr-assign-type\" class=\"pbtn\" type=\"button\"></button></div><p id=\"pr-assign-type-help\"></p><div id=\"pr-type-pick\" class=\"pr-type-pick\" hidden><select id=\"pr-type\" hidden></select></div></div>\n  </div>\n</section>\n<details id=\"pr-delivery-section\" class=\"card\" open>\n  <summary><span id=\"pr-deliver-title\"></span> <small id=\"pr-deliver-sub\"></small></summary>\n  <div class=\"frow frow-field\"><label id=\"pr-tools-label\" class=\"flabel\" for=\"pr-tools-target\"></label><div class=\"fctl\"><select id=\"pr-tools-target\"></select><button id=\"pr-inspect\" class=\"pbtn\" type=\"button\"></button></div></div>\n  <p id=\"pr-installed-title\" class=\"pr-quiet\"></p>\n  <div id=\"pr-installed\" class=\"pr-installed\" aria-live=\"polite\"></div>\n  <p id=\"pr-facts\" class=\"note\" hidden></p>\n  <details class=\"disclosure\"><summary id=\"pr-detail-label\"></summary><pre id=\"pr-detail\" class=\"wiz-preview\"></pre></details>\n</details>\n<details id=\"pr-recovery-section\" class=\"card\" open>\n  <summary><span id=\"pr-recovery-title\"></span> <small id=\"pr-recovery-sub\"></small></summary>\n  <p id=\"pr-recovery-for\" class=\"note\"></p>\n  <div class=\"frow frow-action frow-buttons\"><div class=\"fctl\"><button id=\"pr-select_auto\" class=\"pbtn\" type=\"button\"></button><button id=\"pr-rollback\" class=\"pbtn\" type=\"button\"></button></div></div>\n  <p id=\"pr-central-recovery-note\" class=\"note\" hidden></p>\n  <div class=\"frow frow-field\"><label id=\"pr-recovery-label\" class=\"flabel\" for=\"pr-recovery\"></label><div class=\"fctl\"><select id=\"pr-recovery\"></select><button id=\"pr-open-copy\" class=\"pbtn\" type=\"button\"></button></div></div>\n  <p id=\"pr-recovery-note\" class=\"note\"></p>\n</details>\n</div>\n<div id=\"pr-full\" class=\"pr-full\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"pr-full-title\" tabindex=\"-1\" hidden>\n  <div class=\"pr-full-bar\"><b id=\"pr-full-title\"></b><span id=\"pr-full-status\" class=\"pr-quiet\" role=\"status\"></span><button id=\"pr-full-check\" class=\"pbtn\" type=\"button\"></button><button id=\"pr-full-save\" class=\"pbtn primary\" type=\"button\"></button><button id=\"pr-full-close\" class=\"pbtn\" type=\"button\"></button></div>\n  <div id=\"pr-full-home\" class=\"pr-full-home\"></div>\n</div>\n</div>", nt = {
+var et = ".all #all-profiles .note,.all #all-profiles pre{overflow-wrap:anywhere}\n  /* Check, Send, Panel tools and Recovery: one row of four when four fit, else two by two, else one column.\n     Four fit from 1610 px: the Check card's panel menu and button need 389 px on one line (355 px measured in\n     WebKit, plus 34 px of card padding and border), and four cards take three 18 px gaps. */\n  .all #all-profiles{container:prtab/inline-size}\n  .all .pr-steps{grid-template-columns:minmax(0,1fr)}\n  @container prtab (min-width:618px){.all .pr-steps{grid-template-columns:repeat(2,minmax(0,1fr))}}\n  @container prtab (min-width:1610px){.all .pr-steps{grid-template-columns:repeat(4,minmax(0,1fr))}}\n  /* Profiles tab (2026-11 redesign): the order of work runs down the page. A numbered step sits before\n     its card title; the four cards after the editor share rows as width allows and stack on a phone. */\n  .all #all-profiles>.card,.all #all-profiles>.pr-warning{margin:0 0 18px}\n  .all .pr-step::before{content:attr(data-step)}\n  .all .pr-step{display:inline-grid;place-items:center;width:1.35em;height:1.35em;margin-right:6px;border-radius:50%;background:var(--primary);color:var(--primary-text);font-size:.78em;letter-spacing:0;vertical-align:.1em}\n  .all .pr-warning{background:var(--setup-bg);color:var(--setup-fg);border-radius:10px;padding:10px 14px}\n  .all .pr-quiet{color:var(--dim);font-size:.82rem;margin:4px 0}\n  .all #pr-panels-section>summary .pill{font-weight:400;text-transform:none;letter-spacing:0}\n  .all .pr-attention{color:var(--fg-warn);font-weight:600}\n  /* A menu and the button beside it share the label's text baseline, not the row's centre line. */\n  .all #all-profiles .frow-field>.fctl{align-items:baseline}\n  /* Your panels: one grid per row, with the same column widths in every row so the menus line up. */\n  .all .pr-prow{display:grid;grid-template-columns:minmax(9em,1fr) minmax(14em,1.6fr) 19em;gap:4px 16px;align-items:baseline;padding:10px 0;border-top:1px solid var(--config-divider)}\n  .all .pr-prow-head{border-top:0;padding:0 0 4px;margin-top:10px;font-size:.75rem;color:var(--dim);text-transform:uppercase;letter-spacing:.04em}\n  .all .pr-prow-head>:last-child,.all .pr-pstate{justify-self:end;text-align:right}\n  .all .pr-pname{font-weight:600;min-width:0;overflow-wrap:anywhere}\n  .all .pr-pname small{display:block;font-weight:400;color:var(--dim);font-size:.78rem}\n  .all .pr-pchoice{min-width:0}\n  .all .pr-pchoice select{max-width:100%}\n  .all .pr-pstate{display:flex;gap:10px;align-items:center;justify-content:flex-end}\n  .all .pr-pstate small{display:block;color:var(--dim);font-size:.75rem;margin-top:2px}\n  .all .pr-chip{display:inline-block;font-size:.72rem;line-height:1.3;padding:1px 7px;border-radius:10px;border:1px solid var(--border-strong);color:var(--text-soft);white-space:nowrap}\n  .all .pr-chip.ok{color:var(--fg-ok);border-color:currentColor}\n  .all .pr-chip.wait{color:var(--fg-warn);border-color:currentColor}\n  .all .pr-chip.bad{color:var(--fg-bad);border-color:currentColor}\n  .all .pr-chip.run{background:var(--primary);border-color:var(--primary);color:var(--primary-text)}\n  /* Viewport queries, not a container: a container would hold the full-window editor inside it. */\n  @media (max-width:760px){\n    .all .pr-prow{grid-template-columns:minmax(0,1fr) fit-content(60%)}\n    .all .pr-prow-head{display:none}\n    .all .pr-pchoice{grid-column:1 / -1;grid-row:2}\n    .all .pr-pchoice select{width:100%;min-width:0}\n    .all .pr-pstate{min-width:0;overflow-wrap:anywhere}\n    .all .pr-pstate .pr-chip{white-space:normal}\n  }\n  /* Edit: the editor keeps the height its bar was dragged to; over the whole window it fills it. */\n  .all .pr-editor-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;margin:10px 0 6px;font-size:.82rem;color:var(--dim)}\n  .all .pr-editor-frame{border:1px solid var(--border2);border-bottom:0;border-radius:8px 8px 0 0;overflow:hidden}\n  .all .pr-editor-frame .profile-editor,.all .pr-editor-frame .profile-source-fallback{height:100%;min-height:0}\n  /* The frame cuts off anything drawn outside the field, so its focus ring is drawn inside. */\n  .all .pr-editor-frame .profile-source-fallback:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}\n  .all .pr-grip{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:.72rem;color:var(--dim);border:1px solid var(--border2);border-radius:0 0 8px 8px;padding:4px 0 5px;cursor:ns-resize;user-select:none;touch-action:none;background:var(--input-bg)}\n  .all .pr-grip-bar{width:40px;height:4px;border-radius:2px;background:var(--border-strong)}\n  .all .pr-grip:focus-visible{outline:2px solid var(--accent);outline-offset:2px}\n  .all .pr-edit-foot{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:baseline;justify-content:space-between;margin-top:10px}\n  .all .pr-edit-foot .note{margin:0}\n  .all .pr-full{position:fixed;inset:0;z-index:20;background:var(--bg);display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:10px;padding:12px max(16px,env(safe-area-inset-right,0px)) 12px max(16px,env(safe-area-inset-left,0px))}\n  .all .pr-full[hidden]{display:none}\n  .all .pr-full:focus{outline:none}\n  .all .pr-full-bar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:baseline}\n  .all .pr-full-bar b{margin-right:auto}\n  .all .pr-full-home{min-height:0;min-width:0}\n  .all .pr-editor-frame.pr-editor-full{height:100%!important;border-bottom:1px solid var(--border2);border-radius:8px}\n  /* Check: problems, then the changes against what the panel runs. */\n  .all .pr-result{display:grid;gap:10px}\n  /* Send: buttons and their descriptions top-aligned, descriptions sharing one left edge. */\n  .all .pr-send{display:grid;grid-template-columns:fit-content(45%) minmax(0,1fr);column-gap:14px;align-items:start}\n  .all .pr-send .pbtn{white-space:normal;height:auto;min-height:32px;text-align:left}\n  /* The type menu takes a line of its own under its button and help, across the card, so a long type name is not cut. */\n  .all .pr-send-row>.pr-type-pick{grid-column:1/-1;border-top:0;padding-top:0}\n  /* A menu sizes itself to its longest choice; at 100% of its cell it takes the column's width instead of setting it. */\n  .all .pr-type-pick select{width:100%;min-width:0;background:var(--input-bg2);border:1px solid var(--border2);color:var(--text)}\n  .all .pr-send-row{display:contents}\n  .all .pr-send-row>*{padding:10px 0;border-top:1px solid var(--config-divider)}\n  .all .pr-send-row:first-child>*{border-top:0;padding-top:0}\n  .all .pr-send-row p{margin:0;font-size:.85rem;color:var(--text-soft);line-height:1.4}\n  @media (max-width:560px){.all .pr-send{grid-template-columns:minmax(0,1fr)}.all .pr-send-row>p{border-top:0;padding-top:0}}\n  /* Panel tools: one line per listed profile, its own button at the end. */\n  .all .pr-irow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center;padding:8px 0;border-top:1px solid var(--config-divider)}\n  .all .pr-irow:first-child{border-top:0}\n  .all .pr-iname{font-weight:600}\n  .all .pr-irow small{grid-column:1;color:var(--dim);font-size:.78rem;overflow-wrap:anywhere}\n  .all .pr-irow>.pbtn{grid-column:2;grid-row:1 / span 2}", tt = "<div id=\"all-profiles\" hidden>\n<p id=\"pr-storage\" class=\"pr-warning\" role=\"alert\" hidden></p>\n<details id=\"pr-panels-section\" class=\"card\" open>\n  <summary><span id=\"pr-panels-title\" role=\"heading\" aria-level=\"2\"></span><span class=\"pill\"><small id=\"pr-panels-count\"></small><span id=\"pr-panels-attention\" class=\"pr-attention\"></span></span></summary>\n  <p id=\"pr-panels-help\" class=\"note\"></p>\n  <div class=\"pr-prow pr-prow-head\" aria-hidden=\"true\"><span id=\"pr-col-panel\"></span><span id=\"pr-col-profile\"></span><span id=\"pr-col-state\"></span></div>\n  <div id=\"pr-panels\" class=\"pr-panels\"></div>\n  <p id=\"pr-discovery\" class=\"note\" role=\"status\" hidden></p>\n</details>\n<section id=\"pr-edit-section\" class=\"card\">\n  <h2><span class=\"pr-step\" data-step=\"1\"></span><span id=\"pr-title\"></span></h2>\n  <div class=\"frow frow-field\"><label id=\"pr-library-label\" class=\"flabel\" for=\"pr-library\"></label><div class=\"fctl\"><select id=\"pr-library\"></select><button id=\"pr-fork\" class=\"pbtn\" type=\"button\"></button><button id=\"pr-new\" class=\"pbtn\" type=\"button\"></button></div></div>\n  <p id=\"pr-source\" class=\"note\"></p>\n  <div class=\"pr-editor-head\"><label id=\"pr-yaml-label\" for=\"pr-yaml\"></label><button id=\"pr-expand\" class=\"pbtn\" type=\"button\" aria-controls=\"pr-full\"></button></div>\n  <div id=\"pr-editor-home\"><div id=\"pr-editor-frame\" class=\"pr-editor-frame\">\n    <div id=\"pr-editor\" class=\"profile-editor\" hidden></div>\n    <textarea id=\"pr-yaml\" class=\"profile-source-fallback\" spellcheck=\"false\" autocomplete=\"off\"></textarea>\n  </div></div>\n  <div id=\"pr-grip\" class=\"pr-grip\" role=\"separator\" aria-orientation=\"horizontal\" aria-controls=\"pr-editor-frame\" aria-labelledby=\"pr-grip-label\" aria-valuemin=\"160\" tabindex=\"0\"><span class=\"pr-grip-bar\"></span><span id=\"pr-grip-label\"></span></div>\n  <div class=\"pr-edit-foot\"><div class=\"fctl\"><button id=\"pr-discard\" class=\"pbtn\" type=\"button\"></button><button id=\"pr-delete\" class=\"pbtn danger\" type=\"button\"></button></div><span id=\"pr-library-size\" class=\"note\" hidden></span></div>\n</section>\n<div class=\"card-grid pr-steps\">\n<section id=\"pr-check-section\" class=\"card\">\n  <h2><span class=\"pr-step\" data-step=\"2\"></span><span id=\"pr-check-title\"></span></h2>\n  <div class=\"frow frow-field\"><label id=\"pr-target-label\" class=\"flabel\" for=\"pr-target\"></label><div class=\"fctl\"><select id=\"pr-target\"></select><button id=\"pr-validate\" class=\"pbtn primary\" type=\"button\"></button></div></div>\n  <p id=\"pr-check-help\" class=\"note\"></p>\n  <p id=\"pr-validate-note\" class=\"note\" hidden></p>\n  <p id=\"pr-status\" class=\"profile-status\" role=\"status\" aria-live=\"polite\"></p>\n  <div class=\"pr-result\"><div id=\"pr-issues\" class=\"profile-issues\" aria-live=\"polite\"></div><div id=\"pr-diff\" class=\"profile-diff\" aria-live=\"polite\"></div></div>\n</section>\n<section id=\"pr-send-section\" class=\"card\">\n  <h2><span class=\"pr-step\" data-step=\"3\"></span><span id=\"pr-send-title\"></span></h2>\n  <div class=\"pr-send\">\n    <div class=\"pr-send-row\"><div><button id=\"pr-save\" class=\"pbtn primary\" type=\"button\"></button></div><p id=\"pr-save-impact\"></p></div>\n    <div class=\"pr-send-row\"><div><button id=\"pr-assign-panel\" class=\"pbtn\" type=\"button\"></button></div><p id=\"pr-assign-panel-help\"></p></div>\n    <div class=\"pr-send-row\"><div><button id=\"pr-assign-type\" class=\"pbtn\" type=\"button\"></button></div><p id=\"pr-assign-type-help\"></p><div id=\"pr-type-pick\" class=\"pr-type-pick\" hidden><select id=\"pr-type\" hidden></select></div></div>\n  </div>\n</section>\n<details id=\"pr-delivery-section\" class=\"card\" open>\n  <summary><span id=\"pr-deliver-title\" role=\"heading\" aria-level=\"2\"></span> <small id=\"pr-deliver-sub\"></small></summary>\n  <div class=\"frow frow-field\"><label id=\"pr-tools-label\" class=\"flabel\" for=\"pr-tools-target\"></label><div class=\"fctl\"><select id=\"pr-tools-target\"></select><button id=\"pr-inspect\" class=\"pbtn\" type=\"button\"></button></div></div>\n  <p id=\"pr-installed-title\" class=\"pr-quiet\"></p>\n  <div id=\"pr-installed\" class=\"pr-installed\" aria-live=\"polite\"></div>\n  <p id=\"pr-facts\" class=\"note\" hidden></p>\n  <details class=\"disclosure\"><summary id=\"pr-detail-label\"></summary><pre id=\"pr-detail\" class=\"wiz-preview\"></pre></details>\n</details>\n<details id=\"pr-recovery-section\" class=\"card\" open>\n  <summary><span id=\"pr-recovery-title\" role=\"heading\" aria-level=\"2\"></span> <small id=\"pr-recovery-sub\"></small></summary>\n  <p id=\"pr-recovery-for\" class=\"note\"></p>\n  <div class=\"frow frow-action frow-buttons\"><div class=\"fctl\"><button id=\"pr-select_auto\" class=\"pbtn\" type=\"button\"></button><button id=\"pr-rollback\" class=\"pbtn\" type=\"button\"></button></div></div>\n  <p id=\"pr-central-recovery-note\" class=\"note\" hidden></p>\n  <div class=\"frow frow-field\"><label id=\"pr-recovery-label\" class=\"flabel\" for=\"pr-recovery\"></label><div class=\"fctl\"><select id=\"pr-recovery\"></select><button id=\"pr-open-copy\" class=\"pbtn\" type=\"button\"></button></div></div>\n  <p id=\"pr-recovery-note\" class=\"note\"></p>\n</details>\n</div>\n<div id=\"pr-full\" class=\"pr-full\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"pr-full-title\" tabindex=\"-1\" hidden>\n  <div class=\"pr-full-bar\"><b id=\"pr-full-title\"></b><span id=\"pr-full-status\" class=\"pr-quiet\" role=\"status\"></span><button id=\"pr-full-check\" class=\"pbtn\" type=\"button\"></button><button id=\"pr-full-save\" class=\"pbtn primary\" type=\"button\"></button><button id=\"pr-full-close\" class=\"pbtn\" type=\"button\"></button></div>\n  <div id=\"pr-full-home\" class=\"pr-full-home\"></div>\n</div>\n</div>", nt = {
 	title: "editSection",
 	"library-label": "profileMenu",
 	new: "new",
@@ -9586,7 +9642,7 @@ var et = ".all #all-profiles .note,.all #all-profiles pre{overflow-wrap:anywhere
 	#M = "";
 	#N = 0;
 	#P = 0;
-	#F = new je();
+	#F = new Ae();
 	#I = new ze(this.#F);
 	#L = (e) => this.#e.querySelector(`#pr-${e}`);
 	get #R() {
@@ -9626,7 +9682,7 @@ var et = ".all #all-profiles .note,.all #all-profiles pre{overflow-wrap:anywhere
 			if (this.#F.of(this.#i).fresh) {
 				if (t.dataset.action === "capture") this.#ie("capture", { ref: n });
 				else {
-					let e = t.dataset.origin === "bundled" ? "stock" : "custom", r = this.#I.profiles.find((t) => t.is_head !== !1 && t.source === e && z(t.ref, n))?.key;
+					let e = t.dataset.origin === "bundled" ? "stock" : "custom", r = this.#I.profiles.find((t) => t.is_head !== !1 && t.source === e && B(t.ref, n))?.key;
 					r && this.#ie("assign-panel", {
 						entry: this.#i,
 						key: r
@@ -10069,15 +10125,15 @@ var et = ".all #all-profiles .note,.all #all-profiles pre{overflow-wrap:anywhere
 			observations: this.#F,
 			observed: e.entry_id === this.#i ? n : null,
 			messages: t
-		})), i = F(this.#L("panels"), r, (e) => e.entry, (e) => JSON.stringify(e), (e) => Ze(e, t));
+		})), i = I(this.#L("panels"), r, (e) => e.entry, (e) => JSON.stringify(e), (e) => Ze(e, t));
 		for (let [t, n] of r.entries()) {
 			let r = i[t].menu;
-			this.#me(r, [{ rows: [["", n.automatic], ...n.choices] }], n.value), P(r, e || !this.#I.writable), i[t].again && P(i[t].again, e || !this.#I.writable);
+			this.#me(r, [{ rows: [["", n.automatic], ...n.choices] }], n.value), F(r, e || !this.#I.writable), i[t].again && F(i[t].again, e || !this.#I.writable);
 		}
 		let a = r.filter((e) => e.tone === "bad").length, o = this.#I.panels.filter((e) => !e.online).length;
-		j(this.#L("panels-count"), f(t.panelsCount, { count: r.length })), j(this.#L("panels-attention"), [a ? f(t.panelsAttention, { count: a }) : "", o ? f(t.panelsOffline, { count: o }) : ""].filter(Boolean).map((e) => ` · ${e}`).join(""));
+		M(this.#L("panels-count"), f(t.panelsCount, { count: r.length })), M(this.#L("panels-attention"), [a ? f(t.panelsAttention, { count: a }) : "", o ? f(t.panelsOffline, { count: o }) : ""].filter(Boolean).map((e) => ` · ${e}`).join(""));
 		let s = this.#I.discovery && (this.#I.discovery.state === "error" || this.#I.discovery.errors?.length);
-		j(this.#L("discovery"), s ? `${t.discoveryFailed}${this.#I.discovery.errors?.length ? `\n${this.#I.discovery.errors.map((e) => typeof e == "string" ? e : JSON.stringify(e)).join("\n")}` : ""}` : ""), N(this.#L("discovery"), !s);
+		M(this.#L("discovery"), s ? `${t.discoveryFailed}${this.#I.discovery.errors?.length ? `\n${this.#I.discovery.errors.map((e) => typeof e == "string" ? e : JSON.stringify(e)).join("\n")}` : ""}` : ""), P(this.#L("discovery"), !s);
 	}
 	#ge(e) {
 		let t = this.#R, n = this.#I.panel(this.#i), r = this.#F.of(this.#i), i = r.catalog, a = !!n?.online && r.fresh, o = this.#k, s = a && o?.at === this.#F.session(this.#i) && Number.isInteger(o.revision) && o.revision === i.catalog_revision ? o.rules : null, c = n ? Qe(i, {
@@ -10085,14 +10141,14 @@ var et = ".all #all-profiles .note,.all #all-profiles pre{overflow-wrap:anywhere
 			fresh: a,
 			rules: s,
 			messages: t
-		}) : [], l = n ? n.online ? i ? t.installedNone : f(r.failed ? t.installedNotRead : t.installedReading, { panel: n.title }) : f(t.installedOffline, { panel: n.title }) : t.choosePanel, u = F(this.#L("installed"), c.length ? c : [{ empty: l }], (e) => e.empty ?? at(e.ref), (e) => JSON.stringify(e), (e) => $e(e, t));
-		for (let t of u.map((e) => e.button).filter(Boolean)) P(t, e || !this.#I.writable || !a || this.#a && t.dataset.action === "capture");
+		}) : [], l = n ? n.online ? i ? t.installedNone : f(r.failed ? t.installedNotRead : t.installedReading, { panel: n.title }) : f(t.installedOffline, { panel: n.title }) : t.choosePanel, u = I(this.#L("installed"), c.length ? c : [{ empty: l }], (e) => e.empty ?? at(e.ref), (e) => JSON.stringify(e), (e) => $e(e, t));
+		for (let t of u.map((e) => e.button).filter(Boolean)) F(t, e || !this.#I.writable || !a || this.#a && t.dataset.action === "capture");
 		let d = this.#C === this.#F.session(this.#i) ? this.#_ : null, p = d && (d.product_version || d.model || d.device) ? f(t.panelFacts, {
 			product: d.product_version ?? "—",
 			model: d.model ?? "—",
 			device: d.device ?? "—"
 		}) : "";
-		j(this.#L("facts"), p), N(this.#L("facts"), !p);
+		M(this.#L("facts"), p), P(this.#L("facts"), !p);
 	}
 	#_e() {
 		this.#v && this.#v === this.#i && this.#E && this.#E !== this.#F.session(this.#i) && !this.#o && (this.#l = "", this.#u = !1, this.#d = "", this.#v = "", this.#E = ""), this.#x && this.#x !== this.#F.session(this.#i) && (this.#x = "", this.#h++, this.#p.report(null), this.#v === this.#i && (this.#l = "", this.#u = !1, this.#d = "", this.#v = ""));
@@ -10100,10 +10156,10 @@ var et = ".all #all-profiles .note,.all #all-profiles pre{overflow-wrap:anywhere
 	render() {
 		this.#_e(), this.#D && this.#D !== this.#F.session(this.#i) && (this.#D = "", this.#p.setSchema(null)), this.#p.follow();
 		let e = this.#R, t = this.#l.text ?? e[this.#l] ?? "";
-		N(this.#e.querySelector("#all-profiles"), !this.#n);
-		for (let [t, n] of Object.entries(nt)) j(this.#L(t), e[n]);
+		P(this.#e.querySelector("#all-profiles"), !this.#n);
+		for (let [t, n] of Object.entries(nt)) M(this.#L(t), e[n]);
 		let n = this.#o || this.#s !== null, r = this.#I.loaded && !this.#I.writable ? e.storageUnreadable : "";
-		j(this.#L("storage"), r), N(this.#L("storage"), !r), this.#he(n);
+		M(this.#L("storage"), r), P(this.#L("storage"), !r), this.#he(n);
 		let i = this.#I.profile(this.#r), a = this.#I.available(), o = (t) => `${t.display_name} · ${t.source === "stock" ? e.stock : e.custom}`, s = (e) => e.profile_id ?? `${e.source}:${e.ref.id}`, c = i ? this.#I.profiles.filter((e) => e.is_head === !1 && s(e) === s(i)) : [], l = this.#I.profiles.filter((e) => e.is_head !== !1 && !a.includes(e)), u = i?.is_head === !1 ? this.#I.profiles.find((e) => e.is_head !== !1 && s(e) === s(i)) : i;
 		this.#me(this.#L("library"), [
 			{ rows: [["", e.chooseProfile]] },
@@ -10125,37 +10181,37 @@ var et = ".all #all-profiles .note,.all #all-profiles pre{overflow-wrap:anywhere
 			}
 		], this.#s ?? this.#r);
 		let d = i ? this.#I.panels.filter((e) => this.#I.usage(i).some((t) => t.panel.entry_id === e.entry_id)).map((e) => e.title) : [], p = !!this.#M, m = this.#j ? i ? e.copyHelp : e.saveNew : i?.is_head === !1 && !p ? e.revisionHistory : this.#a ? e.unsaved : i?.source === "stock" ? e.stockHelp : i ? e.customHelp : "";
-		j(this.#L("source"), [d.length ? f(e.usedBy, { panels: d.join(", ") }) : "", m].filter(Boolean).join(" "));
+		M(this.#L("source"), [d.length ? f(e.usedBy, { panels: d.join(", ") }) : "", m].filter(Boolean).join(" "));
 		let h = this.#p.text.split("\n").length;
-		j(this.#L("yaml-label"), f(e.yamlLines, { count: h })), N(this.#L("library-size"), this.#I.storedYamlBytes === null), this.#I.storedYamlBytes !== null && j(this.#L("library-size"), f(e.librarySize, { size: Ce(this.#I.storedYamlBytes, this.#t.hass()?.language) })), j(this.#L("full-title"), this.#j ? `${i?.display_name ?? e.editSection} · ${i ? e.copyHelp : e.saveNew}` : i?.display_name ?? e.editSection), j(this.#L("full-status"), t);
+		M(this.#L("yaml-label"), f(e.yamlLines, { count: h })), P(this.#L("library-size"), this.#I.storedYamlBytes === null), this.#I.storedYamlBytes !== null && M(this.#L("library-size"), f(e.librarySize, { size: Se(this.#I.storedYamlBytes, this.#t.hass()?.language) })), M(this.#L("full-title"), this.#j ? `${i?.display_name ?? e.editSection} · ${i ? e.copyHelp : e.saveNew}` : i?.display_name ?? e.editSection), M(this.#L("full-status"), t);
 		let g = [["", e.choosePanel], ...this.#I.panels.map((t) => [t.entry_id, `${t.title}${t.online ? "" : ` (${e.offline})`}`])];
 		for (let e of ["target", "tools-target"]) this.#me(this.#L(e), [{ rows: g }], this.#i);
 		let _ = this.#W(), v = this.#I.panelName(this.#i), y = this.#I.profile(this.#M), b = this.#a && !this.#j && this.#M && this.#I.loaded && (!y || y.is_head === !1) ? e.sharedReplaced : this.#a || this.#j ? p ? i?.follower_count > 0 ? f(e.saveFollowers, { count: i.follower_count }) : e.saveProfile : this.#j ? i ? e.copyHelp : e.saveNew : e.saveProfile : e.saveNothing;
-		j(this.#L("save-impact"), b), j(this.#L("assign-panel"), f(e.tryOn, { panel: v || "—" }));
+		M(this.#L("save-impact"), b), M(this.#L("assign-panel"), f(e.tryOn, { panel: v || "—" }));
 		let x = this.#Q(this.#r), S = i?.is_head === !1 || !!this.#r && this.#y === this.#r && !this.#b, C = x && !this.#a && i?.is_head !== !1 && !!this.#i;
-		j(this.#L("assign-panel-help"), this.#i ? S ? e.revisionHistory : this.#r && !x && !this.#a ? e.openProfileFirst : !this.#r && !this.#a ? e.chooseProfile : this.#a ? e.tryNeedsSave : `${f(e.tryOnHelp, { panel: v })}${_ ? "" : ` ${e.updatesOnReconnect}.`}` : e.choosePanel);
+		M(this.#L("assign-panel-help"), this.#i ? S ? e.revisionHistory : this.#r && !x && !this.#a ? e.openProfileFirst : !this.#r && !this.#a ? e.chooseProfile : this.#a ? e.tryNeedsSave : `${f(e.tryOnHelp, { panel: v })}${_ ? "" : ` ${e.updatesOnReconnect}.`}` : e.choosePanel);
 		let w = [...new Map(this.#I.profiles.filter((e) => e.source === "stock" && e.is_head !== !1).map((e) => [e.ref.id, e.display_name])).entries()];
 		this.#me(this.#L("type"), [{ rows: [["", e.chooseType], ...w] }], this.#fe());
 		let T = this.#de();
-		N(this.#L("type"), !T), N(this.#L("type-pick"), !T), M(this.#L("type"), "aria-label", e.profileType);
+		P(this.#L("type"), !T), P(this.#L("type-pick"), !T), N(this.#L("type"), "aria-label", e.profileType);
 		let E = this.#fe(), D = this.#pe();
-		j(this.#L("assign-type"), E ? f(D ? e.stopForType : e.useForType, { type: this.#I.typeName(E) }) : f(e.useForType, { type: "—" })), j(this.#L("assign-type-help"), S && !this.#j ? e.revisionHistory : this.#r && !x && !this.#a && !this.#j ? e.openProfileFirst : this.#j ? e.tryNeedsSave : E ? D ? e.stopForTypeHelp : this.#a || !this.#r ? e.tryNeedsSave : e.useForTypeHelp : T ? e.chooseTypeHelp : this.#a ? e.tryNeedsSave : e.noType), this.#ge(n), j(this.#L("recovery-for"), this.#i ? f(e.recoveryFor, { panel: v }) : e.choosePanel);
-		let ee = this.#L("recovery").value;
-		this.#me(this.#L("recovery"), [{ rows: [["", e.chooseRecovery], ...this.#I.recovery.map((e) => [at(e.ref), `${e.display_name ?? e.ref.id} · ${String(e.ref.revision).slice(0, 8)}`])] }], ee), j(this.#L("central-recovery-note"), e.centralRecoveryManaged), N(this.#L("central-recovery-note"), !this.#se?.recovery?.managed);
+		M(this.#L("assign-type"), E ? f(D ? e.stopForType : e.useForType, { type: this.#I.typeName(E) }) : f(e.useForType, { type: "—" })), M(this.#L("assign-type-help"), S && !this.#j ? e.revisionHistory : this.#r && !x && !this.#a && !this.#j ? e.openProfileFirst : this.#j ? e.tryNeedsSave : E ? D ? e.stopForTypeHelp : this.#a || !this.#r ? e.tryNeedsSave : e.useForTypeHelp : T ? e.chooseTypeHelp : this.#a ? e.tryNeedsSave : e.noType), this.#ge(n), M(this.#L("recovery-for"), this.#i ? f(e.recoveryFor, { panel: v }) : e.choosePanel);
+		let O = this.#L("recovery").value;
+		this.#me(this.#L("recovery"), [{ rows: [["", e.chooseRecovery], ...this.#I.recovery.map((e) => [at(e.ref), `${e.display_name ?? e.ref.id} · ${String(e.ref.revision).slice(0, 8)}`])] }], O), M(this.#L("central-recovery-note"), e.centralRecoveryManaged), P(this.#L("central-recovery-note"), !this.#se?.recovery?.managed);
 		for (let e of [
 			"library",
 			"target",
 			"tools-target",
 			"recovery",
 			"type"
-		]) P(this.#L(e), n);
-		P(this.#L("new"), n || this.#a), P(this.#L("fork"), n || !this.#r), P(this.#L("discard"), n || !this.#a);
-		for (let e of ["validate", "full-check"]) P(this.#L(e), n || !_ || !this.#p.text.trim());
-		j(this.#L("validate-note"), this.#i && !_ ? e.validationNeedsPanel : ""), N(this.#L("validate-note"), !this.#i || _);
-		for (let e of ["save", "full-save"]) P(this.#L(e), n || !this.#a || !this.#I.loaded || !this.#I.writable);
-		P(this.#L("delete"), n || this.#a || !this.#I.writable || i?.can_delete !== !0), P(this.#L("inspect"), n || !_), P(this.#L("assign-panel"), n || !this.#I.writable || !C), P(this.#L("assign-type"), n || !this.#I.writable || this.#j || !x || !E || !D && (!this.#r || this.#a || i?.is_head === !1));
-		for (let e of Object.keys(it)) P(this.#L(e), n || !this.#oe(e));
-		P(this.#L("open-copy"), n || !this.#L("recovery").value), this.#p.keepFocus(), j(this.#L("status"), t), N(this.#L("status"), !t), M(this.#L("status"), "data-kind", this.#u ? "error" : this.#l === "valid" ? "ok" : "info"), j(this.#L("detail"), this.#S ? this.#re() : typeof this.#d == "function" ? this.#d(e) : this.#d);
+		]) F(this.#L(e), n);
+		F(this.#L("new"), n || this.#a), F(this.#L("fork"), n || !this.#r), F(this.#L("discard"), n || !this.#a);
+		for (let e of ["validate", "full-check"]) F(this.#L(e), n || !_ || !this.#p.text.trim());
+		M(this.#L("validate-note"), this.#i && !_ ? e.validationNeedsPanel : ""), P(this.#L("validate-note"), !this.#i || _);
+		for (let e of ["save", "full-save"]) F(this.#L(e), n || !this.#a || !this.#I.loaded || !this.#I.writable);
+		F(this.#L("delete"), n || this.#a || !this.#I.writable || i?.can_delete !== !0), F(this.#L("inspect"), n || !_), F(this.#L("assign-panel"), n || !this.#I.writable || !C), F(this.#L("assign-type"), n || !this.#I.writable || this.#j || !x || !E || !D && (!this.#r || this.#a || i?.is_head === !1));
+		for (let e of Object.keys(it)) F(this.#L(e), n || !this.#oe(e));
+		F(this.#L("open-copy"), n || !this.#L("recovery").value), this.#p.keepFocus(), M(this.#L("status"), t), P(this.#L("status"), !t), N(this.#L("status"), "data-kind", this.#u ? "error" : this.#l === "valid" ? "ok" : "info"), M(this.#L("detail"), this.#S ? this.#re() : typeof this.#d == "function" ? this.#d(e) : this.#d);
 	}
 }, dt = (function(e, t) {
 	let n = 2400, r = /^[a-z0-9][a-z0-9._-]{0,31}$/, i = /^[a-z0-9][a-z0-9._-]{0,63}$/, a = /* @__PURE__ */ new WeakMap(), o = (e) => typeof e == "number" && Number.isFinite(e), s = (e, t) => "ha-paneld.card-sizes.v1." + e + (t ? "." + t : ""), c = (e) => {
@@ -10265,32 +10321,32 @@ var et = ".all #all-profiles .note,.all #all-profiles pre{overflow-wrap:anywhere
 				_ = null, w();
 			}, Math.max(0, t || 0));
 		}, E = () => {
-			y ? (x(), T(700)) : b && !m(b, p(s)) && (x(), k());
+			y ? (x(), T(700)) : b && !m(b, p(s)) && (x(), ee());
 		}, D = () => {
-			y ? w(!0) : (x(), k());
-		}, ee = !1, O = (t) => {
-			if (t === ee) return;
-			ee = t;
+			y ? w(!0) : (x(), ee());
+		}, O = !1, k = (t) => {
+			if (t === O) return;
+			O = t;
 			let n = t ? "addEventListener" : "removeEventListener";
 			e[n] && (e[n]("resize", E), e[n]("pagehide", D));
-		}, k = () => O(y || b !== null), A = {
+		}, ee = () => k(y || b !== null), A = {
 			settle: (e) => {
-				y = !0, x(), O(!0), T(e);
+				y = !0, x(), k(!0), T(e);
 			},
 			capture: w,
 			release: x,
 			restore: () => {
 				let e = C();
-				return e && O(!0), e;
+				return e && k(!0), e;
 			},
 			invalidate: () => {
-				S(), x(), y = !1, O(!1);
+				S(), x(), y = !1, k(!1);
 			}
 		};
 		return a.set(s, A), A;
 	}
 	return { attach: _ };
-})(globalThis, !1).attach, B = [
+})(globalThis, !1).attach, V = [
 	"automatic",
 	"pinned",
 	"excluded"
@@ -10298,23 +10354,23 @@ var et = ".all #all-profiles .note,.all #all-profiles pre{overflow-wrap:anywhere
 	panel_conflict: "inactivePanelConflict",
 	previously_served: "inactivePreviouslyServed",
 	unverified_import: "inactiveUnverifiedImport"
-}, V = /^[a-f0-9]{64}$/, pt = /^[a-f0-9]{32}$/, mt = /^[a-z0-9_]+\.[a-z0-9_]+$/, ht = [
+}, H = /^[a-f0-9]{64}$/, pt = /^[a-f0-9]{32}$/, mt = /^[a-z0-9_]+\.[a-z0-9_]+$/, ht = [
 	"changes_1h",
 	"changes_24h",
 	"bytes_1h",
 	"bytes_24h"
-], gt = (e) => e === void 0 || e && typeof e.recorded == "boolean" && ht.every((t) => H(e[t]) && typeof e[t + "_rank"] == "number" && e[t + "_rank"] >= 0 && e[t + "_rank"] <= 1), H = (e) => Number.isSafeInteger(e) && e >= 0, _t = (e, t, n) => e && Array.isArray(e.items) && H(e.total) && e.items.length === Math.min(n, Math.max(0, e.total - t)) && e.next_offset === (t + n < e.total ? t + n : null), vt = (e) => typeof e.id == "string" && V.test(e.id) && [
+], gt = (e) => e === void 0 || e && typeof e.recorded == "boolean" && ht.every((t) => U(e[t]) && typeof e[t + "_rank"] == "number" && e[t + "_rank"] >= 0 && e[t + "_rank"] <= 1), U = (e) => Number.isSafeInteger(e) && e >= 0, _t = (e, t, n) => e && Array.isArray(e.items) && U(e.total) && e.items.length === Math.min(n, Math.max(0, e.total - t)) && e.next_offset === (t + n < e.total ? t + n : null), vt = (e) => typeof e.id == "string" && H.test(e.id) && [
 	"present",
 	"acknowledged",
 	"accepted",
 	"acceptance_stale"
-].every((t) => typeof e[t] == "boolean"), yt = (e) => e === null || e && Array.isArray(e.items) && H(e.total) && (e.next_offset === null || H(e.next_offset)) && e.items.every((e) => e && typeof e.view == "string" && typeof e.card == "string" && Array.isArray(e.findings) && e.findings.length > 0), bt = (e) => {
+].every((t) => typeof e[t] == "boolean"), yt = (e) => e === null || e && Array.isArray(e.items) && U(e.total) && (e.next_offset === null || U(e.next_offset)) && e.items.every((e) => e && typeof e.view == "string" && typeof e.card == "string" && Array.isArray(e.findings) && e.findings.length > 0), bt = (e) => {
 	let t = e?.finding_sets;
-	return t && H(t.learned) && Array.isArray(t.sets) && t.sets.every((e) => e && typeof e.set == "string" && typeof e.dismissed == "boolean" && H(e.cards_total) && H(e.decided) && yt(e.cards)) ? t : null;
-}, xt = (e, t) => e.present && e.type === "broad_selector" && H(e.size) && !e.accepted && t.analysis_available === !0 && !t.unavailable && typeof e.acceptance_confirmation == "string" && V.test(e.acceptance_confirmation), St = (e) => typeof e == "string" && Number.isFinite(Date.parse(e)), Ct = (e) => {
+	return t && U(t.learned) && Array.isArray(t.sets) && t.sets.every((e) => e && typeof e.set == "string" && typeof e.dismissed == "boolean" && U(e.cards_total) && U(e.decided) && yt(e.cards)) ? t : null;
+}, xt = (e, t) => e.present && e.type === "broad_selector" && U(e.size) && !e.accepted && t.analysis_available === !0 && !t.unavailable && typeof e.acceptance_confirmation == "string" && H.test(e.acceptance_confirmation), St = (e) => typeof e == "string" && Number.isFinite(Date.parse(e)), Ct = (e) => {
 	let t = e?.document, n = e?.clear_observed_confirmation;
-	return t && typeof t.incarnation == "string" && pt.test(t.incarnation) && H(t.edit_revision) && H(t.revision) && H(t.audit_generation) && H(t.counts?.observed) && n && typeof n.snapshot == "string" && V.test(n.snapshot) && H(n.count) && n.count === t.counts.observed;
-}, wt = (e) => Ct(e) && e.clear_observed_confirmation.count > 0 && H(e.document.edit_revision + 1) && H(e.document.audit_generation + 1), Tt = (e) => e.inactive_exclusion && typeof e.inactive_exclusion.reason == "string" && Object.hasOwn(ft, e.inactive_exclusion.reason) && St(e.inactive_exclusion.at), Et = (e) => !e.excluded && Tt(e) && typeof e.inactive_exclusion.snapshot == "string" && V.test(e.inactive_exclusion.snapshot) && (!e.static || typeof e.exclusion_confirmation == "string" && V.test(e.exclusion_confirmation)), Dt = (e) => e && typeof e.dashboard == "string" && /^[a-z0-9_-]{1,256}$/.test(e.dashboard) && typeof e.identity == "string" && !!e.identity && typeof e.incarnation == "string" && pt.test(e.incarnation) && St(e.retired_at), Ot = (e) => Dt(e) && (e.removal === void 0 || e.removal && typeof e.removal.snapshot == "string" && V.test(e.removal.snapshot) && typeof e.removal.actor == "string" && !!e.removal.actor && St(e.removal.at)), kt = (e) => typeof e == "string" && e.length <= 255 && mt.test(e), At = (e) => kt(e.entity_id) && [
+	return t && typeof t.incarnation == "string" && pt.test(t.incarnation) && U(t.edit_revision) && U(t.revision) && U(t.audit_generation) && U(t.counts?.observed) && n && typeof n.snapshot == "string" && H.test(n.snapshot) && U(n.count) && n.count === t.counts.observed;
+}, wt = (e) => Ct(e) && e.clear_observed_confirmation.count > 0 && U(e.document.edit_revision + 1) && U(e.document.audit_generation + 1), Tt = (e) => e.inactive_exclusion && typeof e.inactive_exclusion.reason == "string" && Object.hasOwn(ft, e.inactive_exclusion.reason) && St(e.inactive_exclusion.at), Et = (e) => !e.excluded && Tt(e) && typeof e.inactive_exclusion.snapshot == "string" && H.test(e.inactive_exclusion.snapshot) && (!e.static || typeof e.exclusion_confirmation == "string" && H.test(e.exclusion_confirmation)), Dt = (e) => e && typeof e.dashboard == "string" && /^[a-z0-9_-]{1,256}$/.test(e.dashboard) && typeof e.identity == "string" && !!e.identity && typeof e.incarnation == "string" && pt.test(e.incarnation) && St(e.retired_at), Ot = (e) => Dt(e) && (e.removal === void 0 || e.removal && typeof e.removal.snapshot == "string" && H.test(e.removal.snapshot) && typeof e.removal.actor == "string" && !!e.removal.actor && St(e.removal.at)), kt = (e) => typeof e == "string" && e.length <= 255 && mt.test(e), At = (e) => kt(e.entity_id) && [
 	"static",
 	"candidate",
 	"pinned",
@@ -10322,11 +10378,11 @@ var et = ".all #all-profiles .note,.all #all-profiles pre{overflow-wrap:anywhere
 	"observed"
 ].every((t) => typeof e[t] == "boolean") && gt(e.volume), jt = (e, t, n) => e?.read_only === !0 && e.serving === !1 && _t(e.documents, t, n) && e.documents.items.every((e) => typeof e.dashboard == "string"), Mt = (e, t, n) => {
 	let r = e?.document;
-	return e?.read_only === !0 && e.serving === !1 && V.test(e.snapshot) && r?.dashboard === t && typeof r.incarnation == "string" && !!r.incarnation && H(r.edit_revision) && H(r.revision) && (e.volume === void 0 || typeof e.volume?.available == "boolean") && (!n.incarnation || r.incarnation === n.incarnation) && (!n.snapshot || e.snapshot === n.snapshot);
-}, Nt = (e, t) => e?.read_only === !0 && e.serving === !1 && typeof e.snapshot == "string" && V.test(e.snapshot) && (!t || e.snapshot === t), Pt = (e, t, n, r, i) => Nt(e, r) && _t(e.retired, t, n) && e.retired.items.every(Ot) && (i === void 0 || e.retired.total === i), Ft = (e) => kt(e.entity_id) && (e.manual === void 0 || e.manual && B.includes(e.manual.mode) && typeof e.manual.actor == "string" && !!e.manual.actor && St(e.manual.at)), It = (e, t, n, r, i, a) => {
+	return e?.read_only === !0 && e.serving === !1 && H.test(e.snapshot) && r?.dashboard === t && typeof r.incarnation == "string" && !!r.incarnation && U(r.edit_revision) && U(r.revision) && (e.volume === void 0 || typeof e.volume?.available == "boolean") && (!n.incarnation || r.incarnation === n.incarnation) && (!n.snapshot || e.snapshot === n.snapshot);
+}, Nt = (e, t) => e?.read_only === !0 && e.serving === !1 && typeof e.snapshot == "string" && H.test(e.snapshot) && (!t || e.snapshot === t), Pt = (e, t, n, r, i) => Nt(e, r) && _t(e.retired, t, n) && e.retired.items.every(Ot) && (i === void 0 || e.retired.total === i), Ft = (e) => kt(e.entity_id) && (e.manual === void 0 || e.manual && V.includes(e.manual.mode) && typeof e.manual.actor == "string" && !!e.manual.actor && St(e.manual.at)), It = (e, t, n, r, i, a) => {
 	if (!Nt(e, i)) return !1;
 	let o = e.document;
-	return Dt(o) && o.dashboard === t.dashboard && o.incarnation === t.incarnation && o.identity === t.identity && H(o.edit_revision) && H(o.counts?.pins) && H(o.counts?.exclusions) && _t(e.pins, n, r) && e.pins.total === o.counts.pins && (a === void 0 || e.pins.total === a) && e.pins.items.every(Ft);
+	return Dt(o) && o.dashboard === t.dashboard && o.incarnation === t.incarnation && o.identity === t.identity && U(o.edit_revision) && U(o.counts?.pins) && U(o.counts?.exclusions) && _t(e.pins, n, r) && e.pins.total === o.counts.pins && (a === void 0 || e.pins.total === a) && e.pins.items.every(Ft);
 }, Lt = {
 	set_mode: ["entity_id", "mode"],
 	set_modes: ["mode"],
@@ -10337,11 +10393,11 @@ var et = ".all #all-profiles .note,.all #all-profiles pre{overflow-wrap:anywhere
 	"retired/adopt_pins": ["retired_incarnation"]
 }, Rt = (e, t, n, r, i, a) => {
 	let o = i.document;
-	return e?.stored !== !0 || e.serving !== !1 || e.dashboard !== r || e.incarnation !== o.incarnation || !Lt[t].every((t) => e[t] === n[t]) || !H(e.edit_revision) || e.edit_revision !== o.edit_revision + +!!e.changed || !H(e.revision) || e.revision < o.revision ? !1 : t === "set_modes" ? H(e.changed) && H(e.requested) && e.changed <= e.requested && e.requested === n.entity_ids.length && (e.skipped === void 0 || H(e.skipped) && e.changed + e.skipped <= e.requested) : typeof e.changed == "boolean" ? t === "activate_exclusion" ? e.mode === "excluded" && e.changed : t === "clear_observed" ? e.changed && e.cleared_observed === i.clear_observed_confirmation.count && H(e.audit_generation) && e.audit_generation === o.audit_generation + 1 && e.revision <= o.revision + 1 : t !== "retired/adopt_pins" || [
+	return e?.stored !== !0 || e.serving !== !1 || e.dashboard !== r || e.incarnation !== o.incarnation || !Lt[t].every((t) => e[t] === n[t]) || !U(e.edit_revision) || e.edit_revision !== o.edit_revision + +!!e.changed || !U(e.revision) || e.revision < o.revision ? !1 : t === "set_modes" ? U(e.changed) && U(e.requested) && e.changed <= e.requested && e.requested === n.entity_ids.length && (e.skipped === void 0 || U(e.skipped) && e.changed + e.skipped <= e.requested) : typeof e.changed == "boolean" ? t === "activate_exclusion" ? e.mode === "excluded" && e.changed : t === "clear_observed" ? e.changed && e.cleared_observed === i.clear_observed_confirmation.count && U(e.audit_generation) && e.audit_generation === o.audit_generation + 1 && e.revision <= o.revision + 1 : t !== "retired/adopt_pins" || [
 		"added",
 		"already_pinned",
 		"skipped_excluded"
-	].every((t) => H(e[t])) && e.changed === e.added > 0 && e.added + e.already_pinned + e.skipped_excluded === a : !1;
+	].every((t) => U(e[t])) && e.changed === e.added > 0 && e.added + e.already_pinned + e.skipped_excluded === a : !1;
 }, zt = (e, t, n, r) => {
 	let i = e.document;
 	if (i.edit_revision < t.edit_revision) return !1;
@@ -10373,17 +10429,17 @@ var et = ".all #all-profiles .note,.all #all-profiles pre{overflow-wrap:anywhere
 ];
 function Ht(e, t, n) {
 	let r = (e) => St(e) ? new Date(e).toLocaleString() : null, i = e?.server, a = {}, o = r(i?.read_at) ?? r(i?.analyzed_at);
-	a["ef-discovery-server"] = o && H(i.static) ? n("discoveryServer", {
+	a["ef-discovery-server"] = o && U(i.static) ? n("discoveryServer", {
 		time: o,
 		count: i.static
 	}) : t.discoveryServerNever;
 	for (let [i, o] of [["panel", "discoveryPanel"], ["browser", "discoveryBrowser"]]) {
 		let s = e?.[i], c = r(s?.last);
-		a["ef-discovery-" + i] = c && H(s.ids) && s.ids > 0 && H(s.outside) ? n(o, {
+		a["ef-discovery-" + i] = c && U(s.ids) && s.ids > 0 && U(s.outside) ? n(o, {
 			count: s.ids,
 			time: c,
 			outside: s.outside,
-			added: H(s.added) ? s.added : 0
+			added: U(s.added) ? s.added : 0
 		}) : t[o + "None"];
 	}
 	return a;
@@ -10394,9 +10450,9 @@ function Ut(e, t) {
 		"ef-dashboard-title": n("documentTitle", { title: e.registration_status === "registered" && typeof e.title == "string" && e.title.trim() ? e.title : t.statusUnavailable }),
 		"ef-document-key": n("documentKey", { key: e.dashboard }),
 		"ef-registration": n("registrationStatus", { status: t[typeof e.registration_status == "string" && Object.hasOwn(Bt, e.registration_status) ? Bt[e.registration_status] : "statusUnavailable"] }),
-		"ef-observed-count": n("observedCount", { count: H(e.counts?.observed) ? e.counts.observed : t.statusUnavailable }),
-		"ef-report-day": n("reportDay", { day: H(e.report_day) ? e.report_day : t.statusUnavailable }),
-		"ef-last-change": r && St(r.at) && H(r.added) && H(r.removed) && Array.isArray(r.reasons) && r.reasons.every((e) => typeof e == "string" && e.trim()) ? n("lastChange", {
+		"ef-observed-count": n("observedCount", { count: U(e.counts?.observed) ? e.counts.observed : t.statusUnavailable }),
+		"ef-report-day": n("reportDay", { day: U(e.report_day) ? e.report_day : t.statusUnavailable }),
+		"ef-last-change": r && St(r.at) && U(r.added) && U(r.removed) && Array.isArray(r.reasons) && r.reasons.every((e) => typeof e == "string" && e.trim()) ? n("lastChange", {
 			time: new Date(r.at).toLocaleString(),
 			added: r.added,
 			removed: r.removed,
@@ -10409,7 +10465,7 @@ function Ut(e, t) {
 			candidates: e.counts?.candidates ?? 0,
 			pins: e.counts?.pins ?? 0,
 			exclusions: e.counts?.exclusions ?? 0
-		}) + (H(e.counts?.inactive_exclusions) ? ` · ${n("inactiveCount", { count: e.counts.inactive_exclusions })}` : ""),
+		}) + (U(e.counts?.inactive_exclusions) ? ` · ${n("inactiveCount", { count: e.counts.inactive_exclusions })}` : ""),
 		"ef-analyzed": e.analyzed_at ? n("analyzedAt", {
 			time: new Date(e.analyzed_at).toLocaleString(),
 			revision: e.revision
@@ -10418,41 +10474,41 @@ function Ut(e, t) {
 	};
 }
 // src/dom-build.mjs
-function U(e, t = {}, n = null) {
+function W(e, t = {}, n = null) {
 	let r = document.createElement(e);
 	for (let [e, n] of Object.entries(t)) r.setAttribute(e, n);
 	return n !== null && (r.textContent = n), r;
 }
-function W(e, t, n) {
+function G(e, t, n) {
 	let r = document.createElement(e);
 	return t !== void 0 && (r.textContent = t), n && r.setAttribute("class", n), r;
 }
 function Wt(e) {
-	let t = W("small", void 0, "fact-line"), n = W("span", void 0, "fact-run");
+	let t = G("small", void 0, "fact-line"), n = G("span", void 0, "fact-run");
 	for (let t of String(e ?? "").split(" · ")) {
-		let e = W("span", void 0, "fact");
-		e.append(W("span", "·", "fact-sep"), W("span", t)), n.append(e);
+		let e = G("span", void 0, "fact");
+		e.append(G("span", "·", "fact-sep"), G("span", t)), n.append(e);
 	}
 	return t.append(n), t;
 }
-function G(e, t) {
+function K(e, t) {
 	let n = document.createElement("option");
 	return n.value = e, n.textContent = t, n;
 }
 function Gt(e, t) {
 	let n = e.value;
 	e.replaceChildren();
-	for (let [n, r] of t) e.append(G(n, r));
+	for (let [n, r] of t) e.append(K(n, r));
 	e.value = n;
 }
 function Kt(e, t, n) {
-	if (M(e, "class", n ? "cfg-help open" : "cfg-help"), t?.setAttribute("aria-expanded", String(n)), !n || !t || (globalThis.innerWidth ?? 0) <= 600 || typeof t.getBoundingClientRect != "function") return;
+	if (N(e, "class", n ? "cfg-help open" : "cfg-help"), t?.setAttribute("aria-expanded", String(n)), !n || !t || (globalThis.innerWidth ?? 0) <= 600 || typeof t.getBoundingClientRect != "function") return;
 	let r = t.getBoundingClientRect();
 	e.style.left = `${Math.max(16, Math.min(r.left, (globalThis.innerWidth ?? 0) - e.offsetWidth - 16))}px`, e.style.top = `${r.bottom + 6}px`;
 }
 // src/entity-filter-row.mjs
 var qt = (e) => e >= 0x40000000 ? `${(e / 0x40000000).toFixed(1)} GB` : e >= 1048576 ? `${(e / 1048576).toFixed(1)} MB` : e >= 1024 ? `${(e / 1024).toFixed(1)} KB` : `${e} B`, Jt = (e) => `metric-rank rank-${e <= 1 / 3 ? "low" : e <= 2 / 3 ? "mid" : "high"}`, Yt = ({ volume: e, ...t }) => t, Xt = (e) => e.excluded ? "excluded" : e.pinned ? "pinned" : "automatic", Zt = (e, ...t) => {
-	let n = W("td", void 0, e);
+	let n = G("td", void 0, e);
 	return n.append(...t), n;
 }, Qt = (e, t, n) => JSON.stringify([
 	Yt(e),
@@ -10460,18 +10516,21 @@ var qt = (e) => e >= 0x40000000 ? `${(e / 0x40000000).toFixed(1)} GB` : e >= 104
 	n
 ]);
 function $t(e, t, n, r, i) {
-	let a = (e, t) => f(r[e], t), o = e.entity_id, s = e.inactive_exclusion !== void 0, c = W("tr");
+	let a = (e, t) => f(r[e], t), o = e.entity_id, s = e.inactive_exclusion !== void 0, c = G("tr");
 	c.setAttribute("data-entity-row", o);
-	let l = W("input");
+	let l = G("input");
 	l.setAttribute("type", "checkbox"), l.setAttribute("data-select", o), l.setAttribute("aria-label", a("selectEntity", { entity: o })), l.addEventListener("change", () => i.select(t(), l.checked));
 	let u = Zt("col-entity");
-	n && u.append(W("span", n, "entity-name"));
-	let d = W("code", o);
+	if (n) {
+		let e = G("span", n, "entity-name");
+		e.setAttribute("title", n), u.append(e);
+	}
+	let d = G("code", o);
 	d.setAttribute("title", o), u.append(d), s && u.append(Wt(Tt(e) ? a("inactiveLabel", {
 		reason: r[ft[e.inactive_exclusion.reason]],
 		time: new Date(e.inactive_exclusion.at).toLocaleString()
 	}) : r.inactiveUnknown));
-	let p = W("small", a("lastReadReportDay", { day: H(e.last_read_report_day) ? a("reportDay", { day: e.last_read_report_day }) : r.statusUnavailable }), "entity-last");
+	let p = G("small", a("lastReadReportDay", { day: U(e.last_read_report_day) ? a("reportDay", { day: e.last_read_report_day }) : r.statusUnavailable }), "entity-last");
 	u.append(p);
 	let m = [
 		e.static ? ["▦", r.configReference] : null,
@@ -10479,44 +10538,44 @@ function $t(e, t, n, r, i) {
 		e.observed ? ["↯", r.observed] : null
 	].filter(Boolean);
 	m.length || m.push(["●", r.manual]);
-	let h = W("span", m.map((e) => e[1]).join("\xA0· "), "reason-text");
+	let h = G("span", m.map((e) => e[1]).join("\xA0· "), "reason-text");
 	h.setAttribute("title", h.textContent);
-	let g = W("span", void 0, "reason-icons");
+	let g = G("span", void 0, "reason-icons");
 	for (let [e, t] of m) {
-		let n = W("span", e, "reason-icon");
-		n.setAttribute("title", t), n.setAttribute("aria-label", t), g.append(n);
+		let n = G("span", e, "reason-icon");
+		n.setAttribute("role", "img"), n.setAttribute("title", t), n.setAttribute("aria-label", t), g.append(n);
 	}
-	let _ = W("span", H(e.last_read_report_day) ? a("reportDay", { day: e.last_read_report_day }) : r.statusUnavailable);
+	let _ = G("span", U(e.last_read_report_day) ? a("reportDay", { day: e.last_read_report_day }) : r.statusUnavailable);
 	_.setAttribute("data-report-day", "");
-	let v = W("select");
+	let v = G("select");
 	v.setAttribute("aria-label", a("modeFor", { entity: o })), v.setAttribute("data-entity", o);
-	for (let e of B) {
+	for (let e of V) {
 		if (s && e === "excluded") continue;
-		let t = W("option", r[e]);
+		let t = G("option", r[e]);
 		t.value = e, v.append(t);
 	}
 	v.value = Xt(e), v.addEventListener("change", (e) => i.setMode(e.target.value, t()));
 	let y = Zt("col-override", v);
 	if (c.controls = [v], Et(e)) {
-		let e = W("button", r.activateExclusion, "pbtn");
-		e.setAttribute("type", "button"), e.setAttribute("data-action", "activate-exclusion"), e.addEventListener("click", () => i.activate(t(), c)), y.append(e), c.controls.push(e);
+		let e = G("button", r.activateExclusion, "pbtn");
+		e.setAttribute("type", "button"), e.setAttribute("data-action", "activate-exclusion"), e.setAttribute("aria-label", `${r.activateExclusion}: ${o}`), e.addEventListener("click", () => i.activate(t(), c)), y.append(e), c.controls.push(e);
 	}
 	return c.pick = l, c.traffic = [Zt("col-access"), Zt("col-rate")], c.append(Zt("col-select", l), u, ...c.traffic, Zt("col-reason", h, g), Zt("col-last", _), y), c;
 }
 function en(e, { selected: t, locked: n, available: r, language: i, messages: a }) {
 	let o = (e) => e.toLocaleString(i);
 	e.controls[0].value !== Xt(e.item) && (e.controls[0].value = Xt(e.item));
-	for (let t of e.controls) P(t, n);
-	e.pick.checked !== t && (e.pick.checked = t), P(e.pick, n);
+	for (let t of e.controls) F(t, n);
+	e.pick.checked !== t && (e.pick.checked = t), F(e.pick, n);
 	let s = r ? e.item.volume : void 0, c = JSON.stringify([s ?? null, i]);
 	if (e.trafficSignature !== c) {
 		e.trafficSignature = c;
-		let [t, n] = e.traffic, r = (e, t, n) => e.replaceChildren(W("span", n(s[t + "_1h"]), Jt(s[t + "_1h_rank"])), " / ", W("span", n(s[t + "_24h"]), Jt(s[t + "_24h_rank"])));
-		s?.recorded ? (r(t, "changes", o), r(n, "bytes", qt)) : (t.replaceChildren(W("span", s ? a.notRecorded : "—", "muted")), n.replaceChildren(W("span", "—", "muted")));
+		let [t, n] = e.traffic, r = (e, t, n) => e.replaceChildren(G("span", n(s[t + "_1h"]), Jt(s[t + "_1h_rank"])), " / ", G("span", n(s[t + "_24h"]), Jt(s[t + "_24h_rank"])));
+		s?.recorded ? (r(t, "changes", o), r(n, "bytes", qt)) : (t.replaceChildren(G("span", s ? a.notRecorded : "—", "muted")), n.replaceChildren(G("span", "—", "muted")));
 	}
 }
 // src/findings-card.mjs
-var tn = 50, nn = "/* Findings: a set's explanation reads like the card's own notes, not the dimmer disclosure text. */\n  .all .finding-set>p.note{color:var(--ok-dim);font-size:.82rem;line-height:normal}", rn = "<details class=\"card\" id=\"ef-findings-card\"><summary><span id=\"ef-findings-title\"></span><span class=\"pill\" id=\"ef-findings-count\"></span></summary>\n    <p id=\"ef-findings-help\" class=\"note note-measure\"></p>\n    <p id=\"ef-findings-learned\" class=\"note note-measure\"></p>\n    <div id=\"ef-findings\" class=\"finding-sets\"></div>\n    <p id=\"ef-no-findings\" class=\"note note-measure\"></p>\n    <div id=\"ef-findings-dismissed\" class=\"row-grid\"></div>\n  </details>", an = {
+var tn = 50, nn = "/* Findings: a set's explanation reads like the card's own notes, not the dimmer disclosure text. */\n  .all .finding-set>p.note{color:var(--ok-dim);font-size:.82rem;line-height:normal}", rn = "<details class=\"card\" id=\"ef-findings-card\"><summary><span id=\"ef-findings-title\" role=\"heading\" aria-level=\"2\"></span><span class=\"pill\" id=\"ef-findings-count\"></span></summary>\n    <p id=\"ef-findings-help\" class=\"note note-measure\"></p>\n    <p id=\"ef-findings-learned\" class=\"note note-measure\"></p>\n    <div id=\"ef-findings\" class=\"finding-sets\"></div>\n    <p id=\"ef-no-findings\" class=\"note note-measure\"></p>\n    <div id=\"ef-findings-dismissed\" class=\"row-grid\"></div>\n  </details>", an = {
 	"ef-findings-title": "findings",
 	"ef-findings-help": "findingsHelp",
 	"ef-no-findings": "noFindings"
@@ -10589,95 +10648,95 @@ var tn = 50, nn = "/* Findings: a set's explanation reads like the card's own no
 	}
 	render(e, t, n) {
 		let r = t?.document, i = r ? bt(t) : null, a = i ? i.sets.filter((e) => !e.dismissed) : [], o = i ? i.sets.filter((e) => e.dismissed) : [], s = a.reduce((e, t) => e + t.cards_total, 0);
-		j(this.#r("ef-findings-count"), s ? String(s) : ""), N(this.#r("ef-findings-count"), !s), j(this.#r("ef-findings-learned"), i?.learned ? this.#i("findingsLearned", { count: i.learned }) : ""), N(this.#r("ef-findings-learned"), !i?.learned), j(this.#r("ef-no-findings"), r && !i ? e.findingsUnavailable : e.noFindings), N(this.#r("ef-no-findings"), !r || i !== null && a.length !== 0);
-		let c = this.#t.hass()?.language, l = [], u = (t) => e[on[t.set] ?? on.other], d = (e, t, n) => {
-			let r = W("button", e, "pbtn");
-			return r.setAttribute("type", "button"), r.setAttribute("data-action", t), r.addEventListener("click", n), r;
+		M(this.#r("ef-findings-count"), s ? String(s) : ""), P(this.#r("ef-findings-count"), !s), M(this.#r("ef-findings-learned"), i?.learned ? this.#i("findingsLearned", { count: i.learned }) : ""), P(this.#r("ef-findings-learned"), !i?.learned), M(this.#r("ef-no-findings"), r && !i ? e.findingsUnavailable : e.noFindings), P(this.#r("ef-no-findings"), !r || i !== null && a.length !== 0);
+		let c = this.#t.hass()?.language, l = [], u = (t) => e[on[t.set] ?? on.other], d = (e, t, n, r) => {
+			let i = G("button", e, "pbtn");
+			return i.setAttribute("type", "button"), i.setAttribute("data-action", t), i.setAttribute("aria-label", `${e}: ${n}`), i.addEventListener("click", r), i;
 		}, f = (e) => JSON.stringify([
 			e,
 			cn(e).map((e) => e.findings.map((e) => xt(e, r))),
 			c
 		]), p = (t, n) => {
-			let i = W("details", void 0, "disclosure finding-set");
+			let i = G("details", void 0, "disclosure finding-set");
 			i.setAttribute("data-finding-set", t.set), i.open = this.#n.has(t.set), i.addEventListener("toggle", () => {
 				i.open !== this.#n.has(t.set) && this.#s(t.set, i.open ? 0 : null);
-			}), i.controls = [], t.dismissed ? i.append(W("summary", this.#i("findingDismissed", {
+			}), i.controls = [], t.dismissed ? i.append(G("summary", this.#i("findingDismissed", {
 				title: u(t),
 				count: t.cards_total
-			})), W("p", e.findingDismissedDecided, "note note-measure")) : i.append(W("summary", `${u(t)} · ${t.cards_total}`), W("p", e[(on[t.set] ?? on.other) + "Help"], "note note-measure"));
-			let a = W("div", void 0, "row-grid");
+			})), G("p", e.findingDismissedDecided, "note note-measure")) : i.append(G("summary", `${u(t)} · ${t.cards_total}`), G("p", e[(on[t.set] ?? on.other) + "Help"], "note note-measure"));
+			let a = G("div", void 0, "row-grid");
 			cn(t).forEach((o, s) => {
 				let c = /^views\[/.test(o.card.replace(/^dashboard\./, "")) ? this.#i("findingWhere", {
 					view: o.view,
 					where: this.#l(o.card, e)
 				}) : e.findingWholeDashboard, l = t.set === "broad", u = l ? o.findings.map((e) => [e]) : [o.findings];
 				u.forEach((t, o) => {
-					let f = W("div", void 0, "frow frow-action");
+					let f = G("div", void 0, "frow frow-action");
 					typeof t[0].id == "string" && f.setAttribute("data-finding", t[0].id);
-					let p = W("div", void 0, "flabel");
-					p.append(W("span", l && u.length > 1 ? `${c} · ${this.#i("findingRule", { n: o + 1 })}` : c));
-					let m = [...new Set(t.map((t) => l && H(t.size) ? this.#i("findingMatches", { size: t.size }) : e[sn[t.reason]] ?? t.reason))];
-					for (let n of t) n.accepted && m.push(e.findingAccepted), n.present === !0 ? n.acceptance_stale && m.push(e.findingStale) : m.push(e.findingAbsent);
-					p.append(Wt(m.join(" · "))), f.append(p);
-					let h = W("div", void 0, "fctl");
+					let p = G("div", void 0, "flabel"), m = l && u.length > 1 ? `${c} · ${this.#i("findingRule", { n: o + 1 })}` : c;
+					p.append(G("span", m));
+					let h = [...new Set(t.map((t) => l && U(t.size) ? this.#i("findingMatches", { size: t.size }) : e[sn[t.reason]] ?? t.reason))];
+					for (let n of t) n.accepted && h.push(e.findingAccepted), n.present === !0 ? n.acceptance_stale && h.push(e.findingStale) : h.push(e.findingAbsent);
+					p.append(Wt(h.join(" · "))), f.append(p);
+					let g = G("div", void 0, "fctl");
 					if (l) {
 						let a = t[0], c = o;
 						for (let t of vt(a) ? [xt(a, r) ? "accept" : null, a.accepted || a.acceptance_stale ? "restore" : null].filter(Boolean) : []) {
 							let r = d(e[{
 								accept: "findingAccept",
 								restore: "findingRestore"
-							}[t]], t, () => this.#o(cn(n())[s]?.findings[c], t, n(), i));
-							h.append(r), i.controls.push(r);
+							}[t]], t, m, () => this.#o(cn(n())[s]?.findings[c], t, n(), i));
+							g.append(r), i.controls.push(r);
 						}
 					}
-					h.children.length && f.append(h), a.append(f);
+					g.children.length && f.append(g), a.append(f);
 				});
 			}), i.append(a);
-			let o = W("div", void 0, "frow frow-action"), s = W("div", void 0, "fctl");
+			let o = G("div", void 0, "frow frow-action"), s = G("div", void 0, "fctl");
 			if (t.cards && (t.cards.next_offset !== null || this.#n.get(t.set) > 0)) {
 				let n = this.#n.get(t.set) ?? 0;
-				o.append(W("p", this.#i("page", {
+				o.append(G("p", this.#i("page", {
 					first: n + 1,
 					last: n + t.cards.items.length,
 					total: t.cards.total
 				}), "flabel muted"));
-				let r = d(e.previous, "previous", () => this.#s(t.set, Math.max(0, n - tn))), a = d(e.next, "next", () => {
+				let r = d(e.previous, "previous", u(t), () => this.#s(t.set, Math.max(0, n - tn))), a = d(e.next, "next", u(t), () => {
 					t.cards.next_offset !== null && this.#s(t.set, t.cards.next_offset);
 				});
 				r.atEdge = n === 0, a.atEdge = t.cards.next_offset === null, s.append(r, a), i.controls.push(r, a);
 			}
 			if (t.dismissed) {
-				let t = d(e.findingShowAgain, "show_set", () => this.#c(n(), "show_set", i));
-				s.append(t), i.controls.push(t);
+				let r = d(e.findingShowAgain, "show_set", u(t), () => this.#c(n(), "show_set", i));
+				s.append(r), i.controls.push(r);
 			} else if (t.findings > 0) {
-				let t = d(e.findingDismiss, "dismiss_set", () => this.#c(n(), "dismiss_set", i));
-				s.append(t), i.controls.push(t);
+				let r = d(e.findingDismiss, "dismiss_set", u(t), () => this.#c(n(), "dismiss_set", i));
+				s.append(r), i.controls.push(r);
 			}
 			return s.children.length && (o.append(s), i.append(o)), i;
-		}, m = F(this.#r("ef-findings"), a, (e) => e.set, f, p);
+		}, m = I(this.#r("ef-findings"), a, (e) => e.set, f, p);
 		for (let e of m) l.push(...e.controls);
-		let h = F(this.#r("ef-findings-dismissed"), o, (e) => e.set, (e) => e.decided ? f(e) : JSON.stringify([
+		let h = I(this.#r("ef-findings-dismissed"), o, (e) => e.set, (e) => e.decided ? f(e) : JSON.stringify([
 			e.set,
 			e.cards_total,
 			c
 		]), (t, n) => {
 			if (t.decided) return p(t, n);
-			let r = W("div", void 0, "frow frow-action");
-			r.setAttribute("data-finding-set", t.set), r.append(W("p", this.#i("findingDismissed", {
+			let r = G("div", void 0, "frow frow-action");
+			r.setAttribute("data-finding-set", t.set), r.append(G("p", this.#i("findingDismissed", {
 				title: u(t),
 				count: t.cards_total
 			}), "flabel note"));
-			let i = d(e.findingShowAgain, "show_set", () => this.#c(n(), "show_set", r)), a = W("div", void 0, "fctl");
+			let i = d(e.findingShowAgain, "show_set", u(t), () => this.#c(n(), "show_set", r)), a = G("div", void 0, "fctl");
 			return a.append(i), r.append(a), r.controls = [i], r;
 		});
 		for (let e of h) l.push(...e.controls);
-		for (let e of l) P(e, n || e.atEdge === !0);
+		for (let e of l) F(e, n || e.atEdge === !0);
 	}
 	#l(e, t) {
 		let n = [...String(e).matchAll(/(sections|cards)\[(\d+)\]/g)].map(([, e, t]) => this.#i(e === "cards" ? "findingCard" : "findingSection", { n: Number(t) + 1 }));
 		return n.length ? n.join(" › ") : /views\[\d+\]$/.test(String(e)) ? t.findingWholeView : t.findingWholeDashboard;
 	}
-}, un = "panel_assistant/entity_filter/document/", dn = 100, fn = 50, K = 50, pn = {
+}, un = "panel_assistant/entity_filter/document/", dn = 100, fn = 50, pn = 50, mn = {
 	invalid_entity_id: "invalidEntity",
 	invalid_edit: "invalidEdit",
 	result_limit: "invalidEdit",
@@ -10701,7 +10760,7 @@ var tn = 50, nn = "/* Findings: a set's explanation reads like the card's own no
 	analysis_unavailable: "unavailable",
 	storage_error: "storageError",
 	unauthorized: "unauthorized"
-}, mn = `${nn}
+}, hn = `${nn}
   /* The entity table here shows two periods where the panel's own shows three, so on a wide table its
      figure columns are narrower and the name and the reason take the room. Narrow tables keep the shared widths. */
   @container entitytable (width > 710px){.all .entity-table .col-access{width:120px}.all .entity-table .col-rate{width:140px}.all .entity-table .col-reason{width:175px}.all .entity-table td.col-reason{white-space:normal}}
@@ -10724,34 +10783,34 @@ var tn = 50, nn = "/* Findings: a set's explanation reads like the card's own no
   /* A dormant exclusion's explanation and its button are read in full, never clipped to the cell. */
   .all .entity-table td.col-entity .fact-line{display:block;white-space:normal}
   .all .entity-table td.col-override{white-space:normal}
-  .all .entity-table td.col-override .pbtn{margin-top:6px;white-space:normal}`, hn = `<div id="all-entities" hidden data-card-size-page="pa-entity-filter" data-card-size-epoch="1">
+  .all .entity-table td.col-override .pbtn{margin-top:6px;white-space:normal}`, gn = `<div id="all-entities" hidden data-card-size-page="pa-entity-filter" data-card-size-epoch="1">
   <div class="profile-toolbar profile-toolbar-start profile-toolbar-compact">
     <div class="profile-pickers"><label for="ef-dashboard"><span id="ef-dashboard-label"></span></label><select id="ef-dashboard"></select></div>
     <div class="profile-actions"><div class="profile-action-group"><button class="pbtn" id="ef-reload" type="button"></button></div></div>
     <span class="profile-toolbar-status"><span id="ef-status" role="status" aria-live="polite"></span> <span id="ef-live-status" role="status" aria-live="polite"></span></span>
   </div>
   <details class="disclosure disclosure-line" id="ef-about"><summary><span class="pill" id="ef-preview-label"></span><span class="muted" id="ef-title"></span><span id="ef-about-label"></span></summary><p id="ef-notice" class="note"></p></details>
-  <details class="card" id="ef-entities-card" data-layout-key="entities"><summary id="ef-entities-title"></summary>
+  <details class="card" id="ef-entities-card" data-layout-key="entities"><summary><span id="ef-entities-title" role="heading" aria-level="2"></span></summary>
     <div class="field-bar"><label for="ef-search"><span id="ef-search-label"></span></label><input id="ef-search" type="search" autocomplete="off" spellcheck="false"><label for="ef-add-id"><span id="ef-add-label"></span></label><input id="ef-add-id" type="text" autocomplete="off" spellcheck="false" maxlength="255"><button class="pbtn" id="ef-add" type="button"></button></div>
     <p id="ef-entities-help" class="note note-measure"></p>
     <div class="entity-bulk"><button class="pbtn" id="ef-bulk-pinned" type="button" data-bulk="pinned"></button><button class="pbtn" id="ef-bulk-automatic" type="button" data-bulk="automatic"></button><button class="pbtn" id="ef-bulk-excluded" type="button" data-bulk="excluded"></button><span class="muted" id="ef-selected" role="status" aria-live="polite"></span></div>
-    <div class="tablewrap"><table class="entity-table"><thead><tr><th class="col-select"><input type="checkbox" id="ef-select-page"></th><th class="col-entity"><button type="button" id="ef-sort-entity_id" data-sort="entity_id"><span id="ef-col-entity"></span></button></th><th class="col-access"><button type="button" id="ef-sort-changes" data-sort="changes"><span id="ef-col-changes"></span> <small id="ef-col-changes-period"></small></button></th><th class="col-rate"><button type="button" id="ef-sort-bytes" data-sort="bytes"><span id="ef-col-bytes"></span> <small id="ef-col-bytes-period"></small></button></th><th class="col-reason" id="ef-col-reason"></th><th class="col-last" id="ef-col-last"></th><th class="col-override" id="ef-col-mode"></th></tr></thead><tbody id="ef-entities"></tbody></table></div>
-    <p class="muted" id="ef-no-entities"></p>
+    <div class="tablewrap"><table class="entity-table"><thead><tr><th class="col-select"><input type="checkbox" id="ef-select-page"></th><th class="col-entity" id="ef-th-entity_id"><button type="button" id="ef-sort-entity_id" data-sort="entity_id"><span id="ef-col-entity"></span></button></th><th class="col-access" id="ef-th-changes"><button type="button" id="ef-sort-changes" data-sort="changes"><span id="ef-col-changes"></span> <small id="ef-col-changes-period"></small></button></th><th class="col-rate" id="ef-th-bytes"><button type="button" id="ef-sort-bytes" data-sort="bytes"><span id="ef-col-bytes"></span> <small id="ef-col-bytes-period"></small></button></th><th class="col-reason" id="ef-col-reason"></th><th class="col-last" id="ef-col-last"></th><th class="col-override" id="ef-col-mode"></th></tr></thead><tbody id="ef-entities"></tbody></table></div>
+    <div role="status"><p class="muted" id="ef-no-entities"></p></div>
     <p class="note note-measure" id="ef-volume-note"></p>
-    <div class="frow frow-action"><p id="ef-page" class="flabel muted"></p><div class="fctl"><button class="pbtn" id="ef-previous" type="button"></button><button class="pbtn" id="ef-next" type="button"></button></div></div>
+    <div class="frow frow-action"><p id="ef-page" class="flabel muted" role="status"></p><div class="fctl"><button class="pbtn" id="ef-previous" type="button"></button><button class="pbtn" id="ef-next" type="button"></button></div></div>
   </details>
   <div class="card-grid">
-  <details class="card" id="ef-discovery"><summary id="ef-discovery-title"></summary>
+  <details class="card" id="ef-discovery"><summary><span id="ef-discovery-title" role="heading" aria-level="2"></span></summary>
     <p class="note note-measure" id="ef-discovery-help"></p>
     <p class="note" id="ef-discovery-server"></p><p class="note" id="ef-discovery-panel"></p><p class="note" id="ef-discovery-browser"></p>
   </details>
   ${rn}
-  <details class="card" id="ef-retired-card"><summary id="ef-retired-title"></summary>
+  <details class="card" id="ef-retired-card"><summary><span id="ef-retired-title" role="heading" aria-level="2"></span></summary>
     <div class="frow frow-action"><p class="flabel note" id="ef-retired-help"></p><div class="fctl"><button class="pbtn" id="ef-retired-load" type="button"></button></div></div>
     <p class="muted" id="ef-retired-status" role="status" aria-live="polite"></p>
     <div id="ef-retired-items" class="row-grid"></div>
-    <p class="muted" id="ef-retired-empty"></p>
-    <div class="frow frow-action"><p class="flabel muted" id="ef-retired-page"></p><div class="fctl"><button class="pbtn" id="ef-retired-previous" type="button"></button><button class="pbtn" id="ef-retired-next" type="button"></button></div></div>
+    <div role="status"><p class="muted" id="ef-retired-empty"></p></div>
+    <div class="frow frow-action"><p class="flabel muted" id="ef-retired-page" role="status"></p><div class="fctl"><button class="pbtn" id="ef-retired-previous" type="button"></button><button class="pbtn" id="ef-retired-next" type="button"></button></div></div>
     <div id="ef-retired-preview" hidden>
       <p class="note" id="ef-retired-identity"></p><p class="muted" id="ef-retired-counts"></p>
       <div id="ef-retired-pins" class="row-grid"></div><p class="muted" id="ef-retired-no-pins"></p>
@@ -10760,7 +10819,7 @@ var tn = 50, nn = "/* Findings: a set's explanation reads like the card's own no
       <div class="frow frow-action"><p class="flabel note" id="ef-retired-remove-help"></p><div class="fctl"><button class="pbtn" id="ef-retired-remove" type="button"></button></div></div>
     </div>
   </details>
-  <details class="card" id="ef-detail"><summary id="ef-detail-title"></summary>
+  <details class="card" id="ef-detail"><summary><span id="ef-detail-title" role="heading" aria-level="2"></span></summary>
     <p class="note" id="ef-dashboard-title"></p>
     <p class="note" id="ef-document-key"></p><p class="note" id="ef-registration"></p>
     <p class="note" id="ef-summary"></p>
@@ -10770,14 +10829,14 @@ var tn = 50, nn = "/* Findings: a set's explanation reads like the card's own no
     <p class="note" id="ef-analyzed"></p>
   </details>
   </div>
-</div>`, gn = "panel_assistant.entity_filter.open", _n = {
+</div>`, _n = "panel_assistant.entity_filter.open", vn = {
 	"ef-about": !1,
 	"ef-entities-card": !0,
 	"ef-discovery": !0,
 	"ef-findings-card": !0,
 	"ef-retired-card": !1,
 	"ef-detail": !1
-}, vn = {
+}, yn = {
 	"ef-preview-label": "prototype",
 	"ef-notice": "notice",
 	"ef-title": "title",
@@ -10820,11 +10879,11 @@ var tn = 50, nn = "/* Findings: a set's explanation reads like the card's own no
 	"ef-col-reason": "columnReason",
 	"ef-col-last": "columnLastRead",
 	"ef-col-mode": "columnMode"
-}, yn = [
+}, bn = [
 	"entity_id",
 	"changes",
 	"bytes"
-], bn = class {
+], xn = class {
 	#e;
 	#t;
 	#n = !1;
@@ -10878,19 +10937,19 @@ var tn = 50, nn = "/* Findings: a set's explanation reads like the card's own no
 		}), this.#A("ef-search").addEventListener("input", (e) => {
 			this.#u = e.target.value, this.#O = null, this.#u && this.#D?.invalidate(), this.#n && this.#se();
 		}), this.#A("ef-add").addEventListener("click", () => this.#G());
-		for (let e of B) this.#A("ef-bulk-" + e).addEventListener("click", () => this.#Y(e));
+		for (let e of V) this.#A("ef-bulk-" + e).addEventListener("click", () => this.#Y(e));
 		this.#A("ef-select-page").addEventListener("change", (e) => {
 			for (let t of this.#q()) e.target.checked ? this.#v.set(t.entity_id, t) : this.#v.delete(t.entity_id);
 			this.#se();
 		});
-		for (let e of yn) this.#A("ef-sort-" + e).addEventListener("click", () => this.#J(e));
+		for (let e of bn) this.#A("ef-sort-" + e).addEventListener("click", () => this.#J(e));
 		let n = this.#A("ef-clear-observed");
 		n.addEventListener("click", () => this.#Z(n)), this.#A("ef-add-id").addEventListener("keydown", (e) => {
 			e.key === "Enter" && (e.preventDefault(), this.#G());
 		}), this.#A("ef-previous").addEventListener("click", () => this.#W(Math.max(0, this.#d - dn), this.#f)), this.#A("ef-next").addEventListener("click", () => {
 			this.#a?.entities.next_offset !== null && this.#W(this.#a?.entities.next_offset, this.#f);
-		}), this.#A("ef-retired-load").addEventListener("click", () => this.#ee(null, 0, !0)), this.#A("ef-retired-previous").addEventListener("click", () => this.#ee(null, Math.max(0, this.#C - K))), this.#A("ef-retired-next").addEventListener("click", () => this.#ee(null, this.#x?.retired.next_offset)), this.#A("ef-retired-pins-previous").addEventListener("click", () => {
-			this.#S && this.#ee(this.#S.document, Math.max(0, this.#w - K));
+		}), this.#A("ef-retired-load").addEventListener("click", () => this.#ee(null, 0, !0)), this.#A("ef-retired-previous").addEventListener("click", () => this.#ee(null, Math.max(0, this.#C - pn))), this.#A("ef-retired-next").addEventListener("click", () => this.#ee(null, this.#x?.retired.next_offset)), this.#A("ef-retired-pins-previous").addEventListener("click", () => {
+			this.#S && this.#ee(this.#S.document, Math.max(0, this.#w - pn));
 		}), this.#A("ef-retired-pins-next").addEventListener("click", () => {
 			this.#S && this.#ee(this.#S.document, this.#S.pins.next_offset);
 		});
@@ -10904,14 +10963,14 @@ var tn = 50, nn = "/* Findings: a set's explanation reads like the card's own no
 		});
 		let o = {};
 		try {
-			o = JSON.parse(localStorage.getItem(gn)) ?? {};
+			o = JSON.parse(localStorage.getItem(_n)) ?? {};
 		} catch {}
-		for (let [e, t] of Object.entries(_n)) {
+		for (let [e, t] of Object.entries(vn)) {
 			let n = this.#A(e);
 			n.open = typeof o[e] == "boolean" ? o[e] : t, n.addEventListener("toggle", () => {
-				let e = Object.fromEntries(Object.keys(_n).map((e) => [e, !!this.#A(e).open]));
+				let e = Object.fromEntries(Object.keys(vn).map((e) => [e, !!this.#A(e).open]));
 				try {
-					localStorage.setItem(gn, JSON.stringify(e));
+					localStorage.setItem(_n, JSON.stringify(e));
 				} catch {}
 			});
 		}
@@ -10968,7 +11027,7 @@ var tn = 50, nn = "/* Findings: a set's explanation reads like the card's own no
 	#R(e, t = !1) {
 		this.#l = {
 			kind: "error",
-			key: pn[e?.code] ?? "failed"
+			key: mn[e?.code] ?? "failed"
 		}, t && [
 			"unknown_entity",
 			"invalid_edit",
@@ -11081,7 +11140,7 @@ var tn = 50, nn = "/* Findings: a set's explanation reads like the card's own no
 		}
 	}
 	async #W(e, t) {
-		if (!this.#n || this.#o || !this.#a || !H(e) || !H(t)) return;
+		if (!this.#n || this.#o || !this.#a || !U(e) || !U(t)) return;
 		let n = this.#p, r = this.#i, i = {
 			incarnation: this.#a.document.incarnation,
 			snapshot: this.#a.snapshot
@@ -11107,14 +11166,14 @@ var tn = 50, nn = "/* Findings: a set's explanation reads like the card's own no
 		}, this.render());
 	}
 	async #K(e, t, n) {
-		if (!this.#n || this.#o || this.#s || !this.#a || !B.includes(t) || n && !this.#a.entities.items.includes(n)) return;
+		if (!this.#n || this.#o || this.#s || !this.#a || !V.includes(t) || n && !this.#a.entities.items.includes(n)) return;
 		if (t === "excluded" && n?.inactive_exclusion !== void 0) {
 			this.#se();
 			return;
 		}
 		let r = this.#a.document, i;
 		if (t === "excluded") {
-			if (!r.analysis_available || r.unavailable || n?.static && !V.test(n.exclusion_confirmation)) {
+			if (!r.analysis_available || r.unavailable || n?.static && !H.test(n.exclusion_confirmation)) {
 				this.#l = {
 					kind: "error",
 					key: "confirmationRequired"
@@ -11140,10 +11199,10 @@ var tn = 50, nn = "/* Findings: a set's explanation reads like the card's own no
 		return (this.#a?.entities.items ?? []).filter((n) => !t || `${n.entity_id} ${e?.[n.entity_id]?.attributes?.friendly_name ?? ""}`.toLowerCase().includes(t));
 	}
 	#J(e) {
-		!yn.includes(e) || !this.#n || this.#o || !this.#a || (this.#b = e === this.#y ? !this.#b : e !== "entity_id", this.#y = e, this.#W(0, this.#f));
+		!bn.includes(e) || !this.#n || this.#o || !this.#a || (this.#b = e === this.#y ? !this.#b : e !== "entity_id", this.#y = e, this.#W(0, this.#f));
 	}
 	async #Y(e) {
-		if (!this.#n || this.#o || this.#s || !this.#a || !B.includes(e)) return;
+		if (!this.#n || this.#o || this.#s || !this.#a || !V.includes(e)) return;
 		let t = this.#a.document, n = [...this.#v.values()], r = (e, t) => {
 			this.#l = {
 				kind: "error",
@@ -11160,7 +11219,7 @@ var tn = 50, nn = "/* Findings: a set's explanation reads like the card's own no
 				return;
 			}
 			let a = n.filter((e) => e.static);
-			if (!t.analysis_available || t.unavailable || a.some((e) => !V.test(e.exclusion_confirmation))) {
+			if (!t.analysis_available || t.unavailable || a.some((e) => !H.test(e.exclusion_confirmation))) {
 				r("confirmationRequired");
 				return;
 			}
@@ -11203,7 +11262,7 @@ var tn = 50, nn = "/* Findings: a set's explanation reads like the card's own no
 		this.#x = null, this.#S = null, this.#C = 0, this.#w = 0, this.#T = null;
 	}
 	async #ee(e, t, n = !1, r) {
-		if (!this.#N(this.#p) || this.#o || this.#s || !H(t) || e && (!Dt(e) || e.removal !== void 0 || (r ? !this.#x?.retired.items.includes(e) || !Array.from(this.#A("ef-retired-items").children).includes(r) : this.#S?.document !== e))) return;
+		if (!this.#N(this.#p) || this.#o || this.#s || !U(t) || e && (!Dt(e) || e.removal !== void 0 || (r ? !this.#x?.retired.items.includes(e) || !Array.from(this.#A("ef-retired-items").children).includes(r) : this.#S?.document !== e))) return;
 		let i = e ? this.#S : this.#x, a = n ? null : i?.snapshot;
 		if (!n && !a) return;
 		let o = this.#p, s = this.#i;
@@ -11214,7 +11273,7 @@ var tn = 50, nn = "/* Findings: a set's explanation reads like the card's own no
 		try {
 			let n = await this.#L(e ? "retired/get" : "retired/list", {
 				offset: t,
-				limit: K,
+				limit: pn,
 				...a ? { snapshot: a } : {},
 				...e ? {
 					dashboard: e.dashboard,
@@ -11223,17 +11282,30 @@ var tn = 50, nn = "/* Findings: a set's explanation reads like the card's own no
 			});
 			if (!this.#N(o, s)) return;
 			if (e) {
-				if (!It(n, e, t, K, a, a ? i.pins.total : void 0)) throw Error("invalid retired pin page");
+				if (!It(n, e, t, pn, a, a ? i.pins.total : void 0)) throw Error("invalid retired pin page");
 				this.#S = n, this.#w = t;
+				let { items: r, total: o } = n.pins;
+				this.#T = o ? {
+					kind: "ok",
+					key: "page",
+					about: n.document.dashboard,
+					values: {
+						first: r.length ? t + 1 : 0,
+						last: t + r.length,
+						total: o
+					}
+				} : {
+					kind: "ok",
+					key: "retiredNoPins"
+				};
 			} else {
-				if (!Pt(n, t, K, a, a ? i.retired.total : void 0)) throw Error("invalid retired catalogue");
-				this.#x = n, this.#C = t;
+				if (!Pt(n, t, pn, a, a ? i.retired.total : void 0)) throw Error("invalid retired catalogue");
+				this.#x = n, this.#C = t, this.#T = null;
 			}
-			this.#T = null;
 		} catch (e) {
 			this.#N(o, s) && (this.#$(), this.#T = {
 				kind: "error",
-				key: pn[e?.code] ?? "failed"
+				key: mn[e?.code] ?? "failed"
 			});
 		} finally {
 			this.#N(o, s) && (this.#o = !1, this.render(), this.#I());
@@ -11256,7 +11328,7 @@ var tn = 50, nn = "/* Findings: a set's explanation reads like the card's own no
 	}
 	async #re(e, t, n) {
 		let r = this.#p, i = this.#i, a = this.#S, o = t ?? a?.document, s = t?.removal?.snapshot ?? a?.snapshot, c = () => this.#N(r, i) && !this.#o && !this.#s && !this.#c && (t ? Ot(t) && t.removal && this.#x?.retired.items.includes(t) && Array.from(this.#A("ef-retired-items").children).includes(n) && Array.from(n.children).some((t) => Array.from(t.children).includes(e)) : this.#S === a && this.#A("ef-retired-remove") === e);
-		if (!c() || !Dt(o) || typeof s != "string" || !V.test(s) || !window.confirm(this.#M("retiredRemoveConfirm", {
+		if (!c() || !Dt(o) || typeof s != "string" || !H.test(s) || !window.confirm(this.#M("retiredRemoveConfirm", {
 			dashboard: o.dashboard,
 			incarnation: o.incarnation
 		})) || !c()) return;
@@ -11283,11 +11355,11 @@ var tn = 50, nn = "/* Findings: a set's explanation reads like the card's own no
 			do {
 				let e = p, t = await this.#L("retired/list", {
 					offset: e,
-					limit: K,
+					limit: pn,
 					...a ? { snapshot: a } : {}
 				});
 				if (!this.#N(r, i)) return;
-				if (!Pt(t, e, K, a, c) || t.retired.items.some((e) => e.dashboard === o.dashboard && e.incarnation === o.incarnation)) throw Error("unconfirmed removal catalogue");
+				if (!Pt(t, e, pn, a, c) || t.retired.items.some((e) => e.dashboard === o.dashboard && e.incarnation === o.incarnation)) throw Error("unconfirmed removal catalogue");
 				a = t.snapshot, c = t.retired.total, e <= f && (n = {
 					catalogue: t,
 					offset: e
@@ -11347,71 +11419,76 @@ var tn = 50, nn = "/* Findings: a set's explanation reads like the card's own no
 			this.#N(i, a) && (this.#o = !1, this.render(), this.#I());
 		}
 	}
-	#ae(e, t, n) {
-		let r = t === 0 && n === null;
-		N(this.#A(e + "-previous"), r), N(this.#A(e + "-next"), r);
+	#ae(e, t, n, r) {
+		let i = n === 0 && r === null;
+		for (let n of ["previous", "next"]) {
+			let r = this.#A(`${e}-${n}`);
+			P(r, i), N(r, "aria-label", `${this.#j[n]}: ${t}`);
+		}
 	}
 	#oe() {
 		let e = this.#j, t = this.#o || !!this.#s, n = this.#T;
-		j(this.#A("ef-retired-status"), n ? this.#M(n.key, n.values) : ""), M(this.#A("ef-retired-status"), "data-kind", n?.kind ?? ""), P(this.#A("ef-retired-load"), t), N(this.#A("ef-retired-empty"), !this.#x || this.#x.retired.total !== 0);
-		let r = this.#t.hass()?.language, i = F(this.#A("ef-retired-items"), this.#x?.retired.items ?? [], (e) => e.incarnation, (e) => JSON.stringify([e, r]), (t, n) => {
-			let r = W("div", void 0, "frow frow-action");
+		M(this.#A("ef-retired-status"), n ? `${n.about ? `${n.about}: ` : ""}${this.#M(n.key, n.values)}` : ""), N(this.#A("ef-retired-status"), "data-kind", n?.kind ?? ""), F(this.#A("ef-retired-load"), t), P(this.#A("ef-retired-empty"), !this.#x || this.#x.retired.total !== 0);
+		let r = this.#t.hass()?.language, i = I(this.#A("ef-retired-items"), this.#x?.retired.items ?? [], (e) => e.incarnation, (e) => JSON.stringify([e, r]), (t, n) => {
+			let r = G("div", void 0, "frow frow-action");
 			r.setAttribute("data-retired", t.incarnation);
-			let i = W("div", void 0, "flabel");
-			i.append(W("span", t.dashboard), Wt(this.#M("retiredAt", {
+			let i = G("div", void 0, "flabel");
+			i.append(G("span", t.dashboard), Wt(this.#M("retiredAt", {
 				time: new Date(t.retired_at).toLocaleString(),
 				incarnation: t.incarnation
 			})));
-			let a = W("div", void 0, "fctl"), o = W("button", e.retiredInspect, "pbtn");
-			if (o.setAttribute("type", "button"), o.setAttribute("data-action", "inspect"), o.addEventListener("click", () => this.#ee(n(), 0, !0, r)), a.append(o), r.controls = { inspect: o }, t.removal) {
+			let a = `${t.dashboard}, ${new Date(t.retired_at).toLocaleString()}`, o = G("div", void 0, "fctl"), s = G("button", e.retiredInspect, "pbtn");
+			if (s.setAttribute("type", "button"), s.setAttribute("data-action", "inspect"), s.setAttribute("aria-label", `${e.retiredInspect}: ${a}`), s.addEventListener("click", () => this.#ee(n(), 0, !0, r)), o.append(s), r.controls = { inspect: s }, t.removal) {
 				i.append(Wt(this.#M("retiredRemovalMarker", {
 					actor: t.removal.actor,
 					time: new Date(t.removal.at).toLocaleString()
 				})));
-				let o = W("button", e.retiredRemoveRetry, "pbtn");
-				o.setAttribute("type", "button"), o.setAttribute("data-action", "retry-remove"), o.addEventListener("click", () => this.#re(o, n(), r)), a.append(o), r.controls.retry = o;
+				let s = G("button", e.retiredRemoveRetry, "pbtn");
+				s.setAttribute("type", "button"), s.setAttribute("data-action", "retry-remove"), s.setAttribute("aria-label", `${e.retiredRemoveRetry}: ${a}`), s.addEventListener("click", () => this.#re(s, n(), r)), o.append(s), r.controls.retry = s;
 			}
-			return r.append(i, a), r;
+			return r.append(i, o), r;
 		});
-		for (let e of i) P(e.controls.inspect, t || e.item.removal !== void 0), e.controls.retry && P(e.controls.retry, t || this.#c);
-		for (let [e, n, r] of [[
+		for (let e of i) F(e.controls.inspect, t || e.item.removal !== void 0), e.controls.retry && F(e.controls.retry, t || this.#c);
+		for (let [n, r, i, a] of [[
 			"ef-retired",
+			e.retiredTitle,
 			this.#x?.retired,
 			this.#C
 		], [
 			"ef-retired-pins",
+			this.#S?.document.dashboard ?? "",
 			this.#S?.pins,
 			this.#w
-		]]) j(this.#A(e + "-page"), n ? this.#M("page", {
-			first: n.items.length ? r + 1 : 0,
-			last: r + n.items.length,
-			total: n.total
-		}) : ""), P(this.#A(e + "-previous"), t || !n || r === 0), P(this.#A(e + "-next"), t || !n || n.next_offset === null), this.#ae(e, r, n ? n.next_offset : null);
-		N(this.#A("ef-retired-preview"), !this.#S), P(this.#A("ef-retired-remove"), t || this.#c || !this.#S);
+		]]) M(this.#A(n + "-page"), i ? this.#M("page", {
+			first: i.items.length ? a + 1 : 0,
+			last: a + i.items.length,
+			total: i.total
+		}) : ""), F(this.#A(n + "-previous"), t || !i || a === 0), F(this.#A(n + "-next"), t || !i || i.next_offset === null), this.#ae(n, r, a, i ? i.next_offset : null);
+		P(this.#A("ef-retired-preview"), !this.#S), F(this.#A("ef-retired-remove"), t || this.#c || !this.#S);
 		let a = this.#te();
-		if (N(this.#A("ef-retired-adopt"), !a), P(this.#A("ef-retired-adopt"), t || !a), j(this.#A("ef-retired-target"), a ? "" : e.retiredTargetRequired), F(this.#A("ef-retired-pins"), this.#S?.pins.items ?? [], (e) => e.entity_id, (e) => JSON.stringify([e, r]), (t) => {
-			let n = W("div", void 0, "frow"), r = W("div", void 0, "flabel");
-			return r.append(W("span", t.entity_id)), t.manual && r.append(Wt(this.#M("retiredAttribution", {
+		if (P(this.#A("ef-retired-adopt"), !a), F(this.#A("ef-retired-adopt"), t || !a), M(this.#A("ef-retired-target"), a ? "" : e.retiredTargetRequired), I(this.#A("ef-retired-pins"), this.#S?.pins.items ?? [], (e) => e.entity_id, (e) => JSON.stringify([e, r]), (t) => {
+			let n = G("div", void 0, "frow"), r = G("div", void 0, "flabel");
+			return r.append(G("span", t.entity_id)), t.manual && r.append(Wt(this.#M("retiredAttribution", {
 				mode: e[t.manual.mode],
 				actor: t.manual.actor,
 				time: new Date(t.manual.at).toLocaleString()
 			}))), n.append(r), n;
 		}), !this.#S) return;
 		let o = this.#S.document;
-		j(this.#A("ef-retired-identity"), `${o.dashboard} · ${this.#M("retiredAt", {
+		M(this.#A("ef-retired-identity"), `${o.dashboard} · ${this.#M("retiredAt", {
 			time: new Date(o.retired_at).toLocaleString(),
 			incarnation: o.incarnation
-		})}`), j(this.#A("ef-retired-counts"), this.#M("retiredCounts", o.counts)), N(this.#A("ef-retired-no-pins"), this.#S.pins.total !== 0);
+		})}`), M(this.#A("ef-retired-counts"), this.#M("retiredCounts", o.counts)), P(this.#A("ef-retired-no-pins"), this.#S.pins.total !== 0);
 	}
 	#se() {
 		let e = this.#A("ef-entities");
-		if (!this.#a) {
-			this.#O && (this.#O = null, this.#D?.invalidate()), F(e, [], () => "", () => "", () => null);
-			for (let e of B) P(this.#A("ef-bulk-" + e), !0);
-			P(this.#A("ef-select-page"), !0), j(this.#A("ef-selected"), ""), j(this.#A("ef-volume-note"), ""), j(this.#A("ef-page"), ""), P(this.#A("ef-previous"), !0), P(this.#A("ef-next"), !0), this.#ae("ef", 0, null), N(this.#A("ef-no-entities"), !0);
+		if (N(this.#A("ef-select-page"), "aria-label", this.#j.selectPage), !this.#a) {
+			this.#O && (this.#O = null, this.#D?.invalidate()), I(e, [], () => "", () => "", () => null);
+			for (let e of V) F(this.#A("ef-bulk-" + e), !0);
+			F(this.#A("ef-select-page"), !0), M(this.#A("ef-selected"), ""), M(this.#A("ef-volume-note"), ""), M(this.#A("ef-page"), ""), F(this.#A("ef-previous"), !0), F(this.#A("ef-next"), !0), this.#ae("ef", this.#j.entities, 0, null), P(this.#A("ef-no-entities"), !0);
 			return;
 		}
-		let t = this.#j, n = this.#t.hass()?.states, r = this.#t.hass()?.language, i = this.#q(), a = (e) => n?.[e.entity_id]?.attributes?.friendly_name, o = F(e, i, (e) => e.entity_id, (e) => Qt(e, a(e), r), (e, n) => $t(e, n, a(e), t, {
+		let t = this.#j, n = this.#t.hass()?.states, r = this.#t.hass()?.language, i = this.#q(), a = (e) => n?.[e.entity_id]?.attributes?.friendly_name, o = I(e, i, (e) => e.entity_id, (e) => Qt(e, a(e), r), (e, n) => $t(e, n, a(e), t, {
 			select: (e, t) => {
 				t ? this.#v.set(e.entity_id, e) : this.#v.delete(e.entity_id), this.#se();
 			},
@@ -11426,49 +11503,49 @@ var tn = 50, nn = "/* Findings: a set's explanation reads like the card's own no
 			messages: t
 		});
 		let c = this.#v.size;
-		j(this.#A("ef-selected"), c ? d(t, "selected", "selectedOther", c, { count: c }) : t.selectedNone);
+		M(this.#A("ef-selected"), c ? d(t, "selected", "selectedOther", c, { count: c }) : t.selectedNone);
 		let l = this.#A("ef-select-page"), u = i.filter((e) => this.#v.has(e.entity_id)).length;
-		l.checked = i.length > 0 && u === i.length, l.indeterminate = u > 0 && u < i.length, M(l, "aria-label", t.selectPage), P(l, this.#o || this.#c || !i.length);
+		l.checked = i.length > 0 && u === i.length, l.indeterminate = u > 0 && u < i.length, F(l, this.#o || this.#c || !i.length);
 		let f = !this.#o && !this.#c;
-		for (let e of B) P(this.#A("ef-bulk-" + e), !f || !c);
-		for (let e of yn) {
+		for (let e of V) F(this.#A("ef-bulk-" + e), !f || !c);
+		for (let e of bn) {
 			let t = this.#A("ef-sort-" + e), n = e === this.#y;
-			M(t, "class", n ? "sorted" : ""), M(t, "data-dir", n ? this.#b ? "desc" : "asc" : "");
+			N(t, "class", n ? "sorted" : ""), N(t, "data-dir", n ? this.#b ? "desc" : "asc" : ""), N(this.#A("ef-th-" + e), "aria-sort", n ? this.#b ? "descending" : "ascending" : null);
 		}
-		j(this.#A("ef-volume-note"), s ? t.volumeNote : t.volumeUnavailable), N(this.#A("ef-no-entities"), i.length !== 0), j(this.#A("ef-page"), this.#M("page", {
+		M(this.#A("ef-volume-note"), s ? t.volumeNote : t.volumeUnavailable), P(this.#A("ef-no-entities"), i.length !== 0), M(this.#A("ef-page"), this.#M("page", {
 			first: this.#a.entities.items.length ? this.#d + 1 : 0,
 			last: this.#d + this.#a.entities.items.length,
 			total: this.#a.entities.total
-		})), P(this.#A("ef-previous"), this.#o || this.#d === 0), P(this.#A("ef-next"), this.#o || this.#a.entities.next_offset === null), this.#ae("ef", this.#d, this.#a.entities.next_offset), !this.#o && !this.#c && !this.#u && this.#A("ef-entities-card").open && this.#O !== this.#a && (this.#O = this.#a, this.#D?.settle(1200));
+		})), F(this.#A("ef-previous"), this.#o || this.#d === 0), F(this.#A("ef-next"), this.#o || this.#a.entities.next_offset === null), this.#ae("ef", t.entities, this.#d, this.#a.entities.next_offset), !this.#o && !this.#c && !this.#u && this.#A("ef-entities-card").open && this.#O !== this.#a && (this.#O = this.#a, this.#D?.settle(1200));
 	}
 	render() {
 		if (this.#t.hass()?.user?.is_admin === !1) {
 			this.hide();
 			return;
 		}
-		if (N(this.#A("all-entities"), !this.#n), !this.#n) return;
+		if (P(this.#A("all-entities"), !this.#n), !this.#n) return;
 		let e = this.#j;
-		for (let [t, n] of Object.entries(vn)) j(this.#A(t), e[n]);
+		for (let [t, n] of Object.entries(yn)) M(this.#A(t), e[n]);
 		let t = this.#A("ef-dashboard"), n = JSON.stringify(this.#r.map((e) => e.dashboard));
 		if (t.dataset.options !== n) {
 			t.dataset.options = n, t.replaceChildren();
 			for (let e of this.#r) {
-				let n = W("option", e.dashboard);
+				let n = G("option", e.dashboard);
 				n.value = e.dashboard, t.append(n);
 			}
 		}
-		t.value !== this.#i && (t.value = this.#i), P(t, this.#o || this.#c || !this.#r.length), P(this.#A("ef-reload"), this.#o);
+		t.value !== this.#i && (t.value = this.#i), F(t, this.#o || this.#c || !this.#r.length), F(this.#A("ef-reload"), this.#o);
 		for (let e of [
 			"ef-add",
 			"ef-add-id",
 			"ef-search"
-		]) P(this.#A(e), this.#o || this.#c || !this.#a);
-		P(this.#A("ef-clear-observed"), this.#o || !!this.#s || this.#c || !wt(this.#a));
+		]) F(this.#A(e), this.#o || this.#c || !this.#a);
+		F(this.#A("ef-clear-observed"), this.#o || !!this.#s || this.#c || !wt(this.#a));
 		for (let e of [
 			"ef-discovery",
 			"ef-findings-card",
 			"ef-detail"
-		]) N(this.#A(e), !this.#a);
+		]) P(this.#A(e), !this.#a);
 		let r = this.#l?.kind === "ok" && ![
 			"findingSaved",
 			"retiredSaved",
@@ -11481,17 +11558,17 @@ var tn = 50, nn = "/* Findings: a set's explanation reads like the card's own no
 			kind: "error",
 			key: "unavailable"
 		} : null), i = r?.key === "bulkSavedSkippedOther" ? d(e, "bulkSavedSkipped", r.key, r.values.skipped, r.values) : r ? this.#M(r.key, r.values) : "";
-		j(this.#A("ef-status"), i), M(this.#A("ef-status"), "data-kind", r?.kind ?? ""), j(this.#A("ef-live-status"), this.#m?.unavailable ? e.liveUnavailable : ""), this.#oe(), this.#se();
+		M(this.#A("ef-status"), i), N(this.#A("ef-status"), "data-kind", r?.kind ?? ""), M(this.#A("ef-live-status"), this.#m?.unavailable ? e.liveUnavailable : ""), this.#oe(), this.#se();
 		let a = this.#a?.document, o = a ? Ut(a, e) : {};
-		for (let e of Vt) j(this.#A(e), o[e] ?? "");
+		for (let e of Vt) M(this.#A(e), o[e] ?? "");
 		this.#E.render(e, this.#a, this.#o || this.#c);
 	}
-}, xn = "panel_assistant/overview", Sn = "panel_assistant/overview/command", Cn = "panel_assistant/overview/screen", wn = [
+}, Sn = "panel_assistant/overview", Cn = "panel_assistant/overview/command", wn = "panel_assistant/overview/screen", Tn = [
 	"dashboard",
 	"identify",
 	"view",
 	"reboot"
-], Tn = {
+], En = {
 	dashboard: [
 		"dashboard",
 		"sending",
@@ -11502,7 +11579,7 @@ var tn = 50, nn = "/* Findings: a set's explanation reads like the card's own no
 		"identifying",
 		"identifying"
 	]
-}, En = { dashboard: "dashboard_or_reload" }, Dn = [
+}, Dn = { dashboard: "dashboard_or_reload" }, On = [
 	[
 		"ov-back",
 		"back",
@@ -11527,46 +11604,46 @@ var tn = 50, nn = "/* Findings: a set's explanation reads like the card's own no
 		"android_settings",
 		"androidSettings"
 	]
-], On = 6, kn = 34, An = [
+], kn = 6, An = 34, jn = [
 	["diag_cpu", "cpu"],
 	["diag_memory", "memory"],
 	["diag_soc_temp", "soc"],
 	["diag_wifi_rssi", "wifi"]
-], jn = 2200, Mn = 31e3, Nn = 6e3, Pn = 1e4, Fn = 4e3;
-function In(e, t) {
-	P(e, t), M(e, "aria-busy", t ? "true" : null);
+], Mn = 2200, Nn = 31e3, Pn = 6e3, Fn = 1e4, In = 4e3;
+function Ln(e, t) {
+	F(e, t), N(e, "aria-busy", t ? "true" : null);
 }
-var Ln = /* @__PURE__ */ new Set([
+var Rn = /* @__PURE__ */ new Set([
 	"another_home_assistant",
 	"cannot_reach_home_assistant",
 	"certificate_untrusted",
 	"not_signed_in"
-]), Rn = (e) => `/panel-assistant/${e}`, zn = "\n  .all .ov-summary{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin:0 0 16px;font-size:.88rem;color:var(--text-soft)}\n  .all .ov-summary b{color:var(--text)}\n  /* Not a .cards wall: cards keep the panels' order across rows, so nothing jumps when one changes. */\n  /* --ov-min is the widest button row in the current language, measured, so a card's row never wraps. */\n  .all .ov-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,max(282px,var(--ov-min,282px))),1fr));gap:18px;align-items:start}\n  .all .ov-card{margin:0;padding:0 16px 14px;display:flex;flex-direction:column;min-width:0}\n  .all .ov-card h2{display:flex;align-items:center;gap:8px;margin-bottom:0}\n  .all .ov-card h2 a{color:inherit;text-decoration:none;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}\n  .all .ov-card h2 a:hover{text-decoration:underline}\n  .all .ov-card h2 .pr-chip{text-transform:none;letter-spacing:0;font-weight:600}\n  .all .ov-where{font-size:.82rem;color:var(--dim);margin:0 0 4px;overflow-wrap:anywhere}\n  /* The product picture beside the four lines under the title: one fixed square on every card, so cards\n     line up; the picture keeps its own shape inside it on a transparent background. */\n  .all .ov-card{container-type:inline-size}\n  .all .ov-top{display:grid;grid-template-columns:112px minmax(0,1fr);column-gap:14px;align-items:center;margin-top:10px}\n  .all .ov-hero{width:112px;height:112px;display:flex;align-items:center;justify-content:center}\n  .all .ov-hero img{display:block;max-width:100%;max-height:100%;object-fit:contain}\n  .all .ov-hero.icon img{width:52%;height:52%;opacity:.85}\n  @container (max-width:419px){.all .ov-top{grid-template-columns:minmax(0,1fr)}.all .ov-hero{display:none}}\n  .all .ov-band{display:flex;gap:8px;align-items:baseline;justify-content:space-between;margin:8px -16px 2px;padding:8px 16px;background:var(--setup-bg);color:var(--setup-fg);font-size:.82rem;line-height:1.35}\n  .all .ov-band a{color:var(--setup-link);font-weight:600;white-space:nowrap}\n  .all .ov-info{display:flex;flex-direction:column;margin:4px 0 0}\n  .all .ov-info a{display:grid;grid-template-columns:76px minmax(0,1fr) 12px;gap:8px;align-items:baseline;padding:5px 6px;margin:0 -6px;border-radius:6px;color:var(--text);text-decoration:none;font-size:.85rem}\n  .all .ov-info a:hover,.all .ov-diag a:hover{background:var(--hover)}\n  .all .ov-k{color:var(--dim);font-size:.78rem}\n  .all .ov-v{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}\n  .all .ov-info .ov-v{white-space:normal}\n  .all .ov-info .ov-v>span{white-space:nowrap}\n  .all .ov-info .ov-v small{color:var(--fg-warn);font-weight:600;font-size:.72rem;margin-left:6px;white-space:nowrap}\n  .all .ov-go{color:var(--dim);font-size:.75rem;opacity:.6}\n  .all .ov-renderer:not([hidden]){display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:space-between;margin-top:8px}\n  .all .ov-renderer select{max-width:100%}\n  .all .ov-renderer small{width:100%;overflow-wrap:anywhere}\n  .all .ov-diag{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:10px 0 2px;padding:8px 0 0;border-top:1px solid var(--config-divider)}\n  .all .ov-diag a{display:flex;flex-direction:column;gap:1px;padding:4px 6px;margin:0 -2px;border-radius:6px;text-decoration:none;color:var(--text);min-width:0}\n  .all .ov-diag .ov-k{font-size:.68rem;text-transform:uppercase;letter-spacing:.04em}\n  .all .ov-diag .ov-v{font-size:.94rem;font-weight:600;font-variant-numeric:tabular-nums}\n  .all .ov-diag .ov-v.none{color:var(--dim);font-weight:400}\n  .all .ov-diag .ov-v small{font-size:.68rem;font-weight:400;color:var(--text-soft);margin-left:2px}\n  .all .ov-ctl{margin-top:10px;padding-top:10px;border-top:1px solid var(--config-divider);display:flex;flex-direction:column;gap:10px}\n  .all .ov-screen{display:flex;align-items:center;gap:10px;font-size:.85rem}\n  .all .ov-screen>span:first-child{color:var(--text-soft);min-width:48px}\n  .all .ov-switch{position:relative;display:inline-flex}\n  .all .ov-screen input[type=range]{flex:1;min-width:0;accent-color:var(--primary)}\n  .all .ov-pct{width:38px;text-align:right;font-variant-numeric:tabular-nums;color:var(--text-soft)}\n  .all .ov-btns{display:flex;flex-wrap:wrap;gap:6px}\n  .all .ov-btns .pbtn{white-space:nowrap}\n  .all .ov-measure{position:absolute;left:-9999px;top:0;visibility:hidden;pointer-events:none;flex-wrap:nowrap;width:max-content}\n  /* A button keeps its word and its width while it works, so a press never moves the card. */\n  .all :is(.ov-btns,.ov-dialog) .pbtn[aria-busy=true],.all .ov-btns .pbtn{position:relative}\n  .all :is(.ov-btns,.ov-dialog) .pbtn[aria-busy=true]::before,.all .ov-switch input[aria-busy=true]+.toggle::after{\n    content:\"\";position:absolute;box-sizing:border-box;width:18px;height:18px;border-radius:50%;\n    border:3px solid var(--accent);border-top-color:transparent;background:var(--knob);animation:ov-spin .8s linear infinite}\n  .all :is(.ov-btns,.ov-dialog) .pbtn[aria-busy=true]::before{top:-6px;right:-5px}\n  .all .ov-switch input[aria-busy=true]+.toggle{opacity:1}\n  @keyframes ov-spin{to{transform:rotate(360deg)}}\n  @media (prefers-reduced-motion:reduce){.all :is(.ov-btns,.ov-dialog) .pbtn[aria-busy=true]::before,.all .ov-switch input[aria-busy=true]+.toggle::after{animation:none}}\n  .all .ov-btns .pbtn.busy{color:var(--accent);border-color:currentColor;animation:ov-pulse .9s ease-in-out infinite alternate}\n  .all .ov-btns .pbtn.done{color:var(--fg-ok);border-color:currentColor}\n  .all .ov-btns .pbtn.done::after{content:\"✓\";position:absolute;top:-7px;right:-7px;width:16px;height:16px;border-radius:50%;background:var(--fg-ok);color:#fff;font-size:11px;line-height:16px;text-align:center}\n  .all .ov-btns .pbtn.fail{color:var(--fg-bad);border-color:currentColor}\n  @keyframes ov-pulse{from{opacity:1}to{opacity:.55}}\n  @media (prefers-reduced-motion:reduce){.all .ov-btns .pbtn.busy{animation:none}}\n  .all .ov-live{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}\n  .all .ov-btns .ov-reboot{margin-left:auto}\n  .all .pbtn.danger.confirm{background:var(--crit-bg)}\n  .all .ov-why,.all .ov-error{font-size:.78rem;color:var(--dim);margin:0}\n  .all .ov-error{color:var(--fg-bad)}\n  .all .ov-dialog{box-sizing:border-box;width:fit-content;min-width:min(360px,calc(100% - 24px));max-width:calc(100% - 24px);max-height:calc(100% - 24px);overflow:auto;border:1px solid var(--card-border);border-radius:12px;padding:14px 16px 16px;background:var(--card);color:var(--text)}\n  .all .ov-dialog::backdrop{background:rgba(0,0,0,.6)}\n  .all .ov-dialog-head,.all .ov-dialog-foot{display:flex;flex-wrap:wrap;align-items:center;gap:8px}\n  .all .ov-dialog-head b{font-size:1rem}\n  .all .ov-dialog-head .ov-grow,.all .ov-dialog-foot .ov-grow{flex:1}\n  /* The picture's own box is the drawn screenshot (no letterbox), so a click maps straight to a panel pixel. */\n  .all .ov-shot{display:flex;justify-content:center;align-items:center;width:100%;margin:10px 0 6px;padding:0;border:1px solid var(--border-strong);border-radius:8px;background:#000;min-height:120px}\n  /* The screenshot grows to the window's room in both directions, keeping the panel's shape: a large panel is\n     no longer squeezed into a small fixed dialog. --ar is the screenshot's width over its height. */\n  .all .ov-shot img{display:block;width:min(calc(100vw - 60px),calc((100vh - 200px) * var(--ar,1.6)));width:min(calc(100vw - 60px),calc((100dvh - 200px) * var(--ar,1.6)));aspect-ratio:var(--ar,1.6);height:auto;cursor:crosshair}\n  .all .ov-shot.view-only img{cursor:default}\n  .all .ov-shot[aria-busy=true]{opacity:.7}\n  .all .ov-shot-status{margin:0 0 10px;font-size:.82rem;color:var(--text-soft);min-height:1.2em}\n  @media (max-width:600px){.all .ov-grid{grid-template-columns:minmax(0,1fr);gap:14px}}\n", Bn = "<div id=\"all-overview\" hidden>\n    <div id=\"ov-summary\" class=\"ov-summary\" role=\"status\"></div>\n    <div id=\"ov-grid\" class=\"ov-grid\"></div>\n    <div id=\"ov-measure\" class=\"ov-btns ov-measure\" aria-hidden=\"true\"></div>\n    <p id=\"ov-empty\" class=\"muted\" hidden></p>\n    <dialog id=\"ov-dialog\" class=\"ov-dialog\" aria-labelledby=\"ov-dialog-title\">\n      <div class=\"ov-dialog-head\"><b id=\"ov-dialog-title\"></b><span id=\"ov-dialog-where\" class=\"muted\"></span><span class=\"ov-grow\"></span><button id=\"ov-refresh\" class=\"pbtn\" type=\"button\"></button><button id=\"ov-close\" class=\"pbtn\" type=\"button\"></button></div>\n      <button id=\"ov-shot\" class=\"ov-shot\" type=\"button\"><img id=\"ov-shot-img\" alt=\"\"></button>\n      <p id=\"ov-shot-status\" class=\"ov-shot-status\" role=\"status\" aria-live=\"polite\"></p>\n      <div class=\"ov-dialog-foot\"><button id=\"ov-back\" class=\"pbtn\" type=\"button\"></button><button id=\"ov-home\" class=\"pbtn\" type=\"button\"></button><button id=\"ov-launcher\" class=\"pbtn\" type=\"button\"></button><button id=\"ov-settings\" class=\"pbtn\" type=\"button\"></button><span class=\"ov-grow\"></span><span id=\"ov-screen-label\" class=\"muted\"></span><label class=\"ov-switch\"><input id=\"ov-screen\" type=\"checkbox\"><span class=\"toggle\"></span></label></div>\n    </dialog>\n  </div>";
+]), zn = (e) => `/panel-assistant/${e}`, Bn = "\n  .all .ov-summary{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin:0 0 16px;font-size:.88rem;color:var(--text-soft)}\n  .all .ov-summary b{color:var(--text)}\n  /* Not a .cards wall: cards keep the panels' order across rows, so nothing jumps when one changes. */\n  /* --ov-min is the widest button row in the current language, measured, so a card's row never wraps. */\n  .all .ov-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,max(282px,var(--ov-min,282px))),1fr));gap:18px;align-items:start}\n  .all .ov-card{margin:0;padding:0 16px 14px;display:flex;flex-direction:column;min-width:0}\n  .all .ov-card h2{display:flex;align-items:center;gap:8px;margin-bottom:0}\n  .all .ov-card h2 a{color:inherit;text-decoration:none;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}\n  .all .ov-card h2 a:hover{text-decoration:underline}\n  .all .ov-card h2 .pr-chip{text-transform:none;letter-spacing:0;font-weight:600}\n  .all .ov-where{font-size:.82rem;color:var(--dim);margin:0 0 4px;overflow-wrap:anywhere}\n  /* The product picture beside the four lines under the title: one fixed square on every card, so cards\n     line up; the picture keeps its own shape inside it on a transparent background. */\n  .all .ov-card{container-type:inline-size}\n  .all .ov-top{display:grid;grid-template-columns:112px minmax(0,1fr);column-gap:14px;align-items:center;margin-top:10px}\n  .all .ov-hero{width:112px;height:112px;display:flex;align-items:center;justify-content:center}\n  .all .ov-hero img{display:block;max-width:100%;max-height:100%;object-fit:contain}\n  .all .ov-hero.icon img{width:52%;height:52%;opacity:.85}\n  @container (max-width:419px){.all .ov-top{grid-template-columns:minmax(0,1fr)}.all .ov-hero{display:none}}\n  .all .ov-band{display:flex;gap:8px;align-items:baseline;justify-content:space-between;margin:8px -16px 2px;padding:8px 16px;background:var(--setup-bg);color:var(--setup-fg);font-size:.82rem;line-height:1.35}\n  .all .ov-band a{color:var(--setup-link);font-weight:600;white-space:nowrap}\n  .all .ov-info{display:flex;flex-direction:column;margin:4px 0 0}\n  .all .ov-info a{display:grid;grid-template-columns:76px minmax(0,1fr) 12px;gap:8px;align-items:baseline;padding:5px 6px;margin:0 -6px;border-radius:6px;color:var(--text);text-decoration:none;font-size:.85rem}\n  .all .ov-info a:hover,.all .ov-diag a:hover{background:var(--hover)}\n  .all .ov-k{color:var(--dim);font-size:.78rem}\n  .all .ov-v{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}\n  .all .ov-info .ov-v{white-space:normal}\n  .all .ov-info .ov-v>span{white-space:nowrap}\n  .all .ov-info .ov-v small{color:var(--fg-warn);font-weight:600;font-size:.72rem;margin-left:6px;white-space:nowrap}\n  .all .ov-go{color:var(--dim);font-size:.75rem;opacity:.6}\n  .all .ov-renderer:not([hidden]){display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:space-between;margin-top:8px}\n  .all .ov-renderer select{max-width:100%}\n  .all .ov-renderer small{width:100%;overflow-wrap:anywhere}\n  .all .ov-diag{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:10px 0 2px;padding:8px 0 0;border-top:1px solid var(--config-divider)}\n  .all .ov-diag a{display:flex;flex-direction:column;gap:1px;padding:4px 6px;margin:0 -2px;border-radius:6px;text-decoration:none;color:var(--text);min-width:0}\n  .all .ov-diag .ov-k{font-size:.68rem;text-transform:uppercase;letter-spacing:.04em}\n  .all .ov-diag .ov-v{font-size:.94rem;font-weight:600;font-variant-numeric:tabular-nums}\n  .all .ov-diag .ov-v.none{color:var(--dim);font-weight:400}\n  .all .ov-diag .ov-v small{font-size:.68rem;font-weight:400;color:var(--text-soft);margin-left:2px}\n  .all .ov-ctl{margin-top:10px;padding-top:10px;border-top:1px solid var(--config-divider);display:flex;flex-direction:column;gap:10px}\n  .all .ov-screen{display:flex;align-items:center;gap:10px;font-size:.85rem}\n  .all .ov-screen>span:first-child{color:var(--text-soft);min-width:48px}\n  .all .ov-switch{position:relative;display:inline-flex}\n  .all .ov-screen input[type=range]{flex:1;min-width:0;accent-color:var(--primary)}\n  .all .ov-pct{width:38px;text-align:right;font-variant-numeric:tabular-nums;color:var(--text-soft)}\n  .all .ov-btns{display:flex;flex-wrap:wrap;gap:6px}\n  .all .ov-btns .pbtn{white-space:nowrap}\n  .all .ov-measure{position:absolute;left:-9999px;top:0;visibility:hidden;pointer-events:none;flex-wrap:nowrap;width:max-content}\n  /* A button keeps its word and its width while it works, so a press never moves the card. */\n  .all :is(.ov-btns,.ov-dialog) .pbtn[aria-busy=true],.all .ov-btns .pbtn{position:relative}\n  .all :is(.ov-btns,.ov-dialog) .pbtn[aria-busy=true]::before,.all .ov-switch input[aria-busy=true]+.toggle::after{\n    content:\"\";position:absolute;box-sizing:border-box;width:18px;height:18px;border-radius:50%;\n    border:3px solid var(--accent);border-top-color:transparent;background:var(--knob);animation:ov-spin .8s linear infinite}\n  .all :is(.ov-btns,.ov-dialog) .pbtn[aria-busy=true]::before{top:-6px;right:-5px}\n  .all .ov-switch input[aria-busy=true]+.toggle{opacity:1}\n  @keyframes ov-spin{to{transform:rotate(360deg)}}\n  @media (prefers-reduced-motion:reduce){.all :is(.ov-btns,.ov-dialog) .pbtn[aria-busy=true]::before,.all .ov-switch input[aria-busy=true]+.toggle::after{animation:none}}\n  .all .ov-btns .pbtn.busy{color:var(--accent);border-color:currentColor;animation:ov-pulse .9s ease-in-out infinite alternate}\n  .all .ov-btns .pbtn.done{color:var(--fg-ok);border-color:currentColor}\n  .all .ov-btns .pbtn.done::after{content:\"✓\";position:absolute;top:-7px;right:-7px;width:16px;height:16px;border-radius:50%;background:var(--fg-ok);color:var(--card);font-size:11px;line-height:16px;text-align:center}\n  .all .ov-btns .pbtn.fail{color:var(--fg-bad);border-color:currentColor}\n  @keyframes ov-pulse{from{opacity:1}to{opacity:.85}}\n  @media (prefers-reduced-motion:reduce){.all .ov-btns .pbtn.busy{animation:none}}\n  .all .ov-live{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}\n  .all .ov-btns .ov-reboot{margin-left:auto}\n  .all .pbtn.danger.confirm{background:var(--crit-bg)}\n  .all .ov-why,.all .ov-error{font-size:.78rem;color:var(--dim);margin:0}\n  .all .ov-error{color:var(--fg-bad)}\n  .all .ov-dialog{box-sizing:border-box;width:fit-content;min-width:min(360px,calc(100% - 24px));max-width:calc(100% - 24px);max-height:calc(100% - 24px);overflow:auto;border:1px solid var(--card-border);border-radius:12px;padding:14px 16px 16px;background:var(--card);color:var(--text)}\n  .all .ov-dialog::backdrop{background:rgba(0,0,0,.6)}\n  .all .ov-dialog-head,.all .ov-dialog-foot{display:flex;flex-wrap:wrap;align-items:center;gap:8px}\n  .all .ov-dialog-head b{font-size:1rem}\n  .all .ov-dialog-head .ov-grow,.all .ov-dialog-foot .ov-grow{flex:1}\n  /* The picture's own box is the drawn screenshot (no letterbox), so a click maps straight to a panel pixel. */\n  .all .ov-shot{display:flex;justify-content:center;align-items:center;width:100%;margin:10px 0 6px;padding:0;border:1px solid var(--border-strong);border-radius:8px;background:#000;min-height:120px}\n  /* The screenshot grows to the window's room in both directions, keeping the panel's shape: a large panel is\n     no longer squeezed into a small fixed dialog. --ar is the screenshot's width over its height. */\n  .all .ov-shot img{display:block;width:min(calc(100vw - 60px),calc((100vh - 200px) * var(--ar,1.6)));width:min(calc(100vw - 60px),calc((100dvh - 200px) * var(--ar,1.6)));aspect-ratio:var(--ar,1.6);height:auto;cursor:crosshair}\n  .all .ov-shot.view-only img{cursor:default}\n  .all .ov-shot[aria-busy=true]{opacity:.7}\n  .all .ov-shot-status{margin:0 0 10px;font-size:.82rem;color:var(--text-soft);min-height:1.2em}\n  @media (max-width:600px){.all .ov-grid{grid-template-columns:minmax(0,1fr);gap:14px}}\n", Vn = "<div id=\"all-overview\" hidden>\n    <div id=\"ov-summary\" class=\"ov-summary\" role=\"status\"></div>\n    <div id=\"ov-grid\" class=\"ov-grid\"></div>\n    <div id=\"ov-measure\" class=\"ov-btns ov-measure\" aria-hidden=\"true\"></div>\n    <p id=\"ov-empty\" class=\"muted\" hidden></p>\n    <dialog id=\"ov-dialog\" class=\"ov-dialog\" aria-labelledby=\"ov-dialog-title\">\n      <div class=\"ov-dialog-head\"><b id=\"ov-dialog-title\"></b><span id=\"ov-dialog-where\" class=\"muted\"></span><span class=\"ov-grow\"></span><button id=\"ov-refresh\" class=\"pbtn\" type=\"button\"></button><button id=\"ov-close\" class=\"pbtn\" type=\"button\"></button></div>\n      <button id=\"ov-shot\" class=\"ov-shot\" type=\"button\" aria-describedby=\"ov-shot-status\"><img id=\"ov-shot-img\" alt=\"\"></button>\n      <p id=\"ov-shot-status\" class=\"ov-shot-status\" role=\"status\" aria-live=\"polite\"></p>\n      <div class=\"ov-dialog-foot\"><button id=\"ov-back\" class=\"pbtn\" type=\"button\"></button><button id=\"ov-home\" class=\"pbtn\" type=\"button\"></button><button id=\"ov-launcher\" class=\"pbtn\" type=\"button\"></button><button id=\"ov-settings\" class=\"pbtn\" type=\"button\"></button><span class=\"ov-grow\"></span><span id=\"ov-screen-label\" class=\"muted\"></span><label class=\"ov-switch\"><input id=\"ov-screen\" type=\"checkbox\"><span class=\"toggle\"></span></label></div>\n    </dialog>\n  </div>";
 function q(e, t, n) {
 	let r = document.createElement(e);
 	return t && r.setAttribute("class", t), n !== void 0 && (r.textContent = n), r;
 }
-function Vn(e) {
+function Hn(e) {
 	return !(e?.defaultPrevented || e?.button > 0 || e?.metaKey || e?.ctrlKey || e?.shiftKey || e?.altKey);
 }
-function Hn(e, t = Date.now()) {
+function Un(e, t = Date.now()) {
 	let n = Date.parse(e);
 	if (!Number.isFinite(n)) return "";
 	let r = Math.max(0, Math.floor((t - n) / 6e4)), i = Math.floor(r / 1440), a = Math.floor(r % 1440 / 60), o = r % 60;
 	return i ? `${i} d ${a} h` : a ? `${a} h ${o} min` : r ? `${o} min` : "<1 min";
 }
-function Un(e) {
+function Wn(e) {
 	if (!e || e.value === null || e.value === void 0 || e.value === "") return null;
 	let t = Number(e.value), n = String(Number.isFinite(t) ? Math.round(t) : e.value);
 	return e.unit ? e.unit === "%" ? `${n}%` : `${n} ${e.unit}` : n;
 }
-function Wn(e) {
-	return e.state === "restarting" || String(e.status ?? "").startsWith("restarting_") ? ["run", "statusRestarting"] : e.state === "not_loaded" ? ["bad dot", "statusNotLoaded"] : e.state === "offline" ? ["bad dot", "statusOffline"] : e.issues?.length || Ln.has(e.status) ? ["wait dot", "statusAttention"] : ["ok", e.status === "connected" ? "statusConnected" : "statusOnline"];
-}
 function Gn(e) {
+	return e.state === "restarting" || String(e.status ?? "").startsWith("restarting_") ? ["run", "statusRestarting"] : e.state === "not_loaded" ? ["bad dot", "statusNotLoaded"] : e.state === "offline" ? ["bad dot", "statusOffline"] : e.issues?.length || Rn.has(e.status) ? ["wait dot", "statusAttention"] : ["ok", e.status === "connected" ? "statusConnected" : "statusOnline"];
+}
+function Kn(e) {
 	return e && typeof e.entry_id == "string" && /^[A-Za-z0-9_-]{1,64}$/.test(e.entry_id) && typeof e.title == "string";
 }
-var Kn = class {
+var qn = class {
 	#e;
 	#t;
 	#n = !1;
@@ -11591,7 +11668,7 @@ var Kn = class {
 		r.addEventListener("load", () => {
 			r.naturalWidth && r.naturalHeight && r.style?.setProperty?.("--ar", String(r.naturalWidth / r.naturalHeight));
 		});
-		for (let [e, t, n] of Dn) this.#d(e).addEventListener("click", () => this.#T(t, n));
+		for (let [e, t, n] of On) this.#d(e).addEventListener("click", () => this.#T(t, n));
 		this.#d("ov-screen").addEventListener("change", (e) => {
 			let t = this.#s?.entryId;
 			t && this.#o.get(t)?.screen(!!(e?.target?.checked ?? this.#d("ov-screen").checked));
@@ -11634,8 +11711,8 @@ var Kn = class {
 			unsubscribe: null
 		};
 		this.#r = t, t.unsubscribe = Promise.resolve().then(() => e.connection.subscribeMessage((e) => {
-			this.#r === t && (e?.kind === "ended" ? (this.#h(!1), this.#m()) : Array.isArray(e?.panels) && (this.#a = e.panels.filter(Gn).slice(0, 200), this.#i = !1, this.render()));
-		}, { type: xn }, { resubscribe: !1 })), t.unsubscribe.catch(() => {
+			this.#r === t && (e?.kind === "ended" ? (this.#h(!1), this.#m()) : Array.isArray(e?.panels) && (this.#a = e.panels.filter(Kn).slice(0, 200), this.#i = !1, this.render()));
+		}, { type: Sn }, { resubscribe: !1 })), t.unsubscribe.catch(() => {
 			this.#r === t && (this.#r = null, this.#i = !0, this.render());
 		});
 	}
@@ -11645,7 +11722,7 @@ var Kn = class {
 	}
 	async command(e, t, n) {
 		let r = {
-			type: Sn,
+			type: Cn,
 			entry_id: e,
 			channel: t
 		};
@@ -11659,34 +11736,36 @@ var Kn = class {
 				text: i,
 				count: r.length
 			}));
-		} else Ln.has(e.status) ? i = t[`status_${e.status}`] ?? "" : (e.state === "restarting" || String(e.status ?? "").startsWith("restarting_")) && (i = t[`restart_${String(e.status ?? "").replace("restarting_", "")}`] ?? t.restart_reboot);
+		} else Rn.has(e.status) ? i = t[`status_${e.status}`] ?? "" : (e.state === "restarting" || String(e.status ?? "").startsWith("restarting_")) && (i = t[`restart_${String(e.status ?? "").replace("restarting_", "")}`] ?? t.restart_reboot);
 		return i;
 	}
 	render() {
-		if (N(this.#d("all-overview"), !this.#n), !this.#n) return;
+		if (P(this.#d("all-overview"), !this.#n), !this.#n) return;
 		let e = this.#f;
-		for (let [t, n] of [["ov-refresh", "refresh"], ["ov-screen-label", "screen"]]) j(this.#d(t), e[n]);
-		for (let [t, , , n] of Dn) j(this.#d(t), e[n]);
-		M(this.#d("ov-home"), "title", e.dashboardTitle), j(this.#d("ov-close"), "×"), M(this.#d("ov-close"), "aria-label", e.close), M(this.#d("ov-screen"), "aria-label", e.screen);
+		for (let [t, n] of [["ov-refresh", "refresh"], ["ov-screen-label", "screen"]]) M(this.#d(t), e[n]);
+		for (let [t, , , n] of On) M(this.#d(t), e[n]);
+		N(this.#d("ov-home"), "title", e.dashboardTitle), M(this.#d("ov-close"), "×"), N(this.#d("ov-close"), "aria-label", e.close), N(this.#d("ov-screen"), "aria-label", e.screen);
 		let t = this.#a, n = t === null && this.#i;
-		N(this.#d("ov-empty"), !n && (t === null || t.length > 0)), j(this.#d("ov-empty"), n ? e.loadFailed : t === null ? "" : e.empty), this.#v(t ?? [], e);
+		P(this.#d("ov-empty"), !n && (t === null || t.length > 0)), M(this.#d("ov-empty"), n ? e.loadFailed : t === null ? "" : e.empty), this.#v(t ?? [], e);
 		let r = this.#d("ov-grid"), i = /* @__PURE__ */ new Set(), a = [];
 		for (let n of t ?? []) {
 			i.add(n.entry_id);
 			let t = this.#o.get(n.entry_id);
-			t || (t = new qn(this, n.entry_id), this.#o.set(n.entry_id, t)), t.update(n, e, this.#g(n)), a.push(t.element);
+			t || (t = new Jn(this, n.entry_id), this.#o.set(n.entry_id, t)), t.update(n, e, this.#g(n)), a.push(t.element);
 		}
 		for (let [e, t] of this.#o) i.has(e) || (t.dispose(), this.#o.delete(e));
 		let o = Array.from(r.children);
 		if ((o.length !== a.length || a.some((e, t) => o[t] !== e)) && r.replaceChildren(...a), this.#_(e), this.#s) {
-			let e = t?.find((e) => e.entry_id === this.#s.entryId);
-			if (!e || !e.preview) this.#y();
+			let n = t?.find((e) => e.entry_id === this.#s.entryId);
+			if (!n || !n.preview) this.#y();
 			else {
-				j(this.#d("ov-dialog-title"), e.title), j(this.#d("ov-dialog-where"), [e.area, e.model].filter(Boolean).join(" · "));
+				M(this.#d("ov-dialog-title"), n.title), M(this.#d("ov-dialog-where"), [n.area, n.model].filter(Boolean).join(" · "));
 				let t = this.#d("ov-screen");
-				this.syncControls(e.entry_id), N(t.parentElement ?? t, !e.controls?.includes("screen"));
-				for (let [t, n] of Dn) N(this.#d(t), !e.controls?.includes(n));
-				this.#s.control = e.preview_control !== !1, M(this.#d("ov-shot"), "class", this.#s.control ? "ov-shot" : "ov-shot view-only");
+				this.syncControls(n.entry_id), P(t.parentElement ?? t, !n.controls?.includes("screen"));
+				for (let [e, t] of On) P(this.#d(e), !n.controls?.includes(t));
+				this.#s.control = n.preview_control !== !1;
+				let r = this.#d("ov-shot");
+				N(r, "class", this.#s.control ? "ov-shot" : "ov-shot view-only"), N(r, "aria-label", this.#s.control ? e.view : e.viewOnly), F(r, !this.#s.control);
 			}
 		}
 	}
@@ -11702,7 +11781,7 @@ var Kn = class {
 		r.replaceChildren(...i.flat());
 		let a = i.map((e) => Math.max(...e.map((e) => e.getBoundingClientRect?.().width ?? 0)));
 		if (a.some((e) => !(e > 0))) return;
-		let o = a.reduce((e, t) => e + t, 0) + On * (a.length - 1) + kn;
+		let o = a.reduce((e, t) => e + t, 0) + kn * (a.length - 1) + An;
 		this.#d("ov-grid").style?.setProperty?.("--ov-min", `${Math.ceil(o)}px`), this.#u = n;
 	}
 	#v(e, t) {
@@ -11711,7 +11790,7 @@ var Kn = class {
 			n.replaceChildren();
 			return;
 		}
-		let r = e.map((e) => Wn(e)[1]), i = (e) => r.filter((t) => t === e).length, a = i("statusOnline") + i("statusConnected"), o = (e, n) => d(t, e, e, n, { count: n }), s = [[null, o("summaryPanels", e.length)], ["ok", f(t.summaryOnline, { count: a })]];
+		let r = e.map((e) => Gn(e)[1]), i = (e) => r.filter((t) => t === e).length, a = i("statusOnline") + i("statusConnected"), o = (e, n) => d(t, e, e, n, { count: n }), s = [[null, o("summaryPanels", e.length)], ["ok", f(t.summaryOnline, { count: a })]];
 		i("statusAttention") && s.push(["wait dot", o("summaryAttention", i("statusAttention"))]), i("statusRestarting") && s.push(["run", f(t.summaryRestarting, { count: i("statusRestarting") })]);
 		let c = i("statusOffline") + i("statusNotLoaded");
 		c && s.push(["bad dot", f(t.summaryOffline, { count: c })]);
@@ -11719,14 +11798,14 @@ var Kn = class {
 		n.dataset.signature !== l && (n.dataset.signature = l, n.replaceChildren(...s.map(([e, t]) => e === null ? q("b", null, t) : q("span", `pr-chip ${e}`, t))));
 	}
 	open(e, t) {
-		Vn(e) && (e?.preventDefault?.(), this.#t.openPanel(t));
+		Hn(e) && (e?.preventDefault?.(), this.#t.openPanel(t));
 	}
 	openDialog(e) {
 		let t = this.#d("ov-dialog");
 		this.#s = {
 			entryId: e,
 			size: null
-		}, this.#x(!1), M(this.#d("ov-shot-img"), "src", null), this.render(), typeof t.showModal == "function" && !t.open && t.showModal(), this.#C();
+		}, this.#x(!1), N(this.#d("ov-shot-img"), "src", null), this.render(), typeof t.showModal == "function" && !t.open && t.showModal(), this.#C();
 	}
 	#y() {
 		let e = this.#d("ov-dialog");
@@ -11734,25 +11813,25 @@ var Kn = class {
 	}
 	failed(e, t, n) {
 		if (this.#s?.entryId !== e) return;
-		this.#s.screenFailure = n === "screen", j(this.#d("ov-shot-status"), t);
+		this.#s.screenFailure = n === "screen", M(this.#d("ov-shot-status"), t);
 		let r = this.#a?.find((t) => t.entry_id === e)?.screen?.on;
 		typeof r == "boolean" && (this.#d("ov-screen").checked = r);
 	}
 	#b(e, t = {}) {
-		this.#s.screenFailure = !1, j(this.#d("ov-shot-status"), e ? f(this.#f[e], t) : "");
+		this.#s.screenFailure = !1, M(this.#d("ov-shot-status"), e ? f(this.#f[e], t) : "");
 	}
 	syncControls(e, t = !1) {
 		if (this.#s?.entryId !== e) return;
 		let n = this.#o.get(e);
 		n.paintSwitch(this.#d("ov-screen"));
-		for (let [e, t] of Dn) In(this.#d(e), n.busy(t));
+		for (let [e, t] of On) Ln(this.#d(e), n.busy(t));
 		t && this.#s.screenFailure && this.#b();
 	}
 	#x(e) {
-		In(this.#d("ov-refresh"), e), this.#c = e, M(this.#d("ov-shot"), "aria-busy", e ? "true" : null);
+		Ln(this.#d("ov-refresh"), e), this.#c = e, N(this.#d("ov-shot"), "aria-busy", e ? "true" : null);
 	}
 	#S(e) {
-		return typeof e?.data == "string" && (M(this.#d("ov-shot-img"), "src", `data:${e.type === "image/png" ? "image/png" : "application/octet-stream"};base64,${e.data}`), !0);
+		return typeof e?.data == "string" && (N(this.#d("ov-shot-img"), "src", `data:${e.type === "image/png" ? "image/png" : "application/octet-stream"};base64,${e.data}`), !0);
 	}
 	async #C(e) {
 		let t = this.#s;
@@ -11760,7 +11839,7 @@ var Kn = class {
 			this.#x(!0), this.#b(e ?? "capturing");
 			try {
 				let n = await this.#t.hass().callWS({
-					type: Cn,
+					type: wn,
 					entry_id: t.entryId
 				});
 				if (this.#s !== t) return;
@@ -11783,7 +11862,7 @@ var Kn = class {
 		let c = !1;
 		try {
 			let e = await this.#t.hass().callWS({
-				type: Cn,
+				type: wn,
 				entry_id: t.entryId,
 				tap: {
 					x: o,
@@ -11807,7 +11886,7 @@ var Kn = class {
 			this.#s === n && this.#C("sent");
 		}, 700));
 	}
-}, qn = class {
+}, Jn = class {
 	#e;
 	#t;
 	#n = null;
@@ -11854,7 +11933,7 @@ var Kn = class {
 		let m = q("label", "ov-renderer"), h = q("span", "ov-k"), g = q("select", "pkgsel"), _ = q("small");
 		_.setAttribute("role", "status"), m.append(h, g, _), g.addEventListener("change", () => this.#v(g.value));
 		let v = q("div", "ov-diag"), b = {};
-		for (let [e] of An) {
+		for (let [e] of jn) {
 			let t = this.#g(), n = q("span", "ov-k"), r = q("span", "ov-v"), i = q("span"), a = q("small");
 			r.append(i, a), t.append(n, r), v.append(t), b[e] = {
 				k: n,
@@ -11869,20 +11948,22 @@ var Kn = class {
 		E.setAttribute("type", "range"), E.setAttribute("min", "1"), E.setAttribute("max", "100");
 		let D = q("span", "ov-pct");
 		S.append(C, w, E, D), T.addEventListener("change", (e) => this.screen(!!(e?.target?.checked ?? T.checked))), E.addEventListener("input", (e) => {
-			this.#l = !0, j(D, `${Number(e?.target?.value ?? E.value)}%`);
+			this.#l = !0, M(D, `${Number(e?.target?.value ?? E.value)}%`);
 		}), E.addEventListener("change", (e) => {
 			this.#l = !1, this.#w(Number(e?.target?.value ?? E.value));
 		});
-		let ee = q("div", "ov-btns"), O = q("button", "pbtn");
-		O.setAttribute("type", "button"), O.addEventListener("click", () => this.#C());
-		for (let e of wn) {
+		let O = q("div", "ov-btns"), k = q("button", "pbtn");
+		k.setAttribute("type", "button"), k.addEventListener("click", () => this.#C());
+		for (let e of Tn) {
 			let t = q("button", e === "reboot" ? "pbtn danger ov-reboot" : "pbtn");
 			t.setAttribute("type", "button"), t.setAttribute("data-control", e), t.addEventListener("click", () => this.#S(e)), this.#i.set(e, t);
 		}
-		let k = q("p", "ov-why"), A = q("p", "ov-error"), te = q("span", "ov-live");
-		te.setAttribute("role", "status"), x.append(S, ee, k, A, te);
-		let ne = q("div", "ov-top"), re = q("div");
-		re.append(o, f), ne.append(s, re), n.append(r, l, ne, m, v, x), this.element = n, this.#r = {
+		let ee = q("p", "ov-why"), A = q("p", "ov-error");
+		A.setAttribute("role", "alert");
+		let te = q("span", "ov-live");
+		te.setAttribute("role", "status"), x.append(S, O, ee, A, te);
+		let j = q("div", "ov-top"), ne = q("div");
+		ne.append(o, f), j.append(s, ne), n.append(r, l, j, m, v, x), this.element = n, this.#r = {
 			renderer: m,
 			caption: h,
 			menu: g,
@@ -11902,16 +11983,16 @@ var Kn = class {
 			toggle: T,
 			range: E,
 			pct: D,
-			buttons: ee,
-			cancel: O,
-			why: k,
+			buttons: O,
+			cancel: k,
+			why: ee,
 			error: A,
 			live: te
 		};
 	}
 	#h(e) {
 		let t = this.#n?.update;
-		return !t?.available || typeof t.entity_id != "string" || !Vn(e) ? !1 : (e.preventDefault?.(), this.element.dispatchEvent(new CustomEvent("hass-more-info", {
+		return !t?.available || typeof t.entity_id != "string" || !Hn(e) ? !1 : (e.preventDefault?.(), this.element.dispatchEvent(new CustomEvent("hass-more-info", {
 			bubbles: !0,
 			composed: !0,
 			detail: { entityId: t.entity_id }
@@ -11919,7 +12000,7 @@ var Kn = class {
 	}
 	#g(e, t = null) {
 		let n = q("a", e);
-		return n.setAttribute("href", Rn(this.#t)), n.addEventListener("click", (e) => {
+		return n.setAttribute("href", zn(this.#t)), n.addEventListener("click", (e) => {
 			t?.(e) || this.#e.open(e, this.#t);
 		}), n;
 	}
@@ -11934,7 +12015,7 @@ var Kn = class {
 	}
 	async #v(e) {
 		if (!this.busy("renderer")) {
-			clearTimeout(this.#o.get("renderer")), this.#a.set("renderer", "busy"), P(this.#r.menu, !0);
+			clearTimeout(this.#o.get("renderer")), this.#a.set("renderer", "busy"), F(this.#r.menu, !0);
 			try {
 				let t = await this.#e.command(this.#t, "renderer", e);
 				this.#n = {
@@ -11944,15 +12025,15 @@ var Kn = class {
 			} catch {
 				this.#a.set("renderer", "fail"), this.#_("renderer", () => {
 					this.#a.delete("renderer"), this.#x();
-				}, jn);
+				}, Mn);
 			}
 			this.#x();
 		}
 	}
 	#y(e, t) {
 		let { renderer: n, caption: r, menu: i, detail: a } = this.#r;
-		if (N(n, !e), !e || this.busy("renderer")) return;
-		P(i, !1), j(r, t.renderer);
+		if (P(n, !e), !e || this.busy("renderer")) return;
+		F(i, !1), M(r, t.renderer);
 		let o = {
 			automatic: t.automatic,
 			webview: "WebView",
@@ -11971,33 +12052,33 @@ var Kn = class {
 			return t.value = e, t.disabled = e !== "automatic" && !s.includes(e), t;
 		})), this.#s = f), i.value !== c && (i.value = c);
 		let p = u || c !== "automatic" && !s.includes(c), m = p ? p === "insufficient_storage" ? t.rendererSpace : t.rendererUnavailable : l && c === "automatic" ? o[l] : "", h = (c === "automatic" ? l : c) === "gecko";
-		j(a, this.#a.get("renderer") === "fail" ? t.commandFailed : [m, h && t.geckoNotifications].filter(Boolean).join(" · ")), N(a, !a.textContent);
+		M(a, this.#a.get("renderer") === "fail" ? t.commandFailed : [m, h && t.geckoNotifications].filter(Boolean).join(" · ")), P(a, !a.textContent);
 	}
 	update(e, t, n) {
 		this.#n = e, this.#p = t;
 		let r = this.#r;
-		j(r.name, e.title);
-		let [i, a] = Wn(e);
-		M(r.chip, "class", `pr-chip ${i}`), j(r.chip, t[a]), j(r.where, [e.area, e.model].filter(Boolean).join(" · ")), N(r.where, !e.area && !e.model);
+		M(r.name, e.title);
+		let [i, a] = Gn(e);
+		N(r.chip, "class", `pr-chip ${i}`), M(r.chip, t[a]), M(r.where, [e.area, e.model].filter(Boolean).join(" · ")), P(r.where, !e.area && !e.model);
 		let o = (e) => typeof e == "string" && !this.#m.has(e) ? e : null, s = this.#e.dark, c = (s ? o(e.icon_dark) : null) ?? o(e.icon) ?? (s ? o(e.hero_dark) : null) ?? o(e.hero);
-		M(r.picture, "src", c ?? y), M(r.hero, "class", c ? "ov-hero" : "ov-hero icon"), N(r.band, !n), j(r.bandText, n), j(r.fix, t.fix), N(r.fix, !e.issues?.length);
+		N(r.picture, "src", c ?? y), N(r.hero, "class", c ? "ov-hero" : "ov-hero icon"), P(r.band, !n), M(r.bandText, n), M(r.fix, t.fix), P(r.fix, !e.issues?.length);
 		let l = [e.version, e.version_code].filter((e) => e != null && e !== "").join(" · ");
-		this.#y(e.renderer, t), j(r.rows.app.k, t.app), j(r.rows.app.v, l || "—");
+		this.#y(e.renderer, t), M(r.rows.app.k, t.app), M(r.rows.app.v, l || "—");
 		let u = e.update?.available && e.update.latest ? f(t.update, { version: e.update.latest }) : "";
-		j(r.rows.app.note, u), M(r.rows.app.row, "title", u && e.update.entity_id ? t.updateOpen : null), N(r.rows.app.note, !u);
-		for (let e of ["address", "up"]) N(r.rows[e].note, !0);
-		j(r.rows.address.k, t.address), j(r.rows.address.v, e.address ?? "—");
+		M(r.rows.app.note, u), N(r.rows.app.row, "title", u && e.update.entity_id ? t.updateOpen : null), P(r.rows.app.note, !u);
+		for (let e of ["address", "up"]) P(r.rows[e].note, !0);
+		M(r.rows.address.k, t.address), M(r.rows.address.v, e.address ?? "—");
 		let d = e.state === "offline" || e.state === "not_loaded", p = e.readings?.diag_boot?.value;
-		j(r.rows.up.k, d ? t.lastSeen : t.up), j(r.rows.up.v, d ? e.last_seen ? f(t.ago, { time: Hn(e.last_seen) }) : "—" : p ? Hn(p) : "—");
-		for (let [n, i] of An) {
-			let a = d ? null : e.readings?.[n], o = Un(a), s = o === null || !a.unit || a.unit === "%" ? "" : a.unit;
-			j(r.cells[n].k, t[i]), j(r.cells[n].number, o === null ? "—" : o.slice(0, o.length - (s ? s.length + 1 : 0))), j(r.cells[n].unit, s), N(r.cells[n].unit, !s), M(r.cells[n].v, "class", o === null ? "ov-v none" : "ov-v");
+		M(r.rows.up.k, d ? t.lastSeen : t.up), M(r.rows.up.v, d ? e.last_seen ? f(t.ago, { time: Un(e.last_seen) }) : "—" : p ? Un(p) : "—");
+		for (let [n, i] of jn) {
+			let a = d ? null : e.readings?.[n], o = Wn(a), s = o === null || !a.unit || a.unit === "%" ? "" : a.unit;
+			M(r.cells[n].k, t[i]), M(r.cells[n].number, o === null ? "—" : o.slice(0, o.length - (s ? s.length + 1 : 0))), M(r.cells[n].unit, s), P(r.cells[n].unit, !s), N(r.cells[n].v, "class", o === null ? "ov-v none" : "ov-v");
 		}
 		this.#b(e, t);
 	}
 	#b(e, t) {
 		let n = this.#r, r = new Set(e.controls ?? []), i = e.state === "online" && (e.preview !== !1 || r.size > 0), a = i && r.has("screen");
-		if (N(n.screen, !a), j(n.screenLabel, t.screen), M(n.toggle, "aria-label", t.screen), M(n.range, "aria-label", t.brightness), a) {
+		if (P(n.screen, !a), M(n.screenLabel, t.screen), N(n.toggle, "aria-label", t.screen), N(n.range, "aria-label", t.brightness), a) {
 			let r = !!e.screen?.on;
 			this.#c && e.screen?.on === this.#c.on && this.#c.resolve(), typeof e.screen?.on == "boolean" && this.#f?.on === r && (this.#f = null, this.#e.syncControls(this.#t, !0)), this.paintSwitch(n.toggle);
 			let i = e.screen?.brightness, a = Number.isInteger(i) ? Math.max(1, Math.round(i * 100 / 255)) : null;
@@ -12005,31 +12086,31 @@ var Kn = class {
 			let o = this.#u?.percent ?? a;
 			!this.#l && o !== null && String(n.range.value) !== String(o) && (n.range.value = String(o));
 			let s = this.#u?.on ?? r;
-			P(n.range, this.#a.get("screen") === "busy" || !s || o === null), this.#l || j(n.pct, s ? o === null ? "" : `${o}%` : t.off);
+			F(n.range, this.#a.get("screen") === "busy" || !s || o === null), this.#l || M(n.pct, s ? o === null ? "" : `${o}%` : t.off);
 		}
 		let o = [], s = "";
-		for (let a of wn) {
+		for (let a of Tn) {
 			let c = this.#i.get(a);
 			if (!(i && (a === "view" ? e.preview === !0 : r.has(a)))) continue;
 			let l = this.#a.get(a);
-			if (a === "reboot") j(c, this.#d ? t.rebootNow : t.reboot), M(c, "class", this.#d ? "pbtn danger confirm ov-reboot" : "pbtn danger ov-reboot");
+			if (a === "reboot") M(c, this.#d ? t.rebootNow : t.reboot), N(c, "class", this.#d ? "pbtn danger confirm ov-reboot" : "pbtn danger ov-reboot");
 			else if (a === "view") {
 				if (this.#d) {
-					j(n.cancel, t.cancel), o.push(n.cancel);
+					M(n.cancel, t.cancel), o.push(n.cancel);
 					continue;
 				}
-				j(c, e.preview_control === !1 ? t.viewOnly : t.view);
+				M(c, e.preview_control === !1 ? t.viewOnly : t.view);
 			} else {
-				let [e, n, r] = Tn[a], i = a === "identify" && l === "done" ? "busy" : l;
-				j(c, t[e]), a === "dashboard" && M(c, "title", t.dashboardTitle), M(c, "class", i ? `pbtn ${i}` : "pbtn"), l === "busy" ? s = t[n] : l === "done" && (s = t[r]);
+				let [e, n, r] = En[a], i = a === "identify" && l === "done" ? "busy" : l;
+				M(c, t[e]), a === "dashboard" && N(c, "title", t.dashboardTitle), N(c, "class", i ? `pbtn ${i}` : "pbtn"), l === "busy" ? s = t[n] : l === "done" && (s = t[r]);
 			}
-			In(c, l === "busy"), o.push(c);
+			Ln(c, l === "busy"), o.push(c);
 		}
-		j(n.live, s);
+		M(n.live, s);
 		let c = Array.from(n.buttons.children);
-		(c.length !== o.length || o.some((e, t) => c[t] !== e)) && n.buttons.replaceChildren(...o), N(n.buttons, o.length === 0);
+		(c.length !== o.length || o.some((e, t) => c[t] !== e)) && n.buttons.replaceChildren(...o), P(n.buttons, o.length === 0);
 		let l = i ? "" : e.state === "restarting" ? t.whyRestarting : e.state === "online" ? t.whyNoSession : e.state === "not_loaded" ? t.whyNotLoaded : t.whyOffline;
-		j(n.why, l), N(n.why, !l), j(n.error, this.#f?.text ?? ""), N(n.error, !this.#f);
+		M(n.why, l), P(n.why, !l), M(n.error, this.#f?.text ?? ""), P(n.error, !this.#f);
 	}
 	#x() {
 		this.#n && this.update(this.#n, this.#p, this.#r.bandText.textContent);
@@ -12038,7 +12119,7 @@ var Kn = class {
 		return this.#a.get(e) === "busy";
 	}
 	paintSwitch(e) {
-		In(e, this.#a.get("screen") === "busy"), e.checked = this.#c?.on ?? !!this.#n.screen?.on;
+		Ln(e, this.#a.get("screen") === "busy"), e.checked = this.#c?.on ?? !!this.#n.screen?.on;
 	}
 	async send(e, t, n) {
 		if (this.busy(e)) return !1;
@@ -12049,7 +12130,7 @@ var Kn = class {
 				r && (this.#c = {
 					on: n.on,
 					resolve: a
-				}), this.#x(), this.#e.syncControls(this.#t, e === "screen"), i = setTimeout(o, Mn), this.#e.command(this.#t, t, n).then(r ? void 0 : a, o);
+				}), this.#x(), this.#e.syncControls(this.#t, e === "screen"), i = setTimeout(o, Nn), this.#e.command(this.#t, t, n).then(r ? void 0 : a, o);
 			}), this.#a.set(e, "done");
 		} catch (i) {
 			this.#a.set(e, "fail");
@@ -12063,7 +12144,7 @@ var Kn = class {
 			clearTimeout(i), e === "screen" && (this.#c = null), this.#e.syncControls(this.#t);
 		}
 		this.#x();
-		let o = e === "identify" && this.#a.get(e) === "done" ? Pn : jn;
+		let o = e === "identify" && this.#a.get(e) === "done" ? Fn : Mn;
 		return this.#_(e, () => {
 			this.#a.delete(e), e !== "screen" && this.#f === a && (this.#f = null), this.#x();
 		}, o), this.#a.get(e) === "done";
@@ -12074,11 +12155,11 @@ var Kn = class {
 			if (!this.#d) {
 				this.#d = !0, this.#_("confirm", () => {
 					this.#d = !1, this.#x();
-				}, Nn), this.#x();
+				}, Pn), this.#x();
 				return;
 			}
 			this.#C(), this.send("reboot", "reboot");
-		} else this.send(e, En[e] ?? e);
+		} else this.send(e, Dn[e] ?? e);
 	}
 	#C() {
 		this.#d = !1, clearTimeout(this.#o.get("confirm")), this.#x();
@@ -12091,13 +12172,13 @@ var Kn = class {
 		this.#u = {
 			on: !0,
 			percent: t,
-			until: Date.now() + Fn
+			until: Date.now() + In
 		}, this.send("screen", "screen", {
 			on: !0,
 			brightness: Math.max(1, Math.round(t * 255 / 100))
 		});
 	}
-}, { attach: Jn, normalize: Yn } = (function(e, t) {
+}, { attach: Yn, normalize: Xn } = (function(e, t) {
 	var n = Object.create(null), r = typeof e.WeakMap == "function" ? new e.WeakMap() : null, i = e.requestAnimationFrame || function(t) {
 		return e.setTimeout(t, 0);
 	};
@@ -12176,7 +12257,7 @@ var Kn = class {
 	};
 })(globalThis, !1);
 // src/tab-bar.mjs
-function Xn({ bar: e, nav: t, burger: n, doc: r }) {
+function Zn({ bar: e, nav: t, burger: n, doc: r }) {
 	let i = (t) => e.classList.contains(t);
 	function a(t) {
 		e.classList.toggle("nav-open", !!t), n.setAttribute("aria-expanded", t ? "true" : "false");
@@ -12199,7 +12280,7 @@ function Xn({ bar: e, nav: t, burger: n, doc: r }) {
 	};
 }
 // src/gesture-animation.mjs
-var Zn = (function() {
+var Qn = (function() {
 	var e = {
 		edge_top: {
 			band: [
@@ -12435,11 +12516,11 @@ var Zn = (function() {
 		triggers: Object.keys(e),
 		svg: i
 	};
-})(), Qn = {
+})(), $n = {
 	panel_unavailable: "gestureErrorPanel",
 	gesture_reset_refused: "gestureErrorRefused",
 	gesture_unavailable: "gestureErrorOldApp"
-}, $n = 20, er = "/* Gestures: one menu per row, cut short with an ellipsis like the app's .pkgsel; a long choice is shown\n     in full under the label; a panel that differs says so in a status line with the shared pill. */\n  .all .frow select.pkgsel{min-width:0;max-width:100%;text-overflow:ellipsis}\n  .all #gesture-rows select.pkgsel{width:170px;flex:0 1 auto}\n  .all #gesture-rows>.frow:first-child{border-top:0}\n  .all .gesture-full{color:var(--text-soft)}\n  /* The panels that differ run under the row at the card's full width, each with its Reset. */\n  .all .gesture-exceptions{flex:1 0 100%;margin:-4px 0 0;padding:0;list-style:none;font-size:.8em;color:var(--text-soft)}\n  .all .gesture-exceptions>li{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 6px;padding:3px 0}\n  .all .gesture-exceptions>li>span:nth-child(2){flex:1 1 auto}", tr = "<section class=\"card\" id=\"gesture-card\" hidden><h2 id=\"gesture-card-title\"></h2>\n      <div id=\"gesture-rows\"></div>\n      <div id=\"row-gesture-result\" class=\"frow\" hidden><p id=\"gesture-result\" class=\"flabel muted\" role=\"status\" aria-live=\"polite\"></p></div>\n    </section>", nr = "<div class=\"cfg-help\" id=\"gesture-help\" role=\"dialog\" aria-labelledby=\"gesture-help-title\"><div class=\"cfg-help-head\"><b id=\"gesture-help-title\"></b><button class=\"cfg-help-close\" id=\"gesture-help-close\" type=\"button\"></button></div><div class=\"cfg-help-body\"><div id=\"gesture-help-drawing\"></div><p id=\"gesture-help-text\"></p><p id=\"gesture-help-ha\"></p></div></div>", rr = {
+}, er = 20, tr = "/* Gestures: one menu per row, cut short with an ellipsis like the app's .pkgsel; a long choice is shown\n     in full under the label; a panel that differs says so in a status line with the shared pill. */\n  .all .frow select.pkgsel{min-width:0;max-width:100%;text-overflow:ellipsis}\n  .all #gesture-rows select.pkgsel{width:170px;flex:0 1 auto}\n  .all #gesture-rows>.frow:first-child{border-top:0}\n  .all .gesture-full{color:var(--text-soft)}\n  /* The panels that differ run under the row at the card's full width, each with its Reset. */\n  .all .gesture-exceptions{flex:1 0 100%;margin:-4px 0 0;padding:0;list-style:none;font-size:.8em;color:var(--text-soft)}\n  .all .gesture-exceptions>li{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 6px;padding:3px 0}\n  .all .gesture-exceptions>li>span:nth-child(2){flex:1 1 auto}", nr = "<section class=\"card\" id=\"gesture-card\" hidden><h2 id=\"gesture-card-title\"></h2>\n      <div id=\"gesture-rows\"></div>\n      <div id=\"row-gesture-result\" class=\"frow\" hidden><p id=\"gesture-result\" class=\"flabel muted\" role=\"status\" aria-live=\"polite\"></p></div>\n    </section>", rr = "<div class=\"cfg-help\" id=\"gesture-help\" role=\"dialog\" aria-labelledby=\"gesture-help-title\"><div class=\"cfg-help-head\"><b id=\"gesture-help-title\"></b><button class=\"cfg-help-close\" id=\"gesture-help-close\" type=\"button\"></button></div><div class=\"cfg-help-body\"><div id=\"gesture-help-drawing\"></div><p id=\"gesture-help-text\"></p><p id=\"gesture-help-ha\"></p></div></div>", ir = {
 	"gesture-card-title": "gesturesCard",
 	"gesture-help-ha": "gestureHelpHa"
 };
@@ -12447,10 +12528,10 @@ function J(e, t) {
 	let n = String(t).replace(/[_:]([a-z])/g, (e, t) => t.toUpperCase());
 	return `gesture${e}${n.charAt(0).toUpperCase()}${n.slice(1)}`;
 }
-function ir(e) {
+function ar(e) {
 	return Array.isArray(e?.triggers) && !!e.bindings && typeof e.bindings == "object" && Array.isArray(e.menu) && !!e.differs && typeof e.differs == "object";
 }
-var ar = class {
+var or = class {
 	#e;
 	#t;
 	#n = null;
@@ -12478,7 +12559,7 @@ var ar = class {
 		this.#t.render();
 	}
 	#m(e, t) {
-		e < this.#i || !ir(t) || (this.#i = e, this.#n = t);
+		e < this.#i || !ar(t) || (this.#i = e, this.#n = t);
 	}
 	#h(e, t) {
 		t === "none" && this.#a.delete(e), this.#o.set(e, t), this.#d = t === "none" ? "add" : e, this.#_(`set:${e}`, {
@@ -12516,7 +12597,7 @@ var ar = class {
 				} catch (e) {
 					this.#l = {
 						kind: "error",
-						key: Qn[e?.code] ?? "errorFailed"
+						key: $n[e?.code] ?? "errorFailed"
 					};
 				}
 				n.action !== void 0 && !this.#s.has(t) && (this.#o.delete(n.trigger), this.#n?.bindings?.[n.trigger] === n.action && this.#a.delete(n.trigger));
@@ -12528,17 +12609,17 @@ var ar = class {
 		this.#u = e;
 		let n = u("allPanels", this.#t.hass()?.language);
 		if (e !== null) {
-			j(this.#p("gesture-help-title"), n[J("Trigger", e)] ?? e), j(this.#p("gesture-help-text"), n[J("Desc", e)] ?? "");
-			let t = Zn.svg(document, e, n[J("Trigger", e)] ?? e);
+			M(this.#p("gesture-help-title"), n[J("Trigger", e)] ?? e), M(this.#p("gesture-help-text"), n[J("Desc", e)] ?? "");
+			let t = Qn.svg(document, e, n[J("Trigger", e)] ?? e);
 			this.#p("gesture-help-drawing").replaceChildren(...t ? [t] : []);
 		}
 		Kt(this.#p("gesture-help"), t, e !== null), this.#t.render();
 	}
 	render(e) {
 		let t = this.#n;
-		N(this.#p("gesture-card"), !t);
+		P(this.#p("gesture-card"), !t);
 		let n = this.#p("gesture-result");
-		if (j(n, this.#l ? e[this.#l.key] : ""), N(this.#p("row-gesture-result"), !this.#l), M(n, "data-kind", this.#l ? this.#l.kind : null), M(this.#p("gesture-help-close"), "aria-label", e.close), j(this.#p("gesture-help-close"), "×"), !t) return;
+		if (M(n, this.#l ? e[this.#l.key] : ""), P(this.#p("row-gesture-result"), !this.#l), N(n, "data-kind", this.#l ? this.#l.kind : null), N(this.#p("gesture-help-close"), "aria-label", e.close), M(this.#p("gesture-help-close"), "×"), !t) return;
 		let r = /* @__PURE__ */ new Map([["none", e.gestureOff], ["ignore", e.gestureNothing]]), i = /* @__PURE__ */ new Set(), a = [];
 		for (let { group: n, options: o } of t.menu) {
 			let t = (Array.isArray(o) ? o : []).filter((e) => typeof e?.action == "string").map((t) => {
@@ -12557,7 +12638,7 @@ var ar = class {
 			trigger: null,
 			free: l,
 			adding: this.#f
-		}], m = F(this.#p("gesture-rows"), p, (e) => e.trigger ?? "add", (e) => JSON.stringify([
+		}], m = I(this.#p("gesture-rows"), p, (e) => e.trigger ?? "add", (e) => JSON.stringify([
 			e,
 			u,
 			e.trigger !== null && this.#u === e.trigger
@@ -12566,9 +12647,9 @@ var ar = class {
 		this.#d !== null && (d.get(this.#d)?.focus?.(), this.#d = null);
 	}
 	#b({ trigger: e, current: t, differs: n }, r, i, a, o) {
-		let s = r[J("Trigger", e)] ?? e, c = s.split(" "), l = c.pop(), u = U("span");
-		c.length && u.append(U("span", {}, `${c.join(" ")} `));
-		let d = U("span", { class: "flabel-tail" }, l), p = U("button", {
+		let s = r[J("Trigger", e)] ?? e, c = s.split(" "), l = c.pop(), u = W("span");
+		c.length && u.append(W("span", {}, `${c.join(" ")} `));
+		let d = W("span", { class: "flabel-tail" }, l), p = W("button", {
 			class: "info-btn",
 			type: "button",
 			id: `gesture-info-${e}`,
@@ -12577,22 +12658,22 @@ var ar = class {
 			"aria-label": f(r.gestureAbout, { gesture: s })
 		});
 		p.addEventListener("click", () => this.#y(this.#u === e ? null : e, p)), d.append(p), u.append(d);
-		let m = U("div", { class: "flabel" });
-		m.append(u, U("small", { class: "fsum" }, r[J("Desc", e)] ?? ""));
+		let m = W("div", { class: "flabel" });
+		m.append(u, W("small", { class: "fsum" }, r[J("Desc", e)] ?? ""));
 		let h = (e) => a.get(e) ?? r[J("Action", e)] ?? e.slice(e.indexOf(":") + 1), g = h(t);
-		g.length > $n && m.append(U("small", { class: "gesture-full" }, g)), o.has(t) && m.append(U("small", { class: "fsum" }, r.gestureRunsInHa)), t === "ignore" && m.append(U("small", { class: "fsum" }, r.gestureIgnoreNote));
-		let _ = U("button", {
+		g.length > er && m.append(W("small", { class: "gesture-full" }, g)), o.has(t) && m.append(W("small", { class: "fsum" }, r.gestureRunsInHa)), t === "ignore" && m.append(W("small", { class: "fsum" }, r.gestureIgnoreNote));
+		let _ = W("button", {
 			class: "linkbtn",
 			type: "button",
 			id: `gesture-remove-${e}`,
 			"aria-label": f(r.gestureRemoveLabel, { gesture: s })
 		}, r.gestureRemove);
 		_.addEventListener("click", () => this.#g(e));
-		let v = U("small", { class: "cfg-row-message gesture-remove" });
+		let v = W("small", { class: "cfg-row-message gesture-remove" });
 		v.append(_), (t !== "none" || this.#a.has(e)) && m.append(v);
-		let y = U("ul", { class: "gesture-exceptions" });
+		let y = W("ul", { class: "gesture-exceptions" });
 		for (let t of n) {
-			let n = U("li", { class: "cfg-row-message" }), i = U("button", {
+			let n = W("li", { class: "cfg-row-message" }), i = W("button", {
 				class: "linkbtn",
 				type: "button",
 				id: `gesture-reset-${e}-${t.entry_id}`,
@@ -12605,56 +12686,56 @@ var ar = class {
 				type: "panel_assistant/gestures/reset",
 				entry_id: t.entry_id,
 				trigger: e
-			})), n.append(U("span", { class: "pill dot" }, r.gestureDiffers), U("span", {}, `${f(r.gestureDiffersLine, {
+			})), n.append(W("span", { class: "pill dot" }, r.gestureDiffers), W("span", {}, `${f(r.gestureDiffersLine, {
 				panel: t.panel,
 				action: h(t.action)
 			})} `), i), y.append(n);
 		}
-		let b = U("select", {
+		let b = W("select", {
 			class: "pkgsel",
 			id: `gesture-select-${e}`,
 			"aria-label": s
 		});
 		if (t === "none" || !a.has(t)) {
-			let e = G(t, t === "none" ? r.gestureChoose : g);
+			let e = K(t, t === "none" ? r.gestureChoose : g);
 			e.disabled = !0, b.append(e);
 		}
-		(e !== "wave" || t === "ignore") && b.append(G("ignore", r.gestureNothing));
+		(e !== "wave" || t === "ignore") && b.append(K("ignore", r.gestureNothing));
 		for (let [e, t] of i) {
-			let n = U("optgroup", { label: e });
-			n.append(...t.map(([e, t]) => G(e, t))), b.append(n);
+			let n = W("optgroup", { label: e });
+			n.append(...t.map(([e, t]) => K(e, t))), b.append(n);
 		}
 		b.value = t, b.addEventListener("change", (n) => {
 			let r = n?.target?.value ?? b.value;
 			r !== t && this.#h(e, r);
 		});
-		let x = U("div", { class: "fctl" });
+		let x = W("div", { class: "fctl" });
 		x.append(b);
-		let S = U("div", {
+		let S = W("div", {
 			class: "frow",
 			id: `gesture-${e}`
 		});
 		return S.append(m, x), n.length && S.append(y), S.gestureSelect = b, S;
 	}
 	#x({ free: e, adding: t }, n) {
-		let r = U("select", {
+		let r = W("select", {
 			id: "gesture-add-select",
 			"aria-label": n.gestureAdd
 		});
-		r.append(G("", n.gestureChoose), ...e.map((e) => G(e, n[J("Trigger", e)] ?? e))), r.value = t ?? "", r.addEventListener("change", (t) => {
+		r.append(K("", n.gestureChoose), ...e.map((e) => K(e, n[J("Trigger", e)] ?? e))), r.value = t ?? "", r.addEventListener("change", (t) => {
 			let n = t?.target?.value ?? r.value;
 			this.#f = e.includes(n) ? n : null, this.#d = "add", this.#t.render();
 		});
-		let i = U("div", { class: "flabel" });
-		i.append(U("span", {}, n.gestureAdd), U("small", { class: "fsum" }, n.gestureAddDesc));
-		let a = U("div", { class: "fctl" });
+		let i = W("div", { class: "flabel" });
+		i.append(W("span", {}, n.gestureAdd), W("small", { class: "fsum" }, n.gestureAddDesc));
+		let a = W("div", { class: "fctl" });
 		a.append(r);
-		let o = U("div", {
+		let o = W("div", {
 			class: "frow",
 			id: "gesture-add"
 		});
 		if (o.append(i, a), t) {
-			let e = n[J("Trigger", t)] ?? t, r = U("button", {
+			let e = n[J("Trigger", t)] ?? t, r = W("button", {
 				class: "pbtn primary",
 				type: "button",
 				id: "gesture-add-go"
@@ -12662,23 +12743,23 @@ var ar = class {
 			r.addEventListener("click", () => {
 				this.#f = null, this.#a.add(t), this.#d = t, this.#t.render();
 			});
-			let i = U("div");
-			i.append(U("p", {}, n[J("Desc", t)] ?? ""), r);
-			let a = U("div", {
+			let i = W("div");
+			i.append(W("p", {}, n[J("Desc", t)] ?? ""), r);
+			let a = W("div", {
 				class: "gesture-preview",
 				id: "gesture-add-preview"
-			}), s = Zn.svg(document, t, e);
+			}), s = Qn.svg(document, t, e);
 			s && a.append(s), a.append(i), o.append(a);
 		}
 		return o.hidden = e.length === 0, o.gestureSelect = r, o;
 	}
-}, or = {
+}, sr = {
 	last_wake_word: "voiceErrorLastWord",
 	wake_word_refused: "voiceErrorRefused",
 	wake_word_unavailable: "voiceErrorUnavailable",
 	wake_word_download_failed: "voiceErrorDownload",
 	wake_word_name: "voiceErrorName"
-}, sr = 3, cr = "/* Voice assistant (the signed-off draft 2c): Basic shows the word chips; Advanced, or the card's own reveal, shows\n     one line per word with its pipeline menu, adding a word and the stop word. */\n  .all .vw-chips{display:flex;flex-wrap:wrap;gap:8px;padding:2px 0 10px}\n  .all .vw-chip{display:inline-flex;align-items:center;gap:7px;padding:5px 11px 5px 9px;border:1px solid var(--border2);border-radius:999px;font-size:14px;color:var(--text);background:var(--input-bg2);cursor:pointer}\n  .all .vw-chip:has(input:checked){border-color:var(--accent);background:var(--info-bg)}\n  .all .vw-chip input{margin:0;width:15px;height:15px;accent-color:var(--primary)}\n  .all .vw-list{padding:2px 0 6px}\n  .all .vw-hrow,.all .vw-row{display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--config-divider)}\n  .all .vw-hrow{font-size:12.5px;color:var(--dim);padding:4px 0 6px}\n  .all .vw-hrow .vw-name{padding-left:26px}\n  .all .vw-row{padding:7px 0}\n  .all .vw-row:last-child{border-bottom:0}\n  .all .vw-row input[type=checkbox]{margin:0;width:16px;height:16px;flex:none;accent-color:var(--primary)}\n  .all .vw-name{flex:1 1 auto;min-width:0}\n  .all .vw-name b{font-weight:500;color:var(--text);overflow-wrap:anywhere}\n  .all .vw-name small{display:block;color:var(--dim);font-size:12.5px;margin-top:1px;overflow-wrap:anywhere}\n  .all .vw-ctl{flex:none;min-width:0}\n  .all .vw-ctl select{font:inherit;font-size:14px;height:32px;padding:0 6px;max-width:13em;background:var(--input-bg2);color:var(--text);border:1px solid var(--border2);border-radius:6px;text-overflow:ellipsis}\n  .all .vw-ctl select:disabled{color:var(--disabled-fg);background:var(--disabled-bg)}\n  .all .vw-stack>.flabel{flex:1 1 100%}\n  .all .vw-stack>.fctl{flex:1 1 100%;max-width:100%;justify-content:flex-start;margin-left:0}\n  .all .vw-add .fctl{gap:8px;flex-wrap:wrap}\n  .all .vw-add select{min-width:0;max-width:100%}\n  .all .vw-differed{margin:0 0 10px;font-size:13.5px}\n  .all .vw-differed .linkbtn{margin-left:6px}\n  .all #voice-file{display:none}", lr = "<section class=\"card vcard\" id=\"voice-card\" hidden><h2 id=\"voice-card-title\"></h2>\n      <div class=\"frow frow-field\"><div class=\"flabel\"><span id=\"label-voice-words\"></span><small id=\"desc-voice-words\" class=\"fsum\"></small></div></div>\n      <p id=\"voice-differed\" class=\"notice vw-differed\" role=\"status\" hidden><span id=\"voice-differed-text\"></span><button id=\"voice-dismiss\" class=\"linkbtn\" type=\"button\"></button></p>\n      <div id=\"voice-chips\" class=\"vw-chips basic-only\" role=\"group\"></div>\n      <div id=\"voice-list\" class=\"vw-list adv\" role=\"group\"></div>\n      <div class=\"frow frow-action vw-stack vw-add adv\" id=\"voice-add-row\"><div class=\"flabel\"><span><span class=\"flabel-tail\"><label for=\"voice-add\" id=\"label-voice-add\"></label><span class=\"adv-mark\" role=\"img\" id=\"voice-add-mark\"></span></span></span><small class=\"fsum\"><span id=\"desc-voice-add\"></span> <a id=\"voice-train\" class=\"linkbtn\" href=\"https://panel-assistant.io/go/custom-wake-words\" target=\"_blank\" rel=\"noopener\"></a></small></div><div class=\"fctl\"><select id=\"voice-add\"></select><button class=\"pbtn\" type=\"button\" id=\"voice-add-button\"></button><input id=\"voice-file\" type=\"file\" accept=\".json,.tflite\" multiple></div></div>\n      <div class=\"frow frow-compact adv\" id=\"voice-stop-row\"><div class=\"flabel\"><span><span class=\"flabel-tail\"><label for=\"voice-stop\" id=\"label-voice-stop\"></label><span class=\"adv-mark\" role=\"img\" id=\"voice-stop-mark\"></span></span></span><small id=\"desc-voice-stop\" class=\"fsum\"></small></div><label class=\"fctl\"><input id=\"voice-stop\" type=\"checkbox\"><span class=\"toggle\"></span></label></div>\n      <p id=\"voice-status\" class=\"vw-status\" role=\"status\" aria-live=\"polite\"></p>\n      <div id=\"row-voice-result\" class=\"frow\" hidden><p id=\"voice-result\" class=\"flabel muted\" role=\"status\" aria-live=\"polite\"></p></div>\n      <button class=\"cfg-more\" id=\"voice-more\" type=\"button\" aria-expanded=\"false\"></button>\n    </section>", ur = {
+}, cr = 3, lr = "/* Voice assistant (the signed-off draft 2c): Basic shows the word chips; Advanced, or the card's own reveal, shows\n     one line per word with its pipeline menu, adding a word and the stop word. */\n  .all .vw-chips{display:flex;flex-wrap:wrap;gap:8px;padding:2px 0 10px}\n  .all .vw-chip{display:inline-flex;align-items:center;gap:7px;padding:5px 11px 5px 9px;border:1px solid var(--border2);border-radius:999px;font-size:14px;color:var(--text);background:var(--input-bg2);cursor:pointer}\n  .all .vw-chip:has(input:checked){border-color:var(--accent);background:var(--info-bg)}\n  .all .vw-chip input{margin:0;width:15px;height:15px;accent-color:var(--primary)}\n  .all .vw-list{padding:2px 0 6px}\n  .all .vw-hrow,.all .vw-row{display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--config-divider)}\n  .all .vw-hrow{font-size:12.5px;color:var(--dim);padding:4px 0 6px}\n  .all .vw-hrow .vw-name{padding-left:26px}\n  .all .vw-row{padding:7px 0}\n  .all .vw-row:last-child{border-bottom:0}\n  .all .vw-row input[type=checkbox]{margin:0;width:16px;height:16px;flex:none;accent-color:var(--primary)}\n  .all .vw-name{flex:1 1 auto;min-width:0}\n  .all .vw-name b{font-weight:500;color:var(--text);overflow-wrap:anywhere}\n  .all .vw-name small{display:block;color:var(--dim);font-size:12.5px;margin-top:1px;overflow-wrap:anywhere}\n  .all .vw-ctl{flex:none;min-width:0}\n  .all .vw-ctl select{font:inherit;font-size:14px;height:32px;padding:0 6px;max-width:13em;background:var(--input-bg2);color:var(--text);border:1px solid var(--border2);border-radius:6px;text-overflow:ellipsis}\n  .all .vw-ctl select:disabled{color:var(--disabled-fg);background:var(--disabled-bg)}\n  .all .vw-stack>.flabel{flex:1 1 100%}\n  .all .vw-stack>.fctl{flex:1 1 100%;max-width:100%;justify-content:flex-start;margin-left:0}\n  .all .vw-add .fctl{gap:8px;flex-wrap:wrap}\n  .all .vw-add select{min-width:0;max-width:100%}\n  .all .vw-differed{margin:0 0 10px;font-size:13.5px}\n  .all .vw-differed .linkbtn{margin-left:6px}\n  .all #voice-file{display:none}", ur = "<section class=\"card vcard\" id=\"voice-card\" hidden><h2 id=\"voice-card-title\"></h2>\n      <div class=\"frow frow-field\"><div class=\"flabel\"><span id=\"label-voice-words\"></span><small id=\"desc-voice-words\" class=\"fsum\"></small></div></div>\n      <p id=\"voice-differed\" class=\"notice vw-differed\" role=\"status\" hidden><span id=\"voice-differed-text\"></span><button id=\"voice-dismiss\" class=\"linkbtn\" type=\"button\"></button></p>\n      <div id=\"voice-chips\" class=\"vw-chips basic-only\" role=\"group\"></div>\n      <div id=\"voice-list\" class=\"vw-list adv\" role=\"group\"></div>\n      <div class=\"frow frow-action vw-stack vw-add adv\" id=\"voice-add-row\"><div class=\"flabel\"><span><span class=\"flabel-tail\"><label for=\"voice-add\" id=\"label-voice-add\"></label><span class=\"adv-mark\" role=\"img\" id=\"voice-add-mark\"></span></span></span><small class=\"fsum\"><span id=\"desc-voice-add\"></span> <a id=\"voice-train\" class=\"linkbtn\" href=\"https://panel-assistant.io/go/custom-wake-words\" target=\"_blank\" rel=\"noopener\"></a></small></div><div class=\"fctl\"><select id=\"voice-add\"></select><button class=\"pbtn\" type=\"button\" id=\"voice-add-button\"></button><input id=\"voice-file\" type=\"file\" accept=\".json,.tflite\" multiple></div></div>\n      <div class=\"frow frow-compact adv\" id=\"voice-stop-row\"><div class=\"flabel\"><span><span class=\"flabel-tail\"><label for=\"voice-stop\" id=\"label-voice-stop\"></label><span class=\"adv-mark\" role=\"img\" id=\"voice-stop-mark\"></span></span></span><small id=\"desc-voice-stop\" class=\"fsum\"></small></div><label class=\"fctl\"><input id=\"voice-stop\" type=\"checkbox\"><span class=\"toggle\"></span></label></div>\n      <p id=\"voice-status\" class=\"vw-status\" role=\"status\" aria-live=\"polite\"></p>\n      <div id=\"row-voice-result\" class=\"frow\" hidden><p id=\"voice-result\" class=\"flabel muted\" role=\"status\" aria-live=\"polite\"></p></div>\n      <button class=\"cfg-more\" id=\"voice-more\" type=\"button\" aria-expanded=\"false\"></button>\n    </section>", dr = {
 	"voice-card-title": "voiceCard",
 	"label-voice-words": "voiceWords",
 	"desc-voice-words": "voiceWordsDesc",
@@ -12690,15 +12771,15 @@ var ar = class {
 	"desc-voice-stop": "voiceStopWordDesc",
 	"voice-dismiss": "voiceDismiss"
 };
-function dr(e) {
+function fr(e) {
 	return Number.isInteger(e?.revision) && typeof e.seeded == "boolean" && Array.isArray(e.wake_words) && Array.isArray(e.words) && Array.isArray(e.community) && Array.isArray(e.assist_pipelines) && !!e.pipelines && typeof e.pipelines == "object" && !!e.status && typeof e.status == "object" && Array.isArray(e.differed);
 }
-async function fr(e) {
+async function pr(e) {
 	let t = new Uint8Array(await e.arrayBuffer()), n = "";
 	for (let e = 0; e < t.length; e += 32768) n += String.fromCharCode(...t.subarray(e, e + 32768));
 	return btoa(n);
 }
-var pr = class {
+var mr = class {
 	#e;
 	#t;
 	#n = null;
@@ -12732,7 +12813,7 @@ var pr = class {
 		this.#t.render();
 	}
 	#d(e) {
-		!dr(e) || e.revision < this.#r || (this.#r = e.revision, this.#c = e, this.#n = {
+		!fr(e) || e.revision < this.#r || (this.#r = e.revision, this.#c = e, this.#n = {
 			...e,
 			wake_words: this.#f(e.wake_words, this.#l)
 		});
@@ -12765,7 +12846,7 @@ var pr = class {
 					let n = e?.code === "invalid_format" && t.type.endsWith("/import");
 					this.#o = {
 						kind: "error",
-						key: n ? "voiceErrorRefused" : or[e?.code] ?? "errorFailed"
+						key: n ? "voiceErrorRefused" : sr[e?.code] ?? "errorFailed"
 					};
 					let r = this.#o;
 					this.#l = this.#l.filter((e) => e.message !== t), await this.load(), this.#o = r;
@@ -12785,7 +12866,7 @@ var pr = class {
 				type: "panel_assistant/voice/import",
 				name: n.name,
 				manifest: await n.text(),
-				model: await fr(r)
+				model: await pr(r)
 			}, "voiceAdding");
 		} catch {
 			this.#o = {
@@ -12810,24 +12891,24 @@ var pr = class {
 	}
 	render(e) {
 		let t = this.#n, n = this.#u("voice-card");
-		if (N(n, !t?.visible), !t) return;
+		if (P(n, !t?.visible), !t) return;
 		let r = this.#t.advanced(), i = r || this.#i;
-		M(n, "class", i ? "card vcard show-adv" : "card vcard");
+		N(n, "class", i ? "card vcard show-adv" : "card vcard");
 		let a = this.#u("voice-more");
-		N(a, r), M(a, "aria-expanded", String(i)), j(a, i ? e.voiceHideAdvanced : f(e.voiceShowAdvanced, { count: sr }));
-		for (let t of ["voice-add-mark", "voice-stop-mark"]) M(this.#u(t), "aria-label", e.voiceAdvancedMark), j(this.#u(t), "◆");
-		M(this.#u("voice-chips"), "aria-label", e.voiceWords), M(this.#u("voice-list"), "aria-label", e.voiceListLabel);
+		P(a, r), N(a, "aria-expanded", String(i)), M(a, i ? e.voiceHideAdvanced : f(e.voiceShowAdvanced, { count: cr }));
+		for (let t of ["voice-add-mark", "voice-stop-mark"]) N(this.#u(t), "aria-label", e.voiceAdvancedMark), M(this.#u(t), "◆");
+		N(this.#u("voice-chips"), "aria-label", e.voiceWords), N(this.#u("voice-list"), "aria-label", e.voiceListLabel);
 		let o = new Set(t.wake_words), s = t.words.filter((e) => typeof e?.id == "string" && typeof e.phrase == "string"), c = this.#t.hass()?.language;
-		F(this.#u("voice-chips"), s, (e) => e.id, (e) => JSON.stringify([e, o.has(e.id)]), (e) => {
-			let t = U("input", {
+		I(this.#u("voice-chips"), s, (e) => e.id, (e) => JSON.stringify([e, o.has(e.id)]), (e) => {
+			let t = W("input", {
 				type: "checkbox",
 				id: `voice-chip-${e.id}`
 			});
 			t.checked = o.has(e.id), t.addEventListener("change", () => this.#g(e.id, t.checked === !0));
-			let n = U("label", { class: "vw-chip" });
-			return n.append(t, U("span", {}, e.phrase)), n;
+			let n = W("label", { class: "vw-chip" });
+			return n.append(t, W("span", {}, e.phrase)), n;
 		});
-		let l = t.assist_pipelines.filter((e) => typeof e?.id == "string" && typeof e.name == "string"), u = [{ head: !0 }, ...s], p = F(this.#u("voice-list"), u, (e) => e.head ? "head" : e.id, (e) => JSON.stringify([
+		let l = t.assist_pipelines.filter((e) => typeof e?.id == "string" && typeof e.name == "string"), u = [{ head: !0 }, ...s], p = I(this.#u("voice-list"), u, (e) => e.head ? "head" : e.id, (e) => JSON.stringify([
 			e,
 			o.has(e.id),
 			t.pipelines[e.id] ?? "",
@@ -12835,24 +12916,24 @@ var pr = class {
 			c
 		]), (n) => {
 			if (n.head) {
-				let t = U("div", {
+				let t = W("div", {
 					class: "vw-hrow",
 					"aria-hidden": "true"
 				});
-				return t.append(U("span", { class: "vw-name" }, e.voiceWordHeader), U("span", {}, e.voiceStarts)), t;
+				return t.append(W("span", { class: "vw-name" }, e.voiceWordHeader), W("span", {}, e.voiceStarts)), t;
 			}
-			let r = U("div", {
+			let r = W("div", {
 				class: "vw-row",
 				id: `voice-row-${n.id}`
-			}), i = U("input", {
+			}), i = W("input", {
 				type: "checkbox",
 				id: `voice-word-${n.id}`,
 				"aria-label": f(e.voiceListenFor, { word: n.phrase })
 			});
 			i.checked = o.has(n.id), i.addEventListener("change", () => this.#g(n.id, i.checked === !0));
-			let a = U("div", { class: "vw-name" });
-			if (a.append(U("b", {}, n.phrase)), n.source === "community" || n.source === "own") {
-				let t = U("small", {}, `${n.source === "community" ? e.voiceCommunity : e.voiceOwn} · `), r = U("button", {
+			let a = W("div", { class: "vw-name" });
+			if (a.append(W("b", {}, n.phrase)), n.source === "community" || n.source === "own") {
+				let t = W("small", {}, `${n.source === "community" ? e.voiceCommunity : e.voiceOwn} · `), r = W("button", {
 					class: "linkbtn",
 					type: "button",
 					id: `voice-remove-${n.id}`,
@@ -12863,16 +12944,16 @@ var pr = class {
 					wake_word: n.id
 				})), t.append(r), a.append(t);
 			}
-			let s = t.pipelines[n.id] ?? "", c = U("select", {
+			let s = t.pipelines[n.id] ?? "", c = W("select", {
 				id: `voice-pipeline-${n.id}`,
 				"aria-label": f(e.voicePipelineFor, { word: n.phrase })
 			});
-			c.append(G("", e.voicePreferred), ...l.map((e) => G(e.id, e.name))), s && !l.some((e) => e.id === s) && c.append(G(s, s)), c.value = s, c.disabled = !o.has(n.id), c.addEventListener("change", () => this.#p({
+			c.append(K("", e.voicePreferred), ...l.map((e) => K(e.id, e.name))), s && !l.some((e) => e.id === s) && c.append(K(s, s)), c.value = s, c.disabled = !o.has(n.id), c.addEventListener("change", () => this.#p({
 				type: "panel_assistant/voice/set",
 				wake_word: n.id,
 				pipeline: c.value
 			}));
-			let u = U("div", { class: "vw-ctl" });
+			let u = W("div", { class: "vw-ctl" });
 			return u.append(c), r.append(i, a, u), r.pipeline = c, r;
 		});
 		if (!this.#a) for (let { item: e, pipeline: n } of p) {
@@ -12883,20 +12964,20 @@ var pr = class {
 		if (m.dataset?.signature !== g) {
 			let t = m.value;
 			if (m.replaceChildren(), h.length) {
-				let t = U("optgroup", { label: e.voiceCommunity });
-				t.append(...h.map((e) => G(e.id, e.phrase))), m.append(t);
+				let t = W("optgroup", { label: e.voiceCommunity });
+				t.append(...h.map((e) => K(e.id, e.phrase))), m.append(t);
 			}
-			let n = U("optgroup", { label: e.voiceOwn });
-			n.append(G("import", e.voiceImport)), m.append(n), m.value = t, m.value ||= h[0]?.id ?? "import", m.dataset && (m.dataset.signature = g);
+			let n = W("optgroup", { label: e.voiceOwn });
+			n.append(K("import", e.voiceImport)), m.append(n), m.value = t, m.value ||= h[0]?.id ?? "import", m.dataset && (m.dataset.signature = g);
 		}
 		this.#a || (this.#u("voice-stop").checked = t.stop_word === !0);
 		let _ = t.differed.filter((e) => typeof e?.panel == "string");
-		N(this.#u("voice-differed"), _.length === 0);
+		P(this.#u("voice-differed"), _.length === 0);
 		let v = _.map((t) => {
 			let n = [];
 			return t.gains?.length && n.push(f(e.voiceDifferedAdds, { words: t.gains.join(", ") })), t.loses?.length && n.push(f(e.voiceDifferedDrops, { words: t.loses.join(", ") })), `${t.panel} (${n.join("; ")})`;
 		});
-		j(this.#u("voice-differed-text"), _.length ? `${e.voiceDiffered} ${v.join(", ")}.` : "");
+		M(this.#u("voice-differed-text"), _.length ? `${e.voiceDiffered} ${v.join(", ")}.` : "");
 		let y = t.status, b = [];
 		t.seeded ? Array.isArray(y.following) && y.following.length && b.push(["ok", d(e, "voiceFollowing", "voiceFollowing", y.following.length, { count: y.following.length })]) : b.push(["", e.voiceUnseeded]);
 		for (let [t, n] of [[y.installing, e.voiceInstalling], [y.no_copy, e.voiceNoCopy]]) for (let e of Array.isArray(t) ? t : []) typeof e?.panel == "string" && Array.isArray(e.words) && b.push(["warn", f(n, {
@@ -12904,15 +12985,15 @@ var pr = class {
 			panel: e.panel
 		})]);
 		for (let t of Array.isArray(y.cannot_follow) ? y.cannot_follow : []) typeof t == "string" && b.push(["warn", f(e.voiceCannotFollow, { panel: t })]);
-		F(this.#u("voice-status"), b, (e) => e.join("\n"), () => "", ([e, t]) => U("span", e ? { class: e } : {}, t)), N(this.#u("voice-status"), b.length === 0);
+		I(this.#u("voice-status"), b, (e) => e.join("\n"), () => "", ([e, t]) => W("span", e ? { class: e } : {}, t)), P(this.#u("voice-status"), b.length === 0);
 		let x = this.#u("voice-result");
-		j(x, this.#o ? e[this.#o.key] ?? "" : ""), N(this.#u("row-voice-result"), !this.#o), M(x, "data-kind", this.#o ? this.#o.kind : null);
+		M(x, this.#o ? e[this.#o.key] ?? "" : ""), P(this.#u("row-voice-result"), !this.#o), N(x, "data-kind", this.#o ? this.#o.kind : null);
 	}
-}, mr = "<section class=\"card\" id=\"search-card\"><h2 id=\"search-card-title\"></h2>\n      <div class=\"frow frow-compact\"><div class=\"flabel\"><span><label for=\"search-on\" id=\"label-search\"></label></span><small id=\"desc-search\" class=\"fsum\"></small></div><label class=\"fctl\"><input id=\"search-on\" type=\"checkbox\"><span class=\"toggle\"></span></label></div>\n      <div id=\"row-search-result\" class=\"frow\" hidden><p id=\"search-result\" class=\"flabel muted\" role=\"status\" aria-live=\"polite\"></p></div>\n    </section>", hr = {
+}, hr = "<section class=\"card\" id=\"search-card\"><h2 id=\"search-card-title\"></h2>\n      <div class=\"frow frow-compact\"><div class=\"flabel\"><span><label for=\"search-on\" id=\"label-search\"></label></span><small id=\"desc-search\" class=\"fsum\"></small></div><label class=\"fctl\"><input id=\"search-on\" type=\"checkbox\"><span class=\"toggle\"></span></label></div>\n      <div id=\"row-search-result\" class=\"frow\" hidden><p id=\"search-result\" class=\"flabel muted\" role=\"status\" aria-live=\"polite\"></p></div>\n    </section>", gr = {
 	"search-card-title": "searchCard",
 	"label-search": "searchLabel",
 	"desc-search": "descSearch"
-}, gr = class {
+}, _r = class {
 	#e;
 	#t;
 	#n = null;
@@ -12956,32 +13037,32 @@ var pr = class {
 		}
 	}
 	render(e) {
-		N(this.#a("search-card"), !this.#n);
+		P(this.#a("search-card"), !this.#n);
 		let t = this.#a("search-result");
-		j(t, this.#i ? e[this.#i.key] : ""), N(this.#a("row-search-result"), !this.#i), M(t, "data-kind", this.#i ? this.#i.kind : null);
+		M(t, this.#i ? e[this.#i.key] : ""), P(this.#a("row-search-result"), !this.#i), N(t, "data-kind", this.#i ? this.#i.kind : null);
 	}
-}, _r = 5e3, vr = 1e3, yr = 40, br = [
+}, vr = 5e3, yr = 1e3, br = 40, xr = [
 	2,
 	3,
 	4,
 	5,
 	6,
 	7
-], xr = {
+], Sr = {
 	2: "V",
 	3: "D",
 	4: "I",
 	5: "W",
 	6: "E",
 	7: "F"
-}, Sr = {
+}, Cr = {
 	2: "levelVerbose",
 	3: "levelDebug",
 	4: "levelInfo",
 	5: "levelWarning",
 	6: "levelError",
 	7: "levelFatal"
-}, Cr = "/* Follow holds the reading position itself, measured from the rows' offsets within the list. */\n  .all .logview{position:relative;overflow-anchor:none}", wr = "<div id=\"all-logs\" hidden>\n    <p id=\"logs-note\" class=\"notice\" hidden><span id=\"logs-note-text\" class=\"notice-text\"></span> <span class=\"notice-action\"><a id=\"logs-note-link\"></a></span></p>\n    <section class=\"card\"><h2 id=\"logs-title\"></h2>\n      <div class=\"log-toolbar log-toolbar-even\">\n        <label class=\"log-source\"><span id=\"label-filter-panel\" class=\"muted\"></span><select id=\"log-panel\"></select></label>\n        <label class=\"log-source\"><span id=\"label-filter-source\" class=\"muted\"></span><select id=\"log-source\"></select></label>\n        <label class=\"log-source\"><span id=\"label-filter-priority\" class=\"muted\"></span><select id=\"log-priority\"></select></label>\n        <input id=\"log-filter\" class=\"log-filter\" type=\"search\" autocomplete=\"off\" spellcheck=\"false\">\n        <span class=\"log-actions\"><label class=\"log-follow\"><input id=\"log-follow\" type=\"checkbox\"><span id=\"label-follow\"></span></label><button id=\"log-pause\" class=\"pbtn\" type=\"button\"></button><button id=\"log-clear\" class=\"pbtn\" type=\"button\"></button></span>\n      </div>\n      <div id=\"log-list\" class=\"logview\" role=\"log\"></div>\n      <p id=\"logs-empty\" class=\"muted\" hidden></p>\n      <p id=\"logs-hint\" class=\"note note-measure\"></p>\n    </section>\n  </div>", Tr = {
+}, wr = "/* Follow holds the reading position itself, measured from the rows' offsets within the list. */\n  .all .logview{position:relative;overflow-anchor:none}", Tr = "<div id=\"all-logs\" hidden>\n    <span id=\"logs-live\" class=\"ov-live\" role=\"status\"></span>\n    <p id=\"logs-note\" class=\"notice\" hidden><span id=\"logs-note-text\" class=\"notice-text\"></span> <span class=\"notice-action\"><a id=\"logs-note-link\"></a></span></p>\n    <section class=\"card\"><h2 id=\"logs-title\"></h2>\n      <div class=\"log-toolbar log-toolbar-even\">\n        <label class=\"log-source\"><span id=\"label-filter-panel\" class=\"muted\"></span><select id=\"log-panel\"></select></label>\n        <label class=\"log-source\"><span id=\"label-filter-source\" class=\"muted\"></span><select id=\"log-source\"></select></label>\n        <label class=\"log-source\"><span id=\"label-filter-priority\" class=\"muted\"></span><select id=\"log-priority\"></select></label>\n        <input id=\"log-filter\" class=\"log-filter\" type=\"search\" autocomplete=\"off\" spellcheck=\"false\">\n        <span class=\"log-actions\"><label class=\"log-follow\"><input id=\"log-follow\" type=\"checkbox\"><span id=\"label-follow\"></span></label><button id=\"log-pause\" class=\"pbtn\" type=\"button\"></button><button id=\"log-clear\" class=\"pbtn\" type=\"button\"></button></span>\n      </div>\n      <div id=\"log-list\" class=\"logview\" role=\"log\" tabindex=\"0\" aria-labelledby=\"logs-title\"></div>\n      <p id=\"logs-empty\" class=\"muted\" hidden></p>\n      <p id=\"logs-hint\" class=\"note note-measure\"></p>\n    </section>\n  </div>", Er = {
 	"logs-title": "tabLogs",
 	"logs-note-link": "openSettings",
 	"label-filter-panel": "filterPanel",
@@ -12990,40 +13071,40 @@ var pr = class {
 	"logs-hint": "logsHint",
 	"log-clear": "clear",
 	"label-follow": "follow"
-}, Er = (e) => br.map((t) => [String(t), e[Sr[t]]]);
-function Dr(e, t = 2) {
+}, Dr = (e) => xr.map((t) => [String(t), e[Cr[t]]]);
+function Or(e, t = 2) {
 	return String(e).padStart(t, "0");
 }
-function Or(e) {
-	let t = new Date(e);
-	return Number.isNaN(t.getTime()) ? String(e ?? "") : `${t.getFullYear()}-${Dr(t.getMonth() + 1)}-${Dr(t.getDate())} ${Dr(t.getHours())}:${Dr(t.getMinutes())}:${Dr(t.getSeconds())}.${Dr(t.getMilliseconds(), 3)}`;
-}
 function kr(e) {
-	return e && typeof e.entry_id == "string" && typeof e.panel == "string" && typeof e.timestamp == "string" && (e.source === "app" || e.source === "system") && br.includes(e.priority) && typeof e.tag == "string" && typeof e.message == "string" && Number.isInteger(e.pid);
+	let t = new Date(e);
+	return Number.isNaN(t.getTime()) ? String(e ?? "") : `${t.getFullYear()}-${Or(t.getMonth() + 1)}-${Or(t.getDate())} ${Or(t.getHours())}:${Or(t.getMinutes())}:${Or(t.getSeconds())}.${Or(t.getMilliseconds(), 3)}`;
 }
-function Ar(e, t, n = !1) {
-	let r = n ? 0 : e.reduce((e, t) => Math.max(e, t.order), 0), i = (Array.isArray(t) ? t : []).filter(kr).map((e) => ({
+function Ar(e) {
+	return e && typeof e.entry_id == "string" && typeof e.panel == "string" && typeof e.timestamp == "string" && (e.source === "app" || e.source === "system") && xr.includes(e.priority) && typeof e.tag == "string" && typeof e.message == "string" && Number.isInteger(e.pid);
+}
+function jr(e, t, n = !1) {
+	let r = n ? 0 : e.reduce((e, t) => Math.max(e, t.order), 0), i = (Array.isArray(t) ? t : []).filter(Ar).map((e) => ({
 		...e,
 		time: Date.parse(e.timestamp) || 0,
 		order: ++r
 	}));
-	return [...n ? [] : e, ...i].sort((e, t) => t.time - e.time || t.order - e.order).slice(0, _r);
+	return [...n ? [] : e, ...i].sort((e, t) => t.time - e.time || t.order - e.order).slice(0, vr);
 }
-function jr(e) {
+function Mr(e) {
 	return e.source === "app" && (e.tag === "webview/console" || e.tag === "chromium" && e.message.startsWith("[INFO:CONSOLE"));
 }
-function Mr(e, t) {
-	return t ? t === "console" ? jr(e) : e.source === t && !(t === "app" && jr(e)) : !0;
+function Nr(e, t) {
+	return t ? t === "console" ? Mr(e) : e.source === t && !(t === "app" && Mr(e)) : !0;
 }
-function Nr(e, { panel: t = "", source: n = "", priority: r = 2, text: i = "" } = {}) {
+function Pr(e, { panel: t = "", source: n = "", priority: r = 2, text: i = "" } = {}) {
 	let a = i.trim().toLowerCase();
-	return e.filter((e) => (!t || e.entry_id === t) && Mr(e, n) && e.priority >= r && (!a || [
+	return e.filter((e) => (!t || e.entry_id === t) && Nr(e, n) && e.priority >= r && (!a || [
 		e.panel,
 		e.tag,
 		e.message
 	].some((e) => e.toLowerCase().includes(a))));
 }
-function Pr(e) {
+function Fr(e) {
 	let t = e.scrollTop;
 	for (let n of e.children) if (n.offsetTop + n.offsetHeight > t) return {
 		row: n,
@@ -13031,7 +13112,7 @@ function Pr(e) {
 	};
 	return null;
 }
-var Fr = class {
+var Ir = class {
 	#e;
 	#t;
 	#n = [];
@@ -13062,7 +13143,7 @@ var Fr = class {
 		}), this.#m("log-list").addEventListener("scroll", () => {
 			let e = this.#m("log-list").scrollTop, t = this.#s;
 			if (this.#s = null, e === t) return;
-			let r = e < yr;
+			let r = e < br;
 			r !== this.#o && (this.#o = r, n.checked = r);
 		}), this.#m("log-pause").addEventListener("click", () => {
 			this.#l = this.#l ? null : this.#n, this.#t.render();
@@ -13096,7 +13177,8 @@ var Fr = class {
 		if (this.#r?.connection === t.connection || (this.#h(!0), t.connection.connected === !1)) return;
 		let n = {
 			connection: t.connection,
-			unsubscribe: null
+			unsubscribe: null,
+			read: !1
 		};
 		this.#r = n, n.unsubscribe = Promise.resolve().then(() => t.connection.subscribeMessage((e) => {
 			if (this.#r !== n || !e) return;
@@ -13108,9 +13190,9 @@ var Fr = class {
 			this.#i = !1;
 			let t = typeof e.epoch == "string" ? e.epoch : null;
 			t !== this.#u && (this.#u = t, this.#d = 0, this.#f = null);
-			let r = (Array.isArray(e.records) ? e.records : []).filter(kr).filter((e) => !t || !Number.isSafeInteger(e.sequence) || e.sequence < 1 || (this.#d = Math.max(this.#d, e.sequence), this.#f === null || e.sequence > this.#f));
-			if (e.kind === "backlog") this.#n = Ar([], r, !0);
-			else if (e.kind === "records") this.#n = Ar(this.#n, r);
+			let r = (Array.isArray(e.records) ? e.records : []).filter(Ar).filter((e) => !t || !Number.isSafeInteger(e.sequence) || e.sequence < 1 || (this.#d = Math.max(this.#d, e.sequence), this.#f === null || e.sequence > this.#f));
+			if (e.kind === "backlog") n.read = !0, this.#n = jr([], r, !0);
+			else if (e.kind === "records") this.#n = jr(this.#n, r);
 			else return;
 			this.#t.render();
 		}, { type: "panel_assistant/fleet_logs" }, { resubscribe: !1 })), n.unsubscribe.catch(() => {
@@ -13151,24 +13233,26 @@ var Fr = class {
 			["app", e.sourceApp],
 			["system", e.sourceSystem],
 			["console", e.sourceConsole]
-		]), Gt(this.#m("log-priority"), Er(e)), this.#m("log-priority").value = String(this.#a.priority);
+		]), Gt(this.#m("log-priority"), Dr(e)), this.#m("log-priority").value = String(this.#a.priority);
 		let r = t?.panels ?? [];
 		t && this.#a.panel && this.#a.panel !== this.#c && !r.some((e) => e.entry_id === this.#a.panel) && (this.#a.panel = ""), Gt(this.#m("log-panel"), [["", e.allPanels], ...r.map((e) => [e.entry_id, e.title])]), this.#m("log-panel").value = this.#a.panel;
 	}
 	render(e, t) {
 		this.#_(e, t);
 		let n = this.#g(t);
-		N(this.#m("logs-note"), !n), j(this.#m("logs-note-text"), n ? f(e[n.key], { panel: n.panel ?? "" }) : ""), N(this.#m("logs-note-link"), !n?.settings);
+		P(this.#m("logs-note"), !n), M(this.#m("logs-note-text"), n ? f(e[n.key], { panel: n.panel ?? "" }) : ""), P(this.#m("logs-note-link"), !n?.settings);
 		let r = this.#m("log-pause");
-		j(r, this.#l ? e.resume : e.pause), M(r, "class", this.#l ? "pbtn on" : "pbtn"), M(r, "aria-pressed", String(!!this.#l)), M(this.#m("log-filter"), "placeholder", e.filterText), M(this.#m("log-filter"), "aria-label", e.filterText);
-		let i = Nr(this.#l ?? this.#n, this.#a).slice(0, vr), a = this.#m("log-list"), o = this.#o ? null : Pr(a);
-		F(a, i, (e) => e, () => "", (e) => {
+		M(r, this.#l ? e.resume : e.pause), N(r, "class", this.#l ? "pbtn on" : "pbtn"), N(this.#m("log-filter"), "placeholder", e.filterText), N(this.#m("log-filter"), "aria-label", e.filterText);
+		let i = this.#l ?? this.#n, a = Pr(i, this.#a).slice(0, yr), o = this.#r?.read && !i.length;
+		M(this.#m("logs-live"), n ? this.#m("logs-note-text").textContent : o ? e.logsEmpty : "");
+		let s = this.#m("log-list"), c = this.#o ? null : Fr(s);
+		I(s, a, (e) => e, () => "", (e) => {
 			let t = document.createElement("div");
-			t.setAttribute("class", `lg-line lg-${xr[e.priority]}`);
+			t.setAttribute("class", `lg-line lg-${Sr[e.priority]}`);
 			let n = [
-				["lg-meta", Or(e.timestamp)],
+				["lg-meta", kr(e.timestamp)],
 				["lg-panel", e.panel],
-				["lg-meta", `${e.source} ${xr[e.priority]}/${e.tag}(${e.pid})`],
+				["lg-meta", `${e.source} ${Sr[e.priority]}/${e.tag}(${e.pid})`],
 				["lg-msg", e.message]
 			];
 			for (let [e, r] of n) {
@@ -13176,22 +13260,22 @@ var Fr = class {
 				n.setAttribute("class", e), n.textContent = r, t.append(n);
 			}
 			return t;
-		}), N(a, i.length === 0), N(this.#m("logs-empty"), i.length !== 0), j(this.#m("logs-empty"), this.#i ? e.logsFailed : e.logsEmpty), this.#o ? this.#v(0) : o && Array.from(a.children).includes(o.row) && this.#v(o.row.offsetTop - o.offset);
+		}), P(s, a.length === 0), P(this.#m("logs-empty"), a.length !== 0), M(this.#m("logs-empty"), this.#i ? e.logsFailed : e.logsEmpty), this.#o ? this.#v(0) : c && Array.from(s.children).includes(c.row) && this.#v(c.row.offsetTop - c.offset);
 	}
 	#v(e) {
 		let t = this.#m("log-list");
 		t.scrollTop !== e && (this.#s = e, t.scrollTop = e, this.#s !== null && (this.#s = t.scrollTop));
 	}
-}, Ir = /* @__PURE__ */ new Set([
+}, Lr = /* @__PURE__ */ new Set([
 	"udp",
 	"tcp",
 	"http"
-]), Lr = {
+]), Rr = {
 	log_host_required: "errorHost",
 	log_sink_unavailable: "errorSaved",
 	log_destination_invalid: "errorInvalid",
 	invalid_format: "errorInvalid"
-}, Rr = "<section class=\"card\" id=\"log-card\"><h2 id=\"log-card-title\"></h2>\n      <div class=\"frow\"><div class=\"flabel\"><span><span class=\"flabel-tail\"><span id=\"label-destination\"></span><button class=\"info-btn\" id=\"log-help-button\" type=\"button\" aria-expanded=\"false\" aria-controls=\"log-help\"></button></span></span><small id=\"desc-destination\" class=\"fsum\"></small></div><div class=\"fctl\"><select id=\"log-destination\" aria-labelledby=\"label-destination\"></select></div></div>\n      <div class=\"frow\" id=\"row-host\"><div class=\"flabel\"><span><label for=\"log-host\" id=\"label-host\"></label></span><small id=\"desc-host\" class=\"fsum\"></small></div><div class=\"fctl\"><input id=\"log-host\" type=\"text\" size=\"1\" autocomplete=\"off\" spellcheck=\"false\"></div></div>\n      <div class=\"frow\" id=\"row-port\"><div class=\"flabel\"><span><label for=\"log-port\" id=\"label-port\"></label></span><small id=\"desc-port\" class=\"fsum\"></small></div><div class=\"fctl\"><input id=\"log-port\" type=\"number\" min=\"1\" max=\"65535\"></div></div>\n      <div class=\"frow frow-compact\" id=\"row-also\"><div class=\"flabel\"><span><label for=\"log-also\" id=\"label-also\"></label></span><small id=\"desc-also\" class=\"fsum\"></small></div><label class=\"fctl\" id=\"also-switch\"><input id=\"log-also\" type=\"checkbox\"><span class=\"toggle\"></span></label></div>\n      <div class=\"frow\"><div class=\"flabel\"><span><label for=\"log-app-level\" id=\"label-app\"></label></span><small id=\"desc-app\" class=\"fsum\"></small></div><div class=\"fctl\"><select id=\"log-app-level\"></select></div></div>\n      <div class=\"frow\"><div class=\"flabel\"><span><label for=\"log-system-level\" id=\"label-system\"></label></span><small id=\"desc-system\" class=\"fsum\"></small></div><div class=\"fctl\"><select id=\"log-system-level\"></select></div></div>\n      <div id=\"row-result\" class=\"frow\" hidden><p id=\"log-result\" class=\"flabel muted\" role=\"status\" aria-live=\"polite\"></p></div>\n    </section>", zr = "<div class=\"cfg-help\" id=\"log-help\" role=\"dialog\" aria-labelledby=\"log-help-title\"><div class=\"cfg-help-head\"><b id=\"log-help-title\"></b><button class=\"cfg-help-close\" id=\"log-help-close\" type=\"button\"></button></div><div class=\"cfg-help-body\"><p id=\"log-card-help\"></p></div></div>", Br = {
+}, zr = "<section class=\"card\" id=\"log-card\"><h2 id=\"log-card-title\"></h2>\n      <div class=\"frow\"><div class=\"flabel\"><span><span class=\"flabel-tail\"><span id=\"label-destination\"></span><button class=\"info-btn\" id=\"log-help-button\" type=\"button\" aria-expanded=\"false\" aria-controls=\"log-help\"></button></span></span><small id=\"desc-destination\" class=\"fsum\"></small></div><div class=\"fctl\"><select id=\"log-destination\" aria-labelledby=\"label-destination\"></select></div></div>\n      <div class=\"frow\" id=\"row-host\"><div class=\"flabel\"><span><label for=\"log-host\" id=\"label-host\"></label></span><small id=\"desc-host\" class=\"fsum\"></small></div><div class=\"fctl\"><input id=\"log-host\" type=\"text\" size=\"1\" autocomplete=\"off\" spellcheck=\"false\"></div></div>\n      <div class=\"frow\" id=\"row-port\"><div class=\"flabel\"><span><label for=\"log-port\" id=\"label-port\"></label></span><small id=\"desc-port\" class=\"fsum\"></small></div><div class=\"fctl\"><input id=\"log-port\" type=\"number\" min=\"1\" max=\"65535\"></div></div>\n      <div class=\"frow frow-compact\" id=\"row-also\"><div class=\"flabel\"><span><label for=\"log-also\" id=\"label-also\"></label></span><small id=\"desc-also\" class=\"fsum\"></small></div><label class=\"fctl\" id=\"also-switch\"><input id=\"log-also\" type=\"checkbox\"><span class=\"toggle\"></span></label></div>\n      <div class=\"frow\"><div class=\"flabel\"><span><label for=\"log-app-level\" id=\"label-app\"></label></span><small id=\"desc-app\" class=\"fsum\"></small></div><div class=\"fctl\"><select id=\"log-app-level\"></select></div></div>\n      <div class=\"frow\"><div class=\"flabel\"><span><label for=\"log-system-level\" id=\"label-system\"></label></span><small id=\"desc-system\" class=\"fsum\"></small></div><div class=\"fctl\"><select id=\"log-system-level\"></select></div></div>\n      <div id=\"row-result\" class=\"frow\" hidden><p id=\"log-result\" class=\"flabel muted\" role=\"status\" aria-live=\"polite\"></p></div>\n    </section>", Br = "<div class=\"cfg-help\" id=\"log-help\" role=\"dialog\" aria-labelledby=\"log-help-title\"><div class=\"cfg-help-head\"><b id=\"log-help-title\"></b><button class=\"cfg-help-close\" id=\"log-help-close\" type=\"button\"></button></div><div class=\"cfg-help-body\"><p id=\"log-card-help\"></p></div></div>", Vr = {
 	"log-card-title": "logsCard",
 	"log-card-help": "logsCardHelp",
 	"label-destination": "destination",
@@ -13207,7 +13291,7 @@ var Fr = class {
 	"desc-also": "descAlso",
 	"desc-app": "descAppLevel",
 	"desc-system": "descSystemLevel"
-}, Vr = class {
+}, Hr = class {
 	view = null;
 	#e;
 	#t;
@@ -13255,7 +13339,7 @@ var Fr = class {
 		let t = JSON.stringify([e, this.view?.saved ?? []]);
 		if (t === this.#s) return;
 		this.#s = t;
-		let n = Er(e);
+		let n = Dr(e);
 		Gt(this.#c("log-destination"), [
 			["none", e.destinationOff],
 			["home_assistant", e.destinationHomeAssistant],
@@ -13277,7 +13361,7 @@ var Fr = class {
 			return;
 		}
 		let t = this.#c("log-destination").value;
-		if (Ir.has(t) && !this.#c("log-host").value.trim()) {
+		if (Lr.has(t) && !this.#c("log-host").value.trim()) {
 			this.#a = {
 				kind: "error",
 				key: "errorHost"
@@ -13297,7 +13381,7 @@ var Fr = class {
 			system_level: Number(this.#c("log-system-level").value),
 			also_home_assistant: this.#c("log-also").checked === !0
 		};
-		Ir.has(t) && (r.host = this.#c("log-host").value, r.port = Number(this.#c("log-port").value) || 514);
+		Lr.has(t) && (r.host = this.#c("log-host").value, r.port = Number(this.#c("log-port").value) || 514);
 		try {
 			let t = await e.callWS(r);
 			this.view = t, this.#o === n && (this.#n = !1, this.#l(t.policy)), this.#a = {
@@ -13307,7 +13391,7 @@ var Fr = class {
 		} catch (e) {
 			this.#a = {
 				kind: "error",
-				key: Lr[e?.code] ?? "errorFailed"
+				key: Rr[e?.code] ?? "errorFailed"
 			};
 		} finally {
 			this.#r = !1;
@@ -13315,16 +13399,16 @@ var Fr = class {
 		this.#i ? (this.#i = !1, this.#d()) : this.#t.render();
 	}
 	labels(e) {
-		M(this.#c("log-help-button"), "aria-label", e.logsHelp), M(this.#c("log-help-close"), "aria-label", e.close), j(this.#c("log-help-close"), "×");
+		N(this.#c("log-help-button"), "aria-label", e.logsHelp), N(this.#c("log-help-close"), "aria-label", e.close), M(this.#c("log-help-close"), "×");
 	}
 	render(e) {
-		N(this.#c("log-card"), !this.view), this.#u(e);
+		P(this.#c("log-card"), !this.view), this.#u(e);
 		let t = this.#c("log-destination").value;
-		N(this.#c("row-host"), !Ir.has(t)), N(this.#c("row-port"), !Ir.has(t)), N(this.#c("row-also"), !Ir.has(t) && !t.startsWith("saved:"));
+		P(this.#c("row-host"), !Lr.has(t)), P(this.#c("row-port"), !Lr.has(t)), P(this.#c("row-also"), !Lr.has(t) && !t.startsWith("saved:"));
 		let n = this.#c("log-result");
-		j(n, this.#a ? e[this.#a.key] : ""), N(this.#c("row-result"), !this.#a), M(n, "data-kind", this.#a ? this.#a.kind : null);
+		M(n, this.#a ? e[this.#a.key] : ""), P(this.#c("row-result"), !this.#a), N(n, "data-kind", this.#a ? this.#a.kind : null);
 	}
-}, Hr = (e) => e.filter((e) => typeof e == "string").join(", "), Ur = class {
+}, Ur = (e) => e.filter((e) => typeof e == "string").join(", "), Wr = class {
 	#e;
 	#t;
 	#n;
@@ -13408,23 +13492,23 @@ var Fr = class {
 	}
 	render(e) {
 		let t = this.#n, n = t.name, r = this.#r, i = this.#d(`${n}-card`);
-		N(i, !r || r.panels === 0);
+		P(i, !r || r.panels === 0);
 		let a = this.#d(`${n}-result`);
-		if (j(a, this.#l ? e[this.#l.key] : ""), N(this.#d(`row-${n}-result`), !this.#l), M(a, "data-kind", this.#l ? this.#l.kind : null), !r) return;
+		if (M(a, this.#l ? e[this.#l.key] : ""), P(this.#d(`row-${n}-result`), !this.#l), N(a, "data-kind", this.#l ? this.#l.kind : null), !r) return;
 		let o = this.#t.advanced?.() === !0, s = o || this.#u;
-		M(i, "class", s ? "card vcard rc show-adv" : "card vcard rc");
+		N(i, "class", s ? "card vcard rc show-adv" : "card vcard rc");
 		let c = this.#d(`${n}-more`);
-		N(c, o), M(c, "aria-expanded", String(s)), j(c, s ? e.rendererHideAdvanced : f(e.rendererShowAdvanced, { count: t.advanced.length }));
+		P(c, o), N(c, "aria-expanded", String(s)), M(c, s ? e.rendererHideAdvanced : f(e.rendererShowAdvanced, { count: t.advanced.length }));
 		for (let n of t.advanced) {
 			let r = t.controls[n].id, i = String(e[t.labels[n]] ?? "").split(" "), a = i.pop();
-			j(this.#d(`label-${r}`), i.length ? `${i.join(" ")} ` : ""), j(this.#d(`tail-${r}`), a), M(this.#d(`mark-${r}`), "aria-label", e.rendererAdvancedMark), j(this.#d(`mark-${r}`), "◆");
+			M(this.#d(`label-${r}`), i.length ? `${i.join(" ")} ` : ""), M(this.#d(`tail-${r}`), a), N(this.#d(`mark-${r}`), "aria-label", e.rendererAdvancedMark), M(this.#d(`mark-${r}`), "◆");
 		}
 		let l = this.#t.hass()?.language;
 		for (let n of t.keys) {
 			let { id: i, kind: a } = t.controls[n], o = this.#d(i);
 			if (a === "menu") {
 				let [i, a] = t.menu[n](r, e, l);
-				o.centralChoices !== a && (o.replaceChildren(...i.map(([e, t]) => G(e, t))), o.centralChoices = a), o.value = this.#g(n);
+				o.centralChoices !== a && (o.replaceChildren(...i.map(([e, t]) => K(e, t))), o.centralChoices = a), o.value = this.#g(n);
 			} else a === "number" ? this.#e.activeElement !== o && (o.value = String(this.#g(n))) : o.checked = this.#g(n) === !0;
 		}
 		t.notes(r, (e) => this.#g(e), e, this.#d);
@@ -13432,8 +13516,8 @@ var Fr = class {
 		for (let i of t.keys) {
 			let a = e[t.labels[i]] ?? i, o = (Array.isArray(r.differs[i]) ? r.differs[i] : []).filter((e) => typeof e?.entry_id == "string" && typeof e.panel == "string" && e.value !== void 0);
 			for (let e of o) u.add(e.entry_id);
-			F(this.#d(`${n}-differs-${i}`), o, (e) => e.entry_id, (e) => JSON.stringify([e, l]), (r) => {
-				let o = U("small", { class: "cfg-row-message" }), s = U("button", {
+			I(this.#d(`${n}-differs-${i}`), o, (e) => e.entry_id, (e) => JSON.stringify([e, l]), (r) => {
+				let o = W("small", { class: "cfg-row-message" }), s = W("button", {
 					class: "linkbtn",
 					type: "button",
 					id: `${n}-reset-${i}-${r.entry_id}`,
@@ -13446,28 +13530,28 @@ var Fr = class {
 					type: `panel_assistant/${n}/reset`,
 					entry_id: r.entry_id,
 					key: i
-				})), o.append(U("span", { class: "pill dot" }, e.gestureDiffers), U("span", {}, `${t.differs(i, r, e)} `), s), o;
+				})), o.append(W("span", { class: "pill dot" }, e.gestureDiffers), W("span", {}, `${t.differs(i, r, e)} `), s), o;
 			});
 		}
 		let p = r.older.filter((e) => typeof e == "string");
-		if (j(this.#d(`${n}-following`), r.following ? d(e, "rendererFollowing", "rendererFollowingMany", r.following, { count: r.following }) : ""), N(this.#d(`${n}-following`), !r.following), t.own) {
+		if (M(this.#d(`${n}-following`), r.following ? d(e, "rendererFollowing", "rendererFollowingMany", r.following, { count: r.following }) : ""), P(this.#d(`${n}-following`), !r.following), t.own) {
 			let t = this.#d(`${n}-own`);
-			j(t, u.size ? d(e, "systemOwn", "systemOwnMany", u.size, { count: u.size }) : ""), N(t, u.size === 0);
+			M(t, u.size ? d(e, "systemOwn", "systemOwnMany", u.size, { count: u.size }) : ""), P(t, u.size === 0);
 		}
-		j(this.#d(`${n}-older`), p.length ? d(e, "rendererOlder", "rendererOlderMany", p.length, { panels: Hr(p) }) : ""), N(this.#d(`${n}-older`), p.length === 0);
+		M(this.#d(`${n}-older`), p.length ? d(e, "rendererOlder", "rendererOlderMany", p.length, { panels: Ur(p) }) : ""), P(this.#d(`${n}-older`), p.length === 0);
 		let m = r.pending.filter((e) => typeof e == "string");
-		j(this.#d(`${n}-pending`), m.length ? d(e, "rendererPending", "rendererPendingMany", m.length, { panels: Hr(m) }) : ""), N(this.#d(`${n}-pending`), m.length === 0), N(this.#d(`${n}-status`), !r.following && m.length === 0 && p.length === 0);
+		M(this.#d(`${n}-pending`), m.length ? d(e, "rendererPending", "rendererPendingMany", m.length, { panels: Ur(m) }) : ""), P(this.#d(`${n}-pending`), m.length === 0), P(this.#d(`${n}-status`), !r.following && m.length === 0 && p.length === 0);
 	}
-}, Wr = {
+}, Gr = {
 	"Follow Home Assistant": "rendererThemeFollow",
 	Dark: "rendererThemeDark",
 	Light: "rendererThemeLight",
 	Ambient: "rendererThemeAmbient"
 };
-function Gr(e, t) {
+function Kr(e, t) {
 	return typeof e == "boolean" ? e ? t.rendererOn : t.rendererOff : String(e);
 }
-var Kr = Object.freeze({
+var qr = Object.freeze({
 	name: "renderer",
 	keys: [
 		"dashboard_theme",
@@ -13507,15 +13591,15 @@ var Kr = Object.freeze({
 		renderer_reset_refused: "rendererErrorRefused"
 	},
 	valid: (e) => Array.isArray(e.ambient_off) && Number.isInteger(e.bars),
-	menu: { dashboard_theme: (e, t, n) => [Object.entries(Wr).map(([e, n]) => [e, t[n]]), JSON.stringify([Object.keys(Wr), n])] },
+	menu: { dashboard_theme: (e, t, n) => [Object.entries(Gr).map(([e, n]) => [e, t[n]]), JSON.stringify([Object.keys(Gr), n])] },
 	notes(e, t, n, r) {
 		let i = e.ambient_off.filter((e) => typeof e == "string"), a = r("renderer-ambient-note");
-		N(a, t("dashboard_theme") !== "Ambient" || i.length === 0), j(a, d(n, "rendererAmbientNote", "rendererAmbientNoteMany", i.length, { panels: Hr(i) }));
+		P(a, t("dashboard_theme") !== "Ambient" || i.length === 0), M(a, d(n, "rendererAmbientNote", "rendererAmbientNoteMany", i.length, { panels: Ur(i) }));
 		let o = r("renderer-bars-note");
-		N(o, e.bars >= e.read), j(o, d(n, "rendererBarsNote", "rendererBarsNoteMany", e.bars, { count: e.bars }));
+		P(o, e.bars >= e.read), M(o, d(n, "rendererBarsNote", "rendererBarsNoteMany", e.bars, { count: e.bars }));
 	},
 	differs(e, t, n) {
-		let r = e === "dashboard_theme" ? n[Wr[t.value]] ?? String(t.value) : Gr(t.value, n);
+		let r = e === "dashboard_theme" ? n[Gr[t.value]] ?? String(t.value) : Kr(t.value, n);
 		return f(n.rendererDiffersLine, {
 			panel: t.panel,
 			value: r
@@ -13523,7 +13607,7 @@ var Kr = Object.freeze({
 	},
 	own: !1
 });
-function qr(e, t) {
+function Jr(e, t) {
 	if (e === "auto") return t.systemLanguageAuto;
 	try {
 		let t = new Intl.DisplayNames([e], { type: "language" }).of(e);
@@ -13531,7 +13615,7 @@ function qr(e, t) {
 	} catch {}
 	return String(e);
 }
-var Jr = Object.freeze({
+var Yr = Object.freeze({
 	name: "system",
 	keys: [
 		"ui_language",
@@ -13575,21 +13659,21 @@ var Jr = Object.freeze({
 	valid: (e) => Number.isInteger(e.adb_capable) && Array.isArray(e.options?.ui_language),
 	menu: { ui_language: (e, t, n) => {
 		let r = e.options.ui_language.filter((e) => typeof e == "string");
-		return [r.map((e) => [e, qr(e, t)]), JSON.stringify([r, n])];
+		return [r.map((e) => [e, Jr(e, t)]), JSON.stringify([r, n])];
 	} },
 	notes(e, t, n, r) {
 		let i = r("system-adb-note");
-		N(i, e.read === 0), j(i, d(n, "systemAdbNote", "systemAdbNoteMany", e.adb_capable, { count: e.adb_capable }));
+		P(i, e.read === 0), M(i, d(n, "systemAdbNote", "systemAdbNoteMany", e.adb_capable, { count: e.adb_capable }));
 	},
 	differs(e, t, n) {
-		let r = e === "ui_language" ? qr(t.value, n) : Gr(t.value, n);
+		let r = e === "ui_language" ? Jr(t.value, n) : Kr(t.value, n);
 		return f(e === "adb_keep_off" && t.network_adb === !0 ? n.systemDiffersNetworkAdb : n.rendererDiffersLine, {
 			panel: t.panel,
 			value: r
 		});
 	},
 	own: !0
-}), Yr = class {
+}), Xr = class {
 	#e;
 	#t;
 	#n = null;
@@ -13624,39 +13708,39 @@ var Jr = Object.freeze({
 		}
 	}
 	render(e) {
-		N(this.#a("system-row-auto_update"), !this.#n), this.#n && !this.#r && (this.#a("system-updates").checked = this.#n.enabled === !0);
+		P(this.#a("system-row-auto_update"), !this.#n), this.#n && !this.#r && (this.#a("system-updates").checked = this.#n.enabled === !0);
 		let t = this.#n?.enabled === !0 && Array.isArray(this.#n.stopped_by) ? this.#n.stopped_by : [], n = this.#i ? e.errorFailed : t.length ? f(e.systemUpdatesStopped, { panel: t.join(", ") }) : "";
-		j(this.#a("system-updates-result"), n), N(this.#a("system-updates-result"), !n);
+		M(this.#a("system-updates-result"), n), P(this.#a("system-updates-result"), !n);
 	}
-}, Xr = Object.freeze([
+}, Zr = Object.freeze([
 	"overview",
 	"settings",
 	"entities",
 	"profiles",
 	"backups",
 	"logs"
-]), Zr = "overview", Qr = (e) => `/panel-assistant/all/${e}`, $r = `
+]), Qr = "overview", $r = (e) => `/panel-assistant/all/${e}`, ei = `
   .all{flex:1;min-height:0;overflow:auto;box-sizing:border-box;padding:0 max(clamp(8px,50vw - 409px,20px),calc(50% - 930px)) clamp(8px,50% - 409px,20px);background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,sans-serif;${v}}
   /* The app's page padding above the bar is outside its scroller, so the stuck bar meets the frame's top edge;
      here the bar carries it as a margin for the same reason (a sticky bar stops at the scroller's padding). */
   .all>.topbar{margin-top:clamp(8px,50% - 409px,20px)}
-  ${Cr}
+  ${wr}
   .all button{min-width:0;min-height:0}
   .all select{min-height:0;flex:initial}
 
   ${et}
-  ${ye}
-  ${mn}
+  ${ve}
+  ${hn}
   /* The Configure page's Descriptions switch and its rule, from the app's info.css (not yet in a shared
      component region): with it off, each row's .fsum description is hidden. */
   .all .cfg-tools{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin:0 0 14px}
   .all .cfg-desc-switch{display:inline-flex;flex-direction:row;white-space:nowrap;margin:0;align-items:center;gap:8px;font-size:.88rem;color:var(--text);cursor:pointer}
   .all .cfg-desc-switch input{position:absolute;opacity:0;width:0;height:0;margin:0}
   .all .cfg-nosum .fsum{display:none}
-  ${er}
+  ${tr}
   .all .cfg-row-message .pill{margin-right:6px;vertical-align:baseline}
   .all .linkbtn{font:inherit;color:var(--accent2);background:none;border:0;padding:0;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
-  ${cr}
+  ${lr}
   /* A card with an Advanced part, shown by the page's Advanced view or by the card's own reveal link (the app's
      .cfg-more), and the status lines a central card ends on. */
   .all .vcard:not(.show-adv) .adv{display:none!important}
@@ -13671,9 +13755,9 @@ var Jr = Object.freeze({
   .all .rc-note{display:block;color:var(--text-soft);font-size:.8rem;margin-top:2px}
   .all .rc-differs{display:contents}
   .all .rc .fctl input[type=number]{width:6em;min-width:0;flex:none}
-${zn}`, ei = `<section id="all" class="all" hidden>
+${Bn}`, ti = `<section id="all" class="all" hidden>
   <div class="topbar" id="all-topbar"><button id="all-menu" class="navburger pbtn"></button><div class="nav" id="all-tabs"><a id="tab-overview"></a><a id="tab-settings"></a><a id="tab-entities"></a><a id="tab-profiles"></a><a id="tab-backups"></a><a id="tab-logs"></a></div></div>
-  ${Bn}
+  ${Vn}
   <div id="all-settings" hidden>
     <div class="cfg-tools"><label class="cfg-desc-switch" for="all-desc"><input id="all-desc" type="checkbox"><span class="toggle"></span><span id="label-all-desc"></span></label></div>
     <div id="all-settings-cards" class="cards">
@@ -13689,9 +13773,9 @@ ${zn}`, ei = `<section id="all" class="all" hidden>
       <button class="cfg-more" id="system-more" type="button" aria-expanded="false"></button>
     </section>
     <!-- Before the log card: after it, WebKit's column balancing set it 18px lower than the log card. -->
-    ${mr}
-    ${lr}
-    ${tr}
+    ${hr}
+    ${ur}
+    ${nr}
     <section class="card vcard rc" id="renderer-card" hidden><h2 id="renderer-card-title"></h2>
       <div class="frow" id="renderer-row-dashboard_theme"><div class="flabel"><span><label for="renderer-theme" id="label-renderer-theme"></label></span><small id="desc-renderer-theme" class="fsum"></small><small id="renderer-ambient-note" class="rc-note" hidden></small><div id="renderer-differs-dashboard_theme" class="rc-differs"></div></div><div class="fctl"><select id="renderer-theme"></select></div></div>
       <div class="frow" id="renderer-row-dashboard_idle_return_min"><div class="flabel"><span><label for="renderer-idle" id="label-renderer-idle"></label></span><small id="desc-renderer-idle" class="fsum"></small><div id="renderer-differs-dashboard_idle_return_min" class="rc-differs"></div></div><div class="fctl"><input id="renderer-idle" type="number" min="0" max="1440" step="1"></div></div>
@@ -13701,28 +13785,28 @@ ${zn}`, ei = `<section id="all" class="all" hidden>
       <p id="renderer-status" class="vw-status" role="status" aria-live="polite"><span id="renderer-following" class="ok"></span><span id="renderer-pending"></span><span id="renderer-older"></span></p>
       <button class="cfg-more" id="renderer-more" type="button" aria-expanded="false"></button>
     </section>
-    ${Rr}
-    </div>
     ${zr}
-    ${nr}
+    </div>
+    ${Br}
+    ${rr}
   </div>
   ${tt}
-  ${be}
-  ${wr}
-  ${hn}
-</section>`, ti = {
+  ${ye}
+  ${Tr}
+  ${gn}
+</section>`, ni = {
 	"tab-overview": "tabOverview",
 	"tab-settings": "tabSettings",
 	"tab-entities": "tabEntities",
 	"tab-profiles": "tabProfiles",
 	"tab-backups": "tabBackups",
 	"tab-logs": "tabLogs",
-	...hr,
+	...gr,
 	"label-all-desc": "descriptions",
-	...rr,
-	...ur,
-	...Br,
-	...Tr,
+	...ir,
+	...dr,
+	...Vr,
+	...Er,
 	"renderer-card-title": "rendererCard",
 	"label-renderer-theme": "rendererTheme",
 	"desc-renderer-theme": "rendererThemeDesc",
@@ -13739,11 +13823,11 @@ ${zn}`, ei = `<section id="all" class="all" hidden>
 	"desc-system-adb": "systemAdbDesc",
 	"label-system-updates": "systemUpdates",
 	"desc-system-updates": "systemUpdatesDesc"
-}, ni = class {
+}, ri = class {
 	#e;
 	#t;
 	#n;
-	#r = Zr;
+	#r = Qr;
 	#i = !1;
 	#a;
 	#o;
@@ -13762,16 +13846,16 @@ ${zn}`, ei = `<section id="all" class="all" hidden>
 	#y;
 	#b = (e) => this.#t.querySelector(`#${e}`);
 	constructor(e, t) {
-		this.#t = e, this.#n = t, this.#a = new Kn(e, {
+		this.#t = e, this.#n = t, this.#a = new qn(e, {
 			hass: () => t.hass(),
 			openPanel: (e) => t.openPanel(e)
-		}), this.#s = new bn(e, t), this.#e = new ut(e, t), this.#c = new Ae(e, t);
-		for (let t of e.querySelectorAll?.(".cards") ?? []) Jn(t);
-		for (let e of Xr) {
+		}), this.#s = new xn(e, t), this.#e = new ut(e, t), this.#c = new ke(e, t);
+		for (let t of e.querySelectorAll?.(".cards") ?? []) Yn(t);
+		for (let e of Zr) {
 			let t = this.#b(`tab-${e}`);
-			t.setAttribute("href", Qr(e)), t.addEventListener("click", (t) => this.#S(t, e));
+			t.setAttribute("href", $r(e)), t.addEventListener("click", (t) => this.#S(t, e));
 		}
-		this.#u = Xn({
+		this.#u = Zn({
 			bar: this.#b("all-topbar"),
 			nav: this.#b("all-tabs"),
 			burger: this.#b("all-menu"),
@@ -13784,14 +13868,14 @@ ${zn}`, ei = `<section id="all" class="all" hidden>
 			}, 120);
 		});
 		let r = this.#b("logs-note-link");
-		r.setAttribute("href", Qr("settings")), r.addEventListener("click", (e) => this.#S(e, "settings"));
+		r.setAttribute("href", $r("settings")), r.addEventListener("click", (e) => this.#S(e, "settings"));
 		let i = {
 			hass: () => t.hass(),
 			advanced: () => t.advanced?.() === !0,
 			active: () => this.#i,
 			render: () => this.render()
 		};
-		this.#m = new gr(e, i), this.#p = new pr(e, i), this.#f = new ar(e, i), this.#_ = new Ur(e, i, Jr), this.#v = new Ur(e, i, Kr), this.#y = new Yr(e, i), this.#h = new Vr(e, i), this.#o = new Fr(e, i);
+		this.#m = new _r(e, i), this.#p = new mr(e, i), this.#f = new or(e, i), this.#_ = new Wr(e, i, Yr), this.#v = new Wr(e, i, qr), this.#y = new Xr(e, i), this.#h = new Hr(e, i), this.#o = new Ir(e, i);
 		let a = this.#b("all-desc");
 		a.checked = t.descriptions?.() !== !1, a.addEventListener("change", () => {
 			t.setDescriptions?.(a.checked === !0), this.render();
@@ -13811,7 +13895,7 @@ ${zn}`, ei = `<section id="all" class="all" hidden>
 	}
 	show(e) {
 		let t = this.#r;
-		this.#r = Xr.includes(e) ? e : Zr;
+		this.#r = Zr.includes(e) ? e : Qr;
 		let n = !this.#i;
 		this.#i = !0, this.#b("all-desc").checked = this.#n.descriptions?.() !== !1, !n && t === this.#r || this.#r !== "settings" && this.#r !== "logs" || this.load(), this.#o.sync(this.#i && this.#r === "logs"), this.render();
 	}
@@ -13848,28 +13932,28 @@ ${zn}`, ei = `<section id="all" class="all" hidden>
 	}
 	render() {
 		let e = this.#t, t = this.#x;
-		N(e.querySelector("#all"), !this.#i);
-		for (let [e, n] of Object.entries(ti)) j(this.#b(e), t[n]);
-		this.#h.labels(t), M(this.#b("all-menu"), "aria-label", t.menu), j(this.#b("all-menu"), "☰");
-		for (let e of Xr) {
+		P(e.querySelector("#all"), !this.#i);
+		for (let [e, n] of Object.entries(ni)) M(this.#b(e), t[n]);
+		this.#h.labels(t), N(this.#b("all-menu"), "aria-label", t.menu), M(this.#b("all-menu"), "☰");
+		for (let e of Zr) {
 			let t = this.#b(`tab-${e}`);
-			M(t, "class", e === this.#r ? "active" : null), M(t, "aria-current", e === this.#r ? "page" : null);
+			N(t, "class", e === this.#r ? "active" : null), N(t, "aria-current", e === this.#r ? "page" : null);
 		}
-		let n = Xr.map((e) => t[ti[`tab-${e}`]]).join("\n");
-		this.#i && n !== this.#d && this.#u.fit() && (this.#d = n), N(this.#b("all-settings"), this.#r !== "settings"), N(this.#b("all-logs"), this.#r !== "logs"), this.#i && this.#r === "entities" ? this.#s.show() : this.#s.hide(), this.#i && this.#r === "profiles" ? this.#e.show() : this.#e.hide(), this.#i && this.#r === "backups" ? this.#c.show() : this.#c.hide(), this.#i && this.#r === "overview" ? this.#a.show() : this.#a.hide(), this.#i && (M(this.#b("all-settings-cards"), "class", this.#b("all-desc").checked === !1 ? "cards cfg-nosum" : "cards"), this.#h.render(t), this.#f.render(t), this.#p.render(t), this.#_.render(t), this.#y.render(t), this.#v.render(t), this.#m.render(t), this.#o.render(t, this.#h.view));
+		let n = Zr.map((e) => t[ni[`tab-${e}`]]).join("\n");
+		this.#i && n !== this.#d && this.#u.fit() && (this.#d = n), P(this.#b("all-settings"), this.#r !== "settings"), P(this.#b("all-logs"), this.#r !== "logs"), this.#i && this.#r === "entities" ? this.#s.show() : this.#s.hide(), this.#i && this.#r === "profiles" ? this.#e.show() : this.#e.hide(), this.#i && this.#r === "backups" ? this.#c.show() : this.#c.hide(), this.#i && this.#r === "overview" ? this.#a.show() : this.#a.hide(), this.#i && (N(this.#b("all-settings-cards"), "class", this.#b("all-desc").checked === !1 ? "cards cfg-nosum" : "cards"), this.#h.render(t), this.#f.render(t), this.#p.render(t), this.#_.render(t), this.#y.render(t), this.#v.render(t), this.#m.render(t), this.#o.render(t, this.#h.view));
 	}
-}, ri = [
+}, ii = [
 	["model", "feedbackModel"],
 	["app", "feedbackApp"],
 	["pa", "feedbackIntegration"]
-], ii = `
+], ai = `
   <section id="feedback-form" aria-labelledby="feedback-heading" hidden>
     <h2 id="feedback-heading" data-message="feedback"></h2>
     <label for="feedback-text" data-message="feedbackPrompt"></label>
     <textarea id="feedback-text" maxlength="4000" rows="5" aria-describedby="feedback-note"></textarea>
     <p id="feedback-note" data-message="feedbackNote"></p>
     <p id="feedback-picker" data-message="feedbackPicker" hidden></p>
-    ${ri.map(([e, t]) => `<label id="feedback-${e}-row">
+    ${ii.map(([e, t]) => `<label id="feedback-${e}-row">
       <input type="checkbox" id="feedback-${e}"><span data-message="${t}"></span><strong id="feedback-${e}-value"></strong>
     </label>`).join("")}
     <p id="feedback-status" role="status"></p>
@@ -13877,15 +13961,15 @@ ${zn}`, ei = `<section id="all" class="all" hidden>
       <button id="feedback-close" class="report-button" type="button" data-message="reportClose"></button>
       <button id="feedback-send" class="report-button" type="button" data-message="reportSend"></button>
     </div>
-  </section>`, ai = "\n  #feedback-form{box-sizing:border-box;flex:1;overflow:auto;background:var(--bg);color:var(--text);padding:16px max(16px,calc(50% - 264px));overflow-wrap:anywhere}\n  #feedback-heading{margin:0 0 12px;font-size:1.3rem}\n  #feedback-text{box-sizing:border-box;width:100%;margin-top:8px;padding:8px;font:inherit;color:inherit;background:var(--card-background-color);border:1px solid var(--divider-color);border-radius:6px;resize:vertical}\n  #feedback-form label{min-height:36px;flex-wrap:wrap}\n  #feedback-form input{accent-color:var(--primary-color)}\n  #feedback-form p{line-height:1.5}\n  #feedback-send{background:var(--primary);color:var(--primary-text)}\n  #feedback-form:not([hidden])~*{display:none!important}";
-function oi(e, t, n) {
+  </section>`, oi = "\n  #feedback-form{box-sizing:border-box;flex:1;overflow:auto;background:var(--bg);color:var(--text);padding:16px max(16px,calc(50% - 264px));overflow-wrap:anywhere}\n  #feedback-heading{margin:0 0 12px;font-size:1.3rem}\n  #feedback-text{box-sizing:border-box;width:100%;margin-top:8px;padding:8px;font:inherit;color:inherit;background:var(--card-background-color);border:1px solid var(--border2);border-radius:6px;resize:vertical}\n  #feedback-form label{min-height:36px;flex-wrap:wrap}\n  #feedback-form input{accent-color:var(--primary)}\n  #feedback-form p{line-height:1.5}\n  #feedback-send{background:var(--primary);color:var(--primary-text)}\n  #feedback-form:not([hidden])~*{display:none!important}";
+function si(e, t, n) {
 	let r = (t) => e.querySelector(`#feedback-${t}`), i = r("form"), a = r("text"), o = r("send"), s = r("close"), c = r("status"), l = e.querySelector("#feedback"), u, d, p;
 	function m() {
 		u = null, i.hidden = !0, l.setAttribute("aria-expanded", "false"), a.value = c.textContent = "", h(!1);
 	}
 	function h(e) {
 		s.disabled = e, a.disabled = e || !!u?.sent;
-		for (let [e] of ri) r(e).disabled = a.disabled;
+		for (let [e] of ii) r(e).disabled = a.disabled;
 	}
 	function g(e, t) {
 		d = e, p = t, _();
@@ -13898,7 +13982,7 @@ function oi(e, t, n) {
 			pa: b(t.panel?.config, t.hass.language)
 		};
 		r("picker").hidden = !!d || !p;
-		for (let [e] of ri) {
+		for (let [e] of ii) {
 			let t = n[e];
 			r(e + "-row").hidden = !t, r(e + "-value").textContent = t ?? "";
 		}
@@ -13907,7 +13991,7 @@ function oi(e, t, n) {
 		if (u) a.focus();
 		else {
 			u = {}, l.setAttribute("aria-expanded", "true"), i.hidden = !1;
-			for (let [e] of ri) r(e).checked = !0;
+			for (let [e] of ii) r(e).checked = !0;
 			_(), o.disabled = !0, o.hidden = !1, a.focus();
 		}
 	}
@@ -13943,8 +14027,8 @@ function oi(e, t, n) {
 	};
 }
 // src/config-view.mjs
-var si = "ha-paneld.configure.view.v1";
-function ci(e) {
+var ci = "ha-paneld.configure.view.v1";
+function li(e) {
 	return !e || typeof e.advanced != "boolean" || typeof e.descriptions != "boolean" || !Array.isArray(e.revealed) || e.revealed.length > 100 || !e.revealed.every((e) => typeof e == "string" && e.length <= 128) || e.filter !== void 0 && (typeof e.filter != "string" || e.filter.length > 512) ? null : {
 		advanced: e.advanced,
 		descriptions: e.descriptions,
@@ -13952,11 +14036,11 @@ function ci(e) {
 		filter: e.filter ?? ""
 	};
 }
-var li = class {
+var ui = class {
 	#e = null;
 	read() {
 		try {
-			return ci(JSON.parse(localStorage.getItem(si))) ?? this.#e;
+			return li(JSON.parse(localStorage.getItem(ci))) ?? this.#e;
 		} catch {
 			return this.#e;
 		}
@@ -13967,10 +14051,10 @@ var li = class {
 	keep(e) {
 		this.#e = e;
 		try {
-			localStorage.setItem(si, JSON.stringify(e));
+			localStorage.setItem(ci, JSON.stringify(e));
 		} catch {}
 	}
-}, ui = /* @__PURE__ */ new Map([
+}, di = /* @__PURE__ */ new Map([
 	["timeout", "connectionTimeout"],
 	["refused", "connectionRefused"],
 	["tls", "connectionTls"],
@@ -13980,21 +14064,21 @@ var li = class {
 	["failed", "connectionFailed"],
 	["answered", "connectionAnswered"]
 ]);
-function di(e) {
-	return typeof e?.address == "string" && e.address.length > 0 && e.address.length <= 512 && ui.has(e.outcome) ? {
+function fi(e) {
+	return typeof e?.address == "string" && e.address.length > 0 && e.address.length <= 512 && di.has(e.outcome) ? {
 		address: e.address,
 		outcome: e.outcome
 	} : null;
 }
-function fi(e) {
+function pi(e) {
 	if (typeof e?.live_session == "boolean") return {
 		live_session: e.live_session,
 		last_success: typeof e.last_success == "string" && Number.isFinite(Date.parse(e.last_success)) ? e.last_success : null,
-		attempt: di(e.attempt),
-		recovery: Array.isArray(e.recovery) ? e.recovery.slice(0, 8).map(di).filter(Boolean) : []
+		attempt: fi(e.attempt),
+		recovery: Array.isArray(e.recovery) ? e.recovery.slice(0, 8).map(fi).filter(Boolean) : []
 	};
 }
-function pi(e, t, n) {
+function mi(e, t, n) {
 	let r = Math.max(0, Math.floor((Date.now() - e) / 1e3)), [i, o] = [
 		[86400, "connectionDays"],
 		[3600, "connectionHours"],
@@ -14003,7 +14087,7 @@ function pi(e, t, n) {
 	].find(([e]) => r >= e) ?? [1, "connectionSeconds"], s = new Intl.NumberFormat(a(n)).format(Math.floor(r / i));
 	return f(t[o], { count: s });
 }
-var mi = class {
+var hi = class {
 	#e;
 	#t;
 	#n = null;
@@ -14025,7 +14109,7 @@ var mi = class {
 			}).format(e), o = () => {
 				l.textContent = f(t.connectionPoll, {
 					time: r,
-					age: pi(e, t, n)
+					age: mi(e, t, n)
 				}), this.#t() && (this.#n = setTimeout(o, 1e3));
 			};
 			o();
@@ -14033,7 +14117,7 @@ var mi = class {
 		r.querySelector("#connection-session").textContent = o ? t.connectionSessionUp : t.connectionSessionDown;
 		let u = ({ address: e, outcome: n }) => f(t.connectionAttempt, {
 			address: e,
-			outcome: t[ui.get(n)]
+			outcome: t[di.get(n)]
 		}), d = r.querySelector("#connection-attempt");
 		d.textContent = s ? u(s) : t.connectionNoAttempt;
 		for (let e of r.querySelectorAll(".connection-alternate")) e.remove();
@@ -14042,7 +14126,7 @@ var mi = class {
 			t.className = "connection-alternate", t.textContent = u(e), d.parentNode.append(t);
 		}
 	}
-}, hi = "panel-assistant-ui", gi = class {
+}, gi = "panel-assistant-ui", _i = class {
 	#e;
 	#t;
 	#n = /* @__PURE__ */ new Map();
@@ -14056,13 +14140,13 @@ var mi = class {
 	}
 	opened() {
 		this.post({
-			type: hi,
+			type: gi,
 			open: !0
 		});
 	}
 	closed() {
 		this.post({
-			type: hi,
+			type: gi,
 			closed: !0
 		});
 	}
@@ -14082,7 +14166,7 @@ var mi = class {
 		if (e.source !== t && !r) return;
 		let i = this.#r, a = (e) => {
 			!r && i === this.#r && this.post({
-				type: hi,
+				type: gi,
 				frame: e
 			});
 		}, o = () => a({
@@ -14137,56 +14221,57 @@ var mi = class {
 			});
 		}
 	}
-}, _i = /* @__PURE__ */ new Set([
+}, vi = /* @__PURE__ */ new Set([
 	"current",
 	"added",
 	"updated",
 	"removed"
-]), vi = class {
+]), yi = class {
 	#e;
-	#t = null;
-	constructor(e) {
-		this.#e = e;
+	#t;
+	#n = null;
+	constructor(e, t) {
+		this.#e = e, this.#t = t;
 	}
 	follow(e) {
-		let t = this.#t;
-		if (t?.connection === e || (t && (this.#t = null, t.unsubscribe?.then((e) => e()).catch(() => {}), this.#e.hidden = !0), !e?.subscribeMessage)) return;
+		let t = this.#n;
+		if (t?.connection === e || (t && (this.#n = null, t.unsubscribe?.then((e) => e()).catch(() => {}), this.#e.hidden = !0, this.#t()), !e?.subscribeMessage)) return;
 		let n = {
 			connection: e,
 			notifications: {},
 			unsubscribe: null
 		};
-		this.#t = n, n.unsubscribe = Promise.resolve().then(() => e.subscribeMessage((e) => this.#n(n, e), { type: "persistent_notification/subscribe" })), n.unsubscribe.catch(() => {});
+		this.#n = n, n.unsubscribe = Promise.resolve().then(() => e.subscribeMessage((e) => this.#r(n, e), { type: "persistent_notification/subscribe" })), n.unsubscribe.catch(() => {});
 	}
-	#n(e, t) {
-		if (this.#t === e && _i.has(t?.type) && t.notifications && typeof t.notifications == "object") {
+	#r(e, t) {
+		if (this.#n === e && vi.has(t?.type) && t.notifications && typeof t.notifications == "object") {
 			if (t.type === "current") e.notifications = { ...t.notifications };
 			else if (t.type === "removed") for (let n of Object.keys(t.notifications)) delete e.notifications[n];
 			else e.notifications = {
 				...e.notifications,
 				...t.notifications
 			};
-			this.#e.hidden = Object.keys(e.notifications).length === 0;
+			this.#e.hidden = Object.keys(e.notifications).length === 0, this.#t();
 		}
 	}
-}, yi = "https://github.com/panel-assistant/ha-integration", bi = /* @__PURE__ */ new Set([
+}, bi = "https://github.com/panel-assistant/ha-integration", xi = /* @__PURE__ */ new Set([
 	"reachable",
 	"unreachable",
 	"not_loaded",
 	"restarting"
-]), xi = /* @__PURE__ */ new Set([
+]), Si = /* @__PURE__ */ new Set([
 	"update",
 	"settings",
 	"recovery",
 	"reboot"
 ]);
-function Si(e) {
+function Ci(e) {
 	if (!e || !Array.isArray(e.panels) || e.panels.length > 200) throw Error("invalid panels");
 	let t = /* @__PURE__ */ new Set();
 	return e.panels.map((e) => {
-		if (!e || typeof e.entry_id != "string" || !/^[A-Za-z0-9_-]{1,64}$/.test(e.entry_id) || t.has(e.entry_id) || typeof e.title != "string" || e.title.length > 256 || !bi.has(e.state) || e.state === "restarting" && !xi.has(e.reason) || e.device_id !== null && e.device_id !== void 0 && typeof e.device_id != "string" || e.catalog !== void 0 && !(Number.isSafeInteger(e.catalog) && e.catalog >= 0)) throw Error("invalid panel");
+		if (!e || typeof e.entry_id != "string" || !/^[A-Za-z0-9_-]{1,64}$/.test(e.entry_id) || t.has(e.entry_id) || typeof e.title != "string" || e.title.length > 256 || !xi.has(e.state) || e.state === "restarting" && !Si.has(e.reason) || e.device_id !== null && e.device_id !== void 0 && typeof e.device_id != "string" || e.catalog !== void 0 && !(Number.isSafeInteger(e.catalog) && e.catalog >= 0)) throw Error("invalid panel");
 		t.add(e.entry_id);
-		let n = fi(e.connection), r = e.setup_feedback, i = typeof r?.discussion == "string" && r.discussion.startsWith("https://github.com/panel-assistant/ha-integration/discussions/new?") && typeof r.report == "string" && r.report.startsWith("https://github.com/panel-assistant/ha-integration/issues/new?");
+		let n = pi(e.connection), r = e.setup_feedback, i = typeof r?.discussion == "string" && r.discussion.startsWith("https://github.com/panel-assistant/ha-integration/discussions/new?") && typeof r.report == "string" && r.report.startsWith("https://github.com/panel-assistant/ha-integration/issues/new?");
 		return {
 			entry_id: e.entry_id,
 			title: e.title,
@@ -14200,17 +14285,17 @@ function Si(e) {
 	});
 }
 // src/sidebar-routes.mjs
-var Ci = "/config/integrations/dashboard/add?domain=panel_assistant", wi = "/config/integrations/integration/panel_assistant", Ti = /^[A-Za-z0-9_-]{1,64}$/, Ei = /* @__PURE__ */ new Set([
+var wi = "/config/integrations/dashboard/add?domain=panel_assistant", Ti = "/config/integrations/integration/panel_assistant", Ei = /^[A-Za-z0-9_-]{1,64}$/, Di = /* @__PURE__ */ new Set([
 	"configure",
 	"setup",
 	"install",
 	"entities"
 ]);
-function Di(e) {
+function Oi(e) {
 	let [t = "", n, r] = typeof e == "string" ? e.slice(1).split("/") : [];
 	return t === "all" ? {
 		entryId: t,
-		suffix: Xr.includes(n) ? n : ""
+		suffix: Zr.includes(n) ? n : ""
 	} : t && n === "profiles" ? {
 		entryId: "all",
 		suffix: n,
@@ -14220,20 +14305,20 @@ function Di(e) {
 		suffix: n,
 		replace: !0,
 		panel: t
-	} : Ei.has(n) ? {
+	} : Di.has(n) ? {
 		entryId: t,
-		suffix: Ti.test(r ?? "") ? `${n}#${r}` : n
+		suffix: Ei.test(r ?? "") ? `${n}#${r}` : n
 	} : {
 		entryId: t,
 		suffix: ""
 	};
 }
-var Oi = (e, t, n) => `${Rn(e)}${t ? "/" + t : ""}${t && n ? "/" + n : ""}`;
+var ki = (e, t, n) => `${zn(e)}${t ? "/" + t : ""}${t && n ? "/" + n : ""}`;
 function Y(e) {
 	history.pushState(null, "", e), window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace: !1 } }));
 }
 // src/report-dialog.mjs
-var ki = "#report-dialog{box-sizing:border-box;width:min(520px,calc(100% - 32px));max-height:calc(100% - 32px);overflow:auto;border:1px solid var(--divider-color);border-radius:12px;padding:20px;background:var(--card-background-color);color:var(--primary-text-color)}\n      #report-dialog::backdrop{background:#0008}\n      #report-dialog h2{margin:0}\n      #report-dialog textarea,#report-dialog input{box-sizing:border-box;width:100%;margin:8px 0;font:inherit;color:inherit;background:var(--primary-background-color)}\n      #report-dialog textarea{resize:vertical}\n      #report-dialog label{display:block}\n      .report-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}\n      .report-button{font:inherit;padding:8px 12px;border:1px solid var(--divider-color);border-radius:6px;color:inherit;background:var(--primary-background-color)}\n      .report-button:not(:disabled){cursor:pointer}\n      .report-button:disabled{opacity:.6}", Ai = "<dialog id=\"report-dialog\" aria-labelledby=\"report-title\" aria-describedby=\"report-disclosure\">\n        <h2 id=\"report-title\" data-message=\"reportOpen\"></h2>\n        <p id=\"report-disclosure\" data-message=\"reportDisclosure\"></p>\n        <div id=\"report-preview\" hidden>\n          <label for=\"report-text\" data-message=\"reportPreview\"></label>\n          <textarea id=\"report-text\" readonly rows=\"6\"></textarea>\n          <button id=\"copy-report\" type=\"button\" class=\"report-button\" data-message=\"reportCopy\"></button>\n        </div>\n        <p id=\"report-status\" role=\"status\"></p>\n        <div id=\"report-result\" hidden>\n          <label for=\"report-reference\" data-message=\"reportReference\"></label>\n          <input id=\"report-reference\" type=\"text\" readonly>\n          <button id=\"copy-reference\" type=\"button\" class=\"report-button\" data-message=\"reportCopyReference\"></button>\n        </div>\n        <p id=\"report-copy-status\" role=\"status\"></p>\n        <div class=\"report-actions\">\n          <button id=\"close-report\" type=\"button\" class=\"report-button\" data-message=\"reportClose\" autofocus></button>\n          <button id=\"send-report\" type=\"button\" class=\"report-button\" data-message=\"reportSend\" disabled></button>\n        </div>\n      </dialog>", ji = class {
+var Ai = "#report-dialog{box-sizing:border-box;width:min(520px,calc(100% - 32px));max-height:calc(100% - 32px);overflow:auto;border:1px solid var(--divider-color);border-radius:12px;padding:20px;background:var(--card-background-color);color:var(--primary-text-color)}\n      #report-dialog::backdrop{background:#0008}\n      #report-dialog h2{margin:0}\n      #report-dialog textarea,#report-dialog input{box-sizing:border-box;width:100%;margin:8px 0;font:inherit;color:inherit;background:var(--primary-background-color)}\n      #report-dialog textarea{resize:vertical}\n      #report-dialog label{display:block}\n      .report-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}\n      .report-button{font:inherit;padding:8px 12px;border:1px solid var(--divider-color);border-radius:6px;color:inherit;background:var(--primary-background-color)}\n      .report-button:not(:disabled){cursor:pointer}\n      .report-button:disabled{opacity:.6}", ji = "<dialog id=\"report-dialog\" aria-labelledby=\"report-title\" aria-describedby=\"report-disclosure\">\n        <h2 id=\"report-title\" data-message=\"reportOpen\"></h2>\n        <p id=\"report-disclosure\" data-message=\"reportDisclosure\"></p>\n        <div id=\"report-preview\" hidden>\n          <label for=\"report-text\" data-message=\"reportPreview\"></label>\n          <textarea id=\"report-text\" readonly rows=\"6\"></textarea>\n          <button id=\"copy-report\" type=\"button\" class=\"report-button\" data-message=\"reportCopy\"></button>\n        </div>\n        <p id=\"report-status\" role=\"status\"></p>\n        <div id=\"report-result\" hidden>\n          <label for=\"report-reference\" data-message=\"reportReference\"></label>\n          <input id=\"report-reference\" type=\"text\" readonly>\n          <button id=\"copy-reference\" type=\"button\" class=\"report-button\" data-message=\"reportCopyReference\"></button>\n        </div>\n        <p id=\"report-copy-status\" role=\"status\"></p>\n        <div class=\"report-actions\">\n          <button id=\"close-report\" type=\"button\" class=\"report-button\" data-message=\"reportClose\" autofocus></button>\n          <button id=\"send-report\" type=\"button\" class=\"report-button\" data-message=\"reportSend\" disabled></button>\n        </div>\n      </dialog>", Mi = class {
 	#e;
 	#t;
 	#n = null;
@@ -14318,14 +14403,14 @@ var ki = "#report-dialog{box-sizing:border-box;width:min(520px,calc(100% - 32px)
 		let o = t.querySelector("#report-status"), s = t.querySelector("#report-copy-status"), c = n[e.status] ?? "", l = n[e.copyStatus] ?? "";
 		o.textContent !== c && (o.textContent = c), s.textContent !== l && (s.textContent = l), t.querySelector("#close-report").disabled = r, t.querySelector("#send-report").disabled = r || !e.token, t.querySelector("#send-report").hidden = !!e.reference;
 	}
-}, Mi = "panel_assistant_setup_feedback", Ni = "M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12", Pi = "panel-assistant-config-view", Fi = "panel-assistant-wait", Ii = "panel-assistant-ready", Li = "panel-assistant-move", Ri = "panel-assistant-moves", zi = "panel-assistant-open-all", Bi = 2e3, Vi = 15e4, Hi = "allow-scripts allow-forms allow-downloads allow-modals allow-popups allow-popups-to-escape-sandbox", Ui = "panel_assistant/sidebar_updates", Wi = 5e3;
-function Gi(e) {
+}, Ni = "panel_assistant_setup_feedback", Pi = "M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12", Fi = "panel-assistant-config-view", Ii = "panel-assistant-wait", Li = "panel-assistant-ready", Ri = "panel-assistant-move", zi = "panel-assistant-moves", Bi = "panel-assistant-open-all", Vi = 2e3, Hi = 15e4, Ui = "allow-scripts allow-forms allow-downloads allow-modals allow-popups allow-popups-to-escape-sandbox", Wi = "panel_assistant/sidebar_updates", Gi = 5e3;
+function Ki(e) {
 	return typeof e == "string" ? e.match(/^\/api\/panel_assistant\/embed\/([A-Za-z0-9_-]{43})\/$/)?.[1] ?? null : null;
 }
-function Ki(e, t = "en") {
+function qi(e, t = "en") {
 	return f(u("sidebar", t).opening, { panel: typeof e == "string" ? e : "" });
 }
-var qi = 0, Ji = () => `panel-assistant-${++qi}`, Yi = class extends HTMLElement {
+var Ji = 0, Yi = () => `panel-assistant-${++Ji}`, Xi = class extends HTMLElement {
 	get #e() {
 		return u("sidebar", this.#t?.language);
 	}
@@ -14352,42 +14437,42 @@ var qi = 0, Ji = () => `panel-assistant-${++qi}`, Yi = class extends HTMLElement
 	#x;
 	#S = () => this.#b.close();
 	#C;
-	#w = Zr;
+	#w = Qr;
 	#T;
 	#E;
-	#D = () => this.#Y();
+	#D = () => this.#X();
 	#O = (e) => {
 		let t = this.shadowRoot.querySelector("#frame");
 		if (e.currentTarget !== t || !t.getAttribute("src")) return;
 		let n = ++this.#A;
-		this.#Q(() => this.#j >= n, Bi);
+		this.#$(() => this.#j >= n, Vi);
 	};
-	#k = new li();
+	#k = new ui();
 	#A = 0;
 	#j = 0;
 	#M = (e) => {
 		let t = this.shadowRoot.querySelector("#frame"), n = e.data?.type;
-		if (e.data?.type === Pi && e.source && e.source === t.contentWindow && this.#p?.state === "open") {
+		if (e.data?.type === Fi && e.source && e.source === t.contentWindow && this.#p?.state === "open") {
 			if (e.data.read === !0) this.#v.post({
-				type: Pi,
+				type: Fi,
 				value: this.#k.take()
 			});
 			else {
-				let t = ci(e.data.value);
+				let t = li(e.data.value);
 				if (!t) return;
 				this.#k.keep(t);
 			}
-		} else if (n === Li && e.source && e.source === t.contentWindow) {
-			let t = this.#p, n = e.data.page, r = Ei.has(n) && Ti.test(e.data.anchor ?? "") ? e.data.anchor : "";
-			if (t?.state !== "open" || !(n === "" || Ei.has(n)) || n === t.page && r === (t.anchor ?? "")) return;
-			t.page = this.#C = n, t.anchor = r, Y(Oi(t.entryId, n, r));
-		} else n === zi && e.source && e.source === t.contentWindow && Xr.includes(e.data.tab) ? Y(Qr(e.data.tab)) : (n === Fi || n === Ii) && e.source && e.source === t.contentWindow ? (t.getAttribute("src") && (t.dataset.ready = String(n === Ii), this.#j++, n === Fi ? this.#$() : (this.#Z(e.data.page), this.#v.post({
-			type: Ri,
-			opens: [zi]
-		}))), this.#ie()) : this.#v.take(e);
+		} else if (n === Ri && e.source && e.source === t.contentWindow) {
+			let t = this.#p, n = e.data.page, r = Di.has(n) && Ei.test(e.data.anchor ?? "") ? e.data.anchor : "";
+			if (t?.state !== "open" || !(n === "" || Di.has(n)) || n === t.page && r === (t.anchor ?? "")) return;
+			t.page = this.#C = n, t.anchor = r, Y(ki(t.entryId, n, r));
+		} else n === Bi && e.source && e.source === t.contentWindow && Zr.includes(e.data.tab) ? Y($r(e.data.tab)) : (n === Ii || n === Li) && e.source && e.source === t.contentWindow ? (t.getAttribute("src") && (t.dataset.ready = String(n === Li), this.#j++, n === Ii ? this.#ee() : (this.#Q(e.data.page), this.#v.post({
+			type: zi,
+			opens: [Bi]
+		}))), this.#ae()) : this.#v.take(e);
 	};
 	constructor() {
-		super(), this.attachShadow({ mode: "open" }), this.shadowRoot.innerHTML = `<style>${_(p + m + $r)}
+		super(), this.attachShadow({ mode: "open" }), this.shadowRoot.innerHTML = `<style>${_(p + m + ei)}
       :host{display:block;height:100vh;height:100dvh;overflow:hidden;color:var(--primary-text-color,#212121)}
       [hidden]{display:none!important}
       .root{display:flex;flex-direction:column;height:100%;overflow:hidden}
@@ -14403,14 +14488,14 @@ var qi = 0, Ji = () => `panel-assistant-${++qi}`, Yi = class extends HTMLElement
       /* The alert dot is Home Assistant's own menu-button dot. */
       #dot{pointer-events:none;position:absolute;top:9px;inset-inline-end:7px;width:12px;height:12px;box-sizing:content-box;background:var(--accent-color,#ff9800);border-radius:50%;border:2px solid var(--app-header-background-color,var(--primary-color,#03a9f4))}
       label{display:flex;align-items:center;gap:8px;flex:0 0 auto;max-width:100%;min-width:0}
-      select{flex:1 1 auto;width:auto;min-width:0;max-width:100%;text-overflow:ellipsis;padding:0 8px;color-scheme:light;color:#212121;background:#fff;border:1px solid rgba(0,0,0,.15)}
+      select{flex:1 1 auto;width:auto;min-width:0;max-width:100%;text-overflow:ellipsis;padding:0 8px;color-scheme:light;color:#212121;background:#fff;border:1px solid var(--border2)}
       #spacer{flex:1 1 auto}
       header a{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 12px;color:inherit;text-decoration:none}
       header a svg{width:20px;height:20px;fill:currentColor}
       #github,#add,#settings,#device{min-height:36px}
       #github{min-width:36px;padding:0;justify-content:center}
       #github svg{width:20px;height:20px}
-      #add{background:#fff;color:#0288d1;padding:0 14px}
+      #add{background:#fff;color:var(--primary);padding:0 14px}
       #add svg{width:18px;height:18px}
       #settings{min-width:36px;padding:0;justify-content:center}
       #settings svg{width:22px;height:22px}
@@ -14426,15 +14511,17 @@ var qi = 0, Ji = () => `panel-assistant-${++qi}`, Yi = class extends HTMLElement
       .state .title{font-size:1.5rem;font-weight:300;line-height:1.25;overflow-wrap:anywhere}
       .state .dim{color:var(--dim)}
       #connection-details{max-width:100%;overflow-wrap:anywhere}
-      ${ai}
+      ${oi}
       #setup-feedback{display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px;margin:8px 12px;max-height:40%;overflow:auto;color:var(--text)}
       #setup-feedback h2{margin:0;margin-inline-end:auto}
-      ${ki}
+      ${Ai}
       #connection-details h2{font-size:1rem;margin:0 0 6px}
       #connection-details ul{margin:0;padding-inline-start:1.35em;line-height:1.5}
       #pickles{width:180px;max-width:100%;height:180px;object-fit:contain;flex-shrink:0;align-self:center}
       #status{margin:0;padding:16px;color:var(--secondary-text-color,#727272)}
-      #empty-backups{align-self:flex-start;margin:0 16px;color:var(--link-text-color,var(--primary-color,#0288d1))}
+      #empty-backups{align-self:flex-start;margin:0 16px;color:var(--accent)}
+      /* Focus scrolls a control clear of the tab bar that stays at the top of All panels. */
+      .all>:not(.topbar) :is(a,button,input,select,textarea,summary,[tabindex]){scroll-margin-top:48px}
       iframe{flex:1;min-height:0;border:0;width:100%;display:block;background:var(--bg);color-scheme:light}
       :host([theme="dark"]) iframe{color-scheme:dark}
       /* On a phone the header is one row like Home Assistant's own panels: menu button, picker, and a
@@ -14442,7 +14529,7 @@ var qi = 0, Ji = () => `panel-assistant-${++qi}`, Yi = class extends HTMLElement
       [data-narrow] header{flex-wrap:nowrap;gap:4px;padding:3px 4px}
       [data-narrow] #icon,[data-narrow] #spacer{display:none}
       [data-narrow] #picker{flex:1 1 auto;min-width:0}
-      [data-narrow] #picker>span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
+      #announce,[data-narrow] #picker>span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
       [data-narrow] select{flex:1 1 auto;width:100%;min-width:0;text-overflow:ellipsis}
       [data-narrow] #more,#community{display:none}
       #more[data-open],#community[data-open]{max-height:calc(100dvh - 60px);overflow:auto;display:flex;flex-direction:column;position:absolute;z-index:2;top:calc(100% - 4px);inset-inline-end:4px;min-width:200px;max-width:calc(100% - 8px);padding:8px 0;box-sizing:border-box;background:var(--card-background-color,#fff);color:var(--primary-text-color,#212121);border-radius:4px;box-shadow:0 2px 4px -1px rgba(0,0,0,.2),0 4px 5px rgba(0,0,0,.14),0 1px 10px rgba(0,0,0,.12)}
@@ -14463,7 +14550,7 @@ var qi = 0, Ji = () => `panel-assistant-${++qi}`, Yi = class extends HTMLElement
     </style><div class="root" id="root"><header>
       <button id="menu" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3,6H21V8H3V6M3,11H21V13H3V11M3,16H21V18H3V16Z"/></svg><span id="dot"></span></button>
       <img id="icon" src="${y}" alt="">
-      <h1 id="title" data-message="title"></h1><span id="version"></span>${ne}
+      <h1 id="title" data-message="title"></h1><span id="version"></span>${j}
       <label id="picker"><span data-message="choosePanel"></span><select id="panels"></select></label>
       <button id="overflow" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="more"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12,16A2,2 0 0,1 14,18A2,2 0 0,1 12,20A2,2 0 0,1 10,18A2,2 0 0,1 12,16M12,10A2,2 0 0,1 14,12A2,2 0 0,1 12,14A2,2 0 0,1 10,12A2,2 0 0,1 12,10M12,4A2,2 0 0,1 14,6A2,2 0 0,1 12,8A2,2 0 0,1 10,6A2,2 0 0,1 12,4Z"/></svg></button>
       <div id="backdrop"></div>
@@ -14471,39 +14558,40 @@ var qi = 0, Ji = () => `panel-assistant-${++qi}`, Yi = class extends HTMLElement
       <a id="device"><svg class="wide-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.59,16.58L13.17,12L8.59,7.41L10,6L16,12L10,18L8.59,16.58Z"/></svg><svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19,18H5V6H19M21,4H3C1.89,4 1,4.89 1,6V18A2,2 0 0,0 3,20H21A2,2 0 0,0 23,18V6C23,4.89 22.1,4 21,4Z"/></svg><span class="item-label" data-message="showDevice"></span></a>
       <div id="spacer"></div>
       <button id="feedback" type="button" aria-controls="feedback-form" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h18v14H9l-6 5V3zm2 2v13l3-3h11V5H5zm2 3h10v2H7zm0 4h7v1H7z"/></svg><span class="item-label" data-message="feedback"></span></button>
-      <button id="github" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="community"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${Ni}"/></svg><span class="item-label" data-message="community"></span></button>
+      <button id="github" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="community"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${Pi}"/></svg><span class="item-label" data-message="community"></span></button>
       <a id="add"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19,13H13V19H11V13H5V11H11V5H13V11H19V13Z"/></svg><span id="add-label" class="item-label" data-message="addPanel"></span></a>
       <a id="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12,15.5A3.5,3.5 0 0,1 8.5,12A3.5,3.5 0 0,1 12,8.5A3.5,3.5 0 0,1 15.5,12A3.5,3.5 0 0,1 12,15.5M19.43,12.97C19.47,12.65 19.5,12.33 19.5,12C19.5,11.67 19.47,11.34 19.43,11L21.54,9.37C21.73,9.22 21.78,8.95 21.66,8.73L19.66,5.27C19.54,5.05 19.27,4.96 19.05,5.05L16.56,6.05C16.04,5.66 15.5,5.32 14.87,5.07L14.5,2.42C14.46,2.18 14.25,2 14,2H10C9.75,2 9.54,2.18 9.5,2.42L9.13,5.07C8.5,5.32 7.96,5.66 7.44,6.05L4.95,5.05C4.73,4.96 4.46,5.05 4.34,5.27L2.34,8.73C2.22,8.95 2.27,9.22 2.46,9.37L4.57,11C4.53,11.34 4.5,11.67 4.5,12C4.5,12.33 4.53,12.65 4.57,12.97L2.46,14.63C2.27,14.78 2.22,15.05 2.34,15.27L4.34,18.73C4.46,18.95 4.73,19.03 4.95,18.95L7.44,17.94C7.96,18.34 8.5,18.68 9.13,18.93L9.5,21.58C9.54,21.82 9.75,22 10,22H14C14.25,22 14.46,21.82 14.5,21.58L14.87,18.93C15.5,18.68 16.04,18.34 16.56,17.94L19.05,18.95C19.27,19.03 19.54,18.95 19.66,18.73L21.66,15.27C21.78,15.05 21.73,14.78 21.54,14.63L19.43,12.97Z"/></svg><span class="item-label" data-message="integrationSettings"></span></a>
       </div>
       <div id="community" role="menu" aria-labelledby="github">
-        <a id="discussions" role="menuitem" href="${yi}/discussions" target="_blank" rel="noopener" data-message="discussions"></a>
+        <a id="discussions" role="menuitem" href="${bi}/discussions" target="_blank" rel="noopener" data-message="discussions"></a>
         <a id="discord" role="menuitem" href="https://panel-assistant.io/go/discord" target="_blank" rel="noopener" data-message="discord"></a>
         <a id="reportProblem" role="menuitem" href="https://panel-assistant.io/go/report-issue" target="_blank" rel="noopener" data-message="reportProblem"></a>
-        <a id="starGithub" role="menuitem" href="${yi}" target="_blank" rel="noopener" data-message="starGithub"></a>
+        <a id="starGithub" role="menuitem" href="${bi}" target="_blank" rel="noopener" data-message="starGithub"></a>
       </div>
       <div id="slot"></div>
     </header>
-    ${ii}
+    ${ai}
     <section id="setup-feedback" class="card" aria-labelledby="setup-title" hidden>
       <h2 id="setup-title" data-message="setupQuestion"></h2>
       <a id="setup-share" class="pbtn" target="_blank" rel="noopener noreferrer" data-message="setupShare"></a>
       <a id="setup-report" class="linkbtn" target="_blank" rel="noopener noreferrer" data-message="setupReport"></a>
       <button id="setup-dismiss" type="button" class="linkbtn" data-message="setupDismiss"></button>
     </section>
-    <div id="failure" class="state" hidden><section class="card"><span id="failure-pill" class="pill dot"></span><img id="pickles" src="/panel_assistant/usb/pickles.svg" alt=""><p id="failure-status" class="title" role="status" aria-live="polite"></p><p id="pickles-story" data-message="picklesStory"></p><section id="connection-details" hidden><h2 data-message="connectionDetails"></h2><ul><li id="connection-poll"></li><li id="connection-session"></li><li id="connection-attempt"></li></ul></section><p id="next-step" class="dim"></p><button id="open-report" type="button" class="report-button" data-message="reportOpen" aria-haspopup="dialog" hidden></button></section></div><p id="status" role="status" aria-live="polite"></p><a id="empty-backups" href="${Qr("backups")}" hidden></a><div id="loading" class="state" hidden><section class="card"><span id="loading-pill" class="pill dot" data-message="pillOpening"></span><p id="loading-text" class="title" role="status" aria-live="polite"></p><p id="loading-hint" class="wiz-status dim" data-message="loadingHint"></p></section></div>${ei}<iframe id="frame" sandbox="${Hi}"></iframe></div>
-      ${Ai}`;
+    <p id="announce" role="status"></p>
+    <div id="failure" class="state" hidden><section class="card"><span id="failure-pill" class="pill dot"></span><img id="pickles" src="/panel_assistant/usb/pickles.svg" alt=""><p id="failure-status" class="title"></p><p id="pickles-story" data-message="picklesStory"></p><section id="connection-details" hidden><h2 data-message="connectionDetails"></h2><ul><li id="connection-poll"></li><li id="connection-session"></li><li id="connection-attempt"></li></ul></section><p id="next-step" class="dim"></p><button id="open-report" type="button" class="report-button" data-message="reportOpen" aria-haspopup="dialog" hidden></button></section></div><p id="status"></p><a id="empty-backups" href="${$r("backups")}" hidden></a><div id="loading" class="state" hidden><section class="card"><span id="loading-pill" class="pill dot" data-message="pillOpening"></span><p id="loading-text" class="title"></p><p id="loading-hint" class="wiz-status dim" data-message="loadingHint"></p></section></div>${ti}<iframe id="frame" sandbox="${Ui}"></iframe></div>
+      ${ji}`;
 		let e = this.shadowRoot;
-		this.#y = oi(e, this, () => this.#e), e.querySelector("#feedback").addEventListener("click", () => {
-			this.#P(), this.#I() && this.#y.open();
-		}), this.#E = new pe(e, {
+		this.#y = si(e, this, () => this.#e), e.querySelector("#feedback").addEventListener("click", () => {
+			this.#P(), this.#L() && this.#y.open();
+		}), this.#E = new fe(e, {
 			host: this,
 			hass: () => this.#t,
 			running: () => this.#n?.config?.version,
 			navigate: Y
-		}), this.#T = new ni(e, {
+		}), this.#T = new ri(e, {
 			hass: () => this.#t,
-			choose: (e) => this.#W(e),
-			openPanel: (e) => Y(Rn(e)),
+			choose: (e) => this.#G(e),
+			openPanel: (e) => Y(zn(e)),
 			descriptions: () => this.#k.read()?.descriptions ?? !0,
 			advanced: () => this.#k.read()?.advanced === !0,
 			setDescriptions: (e) => {
@@ -14524,27 +14612,27 @@ var qi = 0, Ji = () => `panel-assistant-${++qi}`, Yi = class extends HTMLElement
 			"setup-dismiss"
 		]) {
 			let n = e.querySelector("#" + t);
-			n.addEventListener("click", () => this.#re()), n.addEventListener("auxclick", (e) => {
-				e.button === 1 && this.#re();
+			n.addEventListener("click", () => this.#ie()), n.addEventListener("auxclick", (e) => {
+				e.button === 1 && this.#ie();
 			});
 		}
-		this.#g = new mi(e, () => this.isConnected), this.#_ = new vi(e.querySelector("#dot")), this.#v = new gi(e, {
+		this.#g = new hi(e, () => this.isConnected), this.#_ = new yi(e.querySelector("#dot"), () => this.#F()), this.#v = new _i(e, {
 			hass: () => this.#t,
 			entry: () => this.#p?.state === "open" ? this.#p.entryId : null
-		}), this.#b = new ji(e, {
+		}), this.#b = new Mi(e, {
 			hass: () => this.#t,
 			messages: () => this.#e,
 			entry: () => this.isConnected ? this.#u : null
 		});
 		let t = e.querySelector("#menu");
-		t.setAttribute("aria-label", this.#e.menu), t.hidden = !0, t.addEventListener("click", () => this.dispatchEvent(new CustomEvent("hass-toggle-menu", {
+		t.hidden = !0, t.addEventListener("click", () => this.dispatchEvent(new CustomEvent("hass-toggle-menu", {
 			bubbles: !0,
 			composed: !0
 		})));
 		let n = e.querySelector("#overflow");
-		n.setAttribute("aria-label", this.#e.more), n.setAttribute("title", this.#e.more), n.hidden = !0, e.querySelector("#backdrop").hidden = !0, e.querySelector("#dot").hidden = !0, n.addEventListener("click", () => this.#P(this.#i && !this.#N() ? "more" : null)), e.querySelector("#backdrop").addEventListener("click", () => this.#P()), e.querySelector("#root").addEventListener("keydown", (e) => {
+		n.setAttribute("aria-label", this.#e.more), n.setAttribute("title", this.#e.more), n.hidden = !0, e.querySelector("#backdrop").hidden = !0, e.querySelector("#dot").hidden = !0, this.#F(), n.addEventListener("click", () => this.#P(this.#i && !this.#N() ? "more" : null)), e.querySelector("#backdrop").addEventListener("click", () => this.#P()), e.querySelector("#root").addEventListener("keydown", (e) => {
 			e.key === "Escape" && this.#N() && (this.#P(), (this.#i ? n : i).focus());
-		}), e.querySelector("#frame").setAttribute("title", this.#e.frameTitle), e.querySelector("#frame").setAttribute("name", Ji()), e.querySelector("#frame").addEventListener("load", this.#O);
+		}), e.querySelector("#frame").setAttribute("title", this.#e.frameTitle), e.querySelector("#frame").setAttribute("name", Yi()), e.querySelector("#frame").addEventListener("load", this.#O);
 		let r = e.querySelector("#settings");
 		r.setAttribute("aria-label", this.#e.integrationSettings), r.setAttribute("title", this.#e.integrationSettings);
 		let i = e.querySelector("#github");
@@ -14552,22 +14640,22 @@ var qi = 0, Ji = () => `panel-assistant-${++qi}`, Yi = class extends HTMLElement
 			this.#P("community"), e.querySelector("#discussions").focus();
 		}), e.querySelector("#community").addEventListener("click", () => this.#P());
 		let a = e.querySelector("#device");
-		a.setAttribute("aria-label", this.#e.device), a.setAttribute("title", this.#e.device), a.addEventListener("click", (e) => {
+		a.setAttribute("aria-label", this.#e.showDevice), a.setAttribute("title", this.#e.device), a.addEventListener("click", (e) => {
 			let t = a.getAttribute("href");
-			this.#P(), !t || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || (e.preventDefault(), this.#p?.frameHistory && history.pushState(history.state, "", Oi(this.#u, this.#C)), Y(t));
+			this.#P(), !t || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || (e.preventDefault(), this.#p?.frameHistory && history.pushState(history.state, "", ki(this.#u, this.#C)), Y(t));
 		});
-		for (let [t, n] of [["add", Ci], ["settings", wi]]) {
+		for (let [t, n] of [["add", wi], ["settings", Ti]]) {
 			let r = e.querySelector(`#${t}`);
 			r.setAttribute("href", n), r.addEventListener("click", (e) => {
 				this.#P(), e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || (e.preventDefault(), Y(n));
 			});
 		}
 		e.querySelector("#empty-backups").addEventListener("click", (e) => {
-			e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || (e.preventDefault(), this.#W("backups"));
+			e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || (e.preventDefault(), this.#G("backups"));
 		}), e.querySelector("#panels").addEventListener("change", (e) => {
 			let t = e.target.value;
 			if (t === "all") {
-				this.#W(this.#w);
+				this.#G(this.#w);
 				return;
 			}
 			let n = this.#C;
@@ -14576,8 +14664,8 @@ var qi = 0, Ji = () => `panel-assistant-${++qi}`, Yi = class extends HTMLElement
 				suffix: n
 			} : null;
 			let r = this.#u;
-			this.#U(t), this.#u !== r && Y(Oi(t, n));
-		}), this.#ie();
+			this.#W(t), this.#u !== r && Y(ki(t, n));
+		}), this.#ae();
 	}
 	get hass() {
 		return this.#t;
@@ -14586,7 +14674,7 @@ var qi = 0, Ji = () => `panel-assistant-${++qi}`, Yi = class extends HTMLElement
 		let t = this.#t;
 		this.#t = e;
 		let n = e?.themes?.darkMode;
-		typeof n == "boolean" && this.setAttribute?.("theme", n ? "dark" : "light"), this.isConnected && (this.#E.refresh(), this.#F(), (t?.localize !== e?.localize || !!t?.themes?.darkMode != !!n) && this.#T.localized(), t?.connection !== e?.connection || t?.user?.id !== e?.user?.id || t?.user?.is_admin !== e?.user?.is_admin ? this.#R() : (t?.devices !== e?.devices && this.#y.showDetails(), (t?.language !== e?.language || !!t?.themes?.darkMode != !!e?.themes?.darkMode) && (this.#X(), this.#G())));
+		typeof n == "boolean" && this.setAttribute?.("theme", n ? "dark" : "light"), this.isConnected && (this.#E.refresh(), this.#I(), (t?.localize !== e?.localize || !!t?.themes?.darkMode != !!n) && this.#T.localized(), t?.connection !== e?.connection || t?.user?.id !== e?.user?.id || t?.user?.is_admin !== e?.user?.is_admin ? this.#z() : (t?.devices !== e?.devices && this.#y.showDetails(), (t?.language !== e?.language || !!t?.themes?.darkMode != !!e?.themes?.darkMode) && (this.#Z(), this.#K())));
 	}
 	get panel() {
 		return this.#n;
@@ -14601,19 +14689,19 @@ var qi = 0, Ji = () => `panel-assistant-${++qi}`, Yi = class extends HTMLElement
 		let t = this.#r?.path;
 		if (this.#r = e, t === e?.path) return;
 		this.#b.close();
-		let n = Di(e?.path);
+		let n = Oi(e?.path);
 		if (n.entryId === "all" || !n.entryId) {
 			this.#d = null, n.panel && this.#T.choosePanel(n.panel);
 			let e = n.suffix || this.#w, t = n.replace || !n.suffix ? "replace" : null;
-			this.#u !== "all" || e !== this.#w ? this.#W(e, t) : t && history.replaceState(history.state, "", Qr(e));
+			this.#u !== "all" || e !== this.#w ? this.#G(e, t) : t && history.replaceState(history.state, "", $r(e));
 			return;
 		}
 		let r = this.#p;
 		if (n.entryId === this.#u && r?.state === "open") {
 			let [e, t = ""] = n.suffix.split("#");
 			if (e === r.page && t === (r.anchor ?? "")) return;
-			this.#v.end(!0), this.#te(), this.#ee(r, n.suffix), this.#C = e, r.anchor = t, this.#ie();
-		} else n.entryId === this.#u && r?.state === "opening" ? this.#d = n.suffix ? n : null : (this.#d = n.suffix ? n : null, this.#U(n.entryId));
+			this.#v.end(!0), this.#ne(), this.#te(r, n.suffix), this.#C = e, r.anchor = t, this.#ae();
+		} else n.entryId === this.#u && r?.state === "opening" ? this.#d = n.suffix ? n : null : (this.#d = n.suffix ? n : null, this.#W(n.entryId));
 	}
 	get narrow() {
 		return this.#i;
@@ -14634,7 +14722,7 @@ var qi = 0, Ji = () => `panel-assistant-${++qi}`, Yi = class extends HTMLElement
 			let n = t.querySelector(`#${e}`);
 			this.#i ? n.setAttribute("role", "menuitem") : n.removeAttribute("role");
 		}
-		this.#F();
+		this.#I();
 	}
 	#N() {
 		return !this.shadowRoot.querySelector("#backdrop").hidden;
@@ -14648,28 +14736,32 @@ var qi = 0, Ji = () => `panel-assistant-${++qi}`, Yi = class extends HTMLElement
 		t.querySelector("#backdrop").hidden = !e;
 	}
 	#F() {
+		let e = this.shadowRoot, t = e.querySelector("#dot").hidden ? "" : this.#t?.localize?.("ui.notification_drawer.title");
+		e.querySelector("#menu").setAttribute("aria-label", [this.#e.menu, t].filter(Boolean).join(", "));
+	}
+	#I() {
 		this.#_.follow(this.isConnected && this.#i ? this.#t?.connection : void 0);
 	}
 	connectedCallback() {
-		window.addEventListener("message", this.#M), this.#R(), this.#F();
+		window.addEventListener("message", this.#M), this.#z(), this.#I();
 	}
 	disconnectedCallback() {
-		window.removeEventListener("message", this.#M), this.#y.reset(), this.#b.close(), this.#E.close(), this.#g.stop(), clearTimeout(this.#m), this.#m = null, this.#c++, this.#B(!0), this.#L(), this.#X(), this.#T.hide(), this.#F();
-	}
-	#I() {
-		return this.#t?.user?.is_admin === !0;
+		window.removeEventListener("message", this.#M), this.#y.reset(), this.#b.close(), this.#E.close(), this.#g.stop(), clearTimeout(this.#m), this.#m = null, this.#c++, this.#V(!0), this.#R(), this.#Z(), this.#T.hide(), this.#I();
 	}
 	#L() {
-		this.#a?.removeEventListener?.("ready", this.#D), this.#a?.removeEventListener?.("disconnected", this.#S), this.#a = void 0;
+		return this.#t?.user?.is_admin === !0;
 	}
 	#R() {
-		this.#y.reset(), this.#b.close(), this.#L(), this.#X(), this.#B(!0), this.#o = null, this.#x = void 0, this.#l = "", this.#s = "loading", this.#I() && this.#t.connection && (this.#a = this.#t.connection, this.#a.addEventListener("ready", this.#D), this.#a.addEventListener("disconnected", this.#S)), this.#ie(), this.#z();
+		this.#a?.removeEventListener?.("ready", this.#D), this.#a?.removeEventListener?.("disconnected", this.#S), this.#a = void 0;
 	}
 	#z() {
-		clearTimeout(this.#m), this.#m = null, this.#B(!0);
+		this.#y.reset(), this.#b.close(), this.#R(), this.#Z(), this.#V(!0), this.#o = null, this.#x = void 0, this.#l = "", this.#s = "loading", this.#L() && this.#t.connection && (this.#a = this.#t.connection, this.#a.addEventListener("ready", this.#D), this.#a.addEventListener("disconnected", this.#S)), this.#ae(), this.#B();
+	}
+	#B() {
+		clearTimeout(this.#m), this.#m = null, this.#V(!0);
 		let e = ++this.#c;
-		if (this.#x === "reading" && (this.#x = void 0), this.#E.setIntegrationStatus(null), !this.#I()) {
-			this.#ie();
+		if (this.#x === "reading" && (this.#x = void 0), this.#E.setIntegrationStatus(null), !this.#L()) {
+			this.#ae();
 			return;
 		}
 		let t = this.#t.connection;
@@ -14678,18 +14770,18 @@ var qi = 0, Ji = () => `panel-assistant-${++qi}`, Yi = class extends HTMLElement
 			connection: t,
 			unsubscribe: null
 		};
-		this.#h = n, n.unsubscribe = Promise.resolve().then(() => t.subscribeMessage((e) => this.#V(n, e), { type: Ui }, { resubscribe: !1 })), n.unsubscribe.catch(() => {
-			this.#h === n && e === this.#c && (this.#h = null, this.#o || (this.#s = "listFailed", this.#X(), this.#ie()), this.#H());
+		this.#h = n, n.unsubscribe = Promise.resolve().then(() => t.subscribeMessage((e) => this.#H(n, e), { type: Wi }, { resubscribe: !1 })), n.unsubscribe.catch(() => {
+			this.#h === n && e === this.#c && (this.#h = null, this.#o || (this.#s = "listFailed", this.#Z(), this.#ae()), this.#U());
 		});
 	}
-	#B(e) {
+	#V(e) {
 		let t = this.#h;
 		this.#h = null, e && t?.unsubscribe?.then((e) => e()).catch(() => {});
 	}
-	#V(e, t) {
+	#H(e, t) {
 		if (this.#h !== e || !t) return;
 		if (t.kind === "ended") {
-			this.#B(!1), this.#z();
+			this.#V(!1), this.#B();
 			return;
 		}
 		if (t.kind === "changed") {
@@ -14703,38 +14795,38 @@ var qi = 0, Ji = () => `panel-assistant-${++qi}`, Yi = class extends HTMLElement
 		if (t.kind !== "panels") return;
 		let n;
 		try {
-			n = Si(t);
+			n = Ci(t);
 		} catch {
-			this.#o = null, this.#s = "listFailed", this.#B(!0), this.#X(), this.#ie(), this.#H();
+			this.#o = null, this.#s = "listFailed", this.#V(!0), this.#Z(), this.#ae(), this.#U();
 			return;
 		}
 		if (this.#o = n, this.#s = n.length ? "ready" : "empty", this.#u !== "all" && !n.some((e) => e.entry_id === this.#u)) {
-			let e = Di(this.#r?.path).entryId;
+			let e = Oi(this.#r?.path).entryId;
 			this.#u = n.some((t) => t.entry_id === e) ? e : "all";
 		}
-		this.#T.panels(n), this.#G(), this.#v.listed(n);
+		this.#T.panels(n), this.#K(), this.#v.listed(n);
 	}
-	#H() {
+	#U() {
 		this.#m === null && this.isConnected && (this.#m = setTimeout(() => {
-			this.#m = null, this.isConnected && (this.#h ? ["failed", "closed"].includes(this.#p?.state) && this.#G() : this.#z());
-		}, Wi));
+			this.#m = null, this.isConnected && (this.#h ? ["failed", "closed"].includes(this.#p?.state) && this.#K() : this.#B());
+		}, Gi));
 	}
-	#U(e) {
-		this.#d?.entryId !== e && (this.#d = null), this.#o?.some((t) => t.entry_id === e) && (e !== this.#u || this.#d) && (this.#u = e, this.#X(), this.#G());
+	#W(e) {
+		this.#d?.entryId !== e && (this.#d = null), this.#o?.some((t) => t.entry_id === e) && (e !== this.#u || this.#d) && (this.#u = e, this.#Z(), this.#K());
 	}
-	#W(e, t = "push") {
+	#G(e, t = "push") {
 		let n = this.#u === "all" ? this.#w : null;
-		this.#w = Xr.includes(e) ? e : Zr, this.#u = "all", t === "replace" ? history.replaceState(history.state, "", Qr(this.#w)) : t === "push" && n !== this.#w && Y(Qr(this.#w)), this.#X(), this.#G();
+		this.#w = Zr.includes(e) ? e : Qr, this.#u = "all", t === "replace" ? history.replaceState(history.state, "", $r(this.#w)) : t === "push" && n !== this.#w && Y($r(this.#w)), this.#Z(), this.#K();
 	}
-	#G() {
+	#K() {
 		if (this.#u === "all") {
-			this.#ie();
+			this.#ae();
 			return;
 		}
 		let e = this.#o?.find((e) => e.entry_id === this.#u), t = this.#p;
-		!e || e.state !== "reachable" ? t && (t.state !== "closed" || t.entryId !== e?.entry_id) && this.#X() : t && t.entryId === e.entry_id && ["opening", "open"].includes(t.state) || (this.#X(), this.#K(e.entry_id, null, null)), this.#ie();
+		!e || e.state !== "reachable" ? t && (t.state !== "closed" || t.entryId !== e?.entry_id) && this.#Z() : t && t.entryId === e.entry_id && ["opening", "open"].includes(t.state) || (this.#Z(), this.#q(e.entry_id, null, null)), this.#ae();
 	}
-	#K(e, t, n) {
+	#q(e, t, n) {
 		let r = this.#t, i = {
 			entryId: e,
 			token: t,
@@ -14745,9 +14837,9 @@ var qi = 0, Ji = () => `panel-assistant-${++qi}`, Yi = class extends HTMLElement
 			reopen: !!t,
 			page: t ? this.#p?.page : void 0
 		};
-		this.#p = i, r.connection.connected !== !1 && this.#q(i);
+		this.#p = i, r.connection.connected !== !1 && this.#J(i);
 	}
-	#q(e) {
+	#J(e) {
 		let t = this.#t, n = {
 			type: "panel_assistant/embed_session",
 			entry_id: e.entryId,
@@ -14755,76 +14847,76 @@ var qi = 0, Ji = () => `panel-assistant-${++qi}`, Yi = class extends HTMLElement
 			theme: t.themes?.darkMode ? "dark" : "light",
 			...e.token ? { resume: e.token } : {}
 		};
-		e.unsubscribe = Promise.resolve().then(() => t.connection.subscribeMessage((t) => this.#J(e, t), n, { resubscribe: !1 })), e.unsubscribe.catch((t) => {
-			this.#p === e && (e.state = "failed", e.code = t?.code ?? null, this.#te(), this.#ie(), this.#H());
+		e.unsubscribe = Promise.resolve().then(() => t.connection.subscribeMessage((t) => this.#Y(e, t), n, { resubscribe: !1 })), e.unsubscribe.catch((t) => {
+			this.#p === e && (e.state = "failed", e.code = t?.code ?? null, this.#ne(), this.#ae(), this.#U());
 		});
 	}
-	#J(e, t) {
+	#Y(e, t) {
 		if (this.#p === e && t) {
-			if (t.kind === "ended") this.#q(e);
+			if (t.kind === "ended") this.#J(e);
 			else if (t.kind === "opened") {
-				let n = Gi(t.url);
+				let n = Ki(t.url);
 				if (!n) {
-					this.#X(), this.#p = {
+					this.#Z(), this.#p = {
 						entryId: e.entryId,
 						state: "failed",
 						code: null,
 						unsubscribe: null
-					}, this.#ie(), this.#H();
+					}, this.#ae(), this.#U();
 					return;
 				}
 				e.token = n, e.url = t.url, e.state = "open";
 				let r = this.shadowRoot.querySelector("#frame");
 				if (this.#f !== t.url) {
 					let t = this.#d?.entryId === e.entryId ? this.#d.suffix : "";
-					t && (this.#d = null), this.#f && this.#te(), this.#ee(e, t);
-				} else e.reopen && this.#v.opened(), r.dataset.ready !== "true" && this.#$();
-				e.reopen = !1, this.#ie();
-			} else t.kind === "closed" && (this.#v.closed(), this.#X(), this.#p = {
+					t && (this.#d = null), this.#f && this.#ne(), this.#te(e, t);
+				} else e.reopen && this.#v.opened(), r.dataset.ready !== "true" && this.#ee();
+				e.reopen = !1, this.#ae();
+			} else t.kind === "closed" && (this.#v.closed(), this.#Z(), this.#p = {
 				entryId: e.entryId,
 				state: "closed",
 				code: null,
 				unsubscribe: null
-			}, this.#ie(), this.#H());
+			}, this.#ae(), this.#U());
 		}
 	}
-	#Y() {
-		this.isConnected && (this.#B(!1), this.#z(), this.#T.reconnected());
-		let e = this.#p;
-		this.isConnected && e && ["opening", "open"].includes(e.state) && (this.#v.end(!1), this.#v.closed(), this.#K(e.entryId, e.token, e.url), this.#ie());
-	}
 	#X() {
+		this.isConnected && (this.#V(!1), this.#B(), this.#T.reconnected());
+		let e = this.#p;
+		this.isConnected && e && ["opening", "open"].includes(e.state) && (this.#v.end(!1), this.#v.closed(), this.#q(e.entryId, e.token, e.url), this.#ae());
+	}
+	#Z() {
 		this.#v.end(!0);
 		let e = this.#p;
-		this.#p = null, e && (e.state = "ended", e.unsubscribe?.then((e) => e()).catch(() => {}), this.#te());
+		this.#p = null, e && (e.state = "ended", e.unsubscribe?.then((e) => e()).catch(() => {}), this.#ne());
 	}
-	#Z(e) {
+	#Q(e) {
 		let t = this.#p;
-		t?.state === "open" && (e === "" || Ei.has(e)) && (t.page !== void 0 && e !== t.page && (t.frameHistory = !0, t.anchor = ""), this.#C = t.page = e, history.replaceState(history.state, "", Oi(t.entryId, e, t.anchor)));
+		t?.state === "open" && (e === "" || Di.has(e)) && (t.page !== void 0 && e !== t.page && (t.frameHistory = !0, t.anchor = ""), this.#C = t.page = e, history.replaceState(history.state, "", ki(t.entryId, e, t.anchor)));
 	}
-	#Q(e, t) {
+	#$(e, t) {
 		let n = this.#p, r = this.shadowRoot.querySelector("#frame");
 		setTimeout(() => {
-			this.#p !== n || this.shadowRoot.querySelector("#frame") !== r || e() || (n.state = "failed", n.code = null, this.#te(), this.#ie(), this.#H());
+			this.#p !== n || this.shadowRoot.querySelector("#frame") !== r || e() || (n.state = "failed", n.code = null, this.#ne(), this.#ae(), this.#U());
 		}, t);
 	}
-	#$() {
+	#ee() {
 		let e = this.#j;
-		this.#Q(() => this.#j > e, Vi);
+		this.#$(() => this.#j > e, Hi);
 	}
-	#ee(e, t) {
+	#te(e, t) {
 		let n = this.shadowRoot.querySelector("#frame");
-		delete n.dataset.ready, this.#f = e.url, this.#$();
+		delete n.dataset.ready, this.#f = e.url, this.#ee();
 		let [r, i = ""] = t.split("#");
-		e.page = r, e.anchor = Ti.test(i) ? i : "", n.setAttribute("src", e.url + t);
+		e.page = r, e.anchor = Ei.test(i) ? i : "", n.setAttribute("src", e.url + t);
 	}
-	#te() {
+	#ne() {
 		let e = this.shadowRoot.querySelector("#frame");
 		delete e.dataset.ready, this.#f = null, this.#A = this.#j = 0, e.removeAttribute("src");
 		let t = e.cloneNode();
-		t.setAttribute("name", Ji()), t.addEventListener("load", this.#O), e.replaceWith(t);
+		t.setAttribute("name", Yi()), t.addEventListener("load", this.#O), e.replaceWith(t);
 	}
-	#ne(e) {
+	#re(e) {
 		let t = this.shadowRoot.querySelector("#setup-feedback"), n = e.find((e) => e.feedback)?.feedback;
 		if (t.hidden = !n || this.#x !== !1, !(!n || this.#x)) {
 			if (this.#x === void 0) {
@@ -14832,32 +14924,32 @@ var qi = 0, Ji = () => `panel-assistant-${++qi}`, Yi = class extends HTMLElement
 				let e = this.#c;
 				this.#t.callWS({
 					type: "frontend/get_user_data",
-					key: Mi
+					key: Ni
 				}).then(({ value: t }) => {
-					if (e === this.#c && this.#I() && (this.#x = !!t, !t)) {
+					if (e === this.#c && this.#L() && (this.#x = !!t, !t)) {
 						try {
-							if (localStorage.getItem(Mi + "." + this.#t.user.id)) return this.#re();
+							if (localStorage.getItem(Ni + "." + this.#t.user.id)) return this.#ie();
 						} catch {}
-						this.#ne(this.#o ?? []);
+						this.#re(this.#o ?? []);
 					}
 				}).catch(() => {});
 			} else this.shadowRoot.querySelector("#setup-share").setAttribute("href", n.discussion), this.shadowRoot.querySelector("#setup-report").setAttribute("href", n.report);
 		}
 	}
-	#re() {
+	#ie() {
 		if (this.#x === !1) {
 			this.#x = !0, this.shadowRoot.querySelector("#setup-feedback").hidden = !0;
 			try {
-				localStorage.setItem(Mi + "." + this.#t.user.id, "1");
+				localStorage.setItem(Ni + "." + this.#t.user.id, "1");
 			} catch {}
 			this.#t.callWS({
 				type: "frontend/set_user_data",
-				key: Mi,
+				key: Ni,
 				value: !0
 			}).catch(() => {});
 		}
 	}
-	#ie() {
+	#ae() {
 		let e = this.shadowRoot, t = this.#t?.language;
 		this.isConnected && this.setAttribute?.("lang", a(t));
 		let n = this.#e;
@@ -14868,12 +14960,12 @@ var qi = 0, Ji = () => `panel-assistant-${++qi}`, Yi = class extends HTMLElement
 			["settings", "integrationSettings"],
 			["github", "community"],
 			["feedback", "feedback"],
-			["device", "device"],
+			["device", "showDevice"],
 			["add", "addPanel"]
 		]) e.querySelector(`#${t}`).setAttribute("aria-label", n[r]), e.querySelector(`#${t}`).setAttribute("title", n[r]);
-		e.querySelector("#frame").setAttribute("title", n.frameTitle), e.querySelector("#version").textContent = b(this.#n?.config, t);
-		let r = e.querySelector("#panels"), i = this.#I() ? this.#o ?? [] : [];
-		this.#ne(i);
+		e.querySelector("#device").setAttribute("title", n.device), this.#F(), e.querySelector("#frame").setAttribute("title", n.frameTitle), e.querySelector("#version").textContent = b(this.#n?.config, t);
+		let r = e.querySelector("#panels"), i = this.#L() ? this.#o ?? [] : [];
+		this.#re(i);
 		let o = JSON.stringify([i.map(({ entry_id: e, title: t, state: n, reason: r }) => [
 			e,
 			t,
@@ -14895,11 +14987,11 @@ var qi = 0, Ji = () => `panel-assistant-${++qi}`, Yi = class extends HTMLElement
 		}
 		r.value = this.#u ?? "", e.querySelector("#picker").hidden = i.length === 0;
 		let s = i.find((e) => e.entry_id === this.#u);
-		e.querySelector("#feedback").hidden = !this.#I(), this.#y.update(s ?? (i.length === 1 ? i[0] : null), i.length > 1);
+		e.querySelector("#feedback").hidden = !this.#L(), this.#y.update(s ?? (i.length === 1 ? i[0] : null), i.length > 1);
 		let c = e.querySelector("#device");
 		c.hidden = !s?.device_id, s?.device_id && c.setAttribute("href", `/config/devices/device/${encodeURIComponent(s.device_id)}`);
 		let l = this.#p, d = e.querySelector("#frame"), p = this.#s === "empty" && this.#w === "backups" && this.#u === "all", m = "", h = !1;
-		this.#I() ? this.#s === "loading" ? h = !0 : this.#s !== "ready" && !p ? m = this.#s : this.#u === "all" ? m = "all" : l?.state === "closed" && l.entryId === s?.entry_id ? m = "closed" : s?.state === "restarting" ? m = "restarting" : s?.state === "unreachable" ? m = "unreachableBody" : s?.state === "not_loaded" ? m = "notLoadedBody" : l?.state === "failed" ? m = l.code === "not_loaded" ? "notLoadedBody" : "failed" : d.dataset.ready !== "true" && (h = !0) : m = "admin";
+		this.#L() ? this.#s === "loading" ? h = !0 : this.#s !== "ready" && !p ? m = this.#s : this.#u === "all" ? m = "all" : l?.state === "closed" && l.entryId === s?.entry_id ? m = "closed" : s?.state === "restarting" ? m = "restarting" : s?.state === "unreachable" ? m = "unreachableBody" : s?.state === "not_loaded" ? m = "notLoadedBody" : l?.state === "failed" ? m = l.code === "not_loaded" ? "notLoadedBody" : "failed" : d.dataset.ready !== "true" && (h = !0) : m = "admin";
 		let g = m === "all";
 		g ? (this.#T.show(this.#w), m = "") : this.#T.hide(), e.querySelector("#empty-backups").hidden = m !== "empty";
 		let _ = e.querySelector("#status");
@@ -14929,12 +15021,12 @@ var qi = 0, Ji = () => `panel-assistant-${++qi}`, Yi = class extends HTMLElement
 		let x = e.querySelector("#loading"), S = m === "restarting";
 		x.hidden = !h && !S;
 		let C = e.querySelector("#loading-text");
-		C.hidden = !s, (h || S) && (C.textContent = S ? _.textContent : s ? Ki(s.title, t) : ""), e.querySelector("#loading-hint").textContent = s && (h || S) ? n.restartingNext : n.loadingHint, e.querySelector("#loading-pill").textContent = S ? u("sidebarReason", t)[s.reason] : n.pillOpening, d.hidden = g || !!m || h || d.dataset.ready !== "true";
+		C.hidden = !s, (h || S) && (C.textContent = S ? _.textContent : s ? qi(s.title, t) : ""), M(e.querySelector("#announce"), h ? C.textContent : _.textContent), e.querySelector("#loading-hint").textContent = s && (h || S) ? n.restartingNext : n.loadingHint, e.querySelector("#loading-pill").textContent = S ? u("sidebarReason", t)[s.reason] : n.pillOpening, d.hidden = g || !!m || h || d.dataset.ready !== "true";
 	}
 };
-customElements.get("panel-assistant-sidebar") || customElements.define("panel-assistant-sidebar", Yi);
+customElements.get("panel-assistant-sidebar") || customElements.define("panel-assistant-sidebar", Xi);
 // src/display-provisioning.mjs
-function Xi(e) {
+function Zi(e) {
 	if (typeof e != "object" || !e) return null;
 	let { density: t, font_scale: n } = e;
 	return !(t === null || Number.isInteger(t) && t >= 80 && t <= 640) || !(n === null || typeof n == "number" && n >= .5 && n <= 1.5) || t === null && n === null ? null : Object.freeze({
@@ -14943,31 +15035,31 @@ function Xi(e) {
 	});
 }
 // src/app-identity.mjs
-var Zi = "io.panelassistant.android";
+var Qi = "io.panelassistant.android";
 Object.freeze(["io.panelassistant.android.install.v1", "io.github.maxlyth.hapaneld.install.v1"]), Object.freeze(["io.panelassistant.android.buildfeed.v1", "io.github.maxlyth.hapaneld.buildfeed.v1"]);
-var Qi = "io.panelassistant.android/io.github.maxlyth.hapaneld.MainActivity", $i = "io.panelassistant.android/io.panelassistant.android.MainActivity";
-Object.freeze({ [Zi]: Object.freeze([Qi, $i]) }), Object.freeze({
-	[Qi]: "io.panelassistant.android/io.github.maxlyth.hapaneld.DashboardActivity",
-	[$i]: "io.panelassistant.android/io.panelassistant.android.DashboardActivity"
+var $i = "io.panelassistant.android/io.github.maxlyth.hapaneld.MainActivity", ea = "io.panelassistant.android/io.panelassistant.android.MainActivity";
+Object.freeze({ [Qi]: Object.freeze([$i, ea]) }), Object.freeze({
+	[$i]: "io.panelassistant.android/io.github.maxlyth.hapaneld.DashboardActivity",
+	[ea]: "io.panelassistant.android/io.panelassistant.android.DashboardActivity"
 }), Object.freeze({
-	[Qi]: Object.freeze(["io.panelassistant.android/io.github.maxlyth.hapaneld.DashboardActivity"]),
-	[$i]: Object.freeze(["io.panelassistant.android/.DashboardActivity", "io.panelassistant.android/io.panelassistant.android.DashboardActivity"])
+	[$i]: Object.freeze(["io.panelassistant.android/io.github.maxlyth.hapaneld.DashboardActivity"]),
+	[ea]: Object.freeze(["io.panelassistant.android/.DashboardActivity", "io.panelassistant.android/io.panelassistant.android.DashboardActivity"])
 });
-var ea = Object.freeze({
-	[Qi]: "io.panelassistant.android/io.github.maxlyth.hapaneld.input.PanelAccessibilityService",
-	[$i]: "io.panelassistant.android/io.panelassistant.android.input.PanelAccessibilityService"
+var ta = Object.freeze({
+	[$i]: "io.panelassistant.android/io.github.maxlyth.hapaneld.input.PanelAccessibilityService",
+	[ea]: "io.panelassistant.android/io.panelassistant.android.input.PanelAccessibilityService"
 });
 Object.freeze({
-	[Qi]: Object.freeze(["io.panelassistant.android/io.github.maxlyth.hapaneld.input.PanelAccessibilityService"]),
-	[$i]: Object.freeze(["io.panelassistant.android/.input.PanelAccessibilityService", "io.panelassistant.android/io.panelassistant.android.input.PanelAccessibilityService"])
-}), Object.freeze({ [$i]: Object.freeze([ea[Qi]]) });
-var ta = 262144, na = 0x7fffffff, ra = /^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/, ia = /^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)-(?:rc|preview)[1-9][0-9]*$/, aa = /^build-([1-9][0-9]{0,9})(-successor)?$/, oa = (e, t) => typeof t == "string" && t.length <= 64 && e.exec(t)?.[0] === t, sa = (e) => oa(ra, e), ca = (e) => oa(ia, e), la = (e) => sa(e) || ca(e);
-function ua(e) {
-	if (!oa(aa, e)) return null;
-	let t = Number(aa.exec(e)[1]);
-	return t <= na ? t : null;
+	[$i]: Object.freeze(["io.panelassistant.android/io.github.maxlyth.hapaneld.input.PanelAccessibilityService"]),
+	[ea]: Object.freeze(["io.panelassistant.android/.input.PanelAccessibilityService", "io.panelassistant.android/io.panelassistant.android.input.PanelAccessibilityService"])
+}), Object.freeze({ [ea]: Object.freeze([ta[$i]]) });
+var na = 262144, ra = 0x7fffffff, ia = /^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/, aa = /^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)-(?:rc|preview)[1-9][0-9]*$/, oa = /^build-([1-9][0-9]{0,9})(-successor)?$/, sa = (e, t) => typeof t == "string" && t.length <= 64 && e.exec(t)?.[0] === t, ca = (e) => sa(ia, e), la = (e) => sa(aa, e), ua = (e) => ca(e) || la(e);
+function da(e) {
+	if (!sa(oa, e)) return null;
+	let t = Number(oa.exec(e)[1]);
+	return t <= ra ? t : null;
 }
-var da = (e) => ua(e) !== null, fa = 1048576, pa = 268435456, ma = (e) => e === "arm64-v8a" || e === "armeabi-v7a", ha = (e) => Array.from(new Uint8Array(e), (e) => e.toString(16).padStart(2, "0")).join(""), ga = (e = crypto) => ha(e.getRandomValues(/* @__PURE__ */ new Uint8Array(16))), X = (e, t) => typeof t == "string" && e.exec(t)?.[0] === t, Z = (e, t) => typeof e == "object" && !!e && !Array.isArray(e) && Object.keys(e).length === t.length && t.every((t) => Object.hasOwn(e, t)), _a = "/api/panel_assistant/usb/release", va = "/api/panel_assistant/usb/handover", ya = "/api/panel_assistant/usb/adb_key", ba = "/api/panel_assistant/usb/webview_admit", xa = 35e3, Sa = /(?:[0-9]{1,3}\.){3}[0-9]{1,3}(?::[1-9][0-9]{0,4})?/, Ca = /[a-z_]{1,48}/, wa = 67108864, Ta = 18e5, Ea = [
+var fa = (e) => da(e) !== null, pa = 1048576, ma = 268435456, ha = (e) => e === "arm64-v8a" || e === "armeabi-v7a", ga = (e) => Array.from(new Uint8Array(e), (e) => e.toString(16).padStart(2, "0")).join(""), _a = (e = crypto) => ga(e.getRandomValues(/* @__PURE__ */ new Uint8Array(16))), X = (e, t) => typeof t == "string" && e.exec(t)?.[0] === t, Z = (e, t) => typeof e == "object" && !!e && !Array.isArray(e) && Object.keys(e).length === t.length && t.every((t) => Object.hasOwn(e, t)), va = "/api/panel_assistant/usb/release", ya = "/api/panel_assistant/usb/handover", ba = "/api/panel_assistant/usb/adb_key", xa = "/api/panel_assistant/usb/webview_admit", Sa = 35e3, Ca = /(?:[0-9]{1,3}\.){3}[0-9]{1,3}(?::[1-9][0-9]{0,4})?/, wa = /[a-z_]{1,48}/, Ta = 67108864, Ea = 18e5, Da = [
 	"id",
 	"tag",
 	"checksum",
@@ -14976,27 +15068,27 @@ var da = (e) => ua(e) !== null, fa = 1048576, pa = 268435456, ma = (e) => e === 
 	"descriptor_signature",
 	"apk_size",
 	"apk_sha256"
-], Da = [
+], Oa = [
 	"id",
 	"tag",
 	"feed",
 	"feed_signature",
 	"apk_size",
 	"apk_sha256"
-], Oa = 8192, ka = Math.ceil(ta / 3) * 4 + Oa, Aa = class extends Error {
+], ka = 8192, Aa = Math.ceil(na / 3) * 4 + ka, ja = class extends Error {
 	constructor(e) {
 		super(e), this.name = "HandoffError", this.code = e;
 	}
 };
 function Q(e, t = "invalid_response") {
-	if (!e) throw new Aa(t);
+	if (!e) throw new ja(t);
 }
 function $(e, t, n = !1) {
 	Q(typeof e == "string" && e.length <= Math.ceil(t / 3) * 4 && X(/(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?/, e));
 	let r = atob(e);
 	return Q(btoa(r) === e && r.length > 0 && (n ? r.length === t : r.length <= t)), Uint8Array.from(r, (e) => e.charCodeAt(0));
 }
-async function ja(e, t, n, r = null) {
+async function Ma(e, t, n, r = null) {
 	Q(e.status === 200 && !e.redirected && e.body);
 	let i = e.headers.get("content-length");
 	if (i !== null) {
@@ -15021,24 +15113,40 @@ async function ja(e, t, n, r = null) {
 		n.removeEventListener("abort", o), o(), a.releaseLock();
 	}
 }
-function Ma(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () => {}, windowObject: o = window, timeoutMs: s = 3e5 } = {}) {
+function Na(e, t, n, r, i) {
+	let a = () => {
+		try {
+			t.postMessage({
+				type: "ha-paneld/usb-stopped",
+				nonce: r,
+				code: i
+			}, n);
+		} catch {}
+	};
+	e.addEventListener("message", (e) => {
+		e.source === t && e.origin === n && e.data?.type === "ha-paneld/usb-ready" && e.data.nonce === r && a();
+	}), a();
+}
+function Pa(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () => {}, windowObject: o = window, timeoutMs: s = 3e5 } = {}) {
 	let c, l, u = new Promise((e, t) => {
 		c = e, l = t;
-	}), d = new AbortController(), f = !1, p, m, h, g, _ = !1, v = !1, y, b, x, S, C, w = !1, T = () => {
-		clearInterval(S), clearTimeout(C), y = void 0, o.removeEventListener("message", se);
-	}, E = (e) => {
+	}), d = new AbortController(), f = !1, p, m, h, g, _ = !1, v = !1, y, b, x, S, C, w = !1, T = !1, E = (e) => {
+		clearInterval(S), clearTimeout(C), y = void 0, o.removeEventListener("message", ce), o.removeEventListener("pagehide", k), T || !p || p.closed || (T = !0, Na(o, p, h, g, e));
+	}, D = (e) => {
 		try {
 			i(e);
 		} catch {}
-	}, D = (e = null) => {
-		f || (f = !0, d.abort(), clearTimeout(m), E(e ?? "verified"), e ? (T(), l(new Aa(e))) : (S = setInterval(() => {
-			p.closed && T();
-		}, 2e3), C = setTimeout(T, Ta), c()));
+	}, O = (e = null) => {
+		f || (f = !0, d.abort(), clearTimeout(m), D(e ?? "verified"), e ? (E(e), l(new ja(e))) : (S = setInterval(() => {
+			p.closed && E("window_closed");
+		}, 2e3), C = setTimeout(() => E("expired"), Ea), c()));
+	}, k = () => {
+		O("cancelled"), E("cancelled");
 	};
 	async function ee() {
 		try {
-			E("preparing"), Q(!f, "cancelled");
-			let t = await e.fetchWithAuth(_a, {
+			D("preparing"), Q(!f, "cancelled");
+			let t = await e.fetchWithAuth(va, {
 				method: "POST",
 				headers: { "Content-Type": "application/json" },
 				body: JSON.stringify(n === null ? {} : { release_candidate: n }),
@@ -15046,17 +15154,17 @@ function Ma(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 				signal: d.signal
 			});
 			Q(!f, "cancelled"), Q(t.headers.get("content-type")?.split(";")[0].trim() === "application/json");
-			let r = await ja(t, ka, d.signal), i;
+			let r = await Ma(t, Aa, d.signal), i;
 			try {
 				i = JSON.parse(await r.text());
 			} catch {
-				throw new Aa("invalid_response");
+				throw new ja("invalid_response");
 			}
-			let a = da(i?.tag);
-			Q(a || r.size <= Oa), Q(!f, "cancelled"), Q(Z(i, a ? Da : Ea) && X(/[0-9a-f]{32}/, i.id) && typeof i.tag == "string" && i.tag.length <= 64 && (n === null ? la(i.tag) || da(i.tag) : i.tag === n) && X(/[0-9a-f]{64}/, i.apk_sha256) && Number.isSafeInteger(i.apk_size) && i.apk_size > 0 && i.apk_size <= wa);
+			let a = fa(i?.tag);
+			Q(a || r.size <= ka), Q(!f, "cancelled"), Q(Z(i, a ? Oa : Da) && X(/[0-9a-f]{32}/, i.id) && typeof i.tag == "string" && i.tag.length <= 64 && (n === null ? ua(i.tag) || fa(i.tag) : i.tag === n) && X(/[0-9a-f]{64}/, i.apk_sha256) && Number.isSafeInteger(i.apk_size) && i.apk_size > 0 && i.apk_size <= Ta);
 			let o = a ? {
 				tag: i.tag,
-				feed: $(i.feed, ta),
+				feed: $(i.feed, na),
 				feedSignature: $(i.feed_signature, 256, !0)
 			} : {
 				tag: i.tag,
@@ -15065,27 +15173,27 @@ function Ma(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 				descriptor: $(i.descriptor, 4096),
 				descriptorSignature: $(i.descriptor_signature, 256, !0)
 			};
-			E("downloading"), Q(!f, "cancelled");
-			let s = await e.fetchWithAuth(`${_a}/${i.id}/apk`, {
+			D("downloading"), Q(!f, "cancelled");
+			let s = await e.fetchWithAuth(`${va}/${i.id}/apk`, {
 				method: "GET",
 				redirect: "error",
 				signal: d.signal
 			});
 			Q(!f, "cancelled");
-			let c = await ja(s, wa, d.signal, i.apk_size);
+			let c = await Ma(s, Ta, d.signal, i.apk_size);
 			Q(!f && !p.closed, "window_closed"), v = !0, x = b = i.apk_sha256, y = {
 				type: "ha-paneld/usb-bundle",
 				nonce: g,
 				bundle: o,
 				apk: c
-			}, p.postMessage(y, h), E("verifying");
+			}, p.postMessage(y, h), D("verifying");
 		} catch (e) {
-			D(e instanceof Aa ? e.code : "delivery_failed");
+			O(e instanceof ja ? e.code : "delivery_failed");
 		}
 	}
-	let O, k, A = !1;
-	async function te(t) {
-		if (!f || A || !y || p.closed || !Z(t, [
+	let A, te, j = !1;
+	async function ne(t) {
+		if (!f || j || !y || p.closed || !Z(t, [
 			"type",
 			"nonce",
 			"requestId",
@@ -15099,21 +15207,21 @@ function Ma(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 			"discovery_id",
 			"legacy_discovery_id"
 		])) return;
-		A = !0, O = void 0;
+		j = !0, A = void 0;
 		let n = {
 			type: "ha-paneld/usb-renderer-result",
 			nonce: g,
 			requestId: t.requestId
 		};
 		try {
-			let r = AbortSignal.timeout(s), i = await ne(t.panel, r), a = Object.hasOwn(i, "renderer_manifest");
+			let r = AbortSignal.timeout(s), i = await re(t.panel, r), a = Object.hasOwn(i, "renderer_manifest");
 			if (Q((a ? i.default_sha256 : i.apk_sha256) === x), a) {
-				Q(ma(i.renderer_abi) && i.renderer_abi === t.panel.abis[0] && X(/[0-9a-f]{64}/, i.apk_sha256) && Number.isSafeInteger(i.apk_size) && i.apk_size > 0 && i.apk_size <= 268435456);
-				let a = $(i.renderer_manifest, fa), o = $(i.renderer_signature, 256, !0), s = await ja(await e.fetchWithAuth(`${_a}/${i.id}/apk`, {
+				Q(ha(i.renderer_abi) && i.renderer_abi === t.panel.abis[0] && X(/[0-9a-f]{64}/, i.apk_sha256) && Number.isSafeInteger(i.apk_size) && i.apk_size > 0 && i.apk_size <= 268435456);
+				let a = $(i.renderer_manifest, pa), o = $(i.renderer_signature, 256, !0), s = await Ma(await e.fetchWithAuth(`${va}/${i.id}/apk`, {
 					method: "GET",
 					redirect: "error",
 					signal: r
-				}), pa, r, i.apk_size);
+				}), ma, r, i.apk_size);
 				n.variant = {
 					rendererManifest: a,
 					rendererSignature: o,
@@ -15121,16 +15229,16 @@ function Ma(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 					apk: s
 				};
 			} else Q(i.apk_size === y.apk.size), n.variant = null;
-			O = t.panel, k = i.apk_size, b = i.apk_sha256;
+			A = t.panel, te = i.apk_size, b = i.apk_sha256;
 		} catch {
 			n.variant = !1;
 		} finally {
-			A = !1;
+			j = !1;
 		}
 		y && !p.closed && p.postMessage(n, h);
 	}
-	async function ne(t, r) {
-		let i = await e.fetchWithAuth(_a, {
+	async function re(t, r) {
+		let i = await e.fetchWithAuth(va, {
 			method: "POST",
 			headers: { "Content-Type": "application/json" },
 			body: JSON.stringify({
@@ -15141,7 +15249,7 @@ function Ma(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 			signal: r
 		});
 		Q(i.headers.get("content-type")?.split(";")[0].trim() === "application/json");
-		let a = da(y.bundle.tag), o = a ? ka : Oa, s = await ja(i, t ? o + Math.ceil(fa / 3) * 4 : o, r), c = JSON.parse(await s.text()), l = a ? Da : Ea;
+		let a = fa(y.bundle.tag), o = a ? Aa : ka, s = await Ma(i, t ? o + Math.ceil(pa / 3) * 4 : o, r), c = JSON.parse(await s.text()), l = a ? Oa : Da;
 		return Q(Z(c, t && Object.hasOwn(c, "renderer_manifest") ? [
 			...l,
 			"renderer_manifest",
@@ -15150,7 +15258,7 @@ function Ma(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 			"default_sha256"
 		] : l) && X(/[0-9a-f]{32}/, c.id) && c.tag === y.bundle.tag), c;
 	}
-	async function re(e) {
+	async function ie(e) {
 		if (!f || !y || p.closed || !Z(e, [
 			"type",
 			"nonce",
@@ -15160,9 +15268,9 @@ function Ma(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 		]) || !X(/[0-9a-f]{32}/, e.requestId)) return;
 		let t = !1;
 		try {
-			Q(O && !A && e.tag === y.bundle.tag && e.apkSha256 === b);
-			let n = AbortSignal.timeout(Math.min(s, 1e4)), r = await ne(O, n);
-			Q(!A && r.apk_sha256 === e.apkSha256 && r.apk_size === (k ?? y.apk.size) && (r.default_sha256 ?? r.apk_sha256) === x), t = !0;
+			Q(A && !j && e.tag === y.bundle.tag && e.apkSha256 === b);
+			let n = AbortSignal.timeout(Math.min(s, 1e4)), r = await re(A, n);
+			Q(!j && r.apk_sha256 === e.apkSha256 && r.apk_size === (te ?? y.apk.size) && (r.default_sha256 ?? r.apk_sha256) === x), t = !0;
 		} catch {}
 		if (y && !p.closed) try {
 			p.postMessage({
@@ -15175,12 +15283,12 @@ function Ma(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 			}, h);
 		} catch {}
 	}
-	async function ie(t) {
+	async function ae(t) {
 		if (w || !f || !y || p.closed || !Z(t, [
 			"type",
 			"nonce",
 			"address"
-		]) || !X(Sa, t.address) || Number(t.address.split(":")[1] ?? 8888) > 65535) return;
+		]) || !X(Ca, t.address) || Number(t.address.split(":")[1] ?? 8888) > 65535) return;
 		w = !0;
 		let n = (e, t = {}) => {
 			try {
@@ -15194,14 +15302,14 @@ function Ma(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 		n("ha-paneld/usb-handover-accepted");
 		let r, i = null, a;
 		try {
-			let n = await e.fetchWithAuth(va, {
+			let n = await e.fetchWithAuth(ya, {
 				method: "POST",
 				headers: { "Content-Type": "application/json" },
 				body: JSON.stringify({ address: t.address }),
 				redirect: "error",
-				signal: AbortSignal.timeout(xa)
+				signal: AbortSignal.timeout(Sa)
 			}), o = await n.json().catch(() => null), s = n.status === 200 ? o?.outcome : o?.error;
-			r = X(Ca, s) ? s : `http_${n.status}`, n.status === 200 && (i = Xi(o?.display)), n.status === 200 && o?.registration === "added_to_another_home_assistant" && (a = o.registration);
+			r = X(wa, s) ? s : `http_${n.status}`, n.status === 200 && (i = Zi(o?.display)), n.status === 200 && o?.registration === "added_to_another_home_assistant" && (a = o.registration);
 		} catch {
 			r = "request_failed";
 		} finally {
@@ -15214,12 +15322,12 @@ function Ma(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 				font_scale: i.fontScale
 			} } : {},
 			...a ? { registration: a } : {}
-		}), E("installed");
+		}), D("installed");
 	}
-	async function ae() {
+	async function oe() {
 		let t = null;
 		try {
-			let n = await e.fetchWithAuth(ya, {
+			let n = await e.fetchWithAuth(ba, {
 				method: "GET",
 				redirect: "error",
 				signal: AbortSignal.timeout(Math.min(s, 1e4))
@@ -15234,7 +15342,7 @@ function Ma(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 			}, h);
 		} catch {}
 	}
-	async function oe(t) {
+	async function se(t) {
 		let n = (e) => e === null || X(/[0-9a-f]{64}/, e);
 		if (!f || !y || p.closed || !Z(t, [
 			"type",
@@ -15245,7 +15353,7 @@ function Ma(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 		]) || !X(/[0-9a-f]{32}/, t.requestId) || !t.observation || typeof t.observation != "object" || Array.isArray(t.observation) || !t.identity || typeof t.identity != "object" || Array.isArray(t.identity) || !Z(t.identity, ["discovery_id", "legacy_discovery_id"]) || !n(t.identity.discovery_id) || !n(t.identity.legacy_discovery_id)) return;
 		let r = !1, i = "policy_unavailable";
 		try {
-			let n = await e.fetchWithAuth(ba, {
+			let n = await e.fetchWithAuth(xa, {
 				method: "POST",
 				headers: { "Content-Type": "application/json" },
 				body: JSON.stringify({
@@ -15255,7 +15363,7 @@ function Ma(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 				redirect: "error",
 				signal: AbortSignal.timeout(Math.min(s, 1e4))
 			}), a = n.status === 200 ? await n.json().catch(() => null) : null;
-			a && typeof a.admitted == "boolean" && (r = a.admitted, i = r ? null : X(Ca, a.reason) ? a.reason : "policy_unavailable");
+			a && typeof a.admitted == "boolean" && (r = a.admitted, i = r ? null : X(wa, a.reason) ? a.reason : "policy_unavailable");
 		} catch {}
 		if (y && !p.closed) try {
 			p.postMessage({
@@ -15267,63 +15375,64 @@ function Ma(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 			}, h);
 		} catch {}
 	}
-	function se(e) {
-		e.source === p && e.origin === h && (e.data?.type === "ha-paneld/usb-adb-key" && e.data.nonce === g && Z(e.data, ["type", "nonce"]) ? f && ae() : e.data?.type === "ha-paneld/usb-webview-admit" && e.data.nonce === g ? oe(e.data) : e.data?.type === "ha-paneld/usb-renderer" && e.data.nonce === g ? te(e.data) : e.data?.type === "ha-paneld/usb-admission" && e.data.nonce === g ? re(e.data) : e.data?.type === "ha-paneld/usb-handover" && e.data.nonce === g ? ie(e.data) : e.data?.type === "ha-paneld/usb-ready" && e.data.nonce === g ? Z(e.data, [
+	function ce(e) {
+		e.source === p && e.origin === h && (e.data?.type === "ha-paneld/usb-adb-key" && e.data.nonce === g && Z(e.data, ["type", "nonce"]) ? f && oe() : e.data?.type === "ha-paneld/usb-webview-admit" && e.data.nonce === g ? se(e.data) : e.data?.type === "ha-paneld/usb-renderer" && e.data.nonce === g ? ne(e.data) : e.data?.type === "ha-paneld/usb-admission" && e.data.nonce === g ? ie(e.data) : e.data?.type === "ha-paneld/usb-handover" && e.data.nonce === g ? ae(e.data) : e.data?.type === "ha-paneld/usb-ready" && e.data.nonce === g ? Z(e.data, [
 			"type",
 			"nonce",
 			"webviewAdmit",
 			"rendererAdmit"
-		]) && e.data.webviewAdmit === 1 && e.data.rendererAdmit === 1 ? !_ && !f ? (_ = !0, ee()) : y && !p.closed && (O = void 0, p.postMessage(y, h)) : !f && (Z(e.data, ["type", "nonce"]) || Z(e.data, [
+		]) && e.data.webviewAdmit === 1 && e.data.rendererAdmit === 1 ? (p.postMessage({
+			type: "ha-paneld/usb-answer",
+			nonce: g
+		}, h), !_ && !f ? (_ = !0, ee()) : y && !p.closed && (A = void 0, p.postMessage(y, h))) : !f && (Z(e.data, ["type", "nonce"]) || Z(e.data, [
 			"type",
 			"nonce",
 			"webviewAdmit"
-		])) && D("unavailable") : Z(e.data, ["type", "nonce"]) && e.data.nonce === g && (f || (e.data.type === "ha-paneld/usb-verified" && v ? D() : e.data.type === "ha-paneld/usb-error" && D("verification_failed"))));
+		])) && (O("unavailable"), p.close()) : Z(e.data, ["type", "nonce"]) && e.data.nonce === g && (f || (e.data.type === "ha-paneld/usb-verified" && v ? O() : e.data.type === "ha-paneld/usb-error" && O("verification_failed"))));
 	}
 	try {
-		Q(e && typeof e.fetchWithAuth == "function" && (n === null || la(n) || da(n)) && Number.isSafeInteger(s) && s > 0 && s <= 3e5, "invalid_request");
+		Q(e && typeof e.fetchWithAuth == "function" && (n === null || ua(n) || fa(n)) && Number.isSafeInteger(s) && s > 0 && s <= 3e5, "invalid_request");
 		let i = new URL(t);
 		Q(!i.username && !i.password && !i.hash && (i.protocol === "https:" || i.protocol === "http:" && [
 			"localhost",
 			"127.0.0.1",
 			"[::1]"
-		].includes(i.hostname)), "invalid_destination"), i.searchParams.set("renderer", "1"), i.searchParams.set("lang", a(r)), h = i.origin, g = ga(o.crypto), i.hash = new URLSearchParams({
+		].includes(i.hostname)), "invalid_destination"), i.searchParams.set("renderer", "1"), i.searchParams.set("answers", "1"), i.searchParams.set("lang", a(r)), h = i.origin, g = _a(o.crypto), i.hash = new URLSearchParams({
 			ha_origin: o.location.origin,
 			nonce: g,
 			rc: n ?? ""
-		}).toString(), o.addEventListener("message", se), p = o.open(i.href, "_blank"), Q(p, "popup_blocked"), m = setTimeout(() => D("timeout"), s), E("waiting");
+		}).toString(), o.addEventListener("message", ce), o.addEventListener("pagehide", k), p = o.open(i.href, "_blank"), Q(p, "popup_blocked"), m = setTimeout(() => O("timeout"), s), D("waiting");
 	} catch (e) {
-		D(e instanceof Aa ? e.code : "invalid_request");
+		O(e instanceof ja ? e.code : "invalid_request");
 	}
 	return {
 		completion: u,
-		cancel: () => {
-			D("cancelled"), T();
-		}
+		cancel: k
 	};
 }
 // src/release-catalog.mjs
-var Na = 30, Pa = 500, Fa = 131072;
-function Ia(e) {
+var Fa = 30, Ia = 500, La = 131072;
+function Ra(e) {
 	if (!e) throw Error("Invalid release catalogue");
 }
-var La = 128, Ra = (e) => da(e.tag) && typeof e.prerelease == "boolean" && typeof e.name == "string" && e.name.length > 0 && e.name.length <= La;
-function za(e) {
-	Ia(Z(e, ["releases"]) && Array.isArray(e.releases) && e.releases.length <= 530);
+var za = 128, Ba = (e) => fa(e.tag) && typeof e.prerelease == "boolean" && typeof e.name == "string" && e.name.length > 0 && e.name.length <= za;
+function Va(e) {
+	Ra(Z(e, ["releases"]) && Array.isArray(e.releases) && e.releases.length <= 530);
 	let t = /* @__PURE__ */ new Set(), n = 0, r = 0;
 	return Object.freeze(e.releases.map((e) => Z(e, [
 		"tag",
 		"prerelease",
 		"name"
-	]) ? (Ia(Ra(e) && !t.has(e.tag) && ++r <= Pa), t.add(e.tag), Object.freeze({
+	]) ? (Ra(Ba(e) && !t.has(e.tag) && ++r <= Ia), t.add(e.tag), Object.freeze({
 		tag: e.tag,
 		prerelease: e.prerelease,
 		name: e.name
-	})) : (Ia(Z(e, ["tag", "prerelease"]) && typeof e.prerelease == "boolean" && (e.prerelease ? ca(e.tag) : sa(e.tag)) && !t.has(e.tag) && ++n <= Na), t.add(e.tag), Object.freeze({
+	})) : (Ra(Z(e, ["tag", "prerelease"]) && typeof e.prerelease == "boolean" && (e.prerelease ? la(e.tag) : ca(e.tag)) && !t.has(e.tag) && ++n <= Fa), t.add(e.tag), Object.freeze({
 		tag: e.tag,
 		prerelease: e.prerelease
 	}))));
 }
-async function Ba(e, { signal: t, timeoutMs: n = 725e3 } = {}) {
+async function Ha(e, { signal: t, timeoutMs: n = 725e3 } = {}) {
 	let r = new AbortController(), i = () => r.abort();
 	t?.addEventListener("abort", i, { once: !0 }), t?.aborted && i();
 	let a = setTimeout(i, n), o, s = new Promise((e, t) => {
@@ -15331,22 +15440,22 @@ async function Ba(e, { signal: t, timeoutMs: n = 725e3 } = {}) {
 	});
 	r.signal.addEventListener("abort", o, { once: !0 });
 	try {
-		return Ia(!r.signal.aborted), await Promise.race([s, (async () => {
+		return Ra(!r.signal.aborted), await Promise.race([s, (async () => {
 			let t = await e.fetchWithAuth("/api/panel_assistant/usb/releases", {
 				method: "GET",
 				redirect: "error",
 				signal: r.signal
 			});
-			Ia(t.headers.get("content-type")?.split(";")[0].trim() === "application/json");
-			let n = await ja(t, Fa, r.signal);
-			return za(JSON.parse(await n.text()));
+			Ra(t.headers.get("content-type")?.split(";")[0].trim() === "application/json");
+			let n = await Ma(t, La, r.signal);
+			return Va(JSON.parse(await n.text()));
 		})()]);
 	} finally {
 		clearTimeout(a), t?.removeEventListener("abort", i), r.signal.removeEventListener("abort", o), r.abort();
 	}
 }
 // src/ha-install-panel.mjs
-var Va = class extends HTMLElement {
+var Ua = class extends HTMLElement {
 	#e;
 	get #t() {
 		return u("haInstall", this.#e?.language);
@@ -15413,7 +15522,7 @@ var Va = class extends HTMLElement {
 		let n = new AbortController();
 		this.#c = n;
 		try {
-			let e = await Ba(this.#e, { signal: n.signal });
+			let e = await Ha(this.#e, { signal: n.signal });
 			if (this.#c !== n) return;
 			this.#u = e, this.#l = e.length ? "ready" : "empty";
 			let t = this.shadowRoot.querySelector("#release-choices");
@@ -15456,7 +15565,7 @@ var Va = class extends HTMLElement {
 		if (!(e === "" ? this.#u[0] : this.#u.find((t) => t.tag === e)) || !this.isConnected || this.#i) return;
 		this.#o?.cancel(), this.#o = void 0;
 		let t;
-		t = Ma(this.#e, this.#r ?? this.#n?.config?.installer_url, {
+		t = Pa(this.#e, this.#r ?? this.#n?.config?.installer_url, {
 			rcTag: e || null,
 			language: a(this.#e?.language),
 			onState: (e) => {
@@ -15469,4 +15578,4 @@ var Va = class extends HTMLElement {
 		});
 	}
 };
-customElements.get("panel-assistant-usb-install") || customElements.define("panel-assistant-usb-install", Va);
+customElements.get("panel-assistant-usb-install") || customElements.define("panel-assistant-usb-install", Ua);

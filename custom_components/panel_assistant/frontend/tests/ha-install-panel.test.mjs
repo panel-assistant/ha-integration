@@ -117,7 +117,7 @@ test('missing-version root fallback rejects an older popup without WebView admis
   const opened = [];
   const posted = [];
   let onMessage;
-  const popup = { closed: false, postMessage(data, origin) { posted.push({ data, origin }); } };
+  const popup = { closed: false, postMessage(data, origin) { posted.push({ data, origin }); }, close() { this.closed = true; } };
   const previous = globalThis.window;
   globalThis.window = {
     open: url => { opened.push(url); return popup; },
@@ -134,5 +134,6 @@ test('missing-version root fallback rejects an older popup without WebView admis
   await tick();
   assert.equal($('#status').textContent, frontendMessages('haInstall', 'en').unavailable);
   assert.deepEqual(fetched, ['/api/panel_assistant/usb/releases']);
-  assert.deepEqual(posted, []);
+  assert.deepEqual(posted, [{ data: { type: 'ha-paneld/usb-stopped', nonce, code: 'unavailable' }, origin: 'https://install.panel-assistant.io' }]);
+  assert.equal(popup.closed, true, 'the older copy cannot show why, so it does not stay open');
 });

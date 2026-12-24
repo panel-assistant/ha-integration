@@ -33,10 +33,16 @@ from custom_components.panel_assistant import (
     device_setup,
     local_adb,
     provisioning,
+    transport_sessions,
 )
 from custom_components.panel_assistant.app_identity import PACKAGE_ID
-from custom_components.panel_assistant.client import HaPaneldClient, NoAnswerError
+from custom_components.panel_assistant.client import (
+    HaPaneldClient,
+    NoAnswerError,
+    parse_health_response,
+)
 from custom_components.panel_assistant.const import CONF_DEVICE_SETUP_OWED
+from custom_components.panel_assistant.issue_ids import panel_failure_issue_id
 from custom_components.panel_assistant.panel_operations import (
     claim_panel_operation,
     release_panel_operation,
@@ -82,9 +88,10 @@ def helper(panel: Any, monkeypatch: pytest.MonkeyPatch) -> Any:  # noqa: F811
     """A rooted panel whose recovery helper answers as the test says.
 
     ``bootstrap`` is what the script that starts the helper over network ADB
-    prints; ``ready`` is whether the app finds a helper serving, and ``serves``
-    whether it does once the script ran; ``su_uid`` is the uid su runs as, when
-    it does not refuse; ``network`` is whether network debugging is on.
+    prints, or ``silent``: it prints ``launched`` and the app then answers no
+    readiness question. ``ready`` is whether the app finds a helper serving, and
+    ``serves`` whether it does once the script ran; ``su_uid`` is the uid su runs
+    as, when it does not refuse; ``network`` is whether network debugging is on.
     """
     state = SimpleNamespace(
         bootstrap="refused 1",
@@ -120,7 +127,8 @@ def helper(panel: Any, monkeypatch: pytest.MonkeyPatch) -> Any:  # noqa: F811
                 yield chunk
             return
         state.bootstraps += 1
-        yield _single_output("BOOTSTRAP", started[1], [state.bootstrap], 0)
+        said = "launched" if state.bootstrap == "silent" else state.bootstrap
+        yield _single_output("BOOTSTRAP", started[1], [said], 0)
 
     async def probed(*args: Any, **kwargs: Any) -> Any:
         state.probes += 1
@@ -132,9 +140,26 @@ def helper(panel: Any, monkeypatch: pytest.MonkeyPatch) -> Any:  # noqa: F811
 
     monkeypatch.setattr(device, "streaming_shell", shell)
     set_everywhere(monkeypatch, provisioning, "async_probe_install_target", probed)
+    manage = local_adb.async_manage_outcome
+
+    def silent(op: str) -> bool:
+        return (
+            op == "adb.ready" and state.bootstrap == "silent" and state.bootstraps > 0
+        )
+
+    async def ask(
+        hass: Any, session: Any, op: str, wait_seconds: float, **kwargs: Any
+    ) -> Any:
+        # Only the wait nobody will end is cut short.
+        wait = 0.05 if silent(op) else wait_seconds
+        return await manage(hass, session, op, wait, **kwargs)
+
+    monkeypatch.setattr(local_adb, "async_manage_outcome", ask)
 
     async def answer(connected: Any, event: dict[str, Any]) -> None:
         """The app's side: its session answers for the helper and its shell."""
+        if silent(event["op"]):
+            return
         if event["op"] == "adb.ready":
             ready = state.ready or (state.serves and state.bootstraps > 0)
             result: dict[str, Any] = {
@@ -212,6 +237,7 @@ HELPER_FAILURES = {
     "refused 1": "network bootstrap: the recovery helper exited at once (status 1)",
     "launched": "recovery readiness: not ready after the network bootstrap",
     "serving": "recovery readiness: not ready after the network bootstrap",
+    "silent": "recovery readiness: no answer after the network bootstrap",
 }
 
 
@@ -228,6 +254,8 @@ async def test_a_helper_that_cannot_serve_does_not_stop_setup(
     caller: str,
 ) -> None:
     """A helper refuses this kernel, or one an earlier build left is in its way.
+
+    Or the app, asked whether the one that started is ready, never answers.
 
     Root over network debugging works, so the first try finishes on the one
     connection that tried to start the helper, and the log says why.
@@ -374,7 +402,7 @@ async def test_cancelling_while_the_helper_is_awaited_closes_the_connection(
     await hass.config_entries.async_unload(entry.entry_id)
 
 
-@pytest.mark.parametrize("change", ["other_panel", "session_lost"])
+@pytest.mark.parametrize("change", ["other_panel", "session_lost", "approval_asked"])
 async def test_setup_stops_when_the_panel_is_no_longer_the_one_it_checked(
     hass: HomeAssistant,
     hass_ws_client: WsClientFactory,
@@ -383,8 +411,11 @@ async def test_setup_stops_when_the_panel_is_no_longer_the_one_it_checked(
     helper: Any,
     change: str,
 ) -> None:
-    """The kept connection is no way round the checks: it is closed unused."""
-    helper.bootstrap = "launched"
+    """The kept connection is no way round the checks: it is closed unused.
+
+    Nor round an approval the panel asks for instead of answering.
+    """
+    helper.bootstrap = "silent" if change == "approval_asked" else "launched"
     connected = await _local_session_panel(
         hass, hass_ws_client, hass_read_only_access_token, panel
     )
@@ -404,19 +435,84 @@ async def test_setup_stops_when_the_panel_is_no_longer_the_one_it_checked(
         if change == "session_lost" and helper.bootstraps:
             await connected.client.close()
             return
+        if change == "approval_asked" and helper.bootstraps:
+            await connected.reply(event, "pending_approval")
+            return
         await helper.answer(connected, event)
 
     flow = await _open_setup_repair(hass, entry)
     async with _answering(connected, answer):
         result = await _submit(flow)
-    assert result["errors"] == {
-        "base": "panel_identity_changed"
-        if change == "other_panel"
-        else "panel_connection_unavailable"
+    assert result.get("errors") == {
+        "base": {
+            "other_panel": "panel_identity_changed",
+            "session_lost": "panel_connection_unavailable",
+            "approval_asked": "panel_approval",
+        }[change]
     }
     _assert_left_to_owner(hass, entry)
     assert not (panel.directory / "calls").exists()
     assert panel.state.connections == panel.state.closes == 1
+    await hass.config_entries.async_unload(entry.entry_id)
+
+
+@pytest.mark.parametrize("web_answers", [True, False], ids=["web", "nothing"])
+async def test_an_app_that_goes_silent_on_its_whole_session(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    panel: Any,  # noqa: F811
+    helper: Any,
+    monkeypatch: pytest.MonkeyPatch,
+    web_answers: bool,
+) -> None:
+    """Not even a snapshot is answered once the helper was started.
+
+    The admin is claimed over the root connection. Whether setup is finished is
+    still the panel's to say: over its web port, or on a later try.
+    """
+    helper.bootstrap = "silent"
+    monkeypatch.setattr(transport_sessions, "MANAGE_TIMEOUT", 0.05)
+    connected = await _local_session_panel(
+        hass, hass_ws_client, hass_read_only_access_token, panel
+    )
+    entry = panel.entry
+    flow = await _open_setup_repair(hass, entry)
+    silent = asyncio.Event()
+    health = SESSION_HEALTH.format(vc=1, pending=0)
+
+    async def session() -> None:
+        while True:
+            event = (await _receive(connected.client)).get("event", {})
+            if event.get("kind") != "manage" or silent.is_set():
+                continue
+            if event["op"] == "snapshot":
+                await connected.reply(
+                    event, "applied", result={"health": health, "status": STATUS_BODY}
+                )
+            elif helper.bootstraps:
+                silent.set()
+                if not web_answers:
+                    monkeypatch.setattr(HaPaneldClient, "async_get_health", _silent)
+                # The web port reports the same running app as the session did.
+                panel.state.health = parse_health_response(health)
+            else:
+                await helper.answer(connected, event)
+
+    responder = asyncio.create_task(session())
+    try:
+        result = await _submit(flow)
+    finally:
+        responder.cancel()
+    assert silent.is_set()
+    assert (panel.directory / "calls").read_text().count("set-active-admin") == 1
+    assert panel.state.connections == panel.state.closes == 1
+    if web_answers:
+        assert result["type"] == "create_entry"
+        _assert_finished(hass, entry)
+    else:
+        assert result["errors"] == {"base": "panel_unreachable"}
+        _assert_left_to_owner(hass, entry)
     await hass.config_entries.async_unload(entry.entry_id)
 
 
@@ -713,12 +809,17 @@ async def test_an_update_that_ends_as_a_pass_gives_up_gets_its_own_pass(
     assert panel.state.connections == 1
 
 
+@pytest.mark.parametrize("reinstalled", [False, True], ids=["alone", "reinstalled"])
 async def test_an_update_that_ends_early_in_a_pass_gets_all_its_tries(
     hass: HomeAssistant,
     panel: Any,  # noqa: F811
     monkeypatch: pytest.MonkeyPatch,
+    reinstalled: bool,
 ) -> None:
-    """The older pass stops, and the update's own waits for its grant repair."""
+    """The older pass stops, and the update's own waits for its grant repair.
+
+    An add flow the owner finishes meanwhile asks too, with nothing to wait for.
+    """
     await _prepare_repair(panel)
     entry = panel.entry
     attempt = device_setup.async_attempt
@@ -731,6 +832,8 @@ async def test_an_update_that_ends_early_in_a_pass_gets_all_its_tries(
         tries += 1
         if tries == 2:
             device_setup.async_start(hass, entry, after=grants)
+            if reinstalled:
+                device_setup.async_request(hass, entry, device_setup.OWED_INSTALL)
         return await attempt(*args, **kwargs)
 
     monkeypatch.setattr(device_setup, "async_attempt", tried)
@@ -780,6 +883,100 @@ async def test_an_update_that_fails_after_try_again_keeps_the_setup(
     assert device_setup.update_unconfirmed(hass, entry.entry_id)
     assert tries == TRIES
     assert CONF_DEVICE_SETUP_OWED in entry.data
+
+
+@pytest.mark.parametrize("pressed", ["during_a_try", "twice"])
+async def test_try_again_finishes_the_setup_once_it_confirms_the_update(
+    hass: HomeAssistant,
+    panel: Any,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+    pressed: str,
+) -> None:
+    """Its request outlives the pass that leaves the setup to the update.
+
+    An update found running after a reload reports its failure without holding
+    the panel, so it can fail during a try. Pressed twice, the first Try again
+    may find the update unconfirmed before the second one confirms it.
+    """
+    await _prepare_repair(panel)
+    entry = panel.entry
+    attempt = device_setup.async_attempt
+    tries = 0
+    reached = asyncio.Event()
+
+    async def update_fails() -> None:
+        await async_record_update_failure(
+            hass, entry.entry_id, "Alpha", "9.0.0", HomeAssistantError("failed")
+        )
+
+    async def confirm() -> bool:
+        await reached.wait()
+        device_setup.ir.async_delete_issue(
+            hass, "panel_assistant", panel_failure_issue_id(f"update:{entry.entry_id}")
+        )
+        return True
+
+    def try_again() -> None:
+        confirmed = hass.async_create_task(confirm(), eager_start=False)
+        device_setup.async_start(hass, entry, after=confirmed, retry=True)
+
+    async def tried(*args: Any, **kwargs: Any) -> Any:
+        nonlocal tries
+        tries += 1
+        record = await attempt(*args, **kwargs)
+        if pressed == "during_a_try" and tries == 1:
+            await update_fails()
+            try_again()
+        return record
+
+    monkeypatch.setattr(device_setup, "async_attempt", tried)
+    if pressed == "twice":
+        await update_fails()
+        refused = hass.async_create_task(asyncio.sleep(0, False), eager_start=False)
+        device_setup.async_start(hass, entry, after=refused, retry=True)
+        try_again()
+    else:
+        device_setup.async_start(hass, entry)
+    await _pass_ended(hass, entry)
+    before = tries
+    assert _owed(entry) is not None
+    assert device_setup.update_unconfirmed(hass, entry.entry_id)
+    reached.set()
+    await _pass_ended(hass, entry)
+    _assert_finished(hass, entry)
+    assert tries == before + 1
+
+
+async def test_an_install_does_not_inherit_a_check_that_already_failed(
+    hass: HomeAssistant,
+    panel: Any,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Try again found the update unconfirmed; the update then went, and an
+    add flow finished, all before the running pass looked again.
+    """
+    await _prepare_repair(panel)
+    entry = panel.entry
+    attempt = device_setup.async_attempt
+    tries = 0
+
+    async def tried(*args: Any, **kwargs: Any) -> Any:
+        nonlocal tries
+        tries += 1
+        if tries > 1:
+            return await attempt(*args, **kwargs)
+        refused = hass.async_create_task(asyncio.sleep(0, False))
+        device_setup.async_start(hass, entry, after=refused, retry=True)
+        await refused
+        device_setup.async_request(hass, entry, device_setup.OWED_INSTALL)
+        return None
+
+    monkeypatch.setattr(device_setup, "async_attempt", tried)
+    device_setup.async_start(hass, entry)
+    await _pass_ended(hass, entry)
+    await _pass_ended(hass, entry)
+    assert tries == 2
+    _assert_finished(hass, entry)
 
 
 async def test_stop_asking_during_the_first_try_leaves_the_panel_alone(

@@ -23,9 +23,9 @@ export const feedbackMarkup = `
 export const feedbackCss = `
   #feedback-form{box-sizing:border-box;flex:1;overflow:auto;background:var(--bg);color:var(--text);padding:16px max(16px,calc(50% - 264px));overflow-wrap:anywhere}
   #feedback-heading{margin:0 0 12px;font-size:1.3rem}
-  #feedback-text{box-sizing:border-box;width:100%;margin-top:8px;padding:8px;font:inherit;color:inherit;background:var(--card-background-color);border:1px solid var(--divider-color);border-radius:6px;resize:vertical}
+  #feedback-text{box-sizing:border-box;width:100%;margin-top:8px;padding:8px;font:inherit;color:inherit;background:var(--card-background-color);border:1px solid var(--border2);border-radius:6px;resize:vertical}
   #feedback-form label{min-height:36px;flex-wrap:wrap}
-  #feedback-form input{accent-color:var(--primary-color)}
+  #feedback-form input{accent-color:var(--primary)}
   #feedback-form p{line-height:1.5}
   #feedback-send{background:var(--primary);color:var(--primary-text)}
   #feedback-form:not([hidden])~*{display:none!important}`;

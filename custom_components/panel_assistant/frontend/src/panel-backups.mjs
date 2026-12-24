@@ -29,8 +29,9 @@ export const BACKUPS_CSS = `/* Backups: a backup card reads well from about 300 
   .all #pb-panels{grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr))}`;
 
 export const BACKUPS_MARKUP = `<div id="all-backups" hidden>
+  <span id="pb-live" class="ov-live" role="status"></span>
   <p id="pb-intro" class="note note-measure"></p>
-  <p id="pb-status" class="muted" role="status" aria-live="polite" hidden></p>
+  <p id="pb-status" class="muted" hidden></p>
   <div id="pb-panels" class="card-grid"></div>
 </div>`;
 
@@ -131,6 +132,9 @@ export class PanelBackups {
   #status = new Map(); #open = new Set(); #recoveryOpen = new Set(); #choice = new Map();
   // The one restore in progress: { target, source, snapshot, phase: previewing|preview|applying|started|error, lines, key, values }.
   #restore = null;
+  // The action or restore that spoke last. A card is rebuilt with its message in it, which a screen reader may
+  // miss, so the message is also written to the page's one lasting status line.
+  #said = null;
   #$ = id => this.#root.querySelector(`#${id}`);
 
   constructor(root, host) { this.#root = root; this.#host = host; }
@@ -158,15 +162,19 @@ export class PanelBackups {
   }
 
   #panel(entryId) { return this.#panels?.find(panel => panel.entry_id === entryId); }
-  #say(entryId, kind, key, values = {}) { this.#status.set(entryId, { kind, key, values }); this.render(); }
+  #result(entryId, kind, key, values = {}) { this.#said = { kind, key, values }; this.#status.set(entryId, this.#said); }
+  #say(...result) { this.#result(...result); this.render(); }
+  // Before an action whose result may read the same as the last: the status line announces only a change.
+  #unsay() { this.#said = null; this.render(); }
+  #phase(restore, changes) { this.#said = Object.assign(restore, changes); }
 
   async #backUp(entryId) {
     this.#say(entryId, 'busy', 'backingUp');
     try {
       await this.#host.hass().callWS({ type: `${PREFIX}/back_up`, entry_id: entryId });
-      this.#status.set(entryId, { kind: 'ok', key: 'backedUp', values: {} });
+      this.#result(entryId, 'ok', 'backedUp');
     } catch (error) {
-      this.#status.set(entryId, { kind: 'error', key: replyLost(error) ? 'backUpUnknown' : error?.code === 'panel_busy' ? 'panelBusy' : 'backUpFailed', values: {} });
+      this.#result(entryId, 'error', replyLost(error) ? 'backUpUnknown' : error?.code === 'panel_busy' ? 'panelBusy' : 'backUpFailed');
     }
     await this.load();
   }
@@ -174,18 +182,20 @@ export class PanelBackups {
   async #delete(entryId, takenAt, target) {
     const m = this.#m;
     if (!window.confirm(formatFrontendMessage(m.deleteConfirm, { time: backupTime(takenAt, this.#language) }))) return;
+    this.#unsay();
     try {
       await this.#host.hass().callWS({ type: `${PREFIX}/delete`, entry_id: entryId, ...target });
-      this.#status.set(entryId, { kind: 'ok', key: 'deleted', values: {} });
+      this.#result(entryId, 'ok', 'deleted');
     } catch (error) {
       const key = error?.code === 'panel_backup_pinned' ? 'backupPinned'
         : error?.code === 'panel_backup_not_found' ? 'notKept' : 'deleteFailed';
-      this.#status.set(entryId, { kind: 'error', key, values: {} });
+      this.#result(entryId, 'error', key);
     }
     await this.load();
   }
 
   async #download(entryId, path, filename) {
+    this.#unsay();
     const hass = this.#host.hass();
     try {
       const response = await hass.fetchWithAuth(`/api/${PREFIX}/${encodeURIComponent(entryId)}/${path}`);
@@ -206,16 +216,17 @@ export class PanelBackups {
     const snapshot = this.#panel(source)?.snapshots.find(s => s.id === snapshotId);
     // A restore being applied is never replaced: its outcome is still to come.
     if (!snapshot || this.#restore?.phase === 'applying') return;
-    const restore = { target, source, snapshot, phase: 'previewing' };
+    const restore = { target, source, snapshot };
     this.#restore = restore;
+    this.#phase(restore, { phase: 'previewing' });
     this.render();
     try {
       const result = await this.#host.hass().callWS({ type: `${PREFIX}/restore`, entry_id: target, source_entry_id: source, snapshot_id: snapshot.id, dry_run: true });
       if (this.#restore !== restore) return;
-      Object.assign(restore, { phase: 'preview', lines: previewLines(result, this.#m) });
+      this.#phase(restore, { phase: 'preview', lines: previewLines(result, this.#m) });
     } catch (error) {
       if (this.#restore !== restore) return;
-      Object.assign(restore, { phase: 'error', ...(error?.code === 'panel_backup_not_found' ? { key: 'restoreBackupUnusable', values: {} } : error?.code === 'panel_busy' ? { key: 'panelBusy', values: {} } : { key: 'previewFailed', values: {} }) });
+      this.#phase(restore, { phase: 'error', ...(error?.code === 'panel_backup_not_found' ? { key: 'restoreBackupUnusable', values: {} } : error?.code === 'panel_busy' ? { key: 'panelBusy', values: {} } : { key: 'previewFailed', values: {} }) });
     }
     this.render();
   }
@@ -224,15 +235,15 @@ export class PanelBackups {
   async #apply() {
     const restore = this.#restore;
     if (restore?.phase !== 'preview') return;
-    restore.phase = 'applying';
+    this.#phase(restore, { phase: 'applying' });
     this.render();
     try {
       await this.#host.hass().callWS({ type: `${PREFIX}/restore`, entry_id: restore.target, source_entry_id: restore.source, snapshot_id: restore.snapshot.id, dry_run: false });
       if (this.#restore !== restore) return;
-      restore.phase = 'started';
+      this.#phase(restore, { phase: 'started' });
     } catch (error) {
       if (this.#restore !== restore) return;
-      Object.assign(restore, { phase: 'error', ...this.#failure(error) });
+      this.#phase(restore, { phase: 'error', ...this.#failure(error) });
     }
     await this.load();
     this.render();
@@ -251,6 +262,14 @@ export class PanelBackups {
   // Closing a restore also clears the menu it was chosen in, so the same backup can be chosen again.
   #cancel() { if (this.#restore) this.#choice.delete(this.#restore.target); this.#restore = null; this.render(); }
 
+  #lastSaid(m, language) {
+    const said = this.#said;
+    if (!said?.phase) return said ? formatFrontendMessage(m[said.key], said.values) : '';
+    if (said !== this.#restore) return '';
+    const { title, lines, detail } = this.#restoreText(m, language);
+    return [title, ...lines, detail].join(' ');
+  }
+
   render() {
     setHidden(this.#$('all-backups'), !this.#shown);
     if (!this.#shown) return;
@@ -263,6 +282,7 @@ export class PanelBackups {
     setHidden(status, !statusKey);
     const panels = this.#panels ?? [];
     const language = this.#language;
+    setText(this.#$('pb-live'), statusKey ? m[statusKey] : this.#lastSaid(m, language));
     keyedRows(this.#$('pb-panels'), panels, panel => panel.entry_id,
       panel => JSON.stringify([panel, this.#status.get(panel.entry_id), this.#restore?.target === panel.entry_id ? this.#restore : null,
         panel.registered && !panel.removed_at ? sourcesFor(panels, panel.entry_id) : null, this.#open.has(panel.entry_id),
@@ -321,7 +341,7 @@ export class PanelBackups {
     if (label.children.length || live) card.append(summary);
     const said = this.#status.get(panel.entry_id);
     if (said) {
-      const line = el('p', { class: 'muted', role: 'status', 'aria-live': 'polite', 'data-kind': said.kind }, formatFrontendMessage(m[said.key], said.values));
+      const line = el('p', { class: 'muted', 'data-kind': said.kind }, formatFrontendMessage(m[said.key], said.values));
       card.append(line);
     }
 
@@ -336,7 +356,7 @@ export class PanelBackups {
         rows.append(this.#snapshotRow(panel, snapshot, m, language));
         // A restore of this panel's own backup is shown under the backup it restores.
         const restore = this.#restore;
-        if (restore?.target === panel.entry_id && restore.source === panel.entry_id && restore.snapshot.id === snapshot.id) rows.append(this.#restoreBox(panel, m, language));
+        if (restore?.target === panel.entry_id && restore.source === panel.entry_id && restore.snapshot.id === snapshot.id) rows.append(this.#restoreBox(m, language));
       }
       list.append(rows);
       card.append(list);
@@ -378,7 +398,7 @@ export class PanelBackups {
       card.append(row);
     }
 
-    if (this.#restore?.target === panel.entry_id && this.#restore.source !== panel.entry_id) card.append(this.#restoreBox(panel, m, language));
+    if (this.#restore?.target === panel.entry_id && this.#restore.source !== panel.entry_id) card.append(this.#restoreBox(m, language));
     return card;
   }
 
@@ -426,29 +446,28 @@ export class PanelBackups {
     return list;
   }
 
-  #restoreBox(panel, m, language) {
-    const restore = this.#restore;
-    const source = this.#panel(restore.source);
-    const values = { panel: panel.name, source: source?.name ?? restore.source, time: backupTime(restore.snapshot.taken_at, language) };
-    const box = el('div', { class: 'notice', role: 'status', 'aria-live': 'polite', 'data-phase': restore.phase });
+  // What the restore says: its question, what it would change, and where it stands.
+  #restoreText(m, language) {
+    const { target, source, snapshot, phase, lines, key, values } = this.#restore;
+    const name = entryId => this.#panel(entryId)?.name ?? entryId;
+    const say = text => formatFrontendMessage(m[text], { panel: name(target), source: name(source), time: backupTime(snapshot.taken_at, language), ...values });
+    const detail = { previewing: 'previewing', preview: 'restoreSafety', applying: 'restoring', started: 'restoreStarted' }[phase] ?? key;
+    return {
+      title: say(source === target ? 'restoreTitle' : 'restoreTitleOther'),
+      lines: phase !== 'preview' ? [] : lines.length ? lines : [m.previewNoSummary],
+      detail: say(detail),
+    };
+  }
+
+  #restoreBox(m, language) {
+    const { phase } = this.#restore;
+    const { title, lines, detail } = this.#restoreText(m, language);
+    const box = el('div', { class: 'notice', 'data-phase': phase });
     const text = el('div', { class: 'notice-text' });
-    const heading = restore.source === restore.target ? m.restoreTitle : m.restoreTitleOther;
-    text.append(el('div', { class: 'notice-title' }, formatFrontendMessage(heading, values)));
-    const detail = key => text.append(el('div', { class: 'notice-detail' }, formatFrontendMessage(m[key], { ...values, ...(restore.values ?? {}) })));
+    text.append(el('div', { class: 'notice-title' }, title), ...lines.map(line => el('div', {}, line)), el('div', { class: 'notice-detail' }, detail));
     const action = el('div', { class: 'notice-action' });
-    if (restore.phase === 'previewing') detail('previewing');
-    else if (restore.phase === 'preview') {
-      for (const line of restore.lines.length ? restore.lines : [m.previewNoSummary]) text.append(el('div', {}, line));
-      detail('restoreSafety');
-      action.append(button(m.restoreNow, 'primary', () => this.#apply()), button(m.cancel, '', () => this.#cancel()));
-    } else if (restore.phase === 'applying') detail('restoring');
-    else if (restore.phase === 'started') {
-      detail('restoreStarted');
-      action.append(button(m.close, '', () => this.#cancel()));
-    } else {
-      detail(restore.key);
-      action.append(button(m.close, '', () => this.#cancel()));
-    }
+    if (phase === 'preview') action.append(button(m.restoreNow, 'primary', () => this.#apply()), button(m.cancel, '', () => this.#cancel()));
+    else if (phase === 'started' || phase === 'error') action.append(button(m.close, '', () => this.#cancel()));
     box.append(text);
     if (action.children.length) box.append(action);
     return box;
