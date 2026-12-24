@@ -183,7 +183,7 @@ function validCard(card) {
 }
 
 export class PanelOverview {
-  #root; #host; #active = false; #subscription = null; #cards = null; #views = new Map();
+  #root; #host; #active = false; #subscription = null; #failed = false; #cards = null; #views = new Map();
   #dialog = null; #shotBusy = false; #issuesLoaded = false; #measured = '';
   #$ = id => this.#root.querySelector(`#${id}`);
 
@@ -255,9 +255,15 @@ export class PanelOverview {
     subscription.unsubscribe = Promise.resolve().then(() => hass.connection.subscribeMessage(event => {
       if (this.#subscription !== subscription || !Array.isArray(event?.panels)) return;
       this.#cards = event.panels.filter(validCard).slice(0, 200);
+      this.#failed = false;
       this.render();
     }, { type: OVERVIEW_TYPE }, { resubscribe: false }));
-    subscription.unsubscribe.catch(() => { if (this.#subscription === subscription) this.#subscription = null; });
+    subscription.unsubscribe.catch(() => {
+      if (this.#subscription !== subscription) return;
+      this.#subscription = null;
+      this.#failed = true;
+      this.render();
+    });
   }
 
   // After a reconnect the old socket's subscription is gone and its unsubscribe must not be called.
@@ -300,8 +306,9 @@ export class PanelOverview {
     setAttr(this.#$('ov-close'), 'aria-label', messages.close);
     setAttr(this.#$('ov-screen'), 'aria-label', messages.screen);
     const cards = this.#cards;
-    setHidden(this.#$('ov-empty'), cards === null || cards.length > 0);
-    setText(this.#$('ov-empty'), cards === null ? '' : messages.empty);
+    const unread = cards === null && this.#failed;
+    setHidden(this.#$('ov-empty'), !unread && (cards === null || cards.length > 0));
+    setText(this.#$('ov-empty'), unread ? messages.loadFailed : cards === null ? '' : messages.empty);
     this.#summary(cards ?? [], messages);
     const grid = this.#$('ov-grid');
     const seen = new Set();

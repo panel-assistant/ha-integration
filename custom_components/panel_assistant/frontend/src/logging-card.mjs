@@ -148,6 +148,8 @@ export class LoggingCard {
   }
 
   render(messages) {
+    // Until the policy is read the form holds no real values, and saving it would replace the policy with them.
+    setHidden(this.#$('log-card'), !this.view);
     // Rebuilding options keeps each select's value (fill), and follows the user's language.
     this.#fillOptions(messages);
     const destination = this.#$('log-destination').value;

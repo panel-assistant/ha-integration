@@ -54,6 +54,17 @@ test('All panels opens at the Overview, which subscribes only while shown', asyn
   assert.equal(overviewSubs(subs).length, 2, 'coming back subscribes again');
 });
 
+test('an Overview Home Assistant refuses says the panels could not be listed', async () => {
+  const hass = fakeHass({ panels: [row('one')] });
+  const subscribe = hass.connection.subscribeMessage;
+  hass.connection.subscribeMessage = function (callback, message, options) {
+    return message.type === 'panel_assistant/overview' ? Promise.reject(Error('refused')) : subscribe.call(this, callback, message, options);
+  };
+  const { $ } = await mount(hass, false, '/all');
+  await tick(); await tick();
+  assert.deepEqual([$('#ov-empty').hidden, $('#ov-empty').textContent], [false, M.loadFailed]);
+});
+
 test('a card shows the panel\'s facts as text, and a fact opens the panel\'s own pages', async () => {
   markup.length = 0;
   const { $, sub } = await open();
