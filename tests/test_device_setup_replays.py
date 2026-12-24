@@ -37,6 +37,7 @@ from custom_components.panel_assistant import (
 from custom_components.panel_assistant.app_identity import PACKAGE_ID
 from custom_components.panel_assistant.client import HaPaneldClient, NoAnswerError
 from custom_components.panel_assistant.const import CONF_DEVICE_SETUP_OWED
+from custom_components.panel_assistant.issue_ids import panel_failure_issue_id
 from custom_components.panel_assistant.panel_operations import (
     claim_panel_operation,
     release_panel_operation,
@@ -780,6 +781,68 @@ async def test_an_update_that_fails_after_try_again_keeps_the_setup(
     assert device_setup.update_unconfirmed(hass, entry.entry_id)
     assert tries == TRIES
     assert CONF_DEVICE_SETUP_OWED in entry.data
+
+
+@pytest.mark.parametrize("pressed", ["during_a_try", "twice"])
+async def test_try_again_finishes_the_setup_once_it_confirms_the_update(
+    hass: HomeAssistant,
+    panel: Any,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+    pressed: str,
+) -> None:
+    """Its request outlives the pass that leaves the setup to the update.
+
+    An update found running after a reload reports its failure without holding
+    the panel, so it can fail during a try. Pressed twice, the first Try again
+    may find the update unconfirmed before the second one confirms it.
+    """
+    await _prepare_repair(panel)
+    entry = panel.entry
+    attempt = device_setup.async_attempt
+    tries = 0
+    reached = asyncio.Event()
+
+    async def update_fails() -> None:
+        await async_record_update_failure(
+            hass, entry.entry_id, "Alpha", "9.0.0", HomeAssistantError("failed")
+        )
+
+    async def confirm() -> bool:
+        await reached.wait()
+        device_setup.ir.async_delete_issue(
+            hass, "panel_assistant", panel_failure_issue_id(f"update:{entry.entry_id}")
+        )
+        return True
+
+    def try_again() -> None:
+        confirmed = hass.async_create_task(confirm(), eager_start=False)
+        device_setup.async_start(hass, entry, after=confirmed, retry=True)
+
+    async def tried(*args: Any, **kwargs: Any) -> Any:
+        nonlocal tries
+        tries += 1
+        record = await attempt(*args, **kwargs)
+        if pressed == "during_a_try" and tries == 1:
+            await update_fails()
+            try_again()
+        return record
+
+    monkeypatch.setattr(device_setup, "async_attempt", tried)
+    if pressed == "twice":
+        await update_fails()
+        refused = hass.async_create_task(asyncio.sleep(0, False), eager_start=False)
+        device_setup.async_start(hass, entry, after=refused, retry=True)
+        try_again()
+    else:
+        device_setup.async_start(hass, entry)
+    await _pass_ended(hass, entry)
+    before = tries
+    assert _owed(entry) is not None
+    assert device_setup.update_unconfirmed(hass, entry.entry_id)
+    reached.set()
+    await _pass_ended(hass, entry)
+    _assert_finished(hass, entry)
+    assert tries == before + 1
 
 
 async def test_stop_asking_during_the_first_try_leaves_the_panel_alone(
