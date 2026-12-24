@@ -496,7 +496,7 @@ async def _bootstrap(
     address: PanelAddress,
     prepared: local_adb_bootstrap.PreparedAsset | None,
     before_write: Callable[[], None] | None,
-    keep_rootless: Callable[[RootlessRoute], None] | None = None,
+    keep_route: Callable[[BootstrapRoute], None] | None = None,
     why: list[str] | None = None,
 ) -> local_adb_bootstrap.PreparedAsset | None:
     """Keep the original admitted network route until independent recovery works.
@@ -557,10 +557,10 @@ async def _bootstrap(
                     prepared.path,
                     prepared.sha256,
                     before_mutation=before_mutation,
-                    keep_rootless=(
+                    keep_route=(
                         None
-                        if keep_rootless is None
-                        else lambda device: keep_rootless(RootlessRoute(target, device))
+                        if keep_route is None
+                        else lambda device: keep_route(BootstrapRoute(target, device))
                     ),
                     device=held.pop() if held else None,
                 )
@@ -571,6 +571,11 @@ async def _bootstrap(
                     # panel. The panel's own root is not the shell's.
                     why.append(f"network bootstrap: not run ({err.probe})")
                     _record_su_refused(hass, entry, session)
+                    return None
+                if keep_route is not None and getattr(err, "recovery_refused", False):
+                    # Root over network ADB works; only the helper stopped.
+                    _record_su_refused(hass, entry, None)
+                    why.append(err.local_step)  # type: ignore[attr-defined]
                     return None
                 if not getattr(err, "local_step", None):
                     err.local_step = "network bootstrap: failed"  # type: ignore[attr-defined]
@@ -599,8 +604,8 @@ async def _bootstrap(
 
 
 @dataclass(frozen=True, slots=True)
-class RootlessRoute:
-    """The pinned network ADB connection a bootstrap opened to a rootless panel."""
+class BootstrapRoute:
+    """The pinned network ADB connection a bootstrap opened and setup can use."""
 
     target: adb.AdbInstallTarget
     device: AdbDeviceAsync
@@ -614,15 +619,51 @@ async def _async_start_recovery(
     prepared: local_adb_bootstrap.PreparedAsset | None,
     legacy: bool,
     before_write: Callable[[], None] | None = None,
-    keep_rootless: Callable[[RootlessRoute], None] | None = None,
+    keep_route: Callable[[BootstrapRoute], None] | None = None,
     why: list[str] | None = None,
 ) -> bool:
-    """Bootstrap over network ADB, then require the launched build to answer."""
-    prepared = await _bootstrap(
-        hass, entry, session, address, prepared, before_write, keep_rootless, why
-    )
-    if prepared is None:
+    """Bootstrap over network ADB, then require the launched build to answer.
+
+    False when recovery does not serve this panel. ``keep_route`` then has
+    the bootstrap's connection, if it opened one that still works.
+    """
+    opened: list[BootstrapRoute] = []
+    try:
+        prepared = await _bootstrap(
+            hass,
+            entry,
+            session,
+            address,
+            prepared,
+            before_write,
+            None if keep_route is None else opened.append,
+            why,
+        )
+        if prepared is not None and await _async_recovery_answers(
+            hass, entry, session, prepared, legacy, why if opened else None
+        ):
+            return True
+        if opened and keep_route is not None:
+            keep_route(opened.pop())
         return False
+    finally:
+        for route in opened:
+            await adb._async_close(route.device)
+
+
+async def _async_recovery_answers(
+    hass: HomeAssistant,
+    entry: ConfigEntry,
+    session: PanelSession,
+    prepared: local_adb_bootstrap.PreparedAsset,
+    legacy: bool,
+    why: list[str] | None,
+) -> bool:
+    """Whether the launched build answers ready.
+
+    With ``why``, one that never does is a reason and False: its caller goes on
+    over the connection that launched it. Without, it is an error.
+    """
     build = prepared.build_id
     legacy_build = build if legacy and prepared.lease is None else None
     try:
@@ -635,10 +676,11 @@ async def _async_start_recovery(
                 return True
             await asyncio.sleep(0.2)
         # The launch was reported, yet its build never answered ready.
-        raise _failure(
-            "recovery readiness",
-            f"not ready after the network bootstrap ({_ready_note(ready, build)})",
-        )
+        reason = f"not ready after the network bootstrap ({_ready_note(ready, build)})"
+        if why is not None:
+            why.append(f"recovery readiness: {reason}")
+            return False
+        raise _failure("recovery readiness", reason)
     except adb.InstallAdbError as err:
         # Network ADB already launched recovery: callers must not open it again.
         err.network_opened = True  # type: ignore[attr-defined]
@@ -717,15 +759,16 @@ async def async_target(
     *,
     approval: bool = True,
     before_write: Callable[[], None] | None = None,
-    keep_rootless: Callable[[RootlessRoute], None] | None = None,
+    keep_route: Callable[[BootstrapRoute], None] | None = None,
     note: dict[str, str] | None = None,
 ) -> adb.AdbInstallTarget | None:
     """Prove actual readiness and physical identity before selecting local I/O.
 
     ``approval`` applies to every shell the returned target carries.
     ``before_write`` can retire the attempt before recovery or any local command.
-    A bootstrap that finds a rootless panel returns None; ``keep_rootless``
-    then receives its open network connection, which the caller must close.
+    A bootstrap whose recovery helper cannot serve this panel (rootless, no
+    root from su, refused, or never ready) returns None; ``keep_route`` then
+    receives its open network connection, which the caller must close.
     When the local route is not used, ``note["local_route"]`` says why, for
     the setup Repair's report: the step, the panel's readiness answer and the
     error.
@@ -733,7 +776,7 @@ async def async_target(
     answer: list[str] = []
     try:
         target = await _async_target(
-            hass, entry, address, approval, before_write, keep_rootless, answer
+            hass, entry, address, approval, before_write, keep_route, answer
         )
     except adb.InstallAdbError as err:
         if note is not None:
@@ -750,7 +793,7 @@ async def _async_target(
     address: PanelAddress,
     approval: bool,
     before_write: Callable[[], None] | None,
-    keep_rootless: Callable[[RootlessRoute], None] | None,
+    keep_route: Callable[[BootstrapRoute], None] | None,
     answer: list[str],
 ) -> adb.AdbInstallTarget | None:
     session = session_for(hass, entry)
@@ -787,7 +830,7 @@ async def _async_target(
         prepared,
         legacy,
         before_write,
-        keep_rootless,
+        keep_route,
         answer,
     ):
         return None

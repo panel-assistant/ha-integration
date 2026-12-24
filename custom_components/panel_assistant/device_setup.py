@@ -38,6 +38,11 @@ from typing import Any, Final
 
 import voluptuous as vol
 from adb_shell.adb_device_async import AdbDeviceAsync
+from adb_shell.exceptions import (
+    AdbConnectionError,
+    AdbTimeoutError,
+    TcpTimeoutException,
+)
 from homeassistant.components.repairs import RepairsFlowResult
 from homeassistant.config_entries import ConfigEntry, ConfigEntryState
 from homeassistant.const import CONF_ADDRESS
@@ -56,7 +61,7 @@ from .app_identity import (
     EQUIVALENT_HOME_COMPONENTS,
     LAUNCH_COMPONENTS,
 )
-from .client_errors import HaPaneldError
+from .client_errors import CannotConnectError, HaPaneldError
 from .const import (
     CONF_DEVICE_SETUP,
     CONF_DEVICE_SETUP_AWAITS,
@@ -198,6 +203,9 @@ class _Run:
     # Try again's authority to run under its own update Repair; a later
     # update failure takes it away (async_update_failed).
     held: bool = False
+    # An operation that asked for its pass while this one runs, as
+    # ``async_start`` was given it: (after, retry).
+    asked: tuple[asyncio.Task[Any] | None, bool] | None = None
 
 
 def _runs(hass: HomeAssistant) -> dict[str, _Run]:
@@ -305,8 +313,11 @@ def async_start(
     Repair's Try again, the one caller that may run the pass while that
     Repair still stands.
     """
-    if CONF_DEVICE_SETUP_OWED not in entry.data or _running(hass, entry.entry_id):
-        # A running pass sees the newer request through its generation.
+    if CONF_DEVICE_SETUP_OWED not in entry.data:
+        return
+    if (running := _running(hass, entry.entry_id)) is not None:
+        # That pass ends before its next try, and this request gets its own.
+        running.asked = (after, retry)
         return
     run = _runs(hass).setdefault(entry.entry_id, _Run())
     run.task = entry.async_create_background_task(
@@ -624,6 +635,8 @@ def async_update_failed(hass: HomeAssistant, entry_id: str) -> None:
     """A later update failure ends a running pass's Try again authority."""
     if (run := _runs(hass).get(entry_id)) is not None:
         run.held = False
+        if run.asked is not None:
+            run.asked = (run.asked[0], False)
 
 
 async def _async_run(
@@ -635,6 +648,8 @@ async def _async_run(
     retry: bool = False,
 ) -> None:
     """Try the pass a bounded number of times, then leave the Repair."""
+    # The task starts eagerly: its first try runs before ``async_start`` has it.
+    run.task = asyncio.current_task()
     # Only Try again runs the pass while its update Repair still stands; any
     # other caller that finds the update unconfirmed leaves the pass to it.
     # Judged as the caller starts the pass, before any wait for grants.
@@ -645,6 +660,15 @@ async def _async_run(
             return False
         # Settled once this run ends: the setup Repair folds into the update's.
         hass.loop.call_soon(_async_settle, hass, entry_id)
+        return True
+
+    def handed_over(entry: ConfigEntry | None) -> bool:
+        if entry is None or run.asked is None:
+            return False
+        # An operation ended while this pass ran: it gets a pass of its own,
+        # with its own tries, once this run ends.
+        after, retry = run.asked
+        hass.loop.call_soon(partial(async_start, hass, entry, after=after, retry=retry))
         return True
 
     try:
@@ -673,6 +697,8 @@ async def _async_run(
                 await asyncio.sleep(SETUP_RETRY_SECONDS)
             attempt += 1
             entry = hass.config_entries.async_get_entry(entry_id)
+            if handed_over(entry):
+                return
             if entry is None or CONF_DEVICE_SETUP_OWED not in entry.data:
                 # Removed, or the Repair finished it meanwhile.
                 return
@@ -710,6 +736,24 @@ async def _async_run(
             # full wait of its own.
             attempt = 0
         entry = hass.config_entries.async_get_entry(entry_id)
+        if (
+            entry is not None
+            and CONF_DEVICE_SETUP_OWED in entry.data
+            and (coordinator := _coordinator(entry)) is not None
+        ):
+            # No poll settles the debt while this pass runs: ask the panel
+            # whether it is complete before the owner is asked to finish it.
+            generation = run.generation
+            await coordinator.async_refresh()
+            entry = hass.config_entries.async_get_entry(entry_id)
+            if handed_over(entry):
+                return
+            if (
+                entry is not None
+                and run.generation == generation
+                and async_observe_completion(hass, entry, submitting=run)
+            ):
+                return
         if entry is not None and CONF_DEVICE_SETUP_OWED in entry.data:
             _LOGGER.info(
                 "The panel %s was not ready to finish its setup; a Repair asks "
@@ -1306,7 +1350,7 @@ async def async_attempt(
                 )
             manager = await async_get_install_job_manager(hass)
             require_current_attempt()
-            kept: list[local_adb.RootlessRoute] = []
+            kept: list[local_adb.BootstrapRoute] = []
             try:
                 # The note says, in the report, why the local route was not used.
                 target = await local_adb.async_target(
@@ -1315,7 +1359,7 @@ async def async_attempt(
                     coordinator.client.address,
                     approval=approval,
                     before_write=require_current_attempt,
-                    keep_rootless=kept.append,
+                    keep_route=kept.append,
                     note=current_try,
                 )
             except adb.InstallAdbError as err:
@@ -1338,8 +1382,14 @@ async def async_attempt(
             current_try["route"] = "network" if target is None else "local"
             signer = None
             if kept:
-                # The bootstrap's pinned network ADB found the panel rootless.
-                # It is the one network route this pass opens: finish on it.
+                # Recovery cannot serve this panel, but the bootstrap's pinned
+                # network ADB works. It is the one network route this pass
+                # opens: finish on it. A finished pass keeps no report.
+                _LOGGER.info(
+                    "Device setup on %s goes on over network ADB: %s",
+                    entry.title,
+                    current_try.get("local_route"),
+                )
                 device, target, network = kept[0].device, kept[0].target, True
                 _require_proved_panel(hass, entry, target)
                 if await manager.async_find_active(
@@ -1632,9 +1682,17 @@ async def async_attempt(
         if not network and _approvals(hass, entry) != asked:
             # Denied or lapsed at the panel: the owner is asked to approve it.
             return blocked("panel_approval", detail, admin=refusal)
-        if isinstance(err, TimeoutError):
+        # adb_shell's own errors derive from neither TimeoutError nor OSError.
+        if isinstance(err, (TimeoutError, AdbTimeoutError, TcpTimeoutException)):
             return blocked("panel_setup_timeout", detail, admin=refusal)
-        if isinstance(err, (AdbCredentialError, InstallNetworkError, OSError)):
+        if isinstance(err, CannotConnectError):
+            # Only the address check raises it: the panel's own connection can
+            # be up while Home Assistant cannot reach the panel.
+            return blocked("panel_unreachable", detail, admin=refusal)
+        if isinstance(
+            err,
+            (AdbCredentialError, InstallNetworkError, AdbConnectionError, OSError),
+        ):
             return blocked("panel_connection_unavailable", detail, admin=refusal)
         if isinstance(err, adb.InstallAdbError):
             if err.code is adb.InstallAdbErrorCode.AUTHORIZATION_REQUIRED:
@@ -1643,9 +1701,6 @@ async def async_attempt(
                 return blocked("panel_connection_unavailable", detail, admin=refusal)
             if err.code is adb.InstallAdbErrorCode.TARGET_CHANGED:
                 return blocked("panel_identity_changed", detail, admin=refusal)
-        if getattr(err, "recovery_refused", False):
-            # Network ADB worked and ran the recovery helper, which stopped at once.
-            return blocked("panel_recovery_refused", detail, admin=refusal)
         return blocked("panel_setup_failed", detail, admin=refusal)
     finally:
         try:
