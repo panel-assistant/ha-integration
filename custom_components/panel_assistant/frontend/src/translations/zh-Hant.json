@@ -134,7 +134,6 @@
     "installed": "Panel Assistant 已安裝。請在為安裝而開啟的視窗中完成面板設定，再關閉這個分頁。",
     "cancelled": "已取消。",
     "popup_blocked": "瀏覽器封鎖了新視窗。請允許此頁面開啟彈出式視窗，然後按「繼續」。",
-    "invalid_request": "請先選擇版本。",
     "failed": "That didn’t work. Press Continue to try again. If it happens again, check that Home Assistant and this computer are both connected to the internet."
   },
   "installer": {
@@ -184,7 +183,6 @@
     "noSelection": "No panel was chosen. Press Try again, then Find my panel, and pick it from the list. If it isn’t listed, check that USB debugging is on, then try another cable: some cables power the panel but carry no data. On Windows, a missing USB driver can also keep it off the list; a Mac doesn’t need one.",
     "connectionTimeout": "The panel took too long to answer. Check the cable is firmly in, wake the panel’s screen and answer any question it is showing. If Panel Assistant is already installed on the panel, open it there. Then press Try again.",
     "disconnected": "面板已中斷連線。請重新插上傳輸線，等待面板啟動，再按「再試一次」。",
-    "cancelled": "已取消。",
     "pageClosed": "頁面已關閉。",
     "progress": "進度",
     "installProgress": "安裝進度",
@@ -710,7 +708,6 @@
     "reconcileResult": "已收到傳送結果。受指派的面板也會自動更新，請在下方查看已確認的執行狀態。",
     "sendAgainFailed": "The panel did not confirm receiving the profile. Check that it is powered on and connected to your network, then select Send again. If it still fails, choose another profile for it under Your panels.",
     "chooseRecovery": "選擇版本",
-    "storageReadOnly": "設定檔儲存空間為唯讀。無法儲存或指派設定檔，仍可查看和檢查。",
     "storageUnreadable": "Your saved custom profiles could not be read, so only the supplied profiles are shown, and saving and choosing profiles is off. Restart Home Assistant. If your custom profiles are still missing afterwards, restore them from a Home Assistant backup.",
     "conflict": "This was not done, because something had changed or was still in progress. Any unsaved edits were kept. Check what is shown now, then try again.",
     "selection": "面板選擇",
@@ -736,7 +733,6 @@
     "rollbackConfirm": "要讓 {panel} 回復到上次可正常運作的設定檔嗎？面板應用程式可能會重新啟動。",
     "automaticRecoveryUncertain": "這部面板未回報自動選擇會使用哪個設定檔。Panel Assistant 的預設設定檔可能會取代面板所選的設定檔。",
     "centralRecoveryManaged": "This panel’s profile is managed by Panel Assistant, so going back here may be unavailable. Choose the profile you want for it under Your panels instead.",
-    "comparePending": "請檢查目前的 YAML，以便與正在使用的設定檔比較。",
     "compareNoChanges": "與使用中的設定檔相比，實際設定沒有變更。",
     "compareUnset": "（未設定）",
     "saveFollowers": "儲存後，使用此設定檔的 {count} 部面板會自動更新。離線的面板會在重新連線後更新。",

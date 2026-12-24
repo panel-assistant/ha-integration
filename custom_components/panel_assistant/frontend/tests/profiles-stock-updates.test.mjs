@@ -120,7 +120,7 @@ test('a missing active profile or a failed fresh read leaves an earlier receipt 
 
 test('fresh activation phases and errors show over an earlier matching receipt',async()=>{
   for(const prior of ['current','applied'])for(const [phase,chip,error,again] of [
-    ['pending',M.statePending],['applying',M.stateApplying],['rolled_back',M.stateRolledBack,undefined,true],
+    ['pending',M.statePending],['applying',M.stateApplying],['rolled_back',M.stateRolledBack],
     [undefined,M.stateUnknown],['active',M.stateError,'Profile transfer refused',true],
   ]) {
     const {$,state,bump}=await open([panel('kitchen','Kitchen',{...current(),state:prior})]);

@@ -120,7 +120,10 @@ test('each panel row distinguishes applying, offline, a stale applied receipt, h
   await reload(f);
   assert.equal(chipOf($,'Kitchen'),M.stateRolledBack);
   assert.match(text(rowOf($,'Kitchen')),/Required driver unavailable/,'the panel\'s own reason stays readable');
-  assert.ok(all(rowOf($,'Kitchen')).some(n=>n.tagName==='button'&&n.textContent===M.sendAgain));
+  assert.equal(all(rowOf($,'Kitchen')).some(n=>n.tagName==='button'&&n.textContent===M.sendAgain),false,'sending the same profile again cannot help');
+  f.state.panels[0].convergence={...f.state.panels[0].convergence,error:'activation-rolled-back'};
+  await reload(f);
+  assert.doesNotMatch(text(rowOf($,'Kitchen')),/activation-rolled-back/,'a bare code is not shown');
   assert.equal(actions(f.hass).some(m=>['deliver','activate','reconcile'].includes(m.action)),false);
 });
 

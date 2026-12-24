@@ -134,7 +134,6 @@
     "installed": "Panel Assistant je nainstalován. Dokončete nastavení panelu v okně, které jste otevřeli pro instalaci, a poté zavřete tuto kartu.",
     "cancelled": "Zrušeno.",
     "popup_blocked": "Prohlížeč zablokoval nové okno. Povolte pro tuto stránku vyskakovací okna a pak stiskněte Pokračovat.",
-    "invalid_request": "Nejprve vyberte verzi.",
     "failed": "That didn’t work. Press Continue to try again. If it happens again, check that Home Assistant and this computer are both connected to the internet."
   },
   "installer": {
@@ -184,7 +183,6 @@
     "noSelection": "No panel was chosen. Press Try again, then Find my panel, and pick it from the list. If it isn’t listed, check that USB debugging is on, then try another cable: some cables power the panel but carry no data. On Windows, a missing USB driver can also keep it off the list; a Mac doesn’t need one.",
     "connectionTimeout": "The panel took too long to answer. Check the cable is firmly in, wake the panel’s screen and answer any question it is showing. If Panel Assistant is already installed on the panel, open it there. Then press Try again.",
     "disconnected": "Panel byl odpojen. Znovu ho připojte, počkejte, až se spustí, a pak stiskněte Zkusit znovu.",
-    "cancelled": "Zrušeno.",
     "pageClosed": "Stránka byla zavřena.",
     "progress": "Průběh",
     "installProgress": "Průběh instalace",
@@ -710,7 +708,6 @@
     "reconcileResult": "Výsledky doručení přijaty. Přiřazené panely se aktualizují také automaticky; níže ověřte potvrzený běžící profil.",
     "sendAgainFailed": "The panel did not confirm receiving the profile. Check that it is powered on and connected to your network, then select Send again. If it still fails, choose another profile for it under Your panels.",
     "chooseRecovery": "Vyberte verzi",
-    "storageReadOnly": "Úložiště profilů je jen pro čtení. Ukládání a přiřazování není dostupné. Profily lze dál zobrazovat a ověřovat.",
     "storageUnreadable": "Your saved custom profiles could not be read, so only the supplied profiles are shown, and saving and choosing profiles is off. Restart Home Assistant. If your custom profiles are still missing afterwards, restore them from a Home Assistant backup.",
     "conflict": "This was not done, because something had changed or was still in progress. Any unsaved edits were kept. Check what is shown now, then try again.",
     "selection": "Výběr profilu na panelu",
@@ -736,7 +733,6 @@
     "rollbackConfirm": "Vrátit panel {panel} k poslednímu funkčnímu profilu? Aplikace panelu se může restartovat.",
     "automaticRecoveryUncertain": "Tento panel nehlásí, který profil automatický výběr použije. Výchozí profil Panel Assistantu může profil vybraný panelem nahradit.",
     "centralRecoveryManaged": "This panel’s profile is managed by Panel Assistant, so going back here may be unavailable. Choose the profile you want for it under Your panels instead.",
-    "comparePending": "Ověřte aktuální YAML, chcete-li jej porovnat s běžícím profilem.",
     "compareNoChanges": "Oproti aktivnímu profilu nejsou žádné významové změny.",
     "compareUnset": "(nenastaveno)",
     "saveFollowers": "Uložení automaticky aktualizuje panely používající tento profil (počet: {count}). Panely offline se aktualizují po opětovném připojení.",

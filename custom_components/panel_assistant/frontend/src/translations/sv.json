@@ -134,7 +134,6 @@
     "installed": "Panel Assistant är installerat. Slutför panelens konfiguration i fönstret du öppnade för installationen och stäng sedan den här fliken.",
     "cancelled": "Avbrutet.",
     "popup_blocked": "Webbläsaren blockerade det nya fönstret. Tillåt popupfönster för sidan och tryck sedan på Fortsätt.",
-    "invalid_request": "Välj en version först.",
     "failed": "That didn’t work. Press Continue to try again. If it happens again, check that Home Assistant and this computer are both connected to the internet."
   },
   "installer": {
@@ -184,7 +183,6 @@
     "noSelection": "No panel was chosen. Press Try again, then Find my panel, and pick it from the list. If it isn’t listed, check that USB debugging is on, then try another cable: some cables power the panel but carry no data. On Windows, a missing USB driver can also keep it off the list; a Mac doesn’t need one.",
     "connectionTimeout": "The panel took too long to answer. Check the cable is firmly in, wake the panel’s screen and answer any question it is showing. If Panel Assistant is already installed on the panel, open it there. Then press Try again.",
     "disconnected": "Panelen kopplades från. Anslut den igen, vänta tills den har startat och klicka sedan på Försök igen.",
-    "cancelled": "Avbrutet.",
     "pageClosed": "Sidan stängdes.",
     "progress": "Förlopp",
     "installProgress": "Installationsförlopp",
@@ -710,7 +708,6 @@
     "reconcileResult": "Leveransresultaten har kommit in. Tilldelade paneler uppdateras även automatiskt. Kontrollera den bekräftade statusen för profilen som körs nedan.",
     "sendAgainFailed": "The panel did not confirm receiving the profile. Check that it is powered on and connected to your network, then select Send again. If it still fails, choose another profile for it under Your panels.",
     "chooseRecovery": "Välj en version",
-    "storageReadOnly": "Profillagringen är skrivskyddad. Det går inte att spara eller göra tilldelningar, men profilerna kan fortfarande visas och kontrolleras.",
     "storageUnreadable": "Your saved custom profiles could not be read, so only the supplied profiles are shown, and saving and choosing profiles is off. Restart Home Assistant. If your custom profiles are still missing afterwards, restore them from a Home Assistant backup.",
     "conflict": "This was not done, because something had changed or was still in progress. Any unsaved edits were kept. Check what is shown now, then try again.",
     "selection": "Panelval",
@@ -736,7 +733,6 @@
     "rollbackConfirm": "Vill du återgå till den senast fungerande profilen på {panel}? Panelappen kan starta om.",
     "automaticRecoveryUncertain": "Panelen rapporterar inte vilken profil som väljs automatiskt. Standardprofilen för Panel Assistant kan ersätta panelens val.",
     "centralRecoveryManaged": "This panel’s profile is managed by Panel Assistant, so going back here may be unavailable. Choose the profile you want for it under Your panels instead.",
-    "comparePending": "Kontrollera den aktuella YAML-koden för att jämföra den med profilen som körs.",
     "compareNoChanges": "Inga ändringar av profilens innebörd jämfört med den aktiva profilen.",
     "compareUnset": "(inte inställt)",
     "saveFollowers": "När du sparar uppdateras {count} paneler som använder profilen automatiskt. Frånkopplade paneler uppdateras när de återansluter.",

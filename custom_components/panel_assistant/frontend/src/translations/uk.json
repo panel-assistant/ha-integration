@@ -134,7 +134,6 @@
     "installed": "Panel Assistant встановлено. Завершіть налаштування панелі у вікні, яке ви відкрили для встановлення, а потім закрийте цю вкладку.",
     "cancelled": "Скасовано.",
     "popup_blocked": "Браузер заблокував нове вікно. Дозвольте спливні вікна для цієї сторінки та натисніть «Продовжити».",
-    "invalid_request": "Спочатку виберіть версію.",
     "failed": "That didn’t work. Press Continue to try again. If it happens again, check that Home Assistant and this computer are both connected to the internet."
   },
   "installer": {
@@ -184,7 +183,6 @@
     "noSelection": "No panel was chosen. Press Try again, then Find my panel, and pick it from the list. If it isn’t listed, check that USB debugging is on, then try another cable: some cables power the panel but carry no data. On Windows, a missing USB driver can also keep it off the list; a Mac doesn’t need one.",
     "connectionTimeout": "The panel took too long to answer. Check the cable is firmly in, wake the panel’s screen and answer any question it is showing. If Panel Assistant is already installed on the panel, open it there. Then press Try again.",
     "disconnected": "Панель було від’єднано. Під’єднайте її знову, дочекайтеся запуску й натисніть «Спробувати ще раз».",
-    "cancelled": "Скасовано.",
     "pageClosed": "Сторінку було закрито.",
     "progress": "Перебіг",
     "installProgress": "Перебіг встановлення",
@@ -710,7 +708,6 @@
     "reconcileResult": "Отримано результати передавання. Призначені панелі також оновлюються автоматично; перевірте підтверджений стан роботи нижче.",
     "sendAgainFailed": "The panel did not confirm receiving the profile. Check that it is powered on and connected to your network, then select Send again. If it still fails, choose another profile for it under Your panels.",
     "chooseRecovery": "Виберіть версію",
-    "storageReadOnly": "Сховище профілів доступне лише для читання. Збереження та призначення вимкнено. Профілі все ще можна переглядати й перевіряти.",
     "storageUnreadable": "Your saved custom profiles could not be read, so only the supplied profiles are shown, and saving and choosing profiles is off. Restart Home Assistant. If your custom profiles are still missing afterwards, restore them from a Home Assistant backup.",
     "conflict": "This was not done, because something had changed or was still in progress. Any unsaved edits were kept. Check what is shown now, then try again.",
     "selection": "Вибір профілю на панелі",
@@ -736,7 +733,6 @@
     "rollbackConfirm": "Відновити останній робочий профіль панелі {panel}? Застосунок панелі може перезапуститися.",
     "automaticRecoveryUncertain": "Ця панель не повідомляє, який профіль буде вибрано автоматично. Стандартний профіль Panel Assistant може замінити профіль, вибраний панеллю.",
     "centralRecoveryManaged": "This panel’s profile is managed by Panel Assistant, so going back here may be unavailable. Choose the profile you want for it under Your panels instead.",
-    "comparePending": "Перевірте поточний YAML, щоб порівняти його з активним профілем.",
     "compareNoChanges": "Семантичних змін порівняно з активним профілем немає.",
     "compareUnset": "(не задано)",
     "saveFollowers": "Збереження автоматично оновлює {count} панелей, які використовують цей профіль. Панелі поза мережею оновлюються після повторного підключення.",

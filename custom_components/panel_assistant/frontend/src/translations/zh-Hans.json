@@ -134,7 +134,6 @@
     "installed": "Panel Assistant 已安装。请在为安装而打开的窗口中完成面板设置，然后关闭此标签页。",
     "cancelled": "已取消。",
     "popup_blocked": "浏览器阻止了新窗口。请允许此页面弹出窗口，然后点击“继续”。",
-    "invalid_request": "请先选择版本。",
     "failed": "That didn’t work. Press Continue to try again. If it happens again, check that Home Assistant and this computer are both connected to the internet."
   },
   "installer": {
@@ -184,7 +183,6 @@
     "noSelection": "No panel was chosen. Press Try again, then Find my panel, and pick it from the list. If it isn’t listed, check that USB debugging is on, then try another cable: some cables power the panel but carry no data. On Windows, a missing USB driver can also keep it off the list; a Mac doesn’t need one.",
     "connectionTimeout": "The panel took too long to answer. Check the cable is firmly in, wake the panel’s screen and answer any question it is showing. If Panel Assistant is already installed on the panel, open it there. Then press Try again.",
     "disconnected": "面板已断开连接。请重新连接，等待面板启动后点击“重试”。",
-    "cancelled": "已取消。",
     "pageClosed": "页面已关闭。",
     "progress": "进度",
     "installProgress": "安装进度",
@@ -710,7 +708,6 @@
     "reconcileResult": "已收到传送结果。已分配的面板也会自动更新；请查看下方已确认的运行状态。",
     "sendAgainFailed": "The panel did not confirm receiving the profile. Check that it is powered on and connected to your network, then select Send again. If it still fails, choose another profile for it under Your panels.",
     "chooseRecovery": "选择版本",
-    "storageReadOnly": "配置文件存储为只读。无法保存或分配配置文件，但仍可查看和检查。",
     "storageUnreadable": "Your saved custom profiles could not be read, so only the supplied profiles are shown, and saving and choosing profiles is off. Restart Home Assistant. If your custom profiles are still missing afterwards, restore them from a Home Assistant backup.",
     "conflict": "This was not done, because something had changed or was still in progress. Any unsaved edits were kept. Check what is shown now, then try again.",
     "selection": "面板的配置文件选择",
@@ -736,7 +733,6 @@
     "rollbackConfirm": "要将 {panel} 回退到上一个已知可用的配置文件吗？面板应用可能会重启。",
     "automaticRecoveryUncertain": "此面板不会报告自动选择将使用哪个配置文件。Panel Assistant 的默认配置文件可能会替换面板所选的配置文件。",
     "centralRecoveryManaged": "This panel’s profile is managed by Panel Assistant, so going back here may be unavailable. Choose the profile you want for it under Your panels instead.",
-    "comparePending": "检查当前 YAML 后，即可与正在使用的配置文件比较。",
     "compareNoChanges": "与当前激活的配置文件相比，无语义变化。",
     "compareUnset": "（未设置）",
     "saveFollowers": "保存会自动更新 {count} 个使用该配置的面板。离线面板会在重新连接时更新。",

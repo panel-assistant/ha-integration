@@ -134,7 +134,6 @@
     "installed": "Panel Assistant is installed. Finish setting up the panel in the window you opened for the install, then close this tab.",
     "cancelled": "Cancelled.",
     "popup_blocked": "Your browser blocked the new window. Allow pop-ups for this page, then press Continue.",
-    "invalid_request": "Choose a version first.",
     "failed": "That didn’t work. Press Continue to try again. If it happens again, check that Home Assistant and this computer are both connected to the internet."
   },
   "installer": {
@@ -184,7 +183,6 @@
     "noSelection": "No panel was chosen. Press Try again, then Find my panel, and pick it from the list. If it isn’t listed, check that USB debugging is on, then try another cable: some cables power the panel but carry no data. On Windows, a missing USB driver can also keep it off the list; a Mac doesn’t need one.",
     "connectionTimeout": "The panel took too long to answer. Check the cable is firmly in, wake the panel’s screen and answer any question it is showing. If Panel Assistant is already installed on the panel, open it there. Then press Try again.",
     "disconnected": "The panel was disconnected. Plug it back in, wait for it to start, then press Try again.",
-    "cancelled": "Cancelled.",
     "pageClosed": "The page was closed.",
     "progress": "Progress",
     "installProgress": "Installation progress",
@@ -734,7 +732,6 @@
     "reconcileResult": "Delivery results received. Assigned panels also update automatically; check the confirmed running status below.",
     "sendAgainFailed": "The panel did not confirm receiving the profile. Check that it is powered on and connected to your network, then select Send again. If it still fails, choose another profile for it under Your panels.",
     "chooseRecovery": "Choose a version",
-    "storageReadOnly": "Profile storage is read-only. Saving and assignments are off; profiles can still be viewed and checked.",
     "storageUnreadable": "Your saved custom profiles could not be read, so only the supplied profiles are shown, and saving and choosing profiles is off. Restart Home Assistant. If your custom profiles are still missing afterwards, restore them from a Home Assistant backup.",
     "conflict": "This was not done, because something had changed or was still in progress. Any unsaved edits were kept. Check what is shown now, then try again.",
     "selection": "Panel selection",
@@ -760,7 +757,6 @@
     "rollbackConfirm": "Roll back {panel} to its last known good profile? The panel app may restart.",
     "automaticRecoveryUncertain": "This panel does not report which profile automatic selection will use. Panel Assistant’s default profile may replace the profile chosen by the panel.",
     "centralRecoveryManaged": "This panel’s profile is managed by Panel Assistant, so going back here may be unavailable. Choose the profile you want for it under Your panels instead.",
-    "comparePending": "Check the current YAML to compare it with the running profile.",
     "compareNoChanges": "No semantic changes from the active profile.",
     "compareUnset": "(unset)",
     "saveFollowers": "Saving updates {count} following panels automatically. Offline panels update when they reconnect.",

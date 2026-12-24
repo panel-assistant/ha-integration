@@ -134,7 +134,6 @@
     "installed": "Panel Assistant on asennettu. Viimeistele paneelin käyttöönotto asennusta varten avatussa ikkunassa ja sulje sitten tämä välilehti.",
     "cancelled": "Peruutettu.",
     "popup_blocked": "Selain esti uuden ikkunan avaamisen. Salli tämän sivun ponnahdusikkunat ja paina sitten Jatka.",
-    "invalid_request": "Valitse ensin versio.",
     "failed": "That didn’t work. Press Continue to try again. If it happens again, check that Home Assistant and this computer are both connected to the internet."
   },
   "installer": {
@@ -184,7 +183,6 @@
     "noSelection": "No panel was chosen. Press Try again, then Find my panel, and pick it from the list. If it isn’t listed, check that USB debugging is on, then try another cable: some cables power the panel but carry no data. On Windows, a missing USB driver can also keep it off the list; a Mac doesn’t need one.",
     "connectionTimeout": "The panel took too long to answer. Check the cable is firmly in, wake the panel’s screen and answer any question it is showing. If Panel Assistant is already installed on the panel, open it there. Then press Try again.",
     "disconnected": "Yhteys paneeliin katkesi. Kytke paneeli takaisin, odota sen käynnistymistä ja paina sitten Yritä uudelleen.",
-    "cancelled": "Peruutettu.",
     "pageClosed": "Sivu suljettiin.",
     "progress": "Eteneminen",
     "installProgress": "Asennuksen eteneminen",
@@ -710,7 +708,6 @@
     "reconcileResult": "Toimituksen tulokset saatu. Profiiliin määritetyt paneelit päivittyvät myös automaattisesti. Tarkista alta, mikä versio on vahvistetusti käytössä.",
     "sendAgainFailed": "The panel did not confirm receiving the profile. Check that it is powered on and connected to your network, then select Send again. If it still fails, choose another profile for it under Your panels.",
     "chooseRecovery": "Valitse versio",
-    "storageReadOnly": "Profiilien tallennustila on vain luku -tilassa. Tallennus ja määritykset eivät ole käytössä. Profiileja voi edelleen katsella ja tarkistaa.",
     "storageUnreadable": "Your saved custom profiles could not be read, so only the supplied profiles are shown, and saving and choosing profiles is off. Restart Home Assistant. If your custom profiles are still missing afterwards, restore them from a Home Assistant backup.",
     "conflict": "This was not done, because something had changed or was still in progress. Any unsaved edits were kept. Check what is shown now, then try again.",
     "selection": "Paneelin valinta",
@@ -736,7 +733,6 @@
     "rollbackConfirm": "Palautetaanko paneeliin {panel} sen viimeisin toimivaksi tiedetty profiili? Paneelin sovellus voi käynnistyä uudelleen.",
     "automaticRecoveryUncertain": "Tämä paneeli ei ilmoita, mitä profiilia automaattinen valinta käyttää. Panel Assistantin oletusprofiili voi korvata paneelin valitseman profiilin.",
     "centralRecoveryManaged": "This panel’s profile is managed by Panel Assistant, so going back here may be unavailable. Choose the profile you want for it under Your panels instead.",
-    "comparePending": "Tarkista nykyinen YAML, jotta voit verrata sitä käytössä olevaan profiiliin.",
     "compareNoChanges": "Ei sisällöllisiä muutoksia käytössä olevaan profiiliin verrattuna.",
     "compareUnset": "(ei asetettu)",
     "saveFollowers": "Tallennus päivittää automaattisesti {count} paneelia, jotka käyttävät profiilia. Yhteydettömät paneelit päivittyvät, kun ne muodostavat yhteyden uudelleen.",

@@ -5,7 +5,8 @@ import { formatFrontendMessage } from './frontend-localization.mjs';
 import { sameRef } from './profiles-snapshot.mjs';
 
 const ATTENTION = new Set(['ambiguous','refused','rejected','rolled_back','unsupported','error']);
-const SEND_AGAIN = new Set(['refused','rejected','rolled_back','error']);
+// A profile the panel rejected or rolled back would fail the same way again; the owner chooses another.
+const SEND_AGAIN = new Set(['refused','error']);
 // What "Profiles on this panel" lists: what the panel runs, is switching to, or matches its hardware. The panel
 // keeps every supplied profile so it can choose by itself; only the list is shorter. Several revisions of one
 // profile show once: the running one, else the newest (approved draft 9); a row being switched to keeps its chip.
@@ -90,9 +91,10 @@ export function panelRowFacts(panel, {library, observations, observed, messages:
   // What the panel reports it runs, apart from the saved choice; only when the row is not simply up to date.
   const reported=catalog?.active;
   const runs=!healthy&&reported?formatFrontendMessage(observation?.fresh&&!offline?m.runsProfile:m.lastRanProfile,{profile:`${reported.display_name??reported.ref.id} · ${String(reported.ref.revision).slice(0,8)}`}):'';
-  // The panel's own reason for a failed update, as the previous tab showed it.
+  // The panel's own reason for a failed update when it is a sentence; a bare code tells the owner nothing.
+  const reason=!healthy&&/\s/.test(status.error??'')?status.error:'';
   // A profile the panel rejected or rolled back is not sent again when it reconnects.
-  const note=[!offline?'':['rejected','rolled_back'].includes(state)?stateName(state,m):m.updatesOnReconnect,healthy?'':status.error,runs].filter(Boolean).join(' · ');
+  const note=[!offline?'':['rejected','rolled_back'].includes(state)?stateName(state,m):m.updatesOnReconnect,reason,runs].filter(Boolean).join(' · ');
   return {entry:panel.entry_id,title:panel.title,hardware:hardwareName(catalog),automatic,value:stored?.key??'',
     choices:choices.map(p=>[p.key,`${p.display_name}${p.source==='stock'?` · ${m.stock}`:''}`]),tone,chip,note,again:SEND_AGAIN.has(state)&&!offline&&(SEND_AGAIN.has(status.state)||observations.of(panel.entry_id).fresh)};
 }

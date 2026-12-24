@@ -134,7 +134,6 @@
     "installed": "Panel Assistant este instalat. Finalizează configurarea panoului în fereastra deschisă pentru instalare, apoi închide această filă.",
     "cancelled": "Anulat.",
     "popup_blocked": "Browserul a blocat fereastra nouă. Permite ferestrele pop-up pentru această pagină, apoi apasă pe Continuă.",
-    "invalid_request": "Alege mai întâi o versiune.",
     "failed": "That didn’t work. Press Continue to try again. If it happens again, check that Home Assistant and this computer are both connected to the internet."
   },
   "installer": {
@@ -184,7 +183,6 @@
     "noSelection": "No panel was chosen. Press Try again, then Find my panel, and pick it from the list. If it isn’t listed, check that USB debugging is on, then try another cable: some cables power the panel but carry no data. On Windows, a missing USB driver can also keep it off the list; a Mac doesn’t need one.",
     "connectionTimeout": "The panel took too long to answer. Check the cable is firmly in, wake the panel’s screen and answer any question it is showing. If Panel Assistant is already installed on the panel, open it there. Then press Try again.",
     "disconnected": "Panoul a fost deconectat. Reconectează-l, așteaptă să pornească, apoi apasă pe Încearcă din nou.",
-    "cancelled": "Anulat.",
     "pageClosed": "Pagina a fost închisă.",
     "progress": "Progres",
     "installProgress": "Progresul instalării",
@@ -710,7 +708,6 @@
     "reconcileResult": "Rezultatele trimiterii au sosit. Panourile cărora le este atribuit profilul se actualizează și automat. Verifică mai jos starea confirmată a profilului în execuție.",
     "sendAgainFailed": "The panel did not confirm receiving the profile. Check that it is powered on and connected to your network, then select Send again. If it still fails, choose another profile for it under Your panels.",
     "chooseRecovery": "Alege o versiune",
-    "storageReadOnly": "Spațiul de stocare al profilurilor permite doar citirea. Salvarea și atribuirile sunt dezactivate. Profilurile pot fi în continuare consultate și verificate.",
     "storageUnreadable": "Your saved custom profiles could not be read, so only the supplied profiles are shown, and saving and choosing profiles is off. Restart Home Assistant. If your custom profiles are still missing afterwards, restore them from a Home Assistant backup.",
     "conflict": "This was not done, because something had changed or was still in progress. Any unsaved edits were kept. Check what is shown now, then try again.",
     "selection": "Selectarea panoului",
@@ -736,7 +733,6 @@
     "rollbackConfirm": "Revii pe {panel} la ultimul profil cunoscut ca funcțional? Aplicația panoului se poate reporni.",
     "automaticRecoveryUncertain": "Acest panou nu raportează ce profil va folosi selecția automată. Profilul implicit din Panel Assistant poate înlocui profilul ales de panou.",
     "centralRecoveryManaged": "This panel’s profile is managed by Panel Assistant, so going back here may be unavailable. Choose the profile you want for it under Your panels instead.",
-    "comparePending": "Verifică profilul YAML curent pentru a-l compara cu profilul în execuție.",
     "compareNoChanges": "Nicio diferență de fond față de profilul activ.",
     "compareUnset": "(nesetat)",
     "saveFollowers": "La salvare, panourile care urmăresc profilul se actualizează automat (total: {count}). Cele deconectate se actualizează la reconectare.",

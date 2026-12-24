@@ -211,7 +211,7 @@ test('a Refresh for a panel that left the list reports nothing on the panel Chec
 
 test('Send again on another panel\'s row never shows that panel\'s result in the Check card, not even while the list reloads',async()=>{
   const f=fixture();
-  f.state.panels[0].convergence={state:'rejected',desired_ref:stock.ref,applied_ref:stock.ref,error:'bad'};
+  f.state.panels[0].convergence={state:'refused',desired_ref:stock.ref,applied_ref:stock.ref,error:'bad'};
   const base=f.hass.handlers['panel_assistant/profiles'];const seen=[];let $;
   f.hass.handlers['panel_assistant/profiles']=async m=>{
     if(m.action==='reconcile')return {generation:f.state.generation,results:[{entry_id:'one',state:'rejected',reason:'Alpha rejected it'}]};
@@ -308,7 +308,7 @@ test('schema hints are read for the Check panel when it comes online, and droppe
 
 test('Send again on another panel\'s row shows no Working in the Check card while its reply is on the way',async()=>{
   const f=fixture();
-  f.state.panels[1].convergence={state:'rejected',desired_ref:stock.ref,applied_ref:stock.ref,error:'bad'};
+  f.state.panels[1].convergence={state:'refused',desired_ref:stock.ref,applied_ref:stock.ref,error:'bad'};
   f.hold.reconcile=()=>new Promise(()=>{});
   const {$}=await open(f);
   const again=all($('#pr-panels')).find(n=>n.tagName==='button'&&n.textContent===M.sendAgain);
@@ -389,13 +389,19 @@ test('a Check result still shown follows the language',async()=>{
   assert.equal($('#pr-status').getAttribute('data-kind'),'ok');
   assert.equal(text($('#pr-issues')),DE.noIssues);
   assert.equal(text($('#pr-diff')),DE.compareNoChanges);
-  $=await check(async()=>({outcome:'refused'}));
+  $=await check(async()=>({outcome:'refused',code:'panel-busy'}));
   assert.equal($('#pr-status').textContent,DE.refused);
   assert.match(text($('#pr-issues')),new RegExp(DE.refused));
+  assert.doesNotMatch(text($('#pr-issues')),/panel-busy/);
+  assert.match($('#pr-detail').textContent,/panel-busy/);
   // What Home Assistant or the panel says in its own words is shown as it came.
-  $=await check(async()=>{throw Error('panel said no');});
+  $=await check(async()=>{throw Object.assign(Error('panel said no'),{code:'profile_unavailable'});});
   assert.equal($('#pr-status').textContent,'panel said no');
   assert.match(text($('#pr-issues')),/panel said no/);
+  // An error that is not a refusal carries a code or browser text, so the page's own words are used.
+  $=await check(async()=>{throw Error('Connection lost');});
+  assert.equal($('#pr-status').textContent,DE.failed);
+  assert.doesNotMatch(text($('#pr-issues')),/Connection lost/);
 });
 
 test('an edit notice and a Send again report still shown follow the language',async()=>{
@@ -405,7 +411,7 @@ test('an edit notice and a Send again report still shown follow the language',as
   f.hold.reconcile=async()=>({results:[{entry_id:'one',state:'refused',ref:stock.ref}]});
   $('#pr-panels').fire('click',{target:{closest:()=>({dataset:{entry:'one'}})}});await settle();
   panel.hass={...f.hass,language:'de'};await settle();
-  assert.equal($('#pr-status').textContent,DE.reconcileResult);
+  assert.equal($('#pr-status').textContent,DE.sendAgainFailed);
   assert.match($('#pr-detail').textContent,new RegExp(DE.stateRefused));
   await pick($,stock.key);click($,'fork');type($,'schema: 2\nid: other\n');await settle();
   assert.equal($('#pr-status').textContent,DE.yamlChanged);
@@ -763,7 +769,7 @@ test('a clean latest revision that another save replaced turns read-only',async(
 });
 
 test('Send again is locked while Profile storage is read-only',async()=>{
-  const f=fixture();f.state.panels[0].convergence={state:'rolled_back',desired_ref:stock.ref,applied_ref:stock.ref,error:'x'};f.state.writable=false;
+  const f=fixture();f.state.panels[0].convergence={state:'refused',desired_ref:stock.ref,applied_ref:stock.ref,error:'x'};f.state.writable=false;
   const {$}=await open(f);
   const again=all($('#pr-panels')).find(n=>n.tagName==='button'&&n.textContent===M.sendAgain);
   assert.ok(again,'the row offers Send again');

@@ -134,7 +134,6 @@
     "installed": "Panel Assistant está instalado. Termina de configurar el panel en la ventana que abriste para la instalación y después cierra esta pestaña.",
     "cancelled": "Cancelado.",
     "popup_blocked": "Tu navegador bloqueó la nueva ventana. Permite las ventanas emergentes para esta página y pulsa Continuar.",
-    "invalid_request": "Elige primero una versión.",
     "failed": "That didn’t work. Press Continue to try again. If it happens again, check that Home Assistant and this computer are both connected to the internet."
   },
   "installer": {
@@ -184,7 +183,6 @@
     "noSelection": "No panel was chosen. Press Try again, then Find my panel, and pick it from the list. If it isn’t listed, check that USB debugging is on, then try another cable: some cables power the panel but carry no data. On Windows, a missing USB driver can also keep it off the list; a Mac doesn’t need one.",
     "connectionTimeout": "The panel took too long to answer. Check the cable is firmly in, wake the panel’s screen and answer any question it is showing. If Panel Assistant is already installed on the panel, open it there. Then press Try again.",
     "disconnected": "El panel se desconectó. Vuelve a conectarlo, espera a que inicie y pulsa Volver a intentar.",
-    "cancelled": "Cancelado.",
     "pageClosed": "La página se cerró.",
     "progress": "Progreso",
     "installProgress": "Progreso de la instalación",
@@ -710,7 +708,6 @@
     "reconcileResult": "Resultados de entrega recibidos. Los paneles asignados también se actualizan automáticamente; compruebe el estado de ejecución confirmado a continuación.",
     "sendAgainFailed": "The panel did not confirm receiving the profile. Check that it is powered on and connected to your network, then select Send again. If it still fails, choose another profile for it under Your panels.",
     "chooseRecovery": "Elige una versión",
-    "storageReadOnly": "El almacenamiento de perfiles es de solo lectura. No se puede guardar ni asignar, pero aún se pueden ver y comprobar los perfiles.",
     "storageUnreadable": "Your saved custom profiles could not be read, so only the supplied profiles are shown, and saving and choosing profiles is off. Restart Home Assistant. If your custom profiles are still missing afterwards, restore them from a Home Assistant backup.",
     "conflict": "This was not done, because something had changed or was still in progress. Any unsaved edits were kept. Check what is shown now, then try again.",
     "selection": "Selección del panel",
@@ -736,7 +733,6 @@
     "rollbackConfirm": "¿Restaurar el último perfil funcional de {panel}? Es posible que la aplicación del panel se reinicie.",
     "automaticRecoveryUncertain": "Este panel no indica qué perfil usará la selección automática. El perfil predeterminado de Panel Assistant puede sustituir al elegido por el panel.",
     "centralRecoveryManaged": "This panel’s profile is managed by Panel Assistant, so going back here may be unavailable. Choose the profile you want for it under Your panels instead.",
-    "comparePending": "Comprueba el YAML actual para compararlo con el perfil en uso.",
     "compareNoChanges": "No hay cambios semánticos respecto al perfil activo.",
     "compareUnset": "(sin definir)",
     "saveFollowers": "Guardar actualiza automáticamente {count} paneles que siguen este perfil. Los paneles sin conexión se actualizan al reconectarse.",

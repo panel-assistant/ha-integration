@@ -134,7 +134,6 @@
     "installed": "A Panel Assistant telepítve van. Fejezze be a panel beállítását a telepítéshez megnyitott ablakban, majd zárja be ezt a lapot.",
     "cancelled": "Megszakítva.",
     "popup_blocked": "A böngésző letiltotta az új ablakot. Engedélyezze a felugró ablakokat ezen az oldalon, majd válassza a Tovább lehetőséget.",
-    "invalid_request": "Először válasszon verziót.",
     "failed": "That didn’t work. Press Continue to try again. If it happens again, check that Home Assistant and this computer are both connected to the internet."
   },
   "installer": {
@@ -184,7 +183,6 @@
     "noSelection": "No panel was chosen. Press Try again, then Find my panel, and pick it from the list. If it isn’t listed, check that USB debugging is on, then try another cable: some cables power the panel but carry no data. On Windows, a missing USB driver can also keep it off the list; a Mac doesn’t need one.",
     "connectionTimeout": "The panel took too long to answer. Check the cable is firmly in, wake the panel’s screen and answer any question it is showing. If Panel Assistant is already installed on the panel, open it there. Then press Try again.",
     "disconnected": "A panel kapcsolata megszakadt. Csatlakoztassa újra, várjon, amíg elindul, majd válassza a Próbálja újra lehetőséget.",
-    "cancelled": "Megszakítva.",
     "pageClosed": "Az oldalt bezárták.",
     "progress": "Folyamat állása",
     "installProgress": "Telepítés állása",
@@ -710,7 +708,6 @@
     "reconcileResult": "Megérkezett a kézbesítés eredménye. A hozzárendelt panelek automatikusan is frissülnek. A megerősített futási állapotot alább ellenőrizheted.",
     "sendAgainFailed": "The panel did not confirm receiving the profile. Check that it is powered on and connected to your network, then select Send again. If it still fails, choose another profile for it under Your panels.",
     "chooseRecovery": "Válassz verziót",
-    "storageReadOnly": "A profiltár csak olvasható. A mentés és a hozzárendelés nem érhető el, de a profilok megtekinthetők és ellenőrizhetők.",
     "storageUnreadable": "Your saved custom profiles could not be read, so only the supplied profiles are shown, and saving and choosing profiles is off. Restart Home Assistant. If your custom profiles are still missing afterwards, restore them from a Home Assistant backup.",
     "conflict": "This was not done, because something had changed or was still in progress. Any unsaved edits were kept. Check what is shown now, then try again.",
     "selection": "Panel kiválasztása",
@@ -736,7 +733,6 @@
     "rollbackConfirm": "Visszaállítod a(z) {panel} panel utolsó ismerten működő profilját? A panel alkalmazása újraindulhat.",
     "automaticRecoveryUncertain": "Ez a panel nem jelenti, melyik profilt fogja használni az automatikus kiválasztás. A Panel Assistant alapértelmezett profilja felülírhatja a panel által kiválasztott profilt.",
     "centralRecoveryManaged": "This panel’s profile is managed by Panel Assistant, so going back here may be unavailable. Choose the profile you want for it under Your panels instead.",
-    "comparePending": "Ellenőrizd az aktuális YAML-t a futó profillal való összehasonlításhoz.",
     "compareNoChanges": "A beállítások megegyeznek az aktív profiléval.",
     "compareUnset": "(nincs megadva)",
     "saveFollowers": "Mentéskor a profilt követő {count} panel automatikusan frissül. Az offline panelek újracsatlakozáskor frissülnek.",
