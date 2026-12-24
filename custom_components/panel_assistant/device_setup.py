@@ -317,8 +317,11 @@ def async_start(
         return
     if (running := _running(hass, entry.entry_id)) is not None:
         # That pass ends before its next try, and this request gets its own.
-        # With nothing to wait for itself, it keeps an earlier request's wait.
+        # With nothing to wait for itself, it keeps an earlier request's wait,
+        # but not the answer of one that is over.
         waits = running.asked[0] if running.asked is not None else None
+        if waits is not None and waits.done():
+            waits = None
         running.asked = (after or waits, retry)
         return
     run = _runs(hass).setdefault(entry.entry_id, _Run())

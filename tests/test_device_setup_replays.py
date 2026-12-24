@@ -852,6 +852,38 @@ async def test_try_again_finishes_the_setup_once_it_confirms_the_update(
     assert tries == before + 1
 
 
+async def test_an_install_does_not_inherit_a_check_that_already_failed(
+    hass: HomeAssistant,
+    panel: Any,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Try again found the update unconfirmed; the update then went, and an
+    add flow finished, all before the running pass looked again.
+    """
+    await _prepare_repair(panel)
+    entry = panel.entry
+    attempt = device_setup.async_attempt
+    tries = 0
+
+    async def tried(*args: Any, **kwargs: Any) -> Any:
+        nonlocal tries
+        tries += 1
+        if tries > 1:
+            return await attempt(*args, **kwargs)
+        refused = hass.async_create_task(asyncio.sleep(0, False))
+        device_setup.async_start(hass, entry, after=refused, retry=True)
+        await refused
+        device_setup.async_request(hass, entry, device_setup.OWED_INSTALL)
+        return None
+
+    monkeypatch.setattr(device_setup, "async_attempt", tried)
+    device_setup.async_start(hass, entry)
+    await _pass_ended(hass, entry)
+    await _pass_ended(hass, entry)
+    assert tries == 2
+    _assert_finished(hass, entry)
+
+
 async def test_stop_asking_during_the_first_try_leaves_the_panel_alone(
     hass: HomeAssistant,
     panel: Any,  # noqa: F811
