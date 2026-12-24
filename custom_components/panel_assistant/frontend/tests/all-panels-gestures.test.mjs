@@ -185,6 +185,16 @@ test('a slow read that started before a save does not undo it', async () => {
   assert.equal($('#gesture-result').textContent, M.gestureSaved);
 });
 
+test('a gesture refused because a panel runs an older app says that panel needs an update', async () => {
+  const hass = settingsHass(gestures());
+  const { $ } = await mount(hass, false, '/all/settings');
+  await tick();
+  hass.handlers['panel_assistant/gestures/set'] = () => { throw Object.assign(Error('no'), { code: 'gesture_unavailable' }); };
+  control(rowOf($, 'edge_top')).fire('change', { target: { value: 'back' } });
+  await tick();
+  assert.equal($('#gesture-result').textContent, M.gestureErrorOldApp);
+});
+
 test('Reset sends the panel back to the All panels value and a refusal says why', async () => {
   const hass = settingsHass(gestures({}, { wave: [{ entry_id: 'one', panel: PANEL, action: 'none' }] }));
   const { $ } = await mount(hass, false, '/all/settings');

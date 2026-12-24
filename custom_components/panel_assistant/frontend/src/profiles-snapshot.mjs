@@ -4,7 +4,7 @@ export const sameRef = (a,b) => !!a && !!b && a.id === b.id && a.revision === b.
 
 export class ProfilesSnapshot {
   panels=[]; profiles=[]; assignments=[]; recovery=[]; discovery=null;
-  generation=0; loaded=false; writable=false; storage=''; storedYamlBytes=null;
+  generation=0; loaded=false; writable=false; storedYamlBytes=null;
   #observations;
 
   // observations: what each panel reported of its own catalogue (PanelObservations).
@@ -21,7 +21,7 @@ export class ProfilesSnapshot {
     // Only a complete library snapshot advances the token used by central mutations.
     if(Number.isInteger(view.generation)&&view.generation<this.generation)return false;
     this.profiles=view.profiles??[];this.generation=view.generation;this.loaded=true;
-    this.writable=view.writable!==false;this.storage=view.storage_status??'';
+    this.writable=view.writable!==false;
     this.storedYamlBytes=view.stored_yaml_bytes??null;
     this.assignments=view.assignments??[];this.recovery=view.recovery??[];
     this.discovery=view.discovery??null;

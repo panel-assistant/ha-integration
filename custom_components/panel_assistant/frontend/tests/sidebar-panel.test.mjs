@@ -218,7 +218,10 @@ test('a list subscription Home Assistant refuses says so and subscribes again la
   hass.listFails = true;
   const { $, subs } = await mount(hass);
   await tick();
-  assert.equal($('#status').textContent, SIDEBAR_MESSAGES.failed);
+  assert.equal($('#failure').hidden, false);
+  assert.equal($('#failure-status').textContent, SIDEBAR_MESSAGES.listFailed);
+  assert.equal($('#next-step').textContent, SIDEBAR_MESSAGES.listFailedNext);
+  assert.equal($('#failure-pill').textContent, SIDEBAR_MESSAGES.pillNotLoaded);
   assert.equal(subs.length, 0);
   hass.listFails = false;
   assert.equal(await retry(), 1);
@@ -452,7 +455,19 @@ test('empty and invalid lists show their messages', async () => {
   assert.equal($('#add').hidden, false);
   assert.equal($('#device').hidden, true, 'no panel selected, nothing to link to');
   const { $: $$ } = await mount(fakeHass({ panels: [row('x', 'online')] }));
-  assert.equal($$('#status').textContent, SIDEBAR_MESSAGES.failed);
+  assert.equal($$('#failure-status').textContent, SIDEBAR_MESSAGES.listFailed);
+});
+
+test('a list that cannot be read ends its subscription and is asked for again later', async () => {
+  const hass = fakeHass();
+  const { $ } = await mount(hass);
+  await hass.push('invalid'); await tick();
+  assert.equal($('#failure-status').textContent, SIDEBAR_MESSAGES.listFailed);
+  assert.equal(hass.lists[0].unsubscribed, 1);
+  hass.panels = [row('one')];
+  assert.equal(await retry(), 1);
+  assert.equal(hass.calls, 2);
+  assert.equal($('#failure').hidden, true, 'a readable list clears the failure');
 });
 
 test('the device link points at the selected panel and navigates inside Home Assistant', async () => {
@@ -668,7 +683,7 @@ test('a lost connection keeps the list and session; the reconnect subscribes aga
   hass.lists[0].callback({ kind: 'panels', panels: [] }); await tick();
   assert.equal(subs[1].unsubscribed, 0, 'the old socket\'s list is no longer heard');
   await hass.push('invalid');
-  assert.equal($('#status').textContent, SIDEBAR_MESSAGES.failed);
+  assert.equal($('#failure-status').textContent, SIDEBAR_MESSAGES.listFailed);
 });
 
 test('a panel list something else on the page ended is subscribed again once, and the open panel stays', async () => {
@@ -822,6 +837,8 @@ test('every SIDEBAR_MESSAGES key renders through the real component; nothing is 
     const { $, subs } = await mount(fakeHass());
     subs[0].callback({ kind: 'opened', url: 'https://evil.example/' });
     seen($('#status').textContent);
+    seen($('#next-step').textContent);
+    seen($('#failure-pill').textContent);
   }
   {
     const hass = fakeHass();

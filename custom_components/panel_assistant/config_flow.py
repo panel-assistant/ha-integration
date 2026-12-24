@@ -76,6 +76,7 @@ from .const import (
     DOMAIN,
     INSTALL_RECOVERY_PLACEHOLDERS,
     SOURCE_USB_INSTALL,
+    help_address,
     help_url,
 )
 from .device_setup import OWED_INSTALL, async_mark_owed
@@ -158,9 +159,11 @@ from .transport_binding import (
 from .update_policy import prereleases_allowed
 from .webview import WEBVIEW_STEP_SECONDS
 
-# The old_app_installed text links to the same steps as its Repair.
+# The old_app_installed text names the same steps as its Repair: a link in an
+# abort, an address in a form error.
 _OLD_APP_PLACEHOLDERS = {
-    "old_app_help_url": help_url("repair", issue=ISSUE_OLD_APP_NEEDS_090)
+    "old_app_help_url": help_url("repair", issue=ISSUE_OLD_APP_NEEDS_090),
+    "old_app_help_address": help_address(f"repair?issue={ISSUE_OLD_APP_NEEDS_090}"),
 }
 _LOGGER = logging.getLogger(__name__)
 
@@ -177,7 +180,6 @@ _FAILED_ABORT_REASONS = {
     InstallResultCode.TRANSPORT_FAILED: "install_transport_failed",
     InstallResultCode.INSTALL_FAILED: "install_package_failed",
     InstallResultCode.LAUNCH_FAILED: "install_launch_failed",
-    InstallResultCode.HEALTH_CHECK_FAILED: "install_health_check_failed",
 }
 _RECOVERY_ABORT_REASONS = {
     InstallResultCode.AMBIGUOUS_MUTATION: "install_ambiguous_mutation",
@@ -1016,8 +1018,11 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
             # Submit can never get past a refusal unless the person and the
             # log are told what the panel answered.
             self._refusal_cause = refusal
-            errors["base"] = "panel_setup_refused"
-            placeholders["refusal"] = str(refusal)
+            if refused_as_rest_off(refusal):
+                errors["base"] = "panel_setup_rest_api_off"
+            else:
+                errors["base"] = "panel_setup_refused"
+                placeholders["refusal"] = str(refusal)
         return self.async_show_form(
             step_id="panel_setup_check",
             data_schema=vol.Schema({}),
@@ -1252,7 +1257,7 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
         if custom_port or target is None:
             return self._show_add_panel_form(
                 user_input,
-                {"base": "invalid_install_address"},
+                {"base": "custom_port_no_panel"},
                 cause=f"port_{address.port}={app_port}",
             )
 
@@ -1381,8 +1386,6 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
             return self._show_choose_version(
                 {_CONF_RELEASE_CANDIDATE: "invalid_release_candidate"}
             )
-        if tag == "" and not releases:
-            return self._show_choose_version({"base": "release_selection_required"})
         self._pending_rc_tag = tag or None
         try:
             self._default_release = await async_resolve_install_choice(
@@ -1395,7 +1398,7 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
             _LOGGER.exception("Unexpected exception while resolving ha-paneld release")
             return self._show_choose_version({"base": "unknown"})
         if self._pending_release.descriptor is None:
-            return self._show_release_preview_only()
+            return self._show_choose_version({"base": "cannot_resolve_release"})
         if self._pending_probe_state == "adb_unauthorized":
             return await self._async_authorize_adb()
         return await self._async_show_install_candidate_preview()
@@ -1520,6 +1523,7 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
                 if self._pending_address is not None
                 else "",
                 **INSTALL_RECOVERY_PLACEHOLDERS,
+                **_OLD_APP_PLACEHOLDERS,
             },
             errors=errors,
         )
@@ -1532,11 +1536,10 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
             self._pending_address is None
             or self._pending_probe is None
             or self._pending_release is None
+            or self._pending_release.descriptor is None
             or self._pending_install_target is None
         ):
             return self.async_abort(reason="unknown")
-        if self._pending_release.descriptor is None:
-            return self._show_release_preview_only()
         if user_input is None:
             return await self._async_show_install_candidate_preview()
 
@@ -1763,33 +1766,6 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
     ) -> ConfigFlowResult:
         """The release-candidate offer for a panel that rejoins its entry."""
         return await self.async_step_confirm_install_candidate(user_input)
-
-    async def async_step_release_preview_only(
-        self, user_input: dict[str, Any] | None = None
-    ) -> ConfigFlowResult:
-        """Explain why an authenticated legacy release cannot be installed."""
-        if self._pending_address is None or self._pending_release is None:
-            return self.async_abort(reason="unknown")
-        if user_input is not None:
-            # This release can't be installed here; let the person pick another.
-            self._pending_release = None
-            return self._show_choose_version()
-        return self._show_release_preview_only()
-
-    def _show_release_preview_only(self) -> ConfigFlowResult:
-        """Present an authenticated release that lacks the signed install contract."""
-        assert self._pending_address is not None
-        assert self._pending_release is not None
-        return self.async_show_form(
-            step_id="release_preview_only",
-            data_schema=vol.Schema({}),
-            description_placeholders={
-                "address": self._pending_address.stored_value,
-                "version": self._pending_release.version,
-                "tag": self._pending_release.tag,
-                "sha256": self._pending_release.sha256,
-            },
-        )
 
     async def _async_show_install_progress(
         self, receipt: InstallJobReceipt

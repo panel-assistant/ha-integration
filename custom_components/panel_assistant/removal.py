@@ -65,6 +65,7 @@ REASON_ORIGINAL_HOME_MISSING_UNNAMED: Final = "original_home_missing_unnamed"
 REASON_OWNERSHIP_UNREADABLE: Final = "ownership_unreadable"
 REASON_PACKAGE_STATE_UNKNOWN: Final = "package_state_unknown"
 REASON_HOME_NOT_HANDED: Final = "home_not_handed"
+REASON_BRIGHTNESS_NOT_RESTORED: Final = "brightness_not_restored"
 REASON_UNSUPPORTED: Final = "hand_back_unsupported"
 REASON_APP_UNREACHABLE: Final = "app_unreachable"
 REASON_SESSION_REQUIRED: Final = "session_required"
@@ -76,6 +77,7 @@ _HAND_BACK_REASONS: Final = {
     "ownership-unreadable": REASON_OWNERSHIP_UNREADABLE,
     "package-state-unknown": REASON_PACKAGE_STATE_UNKNOWN,
     "unsupported": REASON_UNSUPPORTED,
+    "vendor-brightness-unrestored": REASON_BRIGHTNESS_NOT_RESTORED,
 }
 #: Packages HOME may resolve to that are not a home screen an owner can use.
 _NOT_A_LAUNCHER: Final = frozenset(

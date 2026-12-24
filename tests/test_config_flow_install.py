@@ -86,6 +86,7 @@ async def test_install_rejects_invalid_address_before_network_calls(
         "panel_access_url": help_url("panel-access"),
         "panel_help_url": help_url("panel-unreachable"),
         "old_app_help_url": help_url("repair", issue="old_app_needs_090"),
+        "old_app_help_address": "panel-assistant.io/go/repair?issue=old_app_needs_090",
     }
     health_mock.assert_not_awaited()
     probe_mock.assert_not_awaited()
@@ -413,7 +414,7 @@ async def test_install_requires_a_verified_port_or_host_only_first_contact(
     else:
         assert result["type"] is FlowResultType.FORM
         assert result["step_id"] == "add_panel"
-        assert result["errors"] == {"base": "invalid_install_address"}
+        assert result["errors"] == {"base": "custom_port_no_panel"}
         probe_mock.assert_not_awaited()
     health_mock.assert_awaited_once()
     assert client_class.call_args.args[1].stored_value == pinned

@@ -701,7 +701,7 @@ async def test_an_install_before_the_panel_was_added_says_it_has_no_panel(
         issue_id,
         is_fixable=True,
         severity=ir.IssueSeverity.ERROR,
-        translation_key="installer_failure",
+        translation_key="installer_failure_transport_failed",
         data={"key": issue_id},
     )
     await _seed(hass, issue_id, [{"kind": "install", "reason": "install_failed"}])

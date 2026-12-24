@@ -99,6 +99,9 @@ function renderedJourney(scenario, locale = 'de', realCatalogue = false) {
       if (scenario === 'handoff_lost') throw new Error('handoff_cancelled');
       return {};
     };
+    globalThis.chooseRenderer = !scenario.startsWith('renderer_') ? undefined : async () => {
+      throw scenario === 'renderer_timeout' ? Object.assign(new Error('shell_timeout'), { code: 'shell_timeout' }) : new Error('handoff_invalid');
+    };
     globalThis.portOptions = null;
     globalThis.controllerOptions = null;
     globalThis.installResolve = null;
@@ -113,12 +116,12 @@ function renderedJourney(scenario, locale = 'de', realCatalogue = false) {
       'job-store.mjs': 'export const openJobStore = async () => ({ close() {} });',
       'usb-transaction-ports.mjs': 'export function createUsbTransactionPorts(options) { globalThis.portOptions = options; return { appPort: () => 8888 }; }',
       'install-controller.mjs': 'export function createInstallController(options) { globalThis.controllerOptions = options; return { preview: async () => { globalThis.calls.preview++; return '+JSON.stringify({receipt:null,adopt:scenario==='adopt',discarded:scenario==='adopt'?{reason:'RAW_REASON'}:null})+'; }, install: async () => { globalThis.calls.install++; return new Promise((resolve, reject) => { globalThis.installResolve = resolve; globalThis.installReject = reject; }); }, completeSetup: async () => { globalThis.settlementStarted = true; if (globalThis.settlementHold) return new Promise(resolve => { globalThis.settlementResolve = resolve; }); return {}; } }; }',
-      'release-handoff.mjs': 'export const handoffOptions = () => ({}); export const requestPanelAssistantKey = async () => null; export const requestWebViewAdmission = async () => ({ admitted: true, reason: null }); export const receiveReleaseHandoff = () => ({ cancel() {}, completion: Promise.resolve({ release: { descriptor: { versionName: "1.2.3", versionCode: 42 } }, authenticate: globalThis.authenticateRelease }) }); export const requestSetupHandover = async () => {}; export const handOverThenOpen = async (url, options) => { globalThis.calls.handover++; options.support("Setup handover", "RAW_OUTCOME"); await options.beforeOpen(); options.open(url); };',
-      'panel-address.mjs': 'export const readSetupUrl = async () => null;',
+      'release-handoff.mjs': 'export const handoffOptions = () => ({}); export const requestPanelAssistantKey = async () => null; export const requestWebViewAdmission = async () => ({ admitted: true, reason: null }); export const receiveReleaseHandoff = () => ({ cancel() {}, completion: Promise.resolve({ release: { descriptor: { versionName: "1.2.3", versionCode: 42 } }, authenticate: globalThis.authenticateRelease, chooseRenderer: globalThis.chooseRenderer }) }); export const requestSetupHandover = async () => {}; export const handOverThenOpen = async (url, options) => { globalThis.calls.handover++; options.support("Setup handover", "RAW_OUTCOME"); await options.beforeOpen(); options.open(url); };',
+      'panel-address.mjs': 'export const readSetupAddress = async () => ({ status: ' + JSON.stringify(scenario === 'no_network' ? 'no_network' : scenario === 'probe_failed' ? 'probe_failed' : 'address_not_found') + ', address: null, url: null });',
     };
     if (scenario === 'foreign' || scenario === 'settlement_interrupted') {
       stubs['panel-assistant-adb.mjs'] = 'export const panelAssistantKeyAuthenticator = () => {}; export const ensureNetworkAdb = async () => "already_on";';
-      stubs['panel-address.mjs'] = 'export const readSetupUrl = async () => "http://192.168.1.20:8080/setup";';
+      stubs['panel-address.mjs'] = 'export const readSetupAddress = async () => ({ status: "ready", address: "192.168.1.20", url: "http://192.168.1.20:8080/setup" });';
       stubs['release-handoff.mjs'] = 'import { handOverThenOpen as actualOpen } from '+JSON.stringify(${JSON.stringify(actualHandover)})+'; export const handoffOptions = () => ({}); export const receiveReleaseHandoff = () => ({ cancel() {}, completion: Promise.resolve({ release: { descriptor: { versionName: "1.2.3", versionCode: 42 } }, authenticate: async () => ({}) }) }); export const requestPanelAssistantKey = async () => null; export const requestWebViewAdmission = async () => ({ admitted: true, reason: null }); export const requestSetupHandover = async options => { options.onRegistration("added_to_another_home_assistant"); return "handed_over"; }; export const handOverThenOpen = async (url, options) => { globalThis.calls.handover++; return actualOpen(url, options); };';
     }
     registerHooks({
@@ -135,6 +138,14 @@ function renderedJourney(scenario, locale = 'de', realCatalogue = false) {
     await import(${JSON.stringify(main)});
     await tick();
     await node('connect').listeners.get('click')();
+    if (scenario.startsWith('renderer_')) {
+      assert.equal(node('step-error').hidden, false);
+      assert.equal(node('error-text').textContent, scenario === 'renderer_timeout'
+        ? ${JSON.stringify(FRONTEND_TRANSLATIONS.en.errors.installErrorConnection)} : ${JSON.stringify(FRONTEND_TRANSLATIONS.en.installer.handoffFailure)});
+      assert.equal(node('retry').hidden, scenario !== 'renderer_timeout');
+      assert.equal(calls.preview, 0);
+      process.exit(0);
+    }
     assert.deepEqual(calls, { chooser: 1, authenticate: 1, preview: 1, install: 0, handover: 0 });
     if (scenario === 'handoff_lost') {
       await assert.rejects(portOptions.authenticate(), /handoff_cancelled/);
@@ -161,6 +172,14 @@ function renderedJourney(scenario, locale = 'de', realCatalogue = false) {
     }
     const pending = node('install').listeners.get('click')();
     await tick();
+    const refusals = { launch_refused: 'installErrorHealth', target_installed: 'installErrorGeneric' };
+    if (Object.hasOwn(refusals, scenario)) {
+      installReject(Object.assign(new Error(scenario), { code: scenario })); await pending;
+      assert.equal(node('step-error').hidden, false);
+      assert.equal(node('error-text').textContent, target.errors[refusals[scenario]]);
+      assert.equal(node('retry').hidden, false);
+      process.exit(0);
+    }
     const progressBefore = { ...calls };
     controllerOptions.onReceipt({ phase: 'installed', revision: 7, raw: 'RAW_RECEIPT', messageKey: 'RAW_KEY'  });
     portOptions.onUploadProgress(42, 42);
@@ -185,7 +204,7 @@ function renderedJourney(scenario, locale = 'de', realCatalogue = false) {
       assert.equal(node('retry').textContent, target.installer.tryAgain, 'the only error button matches the message: press Try again');
       const errorBefore = { ...calls };
       globalThis.location.search = '?lang=en'; handlers.get('languagechange')();
-      assert.equal(node('error-text').textContent, 'The installer couldn’t complete this step with the panel. Keep it plugged in and press Try again.');
+      assert.equal(node('error-text').textContent, 'The installer couldn’t complete this step with the panel. If the panel is showing a question, answer it. Keep it plugged in and press Try again.');
       assert.equal(node('retry').textContent, 'Try again');
       assert.match(node('support-log').textContent, /shell_timeout/);
       assert.deepEqual(calls, errorBefore);
@@ -208,12 +227,19 @@ function renderedJourney(scenario, locale = 'de', realCatalogue = false) {
     await pending;
     assert.equal(node('step-done').hidden, false);
     assert.equal(node('journey').children.findIndex(item => item.attributes.has('aria-current')), 3);
-    assert.equal(node('done-text').textContent, scenario === 'foreign' ? target.installer.doneAnotherHomeAssistant : target.installer.doneManual);
+    const expectedDone = scenario === 'foreign' ? target.installer.doneAnotherHomeAssistant
+      : scenario === 'no_network' ? target.installer.doneNoWifi : target.installer.doneManual;
+    assert.equal(node('done-text').textContent, expectedDone);
+    if (scenario === 'no_network') assert.ok(node('support-log').textContent.includes(target.support.setupNoNetwork));
+    if (scenario === 'probe_failed') assert.ok(node('support-log').textContent.includes(target.support.setupProbeFailed));
     assert.ok(node('support-log').textContent.includes(target.support.setupHandover));
     assert.match(node('support-log').textContent, scenario === 'foreign' ? /handed_over/ : /RAW_OUTCOME/);
     const doneBefore = { ...calls };
     globalThis.location.search = '?lang=en'; handlers.get('popstate')();
-    assert.equal(node('done-text').textContent, scenario === 'foreign' ? FRONTEND_WARNING : 'Finish setting up on the panel’s screen.');
+    const expectedEnglishDone = scenario === 'foreign' ? FRONTEND_WARNING
+      : scenario === 'no_network' ? ${JSON.stringify(FRONTEND_TRANSLATIONS.en.installer.doneNoWifi)}
+      : 'Finish setting up on the panel’s screen.';
+    assert.equal(node('done-text').textContent, expectedEnglishDone);
     if (scenario === 'foreign') {
       assert.match(node('done-text').textContent, /signed in to another Home Assistant/);
       assert.equal(node('open-setup').hidden, false);
@@ -248,7 +274,22 @@ for (const locale of ['de', 'nb', 'pt']) {
   test(`${locale}: a foreign-server completion translates with a setup link and switches back to English`, () => renderedJourney('foreign', locale, true));
 }
 
+for (const locale of ['de', 'cs', 'zh-Hans']) {
+  test(`${locale}: a panel with no network says it is not on Wi-Fi, distinct from probe failure`, () => {
+    renderedJourney('no_network', locale, true);
+    renderedJourney('probe_failed', locale, true);
+  });
+}
+
 test('a failed handoff stays visible after the transaction stops', () => renderedJourney('handoff_lost'));
+
+test('an app Home Assistant could not supply for this panel sends the person back to Home Assistant', () => renderedJourney('renderer_refused'));
+
+test('a panel that stops answering while the app is chosen keeps Try again', () => renderedJourney('renderer_timeout'));
+
+test('an installed app that did not start asks for it to be opened, not for a new install', () => renderedJourney('launch_refused'));
+
+test('an app found during the install offers Try again, which reconnects it', () => renderedJourney('target_installed'));
 
 test('losing USB while display settlement is pending cannot mark finished or open setup', () => renderedJourney('settlement_interrupted'));
 
@@ -299,7 +340,7 @@ function cableTimer(leg) {
       'usb-transaction-ports.mjs': 'export function createUsbTransactionPorts() { return { appPort: () => 8888 }; }',
       'install-controller.mjs': 'export function createInstallController() { return { preview: async () => { globalThis.calls.preview++; return { receipt: null, adopt: false, discarded: null }; } }; }',
       'release-handoff.mjs': 'export const requestPanelAssistantKey = async () => null; export const requestWebViewAdmission = async () => ({ admitted: true, reason: null }); export const handoffOptions = () => ({}); export const receiveReleaseHandoff = () => ({ cancel() {}, completion: Promise.resolve({ release: { descriptor: { versionName: "1.2.3", versionCode: 42 } }, authenticate: async () => ({}) }) }); export const requestSetupHandover = async () => {}; export const handOverThenOpen = async () => {};',
-      'panel-address.mjs': 'export const readSetupUrl = async () => null;',
+      'panel-address.mjs': 'export const readSetupAddress = async () => ({ status: "address_not_found", address: null, url: null });',
       'panel-assistant-adb.mjs': 'export const panelAssistantKeyAuthenticator = () => {}; export const ensureNetworkAdb = async () => "already_on";',
     };
     registerHooks({
@@ -314,7 +355,7 @@ function cableTimer(leg) {
     const tick = () => new Promise(resolve => setImmediate(resolve));
     const expire = () => { for (const timer of cable) if (!timer.cleared) timer.fn(); };
     const promptDue = () => { for (const timer of prompt) if (!timer.cleared) timer.fn(); };
-    const timeout = 'The panel didn’t answer. Check the cable is firmly in, or swap it: a cable can power the panel and still carry no data.';
+    const timeout = 'The panel took too long to answer. Check the cable is firmly in, wake the panel’s screen and answer any question it is showing. If Panel Assistant is already installed on the panel, open it there. Then press Try again.';
     await import(${JSON.stringify(main)});
     await tick();
     const clicked = node('connect').listeners.get('click')();

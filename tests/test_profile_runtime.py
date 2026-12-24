@@ -70,7 +70,7 @@ async def test_saved_current_heads_drive_discovery_once_and_stop_with_ha(
     await drain(hass)
     assert len(_offers(hass)) == 2
     # No panel has been configured to use the superseded discovery profile.
-    with pytest.raises(ValueError, match="No such profile revision"):
+    with pytest.raises(ValueError, match="no longer in the library"):
         library.get(saved["profile"]["key"])
     await asyncio.wait_for(hass.async_stop(force=True), 2)
     assert all(browser.cancelled for browser in network.browsers)

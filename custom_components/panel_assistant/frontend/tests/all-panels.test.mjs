@@ -188,6 +188,30 @@ test('the Settings tab shows the fleet log policy and applies each row as it is 
   assert.equal($('#log-result').getAttribute('data-kind'), 'error');
 });
 
+test('a port outside the allowed range asks to check the host, URL and port', async () => {
+  const hass = withPolicy(fakeHass(), view({ destination: 'tcp' }));
+  const { $ } = await mount(hass, false, '/all/settings');
+  await tick();
+  hass.handlers['panel_assistant/fleet_log_policy/set'] = () => { throw Object.assign(Error('refused'), { code: 'invalid_format' }); };
+  $('#log-host').value = 'collector.lan';
+  commit($('#log-port'), '70000');
+  await tick(); await tick();
+  assert.equal(sets(hass)[0].port, 70000);
+  assert.equal($('#log-result').textContent, M.errorInvalid);
+});
+
+test('the Logging card stays hidden until its policy is read, so a change cannot replace it with empty values', async () => {
+  const hass = fakeHass();
+  hass.handlers['panel_assistant/fleet_log_policy'] = () => { throw Error('refused'); };
+  const { $ } = await mount(hass, false, '/all/settings');
+  await tick();
+  assert.equal($('#log-card').hidden, true);
+  const read = withPolicy(fakeHass());
+  const shown = await mount(read, false, '/all/settings');
+  await tick();
+  assert.equal(shown.$('#log-card').hidden, false);
+});
+
 test('a refresh leaves a host being typed alone', async () => {
   const hass = withPolicy(fakeHass(), view({ destination: 'udp' }));
   const { $ } = await mount(hass, false, '');
@@ -260,11 +284,15 @@ test('lines still arriving on the subscription a reconnect replaced are ignored,
   hass.connection.subscribeMessage = function (callback, message, options) {
     return message.type === 'panel_assistant/fleet_logs' ? Promise.reject(Error('refused')) : subscribe.call(this, callback, message, options);
   };
+  $('#log-clear').fire('click', { button: 0, preventDefault() {} });
   click($('#tab-logs')); await tick(); await tick();
+  assert.deepEqual([$('#logs-empty').hidden, $('#logs-empty').textContent], [false, M.logsFailed], 'the owner is not told to wait for lines that cannot come');
   hass.connection.subscribeMessage = subscribe;
   const before = logSubs(subs).length;
   $('#tab-logs').fire('click', { button: 0, preventDefault() {} }); await tick();
   assert.equal(logSubs(subs).length, before + 1);
+  logSubs(subs).at(-1).callback({ kind: 'backlog', epoch: 'router-one', records: [] });
+  assert.equal($('#logs-empty').textContent, M.logsEmpty);
 });
 
 test('Clear while paused empties the held lines too', async () => {

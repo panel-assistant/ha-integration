@@ -184,7 +184,7 @@ def panels(draw):
     )
 
 
-def _run_status(rows, phrases):
+def _run_status(rows, phrases, available=()):
     entries = [
         SimpleNamespace(entry_id=f"e{i}", title=name)
         for i, (name, _) in enumerate(rows)
@@ -199,7 +199,7 @@ def _run_status(rows, phrases):
         patch.object(vs, "async_get_sessions", lambda _h: sessions),
         patch.object(vs, "panel_display_name", lambda _h, e: e.title),
     ):
-        return vs._status(hass, phrases)
+        return vs._status(hass, phrases, available)
 
 
 @given(
@@ -244,14 +244,16 @@ def test_status_partitions_microphone_panels_and_sorts_names(rows, phrases):
 @given(
     st.lists(panels(), max_size=8),
     st.dictionaries(POOL, st.text(max_size=12), max_size=4),
+    st.sets(POOL),
 )
-def test_status_names_missing_words_by_phrase(rows, phrases):
+def test_status_names_missing_words_by_phrase(rows, phrases, available):
     """Words a following panel lacks are shown by phrase, or by id when unknown.
 
-    Promised by ``voice_settings._status`` ``installing`` rows.
+    Promised by ``voice_settings._status``: ``installing`` rows name the words
+    Panel Assistant can send, ``no_copy`` rows the rest.
     """
-    status = _run_status(rows, phrases)
-    expected = {}
+    status = _run_status(rows, phrases, available)
+    expected = {"installing": [], "no_copy": []}
     for name, session in rows:
         if (
             session is not None
@@ -265,15 +267,15 @@ def test_status_names_missing_words_by_phrase(rows, phrases):
             and session.voice.central
             and session.voice.missing
         ):
-            expected.setdefault(name, []).append(
-                [phrases.get(w, w) for w in session.voice.missing]
-            )
-    got = {}
-    for row in status["installing"]:
-        got.setdefault(row["panel"], []).append(row["words"])
-    assert {k: sorted(v) for k, v in got.items()} == {
-        k: sorted(v) for k, v in expected.items()
-    }
+            for key, sendable in (("installing", True), ("no_copy", False)):
+                missing = [
+                    w for w in session.voice.missing if (w in available) is sendable
+                ]
+                if missing:
+                    expected[key].append((name, [phrases.get(w, w) for w in missing]))
+    for key, wanted in expected.items():
+        got = [(row["panel"], row["words"]) for row in status[key]]
+        assert sorted(got) == sorted(wanted)
 
 
 def test_word_id_with_trailing_newline_is_refused():

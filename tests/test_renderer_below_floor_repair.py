@@ -435,7 +435,7 @@ async def test_an_install_it_cannot_confirm_says_so_without_naming_an_engine(
             issue = _issue(hass, entry)
             assert issue is not None and issue.translation_placeholders
             assert issue.translation_placeholders["candidate"] == at_floor
-    assert text.count("meets the floor") == 2
+    assert "can come back when a suitable update is ready" in text
 
 
 async def test_a_failed_install_points_to_the_update_repair_it_raised(
