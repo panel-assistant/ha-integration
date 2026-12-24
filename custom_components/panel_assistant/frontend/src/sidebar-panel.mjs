@@ -643,8 +643,9 @@ export class PanelAssistantSidebar extends HTMLElement {
 
   #subscribe(entryId, resume, url) {
     const hass = this.#hass;
-    // A resumed session follows a closed signal to the page (see #reconnected).
-    const session = { entryId, token: resume, url, state: 'opening', code: null, unsubscribe: null, reopen: Boolean(resume), page: resume ? this.#session?.page : undefined };
+    // A resumed session follows a closed signal to the page (see #reconnected), which stays where it was.
+    const { page, anchor, frameHistory } = resume ? this.#session : {};
+    const session = { entryId, token: resume, url, state: 'opening', code: null, unsubscribe: null, reopen: Boolean(resume), page, anchor, frameHistory };
     this.#session = session;
     // A request made while Home Assistant is away is sent when it is back, beside the one the reconnect makes.
     if (hass.connection.connected === false) return;
@@ -695,7 +696,7 @@ export class PanelAssistantSidebar extends HTMLElement {
         if (suffix) this.#deepLink = null;
         // A frame already holding a page (a session resumed under a new URL) would add a history entry for the
         // new one: a fresh frame does not.
-        if (this.#frameUrl) this.#clearFrame();
+        if (this.#frameUrl) { this.#clearFrame(); session.frameHistory = false; }
         this.#load(session, suffix);
       }
       else {

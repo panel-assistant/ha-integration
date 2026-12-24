@@ -14827,7 +14827,7 @@ var Ji = 0, Yi = () => `panel-assistant-${++Ji}`, Xi = class extends HTMLElement
 		!e || e.state !== "reachable" ? t && (t.state !== "closed" || t.entryId !== e?.entry_id) && this.#Z() : t && t.entryId === e.entry_id && ["opening", "open"].includes(t.state) || (this.#Z(), this.#q(e.entry_id, null, null)), this.#ae();
 	}
 	#q(e, t, n) {
-		let r = this.#t, i = {
+		let r = this.#t, { page: i, anchor: a, frameHistory: o } = t ? this.#p : {}, s = {
 			entryId: e,
 			token: t,
 			url: n,
@@ -14835,9 +14835,11 @@ var Ji = 0, Yi = () => `panel-assistant-${++Ji}`, Xi = class extends HTMLElement
 			code: null,
 			unsubscribe: null,
 			reopen: !!t,
-			page: t ? this.#p?.page : void 0
+			page: i,
+			anchor: a,
+			frameHistory: o
 		};
-		this.#p = i, r.connection.connected !== !1 && this.#J(i);
+		this.#p = s, r.connection.connected !== !1 && this.#J(s);
 	}
 	#J(e) {
 		let t = this.#t, n = {
@@ -14869,7 +14871,7 @@ var Ji = 0, Yi = () => `panel-assistant-${++Ji}`, Xi = class extends HTMLElement
 				let r = this.shadowRoot.querySelector("#frame");
 				if (this.#f !== t.url) {
 					let t = this.#d?.entryId === e.entryId ? this.#d.suffix : "";
-					t && (this.#d = null), this.#f && this.#ne(), this.#te(e, t);
+					t && (this.#d = null), this.#f && (this.#ne(), e.frameHistory = !1), this.#te(e, t);
 				} else e.reopen && this.#v.opened(), r.dataset.ready !== "true" && this.#ee();
 				e.reopen = !1, this.#ae();
 			} else t.kind === "closed" && (this.#v.closed(), this.#Z(), this.#p = {
