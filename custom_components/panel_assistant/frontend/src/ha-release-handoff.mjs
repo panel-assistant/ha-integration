@@ -1,7 +1,7 @@
 import { displaySizing } from './display-provisioning.mjs';
 import { frontendLocale } from './frontend-localization.mjs';
 import { MAX_RENDERER_BYTES, MAX_GECKO_APK, isRendererAbi, MAX_FEED_BYTES, MAX_TAG_LENGTH, isBuildTag, isGithubTag } from './release-identity.mjs';
-import { exactKeys, fullMatch, newNonce } from './shared.mjs';
+import { exactKeys, fullMatch, newNonce, parseSavedWifi } from './shared.mjs';
 
 const API = '/api/panel_assistant/usb/release';
 // The installer page reads the panel's address over USB but holds no Home
@@ -10,6 +10,7 @@ const API = '/api/panel_assistant/usb/release';
 const HANDOVER_API = '/api/panel_assistant/usb/handover';
 const ADB_KEY_API = '/api/panel_assistant/usb/adb_key';
 const WEBVIEW_ADMIT_API = '/api/panel_assistant/usb/webview_admit';
+const WIFI_API = '/api/panel_assistant/usb/wifi';
 const HANDOVER_MS = 35000;
 const IPV4 = /(?:[0-9]{1,3}\.){3}[0-9]{1,3}(?::[1-9][0-9]{0,4})?/;
 const OUTCOME = /[a-z_]{1,48}/;
@@ -352,11 +353,50 @@ export function startReleaseHandoff(hass, installerUrl, {
         requestId: data.requestId, admitted, reason }, targetOrigin);
     } catch { /* The installer has gone. */ }
   }
+  // Remembered Wi-Fi credentials for USB onboarding (admin-only private HA
+  // storage). Forwarded only to the verified installer window on matching nonce.
+  async function relayWifi(data) {
+    const isSave = data.type === 'ha-paneld/usb-wifi-save';
+    const expectedKeys = isSave
+      ? ['type', 'nonce', 'requestId', 'ssid', 'security', 'password']
+      : ['type', 'nonce', 'requestId'];
+    if (!finished || !delivered || child.closed ||
+        !exactKeys(data, expectedKeys) || !fullMatch(/[0-9a-f]{32}/, data.requestId)) return;
+    const method = data.type === 'ha-paneld/usb-wifi-get' ? 'GET' : isSave ? 'POST' : 'DELETE';
+    let replyPayload = method === 'GET' ? { supported: false, saved: null } : { ok: false };
+    try {
+      const init = { method, redirect: 'error', signal: AbortSignal.timeout(Math.min(timeoutMs, 10000)) };
+      if (isSave) {
+        const wifi = parseSavedWifi({ ssid: data.ssid, security: data.security, password: data.password });
+        if (!wifi) throw new Error('invalid_wifi');
+        init.headers = { 'Content-Type': 'application/json' };
+        init.body = JSON.stringify(wifi);
+      }
+      const response = await hass.fetchWithAuth(WIFI_API, init);
+      if (method === 'GET' && response.status === 200) {
+        const body = await response.json().catch(() => null);
+        replyPayload = { supported: true, saved: body?.saved ? parseSavedWifi(body.saved) : null };
+      } else if (method !== 'GET') {
+        replyPayload = { ok: response.status === 200 };
+      }
+    } catch { /* Older or unavailable Home Assistant falls back cleanly. */ }
+    if (!delivered || child.closed) return;
+    try {
+      child.postMessage({ type: `${data.type}-result`, nonce,
+        requestId: data.requestId, ...replyPayload }, targetOrigin);
+    } catch { /* The installer has gone. */ }
+  }
   function receive(event) {
     if (event.source !== child || event.origin !== targetOrigin) return;
     if (event.data?.type === 'ha-paneld/usb-adb-key' && event.data.nonce === nonce &&
         exactKeys(event.data, ['type', 'nonce'])) {
       if (finished) void sendAdbKey();
+      return;
+    }
+    if ((event.data?.type === 'ha-paneld/usb-wifi-get' ||
+         event.data?.type === 'ha-paneld/usb-wifi-save' ||
+         event.data?.type === 'ha-paneld/usb-wifi-clear') && event.data.nonce === nonce) {
+      void relayWifi(event.data);
       return;
     }
     if (event.data?.type === 'ha-paneld/usb-webview-admit' && event.data.nonce === nonce) {

@@ -133,17 +133,18 @@ function renderedJourney(scenario, locale = 'de', realCatalogue = false) {
     const FRONTEND_WARNING = ${JSON.stringify(FRONTEND_TRANSLATIONS.en.installer.doneAnotherHomeAssistant)};
     const target = ${JSON.stringify(target)};
     const targetLanguage = ${JSON.stringify(locale)};
-    const calls = { chooser: 0, authenticate: 0, preview: 0, install: 0, handover: 0, wifiOpen: 0, wifiWait: 0, networkAdb: 0 };
+    const calls = { chooser: 0, authenticate: 0, preview: 0, install: 0, handover: 0, wifiOpen: 0, wifiWait: 0, wifiScan: 0, wifiJoin: 0, wifiSavedGet: 0, wifiSavedSave: 0, wifiSavedClear: 0, networkAdb: 0 };
     const elements = new Map(), handlers = new Map();
     const node = id => {
-      if (!elements.has(id)) elements.set(id, { hidden: false, dataset: {}, style: {}, textContent: '', attributes: new Map(), children: [],
+      if (!elements.has(id)) elements.set(id, { hidden: false, disabled: false, value: '', type: id === 'wifi-password' ? 'password' : '', dataset: {}, style: {}, textContent: '', attributes: new Map(), children: [],
         listeners: new Map(),
+        focus() { this.focused = true; },
         addEventListener(type, fn) { this.listeners.set(type, fn); },
         removeEventListener(type, fn) { if (this.listeners.get(type) === fn) this.listeners.delete(type); },
         querySelector() { return node(id + ':child'); }, setAttribute(name, value) { this.attributes.set(name, value); }, replaceChildren(...children) { this.children = children; } });
       return elements.get(id);
     };
-    globalThis.document = { documentElement: {}, getElementById: node, querySelectorAll: selector => selector === '[data-screen-message]' ? [Object.assign(node('retry'), { dataset: { screenMessage: 'tryAgain' } })] : [], createElement: () => ({ attributes: new Map(), setAttribute(name, value) { this.attributes.set(name, value); } }) };
+    globalThis.document = { documentElement: {}, getElementById: node, querySelectorAll: selector => selector === '[data-screen-message]' ? [Object.assign(node('retry'), { dataset: { screenMessage: 'tryAgain' } })] : [], createElement: tag => ({ tag, value: '', textContent: '', attributes: new Map(), setAttribute(name, value) { this.attributes.set(name, value); } }) };
     globalThis.location = { search: '?lang=en' };
     let navigations = 0, navigatedUrl = null, reloads = 0;
     const scheduled = [];
@@ -175,27 +176,114 @@ function renderedJourney(scenario, locale = 'de', realCatalogue = false) {
     globalThis.controllerOptions = null;
     globalThis.installResolve = null;
     globalThis.installReject = null;
-    globalThis.settlementHold = scenario === 'settlement_interrupted' || scenario === 'wifi_skip_reopen_race';
+    globalThis.settlementHold = scenario === 'settlement_interrupted' || scenario === 'wifi_skip_reopen_race' || scenario === 'wifi_s3_skip_during_join';
     globalThis.wifiWaitResolve = null;
     globalThis.wifiWaitSignal = null;
     globalThis.wifiWaitOptions = null;
+    globalThis.wifiJoinArgs = [];
+    globalThis.wifiSavedArgs = [];
+    globalThis.wifiJoinSignal = null;
+    globalThis.wifiJoinResolve = null;
     globalThis.shellCommands = [];
     globalThis.reopenHoldResolve = null;
     globalThis.silentProbeStarted = false;
+    const mockAndroidSdk = scenario === 'wifi_s3_android8_direct_fallback' ? 27
+      : (scenario === 'wifi_s3_wrong_password_then_retry' || scenario === 'wifi_s3_forget_and_panel_fallback') ? 30
+      : scenario.startsWith('wifi_s3_') ? 34 : undefined;
     const stubs = {
       '@yume-chan/adb': 'export const AdbCommand = {}; export class AdbTcpIpService {}; export class Adb { disconnected = new Promise(() => {}); close() {} createSocket(service) { if (!globalThis.mockSocket) throw new Error("unexpected socket"); return globalThis.mockSocket(service); } }; export const AdbDaemonTransport = { authenticate: async () => { globalThis.calls.authenticate++; return {}; } };',
       '@yume-chan/adb-credential-web': 'export default class Store {}',
       '@yume-chan/adb-daemon-webusb': 'export class AdbDaemonWebUsbDevice { static DeviceBusyError = class extends Error {}; } export class AdbDaemonWebUsbDeviceManager { constructor() {} requestDevice() { globalThis.calls.chooser++; return Promise.resolve({ raw: { close() {} }, serial: "panel", connect: async () => ({}) }); } }',
       'usb-bounds.mjs': 'export const boundedUsb = value => value;',
-      'session-target.mjs': 'export const inspectSessionTarget = async () => ({ serial: "RAW_SERIAL" });',
+      'session-target.mjs': 'export const inspectSessionTarget = async () => ({ serial: "RAW_SERIAL"' + (mockAndroidSdk !== undefined ? ', androidSdk: ' + mockAndroidSdk : '') + ' });',
       'job-store.mjs': 'export const openJobStore = async () => ({ close() {} });',
       'usb-transaction-ports.mjs': 'export function createUsbTransactionPorts(options) { globalThis.portOptions = options; return { appPort: () => 8888 }; }',
       'install-controller.mjs': 'export function createInstallController(options) { globalThis.controllerOptions = options; return { preview: async () => { globalThis.calls.preview++; return '+JSON.stringify({receipt:null,adopt:scenario==='adopt',discarded:scenario==='adopt'?{reason:'RAW_REASON'}:null})+'; }, install: async () => { globalThis.calls.install++; return new Promise((resolve, reject) => { globalThis.installResolve = resolve; globalThis.installReject = reject; }); }, completeSetup: async () => { globalThis.settlementStarted = true; if (globalThis.settlementHold) return new Promise(resolve => { globalThis.settlementResolve = resolve; }); return {}; } }; }',
-      'release-handoff.mjs': 'export const handoffOptions = () => ({}); export const requestPanelAssistantKey = async () => null; export const requestWebViewAdmission = async () => ({ admitted: true, reason: null }); export const receiveReleaseHandoff = ({ onStop }) => { globalThis.homeStops = onStop; return { cancel() {}, completion: Promise.resolve({ release: { descriptor: { versionName: "1.2.3", versionCode: 42 } }, authenticate: globalThis.authenticateRelease, chooseRenderer: globalThis.chooseRenderer }) }; }; export const requestSetupHandover = async () => {}; export const handOverThenOpen = async (url, options) => { globalThis.calls.handover++; options.support("Setup handover", "RAW_OUTCOME"); await options.beforeOpen(); options.open(url); };',
+      'release-handoff.mjs': 'export const handoffOptions = () => ({}); export const requestPanelAssistantKey = async () => null; export const requestWebViewAdmission = async () => ({ admitted: true, reason: null }); export const requestSavedWifi = async () => { globalThis.calls.wifiSavedGet++; return globalThis.mockSavedWifi ?? { supported: true, saved: null }; }; export const saveSavedWifi = async opts => { globalThis.calls.wifiSavedSave++; globalThis.wifiSavedArgs.push(opts); return true; }; export const clearSavedWifi = async () => { globalThis.calls.wifiSavedClear++; return true; }; export const receiveReleaseHandoff = ({ onStop }) => { globalThis.homeStops = onStop; return { cancel() {}, completion: Promise.resolve({ release: { descriptor: { versionName: "1.2.3", versionCode: 42 } }, authenticate: globalThis.authenticateRelease, chooseRenderer: globalThis.chooseRenderer }) }; }; export const requestSetupHandover = async () => {}; export const handOverThenOpen = async (url, options) => { globalThis.calls.handover++; options.support("Setup handover", "RAW_OUTCOME"); await options.beforeOpen(); options.open(url); };',
       'panel-assistant-adb.mjs': 'export const panelAssistantKeyAuthenticator = () => {}; export const ensureNetworkAdb = async () => { globalThis.calls.networkAdb++; return "already_on"; };',
-      'panel-address.mjs': 'export const readSetupAddress = async () => { if (globalThis.silentReadMode) { globalThis.silentProbeStarted = true; return new Promise(() => {}); } return { status: ' + JSON.stringify(scenario.startsWith('wifi_') || scenario === 'no_network' ? 'no_network' : scenario === 'probe_failed' ? 'probe_failed' : 'address_not_found') + ', address: null, url: null }; };',
-      'panel-wifi.mjs': 'export const openPanelWifiSettings = async () => { globalThis.calls.wifiOpen++; return { opened: true, action: "android.settings.WIFI_SETTINGS" }; }; export const waitForPanelAddress = async (_adb, _nonce, _port, options = {}) => { globalThis.calls.wifiWait++; globalThis.wifiWaitSignal = options.signal; globalThis.wifiWaitOptions = options; if (globalThis.wifiWaitMode === "hold") return new Promise(resolve => { globalThis.wifiWaitResolve = resolve; options.signal?.addEventListener("abort", () => resolve(null), { once: true }); }); return null; };',
+      'panel-address.mjs': 'export const readSetupAddress = async () => { if (globalThis.silentReadMode) { globalThis.silentProbeStarted = true; return new Promise(() => {}); } return { status: ' + JSON.stringify(scenario === 'wifi_s3_connected_skips_all' ? 'ready' : (scenario.startsWith('wifi_') || scenario === 'no_network') ? 'no_network' : scenario === 'probe_failed' ? 'probe_failed' : 'address_not_found') + ', address: ' + JSON.stringify(scenario === 'wifi_s3_connected_skips_all' ? '192.168.1.40' : null) + ', url: ' + JSON.stringify(scenario === 'wifi_s3_connected_skips_all' ? 'http://192.168.1.40:8888/setup' : null) + ' }; };',
+      'panel-wifi.mjs': 'export const supportsInBrowserWifi = sdk => Number.isSafeInteger(sdk) && sdk >= 30; export const supportsHiddenWifi = sdk => Number.isSafeInteger(sdk) && sdk >= 31; export const scanPanelWifiNetworks = async () => { globalThis.calls.wifiScan++; return { ok: true, networks: [{ ssid: "Home_IoT", rssi: -42, security: "wpa2" }, { ssid: "Guest_Open", rssi: -60, security: "open" }] }; }; export const joinPanelWifiNetwork = async (_adb, _nonce, _port, opts) => { globalThis.calls.wifiJoin++; globalThis.wifiJoinArgs.push(opts); globalThis.wifiJoinSignal = opts.signal; if (globalThis.mockJoinHandler) return globalThis.mockJoinHandler(opts); return { status: "ready", wifiVerified: true, addressResult: { status: "ready", address: "192.168.1.99", url: "http://192.168.1.99:8888/setup" } }; }; export const openPanelWifiSettings = async () => { globalThis.calls.wifiOpen++; return { opened: true, action: "android.settings.WIFI_SETTINGS" }; }; export const waitForPanelAddress = async (_adb, _nonce, _port, options = {}) => { globalThis.calls.wifiWait++; globalThis.wifiWaitSignal = options.signal; globalThis.wifiWaitOptions = options; if (globalThis.wifiWaitMode === "hold") return new Promise(resolve => { globalThis.wifiWaitResolve = resolve; options.signal?.addEventListener("abort", () => resolve(null), { once: true }); }); return null; };',
     };
+    if (scenario === 'wifi_s3_join_and_save' || scenario === 'wifi_s3_forget_and_panel_fallback' || scenario === 'wifi_s3_ethernet_during_failed_join') {
+      globalThis.mockSavedWifi = { supported: true, saved: { ssid: 'Home_IoT', security: 'wpa2', password: 'SavedSecret123' } };
+    }
+    if (scenario === 'wifi_s3_ethernet_during_failed_join') {
+      // Real panel-wifi.mjs + real panel-address.mjs: Ethernet DHCP arrives while a mistyped Wi-Fi password fails.
+      delete stubs['panel-wifi.mjs'];
+      delete stubs['panel-address.mjs'];
+      stubs['webview.mjs'] = 'export const provisionUsbWebView = async () => "deferred";';
+      let addrReads = 0;
+      let listCalls = 0;
+      const encode = text => ({
+        writable: new WritableStream(),
+        close: async () => {},
+        readable: new ReadableStream({
+          start(c) { if (text) c.enqueue(new TextEncoder().encode(text)); c.close(); },
+        }),
+      });
+      const frame = (prefix, n, pairs) => [
+        'HAPANELD_' + prefix + '_BEGIN:' + n,
+        ...pairs.flatMap(([name, lines, status = 0]) => [
+          'HAPANELD_' + prefix + '_' + name + '_BEGIN:' + n,
+          ...lines,
+          'HAPANELD_' + prefix + '_' + name + '_END:' + n + ':' + status,
+        ]),
+        'HAPANELD_' + prefix + '_END:' + n,
+      ].join('\\n') + '\\n';
+      globalThis.mockSocket = async service => {
+        const command = service.slice('shell:'.length);
+        globalThis.shellCommands.push(command);
+        const m = /HAPANELD_([A-Z]+)_BEGIN:([0-9a-f]{32})/.exec(command);
+        const prefix = m?.[1] ?? '';
+        const n = m?.[2] ?? '';
+        if (prefix === 'ADDR') {
+          addrReads++;
+          if (addrReads === 1) return encode(frame('ADDR', n, [['IPV4', [], 0], ['IPV6', [], 0]]));
+          return encode(frame('ADDR', n, [
+            ['IPV4', ['2: eth0    inet 192.168.1.60/24 brd 192.168.1.255 scope global eth0'], 0],
+            ['IPV6', [], 0],
+          ]));
+        }
+        if (prefix === 'WIFISCAN') {
+          return encode(frame('WIFISCAN', n, [
+            ['ENABLE', [], 0],
+            ['SCAN', ['  1c:0b:8b:b8:0b:02  2437  -42  1.2  Home_IoT  [WPA2-PSK-CCMP][ESS]'], 0],
+          ]));
+        }
+        if (prefix === 'WIFILIST') {
+          listCalls++;
+          return encode(frame('WIFILIST', n, [['LIST', listCalls === 1
+            ? ['0  Existing  wpa2']
+            : ['0  Existing  wpa2', '4  Home_IoT  wpa2'], 0]]));
+        }
+        if (prefix === 'WIFICONN') {
+          return encode(frame('WIFICONN', n, [['ENABLE', [], 0], ['CONNECT', ['Connection initiated '], 0]]));
+        }
+        if (prefix === 'WIFISTAT') {
+          return encode(frame('WIFISTAT', n, [
+            ['STATUS', ['Wifi is enabled', 'Wifi is not connected'], 0],
+            ['CONFIG', ['ID: 4 SSID: "Home_IoT"', ' NetworkSelectionDisableReason: NETWORK_SELECTION_DISABLED_BY_WRONG_PASSWORD'], 0],
+          ]));
+        }
+        if (prefix === 'WIFIFORG') {
+          return encode(frame('WIFIFORG', n, [['FORGET', [], 0]]));
+        }
+        throw new Error('unexpected command: ' + prefix);
+      };
+    }
+    if (scenario === 'wifi_s3_wrong_password_then_retry') {
+      globalThis.mockJoinHandler = async opts => {
+        if (globalThis.calls.wifiJoin === 1) return { status: 'wrong_password', wifiVerified: false, addressResult: null };
+        opts.onPhase?.('waiting_address');
+        return { status: 'ready', wifiVerified: true, addressResult: { status: 'ready', address: '192.168.1.99', url: 'http://192.168.1.99:8888/setup' } };
+      };
+    }
+    if (scenario === 'wifi_s3_skip_during_join') {
+      globalThis.mockJoinHandler = async opts => new Promise(resolve => {
+        globalThis.wifiJoinResolve = resolve;
+        opts.signal?.addEventListener('abort', () => resolve({ status: 'aborted', addressResult: null }), { once: true });
+      });
+    }
     if (scenario === 'wifi_skip_reopen_race') {
       // Exercise the real panel-wifi.mjs with held Reopen, silent USB address poll, and held completeSetup.
       delete stubs['panel-wifi.mjs'];
@@ -239,13 +327,13 @@ function renderedJourney(scenario, locale = 'de', realCatalogue = false) {
       };
     }
     if (scenario === 'wifi_manual_retry') {
-      stubs['panel-wifi.mjs'] = 'export const openPanelWifiSettings = async () => { globalThis.calls.wifiOpen++; return globalThis.calls.wifiOpen === 1 ? { opened: false, action: null } : { opened: true, action: "android.settings.WIRELESS_SETTINGS" }; }; export const waitForPanelAddress = async (_adb, _nonce, _port, options = {}) => { globalThis.calls.wifiWait++; globalThis.wifiWaitSignal = options.signal; globalThis.wifiWaitOptions = options; return new Promise(resolve => { globalThis.wifiWaitResolve = resolve; options.signal?.addEventListener("abort", () => resolve(null), { once: true }); }); };';
+      stubs['panel-wifi.mjs'] = 'export const supportsInBrowserWifi = () => false; export const supportsHiddenWifi = () => false; export const scanPanelWifiNetworks = async () => ({ ok: false, networks: [] }); export const joinPanelWifiNetwork = async () => ({ status: "unsupported", addressResult: null }); export const openPanelWifiSettings = async () => { globalThis.calls.wifiOpen++; return globalThis.calls.wifiOpen === 1 ? { opened: false, action: null } : { opened: true, action: "android.settings.WIRELESS_SETTINGS" }; }; export const waitForPanelAddress = async (_adb, _nonce, _port, options = {}) => { globalThis.calls.wifiWait++; globalThis.wifiWaitSignal = options.signal; globalThis.wifiWaitOptions = options; return new Promise(resolve => { globalThis.wifiWaitResolve = resolve; options.signal?.addEventListener("abort", () => resolve(null), { once: true }); }); };';
     }
     globalThis.wifiWaitMode = scenario.startsWith('wifi_') ? 'hold' : 'immediate';
     if (scenario === 'foreign' || scenario === 'settlement_interrupted') {
       stubs['panel-assistant-adb.mjs'] = 'export const panelAssistantKeyAuthenticator = () => {}; export const ensureNetworkAdb = async () => { globalThis.calls.networkAdb++; return "already_on"; };';
       stubs['panel-address.mjs'] = 'export const readSetupAddress = async () => ({ status: "ready", address: "192.168.1.20", url: "http://192.168.1.20:8080/setup" });';
-      stubs['release-handoff.mjs'] = 'import { handOverThenOpen as actualOpen } from '+JSON.stringify(${JSON.stringify(actualHandover)})+'; export const handoffOptions = () => ({}); export const receiveReleaseHandoff = () => ({ cancel() {}, completion: Promise.resolve({ release: { descriptor: { versionName: "1.2.3", versionCode: 42 } }, authenticate: async () => ({}) }) }); export const requestPanelAssistantKey = async () => null; export const requestWebViewAdmission = async () => ({ admitted: true, reason: null }); export const requestSetupHandover = async options => { options.onRegistration("added_to_another_home_assistant"); return "handed_over"; }; export const handOverThenOpen = async (url, options) => { globalThis.calls.handover++; return actualOpen(url, options); };';
+      stubs['release-handoff.mjs'] = 'import { handOverThenOpen as actualOpen } from '+JSON.stringify(${JSON.stringify(actualHandover)})+'; export const handoffOptions = () => ({}); export const receiveReleaseHandoff = () => ({ cancel() {}, completion: Promise.resolve({ release: { descriptor: { versionName: "1.2.3", versionCode: 42 } }, authenticate: async () => ({}) }) }); export const requestPanelAssistantKey = async () => null; export const requestWebViewAdmission = async () => ({ admitted: true, reason: null }); export const requestSavedWifi = async () => ({ supported: false, saved: null }); export const saveSavedWifi = async () => false; export const clearSavedWifi = async () => false; export const requestSetupHandover = async options => { options.onRegistration("added_to_another_home_assistant"); return "handed_over"; }; export const handOverThenOpen = async (url, options) => { globalThis.calls.handover++; return actualOpen(url, options); };';
     }
     registerHooks({
       resolve(specifier, context, next) { if (Object.hasOwn(stubs, specifier)) return { url: 'stub:' + specifier, shortCircuit: true }; return next(specifier, context); },
@@ -270,7 +358,7 @@ function renderedJourney(scenario, locale = 'de', realCatalogue = false) {
       process.exit(0);
     }
     if (scenario === 'stopped_choosing') { assert.equal(calls.preview, 0); showsStop(); process.exit(0); }
-    assert.deepEqual(calls, { chooser: 1, authenticate: 1, preview: 1, install: 0, handover: 0, wifiOpen: 0, wifiWait: 0, networkAdb: 0 });
+    assert.deepEqual(calls, { chooser: 1, authenticate: 1, preview: 1, install: 0, handover: 0, wifiOpen: 0, wifiWait: 0, wifiScan: 0, wifiJoin: 0, wifiSavedGet: 0, wifiSavedSave: 0, wifiSavedClear: 0, networkAdb: 0 });
     if (scenario === 'stopped_admission') {
       await assert.rejects(portOptions.authenticate(), /handoff_invalid/);
       showsStop(); process.exit(0);
@@ -358,6 +446,151 @@ function renderedJourney(scenario, locale = 'de', realCatalogue = false) {
       assert.equal(node('step-error').hidden, false, 'retry remains available');
       assert.equal(scheduled.includes(1200), false);
       assert.equal(navigations, 0);
+      process.exit(0);
+    }
+    if (scenario === 'wifi_s3_connected_skips_all') {
+      await pending;
+      assert.equal(calls.wifiSavedGet, 0, 'connected panel never fetches saved Wi-Fi');
+      assert.equal(calls.wifiScan, 0, 'connected panel never scans Wi-Fi');
+      assert.equal(calls.wifiOpen, 0, 'connected panel never opens Wi-Fi settings');
+      assert.equal(node('step-done').hidden, false);
+      assert.equal(node('open-setup').href, 'http://192.168.1.40:8888/setup');
+      process.exit(0);
+    }
+    if (scenario === 'wifi_s3_android8_direct_fallback') {
+      for (let i = 0; i < 6; i++) await tick();
+      assert.equal(calls.wifiSavedGet, 0, 'Android 8.1 skips Chrome Wi-Fi form completely');
+      assert.equal(calls.wifiScan, 0);
+      assert.equal(node('wifi-form-pane').hidden, true);
+      assert.equal(node('wifi-panel-pane').hidden, false);
+      assert.equal(calls.wifiOpen, 1);
+      globalThis.wifiWaitResolve({ status: 'ready', address: '192.168.1.99', url: 'http://192.168.1.99:8888/setup' });
+      await pending;
+      assert.equal(node('step-done').hidden, false);
+      process.exit(0);
+    }
+    if (scenario === 'wifi_s3_ethernet_during_failed_join') {
+      for (let i = 0; i < 10; i++) await tick();
+      assert.equal(node('wifi-form-pane').hidden, false);
+      assert.equal(node('wifi-password').value, 'SavedSecret123');
+      // Owner mistypes a new password; meanwhile Ethernet DHCP gives eth0 an IPv4 address while Wi-Fi fails.
+      node('wifi-password').value = 'MistypedPass!99';
+      await node('wifi-form').listeners.get('submit')({ preventDefault() {} });
+      await pending;
+      assert.equal(calls.wifiSavedSave, 0, 'mistyped password must never overwrite remembered credentials when Ethernet answers');
+      assert.equal(globalThis.shellCommands.some(c => c.includes('forget-network 4')), true, 'failed Wi-Fi entry is forgotten');
+      assert.equal(globalThis.shellCommands.some(c => c.includes('forget-network 0')), false, 'pre-existing entry is preserved');
+      assert.equal(node('wifi-password').value, '', 'password input cleared on exit');
+      assert.equal(node('step-done').hidden, false, 'Ethernet setup stays available');
+      assert.equal(node('open-setup').href, 'http://192.168.1.60:8888/setup');
+      assert.equal(calls.handover, 1);
+      assert.ok(node('support-log').textContent.includes('connected_other_network'));
+      assert.equal(node('support-log').textContent.includes('MistypedPass!99'), false);
+      assert.equal(node('support-log').textContent.includes('SavedSecret123'), false);
+      process.exit(0);
+    }
+    if (scenario === 'wifi_s3_join_and_save') {
+      for (let i = 0; i < 8; i++) await tick();
+      assert.equal(node('step-wifi').hidden, false);
+      assert.equal(node('wifi-form-pane').hidden, false);
+      assert.equal(node('wifi-panel-pane').hidden, true);
+      assert.equal(node('wifi-saved-bar').hidden, false);
+      assert.ok(node('wifi-saved-text').textContent.includes('Home_IoT'));
+      assert.equal(node('wifi-network').value, 'net:0');
+      assert.equal(node('wifi-password').value, 'SavedSecret123');
+      // Live language switch updates saved banner without re-scanning or leaking password.
+      const beforeLang = { ...calls };
+      globalThis.location.search = '?lang=en'; handlers.get('languagechange')();
+      assert.equal(node('wifi-saved-text').textContent, 'Remembered Wi-Fi: Home_IoT');
+      assert.deepEqual(calls, beforeLang);
+      globalThis.location.search = '?lang=' + targetLanguage; handlers.get('languagechange')();
+      // Change password and submit: joins, saves updated password to HA, clears DOM password, never logs password.
+      node('wifi-password').value = 'NewPassWord!99';
+      await node('wifi-form').listeners.get('submit')({ preventDefault() {} });
+      await pending;
+      assert.equal(calls.wifiJoin, 1);
+      assert.equal(globalThis.wifiJoinArgs[0].ssid, 'Home_IoT');
+      assert.equal(globalThis.wifiJoinArgs[0].password, 'NewPassWord!99');
+      assert.equal(calls.wifiSavedSave, 1);
+      assert.equal(globalThis.wifiSavedArgs[0].password, 'NewPassWord!99');
+      assert.equal(node('wifi-password').value, '', 'password input is cleared on exit');
+      assert.equal(node('support-log').textContent.includes('SavedSecret123'), false, 'old password never reaches Details pane');
+      assert.equal(node('support-log').textContent.includes('NewPassWord!99'), false, 'new password never reaches Details pane');
+      assert.equal(node('step-done').hidden, false);
+      assert.equal(node('open-setup').href, 'http://192.168.1.99:8888/setup');
+      assert.equal(node('wifi-form').listeners.size, 0, 'form listeners cleaned up');
+      process.exit(0);
+    }
+    if (scenario === 'wifi_s3_wrong_password_then_retry') {
+      for (let i = 0; i < 8; i++) await tick();
+      assert.equal(node('wifi-form-pane').hidden, false);
+      node('wifi-password').value = 'WrongSecret!11';
+      await node('wifi-form').listeners.get('submit')({ preventDefault() {} });
+      assert.equal(calls.wifiJoin, 1);
+      assert.equal(calls.wifiSavedSave, 0, 'wrong password is never saved');
+      assert.equal(node('wifi-error').hidden, false);
+      assert.equal(node('wifi-error').textContent, target.installer.wifiErrorWrongPassword.replace('{ssid}', 'Home_IoT'));
+      assert.equal(node('wifi-password').value, '', 'wrong password is cleared for retry');
+      assert.equal(node('support-log').textContent.includes('WrongSecret!11'), false);
+      node('wifi-password').value = 'RightSecret!22';
+      await node('wifi-form').listeners.get('submit')({ preventDefault() {} });
+      await pending;
+      assert.equal(calls.wifiJoin, 2);
+      assert.equal(calls.wifiSavedSave, 1);
+      assert.equal(node('support-log').textContent.includes('RightSecret!22'), false);
+      assert.equal(node('step-done').hidden, false);
+      process.exit(0);
+    }
+    if (scenario === 'wifi_s3_forget_and_panel_fallback') {
+      for (let i = 0; i < 8; i++) await tick();
+      assert.equal(node('wifi-saved-bar').hidden, false);
+      await node('wifi-forget').listeners.get('click')();
+      assert.equal(calls.wifiSavedClear, 1);
+      assert.equal(node('wifi-saved-bar').hidden, true);
+      assert.equal(node('wifi-password').value, '');
+      // Manual entry on Android 11 joins without -h (so typed broadcast names still work).
+      node('wifi-network').value = '__other__';
+      node('wifi-network').listeners.get('change')();
+      node('wifi-ssid').value = 'Manual_Net';
+      node('wifi-security').value = 'wpa2';
+      node('wifi-password').value = 'ManualPass123';
+      globalThis.mockJoinHandler = async () => ({ status: 'failed', addressResult: null });
+      await node('wifi-form').listeners.get('submit')({ preventDefault() {} });
+      assert.equal(calls.wifiJoin, 1);
+      assert.equal(globalThis.wifiJoinArgs[0].ssid, 'Manual_Net');
+      assert.equal(globalThis.wifiJoinArgs[0].hidden, false, 'Android 11 manual entry never passes -h');
+      assert.equal(node('wifi-error').hidden, false);
+      assert.equal(node('wifi-error').textContent, target.installer.wifiErrorJoinFailed.replace('{ssid}', 'Manual_Net'));
+      // Switch to Slice 2 on-panel walkthrough cleanly.
+      node('wifi-use-panel').listeners.get('click')();
+      for (let i = 0; i < 6; i++) await tick();
+      assert.equal(node('wifi-form-pane').hidden, true);
+      assert.equal(node('wifi-panel-pane').hidden, false);
+      assert.equal(node('wifi-password').value, '', 'password cleared when leaving form for panel');
+      assert.equal(calls.wifiOpen, 1);
+      globalThis.wifiWaitResolve({ status: 'ready', address: '192.168.1.99', url: 'http://192.168.1.99:8888/setup' });
+      await pending;
+      assert.equal(node('step-done').hidden, false);
+      process.exit(0);
+    }
+    if (scenario === 'wifi_s3_skip_during_join') {
+      for (let i = 0; i < 8; i++) await tick();
+      node('wifi-password').value = 'SecretDuringSkip9';
+      const joining = node('wifi-form').listeners.get('submit')({ preventDefault() {} });
+      await tick();
+      assert.equal(calls.wifiJoin, 1);
+      node('wifi-form-skip').listeners.get('click')();
+      await joining;
+      for (let i = 0; i < 8; i++) await tick();
+      assert.equal(globalThis.wifiJoinSignal.aborted, true, 'skip aborts active join immediately');
+      assert.equal(node('wifi-password').value, '', 'password cleared on skip');
+      assert.equal(node('step-wifi').hidden, true, 'step-wifi hidden while completeSetup holds');
+      assert.equal(node('step-progress').hidden, false, 'progress shown while completeSetup holds');
+      assert.equal(node('support-log').textContent.includes('SecretDuringSkip9'), false);
+      globalThis.settlementResolve({});
+      await pending;
+      assert.equal(node('step-done').hidden, false);
+      assert.equal(node('done-text').textContent, target.installer.doneNoWifi);
       process.exit(0);
     }
     if (scenario === 'wifi_skip_reopen_race') {
@@ -484,7 +717,7 @@ function renderedJourney(scenario, locale = 'de', realCatalogue = false) {
     assert.deepEqual(calls, doneBefore);
     const expectedWifi = scenario === 'no_network' ? 1 : 0;
     assert.deepEqual(calls, { chooser: 1, authenticate: 1, preview: 1, install: 1, handover: 1,
-      wifiOpen: expectedWifi, wifiWait: expectedWifi, networkAdb: 1 });
+      wifiOpen: expectedWifi, wifiWait: expectedWifi, wifiScan: 0, wifiJoin: 0, wifiSavedGet: 0, wifiSavedSave: 0, wifiSavedClear: 0, networkAdb: 1 });
     // Closing USB after success is not a failure: the done screen stays.
     portOptions.quarantine();
     assert.equal(node('step-done').hidden, false);
@@ -526,6 +759,16 @@ test('manual Wi-Fi fallback retries opening settings, IPv6-only skip uses manual
 
 test('skip leaves a silent USB poll immediately, shows progress during held settlement, and stops held Reopen fallback', () => {
   renderedJourney('wifi_skip_reopen_race', 'de', true);
+});
+
+test('Android 11+ Chrome Wi-Fi joins, saves credentials, handles wrong password retry, forgets, falls back cleanly, and never leaks passwords', () => {
+  renderedJourney('wifi_s3_join_and_save', 'de', true);
+  renderedJourney('wifi_s3_wrong_password_then_retry', 'de', true);
+  renderedJourney('wifi_s3_forget_and_panel_fallback', 'de', true);
+  renderedJourney('wifi_s3_android8_direct_fallback', 'de', true);
+  renderedJourney('wifi_s3_connected_skips_all', 'de', true);
+  renderedJourney('wifi_s3_skip_during_join', 'de', true);
+  renderedJourney('wifi_s3_ethernet_during_failed_join', 'de', true);
 });
 
 test('a failed handoff stays visible after the transaction stops', () => renderedJourney('handoff_lost'));
@@ -645,7 +888,7 @@ function cableTimer(leg) {
       'job-store.mjs': 'export const openJobStore = async () => ({ close() {} });',
       'usb-transaction-ports.mjs': 'export function createUsbTransactionPorts() { return { appPort: () => 8888 }; }',
       'install-controller.mjs': 'export function createInstallController() { return { preview: async () => { globalThis.calls.preview++; return { receipt: null, adopt: false, discarded: null }; } }; }',
-      'release-handoff.mjs': 'export const requestPanelAssistantKey = async () => null; export const requestWebViewAdmission = async () => ({ admitted: true, reason: null }); export const handoffOptions = () => ({}); export const receiveReleaseHandoff = () => ({ cancel() {}, completion: Promise.resolve({ release: { descriptor: { versionName: "1.2.3", versionCode: 42 } }, authenticate: async () => ({}) }) }); export const requestSetupHandover = async () => {}; export const handOverThenOpen = async () => {};',
+      'release-handoff.mjs': 'export const requestPanelAssistantKey = async () => null; export const requestWebViewAdmission = async () => ({ admitted: true, reason: null }); export const requestSavedWifi = async () => ({ supported: false, saved: null }); export const saveSavedWifi = async () => false; export const clearSavedWifi = async () => false; export const handoffOptions = () => ({}); export const receiveReleaseHandoff = () => ({ cancel() {}, completion: Promise.resolve({ release: { descriptor: { versionName: "1.2.3", versionCode: 42 } }, authenticate: async () => ({}) }) }); export const requestSetupHandover = async () => {}; export const handOverThenOpen = async () => {};',
       'panel-address.mjs': 'export const readSetupAddress = async () => ({ status: "address_not_found", address: null, url: null });',
       'panel-assistant-adb.mjs': 'export const panelAssistantKeyAuthenticator = () => {}; export const ensureNetworkAdb = async () => "already_on";',
     };
