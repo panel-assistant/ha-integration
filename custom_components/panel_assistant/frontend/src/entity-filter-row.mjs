@@ -29,7 +29,10 @@ export function entityRow(item, current, name, messages, on) {
   pick.setAttribute('aria-label', text('selectEntity', { entity: id }));
   pick.addEventListener('change', () => on.select(current(), pick.checked));
   const identity = cell('col-entity');
-  if (name) identity.append(node('span', name, 'entity-name'));
+  if (name) {
+    const shown = node('span', name, 'entity-name'); shown.setAttribute('title', name);
+    identity.append(shown);
+  }
   const code = node('code', id); code.setAttribute('title', id);
   identity.append(code);
   if (inactive) identity.append(factLine(inactiveDetails(item) ? text('inactiveLabel', {
@@ -49,7 +52,7 @@ export function entityRow(item, current, name, messages, on) {
   const icons = node('span', undefined, 'reason-icons');
   for (const [glyph, label] of reasons) {
     const icon = node('span', glyph, 'reason-icon');
-    icon.setAttribute('title', label); icon.setAttribute('aria-label', label);
+    icon.setAttribute('role', 'img'); icon.setAttribute('title', label); icon.setAttribute('aria-label', label);
     icons.append(icon);
   }
   const reportDay = node('span', integer(item.last_read_report_day)
@@ -69,6 +72,7 @@ export function entityRow(item, current, name, messages, on) {
   if (canActivate(item)) {
     const activate = node('button', messages.activateExclusion, 'pbtn');
     activate.setAttribute('type', 'button'); activate.setAttribute('data-action', 'activate-exclusion');
+    activate.setAttribute('aria-label', `${messages.activateExclusion}: ${id}`);
     activate.addEventListener('click', () => on.activate(current(), row));
     control.append(activate);
     row.controls.push(activate);

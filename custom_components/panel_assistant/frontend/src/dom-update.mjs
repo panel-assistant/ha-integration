@@ -24,7 +24,8 @@ export function setDisabled(element, disabled) {
 
 // Keyed rows: a row whose key and signature are unchanged is kept as it is; a new or changed one is built.
 // Each row carries its current item as row.item, so a kept row's handlers act on the data now shown.
-// Nothing is written when the kept rows are already the list's children in order.
+// Only rows that went, came or moved are written: taking a kept row out, even to put it straight back, would
+// drop its focus and close its open menu.
 export function keyedRows(list, items, key, signature, build) {
   const held = new Map();
   for (const row of list.children) if (row.rowKey !== undefined) held.set(row.rowKey, row);
@@ -41,7 +42,8 @@ export function keyedRows(list, items, key, signature, build) {
     row.item = item;
     return row;
   });
-  const current = Array.from(list.children);
-  if (current.length !== rows.length || rows.some((row, index) => current[index] !== row)) list.replaceChildren(...rows);
+  const shown = new Set(rows);
+  for (const row of Array.from(list.children)) if (!shown.has(row)) list.removeChild(row);
+  rows.forEach((row, index) => { if (list.children[index] !== row) list.insertBefore(row, list.children[index] ?? null); });
   return rows;
 }

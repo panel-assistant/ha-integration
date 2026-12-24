@@ -3,6 +3,7 @@ import { createProfileEditor, loadProfileEditor } from './profile-editor-loader.
 
 // The editor's height when nobody has dragged it: about 34 lines of the shared editor's type.
 const EDITOR_LINES = 34;
+const SEVERITY = { error: 'levelError', warning: 'levelWarning', info: 'levelInfo' };
 
 // Where an issue sits in the YAML. The panel reports a dotted path such as display.width_px, and
 // sometimes an offset; without one, each key of the path is looked for below the previous one.
@@ -122,8 +123,11 @@ export class ProfilesEditor {
   // Dragging the bar under the editor, or its arrow keys, sets the editor's height.
   #grip() {
     const grip=this.#$('grip'),frame=this.#$('editor-frame');
+    // The bar's value is the editor's height in pixels. There is no greatest height, so the maximum gives way.
+    const say=height=>{grip.setAttribute('aria-valuenow',String(height));grip.setAttribute('aria-valuemax',String(Math.max(2000,height)));};
     if(frame.style)frame.style.height=`calc(${EDITOR_LINES} * 1.45 * 13px + 8px)`;
-    const set=height=>{frame.style.height=`${Math.max(160,Math.round(height))}px`;};
+    say(Math.round(EDITOR_LINES*1.45*13+8));
+    const set=height=>{const px=Math.max(160,Math.round(height));frame.style.height=`${px}px`;say(px);};
     let start=0,from=0;
     grip.addEventListener('pointerdown',event=>{start=event.clientY;from=frame.getBoundingClientRect().height;grip.setPointerCapture?.(event.pointerId);});
     grip.addEventListener('pointermove',event=>{if(grip.hasPointerCapture?.(event.pointerId))set(from+event.clientY-start);});
@@ -162,6 +166,8 @@ export class ProfilesEditor {
       this.#quiet = false;
     }
     this.#$('yaml').hidden = true;
+    // The visible label names the textarea just hidden, so the coloured editor takes its name from it here.
+    host.querySelector?.('.cm-content')?.setAttribute('aria-labelledby', 'pr-yaml-label');
     this.#editor = editor;
     this.#theme = this.#wantedTheme ?? '';
     if (this.#schema) editor.setSchema(this.#schema);
@@ -172,6 +178,7 @@ export class ProfilesEditor {
   #render() {
     this.#language = this.#host.hass()?.language;
     const m = this.#m;
+    const levels = frontendMessages('allPanels', this.#language);
     const root = this.#$('issues');
     root.replaceChildren();
     const yaml = this.text;
@@ -187,12 +194,12 @@ export class ProfilesEditor {
       const severity = ['info', 'warning', 'error'].includes(raw) ? raw : 'error';
       const row = document.createElement('div');
       row.className = `profile-issue ${severity}`;
-      const at = [];
+      const at = [levels[SEVERITY[severity]]];
       if (issue.path) at.push(String(issue.path));
       if (issue.line) at.push(issue.column ? formatFrontendMessage(m.lineColumn, { line: issue.line, column: issue.column }) : `line ${issue.line}`);
       const loc = document.createElement('span');
       loc.className = 'profile-issue-loc';
-      loc.textContent = at.join(' · ') || severity;
+      loc.textContent = at.join(' · ');
       const message = document.createElement('span');
       message.textContent = String(issue.message || issue.code || m[issue.key] || m.invalidProfile);
       row.append(loc, message);

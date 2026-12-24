@@ -452,7 +452,7 @@
     "rendererOn": "Zapnuto",
     "rendererOff": "Vypnuto",
     "rendererDiffersLine": "{panel}: {value}.",
-    "rendererResetLabel": "Vrátit nastavení „{setting}“ na panelu {panel} na hodnotu z části „Všechny panely“",
+    "rendererResetLabel": "Obnovit nastavení „{setting}“ na panelu {panel} na hodnotu z části „Všechny panely“",
     "rendererSaved": "Uloženo. Připojené panely použijí nastavení hned, ostatní při příštím připojení.",
     "rendererResetDone": "Obnoveno. Panel se opět řídí nastavením „Všechny panely“.",
     "rendererErrorPanel": "Panel není připojený, takže pro něj teď nelze obnovit hodnotu platnou pro všechny panely.",

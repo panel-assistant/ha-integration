@@ -11,7 +11,7 @@ const FINDING_CARDS = 50;
 export const FINDINGS_CSS = `/* Findings: a set's explanation reads like the card's own notes, not the dimmer disclosure text. */
   .all .finding-set>p.note{color:var(--ok-dim);font-size:.82rem;line-height:normal}`;
 
-export const FINDINGS_MARKUP = `<details class="card" id="ef-findings-card"><summary><span id="ef-findings-title"></span><span class="pill" id="ef-findings-count"></span></summary>
+export const FINDINGS_MARKUP = `<details class="card" id="ef-findings-card"><summary><span id="ef-findings-title" role="heading" aria-level="2"></span><span class="pill" id="ef-findings-count"></span></summary>
     <p id="ef-findings-help" class="note note-measure"></p>
     <p id="ef-findings-learned" class="note note-measure"></p>
     <div id="ef-findings" class="finding-sets"></div>
@@ -125,9 +125,11 @@ export class FindingsCard {
     const language = this.#host.hass()?.language;
     const controls = [];
     const title = set => messages[SET_TEXT[set.set] ?? SET_TEXT.other];
-    const button = (label, action, onClick) => {
+    // about: what the button acts on, for a name that tells it from the same button on another row.
+    const button = (label, action, about, onClick) => {
       const element = node('button', label, 'pbtn');
       element.setAttribute('type', 'button'); element.setAttribute('data-action', action);
+      element.setAttribute('aria-label', `${label}: ${about}`);
       element.addEventListener('click', onClick);
       return element;
     };
@@ -157,8 +159,8 @@ export class FindingsCard {
             const row = node('div', undefined, 'frow frow-action');
             if (typeof findings[0].id === 'string') row.setAttribute('data-finding', findings[0].id);
             const about = node('div', undefined, 'flabel');
-            about.append(node('span', decided && groups.length > 1
-              ? `${where} · ${this.#text('findingRule', { n: ruleIndex + 1 })}` : where));
+            const rule = decided && groups.length > 1 ? `${where} · ${this.#text('findingRule', { n: ruleIndex + 1 })}` : where;
+            about.append(node('span', rule));
             const facts = [...new Set(findings.map(finding => decided && integer(finding.size)
               ? this.#text('findingMatches', { size: finding.size }) : messages[REASON[finding.reason]] ?? finding.reason))];
             for (const finding of findings) {
@@ -173,7 +175,7 @@ export class FindingsCard {
               const finding = findings[0], findingIndex = ruleIndex;
               for (const action of findingIdentity(finding) ? [canAccept(finding, doc) ? 'accept' : null,
                 finding.accepted || finding.acceptance_stale ? 'restore' : null].filter(Boolean) : []) {
-                const control = button(messages[{ accept: 'findingAccept', restore: 'findingRestore' }[action]], action,
+                const control = button(messages[{ accept: 'findingAccept', restore: 'findingRestore' }[action]], action, rule,
                   () => this.#decide(cardsOf(current())[cardIndex]?.findings[findingIndex], action, current(), element));
                 buttons.append(control);
                 element.controls.push(control);
@@ -189,19 +191,19 @@ export class FindingsCard {
         if (set.cards && (set.cards.next_offset !== null || this.#pages.get(set.set) > 0)) {
           const offset = this.#pages.get(set.set) ?? 0;
           footer.append(node('p', this.#text('page', { first: offset + 1, last: offset + set.cards.items.length, total: set.cards.total }), 'flabel muted'));
-          const previous = button(messages.previous, 'previous', () => this.#turn(set.set, Math.max(0, offset - FINDING_CARDS)));
-          const next = button(messages.next, 'next', () => { if (set.cards.next_offset !== null) this.#turn(set.set, set.cards.next_offset); });
+          const previous = button(messages.previous, 'previous', title(set), () => this.#turn(set.set, Math.max(0, offset - FINDING_CARDS)));
+          const next = button(messages.next, 'next', title(set), () => { if (set.cards.next_offset !== null) this.#turn(set.set, set.cards.next_offset); });
           previous.atEdge = offset === 0; next.atEdge = set.cards.next_offset === null;
           pager.append(previous, next);
           element.controls.push(previous, next);
         }
         // A set holding only Include all choices whose rules left the dashboard has nothing to dismiss.
         if (set.dismissed) {
-          const again = button(messages.findingShowAgain, 'show_set', () => this.#decideSet(current(), 'show_set', element));
+          const again = button(messages.findingShowAgain, 'show_set', title(set), () => this.#decideSet(current(), 'show_set', element));
           pager.append(again);
           element.controls.push(again);
         } else if (set.findings > 0) {
-          const dismiss = button(messages.findingDismiss, 'dismiss_set', () => this.#decideSet(current(), 'dismiss_set', element));
+          const dismiss = button(messages.findingDismiss, 'dismiss_set', title(set), () => this.#decideSet(current(), 'dismiss_set', element));
           pager.append(dismiss);
           element.controls.push(dismiss);
         }
@@ -216,7 +218,7 @@ export class FindingsCard {
         const row = node('div', undefined, 'frow frow-action');
         row.setAttribute('data-finding-set', set.set);
         row.append(node('p', this.#text('findingDismissed', { title: title(set), count: set.cards_total }), 'flabel note'));
-        const again = button(messages.findingShowAgain, 'show_set', () => this.#decideSet(current(), 'show_set', row));
+        const again = button(messages.findingShowAgain, 'show_set', title(set), () => this.#decideSet(current(), 'show_set', row));
         const buttons = node('div', undefined, 'fctl'); buttons.append(again); row.append(buttons);
         row.controls = [again];
         return row;
