@@ -250,6 +250,8 @@ class UpdateOffer:
         )
         if inputs != self._eligible_inputs:
             self._eligible_builds = tuple(self._newer(health, feed, candidates))
+        # Always the newest: a feed read again with nothing new is an equal object,
+        # which is then compared in full only once.
         self._eligible_inputs = inputs
         return self._eligible_builds
 

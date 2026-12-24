@@ -286,6 +286,17 @@ async def test_a_delivered_build_number_counts_before_the_panel_reports_it(
     assert entity.offered_choice() is None
 
 
+async def test_the_panels_own_build_number_outranks_the_delivered_one(
+    panels: Panels,
+) -> None:
+    """A delivery is not on the panel until the panel says so."""
+    entity = panels.entity()
+    entity._remember_code(772, (NAME, "1000"))
+    assert panels.offered() == NEWER
+    await panels.panel_reports(health={"version_code": 772})
+    assert entity.offered_choice() is None
+
+
 async def test_the_offer_follows_the_build_feed(panels: Panels) -> None:
     """A build listed, withdrawn, or on a feed that cannot be read now."""
     await panels.feed_lists(773, 772)
