@@ -1,14 +1,14 @@
 {
-  "commit": "8fb4a2d4a560471913588698142c5fe13db8a978",
+  "commit": "83e8f76d48426bf572b4ac4d20c8348530c815b3",
   "sha256": {
-    "src/card-column-alignment.mjs": "cfe8fa69c061675d8121c5af2dd9807309dcd4191cd5bfdb34e9e25c26a2a45a",
-    "src/card-size-memory.mjs": "8571dd06a921c1a09d772ebac5a93ee42c2ca31590c0ad170525578cfbd6a3ce",
-    "src/gesture-animation.mjs": "174ebe443ce1791e5a37d58dd231793461c34570231b3370d3f1ca392ef46c22",
+    "src/card-column-alignment.mjs": "b87c1cae575622196207480985aacb84ccb656d036678d1cdb7a1d3c93826edc",
+    "src/card-size-memory.mjs": "89174042349ccbb214b0922b477f022b67163310b84a612b435ed4700ef798bd",
+    "src/gesture-animation.mjs": "32714aabef3092e63e4f20c4eb0d4120ea8de6bf8cde5e7154ccd3fe4417b11b",
     "../static/pickles.svg": "0ea9aec79092d104dee06f66f2896a5607b673cfe26d4fcbcead0adf7c9b0591",
-    "../static/profile-editor/codemirror.js": "5c75fc7f29dfbae1b32eb591a42ab54142ef556d871cb61850a21ea926ede0d1",
+    "../static/profile-editor/codemirror.js": "f872a68ad6a860b90b1a2240da04e817299dbde99d6083461d8bd1e3381a8064",
     "../static/profile-editor/LICENSE.txt": "b397b483bd014c66b49328713f652f4be9247af965b20812549502d9a6215f11",
-    "../static/profile-editor/NOTICE.txt": "559e60b90c7099d9804b5c159825bf65c35db114391bb5d73fe2b0733e91918b",
+    "../static/profile-editor/NOTICE.txt": "45f2abc44b80b005c0a4349fce32701814de04018579f9fd7b5ec4fa5d7e88c2",
     "pickles/upstream.json": "47ef624bda7f60840626e6136e0a24d4186809d9c0ed11cad2630d74a29103ff",
-    "src/profile-editor-source.mjs": "b6fb53b8d93a3804c15b70a96c3f2e43220124a2cc3961cf25747e475d21ec03"
+    "src/profile-editor-source.mjs": "3104721e8656f9ef0243972f91dd6e2948bad704d90044adb5ff7f9eb6577771"
   }
 }
