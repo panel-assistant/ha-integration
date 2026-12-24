@@ -6,6 +6,8 @@ Each section is what Home Assistant shows in its update dialog: a short, friendl
 
 ## 1.1.0-rc2
 
+- **Panels add far less to Home Assistant's history.** CPU, memory, temperature, humidity, Wi-Fi signal and proximity readings are stored when they really move, and light level whenever it changes; otherwise the stored value is repeated once every five minutes, instead of up to twice a minute. "Unknown" is stored once. Panel available storage moves in steps of 50 MB, and keeps its figure through a short connection drop. This works with every installed version of the app. Graphs of these sensors are a little coarser, and an automation that relies on a panel sensor reporting the same value again every minute now runs about every five minutes.
+
 ## 1.1.0-rc1
 
 - **Battery entities for battery-backed panels (thanks, deadlypantsd).** Panels with a real battery expose level, charging status, external power, temperature and health in Home Assistant; wall-mounted panels without a real battery stay clean.
