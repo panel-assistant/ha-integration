@@ -62,16 +62,21 @@ async def _serve_panel(peer: HandoverPeer, received: list[list[str]]) -> None:
 
 
 @pytest.mark.parametrize(
-    ("off", "authority", "reconnects"),
+    ("off", "authority", "reconnects", "browser_closes"),
     [
-        ("not_tried", "server", True),
-        ("panel_drops", "server", True),
-        ("release_refused", "server", True),
-        ("release_refused", "server", False),
+        ("not_tried", "server", True, False),
+        ("panel_drops", "server", True, False),
+        ("release_refused", "server", True, False),
+        ("release_refused", "server", False, False),
         # A panel that released the filter goes back to its own set.
-        ("not_tried", "panel", True),
-        ("settings_refused", "panel", True),
-        ("settings_refused", "panel", False),
+        ("not_tried", "panel", True, False),
+        ("settings_refused", "panel", True, False),
+        ("settings_refused", "panel", False, False),
+        # The page that asked is closed before the panel answers.
+        ("release_refused", "server", False, True),
+        ("settings_not_sent", "panel", False, True),
+        ("settings_refused", "panel", False, True),
+        ("turned_back_on", "panel", False, True),
     ],
 )
 async def test_failed_off_leaves_a_filtering_panel_receiving_new_pins(
@@ -81,27 +86,49 @@ async def test_failed_off_leaves_a_filtering_panel_receiving_new_pins(
     off: str,
     authority: str,
     reconnects: bool,
+    browser_closes: bool,
 ) -> None:
-    """The owner's OFF fails and filtering stays on, whether or not the panel left."""
+    """Filtering ends up on, whether or not the panel or the page that asked left."""
     peer, _owner, clock = runtime_peer
     _ui_capability(peer)
     browser = await hass_ws_client(peer.hass)
 
     received: list[list[str]] = []
     serving = changing = None
-    if off != "not_tried":
+
+    async def close_browser() -> None:
+        if browser_closes:
+            assert changing is not None
+            await browser.close()
+            await asyncio.gather(changing, return_exceptions=True)
+
+    if off == "turned_back_on":
+        await _off(peer, browser)
+        changing = _settings(peer, browser, True)
+        settings = await _request(peer, "settings")
+        await close_browser()
+        await peer.panel.answer(settings, "applied", result=_saved(True))
+    elif off != "not_tried":
         changing = _settings(peer, browser, False)
         release = await _request(peer, "entity_filter.release")
         if off == "release_refused":
+            await close_browser()
             await peer.panel.answer(release, "refused", code="not_commandable")
+        elif off == "settings_not_sent":
+            await close_browser()
+            await peer.panel.answer(release, "applied", result={"pending": False})
         elif off == "settings_refused":
             await peer.panel.answer(release, "applied", result={"pending": False})
             settings = await _request(peer, "settings")
+            await close_browser()
             await peer.panel.answer(
                 settings, "refused", code="invalid_value", result=_saved(True)
             )
-        if off != "panel_drops":
+        if off != "panel_drops" and not browser_closes:
             assert (await changing)["result"]["outcome"] == "refused"
+    if browser_closes:
+        await peer.hass.async_block_till_done()
+        browser = await hass_ws_client(peer.hass)
 
     if reconnects:
         await _replacement(peer, hass_ws_client, hass_read_only_access_token)

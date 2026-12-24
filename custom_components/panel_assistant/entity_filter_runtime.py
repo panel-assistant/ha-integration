@@ -305,6 +305,8 @@ class EntityFilterRuntime:
                     or not await authorized()
                     or not slot.publisher.can_resume(session)
                 ):
+                    if not enabled:
+                        slot.publisher.resume(session)
                     respond(self._settings_refused("identity_or_permission_changed"))
                     return
                 try:
@@ -325,8 +327,8 @@ class EntityFilterRuntime:
                         if enabled
                         else result[0].outcome != "applied"
                     )
-                    and await authorized()
-                    and slot.publisher.can_resume(session)
+                    # The panel answered; the page that asked may have closed.
+                    and current()
                 ):
                     slot.publisher.resume(session)
                 respond(result)
