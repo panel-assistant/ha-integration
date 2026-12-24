@@ -65,7 +65,10 @@ for (const port of [8888, 8889]) test(`the installer carries USB listener ${port
     globalThis.adb = { disconnected: new Promise(() => {}), close() {}, async createSocket(command) {
       const n = command.match(/BEGIN:([a-f0-9]{32})/)?.[1];
       if (!n) { opened.push(command); assert.equal(command, 'tcp:' + port + '\\0'); return socket('HTTP/1.1 200 OK\\r\\nContent-Length: ' + health.length + '\\r\\n\\r\\n' + health); }
-      if (command.includes('HAPANELD_ADDR_BEGIN')) return socket('HAPANELD_ADDR_BEGIN:' + n + '\\n2: wlan0 inet 192.168.1.70/24 brd 192.168.1.255 scope global wlan0\\nHAPANELD_ADDR_END:' + n + '\\n');
+      if (command.includes('HAPANELD_ADDR_BEGIN')) {
+        const addrSection = (name, value) => ['HAPANELD_ADDR_' + name + '_BEGIN:' + n, ...(value ? [value] : []), 'HAPANELD_ADDR_' + name + '_END:' + n + ':0'];
+        return socket(['HAPANELD_ADDR_BEGIN:' + n, ...addrSection('IPV4', '2: wlan0 inet 192.168.1.70/24 brd 192.168.1.255 scope global wlan0'), ...addrSection('IPV6', ''), 'HAPANELD_ADDR_END:' + n, ''].join('\\n'));
+      }
       const step = command.match(/HAPANELD_([A-Z]+)_BEGIN/)[1];
       const section = (name, value) => ['HAPANELD_' + step + '_' + name + '_BEGIN:' + n, value, 'HAPANELD_' + step + '_' + name + '_END:' + n + ':0'];
       let lines;

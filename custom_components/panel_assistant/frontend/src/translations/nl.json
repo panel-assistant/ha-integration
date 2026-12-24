@@ -173,6 +173,7 @@
     "doneHeading": "Geïnstalleerd",
     "doneOpening": "Je wordt naar de paneelconfiguratie geleid…",
     "doneManual": "Rond het instellen af op het scherm van het paneel.",
+    "doneNoWifi": "Dit paneel is nog niet verbonden met Wi-Fi. Verbind het op het paneel met Wi-Fi en rond daarna het instellen af.",
     "openSetup": "Paneelconfiguratie openen",
     "errorHeading": "Dat is niet gelukt",
     "tryAgain": "Opnieuw proberen",
@@ -238,6 +239,8 @@
     "copiedDetail": "{bytes} bytes verstuurd; wachten op bevestiging van het paneel",
     "none": "geen",
     "setupMissing": "niet gevonden; instellen gaat verder op het paneel",
+    "setupNoNetwork": "paneel is niet verbonden met Wi-Fi of Ethernet; instellen gaat verder op het paneel",
+    "setupProbeFailed": "kon niet worden gelezen; instellen gaat verder op het paneel",
     "webview": "WebView"
   },
   "allPanels": {

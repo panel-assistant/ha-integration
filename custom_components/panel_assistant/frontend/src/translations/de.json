@@ -173,6 +173,7 @@
     "doneHeading": "Installiert",
     "doneOpening": "Du wirst zur Einrichtung deines Panels weitergeleitet…",
     "doneManual": "Schließe die Einrichtung auf dem Bildschirm des Panels ab.",
+    "doneNoWifi": "Dieses Panel ist noch nicht mit einem Wi-Fi-Netzwerk verbunden. Verbinde es auf dem Panel mit Wi-Fi und schließe die Einrichtung ab.",
     "openSetup": "Panel-Einrichtung öffnen",
     "errorHeading": "Das hat nicht geklappt",
     "tryAgain": "Erneut versuchen",
@@ -238,6 +239,8 @@
     "copiedDetail": "{bytes} Bytes gesendet; Bestätigung des Panels ausstehend",
     "none": "keine",
     "setupMissing": "nicht gefunden; Einrichtung wird auf dem Panel fortgesetzt",
+    "setupNoNetwork": "Panel ist nicht mit Wi-Fi oder Ethernet verbunden; Einrichtung wird auf dem Panel fortgesetzt",
+    "setupProbeFailed": "konnte nicht gelesen werden; Einrichtung wird auf dem Panel fortgesetzt",
     "webview": "WebView"
   },
   "allPanels": {

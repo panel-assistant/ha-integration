@@ -173,6 +173,7 @@
     "doneHeading": "Nainstalováno",
     "doneOpening": "Přesměrování na nastavení panelu…",
     "doneManual": "Dokončete nastavení na obrazovce panelu.",
+    "doneNoWifi": "Tento panel ještě není připojen k Wi-Fi. Připojte jej na panelu k Wi-Fi a poté dokončete nastavení.",
     "openSetup": "Otevřít nastavení panelu",
     "errorHeading": "To se nepodařilo",
     "tryAgain": "Zkusit znovu",
@@ -238,6 +239,8 @@
     "copiedDetail": "Odesláno {bytes} bajtů; čeká se na potvrzení panelu",
     "none": "žádné",
     "setupMissing": "nenalezeno; nastavení pokračuje na panelu",
+    "setupNoNetwork": "panel není připojen k Wi-Fi ani k Ethernetu; nastavení pokračuje na panelu",
+    "setupProbeFailed": "nepodařilo se přečíst; nastavení pokračuje na panelu",
     "webview": "WebView"
   },
   "allPanels": {
