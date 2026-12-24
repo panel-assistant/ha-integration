@@ -29,7 +29,7 @@ from custom_components.panel_assistant.client_errors import (
     CannotConnectError,
     PanelSessionRequiredError,
 )
-from custom_components.panel_assistant.const import DOMAIN
+from custom_components.panel_assistant.const import CONF_REST_API_FALLBACK, DOMAIN
 from custom_components.panel_assistant.failure_reports import async_support_report
 from custom_components.panel_assistant.issue_ids import panel_failure_issue_id
 from custom_components.panel_assistant.rest_api_fallback import paired_session_required
@@ -58,6 +58,7 @@ from .test_session_update import (  # noqa: F401
     _install,
     _refused,
     offline,
+    paired,
 )
 
 
@@ -168,6 +169,41 @@ async def test_a_session_required_during_a_backup_prevents_the_http_fallback(
     assert paired_session_required(entry)
     assert panel.ops.count("backup") == 1
     http.assert_not_called()
+
+
+async def test_a_stage_keeps_to_the_session_its_backup_required(
+    hass: HomeAssistant, paired: tuple[HaPaneldUpdateEntity, FakePanel]
+) -> None:
+    """A changed entry cannot reopen HTTP halfway through a paired update.
+
+    Rare: only deleting the panel's managed account before its entry is rebound
+    leaves the marker off until the panel's next hello.
+    """
+    entity, panel = paired
+    client = _answering_address(entity, panel)
+    entry = hass.config_entries.async_get_entry(entity._entry_id)
+
+    async def unknown(_args: dict[str, Any]) -> list[Answer]:
+        return [("refused", "unknown_command", None)]
+
+    panel.answers["install.apk"] = unknown
+    carrier = session_carrier.SessionFirst(hass, entity._entry_id, lambda: client)
+    assert await carrier.async_backup_panel() == panel.backup
+
+    data = {k: v for k, v in entry.data.items() if k != CONF_REST_API_FALLBACK}
+    hass.config_entries.async_update_entry(entry, data=data)
+    assert not paired_session_required(entry)
+
+    with pytest.raises(PanelSessionRequiredError):
+        await carrier.async_stage_apk(APK)
+    assert panel.ops.count("install.apk") == 1
+    client.async_stage_apk.assert_not_awaited()
+
+    # An update that starts now has no such history and may use the address.
+    fresh = session_carrier.SessionFirst(hass, entity._entry_id, lambda: client)
+    assert await fresh.async_stage_apk(APK) == _preview(package=PACKAGE_ID)
+    assert panel.ops.count("install.apk") == 2
+    client.async_stage_apk.assert_awaited_once_with(APK)
 
 
 @pytest.mark.parametrize("use_http", [False, True], ids=["session", "http-fallback"])
