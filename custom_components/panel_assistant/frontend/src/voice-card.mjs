@@ -210,7 +210,7 @@ export class VoiceCard {
     });
     const pipelines = view.assist_pipelines.filter(row => typeof row?.id === 'string' && typeof row.name === 'string');
     const rows = [{ head: true }, ...words];
-    keyedRows(this.#$('voice-list'), rows, row => row.head ? 'head' : row.id,
+    const listed = keyedRows(this.#$('voice-list'), rows, row => row.head ? 'head' : row.id,
       row => JSON.stringify([row, chosen.has(row.id), view.pipelines[row.id] ?? '', pipelines, language]), row => {
         if (row.head) {
           const head = element('div', { class: 'vw-hrow', 'aria-hidden': 'true' });
@@ -242,8 +242,14 @@ export class VoiceCard {
         const control = element('div', { class: 'vw-ctl' });
         control.append(select);
         line.append(box, name, control);
+        line.pipeline = select;
         return line;
       });
+    // A choice that was not saved goes back to the pipeline Home Assistant keeps.
+    if (!this.#saving) for (const { item, pipeline } of listed) {
+      const kept = view.pipelines[item.id] ?? '';
+      if (pipeline && pipeline.value !== kept) pipeline.value = kept;
+    }
     const add = this.#$('voice-add');
     const community = view.community.filter(row => typeof row?.id === 'string' && typeof row.phrase === 'string');
     const signature = JSON.stringify([community, language]);

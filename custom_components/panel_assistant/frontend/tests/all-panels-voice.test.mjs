@@ -282,3 +282,37 @@ test('a word removed on another card meanwhile says so and keeps the kept ticks'
   assert.equal($('#voice-result').textContent, M.voiceErrorUnavailable);
   assert.equal(chipFor($, 'Hey Jarvis').checked, false);
 });
+
+test('a pipeline choice lost with the connection leaves the menu on the pipeline Home Assistant keeps', async () => {
+  // The owner picks Local voice for a word kept on Kitchen helper, and the connection drops before the reply. The
+  // write either never reached Home Assistant, or did and only its reply was lost.
+  const lose = async landed => {
+    const { $, hass } = await open(voice(), true);
+    const menu = () => $('#voice-list').children.find(row => texts(row).includes(EVIL)).children[2].children[0];
+    assert.equal(menu().value, 'kitchen');
+    let drop;
+    hass.handlers['panel_assistant/voice/set'] = message => new Promise((_, reject) => {
+      if (landed) { hass.state.pipelines = { ...hass.state.pipelines, [message.wake_word]: message.pipeline }; hass.state.revision++; }
+      drop = () => reject(Object.assign(Error('Connection lost'), { code: 3 }));
+    });
+    menu().value = 'local';
+    menu().fire('change');
+    await tick();
+    assert.deepEqual(sent(hass, 'panel_assistant/voice/set'), [{ type: 'panel_assistant/voice/set', wake_word: 'hey_pantry', pipeline: 'local' }]);
+    // Home Assistant's connection holds a read made while it is away and sends it once it is back.
+    const waiting = [];
+    hass.handlers['panel_assistant/voice'] = () => new Promise(resolve => waiting.push(resolve));
+    hass.connection.connected = false;
+    drop();
+    await tick();
+    hass.connection.connected = true;
+    hass.handlers['panel_assistant/voice'] = () => structuredClone(hass.state);
+    for (const resolve of waiting) resolve(structuredClone(hass.state));
+    hass.connection.listeners.get('ready')();
+    await tick(); await tick();
+    assert.equal($('#voice-result').getAttribute('data-kind'), 'error');
+    return { shown: menu().value, kept: hass.state.pipelines.hey_pantry };
+  };
+  assert.deepEqual(await lose(true), { shown: 'local', kept: 'local' });
+  assert.deepEqual(await lose(false), { shown: 'kitchen', kept: 'kitchen' });
+});
