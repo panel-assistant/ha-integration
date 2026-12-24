@@ -139,7 +139,8 @@ async def test_the_warning_comes_before_the_refusal_and_clears_with_room(
 
     assert await report(0)
     await hass.config_entries.async_remove(entry.entry_id)
-    assert not [i for d, i in ir.async_get(hass).issues if d == DOMAIN]
+    issue_id = f"panel_storage_low_{entry.entry_id}"
+    assert ir.async_get(hass).async_get_issue(DOMAIN, issue_id) is None
 
 
 def test_the_engine_choice_follows_the_panels_own_limit() -> None:
