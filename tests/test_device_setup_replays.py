@@ -709,22 +709,24 @@ async def test_an_update_that_ends_as_a_pass_gives_up_gets_its_own_pass(
     assert panel.state.connections == 1
 
 
-async def test_an_update_that_ends_early_in_a_pass_gets_no_second_round(
+async def test_an_update_that_ends_early_in_a_pass_gets_all_its_tries(
     hass: HomeAssistant,
     panel: Any,  # noqa: F811
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """The tries left were its pass: the owner's Repair does not wait longer."""
+    """The older pass stops, and the update's own waits for its grant repair."""
     await _prepare_repair(panel)
     entry = panel.entry
     attempt = device_setup.async_attempt
+    granted = asyncio.Event()
+    grants = hass.async_create_task(granted.wait())
     tries = 0
 
     async def tried(*args: Any, **kwargs: Any) -> Any:
         nonlocal tries
         tries += 1
         if tries == 2:
-            device_setup.async_start(hass, entry)
+            device_setup.async_start(hass, entry, after=grants)
         return await attempt(*args, **kwargs)
 
     monkeypatch.setattr(device_setup, "async_attempt", tried)
@@ -732,9 +734,11 @@ async def test_an_update_that_ends_early_in_a_pass_gets_no_second_round(
     assert claim_panel_operation(hass, entry.entry_id)
     device_setup.async_start(hass, entry)
     await _pass_ended(hass, entry)
+    assert tries == 2
+    granted.set()
     await _pass_ended(hass, entry)
     release_panel_operation(hass, entry.entry_id)
-    assert tries == TRIES
+    assert tries == 2 + TRIES
     _assert_left_to_owner(hass, entry)
 
 

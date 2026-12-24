@@ -203,7 +203,7 @@ class _Run:
     # Try again's authority to run under its own update Repair; a later
     # update failure takes it away (async_update_failed).
     held: bool = False
-    # An operation that asked for its pass during the latest try, as
+    # An operation that asked for its pass while this one runs, as
     # ``async_start`` was given it: (after, retry).
     asked: tuple[asyncio.Task[Any] | None, bool] | None = None
 
@@ -316,7 +316,7 @@ def async_start(
     if CONF_DEVICE_SETUP_OWED not in entry.data:
         return
     if (running := _running(hass, entry.entry_id)) is not None:
-        # Its next try serves this request, or a pass of its own does.
+        # That pass ends before its next try, and this request gets its own.
         running.asked = (after, retry)
         return
     run = _runs(hass).setdefault(entry.entry_id, _Run())
@@ -658,6 +658,15 @@ async def _async_run(
         hass.loop.call_soon(_async_settle, hass, entry_id)
         return True
 
+    def handed_over(entry: ConfigEntry | None) -> bool:
+        if entry is None or run.asked is None:
+            return False
+        # An operation ended while this pass ran: it gets a pass of its own,
+        # with its own tries, once this run ends.
+        after, retry = run.asked
+        hass.loop.call_soon(partial(async_start, hass, entry, after=after, retry=retry))
+        return True
+
     try:
         if after is not None:
             await asyncio.wait((after,))
@@ -683,8 +692,9 @@ async def _async_run(
             if attempt:
                 await asyncio.sleep(SETUP_RETRY_SECONDS)
             attempt += 1
-            run.asked = None
             entry = hass.config_entries.async_get_entry(entry_id)
+            if handed_over(entry):
+                return
             if entry is None or CONF_DEVICE_SETUP_OWED not in entry.data:
                 # Removed, or the Repair finished it meanwhile.
                 return
@@ -732,13 +742,7 @@ async def _async_run(
             generation = run.generation
             await coordinator.async_refresh()
             entry = hass.config_entries.async_get_entry(entry_id)
-            if entry is not None and run.asked is not None:
-                # An operation ended during the last try or this refresh: it
-                # gets a pass of its own once this run ends.
-                after, retry = run.asked
-                hass.loop.call_soon(
-                    partial(async_start, hass, entry, after=after, retry=retry)
-                )
+            if handed_over(entry):
                 return
             if (
                 entry is not None
