@@ -25,10 +25,14 @@ from custom_components.panel_assistant.client import (
     PanelInstallStatus,
     parse_health_response,
 )
-from custom_components.panel_assistant.client_errors import CannotConnectError
+from custom_components.panel_assistant.client_errors import (
+    CannotConnectError,
+    PanelSessionRequiredError,
+)
 from custom_components.panel_assistant.const import DOMAIN
 from custom_components.panel_assistant.failure_reports import async_support_report
 from custom_components.panel_assistant.issue_ids import panel_failure_issue_id
+from custom_components.panel_assistant.rest_api_fallback import paired_session_required
 from custom_components.panel_assistant.status import PanelStatus
 from custom_components.panel_assistant.update import HaPaneldUpdateEntity
 from custom_components.panel_assistant.update_errors import _UpdateRefusalError
@@ -134,6 +138,36 @@ async def test_a_session_that_cannot_carry_the_update_falls_back_to_http(
     assert panel.fetched is None
     assert entity.extra_state_attributes == {"update_route": "staged_by_home_assistant"}
     assert entity.installed_version == VERSION
+
+
+async def test_a_session_required_during_a_backup_prevents_the_http_fallback(
+    hass: HomeAssistant, offline: Any
+) -> None:
+    """A panel that pairs while its backup runs is no longer asked over HTTP."""
+    entity, panel = offline
+    http = MagicMock(return_value=_answering_address(entity, panel))
+    entry = hass.config_entries.async_get_entry(entity._entry_id)
+    assert not paired_session_required(entry)
+    replaced, serving = panel._ws, panel._serving
+
+    async def pair(_args: dict[str, Any]) -> list[Answer]:
+        # The panel's new hello replaces this connection, so the backup gets no answer.
+        panel.offer_optional_rest = True
+        await panel.connect()
+        return []
+
+    panel.answers["backup"] = pair
+    carrier = session_carrier.SessionFirst(hass, entity._entry_id, http)
+    try:
+        with pytest.raises(PanelSessionRequiredError):
+            await carrier.async_backup_panel()
+    finally:
+        serving.cancel()
+        await replaced.close()
+
+    assert paired_session_required(entry)
+    assert panel.ops.count("backup") == 1
+    http.assert_not_called()
 
 
 @pytest.mark.parametrize("use_http", [False, True], ids=["session", "http-fallback"])
