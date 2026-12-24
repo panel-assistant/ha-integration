@@ -26,6 +26,7 @@ from adb_shell.exceptions import (
     TcpTimeoutException,
 )
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import HomeAssistantError
 
 from custom_components.panel_assistant import (
     adb_protocol,
@@ -39,6 +40,9 @@ from custom_components.panel_assistant.const import CONF_DEVICE_SETUP_OWED
 from custom_components.panel_assistant.panel_operations import (
     claim_panel_operation,
     release_panel_operation,
+)
+from custom_components.panel_assistant.repairs_failure import (
+    async_record_update_failure,
 )
 from custom_components.panel_assistant.transport_sessions import async_get_sessions
 
@@ -740,6 +744,42 @@ async def test_an_update_that_ends_early_in_a_pass_gets_all_its_tries(
     release_panel_operation(hass, entry.entry_id)
     assert tries == 2 + TRIES
     _assert_left_to_owner(hass, entry)
+
+
+async def test_an_update_that_fails_after_try_again_keeps_the_setup(
+    hass: HomeAssistant,
+    panel: Any,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Try again asks as a pass gives up; then a newer update fails.
+
+    Its Repair owns the setup from there: no try runs under it.
+    """
+    await _prepare_repair(panel)
+    entry = panel.entry
+    refresh = panel.coordinator.async_refresh
+    tries = 0
+
+    async def turned_away(*_args: Any, **_kwargs: Any) -> None:
+        nonlocal tries
+        tries += 1
+
+    async def final_read() -> None:
+        monkeypatch.setattr(panel.coordinator, "async_refresh", refresh)
+        device_setup.async_start(hass, entry, retry=True)
+        await async_record_update_failure(
+            hass, entry.entry_id, "Alpha", "9.0.0", HomeAssistantError("failed")
+        )
+        await refresh()
+
+    monkeypatch.setattr(device_setup, "async_attempt", turned_away)
+    monkeypatch.setattr(panel.coordinator, "async_refresh", final_read)
+    device_setup.async_start(hass, entry)
+    await _pass_ended(hass, entry)
+    await _pass_ended(hass, entry)
+    assert device_setup.update_unconfirmed(hass, entry.entry_id)
+    assert tries == TRIES
+    assert CONF_DEVICE_SETUP_OWED in entry.data
 
 
 async def test_a_restart_brings_the_repair_back_and_submit_still_works(

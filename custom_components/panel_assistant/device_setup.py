@@ -635,6 +635,8 @@ def async_update_failed(hass: HomeAssistant, entry_id: str) -> None:
     """A later update failure ends a running pass's Try again authority."""
     if (run := _runs(hass).get(entry_id)) is not None:
         run.held = False
+        if run.asked is not None:
+            run.asked = (run.asked[0], False)
 
 
 async def _async_run(
