@@ -45,8 +45,9 @@ export const githubApkName = (tag, packageId = PACKAGE_ID) =>
 // `.apk` asset for an updater or installer that cannot drive a build whose
 // classes moved package.
 const UNLISTED_SUFFIX = '.bin';
-/** Every APK asset name a release of this tag may carry for this app. */
-export const githubApkNames = tag => [githubApkName(tag), githubApkName(tag) + UNLISTED_SUFFIX];
+/** Every APK asset name a release of this tag may carry for one identity. */
+export const githubApkNames = (tag, packageId = PACKAGE_ID) =>
+  [githubApkName(tag, packageId), githubApkName(tag, packageId) + UNLISTED_SUFFIX];
 /** Whether a v1 install descriptor carries the identity its tag requires. A
  * GitHub release names the APK and version after its tag; a feed build names the
  * APK by its content and its tag number is exactly its versionCode.
@@ -56,7 +57,7 @@ export function descriptorIdentityValid(descriptor, tag, apkSha256) {
     return descriptor.releaseTag === tag && descriptor.versionName === tag.slice(1) &&
       (descriptor.renderer === 'gecko'
         ? descriptor.apkName === geckoName(tag, descriptor.supportedAbis[0])
-        : githubApkNames(tag).includes(descriptor.apkName));
+        : githubApkNames(tag, descriptor.packageId).includes(descriptor.apkName));
   }
   const code = buildTagVersionCode(tag);
   return code !== null && descriptor.releaseTag === tag && descriptor.versionCode === code &&
