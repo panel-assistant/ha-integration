@@ -5,12 +5,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
-from homeassistant.components.light import (
-    ATTR_BRIGHTNESS,
-    ATTR_EFFECT,
-    ATTR_RGB_COLOR,
-    LightEntity,
-)
+from homeassistant.components.light import LightEntity
 from homeassistant.components.light.const import ColorMode, LightEntityFeature
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant, callback
@@ -141,13 +136,15 @@ class NativeLight(NativeEntity, LightEntity, RestoreEntity):
     async def async_turn_on(self, **kwargs: Any) -> None:
         """Turn the light on, with any brightness, colour or effect asked for."""
         value: dict[str, Any] = {"on": True}
-        if (brightness := kwargs.get(ATTR_BRIGHTNESS)) is not None:
+        # The names of the service's fields. Home Assistant 2027.1 deprecates its
+        # constants for them, and 2026.8 does not have the replacements yet.
+        if (brightness := kwargs.get("brightness")) is not None:
             value["brightness"] = int(brightness)
-        if (color := kwargs.get(ATTR_RGB_COLOR)) is not None:
+        if (color := kwargs.get("rgb_color")) is not None:
             value["color"] = dict(
                 zip("rgb", (int(part) for part in color), strict=True)
             )
-        if (effect := kwargs.get(ATTR_EFFECT)) is not None:
+        if (effect := kwargs.get("effect")) is not None:
             value["effect"] = effect
         await self.async_command(value)
 
