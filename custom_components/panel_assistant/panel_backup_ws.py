@@ -2,14 +2,15 @@
 
 Administrators only. A restore travels over the target panel's own session, so
 it only ever reaches a panel that is signed in. A real restore first keeps a
-"before restore" snapshot of the target, and is refused if that fails, so a
-restore can always be undone from the same list.
+"before restore" snapshot of the target, and is refused if that fails or if the
+session changes meanwhile, so a restore can always be undone from the same list.
 """
 
 from __future__ import annotations
 
 import logging
 from collections.abc import Awaitable, Callable
+from functools import partial
 from typing import Any
 
 import voluptuous as vol
@@ -30,8 +31,15 @@ from .panel_backup_archive import (
     PanelBackupNotFoundError,
     PanelBackupPinnedError,
 )
+from .panel_names import panel_display_name
 from .runtime import async_get_panel_backups
-from .session_carrier import SessionCarrier, SessionFirst, SessionNotServedError
+from .session_carrier import (
+    PanelRestoreRefusedError,
+    SessionCarrier,
+    SessionFirst,
+    SessionNotServedError,
+)
+from .transport_sessions import async_get_sessions, session_manages
 
 _LOGGER = logging.getLogger(__name__)
 _ID = vol.All(str, vol.Length(min=1, max=128))
@@ -43,7 +51,7 @@ _Restore = Callable[..., Awaitable[dict[str, Any]]]
 
 def _panel_names(hass: HomeAssistant) -> dict[str, str]:
     return {
-        entry.entry_id: entry.title
+        entry.entry_id: panel_display_name(hass, entry)
         for entry in hass.config_entries.async_entries(DOMAIN)
     }
 
@@ -64,8 +72,11 @@ def _backup_of(hass: HomeAssistant, entry_id: str) -> SessionFirst:
 
 
 def _restore_of(hass: HomeAssistant, entry_id: str) -> _Restore:
-    """The target panel's restore, over its own session only."""
-    return SessionCarrier(hass, entry_id).async_restore_panel
+    """The target panel's restore, over the session it has now and no later one."""
+    session = async_get_sessions(hass).get(entry_id)
+    if not session_manages(session):
+        raise SessionNotServedError
+    return partial(SessionCarrier(hass, entry_id).async_restore_panel, session=session)
 
 
 def _send_busy(connection: ActiveConnection, msg_id: int) -> None:
@@ -264,6 +275,12 @@ async def ws_restore(
             msg["id"], "panel_backup_not_found", "That backup is no longer kept."
         )
         return
+    try:
+        # Chosen before the snapshot, so no later session is sent the restore.
+        restore = _restore_of(hass, entry_id)
+    except SessionNotServedError:
+        _send_not_connected(connection, msg["id"])
+        return
     if not dry_run:
         # The point to come back to if this restore is not what was wanted.
         try:
@@ -292,17 +309,25 @@ async def ws_restore(
             )
             return
     try:
-        result = await _restore_of(hass, entry_id)(archive, dry_run=dry_run)
+        result = await restore(archive, dry_run=dry_run)
     except UpdateBusyError:
         _send_busy(connection, msg["id"])
         return
     except SessionNotServedError:
         _send_not_connected(connection, msg["id"])
         return
-    except Exception as err:  # the panel's own reason where it gave one
-        _LOGGER.info("Restoring %s failed: %r", entry_id, err)
+    except PanelRestoreRefusedError as err:
+        _LOGGER.info("Restoring %s was refused: %r", entry_id, err)
         connection.send_error(
             msg["id"], "panel_restore_failed", str(err) or "The panel refused it."
+        )
+        return
+    except Exception as err:  # no answer: the panel may still be restoring
+        _LOGGER.info("Restoring %s was not confirmed: %r", entry_id, err)
+        connection.send_error(
+            msg["id"],
+            "panel_restore_unconfirmed",
+            "The panel did not confirm the restore.",
         )
         return
     if not dry_run:

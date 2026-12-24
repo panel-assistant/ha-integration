@@ -2,9 +2,9 @@
 const NOTIFICATION_EVENTS = new Set(['current', 'added', 'updated', 'removed']);
 
 export class NotificationDot {
-  #dot; #alerts = null;
+  #dot; #changed; #alerts = null;
 
-  constructor(dot) { this.#dot = dot; }
+  constructor(dot, changed) { this.#dot = dot; this.#changed = changed; }
 
   // Follows the notifications of this connection; none hides the dot.
   follow(connection) {
@@ -14,6 +14,7 @@ export class NotificationDot {
       this.#alerts = null;
       alerts.unsubscribe?.then(unsubscribe => unsubscribe()).catch(() => {});
       this.#dot.hidden = true;
+      this.#changed();
     }
     if (!connection?.subscribeMessage) return;
     const next = { connection, notifications: {}, unsubscribe: null };
@@ -30,5 +31,6 @@ export class NotificationDot {
     else if (event.type === 'removed') for (const id of Object.keys(event.notifications)) delete alerts.notifications[id];
     else alerts.notifications = { ...alerts.notifications, ...event.notifications };
     this.#dot.hidden = Object.keys(alerts.notifications).length === 0;
+    this.#changed();
   }
 }

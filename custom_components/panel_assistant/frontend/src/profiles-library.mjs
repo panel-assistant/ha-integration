@@ -51,9 +51,11 @@ export const PROFILES_CSS = `.all #all-profiles .note,.all #all-profiles pre{ove
   }
   /* Edit: the editor keeps the height its bar was dragged to; over the whole window it fills it. */
   .all .pr-editor-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;margin:10px 0 6px;font-size:.82rem;color:var(--dim)}
-  .all .pr-editor-frame{border:1px solid var(--border);border-bottom:0;border-radius:8px 8px 0 0;overflow:hidden}
+  .all .pr-editor-frame{border:1px solid var(--border2);border-bottom:0;border-radius:8px 8px 0 0;overflow:hidden}
   .all .pr-editor-frame .profile-editor,.all .pr-editor-frame .profile-source-fallback{height:100%;min-height:0}
-  .all .pr-grip{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:.72rem;color:var(--dim);border:1px solid var(--border);border-radius:0 0 8px 8px;padding:4px 0 5px;cursor:ns-resize;user-select:none;touch-action:none;background:var(--input-bg)}
+  /* The frame cuts off anything drawn outside the field, so its focus ring is drawn inside. */
+  .all .pr-editor-frame .profile-source-fallback:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+  .all .pr-grip{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:.72rem;color:var(--dim);border:1px solid var(--border2);border-radius:0 0 8px 8px;padding:4px 0 5px;cursor:ns-resize;user-select:none;touch-action:none;background:var(--input-bg)}
   .all .pr-grip-bar{width:40px;height:4px;border-radius:2px;background:var(--border-strong)}
   .all .pr-grip:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
   .all .pr-edit-foot{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:baseline;justify-content:space-between;margin-top:10px}
@@ -64,7 +66,7 @@ export const PROFILES_CSS = `.all #all-profiles .note,.all #all-profiles pre{ove
   .all .pr-full-bar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:baseline}
   .all .pr-full-bar b{margin-right:auto}
   .all .pr-full-home{min-height:0;min-width:0}
-  .all .pr-editor-frame.pr-editor-full{height:100%!important;border-bottom:1px solid var(--border);border-radius:8px}
+  .all .pr-editor-frame.pr-editor-full{height:100%!important;border-bottom:1px solid var(--border2);border-radius:8px}
   /* Check: problems, then the changes against what the panel runs. */
   .all .pr-result{display:grid;gap:10px}
   /* Send: buttons and their descriptions top-aligned, descriptions sharing one left edge. */
@@ -73,7 +75,7 @@ export const PROFILES_CSS = `.all #all-profiles .note,.all #all-profiles pre{ove
   /* The type menu takes a line of its own under its button and help, across the card, so a long type name is not cut. */
   .all .pr-send-row>.pr-type-pick{grid-column:1/-1;border-top:0;padding-top:0}
   /* A menu sizes itself to its longest choice; at 100% of its cell it takes the column's width instead of setting it. */
-  .all .pr-type-pick select{width:100%;min-width:0}
+  .all .pr-type-pick select{width:100%;min-width:0;background:var(--input-bg2);border:1px solid var(--border2);color:var(--text)}
   .all .pr-send-row{display:contents}
   .all .pr-send-row>*{padding:10px 0;border-top:1px solid var(--config-divider)}
   .all .pr-send-row:first-child>*{border-top:0;padding-top:0}
@@ -91,7 +93,7 @@ export const PROFILES_CSS = `.all #all-profiles .note,.all #all-profiles pre{ove
 export const PROFILES_MARKUP = `<div id="all-profiles" hidden>
 <p id="pr-storage" class="pr-warning" role="alert" hidden></p>
 <details id="pr-panels-section" class="card" open>
-  <summary><span id="pr-panels-title"></span><span class="pill"><small id="pr-panels-count"></small><span id="pr-panels-attention" class="pr-attention"></span></span></summary>
+  <summary><span id="pr-panels-title" role="heading" aria-level="2"></span><span class="pill"><small id="pr-panels-count"></small><span id="pr-panels-attention" class="pr-attention"></span></span></summary>
   <p id="pr-panels-help" class="note"></p>
   <div class="pr-prow pr-prow-head" aria-hidden="true"><span id="pr-col-panel"></span><span id="pr-col-profile"></span><span id="pr-col-state"></span></div>
   <div id="pr-panels" class="pr-panels"></div>
@@ -106,7 +108,7 @@ export const PROFILES_MARKUP = `<div id="all-profiles" hidden>
     <div id="pr-editor" class="profile-editor" hidden></div>
     <textarea id="pr-yaml" class="profile-source-fallback" spellcheck="false" autocomplete="off"></textarea>
   </div></div>
-  <div id="pr-grip" class="pr-grip" role="separator" aria-orientation="horizontal" aria-controls="pr-editor-frame" tabindex="0"><span class="pr-grip-bar"></span><span id="pr-grip-label"></span></div>
+  <div id="pr-grip" class="pr-grip" role="separator" aria-orientation="horizontal" aria-controls="pr-editor-frame" aria-labelledby="pr-grip-label" aria-valuemin="160" tabindex="0"><span class="pr-grip-bar"></span><span id="pr-grip-label"></span></div>
   <div class="pr-edit-foot"><div class="fctl"><button id="pr-discard" class="pbtn" type="button"></button><button id="pr-delete" class="pbtn danger" type="button"></button></div><span id="pr-library-size" class="note" hidden></span></div>
 </section>
 <div class="card-grid pr-steps">
@@ -127,7 +129,7 @@ export const PROFILES_MARKUP = `<div id="all-profiles" hidden>
   </div>
 </section>
 <details id="pr-delivery-section" class="card" open>
-  <summary><span id="pr-deliver-title"></span> <small id="pr-deliver-sub"></small></summary>
+  <summary><span id="pr-deliver-title" role="heading" aria-level="2"></span> <small id="pr-deliver-sub"></small></summary>
   <div class="frow frow-field"><label id="pr-tools-label" class="flabel" for="pr-tools-target"></label><div class="fctl"><select id="pr-tools-target"></select><button id="pr-inspect" class="pbtn" type="button"></button></div></div>
   <p id="pr-installed-title" class="pr-quiet"></p>
   <div id="pr-installed" class="pr-installed" aria-live="polite"></div>
@@ -135,7 +137,7 @@ export const PROFILES_MARKUP = `<div id="all-profiles" hidden>
   <details class="disclosure"><summary id="pr-detail-label"></summary><pre id="pr-detail" class="wiz-preview"></pre></details>
 </details>
 <details id="pr-recovery-section" class="card" open>
-  <summary><span id="pr-recovery-title"></span> <small id="pr-recovery-sub"></small></summary>
+  <summary><span id="pr-recovery-title" role="heading" aria-level="2"></span> <small id="pr-recovery-sub"></small></summary>
   <p id="pr-recovery-for" class="note"></p>
   <div class="frow frow-action frow-buttons"><div class="fctl"><button id="pr-select_auto" class="pbtn" type="button"></button><button id="pr-rollback" class="pbtn" type="button"></button></div></div>
   <p id="pr-central-recovery-note" class="note" hidden></p>
@@ -152,8 +154,9 @@ const TEXT = { title:'editSection', 'library-label':'profileMenu', new:'new', fo
 const PANELS_OPEN_KEY = 'panel_assistant.profiles.panels_open';
 const PANEL_RECOVERY = {select_auto:'selectAutoConfirm', rollback:'rollbackConfirm'};
 const refKey = ref => JSON.stringify(ref);
-// What went wrong, in the words of whoever refused it, else the page's own.
-const failure = e => e.message ? { text: e.message } : 'failed';
+// What went wrong, in Panel Assistant's own words where it refused; any other error is a code or browser text.
+const refusalText = e => ['profile_invalid', 'profile_unavailable'].includes(e.code) && e.message || '';
+const failure = e => refusalText(e) ? { text: refusalText(e) } : 'failed';
 const operationDetails = view => {
   const r=view.result??{};
   const summary=r.summary;
@@ -333,12 +336,15 @@ export class ProfilesLibrary {
     this.#statusFor = target;
     this.#checkedKey = this.#observations.session(target);
     this.#error = false;
+    this.#detail = '';
     this.render();
     try {
       const view = await this.#ws('validate', { entry_id: target, yaml });
       if (run !== this.#validating || this.#checkedKey !== this.#observations.session(target)) return;
       if (view.outcome !== 'applied') {
-        this.#editor.report([{ severity: 'error', message: view.code, key: 'refused' }]);
+        this.#editor.report([{ severity: 'error', key: 'refused' }]);
+        this.#detail = operationDetails(view);
+        this.#inspected = false;
         this.#status = 'refused';
         this.#error = true;
         return;
@@ -355,7 +361,7 @@ export class ProfilesLibrary {
       this.#status = this.#error ? 'incompatible' : 'valid';
     } catch (e) {
       if (run !== this.#validating) return;
-      this.#editor.report([{ severity: 'error', message: e.message, key: 'failed' }]);
+      this.#editor.report([{ severity: 'error', message: refusalText(e), key: 'failed' }]);
       this.#status = failure(e);
       this.#error = true;
     } finally {
@@ -584,7 +590,7 @@ export class ProfilesLibrary {
         if(mine()){
           this.#inspected=false;this.#detail=m=>results.map(r=>`${this.#library.panelName(r.entry_id)}: ${stateName(r.state,m)}${r.ref?` · ${r.ref.id} @ ${r.ref.revision}`:''}${r.reason?` · ${r.reason}`:''}${r.assignment_changed?` · ${m.assignmentChanged}`:''}`).join('\n')+`\n\n${JSON.stringify(results,null,2)}`;
           const changed=results.some(r=>r.assignment_changed||r.reason==='assignment_changed');
-          this.#error=results.some(r=>r.state!=='delivered')||changed;this.#status=changed?'assignmentChanged':'reconcileResult';
+          this.#error=results.some(r=>r.state!=='delivered')||changed;this.#status=changed?'assignmentChanged':results.some(r=>r.result?.compatible===false)?'stateRejected':this.#error?'sendAgainFailed':'reconcileResult';
         }
         await this.load();
       } else if(action==='save'||action==='capture') {
@@ -719,7 +725,7 @@ export class ProfilesLibrary {
     const rules=fresh&&evidence?.at===this.#observations.session(this.#target)&&Number.isInteger(evidence.revision)
       &&evidence.revision===catalog.catalog_revision?evidence.rules:null;
     const items=panel?installedFacts(catalog,{library:this.#library,fresh,rules,messages:m}):[];
-    const empty=!panel?m.choosePanel:!panel.online?formatFrontendMessage(m.installedOffline,{panel:panel.title}):!catalog?formatFrontendMessage(m.installedReading,{panel:panel.title}):m.installedNone;
+    const empty=!panel?m.choosePanel:!panel.online?formatFrontendMessage(m.installedOffline,{panel:panel.title}):!catalog?formatFrontendMessage(observation.failed?m.installedNotRead:m.installedReading,{panel:panel.title}):m.installedNone;
     const installed=keyedRows(this.#$('installed'),items.length?items:[{empty}],item=>item.empty??refKey(item.ref),item=>JSON.stringify(item),item=>installedRow(item,m));
     for(const button of installed.map(row=>row.button).filter(Boolean))setDisabled(button,blocked||!this.#library.writable||!fresh||this.#dirty&&button.dataset.action==='capture');
     // Facts belong to the session they were read in; a newer session shows none until it answers.
@@ -734,7 +740,7 @@ export class ProfilesLibrary {
     if(this.#statusFor&&this.#statusFor===this.#target&&this.#statusAt&&this.#statusAt!==this.#observations.session(this.#target)&&!this.#busy){this.#status='';this.#error=false;this.#detail='';this.#statusFor='';this.#statusAt='';}
     if(!this.#checkedKey||this.#checkedKey===this.#observations.session(this.#target))return;
     this.#checkedKey='';this.#validating++;this.#editor.report(null);
-    if(this.#statusFor===this.#target){this.#status='';this.#error=false;this.#statusFor='';}
+    if(this.#statusFor===this.#target){this.#status='';this.#error=false;this.#detail='';this.#statusFor='';}
   }
   render() {
     this.#dropStaleCheck();
@@ -745,7 +751,7 @@ export class ProfilesLibrary {
     for(const [id,key] of Object.entries(TEXT))setText(this.#$(id),m[key]);
     const blocked=this.#busy||this.#loadingKey!==null;
     // Storage: a line only when something is wrong, since saving is then off.
-    const storage=!this.#library.loaded?'':this.#library.storage==='unreadable'?m.storageUnreadable:this.#library.writable?'':m.storageReadOnly;
+    const storage=this.#library.loaded&&!this.#library.writable?m.storageUnreadable:'';
     setText(this.#$('storage'),storage);setHidden(this.#$('storage'),!storage);
     this.#renderPanels(blocked);
     // Edit: the profiles your panels use, earlier versions of the chosen one, then the rest.
@@ -791,7 +797,7 @@ export class ProfilesLibrary {
     const holds=this.#holds(this.#key);
     const history=selected?.is_head===false||!!this.#key&&this.#loadedKey===this.#key&&!this.#loadedLatest;
     const canTry=holds&&!this.#dirty&&selected?.is_head!==false&&!!this.#target;
-    setText(this.#$('assign-panel-help'),!this.#target?m.choosePanel:history?m.revisionHistory:this.#key&&!holds&&!this.#dirty?m.openProfileFirst:this.#dirty||!this.#key?m.tryNeedsSave:`${formatFrontendMessage(m.tryOnHelp,{panel:targetName})}${online?'':` ${m.updatesOnReconnect}.`}`);
+    setText(this.#$('assign-panel-help'),!this.#target?m.choosePanel:history?m.revisionHistory:this.#key&&!holds&&!this.#dirty?m.openProfileFirst:!this.#key&&!this.#dirty?m.chooseProfile:this.#dirty?m.tryNeedsSave:`${formatFrontendMessage(m.tryOnHelp,{panel:targetName})}${online?'':` ${m.updatesOnReconnect}.`}`);
     const types=[...new Map(this.#library.profiles.filter(p=>p.source==='stock'&&p.is_head!==false).map(p=>[p.ref.id,p.display_name])).entries()];
     this.#menu(this.#$('type'),[{rows:[['',m.chooseType],...types]}],this.#sendType());
     // A custom profile always picks; a supplied one shows the menu only while it is also another type's default.

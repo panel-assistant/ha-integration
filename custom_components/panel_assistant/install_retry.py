@@ -112,7 +112,7 @@ async def async_retry_install_job(
 ) -> InstallJobReceipt:
     """Create a fresh job only if the previous physical target still matches."""
     if previous.phase not in {InstallPhase.FAILED, InstallPhase.RECOVERY_REQUIRED}:
-        raise RetrySafetyHold("retry_no_longer_needed")
+        raise RetrySafetyHold("retry_cannot_prove_safe")
     try:
         address = normalize_address(previous.target.address)
         target = await async_pin_install_target(hass, address)

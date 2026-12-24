@@ -101,9 +101,9 @@ export const OVERVIEW_CSS = `
   @media (prefers-reduced-motion:reduce){.all :is(.ov-btns,.ov-dialog) .pbtn[aria-busy=true]::before,.all .ov-switch input[aria-busy=true]+.toggle::after{animation:none}}
   .all .ov-btns .pbtn.busy{color:var(--accent);border-color:currentColor;animation:ov-pulse .9s ease-in-out infinite alternate}
   .all .ov-btns .pbtn.done{color:var(--fg-ok);border-color:currentColor}
-  .all .ov-btns .pbtn.done::after{content:"✓";position:absolute;top:-7px;right:-7px;width:16px;height:16px;border-radius:50%;background:var(--fg-ok);color:#fff;font-size:11px;line-height:16px;text-align:center}
+  .all .ov-btns .pbtn.done::after{content:"✓";position:absolute;top:-7px;right:-7px;width:16px;height:16px;border-radius:50%;background:var(--fg-ok);color:var(--card);font-size:11px;line-height:16px;text-align:center}
   .all .ov-btns .pbtn.fail{color:var(--fg-bad);border-color:currentColor}
-  @keyframes ov-pulse{from{opacity:1}to{opacity:.55}}
+  @keyframes ov-pulse{from{opacity:1}to{opacity:.85}}
   @media (prefers-reduced-motion:reduce){.all .ov-btns .pbtn.busy{animation:none}}
   .all .ov-live{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
   .all .ov-btns .ov-reboot{margin-left:auto}
@@ -133,7 +133,7 @@ export const OVERVIEW_MARKUP = `<div id="all-overview" hidden>
     <p id="ov-empty" class="muted" hidden></p>
     <dialog id="ov-dialog" class="ov-dialog" aria-labelledby="ov-dialog-title">
       <div class="ov-dialog-head"><b id="ov-dialog-title"></b><span id="ov-dialog-where" class="muted"></span><span class="ov-grow"></span><button id="ov-refresh" class="pbtn" type="button"></button><button id="ov-close" class="pbtn" type="button"></button></div>
-      <button id="ov-shot" class="ov-shot" type="button"><img id="ov-shot-img" alt=""></button>
+      <button id="ov-shot" class="ov-shot" type="button" aria-describedby="ov-shot-status"><img id="ov-shot-img" alt=""></button>
       <p id="ov-shot-status" class="ov-shot-status" role="status" aria-live="polite"></p>
       <div class="ov-dialog-foot"><button id="ov-back" class="pbtn" type="button"></button><button id="ov-home" class="pbtn" type="button"></button><button id="ov-launcher" class="pbtn" type="button"></button><button id="ov-settings" class="pbtn" type="button"></button><span class="ov-grow"></span><span id="ov-screen-label" class="muted"></span><label class="ov-switch"><input id="ov-screen" type="checkbox"><span class="toggle"></span></label></div>
     </dialog>
@@ -183,7 +183,7 @@ function validCard(card) {
 }
 
 export class PanelOverview {
-  #root; #host; #active = false; #subscription = null; #cards = null; #views = new Map();
+  #root; #host; #active = false; #subscription = null; #failed = false; #cards = null; #views = new Map();
   #dialog = null; #shotBusy = false; #issuesLoaded = false; #measured = '';
   #$ = id => this.#root.querySelector(`#${id}`);
 
@@ -253,11 +253,20 @@ export class PanelOverview {
     const subscription = { connection: hass.connection, unsubscribe: null };
     this.#subscription = subscription;
     subscription.unsubscribe = Promise.resolve().then(() => hass.connection.subscribeMessage(event => {
-      if (this.#subscription !== subscription || !Array.isArray(event?.panels)) return;
+      if (this.#subscription !== subscription) return;
+      // Something else on the page ended it by its number (see subscription_end.py).
+      if (event?.kind === 'ended') { this.#end(false); this.#sync(); return; }
+      if (!Array.isArray(event?.panels)) return;
       this.#cards = event.panels.filter(validCard).slice(0, 200);
+      this.#failed = false;
       this.render();
     }, { type: OVERVIEW_TYPE }, { resubscribe: false }));
-    subscription.unsubscribe.catch(() => { if (this.#subscription === subscription) this.#subscription = null; });
+    subscription.unsubscribe.catch(() => {
+      if (this.#subscription !== subscription) return;
+      this.#subscription = null;
+      this.#failed = true;
+      this.render();
+    });
   }
 
   // After a reconnect the old socket's subscription is gone and its unsubscribe must not be called.
@@ -300,8 +309,9 @@ export class PanelOverview {
     setAttr(this.#$('ov-close'), 'aria-label', messages.close);
     setAttr(this.#$('ov-screen'), 'aria-label', messages.screen);
     const cards = this.#cards;
-    setHidden(this.#$('ov-empty'), cards === null || cards.length > 0);
-    setText(this.#$('ov-empty'), cards === null ? '' : messages.empty);
+    const unread = cards === null && this.#failed;
+    setHidden(this.#$('ov-empty'), !unread && (cards === null || cards.length > 0));
+    setText(this.#$('ov-empty'), unread ? messages.loadFailed : cards === null ? '' : messages.empty);
     this.#summary(cards ?? [], messages);
     const grid = this.#$('ov-grid');
     const seen = new Set();
@@ -328,7 +338,10 @@ export class PanelOverview {
         setHidden(screen.parentElement ?? screen, !card.controls?.includes('screen'));
         for (const [id, control] of DIALOG_BUTTONS) setHidden(this.#$(id), !card.controls?.includes(control));
         this.#dialog.control = card.preview_control !== false;
-        setAttr(this.#$('ov-shot'), 'class', this.#dialog.control ? 'ov-shot' : 'ov-shot view-only');
+        const shot = this.#$('ov-shot');
+        setAttr(shot, 'class', this.#dialog.control ? 'ov-shot' : 'ov-shot view-only');
+        setAttr(shot, 'aria-label', this.#dialog.control ? messages.view : messages.viewOnly);
+        setDisabled(shot, !this.#dialog.control);
       }
     }
   }
@@ -576,6 +589,7 @@ class CardView {
     }
     const why = el('p', 'ov-why');
     const error = el('p', 'ov-error');
+    error.setAttribute('role', 'alert');
     const live = el('span', 'ov-live');
     live.setAttribute('role', 'status');
     ctl.append(screen, buttons, why, error, live);
@@ -709,7 +723,8 @@ class CardView {
   #controls(card, messages) {
     const p = this.#parts;
     const controls = new Set(card.controls ?? []);
-    const live = card.state === 'online' && card.preview !== false;
+    // Only a live session describes controls, so a panel that cannot show its screen still offers them.
+    const live = card.state === 'online' && (card.preview !== false || controls.size > 0);
     // Screen: the switch and slider follow the panel's report, except while dragged or just sent.
     const hasScreen = live && controls.has('screen');
     setHidden(p.screen, !hasScreen);
@@ -767,7 +782,8 @@ class CardView {
     setHidden(p.buttons, shown.length === 0);
     // Online by its polls but with no session to Panel Assistant: its controls wait for the session.
     const why = live ? '' : card.state === 'restarting' ? messages.whyRestarting
-      : card.state === 'online' ? messages.whyNoSession : messages.whyOffline;
+      : card.state === 'online' ? messages.whyNoSession
+      : card.state === 'not_loaded' ? messages.whyNotLoaded : messages.whyOffline;
     setText(p.why, why);
     setHidden(p.why, !why);
     setText(p.error, this.#error?.text ?? '');

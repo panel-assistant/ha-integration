@@ -38,7 +38,7 @@ test('copy is keyed, markup carries no text and the frame is a titled iframe san
   assert.equal($('#github').getAttribute('aria-label'), SIDEBAR_MESSAGES.community);
   assert.equal($('#github').getAttribute('title'), SIDEBAR_MESSAGES.community);
   assert.equal($('#github').getAttribute('href'), null);
-  assert.equal($('#device').getAttribute('aria-label'), SIDEBAR_MESSAGES.device);
+  assert.equal($('#device').getAttribute('aria-label'), SIDEBAR_MESSAGES.showDevice);
   assert.equal($('#device').getAttribute('title'), SIDEBAR_MESSAGES.device);
   assert.equal($('#frame').getAttribute('title'), SIDEBAR_MESSAGES.frameTitle);
   assert.deepEqual($('#frame').getAttribute('sandbox').split(' ').sort(), ['allow-downloads', 'allow-forms', 'allow-modals', 'allow-popups', 'allow-popups-to-escape-sandbox', 'allow-scripts']);
@@ -87,9 +87,11 @@ test('panel titles render as text and the first panel opens a session', async ()
 
 test('an opened event with a foreign URL never loads the frame', async () => {
   const { $, subs } = await mount(fakeHass());
+  assert.equal($('#announce').textContent, openingText('one'));
   subs[0].callback({ kind: 'opened', url: 'https://evil.example/' });
   assert.equal($('#frame').getAttribute('src'), null);
   assert.equal($('#status').textContent, SIDEBAR_MESSAGES.failed);
+  assert.equal($('#announce').textContent, SIDEBAR_MESSAGES.failed);
   assert.equal($('#failure').hidden, false);
   assert.equal($('#failure-status').textContent, SIDEBAR_MESSAGES.failed);
   assert.equal($('#next-step').textContent, SIDEBAR_MESSAGES.failedNext);
@@ -218,7 +220,10 @@ test('a list subscription Home Assistant refuses says so and subscribes again la
   hass.listFails = true;
   const { $, subs } = await mount(hass);
   await tick();
-  assert.equal($('#status').textContent, SIDEBAR_MESSAGES.failed);
+  assert.equal($('#failure').hidden, false);
+  assert.equal($('#failure-status').textContent, SIDEBAR_MESSAGES.listFailed);
+  assert.equal($('#next-step').textContent, SIDEBAR_MESSAGES.listFailedNext);
+  assert.equal($('#failure-pill').textContent, SIDEBAR_MESSAGES.pillNotLoaded);
   assert.equal(subs.length, 0);
   hass.listFails = false;
   assert.equal(await retry(), 1);
@@ -452,7 +457,19 @@ test('empty and invalid lists show their messages', async () => {
   assert.equal($('#add').hidden, false);
   assert.equal($('#device').hidden, true, 'no panel selected, nothing to link to');
   const { $: $$ } = await mount(fakeHass({ panels: [row('x', 'online')] }));
-  assert.equal($$('#status').textContent, SIDEBAR_MESSAGES.failed);
+  assert.equal($$('#failure-status').textContent, SIDEBAR_MESSAGES.listFailed);
+});
+
+test('a list that cannot be read ends its subscription and is asked for again later', async () => {
+  const hass = fakeHass();
+  const { $ } = await mount(hass);
+  await hass.push('invalid'); await tick();
+  assert.equal($('#failure-status').textContent, SIDEBAR_MESSAGES.listFailed);
+  assert.equal(hass.lists[0].unsubscribed, 1);
+  hass.panels = [row('one')];
+  assert.equal(await retry(), 1);
+  assert.equal(hass.calls, 2);
+  assert.equal($('#failure').hidden, true, 'a readable list clears the failure');
 });
 
 test('the device link points at the selected panel and navigates inside Home Assistant', async () => {
@@ -610,7 +627,7 @@ test('on a phone the ellipsis opens the links as a menu that any choice, outside
 });
 
 test('on a phone the menu button carries Home Assistant\'s notification dot', async () => {
-  const hass = fakeHass();
+  const hass = { ...fakeHass(), localize: key => key === 'ui.notification_drawer.title' ? 'Notifications' : '' };
   const { panel, $, subs } = await mount(hass, true);
   const alerts = () => subs.filter(sub => sub.message.type === 'persistent_notification/subscribe');
   assert.equal(alerts().length, 1);
@@ -623,12 +640,17 @@ test('on a phone the menu button carries Home Assistant\'s notification dot', as
   assert.equal($('#dot').hidden, true);
   sub.callback({ type: 'added', notifications: { a: { message: 'x' }, b: { message: 'y' } } });
   assert.equal($('#dot').hidden, false);
+  assert.equal($('#menu').getAttribute('aria-label'), `${SIDEBAR_MESSAGES.menu}, Notifications`, 'the name says what the dot shows');
+  panel.hass = { ...hass, language: 'de' }; await tick();
+  assert.equal($('#menu').getAttribute('aria-label'), 'Navigation öffnen, Notifications', 'a redraw keeps it');
+  panel.hass = { ...hass }; await tick();
   sub.callback({ type: 'removed', notifications: { a: {} } });
   assert.equal($('#dot').hidden, false, 'one notification is left');
   for (const junk of [{ kind: 'opened', url: url(TOKEN) }, { type: 'removed' }, { type: 'bogus', notifications: { b: {} } }, null]) sub.callback(junk);
   assert.equal($('#dot').hidden, false, 'other events never change the dot');
   sub.callback({ type: 'removed', notifications: { b: {} } });
   assert.equal($('#dot').hidden, true);
+  assert.equal($('#menu').getAttribute('aria-label'), SIDEBAR_MESSAGES.menu);
   sub.callback({ type: 'updated', notifications: { c: {} } });
   assert.equal($('#dot').hidden, false);
   sub.callback({ type: 'current', notifications: {} });
@@ -668,7 +690,55 @@ test('a lost connection keeps the list and session; the reconnect subscribes aga
   hass.lists[0].callback({ kind: 'panels', panels: [] }); await tick();
   assert.equal(subs[1].unsubscribed, 0, 'the old socket\'s list is no longer heard');
   await hass.push('invalid');
-  assert.equal($('#status').textContent, SIDEBAR_MESSAGES.failed);
+  assert.equal($('#failure-status').textContent, SIDEBAR_MESSAGES.listFailed);
+});
+
+test('a panel list something else on the page ended is subscribed again once, and the open panel stays', async () => {
+  const hass = fakeHass();
+  const { $, subs } = await mount(hass);
+  subs[0].callback({ kind: 'opened', url: url(TOKEN) });
+  served($('#frame'), '');
+  const frame = $('#frame');
+  hass.lists[0].callback({ kind: 'ended' }); await tick();
+  assert.equal(hass.calls, 2);
+  assert.equal(hass.lists[0].unsubscribed, 0, 'Home Assistant has already ended it');
+  assert.equal(subs.length, 1, 'the panel keeps its session');
+  assert.equal($('#frame'), frame);
+  assert.equal(frame.getAttribute('src'), url(TOKEN));
+  assert.equal($('#failure').hidden, true);
+  await hass.push([row('one', 'reachable', 'Renamed'), row('two')]);
+  assert.equal($('#panels').children[1].children[0].textContent, 'Renamed');
+});
+
+test('a panel list the sidebar ended itself is not subscribed again', async () => {
+  const hass = fakeHass();
+  const { panel } = await mount(hass);
+  panel.isConnected = false; panel.disconnectedCallback(); await tick();
+  assert.equal(hass.lists[0].unsubscribed, 1);
+  hass.lists[0].callback({ kind: 'ended' }); await tick();
+  assert.equal(hass.calls, 1);
+});
+
+test('a panel session something else on the page ended is resumed with its page kept', async () => {
+  const hass = fakeHass();
+  const { $, subs } = await mount(hass);
+  subs[0].callback({ kind: 'opened', url: url(TOKEN) });
+  served($('#frame'), '');
+  const frame = $('#frame');
+  subs[0].callback({ kind: 'ended' }); await tick();
+  assert.equal(subs.length, 2);
+  assert.equal(subs[1].message.resume, TOKEN);
+  assert.equal(subs[0].unsubscribed, 0, 'Home Assistant has already ended it');
+  // The connection never went, so what the page asks for meanwhile is passed on and it is told nothing.
+  const target = frame.contentWindow, told = target.posted.length;
+  hass.handlers['panel_assistant/ui'] = () => ({ command_id: 'c1', outcome: 'applied' });
+  fromWindow(target, { type: RELAY_TYPE, frame: { kind: 'command', command_id: 'c1', channel: 'brightness', value: 1 } }); await tick();
+  assert.deepEqual(target.posted.slice(told).map(([message]) => message), [{ type: RELAY_TYPE, frame: { command_id: 'c1', outcome: 'applied' } }]);
+  subs[1].callback({ kind: 'opened', url: url(TOKEN) });
+  assert.equal(target.posted.length, told + 1);
+  assert.equal($('#frame'), frame);
+  assert.equal(frame.getAttribute('src'), url(TOKEN));
+  assert.equal(frame.dataset.ready, 'true');
 });
 
 test('the top menu shows the integration version and build from the panel config, as text', () => {
@@ -726,7 +796,7 @@ test('every SIDEBAR_MESSAGES key renders through the real component; nothing is 
   }
   seen(bare.shadowRoot.querySelector('#settings').getAttribute('aria-label'));
   seen(bare.shadowRoot.querySelector('#github').getAttribute('aria-label'));
-  seen(bare.shadowRoot.querySelector('#device').getAttribute('aria-label'));
+  seen(bare.shadowRoot.querySelector('#device').getAttribute('title'));
   seen(bare.shadowRoot.querySelector('#frame').getAttribute('title'));
   bare.narrow = true;
   seen(bare.shadowRoot.querySelector('#add-label').textContent);
@@ -774,6 +844,8 @@ test('every SIDEBAR_MESSAGES key renders through the real component; nothing is 
     const { $, subs } = await mount(fakeHass());
     subs[0].callback({ kind: 'opened', url: 'https://evil.example/' });
     seen($('#status').textContent);
+    seen($('#next-step').textContent);
+    seen($('#failure-pill').textContent);
   }
   {
     const hass = fakeHass();
@@ -1038,7 +1110,8 @@ test('sidebar language switching redraws navigation, accessibility, restart reas
       assert.equal($('#menu').getAttribute('aria-label'), messages.menu);
       assert.equal($('#frame').getAttribute('title'), messages.frameTitle);
       assert.equal($('#settings').getAttribute('title'), messages.integrationSettings);
-      assert.equal($('#device').getAttribute('aria-label'), messages.device);
+      assert.equal($('#device').getAttribute('aria-label'), messages.showDevice);
+      assert.equal($('#device').getAttribute('title'), messages.device);
       const status = state === 'restarting' ? formatFrontendMessage(messages.restarting, { reason: frontendMessages('sidebarReason', language).settings }) : messages[state];
       assert.equal($('#panels').children[1].children[1].textContent, state === 'restarting' ? `Panel <b>$&</b> · ${status}` : `Panel <b>$&</b> (${status})`);
       if (state === 'restarting') assert.equal($('#status').textContent, status);

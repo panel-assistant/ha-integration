@@ -542,14 +542,21 @@ async def test_sidebar_follows_the_repository_switch_when_it_is_enabled_or_remov
     assert await _events(hass, client) == [snapshot("unknown", repository)]
 
 
-async def test_unsubscribing_ends_the_pushes(
+async def test_unsubscribing_ends_the_pushes_and_says_so_first(
     hass: HomeAssistant, hass_ws_client: WsClientFactory, entry: MockConfigEntry
 ) -> None:
+    """After a reconnect another part of the page can end the list by its number.
+
+    The frontend's connection forgets a subscription on the answer to its end, so
+    the sidebar hears only what comes before that answer.
+    """
     client = await _subscribe(hass, hass_ws_client)
     await _events(hass, client)
     await client.send_json_auto_id(
         {"type": "unsubscribe_events", "subscription": client.subscription}
     )
+    last = await client.receive_json()
+    assert (last["id"], last["event"]) == (client.subscription, {"kind": "ended"})
     assert (await client.receive_json())["success"]
     await _poll(hass, entry, {STORED: CannotConnectError()})
     assert await _events(hass, client) == []

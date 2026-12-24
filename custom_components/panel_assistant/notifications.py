@@ -184,7 +184,11 @@ def _request(message: Any, title: Any, data: Any) -> _Request:
             ).encode("utf-8")
         )
     except (TypeError, ValueError, UnicodeError, RecursionError) as err:
-        raise _error("invalid", reason="the request must be valid JSON text") from err
+        raise _error(
+            "invalid",
+            reason="message, title or data contains a value that cannot be sent, "
+            "such as a date",
+        ) from err
     if size > MAX_REQUEST_BYTES:
         raise _error("invalid", reason="the request exceeds 16 KiB")
     if (

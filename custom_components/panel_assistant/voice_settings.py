@@ -10,7 +10,8 @@ read seeds unseeded settings from the panels that can follow them.
 from __future__ import annotations
 
 import functools
-from collections.abc import Awaitable, Callable
+import logging
+from collections.abc import Awaitable, Callable, Container
 from typing import Any, Final
 
 import voluptuous as vol
@@ -39,25 +40,37 @@ from .wake_words import (
     BUNDLED,
     MAX_MANIFEST_BYTES,
     MAX_MODEL_BYTES,
+    WakeWordNameRefused,
     WakeWordRefused,
     async_get_shared_wake_words,
     community_catalogue,
 )
 from .wire_values import WAKE_WORD_ID
 
+_LOGGER = logging.getLogger(__name__)
+
 # The card's own errors, each with a plain message.
 ERR_REFUSED: Final = "wake_word_refused"
+ERR_NAME: Final = "wake_word_name"
+ERR_DOWNLOAD: Final = "wake_word_download_failed"
 ERR_LAST_WORD: Final = "last_wake_word"
 ERR_INVALID: Final = "invalid_voice"
 ERR_UNAVAILABLE: Final = "wake_word_unavailable"
 _WORD_ID: Final = vol.All(str, vol.Match(WAKE_WORD_ID))
 
 
-def _status(hass: HomeAssistant, phrases: dict[str, str]) -> dict[str, Any]:
-    """Which connected panels with a microphone follow the settings, which cannot."""
+def _status(
+    hass: HomeAssistant, phrases: dict[str, str], available: Container[str]
+) -> dict[str, Any]:
+    """Which connected panels with a microphone follow the settings, which cannot.
+
+    A word a panel lacks is installing when it is ``available`` (bundled, or a
+    copy Panel Assistant can send); no panel is ever sent any other word.
+    """
     sessions = async_get_sessions(hass)
     following: list[str] = []
     installing: list[dict[str, Any]] = []
+    no_copy: list[dict[str, Any]] = []
     cannot: list[str] = []
     waiting: list[str] = []
     microphones = 0
@@ -78,18 +91,19 @@ def _status(hass: HomeAssistant, phrases: dict[str, str]) -> dict[str, Any]:
             waiting.append(name)
         else:
             following.append(name)
-            if voice.missing:
-                installing.append(
-                    {
-                        "panel": name,
-                        "words": [phrases.get(word, word) for word in voice.missing],
-                    }
-                )
+            for rows, sendable in ((installing, True), (no_copy, False)):
+                if missing := [
+                    phrases.get(word, word)
+                    for word in voice.missing
+                    if (word in available) is sendable
+                ]:
+                    rows.append({"panel": name, "words": missing})
     return {
         "microphones": microphones,
         "following": sorted(following, key=str.casefold),
         "waiting": sorted(waiting, key=str.casefold),
         "installing": sorted(installing, key=lambda row: row["panel"].casefold()),
+        "no_copy": sorted(no_copy, key=lambda row: row["panel"].casefold()),
         "cannot_follow": sorted(cannot, key=str.casefold),
     }
 
@@ -158,7 +172,9 @@ async def _async_view(hass: HomeAssistant, *, seed: bool = True) -> dict[str, An
         if entry.id not in retained
     ]
     phrases = {word["id"]: word["phrase"] for word in words}
-    status = _status(hass, phrases)
+    status = _status(
+        hass, phrases, {*BUNDLED, *(word.id for word in kept if word.installable)}
+    )
     known = any(
         satellite_known(hass, entry)
         for entry in hass.config_entries.async_entries(DOMAIN)
@@ -311,7 +327,8 @@ async def ws_voice_add(
     try:
         word = await async_get_shared_wake_words(hass).async_download(msg["wake_word"])
     except WakeWordRefused as err:
-        connection.send_error(msg["id"], ERR_REFUSED, str(err))
+        _LOGGER.warning("Wake word %s was not added: %s", msg["wake_word"], err)
+        connection.send_error(msg["id"], ERR_DOWNLOAD, str(err))
         return
     await _async_choose(hass, word.id)
     async_sidebar_changed(hass, VOICE_TOPIC)
@@ -342,7 +359,9 @@ async def ws_voice_import(
             msg["name"], msg["manifest"], msg["model"]
         )
     except WakeWordRefused as err:
-        connection.send_error(msg["id"], ERR_REFUSED, str(err))
+        _LOGGER.warning("Wake word file %r was not imported: %s", msg["name"], err)
+        code = ERR_NAME if isinstance(err, WakeWordNameRefused) else ERR_REFUSED
+        connection.send_error(msg["id"], code, str(err))
         return
     await _async_choose(hass, word.id)
     async_sidebar_changed(hass, VOICE_TOPIC)
@@ -366,7 +385,7 @@ async def ws_voice_remove(
     store = async_get_shared_wake_words(hass)
     if word_id not in {word.id for word in await store.async_words()}:
         connection.send_error(
-            msg["id"], ERR_REFUSED, "Panel Assistant keeps no such wake word."
+            msg["id"], ERR_UNAVAILABLE, "Panel Assistant keeps no such wake word."
         )
         return
     # Dropped from the chosen words as they are when the change is made, so
