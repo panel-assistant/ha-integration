@@ -87,6 +87,22 @@ function heldForReload(current, view, count = 1) {
   assert.equal(calls(current, 'remove').length, count);
 }
 
+test('a removal lost with the connection waits for Reload, even after a sort pressed while away', async () => {
+  const current = host(), view = await mount(current), { hass } = current;
+  await preview(current, view);
+  const kept = { ...hass.handlers };
+  for (const type of Object.keys(kept)) if (type.startsWith(DOCUMENT)) hass.handlers[type] = () => { hass.connection.connected = false; return Promise.reject(3); };
+  click(view.$('#ef-retired-remove')); await settle();
+  click(view.$('#ef-sort-entity_id')); await settle();
+  Object.assign(hass.handlers, kept);
+  hass.connection.connected = true;
+  const before = writes(current, 'get').length;
+  hass.connection.listeners.get('ready')(); await settle();
+  assert.equal(writes(current, 'get').length, before);
+  assert.equal(view.$('#ef-add').disabled, true);
+  assert.equal(calls(current, 'remove').length, 1);
+});
+
 // Public expectations were frozen with the implementation owner before edits.
 test('Cancel preserves the archive and explicit removal sends its full inspected proof without changing the current replacement', async () => {
   const current = host(), view = await mount(current), { $ } = view; await preview(current, view);
