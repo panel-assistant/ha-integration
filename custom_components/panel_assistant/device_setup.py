@@ -56,7 +56,7 @@ from .app_identity import (
     EQUIVALENT_HOME_COMPONENTS,
     LAUNCH_COMPONENTS,
 )
-from .client_errors import HaPaneldError
+from .client_errors import CannotConnectError, HaPaneldError
 from .const import (
     CONF_DEVICE_SETUP,
     CONF_DEVICE_SETUP_AWAITS,
@@ -1648,6 +1648,10 @@ async def async_attempt(
             return blocked("panel_approval", detail, admin=refusal)
         if isinstance(err, TimeoutError):
             return blocked("panel_setup_timeout", detail, admin=refusal)
+        if isinstance(err, CannotConnectError):
+            # Only the address check raises it: the panel's own connection can
+            # be up while Home Assistant cannot reach the panel.
+            return blocked("panel_unreachable", detail, admin=refusal)
         if isinstance(err, (AdbCredentialError, InstallNetworkError, OSError)):
             return blocked("panel_connection_unavailable", detail, admin=refusal)
         if isinstance(err, adb.InstallAdbError):

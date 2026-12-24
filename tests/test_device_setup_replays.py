@@ -538,6 +538,39 @@ async def test_an_entry_saved_under_a_temporary_id_is_never_sent_a_command(
     assert panel.state.health.discovery_id == DID
 
 
+@pytest.mark.parametrize("local_adb", [True, False], ids=["local-adb", "network-only"])
+async def test_a_panel_home_assistant_cannot_reach_back_is_told_as_unreachable(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    panel: Any,  # noqa: F811
+    helper: Any,
+    monkeypatch: pytest.MonkeyPatch,
+    local_adb: bool,
+) -> None:
+    """The panel reaches Home Assistant from another network, not the reverse.
+
+    Its session keeps it available, but setup has to prove its address first:
+    nothing is waiting on the panel's screen.
+    """
+    connected = await _local_session_panel(
+        hass, hass_ws_client, hass_read_only_access_token, panel
+    )
+    if not local_adb:
+        connected = await _connect(
+            hass, hass_ws_client, hass_read_only_access_token, MANAGED
+        )
+    entry = panel.entry
+    flow = await _open_setup_repair(hass, entry)
+    monkeypatch.setattr(HaPaneldClient, "async_get_health", _silent)
+    async with _answering(connected, lambda event: helper.answer(connected, event)):
+        assert (await _submit(flow))["errors"] == {"base": "panel_unreachable"}
+    _assert_left_to_owner(hass, entry)
+    assert helper.probes == panel.state.connections == 0
+    assert "NoAnswerError" in device_setup.recent_tries(entry.entry_id)[-1]["reason"]
+    await hass.config_entries.async_unload(entry.entry_id)
+
+
 @pytest.mark.parametrize("caller", ["submit", "operation"])
 @pytest.mark.parametrize("su", ["debuggable", "keeps-shell-uid", "refuses"])
 async def test_a_panel_whose_adb_shell_gets_no_root_finishes_on_the_shell(
