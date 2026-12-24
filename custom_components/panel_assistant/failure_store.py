@@ -223,17 +223,18 @@ class _FailureStore:
                     for saved in events
                     if not (isinstance(saved, dict) and supersedes(saved))
                 ]
-            if previous.get("owner_cleared") is True and (
-                event.get("apk_submission") is True
-                or (reopen_report and previous.get("report_hidden") is True)
-            ):
+            sending = event.get("apk_submission") is True
+            if previous.get("owner_cleared") is True and (sending or reopen_report):
                 # The owner's Clear covers what was sent before it, never what
                 # is sent next. A failure of the attempt that was running when
                 # they cleared it keeps that attempt's own submission.
                 reopen_report = True
+                running = None
+                if not sending and previous.get("report_hidden") is not True:
+                    running, _ = self.submissions.get(issue_id, (None, None))
                 events = [
                     {**saved, "owner_cleared": True}
-                    if isinstance(saved, dict)
+                    if isinstance(saved, dict) and saved is not running
                     else saved
                     for saved in events
                 ]

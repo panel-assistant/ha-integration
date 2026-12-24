@@ -1634,6 +1634,7 @@ async def test_try_again_keeps_a_failure_recorded_while_it_ran(
         ("discarded", False),
         ("refused", False),
         ("proven", False),
+        ("older-proven", False),
     ],
 )
 async def test_only_the_apk_sent_after_clear_error_counts(
@@ -1646,7 +1647,11 @@ async def test_only_the_apk_sent_after_clear_error_counts(
     """
     hass, entry_id = panel.hass, panel.entry.entry_id
     newer = replace(APK, tag="build-1600", version="1.0.8", sha256="1" * 64)
-    label = "1.0.8 build 1600"
+    label, code = "1.0.8 build 1600", 1600
+    if ending == "older-proven":
+        # The owner went back to a build that never reaches the cleared one.
+        newer = replace(newer, tag="build-1450", version="1.0.6")
+        label, code = "1.0.6 build 1450", 1450
 
     async def held_after_restart() -> set[str]:
         hass.data.pop(_DATA_KEY)
@@ -1676,15 +1681,15 @@ async def test_only_the_apk_sent_after_clear_error_counts(
             await submission.discard()
         elif ending == "refused":
             await submission.refuse()
-        elif ending == "proven":
+        elif ending in {"proven", "older-proven"}:
             await async_record_update_bundle(
                 hass, entry_id, label, artifact_record(newer), app_verified=True
             )
             await async_clear_update_failure_if_installed(
                 hass,
                 entry_id,
-                "1.0.8",
-                1600,
+                newer.version,
+                code,
                 verified_success=True,
                 webview_completed=True,
                 app_completed=True,
@@ -1701,3 +1706,32 @@ async def test_only_the_apk_sent_after_clear_error_counts(
         await panel.clear_error()
         assert await held_after_restart() == set()
         assert panel.visible() == set()
+
+
+@pytest.mark.parametrize("ending", ["restarted", "discarded", "unanswered"])
+async def test_clear_error_during_a_second_delivery_covers_the_first(
+    panel: Panel, ending: str
+) -> None:
+    """A failure after it brings back only the delivery that itself failed."""
+    hass, entry_id = panel.hass, panel.entry.entry_id
+    newer = replace(APK, tag="build-1600", version="1.0.8", sha256="1" * 64)
+    label = "1.0.8 build 1600"
+    await panel.restart_with_unverified_apk()
+    assert claim_panel_operation(hass, entry_id)
+    submission = await async_record_apk_submission(hass, entry_id, label, newer)
+    await panel.clear_error()
+    if ending == "restarted":
+        hass.data.pop(_DATA_KEY)
+        release_panel_operation(hass, entry_id)
+        await panel.restart()
+    elif ending == "discarded":
+        await submission.discard()
+    await async_record_update_failure(
+        hass, entry_id, "Portal", label, RuntimeError("no route")
+    )
+    release_panel_operation(hass, entry_id)
+    assert panel.visible() == {UPDATE}
+    builds = await async_unproven_app_builds(hass, [entry_id])
+    assert {build.version for build in builds.get(entry_id, set())} == (
+        {"1.0.8"} if ending == "unanswered" else set()
+    )
