@@ -32,7 +32,7 @@ from custom_components.panel_assistant.client import (
     PanelSetupState,
 )
 
-from . import connection_messages
+from . import CORE_DEPRECATIONS, connection_messages
 
 
 @pytest.fixture(autouse=True)
@@ -287,6 +287,20 @@ def _panel_messages_are_the_shared_ones(
     found = connection_messages.watch(monkeypatch)
     yield
     assert found == [], "not in tests/fixtures/connection_messages_v5.json"
+
+
+@pytest.hookimpl(wrapper=True)
+def pytest_runtest_teardown() -> Generator[None]:
+    """Fail the test after which Home Assistant has blamed Panel Assistant.
+
+    A hook rather than a fixture, so it also sees what the other fixtures log as
+    they end. A deprecated import fails the first test each worker runs.
+    """
+    yield
+    if CORE_DEPRECATIONS.found:
+        found = "\n".join(CORE_DEPRECATIONS.found)
+        CORE_DEPRECATIONS.found.clear()
+        pytest.fail(f"Home Assistant blames Panel Assistant:\n{found}", pytrace=False)
 
 
 def pytest_addoption(parser: pytest.Parser) -> None:

@@ -843,9 +843,13 @@ def test_setup_starts_from_the_address_and_never_strands_a_running_panel() -> No
 
 
 async def test_runtime_harness_health_fixture_uses_production_grammar(
-    hass: HomeAssistant, tmp_path: Path, socket_enabled
+    hass: HomeAssistant,
+    tmp_path: Path,
+    socket_enabled,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """The real-Core server serves health accepted by the shipping HTTP client."""
+    monkeypatch.syspath_prepend(ROOT / "tests" / "runtime")
     spec = importlib.util.spec_from_file_location(
         "core_negative_harness", ROOT / "tests" / "runtime" / "core_negative_harness.py"
     )

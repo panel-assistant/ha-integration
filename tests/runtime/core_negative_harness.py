@@ -20,6 +20,8 @@ from contextlib import AbstractContextManager, suppress
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+from core_deprecations import names_panel_assistant
+
 MAX_STATUS_RESPONSE_BYTES = 64 * 1024
 # Spelled out rather than imported from the integration: this fixture stands in for a
 # real panel, so a renamed route must break it rather than follow it.
@@ -521,6 +523,8 @@ def _validate_logs(root: Path) -> None:
             and "custom_components.panel_assistant" in line
         ]
         _require(not bad_lines, f"ha-paneld logged an error in {stage}: {bad_lines}")
+        blamed = [line for line in log.splitlines() if names_panel_assistant(line)]
+        _require(not blamed, f"Home Assistant blames ha-paneld in {stage}: {blamed}")
 
 
 def _parse_arguments() -> argparse.Namespace:
