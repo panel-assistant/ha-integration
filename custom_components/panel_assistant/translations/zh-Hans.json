@@ -154,7 +154,7 @@
       }
     },
     "progress": {
-      "authorize_adb": "Look at the screen of the panel at {address}: tick **Always allow from this computer**, then tap **Allow**. Android may call Home Assistant a computer.\n\nThis approval lets Home Assistant install and update the panel's app, and the panel remembers it. To withdraw it later, on most panels open **Developer options** and select **Revoke USB debugging authorizations**.\n\nHome Assistant carries on by itself once the panel allows it.",
+      "authorize_adb": "Look at the screen of the panel at {address}: tick **Always allow from this computer**, then tap **Allow**. Android may call Home Assistant a computer. If you have several panels, look for the one showing this request.\n\nThis approval lets Home Assistant install and update the panel's app, and the panel remembers it. To withdraw it later, on most panels open **Developer options** and select **Revoke USB debugging authorizations**.\n\nHome Assistant carries on by itself once the panel allows it.",
       "installing": "正在 {address} 上安装 Panel Assistant。安装会自动进行，关闭此对话框后仍会继续。再次添加同一地址即可完成安装。\n\n如果面板询问“是否发送应用以进行安全检查？”，请在面板上点按其中一个按钮。安装会等待你作出选择。",
       "updating_webview": "正在更新 {address} 上面板的浏览器引擎。更新会自动进行，最多需要两分钟。",
       "panel_setup": "现在请完成面板设置。设置页面就在面板自己的屏幕上。也可以使用与面板处在同一网络中的设备，在这里打开[设置页面]({setup_url})。\n\n面板设置完成后，流程将自动继续。"

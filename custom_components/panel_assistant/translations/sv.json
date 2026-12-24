@@ -154,7 +154,7 @@
       }
     },
     "progress": {
-      "authorize_adb": "Look at the screen of the panel at {address}: tick **Always allow from this computer**, then tap **Allow**. Android may call Home Assistant a computer.\n\nThis approval lets Home Assistant install and update the panel's app, and the panel remembers it. To withdraw it later, on most panels open **Developer options** and select **Revoke USB debugging authorizations**.\n\nHome Assistant carries on by itself once the panel allows it.",
+      "authorize_adb": "Look at the screen of the panel at {address}: tick **Always allow from this computer**, then tap **Allow**. Android may call Home Assistant a computer. If you have several panels, look for the one showing this request.\n\nThis approval lets Home Assistant install and update the panel's app, and the panel remembers it. To withdraw it later, on most panels open **Developer options** and select **Revoke USB debugging authorizations**.\n\nHome Assistant carries on by itself once the panel allows it.",
       "installing": "Installing Panel Assistant on {address}. This carries on by itself; if you close this dialog, the install keeps running, and adding the same address again finishes it.\n\nIf the panel asks \"Send app for a security check?\", tap one of its buttons on the panel. The install waits until you do.",
       "updating_webview": "Uppdaterar panelens webbläsarmotor på {address}. Det tar upp till två minuter och fortsätter automatiskt.",
       "panel_setup": "Slutför nu panelens konfiguration. Konfigurationssidan visas på panelens egen skärm. Du kan också öppna [konfigurationssidan]({setup_url}) här från en enhet i samma nätverk som panelen.\n\nDetta fortsätter automatiskt så snart panelen är färdigkonfigurerad."
