@@ -1190,6 +1190,9 @@
       "relay": {
         "name": "Rele {index}"
       },
+      "output": {
+        "name": "Lähtö {index}"
+      },
       "self_update": {
         "name": "Panel Assistantin automaattinen päivitys"
       },

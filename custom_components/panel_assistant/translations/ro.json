@@ -1190,6 +1190,9 @@
       "relay": {
         "name": "Releu {index}"
       },
+      "output": {
+        "name": "Ieșire {index}"
+      },
       "self_update": {
         "name": "Actualizare automată Panel Assistant"
       },

@@ -1190,6 +1190,9 @@
       "relay": {
         "name": "{index}. relé"
       },
+      "output": {
+        "name": "{index}. kimenet"
+      },
       "self_update": {
         "name": "Panel Assistant automatikus frissítése"
       },

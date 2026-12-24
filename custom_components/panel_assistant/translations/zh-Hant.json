@@ -1190,6 +1190,9 @@
       "relay": {
         "name": "繼電器 {index}"
       },
+      "output": {
+        "name": "輸出 {index}"
+      },
       "self_update": {
         "name": "Panel Assistant 自動更新"
       },
