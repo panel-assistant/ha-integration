@@ -173,6 +173,7 @@
     "doneHeading": "已安裝",
     "doneOpening": "正在開啟面板的設定畫面…",
     "doneManual": "請在面板螢幕上完成設定。",
+    "doneNoWifi": "此面板尚未連線至 Wi-Fi。請在面板上連線至 Wi-Fi，再完成設定。",
     "openSetup": "開啟面板設定",
     "errorHeading": "操作未成功",
     "tryAgain": "再試一次",
@@ -238,6 +239,8 @@
     "copiedDetail": "已傳送 {bytes} 位元組，正在等待面板確認",
     "none": "無",
     "setupMissing": "找不到，請在面板上繼續設定",
+    "setupNoNetwork": "面板尚未連線至 Wi-Fi 或乙太網路，請在面板上繼續設定",
+    "setupProbeFailed": "無法讀取，請在面板上繼續設定",
     "webview": "WebView"
   },
   "allPanels": {

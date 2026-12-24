@@ -173,6 +173,7 @@
     "doneHeading": "已安装",
     "doneOpening": "正在带您进入面板设置…",
     "doneManual": "请在面板屏幕上完成设置。",
+    "doneNoWifi": "此面板尚未连接到 Wi-Fi。请在面板上连接 Wi-Fi，然后再完成设置。",
     "openSetup": "打开面板设置",
     "errorHeading": "未能完成",
     "tryAgain": "重试",
@@ -238,6 +239,8 @@
     "copiedDetail": "已发送 {bytes} 字节；正在等待面板确认",
     "none": "无",
     "setupMissing": "未找到；设置将在面板上继续",
+    "setupNoNetwork": "面板未连接到 Wi-Fi 或以太网；设置将在面板上继续",
+    "setupProbeFailed": "无法读取；设置将在面板上继续",
     "webview": "WebView"
   },
   "allPanels": {

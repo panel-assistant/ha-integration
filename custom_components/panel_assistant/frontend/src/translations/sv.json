@@ -173,6 +173,7 @@
     "doneHeading": "Installerad",
     "doneOpening": "Öppnar panelens konfiguration…",
     "doneManual": "Slutför konfigureringen på panelens skärm.",
+    "doneNoWifi": "Den här panelen är inte ansluten till Wi-Fi än. Anslut den till Wi-Fi på panelen och slutför sedan konfigureringen.",
     "openSetup": "Öppna panelens konfiguration",
     "errorHeading": "Det gick inte",
     "tryAgain": "Försök igen",
@@ -238,6 +239,8 @@
     "copiedDetail": "{bytes} byte har skickats. Väntar på bekräftelse från panelen.",
     "none": "saknas",
     "setupMissing": "hittades inte. Konfigurationen fortsätter på panelen",
+    "setupNoNetwork": "panelen är inte ansluten till Wi-Fi eller Ethernet. Konfigurationen fortsätter på panelen",
+    "setupProbeFailed": "kunde inte läsas. Konfigurationen fortsätter på panelen",
     "webview": "WebView"
   },
   "allPanels": {
