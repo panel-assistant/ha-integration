@@ -665,10 +665,12 @@ async def test_typed_failure_clears_at_verified_successor(
 
 
 @pytest.mark.usefixtures("repairs_ready")
+@pytest.mark.parametrize("named_apk", [True, False], ids=["named-apk", "no-apk"])
 async def test_typed_failure_native_retry_requires_fresh_home_proof(
     hass: HomeAssistant,
     hass_client: Any,
     added: list[Any],  # noqa: F811
+    named_apk: bool,
 ) -> None:
     entity, client = _entity(hass, installed_code=772)
     entity_id = await _register_update(hass, entity, added)
@@ -690,7 +692,9 @@ async def test_typed_failure_native_retry_requires_fresh_home_proof(
         entry.title,
         _build(772).label,
         PanelInstallFailureError(entry.title, "no_space", "The panel ran out of space"),
-        artifact=artifact_record(feed_release_artifact(_build(772))),
+        artifact=artifact_record(feed_release_artifact(_build(772)))
+        if named_apk
+        else None,
     )
     admin = await hass_client()
     response = await admin.post(
