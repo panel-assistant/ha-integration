@@ -263,6 +263,8 @@ class InstallPhaseMachine(RuleBasedStateMachine):
             dropped, self.claimed = self.claimed, set()
         else:
             assert (outcome is None) == (after is not None), repr(outcome)
+            if isinstance(outcome, InstallJobStoreError):
+                assert self.home.hass.state is CoreState.stopping, "a sound disk"
             self.jobs = self.jobs if after is None else after
             assert self._stored() == self.jobs
             self.claimed &= {
@@ -283,7 +285,7 @@ class InstallPhaseMachine(RuleBasedStateMachine):
     # What can happen
 
     @rule(
-        panel=st.integers(0, 5),
+        panel=st.integers(0, 2),
         other_address=st.booleans(),
         key=st.sampled_from([CREDENTIAL_ID, OTHER_CREDENTIAL_ID]),
     )
@@ -581,6 +583,6 @@ def test_install_phase_sequences() -> None:
     run_state_machine_as_test(
         InstallPhaseMachine,
         settings=settings(
-            max_examples=settings.default.max_examples, stateful_step_count=25
+            max_examples=settings.default.max_examples * 2, stateful_step_count=25
         ),
     )

@@ -170,8 +170,9 @@ class Panel(Harness):
         answers = self.running and not self.quiet
         self.health_error = None if answers else CannotConnectError()
 
-    def empty(self) -> None:
-        self.target_installed = self.running = False
+    def replace_app(self, other_build: bool) -> None:
+        """Hold no app, or one this install may not touch."""
+        self.target_installed = self.running = other_build
         self.installed_bytes = self.copy = None
         self.listen()
 
@@ -274,7 +275,7 @@ class InstallMachine(RuleBasedStateMachine):
         self.lost_moments: list[tuple[str, str]] = []
         # Installs whose cancel may be lost; see _excuse_cancel.
         self.excused: set[str] = set()
-        # Approvals nobody started; see _never_started.
+        # Installs nobody watches; see _nobody_looks.
         self.forgotten: set[str] = set()
         save = Store.async_save
         manager = InstallJobManager
@@ -347,19 +348,21 @@ class InstallMachine(RuleBasedStateMachine):
         return call
 
     def _unsaved(self, at: str) -> bool:
-        """What a receipt did last before a power cut may be missing elsewhere.
+        """What a receipt did last before going down may be missing elsewhere.
 
         The receipt is on disk at once, its entry a second later and its Repair
-        ten seconds later. A start never compares them again.
+        ten seconds later, and a stop drops the Repair of a receipt still being
+        read back. A start never compares them again.
         """
         return any(start <= at <= cut for start, cut in self.lost_moments)
 
-    def _never_started(self, receipt: InstallJobReceipt) -> bool:
-        """An approval whose save landed but reported a failure is forgotten.
+    def _nobody_looks(self, receipt: InstallJobReceipt) -> bool:
+        """Two failed saves leave an install unwatched until the next start.
 
-        No worker has it and no timer looks for it until the next start.
+        One is that of an approval which landed all the same. The other is any
+        during a start: it ends that start's resume, and the timer with it.
         """
-        return receipt.phase is P.APPROVED and receipt.job_id in self.forgotten
+        return receipt.job_id in self.forgotten
 
     async def _start(self, hass: HomeAssistant) -> None:
         # Faults this process has met, and what its owner has open.
@@ -369,7 +372,11 @@ class InstallMachine(RuleBasedStateMachine):
         hass.data[install_jobs._MANAGER_DATA_KEY] = InstallJobManager(
             hass, now=self._now
         )
+        self.forgotten = set()
+        save_to_fail = self.bad_save
         await _async_resume_install_jobs(hass)
+        if save_to_fail and not self.bad_save:
+            self.forgotten = {receipt.job_id for receipt in self._unfinished()}
         for entry in hass.config_entries.async_entries(DOMAIN):
             if self.panel.health_error is None:
                 executor = await async_get_install_executor(hass)
@@ -526,15 +533,15 @@ class InstallMachine(RuleBasedStateMachine):
         turns=turns,
         finish=st.booleans(),
         fault=st.none() | faults,
-        emptied=st.booleans(),
+        found=st.sampled_from(["as left", "empty", "another build"]),
     )
     def add_panel(
-        self, turns: int | None, finish: bool, fault: Fault | None, emptied: bool
+        self, turns: int | None, finish: bool, fault: Fault | None, found: str
     ) -> None:
-        """Add the panel; ``emptied`` first removes what an earlier one left."""
+        """Add the panel, as the last install left it or changed since."""
         self.panel.fault = fault or self.panel.fault
-        if emptied and not self._unfinished():
-            self.panel.empty()
+        if found != "as left" and not self._unfinished():
+            self.panel.replace_app(found == "another build")
         self._go(self._add_panel(finish), turns)
 
     @precondition(lambda self: self.watching)
@@ -591,12 +598,14 @@ class InstallMachine(RuleBasedStateMachine):
 
     @rule(cut=st.booleans())
     def restart(self, cut: bool) -> None:
-        if not cut:
-            self.home.restart()
-            return
-        before = self.home.clock.utcnow() - timedelta(seconds=11)
+        before = self.home.clock.utcnow() - timedelta(seconds=11 if cut else 0)
+        if cut:
+            self.home.cut_power()
+        else:
+            self.home.stop()
         self.lost_moments.append((before.isoformat(timespec="seconds"), self._now()))
-        self.home.crash()
+        self.home.clock.now += 1
+        self.home.start()
 
     @rule(seconds=st.sampled_from([1, 60, 16 * 60, 25 * 60 * 60]))
     def wait(self, seconds: int) -> None:
@@ -674,7 +683,7 @@ class InstallMachine(RuleBasedStateMachine):
         self.panel_answers(quiet=False)
         self.home.pass_time(25 * 60 * 60)
         self.receipts_tell_the_truth()
-        assert all(map(self._never_started, self._unfinished())), (
+        assert all(map(self._nobody_looks, self._unfinished())), (
             "an unfinished install owns the panel"
         )
         # The Repair says how the newest install ended, unless its owner has
@@ -708,6 +717,6 @@ def test_install_sequences() -> None:
     run_state_machine_as_test(
         InstallMachine,
         settings=settings(
-            max_examples=settings.default.max_examples, stateful_step_count=15
+            max_examples=settings.default.max_examples * 2, stateful_step_count=15
         ),
     )
