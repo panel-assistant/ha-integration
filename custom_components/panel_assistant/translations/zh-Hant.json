@@ -3,25 +3,25 @@
   "common": {
     "remove_from_panel_notification_title": "從 {panel} 移除 Panel Assistant",
     "remove_from_panel_notification_message": "若要從 {panel} 移除 Panel Assistant，請開啟[修復]({repairs_url})並在該處確認。面板目前尚未有任何變更。",
-    "webview_recovery_unknown": "無法讀取面板的 WebView 狀態。請保持面板連線，然後選取「再試一次」。如果仍然失敗，請先儲存支援報告，再清除這項錯誤。",
+    "webview_recovery_unknown": "Home Assistant could not tell why the WebView update did not finish. Keep the panel connected, then select Try again. If it still fails, select Send to the developer.",
     "webview_retry_guide": "請依照[適用於此型號的 WebView 更新指南]({webview_guide_url})操作。",
     "webview_recovery_current": "面板目前回報 WebView 已是最新版本。請選取「再試一次」以驗證版本並清除這項錯誤，無須重新安裝 WebView。",
-    "webview_recovery_installer": "應用程式沒有獲准安裝 WebView 的方式。反覆選取「再試一次」也無法取得權限。請依照適用於此型號的 WebView 更新指南手動更新，再選取「再試一次」以驗證。使用原廠系統的 NSPanel Pro 採用 ADB 更新；只啟用 ADB 並不會授予應用程式安裝權限。",
-    "webview_recovery_refused": "Android 拒絕安裝 WebView。請依照適用於此型號的 WebView 更新指南，檢查套件、Android 版本和簽章是否相容。如果仍遭拒，請儲存支援報告。反覆重試無法解決套件不相容的問題。",
-    "webview_recovery_mismatch": "下載的 WebView 與已驗證的更新不符。請保持面板連線，並選取「再試一次」重新下載。如果再次發生，請儲存支援報告。請勿安裝未經驗證的 APK。",
+    "webview_recovery_installer": "The panel app cannot update WebView on this panel at the moment. Select Try again once. If this message stays, follow the guide linked below for this panel model, then select Try again so Home Assistant can check the result.",
+    "webview_recovery_refused": "Android refused the WebView update, and trying the same update again is unlikely to help. Follow the guide linked below for this panel model, then select Try again. If it is still refused, select Send to the developer.",
+    "webview_recovery_mismatch": "The downloaded WebView did not match the expected file, so that file was not installed. Keep the panel connected and select Try again to download it again. If this repeats, select Send to the developer.",
     "webview_recovery_uncertain": "無法確認安裝結果。請保持面板連線，然後選取「再試一次」。系統會先檢查已安裝的 WebView，只有仍符合更新條件時才會重新嘗試更新。",
-    "webview_recovery_retry": "WebView 作業中斷，或未能完成準備。請檢查面板連線及可用儲存空間，然後選取「再試一次」。若再次發生，請儲存支援報告。",
-    "webview_recovery_download": "面板無法從 panel-assistant.io 下載 WebView 更新，因此未安裝更新。請允許 Home Assistant 連線至 {webview_site}，讓它下載更新並交給面板，或允許面板直接連線至該網站，再選取「再試一次」。Home Assistant 的日誌會指出下載受阻的原因。",
-    "panel_install_recovery_daemon_busy": "具備 root 權限的輔助程式正在維護套件。請等候作業完成，再選取「再試一次」。如果持續失敗，請儲存支援報告。",
+    "webview_recovery_retry": "The WebView update was interrupted or could not be installed. Check the panel's connection and available storage, then select Try again. If it repeats, select Send to the developer.",
+    "webview_recovery_download": "The panel could not download its WebView update, so it was not installed. Check that your internet connection works and that Home Assistant or the panel can reach {webview_site}, then select Try again. If it still fails, try again later. The Home Assistant log names what stopped the download.",
+    "panel_install_recovery_daemon_busy": "The panel is busy with another install or maintenance job. Wait a few minutes, then select Try again. If it keeps failing, select Send to the developer.",
     "panel_install_recovery_no_space": "Android 沒有足夠空間安裝更新。請釋出一些面板的內部儲存空間，再選取「再試一次」。請保留面板上的 Panel Assistant 和資料。",
-    "panel_install_recovery_staging_failed": "面板無法準備更新檔案。請檢查面板的內部儲存空間，再選取「再試一次」。如果持續失敗，請儲存支援報告。",
-    "panel_install_recovery_upload_failed": "更新檔案未完整送達面板的安裝程式。請保持面板連線，再選取「再試一次」。如果持續失敗，請儲存支援報告。",
-    "panel_install_recovery_signature_mismatch": "Android 拒絕了更新的簽章。請參考復原指南，尋找與已安裝套件使用相同簽章的更新。請保留已安裝的套件及其資料。",
-    "panel_install_recovery_version_downgrade": "Android 拒絕安裝舊版。請查看面板目前安裝的版本，並選擇較新且受支援的更新。",
-    "panel_install_recovery_invalid_apk": "Android 判定更新檔案無效並拒絕安裝。請依照復原指南檢查套件和 Android 版本相容性。如果問題持續發生，請儲存支援報告。",
-    "panel_install_recovery_pm_failed": "Android 無法安裝更新。請先檢查面板的內部儲存空間並依照復原指南操作，再選取「再試一次」。如果持續失敗，請儲存支援報告。",
-    "panel_install_recovery_unknown_reply": "面板的安裝程式未說明作業結果。請先查看面板上安裝的版本和剩餘的內部儲存空間，再選取「再試一次」。如果持續失敗，請儲存支援報告。",
-    "panel_install_recovery_helper_failure": "面板的安裝程式回報失敗，但未說明原因。請查看面板還有多少內部儲存空間，再選取「再試一次」。如果持續失敗，請儲存支援報告。",
+    "panel_install_recovery_staging_failed": "The panel could not prepare the update file. Check the panel’s internal storage, then select Try again. If it keeps failing, select Send to the developer.",
+    "panel_install_recovery_upload_failed": "The update file did not reach the panel’s installer intact. Keep the panel connected, then select Try again. If it keeps failing, select Send to the developer.",
+    "panel_install_recovery_signature_mismatch": "Android refused the update because it is signed differently from the software already on the panel. Trying the same update again will not help. Keep Panel Assistant and its data on the panel, and select Send to the developer.",
+    "panel_install_recovery_version_downgrade": "The panel already has a newer version than this update, so Android did not install it. Select Try again to check the panel. If this error comes back, select Clear error and wait for a newer update.",
+    "panel_install_recovery_invalid_apk": "The panel rejected the update file, so the update was not installed. Select Try again once. If it is rejected again, more tries will not help: select Send to the developer.",
+    "panel_install_recovery_pm_failed": "Android could not install the update. Check that the panel has free internal storage, then select Try again. If it keeps failing, select Send to the developer.",
+    "panel_install_recovery_unknown_reply": "The panel could not say whether the update was installed. Keep it connected, then select Try again: Home Assistant checks the installed version before it tries the update again. If it keeps failing, select Send to the developer.",
+    "panel_install_recovery_helper_failure": "The panel’s installer reported a failure without a reason. Check how much internal storage is free on the panel, then select Try again. If it keeps failing, select Send to the developer.",
     "install_portal_verifier": "On a Meta Portal, Panel Assistant turns off Android's package verifier so that its app can update itself: the Portal then stops checking that new apps were signed by Meta before installing them. Choosing Remove from this panel in Panel Assistant's options for the panel turns the verifier back on.",
     "panel_updates_held": "其他面板已暫停自動更新至此版本。請選擇「重試」以驗證此面板，或選擇「清除錯誤」以恢復自動更新。"
   },
@@ -69,7 +69,7 @@
       },
       "found_unconfigured": {
         "title": "完成此面板的設定",
-        "description": "The Panel Assistant app {version} is installed at {address}, but its setup isn't finished and it isn't connected to Home Assistant yet. Home Assistant can open the panel's setup wizard and connect the panel as soon as setup is done.",
+        "description": "The Panel Assistant app {version} is installed at {address}, but it isn't connected to Home Assistant yet and its setup may not be finished. Home Assistant can open the panel's setup wizard and connect the panel as soon as setup is done.",
         "menu_options": {
           "panel_setup": "開啟設定精靈",
           "connect_found": "略過設定並立即連線",
@@ -127,8 +127,8 @@
         "description": "位址 {address} 的面板符合進一步檢查的條件，版本 {version}（{tag}，SHA-256 {sha256}）也已通過驗證。此版本沒有經簽署的安裝描述檔，因此 Home Assistant 不會建立 ADB 憑證、下載 APK 或變更面板。請選取「傳送」以選擇其他版本。"
       },
       "install_result": {
-        "title": "完成面板設定",
-        "description": "已在位址 {address} 的面板上安裝 Panel Assistant {version}。\n\n選取「傳送」只會重試最後的唯讀身分與健康狀態檢查。任何安裝步驟都不會重做。\n\n接著請在面板本身的畫面完成設定，或使用此對話方塊接下來顯示的設定頁面連結。若面板出現提示，請在面板上允許 ADB。"
+        "title": "Check the installed panel",
+        "description": "Panel Assistant {version} was installed at {address}, but Home Assistant could not finish its last check.\n\nMake sure the panel is on and connected to your network, then select Submit to check again. The app will not be installed again."
       },
       "install_unfinished": {
         "title": "此面板有未完成的安裝",
@@ -225,7 +225,7 @@
       "unknown": "設定流程遺失了待處理的面板狀態。請重新開始設定。"
     },
     "create_entry": {
-      "another_home_assistant": "此面板已登入另一個 Home Assistant。面板已在這裡新增，其設定與登入資訊均未變更。若要連線到這裡，請在面板上切換 Home Assistant 並登入。"
+      "another_home_assistant": "This panel is signed in to another Home Assistant. It has been added here, but its settings and sign-in have not changed. To use it here, open settings on the panel, select Home Assistant connection, enter and save the address of this Home Assistant, then use Browser sign-in. Otherwise, leave the panel as it is."
     }
   },
   "entity": {
@@ -1172,11 +1172,11 @@
             "state": {
               "scanning": "正在掃描",
               "off": "關閉",
-              "permission_needed": "需要權限",
+              "permission_needed": "Needs a permission: check the app's permissions on the panel",
               "location_off": "定位功能已關閉",
               "bluetooth_off": "藍牙已關閉",
-              "not_granted": "Not supported by this Panel Assistant",
-              "failed": "失敗"
+              "not_granted": "Not allowed: check Bluetooth in Home Assistant",
+              "failed": "Scan failed: turn this off and on again"
             }
           }
         }
@@ -1219,10 +1219,10 @@
       "message": "Home Assistant 無法儲存面板更新報告。請查看 Home Assistant 日誌後再試。"
     },
     "update_unavailable": {
-      "message": "無法取得所要求的 Panel Assistant 更新"
+      "message": "This update cannot be installed on the panel right now. Check that the panel is on and connected to Home Assistant, then try again. If Home Assistant Repairs shows another problem with this panel, fix that first."
     },
     "update_busy": {
-      "message": "面板正在執行其他作業"
+      "message": "The panel is busy with another operation. Try again in a few minutes."
     },
     "update_approval_required": {
       "message": "請先在面板上核准這項更新，再試一次"
@@ -1231,22 +1231,22 @@
       "message": "{panel} 拒絕更新要求。請查看它的「安裝」分頁後再試。"
     },
     "update_refused_by_panel": {
-      "message": "{panel} 拒絕更新：{reason}"
+      "message": "{panel} refused the update. Check its Install tab, then try again. Details: {reason}"
     },
     "panel_changed_during_update": {
       "message": "面板在更新期間已變更。請重新整理後再試。"
     },
     "release_download_failed": {
-      "message": "無法下載此版應用程式。請檢查連線後再試。"
+      "message": "Home Assistant could not download the update. Check Home Assistant's internet connection, then try again."
     },
     "staged_app_mismatch": {
-      "message": "暫存的應用程式與經簽署的版本資料不符，因此未安裝任何項目。"
+      "message": "The file the panel received did not match this update, so nothing was installed. Try again. If it happens again, choose Send to the developer in the Repair for this panel."
     },
     "update_not_accepted": {
-      "message": "The panel did not accept the update request"
+      "message": "Home Assistant did not get a clear answer from the panel, so the update may not have started. Check that the panel is on and connected. If the update is still offered after a few minutes, try again."
     },
     "update_not_complete": {
-      "message": "The panel update did not complete"
+      "message": "Home Assistant could not confirm that the update finished. Check that the panel is on and connected, then open Panel Assistant on it. If the update is still offered, try again."
     },
     "update_webview_unfinished": {
       "message": "The app is installed, but its WebView update did not finish. Open the Repair for this panel to try the WebView step again."
@@ -1255,13 +1255,13 @@
       "message": "無法備份面板，因此未安裝任何項目"
     },
     "build_verification_failed": {
-      "message": "組建版本與經簽署的組建版本資訊來源不符，因此未安裝任何項目"
+      "message": "The downloaded update did not pass its security check, so nothing was installed. Try again. If it happens again, choose Send to the developer in the Repair for this panel."
     },
     "release_verification_failed": {
-      "message": "發行版本與其簽章不符，因此未安裝任何項目"
+      "message": "The downloaded update did not pass its security check, so nothing was installed. Try again. If it happens again, choose Send to the developer in the Repair for this panel."
     },
     "upload_disabled": {
-      "message": "面板不接受應用程式上傳。請在面板的「安裝」分頁開啟「Enable APK install on this panel」（在這台面板上啟用 APK 安裝）。"
+      "message": "App installs are turned off on this panel. On the panel's Install tab, turn on \"Enable APK install on this panel\", then try again."
     },
     "panel_unavailable": {
       "message": "The panel is not connected to Panel Assistant, so the command was not sent"
@@ -1333,10 +1333,10 @@
       "message": "The panel disconnected during the announcement"
     },
     "panel_identity_conflict": {
-      "message": "面板身分與已儲存的實體衝突"
+      "message": "Home Assistant could not match this panel to its saved controls and sensors, so it did not load the panel. If Home Assistant Repairs lists this panel, follow that Repair. Otherwise, delete the panel from Panel Assistant in Home Assistant and add it again. This removes its controls, sensors and settings from Home Assistant and may sign the panel out; the app and its settings stay on the panel."
     },
     "update_failed_on_panel": {
-      "message": "The update on {panel} did not complete. {reason}"
+      "message": "The update on {panel} did not complete. Open the Repair for this panel to see what to do next. Details: {reason}"
     }
   },
   "issues": {
@@ -3507,7 +3507,7 @@
         "step": {
           "confirm_restart": {
             "title": "重新啟動 {panel}",
-            "description": "{panel} 在這次開機後曾有 root 存取權，但現在 root 已無回應。重新啟動面板可恢復 root 存取權。\n\n修復方式：\n1. 閱讀[重新啟動說明]({learn_more_url})。\n2. 選取「傳送」即可立即重新啟動面板。系統會先重新檢查螢幕鎖定狀態。\n\n[瞭解詳情]({learn_more_url})"
+            "description": "{panel} had root access earlier in this boot, but root has stopped answering.\n\nTo fix:\n1. Read the [restart guidance]({learn_more_url}).\n2. Select Submit to restart the panel now. Its screen lock will be checked again first.\n\n[Learn more]({learn_more_url})"
           },
           "init": {
             "title": "已失去 root 存取權",
@@ -3538,12 +3538,12 @@
           }
         },
         "abort": {
-          "restart_unavailable": "{panel} 在這次開機後曾有 root 存取權，但現在 root 已無回應。重新啟動面板可恢復 root 存取權。由於已設定螢幕鎖定、鎖定狀態不明，或面板無法接收指令，目前無法從這裡重新啟動。重新啟動後，可能需要有人到 {panel} 前親自解鎖。\n\n修復方式：\n1. 閱讀[重新啟動說明]({learn_more_url})。\n2. 請確認必要時有人能解鎖，再重新啟動面板。\n\n[瞭解詳情]({learn_more_url})",
-          "root_unreadable": "無法讀取最新的 root 狀態，未傳送重新啟動指令。\n\n修復方式：\n1. 閱讀[重新啟動說明]({learn_more_url})。\n2. 等面板可用後，再重試這項修復。\n\n[瞭解詳情]({learn_more_url})",
-          "panel_busy": "另一項作業正在使用 {panel}，未傳送重新啟動指令。\n\n修復方式：\n1. 閱讀[重新啟動說明]({learn_more_url})。\n2. 等面板可用後，再重試這項修復。\n\n[瞭解詳情]({learn_more_url})",
-          "restart_failed": "無法確認是否已重新啟動。請先檢查 {panel}，再重試。\n\n修復方式：\n1. 閱讀[重新啟動說明]({learn_more_url})。\n2. 請確認必要時有人能解鎖，再重新啟動面板。\n\n[瞭解詳情]({learn_more_url})",
-          "entry_removed": "This panel is no longer set up in Home Assistant.\n\nTo fix:\n1. Read the [restart guidance]({learn_more_url}).\n2. Try this Repair again when the panel is available.\n\n[Learn more]({learn_more_url})",
-          "restart_started": "The restart command was accepted. This warning will clear when {panel} reports that root is restored.\n\nTo fix:\n1. Read the [restart guidance]({learn_more_url}).\n2. Try this Repair again when the panel is available.\n\n[Learn more]({learn_more_url})",
+          "restart_unavailable": "Home Assistant did not restart {panel}. It can do that only when the panel is connected and reports that it has no screen lock.\n\nTo fix:\n1. Restart {panel} by hand when someone is there to unlock it if needed.\n\n[Learn more]({learn_more_url})",
+          "root_unreadable": "Home Assistant could not check root access on {panel}, so it did not restart the panel.\n\nTo fix:\n1. Check that {panel} has power and is connected to Home Assistant.\n2. Open this Repair again. If this keeps happening, choose the option to send a report to the developer.\n\n[Learn more]({learn_more_url})",
+          "panel_busy": "Another operation is using {panel}, so Home Assistant did not restart it.\n\nTo fix:\n1. Wait for it to finish.\n2. Open this Repair again.\n\n[Learn more]({learn_more_url})",
+          "restart_failed": "Home Assistant could not confirm that {panel} restarted.\n\nTo fix:\n1. Look at {panel} to see whether it restarted. If it did, wait for it to reconnect to Home Assistant.\n2. If it did not, restart it by hand.\n\n[Learn more]({learn_more_url})",
+          "entry_removed": "This panel is no longer set up in Home Assistant.\n\nTo fix:\n1. [Open Panel Assistant devices](/config/integrations/integration/panel_assistant) if you want to add it again.\n2. Otherwise, close this dialog.\n\n[Learn more]({learn_more_url})",
+          "restart_started": "Home Assistant sent the restart to {panel}. This Repair clears when the panel reconnects and no longer reports lost root access.\n\nTo fix:\n1. Wait for {panel} to restart and reconnect to Home Assistant.\n2. If this Repair is still listed after that, open it again and choose the option to send a report to the developer.\n\n[Learn more]({learn_more_url})",
           "report_cleared": "這個問題已解除，目前沒有需要傳送的內容。\n\n修復方式：\n1. 閱讀[支援報告的用途]({guide_url})。\n2. 如果問題再次發生，請重新開啟「修復」。\n\n[瞭解詳情]({learn_more_url})"
         },
         "error": {
@@ -3826,7 +3826,7 @@
       },
       "onboarding_check": {
         "title": "完成此面板的設定",
-        "description": "使用與面板在同一個網路上的裝置開啟[面板設定頁面]({setup_url})，或直接在面板螢幕上操作設定頁面。選取「完成」以重新檢查。面板一連線，設定程序就會自動繼續。",
+        "description": "Make sure the panel is on, then finish any steps left on its [setup page]({setup_url}). Open the page from a device on the same network as the panel, or use the panel's own screen.\n\nIf setup is already finished, open settings on the panel and select Home Assistant connection. Check the Home Assistant address, then use Browser sign-in to sign in again.\n\nSelect Done to check again; this then carries on by itself once the panel connects.",
         "submit": "完成"
       },
       "send_report": {

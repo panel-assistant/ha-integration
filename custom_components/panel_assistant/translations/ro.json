@@ -3,25 +3,25 @@
   "common": {
     "remove_from_panel_notification_title": "Elimină Panel Assistant de pe {panel}",
     "remove_from_panel_notification_message": "Pentru a elimina Panel Assistant de pe {panel}, deschide pagina [Remedieri]({repairs_url}) (numită Reparații în unele versiuni) și confirmă acolo. Pe panou încă nu s-a schimbat nimic.",
-    "webview_recovery_unknown": "Starea WebView de pe panou nu a putut fi verificată. Lasă panoul conectat, apoi alege Încearcă din nou. Dacă tot nu funcționează, salvează un raport de asistență înainte să elimini această eroare.",
+    "webview_recovery_unknown": "Home Assistant could not tell why the WebView update did not finish. Keep the panel connected, then select Try again. If it still fails, select Send to the developer.",
     "webview_retry_guide": "Urmează [ghidul de actualizare a WebView pentru modelul tău]({webview_guide_url}).",
     "webview_recovery_current": "Panoul raportează acum că WebView este la zi. Alege Încearcă din nou pentru a verifica și a elimina această eroare fără să reinstalezi WebView.",
-    "webview_recovery_installer": "Aplicația nu are permisiunea de a instala WebView prin nicio metodă disponibilă. Dacă alegi din nou Încearcă din nou, aplicația tot nu va primi permisiunea. Urmează ghidul de actualizare a WebView pentru modelul tău, actualizează manual WebView, apoi alege Încearcă din nou pentru a verifica actualizarea. Pe un NSPanel Pro cu firmware original, actualizarea manuală se face prin ADB. Simpla activare a ADB nu îi acordă aplicației permisiunea de instalare.",
-    "webview_recovery_refused": "Android a refuzat instalarea WebView. Urmează ghidul de actualizare a WebView pentru modelul tău și verifică compatibilitatea pachetului, a versiunii Android și a semnăturii. Dacă instalarea este refuzată în continuare, salvează un raport de asistență. Încercările repetate nu pot rezolva o incompatibilitate a pachetului.",
-    "webview_recovery_mismatch": "Pachetul WebView descărcat nu corespunde actualizării verificate. Lasă panoul conectat și alege Încearcă din nou pentru a descărca din nou actualizarea. Dacă se repetă problema, salvează un raport de asistență. Nu instala un APK neverificat.",
+    "webview_recovery_installer": "The panel app cannot update WebView on this panel at the moment. Select Try again once. If this message stays, follow the guide linked below for this panel model, then select Try again so Home Assistant can check the result.",
+    "webview_recovery_refused": "Android refused the WebView update, and trying the same update again is unlikely to help. Follow the guide linked below for this panel model, then select Try again. If it is still refused, select Send to the developer.",
+    "webview_recovery_mismatch": "The downloaded WebView did not match the expected file, so that file was not installed. Keep the panel connected and select Try again to download it again. If this repeats, select Send to the developer.",
     "webview_recovery_uncertain": "Rezultatul instalării nu a putut fi confirmat. Lasă panoul conectat și alege Încearcă din nou. Mai întâi se verifică WebView instalat, iar o nouă încercare începe numai dacă actualizarea mai poate fi aplicată.",
-    "webview_recovery_retry": "Operațiunea WebView a fost întreruptă sau pregătirea ei nu s-a putut încheia. Verifică conexiunea panoului și spațiul disponibil, apoi alege Încearcă din nou. Dacă se repetă problema, salvează un raport de asistență.",
-    "webview_recovery_download": "Panoul nu a putut descărca actualizarea WebView de pe panel-assistant.io, așa că actualizarea nu a fost instalată. Permite-i instanței Home Assistant să acceseze {webview_site}, ca să poată descărca actualizarea și să o trimită panoului, sau permite-i panoului să acceseze site-ul. Apoi alege Încearcă din nou. Jurnalul Home Assistant indică motivul pentru care descărcarea s-a oprit.",
-    "panel_install_recovery_daemon_busy": "Programul auxiliar cu acces root efectuează operațiuni de întreținere a pachetelor. Așteaptă să termine, apoi alege Încearcă din nou. Dacă problema persistă, salvează un raport de asistență.",
+    "webview_recovery_retry": "The WebView update was interrupted or could not be installed. Check the panel's connection and available storage, then select Try again. If it repeats, select Send to the developer.",
+    "webview_recovery_download": "The panel could not download its WebView update, so it was not installed. Check that your internet connection works and that Home Assistant or the panel can reach {webview_site}, then select Try again. If it still fails, try again later. The Home Assistant log names what stopped the download.",
+    "panel_install_recovery_daemon_busy": "The panel is busy with another install or maintenance job. Wait a few minutes, then select Try again. If it keeps failing, select Send to the developer.",
     "panel_install_recovery_no_space": "Android nu mai are suficient spațiu pentru a instala actualizarea. Eliberează spațiu în memoria internă a panoului, apoi alege Încearcă din nou. Păstrează Panel Assistant și datele sale pe panou.",
-    "panel_install_recovery_staging_failed": "Panoul nu a putut pregăti fișierul de actualizare. Verifică memoria internă a panoului, apoi alege Încearcă din nou. Dacă problema persistă, salvează un raport de asistență.",
-    "panel_install_recovery_upload_failed": "Fișierul de actualizare nu a ajuns intact la programul de instalare al panoului. Lasă panoul conectat, apoi alege Încearcă din nou. Dacă problema persistă, salvează un raport de asistență.",
-    "panel_install_recovery_signature_mismatch": "Android a respins semnătura actualizării. Consultă ghidul de recuperare pentru a găsi o actualizare cu aceeași semnătură ca pachetul instalat. Păstrează pachetul instalat și datele sale.",
-    "panel_install_recovery_version_downgrade": "Android a refuzat să instaleze o versiune mai veche. Verifică versiunea instalată pe panou și alege o actualizare mai nouă și compatibilă.",
-    "panel_install_recovery_invalid_apk": "Android a respins fișierul de actualizare deoarece nu este valid. Consultă ghidul de recuperare pentru a verifica dacă pachetul și versiunea Android sunt compatibile. Dacă problema persistă, salvează un raport de asistență.",
-    "panel_install_recovery_pm_failed": "Android nu a putut instala actualizarea. Verifică memoria internă a panoului și urmează ghidul de recuperare înainte să alegi Încearcă din nou. Dacă problema persistă, salvează un raport de asistență.",
-    "panel_install_recovery_unknown_reply": "Programul de instalare al panoului nu a explicat rezultatul. Verifică versiunea instalată și spațiul liber din memoria internă a panoului înainte să alegi Încearcă din nou. Dacă problema persistă, salvează un raport de asistență.",
-    "panel_install_recovery_helper_failure": "Programul de instalare al panoului a raportat o eroare fără să precizeze cauza. Verifică spațiul liber din memoria internă a panoului, apoi alege Încearcă din nou. Dacă problema persistă, salvează un raport de asistență.",
+    "panel_install_recovery_staging_failed": "The panel could not prepare the update file. Check the panel’s internal storage, then select Try again. If it keeps failing, select Send to the developer.",
+    "panel_install_recovery_upload_failed": "The update file did not reach the panel’s installer intact. Keep the panel connected, then select Try again. If it keeps failing, select Send to the developer.",
+    "panel_install_recovery_signature_mismatch": "Android refused the update because it is signed differently from the software already on the panel. Trying the same update again will not help. Keep Panel Assistant and its data on the panel, and select Send to the developer.",
+    "panel_install_recovery_version_downgrade": "The panel already has a newer version than this update, so Android did not install it. Select Try again to check the panel. If this error comes back, select Clear error and wait for a newer update.",
+    "panel_install_recovery_invalid_apk": "The panel rejected the update file, so the update was not installed. Select Try again once. If it is rejected again, more tries will not help: select Send to the developer.",
+    "panel_install_recovery_pm_failed": "Android could not install the update. Check that the panel has free internal storage, then select Try again. If it keeps failing, select Send to the developer.",
+    "panel_install_recovery_unknown_reply": "The panel could not say whether the update was installed. Keep it connected, then select Try again: Home Assistant checks the installed version before it tries the update again. If it keeps failing, select Send to the developer.",
+    "panel_install_recovery_helper_failure": "The panel’s installer reported a failure without a reason. Check how much internal storage is free on the panel, then select Try again. If it keeps failing, select Send to the developer.",
     "install_portal_verifier": "On a Meta Portal, Panel Assistant turns off Android's package verifier so that its app can update itself: the Portal then stops checking that new apps were signed by Meta before installing them. Choosing Remove from this panel in Panel Assistant's options for the panel turns the verifier back on.",
     "panel_updates_held": "Actualizările automate la această versiune sunt suspendate pe celelalte panouri. Alege „Încearcă din nou” pentru a verifica acest panou sau „Șterge eroarea” pentru a relua actualizările."
   },
@@ -69,7 +69,7 @@
       },
       "found_unconfigured": {
         "title": "Termină configurarea acestui panou",
-        "description": "The Panel Assistant app {version} is installed at {address}, but its setup isn't finished and it isn't connected to Home Assistant yet. Home Assistant can open the panel's setup wizard and connect the panel as soon as setup is done.",
+        "description": "The Panel Assistant app {version} is installed at {address}, but it isn't connected to Home Assistant yet and its setup may not be finished. Home Assistant can open the panel's setup wizard and connect the panel as soon as setup is done.",
         "menu_options": {
           "panel_setup": "Deschide asistentul de configurare",
           "connect_found": "Sari peste configurare și conectează acum",
@@ -127,8 +127,8 @@
         "description": "Panoul de la adresa {address} poate fi verificat în continuare, iar autenticitatea versiunii {version} ({tag}, SHA-256 {sha256}) a fost confirmată. Această versiune nu are un descriptor de instalare semnat, așa că Home Assistant nu va crea date de autentificare ADB, nu va descărca APK-ul și nu va modifica panoul. Alege Trimite pentru a selecta altă versiune."
       },
       "install_result": {
-        "title": "Termină configurarea panoului",
-        "description": "Panel Assistant {version} a fost instalat la adresa {address}.\n\nAlege Trimite pentru a repeta doar verificările finale de identitate și funcționare, care nu fac modificări. Nu se va repeta niciun pas al instalării.\n\nTermină apoi configurarea panoului pe ecranul său sau folosind linkul către pagina de configurare, pe care îl va afișa această fereastră. Dacă apare o cerere de acces ADB, aprob-o pe panou."
+        "title": "Check the installed panel",
+        "description": "Panel Assistant {version} was installed at {address}, but Home Assistant could not finish its last check.\n\nMake sure the panel is on and connected to your network, then select Submit to check again. The app will not be installed again."
       },
       "install_unfinished": {
         "title": "Pe acest panou există o instalare neterminată",
@@ -225,7 +225,7 @@
       "unknown": "Asistentul de configurare nu mai are informațiile despre panoul în curs de configurare. Pornește din nou configurarea."
     },
     "create_entry": {
-      "another_home_assistant": "Panoul este autentificat la o altă instanță Home Assistant. A fost adăugat aici, fără să i se schimbe setările sau autentificarea. Pentru a-l conecta aici, schimbă instanța Home Assistant și autentifică-te pe panou."
+      "another_home_assistant": "This panel is signed in to another Home Assistant. It has been added here, but its settings and sign-in have not changed. To use it here, open settings on the panel, select Home Assistant connection, enter and save the address of this Home Assistant, then use Browser sign-in. Otherwise, leave the panel as it is."
     }
   },
   "entity": {
@@ -1172,11 +1172,11 @@
             "state": {
               "scanning": "Se scanează",
               "off": "Oprit",
-              "permission_needed": "Este necesară o permisiune",
+              "permission_needed": "Needs a permission: check the app's permissions on the panel",
               "location_off": "Localizarea este dezactivată",
               "bluetooth_off": "Bluetooth este dezactivat",
-              "not_granted": "Not supported by this Panel Assistant",
-              "failed": "Eșuat"
+              "not_granted": "Not allowed: check Bluetooth in Home Assistant",
+              "failed": "Scan failed: turn this off and on again"
             }
           }
         }
@@ -1219,10 +1219,10 @@
       "message": "Home Assistant nu a putut salva raportul de actualizare a panoului. Verifică jurnalele Home Assistant, apoi încearcă din nou."
     },
     "update_unavailable": {
-      "message": "Actualizarea solicitată pentru Panel Assistant nu este disponibilă"
+      "message": "This update cannot be installed on the panel right now. Check that the panel is on and connected to Home Assistant, then try again. If Home Assistant Repairs shows another problem with this panel, fix that first."
     },
     "update_busy": {
-      "message": "Panoul este ocupat cu altă operațiune"
+      "message": "The panel is busy with another operation. Try again in a few minutes."
     },
     "update_approval_required": {
       "message": "Aprobă această actualizare pe panou, apoi încearcă din nou"
@@ -1231,22 +1231,22 @@
       "message": "Panoul {panel} a refuzat solicitarea de actualizare. Verifică fila Instalare a panoului, apoi încearcă din nou."
     },
     "update_refused_by_panel": {
-      "message": "{panel} a refuzat actualizarea: {reason}"
+      "message": "{panel} refused the update. Check its Install tab, then try again. Details: {reason}"
     },
     "panel_changed_during_update": {
       "message": "Panoul s-a schimbat în timpul actualizării. Reîmprospătează și încearcă din nou."
     },
     "release_download_failed": {
-      "message": "Versiunea aplicației nu a putut fi descărcată. Verifică conexiunea, apoi încearcă din nou."
+      "message": "Home Assistant could not download the update. Check Home Assistant's internet connection, then try again."
     },
     "staged_app_mismatch": {
-      "message": "Aplicația pregătită pentru instalare nu corespundea detaliilor semnate ale versiunii, așa că nu s-a instalat nimic."
+      "message": "The file the panel received did not match this update, so nothing was installed. Try again. If it happens again, choose Send to the developer in the Repair for this panel."
     },
     "update_not_accepted": {
-      "message": "The panel did not accept the update request"
+      "message": "Home Assistant did not get a clear answer from the panel, so the update may not have started. Check that the panel is on and connected. If the update is still offered after a few minutes, try again."
     },
     "update_not_complete": {
-      "message": "The panel update did not complete"
+      "message": "Home Assistant could not confirm that the update finished. Check that the panel is on and connected, then open Panel Assistant on it. If the update is still offered, try again."
     },
     "update_webview_unfinished": {
       "message": "The app is installed, but its WebView update did not finish. Open the Repair for this panel to try the WebView step again."
@@ -1255,13 +1255,13 @@
       "message": "Nu s-a putut face o copie de rezervă pentru panou, așa că nu s-a instalat nimic"
     },
     "build_verification_failed": {
-      "message": "Buildul nu corespundea fluxului semnat de builduri, așa că nu s-a instalat nimic"
+      "message": "The downloaded update did not pass its security check, so nothing was installed. Try again. If it happens again, choose Send to the developer in the Repair for this panel."
     },
     "release_verification_failed": {
-      "message": "Versiunea nu corespundea semnăturii sale, așa că nu s-a instalat nimic"
+      "message": "The downloaded update did not pass its security check, so nothing was installed. Try again. If it happens again, choose Send to the developer in the Repair for this panel."
     },
     "upload_disabled": {
-      "message": "Panoul nu acceptă încărcarea aplicațiilor. Activează încărcarea APK din setările panoului"
+      "message": "App installs are turned off on this panel. On the panel's Install tab, turn on \"Enable APK install on this panel\", then try again."
     },
     "panel_unavailable": {
       "message": "The panel is not connected to Panel Assistant, so the command was not sent"
@@ -1333,10 +1333,10 @@
       "message": "The panel disconnected during the announcement"
     },
     "panel_identity_conflict": {
-      "message": "Identitatea panoului intră în conflict cu entitățile lui salvate"
+      "message": "Home Assistant could not match this panel to its saved controls and sensors, so it did not load the panel. If Home Assistant Repairs lists this panel, follow that Repair. Otherwise, delete the panel from Panel Assistant in Home Assistant and add it again. This removes its controls, sensors and settings from Home Assistant and may sign the panel out; the app and its settings stay on the panel."
     },
     "update_failed_on_panel": {
-      "message": "The update on {panel} did not complete. {reason}"
+      "message": "The update on {panel} did not complete. Open the Repair for this panel to see what to do next. Details: {reason}"
     }
   },
   "issues": {
@@ -3507,7 +3507,7 @@
         "step": {
           "confirm_restart": {
             "title": "Repornește {panel}",
-            "description": "{panel} a avut acces root mai devreme în această sesiune de pornire, dar root nu mai răspunde. Repornirea panoului restabilește accesul.\n\nPași de remediere\n1. Citește [instrucțiunile de repornire]({learn_more_url}).\n2. Apasă Trimite pentru a reporni panoul acum. Mai întâi, Home Assistant verifică din nou dacă panoul are configurată o blocare a ecranului.\n\n[Află mai multe]({learn_more_url})"
+            "description": "{panel} had root access earlier in this boot, but root has stopped answering.\n\nTo fix:\n1. Read the [restart guidance]({learn_more_url}).\n2. Select Submit to restart the panel now. Its screen lock will be checked again first.\n\n[Learn more]({learn_more_url})"
           },
           "init": {
             "title": "Acces root pierdut",
@@ -3538,12 +3538,12 @@
           }
         },
         "abort": {
-          "restart_unavailable": "{panel} a avut acces root mai devreme în această sesiune de pornire, dar root nu mai răspunde. Repornirea panoului restabilește accesul. Repornirea nu este disponibilă deoarece panoul are configurată o blocare a ecranului, starea blocării este necunoscută sau panoul nu poate primi comenzi. După repornire, este posibil ca cineva să trebuiască să deblocheze {panel} la fața locului.\n\nPași de remediere\n1. Citește [instrucțiunile de repornire]({learn_more_url}).\n2. Repornește panoul numai când cineva îl poate debloca în caz de nevoie.\n\n[Află mai multe]({learn_more_url})",
-          "root_unreadable": "Nu s-a putut citi din nou starea accesului root. Nu s-a trimis nicio comandă de repornire.\n\nPași de remediere\n1. Citește [instrucțiunile de repornire]({learn_more_url}).\n2. Încearcă din nou această remediere când panoul este disponibil.\n\n[Află mai multe]({learn_more_url})",
-          "panel_busy": "O altă operațiune folosește panoul {panel}. Nu s-a trimis nicio comandă de repornire.\n\nPași de remediere\n1. Citește [instrucțiunile de repornire]({learn_more_url}).\n2. Încearcă din nou această remediere când panoul este disponibil.\n\n[Află mai multe]({learn_more_url})",
-          "restart_failed": "Repornirea nu a putut fi confirmată. Verifică {panel} înainte de a încerca din nou.\n\nPași de remediere\n1. Citește [instrucțiunile de repornire]({learn_more_url}).\n2. Repornește panoul doar atunci când cineva îl poate debloca dacă este necesar.\n\n[Află mai multe]({learn_more_url})",
-          "entry_removed": "This panel is no longer set up in Home Assistant.\n\nTo fix:\n1. Read the [restart guidance]({learn_more_url}).\n2. Try this Repair again when the panel is available.\n\n[Learn more]({learn_more_url})",
-          "restart_started": "The restart command was accepted. This warning will clear when {panel} reports that root is restored.\n\nTo fix:\n1. Read the [restart guidance]({learn_more_url}).\n2. Try this Repair again when the panel is available.\n\n[Learn more]({learn_more_url})",
+          "restart_unavailable": "Home Assistant did not restart {panel}. It can do that only when the panel is connected and reports that it has no screen lock.\n\nTo fix:\n1. Restart {panel} by hand when someone is there to unlock it if needed.\n\n[Learn more]({learn_more_url})",
+          "root_unreadable": "Home Assistant could not check root access on {panel}, so it did not restart the panel.\n\nTo fix:\n1. Check that {panel} has power and is connected to Home Assistant.\n2. Open this Repair again. If this keeps happening, choose the option to send a report to the developer.\n\n[Learn more]({learn_more_url})",
+          "panel_busy": "Another operation is using {panel}, so Home Assistant did not restart it.\n\nTo fix:\n1. Wait for it to finish.\n2. Open this Repair again.\n\n[Learn more]({learn_more_url})",
+          "restart_failed": "Home Assistant could not confirm that {panel} restarted.\n\nTo fix:\n1. Look at {panel} to see whether it restarted. If it did, wait for it to reconnect to Home Assistant.\n2. If it did not, restart it by hand.\n\n[Learn more]({learn_more_url})",
+          "entry_removed": "This panel is no longer set up in Home Assistant.\n\nTo fix:\n1. [Open Panel Assistant devices](/config/integrations/integration/panel_assistant) if you want to add it again.\n2. Otherwise, close this dialog.\n\n[Learn more]({learn_more_url})",
+          "restart_started": "Home Assistant sent the restart to {panel}. This Repair clears when the panel reconnects and no longer reports lost root access.\n\nTo fix:\n1. Wait for {panel} to restart and reconnect to Home Assistant.\n2. If this Repair is still listed after that, open it again and choose the option to send a report to the developer.\n\n[Learn more]({learn_more_url})",
           "report_cleared": "Problema s-a rezolvat, așa că nu a mai rămas nimic de trimis.\n\nPași de remediere\n1. Citește [cum sunt folosite rapoartele pentru asistență]({guide_url}).\n2. Deschide din nou Reparații sau Remedieri dacă problema revine.\n\n[Află mai multe]({learn_more_url})"
         },
         "error": {
@@ -3826,7 +3826,7 @@
       },
       "onboarding_check": {
         "title": "Finalizează configurarea acestui panou",
-        "description": "Deschide [pagina de configurare a panoului]({setup_url}) de pe un dispozitiv din aceeași rețea cu panoul sau folosește pagina de configurare de pe ecranul panoului. Alege Gata pentru a verifica din nou. Procesul continuă automat după ce panoul se conectează.",
+        "description": "Make sure the panel is on, then finish any steps left on its [setup page]({setup_url}). Open the page from a device on the same network as the panel, or use the panel's own screen.\n\nIf setup is already finished, open settings on the panel and select Home Assistant connection. Check the Home Assistant address, then use Browser sign-in to sign in again.\n\nSelect Done to check again; this then carries on by itself once the panel connects.",
         "submit": "Gata"
       },
       "send_report": {

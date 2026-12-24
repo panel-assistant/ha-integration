@@ -3,25 +3,25 @@
   "common": {
     "remove_from_panel_notification_title": "Eliminar Panel Assistant de {panel}",
     "remove_from_panel_notification_message": "Para eliminar Panel Assistant de {panel}, abre [Reparaciones]({repairs_url}) y confirma allí. Aún no ha cambiado nada en el panel.",
-    "webview_recovery_unknown": "No se ha podido leer el estado de WebView del panel. Mantenlo conectado y selecciona Reintentar. Si sigue fallando, guarda un informe de soporte antes de borrar este error.",
+    "webview_recovery_unknown": "Home Assistant could not tell why the WebView update did not finish. Keep the panel connected, then select Try again. If it still fails, select Send to the developer.",
     "webview_retry_guide": "Sigue la [guía de actualización de WebView específica de tu modelo]({webview_guide_url}).",
     "webview_recovery_current": "El panel indica ahora que WebView está actualizado. Selecciona Reintentar para comprobarlo y borrar este error sin reinstalar WebView.",
-    "webview_recovery_installer": "La aplicación no dispone de ninguna vía autorizada para instalar WebView. Seleccionar Reintentar repetidamente no puede concederle ese permiso. Actualízalo manualmente siguiendo la guía de actualización de WebView específica de tu modelo y selecciona Reintentar para verificarlo. En un NSPanel Pro con firmware de fábrica se utiliza ADB; activar ADB por sí solo no concede a la aplicación permiso de instalación.",
-    "webview_recovery_refused": "Android ha rechazado la instalación de WebView. Sigue la guía de actualización de WebView específica de tu modelo y comprueba la compatibilidad del paquete, la versión de Android y la firma. Guarda un informe de soporte si sigue rechazándola; los reintentos no pueden resolver una incompatibilidad del paquete.",
-    "webview_recovery_mismatch": "El WebView descargado no coincidía con la actualización verificada. Mantén el panel conectado y selecciona Reintentar para descargarlo de nuevo. Si se repite, guarda un informe de soporte; no instales un APK sin verificar.",
+    "webview_recovery_installer": "The panel app cannot update WebView on this panel at the moment. Select Try again once. If this message stays, follow the guide linked below for this panel model, then select Try again so Home Assistant can check the result.",
+    "webview_recovery_refused": "Android refused the WebView update, and trying the same update again is unlikely to help. Follow the guide linked below for this panel model, then select Try again. If it is still refused, select Send to the developer.",
+    "webview_recovery_mismatch": "The downloaded WebView did not match the expected file, so that file was not installed. Keep the panel connected and select Try again to download it again. If this repeats, select Send to the developer.",
     "webview_recovery_uncertain": "No se ha podido confirmar el resultado de la instalación. Mantén el panel conectado y selecciona Reintentar: primero se comprueba el WebView instalado y solo se inicia un nuevo intento si la actualización sigue cumpliendo los requisitos.",
-    "webview_recovery_retry": "La operación de WebView se ha interrumpido o no ha podido terminar su preparación. Comprueba la conexión del panel y el almacenamiento disponible, y selecciona Reintentar. Guarda un informe de soporte si se repite.",
-    "webview_recovery_download": "El panel no ha podido descargar su actualización de WebView desde panel-assistant.io, por lo que no se ha instalado. Permite que Home Assistant acceda a {webview_site} para descargar la actualización y enviarla al panel, o permite que el panel acceda a ese sitio y selecciona Volver a intentar. El registro de Home Assistant indica qué ha impedido la descarga.",
-    "panel_install_recovery_daemon_busy": "El asistente root está ocupado con el mantenimiento de paquetes. Espera a que termine y selecciona «Reintentar». Si el fallo se repite, guarda un informe de soporte.",
+    "webview_recovery_retry": "The WebView update was interrupted or could not be installed. Check the panel's connection and available storage, then select Try again. If it repeats, select Send to the developer.",
+    "webview_recovery_download": "The panel could not download its WebView update, so it was not installed. Check that your internet connection works and that Home Assistant or the panel can reach {webview_site}, then select Try again. If it still fails, try again later. The Home Assistant log names what stopped the download.",
+    "panel_install_recovery_daemon_busy": "The panel is busy with another install or maintenance job. Wait a few minutes, then select Try again. If it keeps failing, select Send to the developer.",
     "panel_install_recovery_no_space": "Android se ha quedado sin espacio para instalar la actualización. Libera algo de espacio en el almacenamiento interno del panel y selecciona «Reintentar». Conserva Panel Assistant y sus datos en el panel.",
-    "panel_install_recovery_staging_failed": "El panel no ha podido preparar el archivo de actualización. Comprueba el almacenamiento interno del panel y selecciona «Reintentar». Si el fallo se repite, guarda un informe de soporte.",
-    "panel_install_recovery_upload_failed": "El archivo de actualización no ha llegado intacto al instalador del panel. Mantén el panel conectado y selecciona «Reintentar». Si el fallo se repite, guarda un informe de soporte.",
-    "panel_install_recovery_signature_mismatch": "Android ha rechazado la firma de la actualización. Consulta la guía de recuperación para encontrar una actualización con la misma firma que el paquete instalado. Conserva el paquete instalado y sus datos.",
-    "panel_install_recovery_version_downgrade": "Android ha rechazado la instalación de una versión anterior. Comprueba la versión instalada en el panel y elige una actualización posterior que sea compatible.",
-    "panel_install_recovery_invalid_apk": "Android ha rechazado el archivo de actualización por no ser válido. Usa la guía de recuperación para comprobar la compatibilidad entre el paquete y la versión de Android. Si el problema persiste, guarda un informe de soporte.",
-    "panel_install_recovery_pm_failed": "Android no ha podido instalar la actualización. Comprueba el almacenamiento interno del panel y sigue la guía de recuperación antes de seleccionar «Reintentar». Si el fallo se repite, guarda un informe de soporte.",
-    "panel_install_recovery_unknown_reply": "El instalador del panel no ha dado detalles sobre el resultado. Comprueba la versión instalada y el espacio libre en el almacenamiento interno del panel antes de seleccionar «Reintentar». Si el fallo se repite, guarda un informe de soporte.",
-    "panel_install_recovery_helper_failure": "El instalador del panel ha indicado que la instalación ha fallado sin explicar el motivo. Comprueba cuánto espacio queda libre en el almacenamiento interno del panel y selecciona «Reintentar». Si el fallo se repite, guarda un informe de soporte.",
+    "panel_install_recovery_staging_failed": "The panel could not prepare the update file. Check the panel’s internal storage, then select Try again. If it keeps failing, select Send to the developer.",
+    "panel_install_recovery_upload_failed": "The update file did not reach the panel’s installer intact. Keep the panel connected, then select Try again. If it keeps failing, select Send to the developer.",
+    "panel_install_recovery_signature_mismatch": "Android refused the update because it is signed differently from the software already on the panel. Trying the same update again will not help. Keep Panel Assistant and its data on the panel, and select Send to the developer.",
+    "panel_install_recovery_version_downgrade": "The panel already has a newer version than this update, so Android did not install it. Select Try again to check the panel. If this error comes back, select Clear error and wait for a newer update.",
+    "panel_install_recovery_invalid_apk": "The panel rejected the update file, so the update was not installed. Select Try again once. If it is rejected again, more tries will not help: select Send to the developer.",
+    "panel_install_recovery_pm_failed": "Android could not install the update. Check that the panel has free internal storage, then select Try again. If it keeps failing, select Send to the developer.",
+    "panel_install_recovery_unknown_reply": "The panel could not say whether the update was installed. Keep it connected, then select Try again: Home Assistant checks the installed version before it tries the update again. If it keeps failing, select Send to the developer.",
+    "panel_install_recovery_helper_failure": "The panel’s installer reported a failure without a reason. Check how much internal storage is free on the panel, then select Try again. If it keeps failing, select Send to the developer.",
     "install_portal_verifier": "En un Meta Portal, Panel Assistant desactiva el verificador de paquetes de Android para que su aplicación pueda actualizarse por sí sola. El Portal deja entonces de comprobar si las aplicaciones nuevas están firmadas por Meta antes de instalarlas. Para volver a activar el verificador, selecciona «Quitar de este panel» en las opciones de Panel Assistant para el panel.",
     "panel_updates_held": "Las actualizaciones automáticas a esta compilación están en pausa en los demás paneles. Selecciona «Reintentar» para verificar este panel o «Borrar error» para reanudar las actualizaciones."
   },
@@ -69,7 +69,7 @@
       },
       "found_unconfigured": {
         "title": "Acaba de configurar el panel",
-        "description": "La app Panel Assistant {version} está instalada en {address}, pero su configuración no ha terminado y aún no está conectada a Home Assistant. Home Assistant puede abrir el asistente de configuración del panel y conectarlo en cuanto termine la configuración.",
+        "description": "The Panel Assistant app {version} is installed at {address}, but it isn't connected to Home Assistant yet and its setup may not be finished. Home Assistant can open the panel's setup wizard and connect the panel as soon as setup is done.",
         "menu_options": {
           "panel_setup": "Abrir el asistente de configuración",
           "connect_found": "Omitir la configuración y conectar ahora",
@@ -127,8 +127,8 @@
         "description": "El panel {address} cumple los requisitos para una inspección adicional y se ha autenticado la versión {version} ({tag}, SHA-256 {sha256}). Esta versión no tiene un descriptor de instalación firmado, por lo que Home Assistant no creará una credencial ADB, no descargará el APK ni modificará el panel. Envía el formulario para elegir otra versión."
       },
       "install_result": {
-        "title": "Finalizar la configuración del panel",
-        "description": "Panel Assistant {version} se ha instalado en {address}.\n\nSelecciona «Enviar» para repetir únicamente las comprobaciones finales de identidad y estado, que son de solo lectura. No se repetirá ningún paso de la instalación.\n\nA continuación, termina de configurar el panel en su propia pantalla o mediante el enlace a la página de configuración que aparecerá en este cuadro de diálogo. Si se te solicita, autoriza ADB en el panel."
+        "title": "Check the installed panel",
+        "description": "Panel Assistant {version} was installed at {address}, but Home Assistant could not finish its last check.\n\nMake sure the panel is on and connected to your network, then select Submit to check again. The app will not be installed again."
       },
       "install_unfinished": {
         "title": "Este panel tiene una instalación sin terminar",
@@ -225,7 +225,7 @@
       "unknown": "El flujo de configuración ha perdido el estado pendiente del panel. Vuelve a iniciar la configuración."
     },
     "create_entry": {
-      "another_home_assistant": "Este panel tiene la sesión iniciada en otro Home Assistant. Se ha añadido aquí, pero su configuración y su inicio de sesión no han cambiado. Para conectarlo aquí, cambia de Home Assistant e inicia sesión en el panel."
+      "another_home_assistant": "This panel is signed in to another Home Assistant. It has been added here, but its settings and sign-in have not changed. To use it here, open settings on the panel, select Home Assistant connection, enter and save the address of this Home Assistant, then use Browser sign-in. Otherwise, leave the panel as it is."
     }
   },
   "entity": {
@@ -1180,11 +1180,11 @@
             "state": {
               "scanning": "Buscando",
               "off": "Desactivado",
-              "permission_needed": "Se necesita permiso",
+              "permission_needed": "Needs a permission: check the app's permissions on the panel",
               "location_off": "La ubicación está desactivada",
               "bluetooth_off": "Bluetooth está desactivado",
-              "not_granted": "Esta instalación de Panel Assistant no lo admite",
-              "failed": "Error"
+              "not_granted": "Not allowed: check Bluetooth in Home Assistant",
+              "failed": "Scan failed: turn this off and on again"
             }
           }
         }
@@ -1228,10 +1228,10 @@
       "message": "La dirección del panel cambió mientras se leía su estado"
     },
     "update_unavailable": {
-      "message": "La actualización de Panel Assistant solicitada no está disponible"
+      "message": "This update cannot be installed on the panel right now. Check that the panel is on and connected to Home Assistant, then try again. If Home Assistant Repairs shows another problem with this panel, fix that first."
     },
     "update_busy": {
-      "message": "El panel está ocupado con otra operación"
+      "message": "The panel is busy with another operation. Try again in a few minutes."
     },
     "update_approval_required": {
       "message": "Aprueba esta actualización en el panel y vuelve a intentarlo"
@@ -1240,22 +1240,22 @@
       "message": "{panel} rechazó la solicitud de actualización. Revisa la pestaña Instalar del panel y vuelve a intentarlo."
     },
     "update_refused_by_panel": {
-      "message": "{panel} rechazó la actualización: {reason}"
+      "message": "{panel} refused the update. Check its Install tab, then try again. Details: {reason}"
     },
     "panel_changed_during_update": {
       "message": "El panel cambió durante la actualización. Actualiza la vista y vuelve a intentarlo."
     },
     "release_download_failed": {
-      "message": "No se pudo descargar la versión de la aplicación. Comprueba la conexión y vuelve a intentarlo."
+      "message": "Home Assistant could not download the update. Check Home Assistant's internet connection, then try again."
     },
     "staged_app_mismatch": {
-      "message": "La aplicación preparada no coincidía con los datos de la versión firmada, por lo que no se instaló nada."
+      "message": "The file the panel received did not match this update, so nothing was installed. Try again. If it happens again, choose Send to the developer in the Repair for this panel."
     },
     "update_not_accepted": {
-      "message": "El panel no aceptó la solicitud de actualización"
+      "message": "Home Assistant did not get a clear answer from the panel, so the update may not have started. Check that the panel is on and connected. If the update is still offered after a few minutes, try again."
     },
     "update_not_complete": {
-      "message": "La actualización del panel no se completó"
+      "message": "Home Assistant could not confirm that the update finished. Check that the panel is on and connected, then open Panel Assistant on it. If the update is still offered, try again."
     },
     "update_webview_unfinished": {
       "message": "La aplicación está instalada, pero su actualización de WebView no ha terminado. Abre la reparación de este panel para volver a intentar el paso de WebView."
@@ -1264,13 +1264,13 @@
       "message": "No se pudo hacer una copia de seguridad del panel, así que no se instaló nada"
     },
     "build_verification_failed": {
-      "message": "La compilación no coincidía con el feed de compilaciones firmado, así que no se instaló nada"
+      "message": "The downloaded update did not pass its security check, so nothing was installed. Try again. If it happens again, choose Send to the developer in the Repair for this panel."
     },
     "release_verification_failed": {
-      "message": "La versión no coincidía con su firma, así que no se instaló nada"
+      "message": "The downloaded update did not pass its security check, so nothing was installed. Try again. If it happens again, choose Send to the developer in the Repair for this panel."
     },
     "upload_disabled": {
-      "message": "El panel no acepta subidas de apps; activa la subida de APK en su configuración"
+      "message": "App installs are turned off on this panel. On the panel's Install tab, turn on \"Enable APK install on this panel\", then try again."
     },
     "adb_authorization_required": {
       "message": "Todavía no se permiten las actualizaciones en {panel}. Abre Reparaciones en Home Assistant y selecciona «Permitir actualizaciones en {panel}». Después, pulsa «Permitir» en la pregunta «¿Permitir depuración?» del panel."
@@ -1333,10 +1333,10 @@
       "message": "El panel se desconectó durante el anuncio"
     },
     "panel_identity_conflict": {
-      "message": "La identidad del panel entra en conflicto con sus entidades guardadas"
+      "message": "Home Assistant could not match this panel to its saved controls and sensors, so it did not load the panel. If Home Assistant Repairs lists this panel, follow that Repair. Otherwise, delete the panel from Panel Assistant in Home Assistant and add it again. This removes its controls, sensors and settings from Home Assistant and may sign the panel out; the app and its settings stay on the panel."
     },
     "update_failed_on_panel": {
-      "message": "La actualización en {panel} no se ha completado. {reason}"
+      "message": "The update on {panel} did not complete. Open the Repair for this panel to see what to do next. Details: {reason}"
     }
   },
   "issues": {
@@ -3507,7 +3507,7 @@
         "step": {
           "confirm_restart": {
             "title": "Reiniciar {panel}",
-            "description": "{panel} tenía acceso root desde el último arranque, pero root ha dejado de responder. Un reinicio del panel lo restablece.\n\nPara solucionarlo:\n1. Lee las [indicaciones para reiniciar]({learn_more_url}).\n2. Selecciona Enviar para reiniciar el panel ahora. Antes se comprobará de nuevo el bloqueo de pantalla.\n\n[Más información]({learn_more_url})"
+            "description": "{panel} had root access earlier in this boot, but root has stopped answering.\n\nTo fix:\n1. Read the [restart guidance]({learn_more_url}).\n2. Select Submit to restart the panel now. Its screen lock will be checked again first.\n\n[Learn more]({learn_more_url})"
           },
           "init": {
             "title": "Se ha perdido el acceso root",
@@ -3538,12 +3538,12 @@
           }
         },
         "abort": {
-          "restart_unavailable": "{panel} tenía acceso root desde el último arranque, pero root ha dejado de responder. Un reinicio del panel lo restablece. El reinicio no está disponible porque hay un bloqueo de pantalla, se desconoce su estado o el panel no puede recibir órdenes. Tras reiniciarlo, alguien podría tener que desbloquear {panel} físicamente.\n\nPara solucionarlo:\n1. Lee las [indicaciones para reiniciar]({learn_more_url}).\n2. Reinicia el panel solo cuando alguien pueda desbloquearlo si es necesario.\n\n[Más información]({learn_more_url})",
-          "root_unreadable": "No se pudo leer un estado root reciente. No se envió ninguna orden de reinicio.\n\nPara solucionarlo:\n1. Lee las [indicaciones para reiniciar]({learn_more_url}).\n2. Vuelve a intentar esta reparación cuando el panel esté disponible.\n\n[Más información]({learn_more_url})",
-          "panel_busy": "Otra operación está usando {panel}. No se envió ninguna orden de reinicio.\n\nPara solucionarlo:\n1. Lee las [indicaciones para reiniciar]({learn_more_url}).\n2. Vuelve a intentar esta reparación cuando el panel esté disponible.\n\n[Más información]({learn_more_url})",
-          "restart_failed": "No se pudo confirmar el reinicio. Comprueba {panel} antes de volver a intentarlo.\n\nPara solucionarlo:\n1. Lee las [indicaciones para reiniciar]({learn_more_url}).\n2. Reinicia el panel solo cuando alguien pueda desbloquearlo si es necesario.\n\n[Más información]({learn_more_url})",
-          "entry_removed": "Este panel ya no está configurado en Home Assistant.\n\nPara solucionarlo:\n1. Lee las [indicaciones para reiniciar]({learn_more_url}).\n2. Vuelve a intentar esta reparación cuando el panel esté disponible.\n\n[Más información]({learn_more_url})",
-          "restart_started": "Se ha aceptado la orden de reinicio. Este aviso desaparecerá cuando {panel} indique que se ha restablecido el acceso root.\n\nPara solucionarlo:\n1. Lee las [indicaciones para reiniciar]({learn_more_url}).\n2. Vuelve a intentar esta reparación cuando el panel esté disponible.\n\n[Más información]({learn_more_url})",
+          "restart_unavailable": "Home Assistant did not restart {panel}. It can do that only when the panel is connected and reports that it has no screen lock.\n\nTo fix:\n1. Restart {panel} by hand when someone is there to unlock it if needed.\n\n[Learn more]({learn_more_url})",
+          "root_unreadable": "Home Assistant could not check root access on {panel}, so it did not restart the panel.\n\nTo fix:\n1. Check that {panel} has power and is connected to Home Assistant.\n2. Open this Repair again. If this keeps happening, choose the option to send a report to the developer.\n\n[Learn more]({learn_more_url})",
+          "panel_busy": "Another operation is using {panel}, so Home Assistant did not restart it.\n\nTo fix:\n1. Wait for it to finish.\n2. Open this Repair again.\n\n[Learn more]({learn_more_url})",
+          "restart_failed": "Home Assistant could not confirm that {panel} restarted.\n\nTo fix:\n1. Look at {panel} to see whether it restarted. If it did, wait for it to reconnect to Home Assistant.\n2. If it did not, restart it by hand.\n\n[Learn more]({learn_more_url})",
+          "entry_removed": "This panel is no longer set up in Home Assistant.\n\nTo fix:\n1. [Open Panel Assistant devices](/config/integrations/integration/panel_assistant) if you want to add it again.\n2. Otherwise, close this dialog.\n\n[Learn more]({learn_more_url})",
+          "restart_started": "Home Assistant sent the restart to {panel}. This Repair clears when the panel reconnects and no longer reports lost root access.\n\nTo fix:\n1. Wait for {panel} to restart and reconnect to Home Assistant.\n2. If this Repair is still listed after that, open it again and choose the option to send a report to the developer.\n\n[Learn more]({learn_more_url})",
           "report_cleared": "El problema se ha resuelto y ya no queda nada que enviar.\n\nPara solucionarlo:\n1. Consulta [cómo se usan los informes de soporte]({guide_url}).\n2. Vuelve a abrir Reparaciones si el problema reaparece.\n\n[Más información]({learn_more_url})"
         },
         "error": {
@@ -3826,7 +3826,7 @@
       },
       "onboarding_check": {
         "title": "Terminar de configurar este panel",
-        "description": "Abre la [página de configuración del panel]({setup_url}) desde un dispositivo conectado a la misma red que el panel o usa la página de configuración en la propia pantalla del panel. Selecciona «Listo» para volver a comprobarlo. El proceso continuará automáticamente cuando se conecte el panel.",
+        "description": "Make sure the panel is on, then finish any steps left on its [setup page]({setup_url}). Open the page from a device on the same network as the panel, or use the panel's own screen.\n\nIf setup is already finished, open settings on the panel and select Home Assistant connection. Check the Home Assistant address, then use Browser sign-in to sign in again.\n\nSelect Done to check again; this then carries on by itself once the panel connects.",
         "submit": "Listo"
       },
       "send_report": {
