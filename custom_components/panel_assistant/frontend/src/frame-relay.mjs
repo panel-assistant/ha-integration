@@ -67,6 +67,10 @@ export class FrameRelay {
       this.#relays.delete(request.args?.subscription);
       relay?.then(end => end()).catch(() => {});
       answer({ command_id: request.command_id, outcome: 'applied' });
+    } else if (connection.connected === false) {
+      // Home Assistant's connection may keep a request made while it is away and send it once it is back, when
+      // nobody waits for the answer. The page subscribes again itself after closed() and opened().
+      failed();
     } else if (request.op === 'subscribe') {
       const relay = Promise.resolve().then(() => connection.subscribeMessage(update => {
         if (update?.closed === true) {

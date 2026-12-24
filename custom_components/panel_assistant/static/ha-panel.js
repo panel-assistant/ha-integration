@@ -10938,35 +10938,35 @@ var Qt = 50, $t = "/* Findings: a set's explanation reads like the card's own no
 		this.#e = e, this.#t = t, this.#E = new on(e, {
 			hass: () => t.hass(),
 			editable: () => this.#N(this.#p) && !this.#o && !this.#s ? this.#a : null,
-			reread: () => this.#Z(),
-			store: (e, t) => this.#re(e, t, "findingSaved", !0)
+			reread: () => this.#Q(),
+			store: (e, t) => this.#ie(e, t, "findingSaved", !0)
 		}), this.#A("ef-dashboard").addEventListener("change", (e) => {
-			this.#o || this.#c ? this.#A("ef-dashboard").value = this.#i : this.#V(e.target.value);
+			this.#o || this.#c ? this.#A("ef-dashboard").value = this.#i : this.#H(e.target.value);
 		}), this.#A("ef-reload").addEventListener("click", () => {
-			!this.#n || this.#o || (this.#F(!0), this.#z(), this.#P());
+			!this.#n || this.#o || (this.#F(!0), this.#B(), this.#P());
 		}), this.#A("ef-search").addEventListener("input", (e) => {
-			this.#u = e.target.value, this.#O = null, this.#u && this.#D?.invalidate(), this.#n && this.#oe();
-		}), this.#A("ef-add").addEventListener("click", () => this.#W());
-		for (let e of V) this.#A("ef-bulk-" + e).addEventListener("click", () => this.#J(e));
+			this.#u = e.target.value, this.#O = null, this.#u && this.#D?.invalidate(), this.#n && this.#se();
+		}), this.#A("ef-add").addEventListener("click", () => this.#G());
+		for (let e of V) this.#A("ef-bulk-" + e).addEventListener("click", () => this.#Y(e));
 		this.#A("ef-select-page").addEventListener("change", (e) => {
-			for (let t of this.#K()) e.target.checked ? this.#v.set(t.entity_id, t) : this.#v.delete(t.entity_id);
-			this.#oe();
+			for (let t of this.#q()) e.target.checked ? this.#v.set(t.entity_id, t) : this.#v.delete(t.entity_id);
+			this.#se();
 		});
-		for (let e of _n) this.#A("ef-sort-" + e).addEventListener("click", () => this.#q(e));
+		for (let e of _n) this.#A("ef-sort-" + e).addEventListener("click", () => this.#J(e));
 		let n = this.#A("ef-clear-observed");
-		n.addEventListener("click", () => this.#X(n)), this.#A("ef-add-id").addEventListener("keydown", (e) => {
-			e.key === "Enter" && (e.preventDefault(), this.#W());
-		}), this.#A("ef-previous").addEventListener("click", () => this.#U(Math.max(0, this.#d - cn), this.#f)), this.#A("ef-next").addEventListener("click", () => {
-			this.#a?.entities.next_offset !== null && this.#U(this.#a?.entities.next_offset, this.#f);
-		}), this.#A("ef-retired-load").addEventListener("click", () => this.#$(null, 0, !0)), this.#A("ef-retired-previous").addEventListener("click", () => this.#$(null, Math.max(0, this.#C - un))), this.#A("ef-retired-next").addEventListener("click", () => this.#$(null, this.#x?.retired.next_offset)), this.#A("ef-retired-pins-previous").addEventListener("click", () => {
-			this.#S && this.#$(this.#S.document, Math.max(0, this.#w - un));
+		n.addEventListener("click", () => this.#Z(n)), this.#A("ef-add-id").addEventListener("keydown", (e) => {
+			e.key === "Enter" && (e.preventDefault(), this.#G());
+		}), this.#A("ef-previous").addEventListener("click", () => this.#W(Math.max(0, this.#d - cn), this.#f)), this.#A("ef-next").addEventListener("click", () => {
+			this.#a?.entities.next_offset !== null && this.#W(this.#a?.entities.next_offset, this.#f);
+		}), this.#A("ef-retired-load").addEventListener("click", () => this.#ee(null, 0, !0)), this.#A("ef-retired-previous").addEventListener("click", () => this.#ee(null, Math.max(0, this.#C - un))), this.#A("ef-retired-next").addEventListener("click", () => this.#ee(null, this.#x?.retired.next_offset)), this.#A("ef-retired-pins-previous").addEventListener("click", () => {
+			this.#S && this.#ee(this.#S.document, Math.max(0, this.#w - un));
 		}), this.#A("ef-retired-pins-next").addEventListener("click", () => {
-			this.#S && this.#$(this.#S.document, this.#S.pins.next_offset);
+			this.#S && this.#ee(this.#S.document, this.#S.pins.next_offset);
 		});
 		let r = this.#A("ef-retired-adopt");
-		r.addEventListener("click", () => this.#te(r));
+		r.addEventListener("click", () => this.#ne(r));
 		let i = this.#A("ef-retired-remove");
-		i.addEventListener("click", () => this.#ne(i)), this.#D = ct(this.#A("all-entities"));
+		i.addEventListener("click", () => this.#re(i)), this.#D = ct(this.#A("all-entities"));
 		let a = this.#A("ef-entities-card");
 		a.addEventListener("toggle", () => {
 			this.#O = null, a.open ? this.#n && (this.render(), this.#o && !this.#a && !this.#u && this.#D?.restore()) : this.#D?.invalidate();
@@ -10991,13 +10991,13 @@ var Qt = 50, $t = "/* Findings: a set's explanation reads like the card's own no
 			return;
 		}
 		let e = this.#t.hass()?.connection;
-		this.#n && e === this.#h || (this.#F(!0), this.#h = e, this.#n = !0, this.#p++, this.#o = !1, this.#a = null, this.#Q(), this.#c || this.#z()), this.#P(), this.render();
+		this.#n && e === this.#h || (this.#F(!0), this.#h = e, this.#n = !0, this.#p++, this.#o = !1, this.#a = null, this.#$(), this.#c !== !0 && this.#B()), this.#P(), this.render();
 	}
 	hide() {
-		this.#n = !1, this.#F(!0), this.#_ = !1, this.#p++, this.#a = null, this.#o = !1, this.#v.clear(), this.#Q(), this.#O = null, this.#D?.invalidate(), this.#A("all-entities").hidden = !0;
+		this.#n = !1, this.#F(!0), this.#_ = !1, this.#p++, this.#a = null, this.#o = !1, this.#v.clear(), this.#$(), this.#O = null, this.#D?.invalidate(), this.#A("all-entities").hidden = !0;
 	}
 	reconnected() {
-		this.#g++, this.#F(!1), this.#p++, this.#o = !1, this.#a = null, this.#h = this.#t.hass()?.connection, this.#Q(), this.#n && !this.#c && this.#z(), this.#P(), this.render();
+		this.#g++, this.#F(!1), this.#p++, this.#o = !1, this.#a = null, this.#h = this.#t.hass()?.connection, this.#$(), this.#n && this.#c !== !0 && this.#B(), this.#P(), this.render();
 	}
 	#P() {
 		if (!this.#n || this.#t.hass()?.user?.is_admin === !1) return;
@@ -11026,7 +11026,7 @@ var Qt = 50, $t = "/* Findings: a set's explanation reads like the card's own no
 		}).catch(() => {});
 	}
 	#I() {
-		this.#n && this.#_ && !this.#o && !this.#s && !this.#c && this.#z(!0);
+		this.#n && this.#_ && !this.#o && !this.#s && !this.#c && this.#B(!0);
 	}
 	async #L(e, t = {}) {
 		return this.#t.hass().callWS({
@@ -11045,14 +11045,18 @@ var Qt = 50, $t = "/* Findings: a set's explanation reads like the card's own no
 			"invalid_entity_id"
 		].includes(e?.code) || (this.#a = null, this.#c = !0);
 	}
-	async #z(e = !1) {
+	#z(e) {
+		let t = this.#c;
+		this.#R(e), !t && this.#h?.connected === !1 && (this.#c = "lost");
+	}
+	async #B(e = !1) {
 		let t = ++this.#p, n = e ? this.#d : 0, r = e ? this.#f : 0;
-		e || this.#Q(), this.#_ = !1, this.#c = !1, this.#o = !0;
+		e || this.#$(), this.#_ = !1, this.#c = !1, this.#o = !0;
 		let i = !1;
 		e || (this.#a = null, this.#l = {
 			kind: "busy",
 			key: "loading"
-		}, this.render(), this.#B());
+		}, this.render(), this.#V());
 		try {
 			if (this.#s) try {
 				await this.#s;
@@ -11070,7 +11074,7 @@ var Qt = 50, $t = "/* Findings: a set's explanation reads like the card's own no
 			} while (a !== null);
 			this.#r = e;
 			let s = this.#i;
-			this.#i = e.some((e) => e.dashboard === this.#i) ? this.#i : e[0]?.dashboard ?? "", this.#i !== s && this.#v.clear(), this.#i ? (await this.#H(t, this.#i, n, r, {}, !0), this.#N(t) && (i = !0, this.#l = {
+			this.#i = e.some((e) => e.dashboard === this.#i) ? this.#i : e[0]?.dashboard ?? "", this.#i !== s && this.#v.clear(), this.#i ? (await this.#U(t, this.#i, n, r, {}, !0), this.#N(t) && (i = !0, this.#l = {
 				kind: "ok",
 				key: "refreshed"
 			})) : this.#l = {
@@ -11078,30 +11082,30 @@ var Qt = 50, $t = "/* Findings: a set's explanation reads like the card's own no
 				key: o ? "unavailable" : "noDashboards"
 			};
 		} catch (e) {
-			this.#N(t) && this.#R(e);
+			this.#N(t) && this.#z(e);
 		} finally {
 			this.#N(t) && (i || (this.#a = null, this.#D?.invalidate()), this.#o = !1, this.render(), this.#I());
 		}
 	}
-	#B() {
+	#V() {
 		this.#O = null, this.#D?.invalidate(), this.#A("ef-entities-card").open && !this.#u && this.#D?.restore();
 	}
-	async #V(e) {
+	async #H(e) {
 		if (!this.#n || this.#o || !this.#r.some((t) => t.dashboard === e)) return;
 		let t = ++this.#p;
 		this.#i = e, this.#a = null, this.#v.clear(), this.#E.clear(), this.#c = !1, this.#u = "", this.#A("ef-search").value = "", this.#o = !0, this.#l = {
 			kind: "busy",
 			key: "loading"
-		}, this.render(), this.#B();
+		}, this.render(), this.#V();
 		try {
-			await this.#H(t, e, 0, 0), this.#N(t, e) && (this.#l = null);
+			await this.#U(t, e, 0, 0), this.#N(t, e) && (this.#l = null);
 		} catch (n) {
-			this.#N(t, e) && this.#R(n);
+			this.#N(t, e) && this.#z(n);
 		} finally {
 			this.#N(t, e) && (this.#a || this.#D?.invalidate(), this.#o = !1, this.render(), this.#I());
 		}
 	}
-	async #H(e, t, n, r, i = {}, a = !1) {
+	async #U(e, t, n, r, i = {}, a = !1) {
 		let o = this.#k === e, s;
 		try {
 			s = await this.#L("get", {
@@ -11121,7 +11125,7 @@ var Qt = 50, $t = "/* Findings: a set's explanation reads like the card's own no
 			});
 		} catch (s) {
 			if (o || s?.code !== "invalid_format") throw s;
-			return this.#N(e, t) ? (this.#k = e, this.#H(e, t, n, r, i, a)) : void 0;
+			return this.#N(e, t) ? (this.#k = e, this.#U(e, t, n, r, i, a)) : void 0;
 		}
 		if (!this.#N(e, t)) return;
 		if (!kt(s, t, i) || !mt(s.entities, n, cn) || !mt(s.findings, r, ln) || !s.entities.items.every(Dt)) throw Error("invalid document page");
@@ -11129,14 +11133,14 @@ var Qt = 50, $t = "/* Findings: a set's explanation reads like the card's own no
 		if (a) {
 			let i = (e, t) => e ? Math.floor((e - 1) / t) * t : 0, a = Math.min(n, i(s.entities.total, cn)), o = Math.min(r, i(s.findings.total, ln));
 			if (a !== n || o !== r) {
-				await this.#H(e, t, a, o, {
+				await this.#U(e, t, a, o, {
 					incarnation: c.incarnation,
 					snapshot: s.snapshot
 				});
 				return;
 			}
 		}
-		if (this.#E.settle(s)) await this.#H(e, t, n, r, {
+		if (this.#E.settle(s)) await this.#U(e, t, n, r, {
 			incarnation: c.incarnation,
 			snapshot: s.snapshot
 		}, a);
@@ -11146,7 +11150,7 @@ var Qt = 50, $t = "/* Findings: a set's explanation reads like the card's own no
 			this.#d = n, this.#f = r;
 		}
 	}
-	async #U(e, t) {
+	async #W(e, t) {
 		if (!this.#n || this.#o || !this.#a || !U(e) || !U(t)) return;
 		let n = this.#p, r = this.#i, i = {
 			incarnation: this.#a.document.incarnation,
@@ -11157,25 +11161,25 @@ var Qt = 50, $t = "/* Findings: a set's explanation reads like the card's own no
 			key: "loading"
 		}, this.render();
 		try {
-			await this.#H(n, r, e, t, i), this.#N(n, r) && (this.#l = null);
+			await this.#U(n, r, e, t, i), this.#N(n, r) && (this.#l = null);
 		} catch (e) {
-			this.#N(n, r) && this.#R(e);
+			this.#N(n, r) && this.#z(e);
 		} finally {
 			this.#N(n, r) && (this.#o = !1, this.render(), this.#I());
 		}
 	}
-	#W() {
+	#G() {
 		if (!this.#n || this.#o || !this.#a) return;
 		let e = this.#A("ef-add-id").value.trim();
-		Et(e) ? this.#G(e, "pinned") : (this.#l = {
+		Et(e) ? this.#K(e, "pinned") : (this.#l = {
 			kind: "error",
 			key: "invalidEntity"
 		}, this.render());
 	}
-	async #G(e, t, n) {
+	async #K(e, t, n) {
 		if (!this.#n || this.#o || this.#s || !this.#a || !V.includes(t) || n && !this.#a.entities.items.includes(n)) return;
 		if (t === "excluded" && n?.inactive_exclusion !== void 0) {
-			this.#oe();
+			this.#se();
 			return;
 		}
 		let r = this.#a.document, i;
@@ -11189,26 +11193,26 @@ var Qt = 50, $t = "/* Findings: a set's explanation reads like the card's own no
 			}
 			if (n?.static) {
 				if (!window.confirm(this.#M("excludeConfirm", { entity: e }))) {
-					this.#oe();
+					this.#se();
 					return;
 				}
 				i = n.exclusion_confirmation;
 			}
 		}
-		await this.#re("set_mode", {
+		await this.#ie("set_mode", {
 			entity_id: e,
 			mode: t,
 			...i ? { exclusion_confirmation: i } : {}
 		}, "saved") && (this.#A("ef-add-id").value = "");
 	}
-	#K() {
+	#q() {
 		let e = this.#t.hass()?.states, t = this.#u.trim().toLowerCase();
 		return (this.#a?.entities.items ?? []).filter((n) => !t || `${n.entity_id} ${e?.[n.entity_id]?.attributes?.friendly_name ?? ""}`.toLowerCase().includes(t));
 	}
-	#q(e) {
-		!_n.includes(e) || !this.#n || this.#o || !this.#a || (this.#b = e === this.#y ? !this.#b : e !== "entity_id", this.#y = e, this.#U(0, this.#f));
+	#J(e) {
+		!_n.includes(e) || !this.#n || this.#o || !this.#a || (this.#b = e === this.#y ? !this.#b : e !== "entity_id", this.#y = e, this.#W(0, this.#f));
 	}
-	async #J(e) {
+	async #Y(e) {
 		if (!this.#n || this.#o || this.#s || !this.#a || !V.includes(e)) return;
 		let t = this.#a.document, n = [...this.#v.values()], r = (e, t) => {
 			this.#l = {
@@ -11237,13 +11241,13 @@ var Qt = 50, $t = "/* Findings: a set's explanation reads like the card's own no
 			if (!window.confirm(`${o}${a.length ? " " + this.#M("bulkExcludeReferenced", { count: a.length }) : ""}`)) return;
 			for (let e of a) i[e.entity_id] = e.exclusion_confirmation;
 		}
-		await this.#re("set_modes", {
+		await this.#ie("set_modes", {
 			mode: e,
 			entity_ids: n.map((e) => e.entity_id),
 			...Object.keys(i).length ? { exclusion_confirmations: i } : {}
-		}, "bulkSaved", !0) && (this.#v.clear(), this.#oe());
+		}, "bulkSaved", !0) && (this.#v.clear(), this.#se());
 	}
-	async #Y(e, t) {
+	async #X(e, t) {
 		if (!this.#N(this.#p) || this.#o || this.#s || !this.#a || !this.#a.entities.items.includes(e) || !Array.from(this.#A("ef-entities").children).includes(t) || !Ct(e)) return;
 		let n = this.#p, r = this.#i, i = this.#a.document;
 		window.confirm(this.#M("inactiveConfirm", {
@@ -11252,26 +11256,26 @@ var Qt = 50, $t = "/* Findings: a set's explanation reads like the card's own no
 			reason: this.#M(lt[e.inactive_exclusion.reason]),
 			time: new Date(e.inactive_exclusion.at).toLocaleString(),
 			impact: e.static ? this.#M("inactiveStaticImpact") : ""
-		})) && (!this.#N(n, r) || this.#a?.document !== i || this.#o || this.#s || !this.#a.entities.items.includes(e) || !Array.from(this.#A("ef-entities").children).includes(t) || !Ct(e) || await this.#re("activate_exclusion", {
+		})) && (!this.#N(n, r) || this.#a?.document !== i || this.#o || this.#s || !this.#a.entities.items.includes(e) || !Array.from(this.#A("ef-entities").children).includes(t) || !Ct(e) || await this.#ie("activate_exclusion", {
 			entity_id: e.entity_id,
 			inactive_snapshot: e.inactive_exclusion.snapshot,
 			...e.static ? { exclusion_confirmation: e.exclusion_confirmation } : {}
 		}, "inactiveSaved", !0));
 	}
-	async #X(e) {
+	async #Z(e) {
 		let t = this.#p, n = this.#i, r = this.#a, i = r?.clear_observed_confirmation, a = i?.snapshot, o = i?.count, s = () => this.#N(t, n) && this.#a === r && !this.#o && !this.#s && !this.#c && this.#A("ef-clear-observed") === e && xt(r) && r.clear_observed_confirmation === i && i.snapshot === a && i.count === o;
 		s() && window.confirm(this.#M("clearObservedConfirm", {
 			count: o,
 			dashboard: n
-		})) && s() && await this.#re("clear_observed", { observed_snapshot: a }, "observedCleared", !0);
-	}
-	#Z() {
-		this.#n && (this.#a && !this.#o && !this.#s && !this.#c ? this.#U(this.#d, this.#f) : (this.#_ = !0, this.#I()));
+		})) && s() && await this.#ie("clear_observed", { observed_snapshot: a }, "observedCleared", !0);
 	}
 	#Q() {
+		this.#n && (this.#a && !this.#o && !this.#s && !this.#c ? this.#W(this.#d, this.#f) : (this.#_ = !0, this.#I()));
+	}
+	#$() {
 		this.#x = null, this.#S = null, this.#C = 0, this.#w = 0, this.#T = null;
 	}
-	async #$(e, t, n = !1, r) {
+	async #ee(e, t, n = !1, r) {
 		if (!this.#N(this.#p) || this.#o || this.#s || !U(t) || e && (!wt(e) || e.removal !== void 0 || (r ? !this.#x?.retired.items.includes(e) || !Array.from(this.#A("ef-retired-items").children).includes(r) : this.#S?.document !== e))) return;
 		let i = e ? this.#S : this.#x, a = n ? null : i?.snapshot;
 		if (!n && !a) return;
@@ -11300,7 +11304,7 @@ var Qt = 50, $t = "/* Findings: a set's explanation reads like the card's own no
 			}
 			this.#T = null;
 		} catch (e) {
-			this.#N(o, s) && (this.#Q(), this.#T = {
+			this.#N(o, s) && (this.#$(), this.#T = {
 				kind: "error",
 				key: dn[e?.code] ?? "failed"
 			});
@@ -11308,22 +11312,22 @@ var Qt = 50, $t = "/* Findings: a set's explanation reads like the card's own no
 			this.#N(o, s) && (this.#o = !1, this.render(), this.#I());
 		}
 	}
-	#ee() {
+	#te() {
 		return this.#a && this.#S && !this.#c && this.#S.document.dashboard === this.#i && this.#S.document.incarnation !== this.#a.document.incarnation;
 	}
-	async #te(e) {
-		if (!this.#N(this.#p) || this.#o || this.#s || !this.#ee() || this.#A("ef-retired-adopt") !== e) return;
+	async #ne(e) {
+		if (!this.#N(this.#p) || this.#o || this.#s || !this.#te() || this.#A("ef-retired-adopt") !== e) return;
 		let t = this.#p, n = this.#i, r = this.#a.document, i = this.#S;
 		window.confirm(this.#M("retiredConfirm", {
 			pins: i.pins.total,
 			dashboard: i.document.dashboard,
 			incarnation: i.document.incarnation
-		})) && (!this.#N(t, n) || this.#S !== i || this.#a?.document !== r || this.#o || this.#s || !this.#ee() || await this.#re("retired/adopt_pins", {
+		})) && (!this.#N(t, n) || this.#S !== i || this.#a?.document !== r || this.#o || this.#s || !this.#te() || await this.#ie("retired/adopt_pins", {
 			retired_incarnation: i.document.incarnation,
 			retired_snapshot: i.snapshot
 		}, "retiredSaved", !0));
 	}
-	async #ne(e, t, n) {
+	async #re(e, t, n) {
 		let r = this.#p, i = this.#i, a = this.#S, o = t ?? a?.document, s = t?.removal?.snapshot ?? a?.snapshot, c = () => this.#N(r, i) && !this.#o && !this.#s && !this.#c && (t ? Tt(t) && t.removal && this.#x?.retired.items.includes(t) && Array.from(this.#A("ef-retired-items").children).includes(n) && Array.from(n.children).some((t) => Array.from(t.children).includes(e)) : this.#S === a && this.#A("ef-retired-remove") === e);
 		if (!c() || !wt(o) || typeof s != "string" || !H.test(s) || !window.confirm(this.#M("retiredRemoveConfirm", {
 			dashboard: o.dashboard,
@@ -11362,7 +11366,7 @@ var Qt = 50, $t = "/* Findings: a set's explanation reads like the card's own no
 					offset: e
 				}), p = t.retired.next_offset;
 			} while (p !== null);
-			if (l && await this.#H(r, i, u, d, { incarnation: l.incarnation }, !0), !this.#N(r, i)) return;
+			if (l && await this.#U(r, i, u, d, { incarnation: l.incarnation }, !0), !this.#N(r, i)) return;
 			this.#x = n.catalogue, this.#C = n.offset, this.#T = {
 				kind: "ok",
 				key: "retiredRemoved"
@@ -11376,7 +11380,7 @@ var Qt = 50, $t = "/* Findings: a set's explanation reads like the card's own no
 			this.#N(r, i) && (this.#o = !1, this.render(), this.#I());
 		}
 	}
-	async #re(e, t, n, r = !1) {
+	async #ie(e, t, n, r = !1) {
 		if (this.#c) return !1;
 		let i = this.#p, a = this.#i, o = this.#a, s = o.document, c = r ? this.#d : 0, l = r ? this.#f : 0, u = e === "retired/adopt_pins", d = e === "activate_exclusion", f = e === "clear_observed", p = e === "set_modes";
 		this.#o = !0, this.#l = {
@@ -11397,7 +11401,7 @@ var Qt = 50, $t = "/* Findings: a set's explanation reads like the card's own no
 			}
 			if (!this.#N(i, a)) return !1;
 			if (!Ft(f, e, t, a, o, this.#S?.pins.total)) throw Error("unconfirmed storage");
-			if (this.#a = null, await this.#H(i, a, c, l, { incarnation: s.incarnation }, r), !this.#N(i, a)) return !1;
+			if (this.#a = null, await this.#U(i, a, c, l, { incarnation: s.incarnation }, r), !this.#N(i, a)) return !1;
 			if (!It(this.#a, f, e, t)) throw Error("unconfirmed storage readback");
 			let m = p ? f.skipped ?? 0 : 0;
 			return this.#l = {
@@ -11419,11 +11423,11 @@ var Qt = 50, $t = "/* Findings: a set's explanation reads like the card's own no
 			this.#N(i, a) && (this.#o = !1, this.render(), this.#I());
 		}
 	}
-	#ie(e, t, n) {
+	#ae(e, t, n) {
 		let r = t === 0 && n === null;
 		P(this.#A(e + "-previous"), r), P(this.#A(e + "-next"), r);
 	}
-	#ae() {
+	#oe() {
 		let e = this.#j, t = this.#o || !!this.#s, n = this.#T;
 		M(this.#A("ef-retired-status"), n ? this.#M(n.key, n.values) : ""), N(this.#A("ef-retired-status"), "data-kind", n?.kind ?? ""), F(this.#A("ef-retired-load"), t), P(this.#A("ef-retired-empty"), !this.#x || this.#x.retired.total !== 0);
 		let r = this.#t.hass()?.language, i = I(this.#A("ef-retired-items"), this.#x?.retired.items ?? [], (e) => e.incarnation, (e) => JSON.stringify([e, r]), (t, n) => {
@@ -11435,13 +11439,13 @@ var Qt = 50, $t = "/* Findings: a set's explanation reads like the card's own no
 				incarnation: t.incarnation
 			})));
 			let a = G("div", void 0, "fctl"), o = G("button", e.retiredInspect, "pbtn");
-			if (o.setAttribute("type", "button"), o.setAttribute("data-action", "inspect"), o.addEventListener("click", () => this.#$(n(), 0, !0, r)), a.append(o), r.controls = { inspect: o }, t.removal) {
+			if (o.setAttribute("type", "button"), o.setAttribute("data-action", "inspect"), o.addEventListener("click", () => this.#ee(n(), 0, !0, r)), a.append(o), r.controls = { inspect: o }, t.removal) {
 				i.append(Vt(this.#M("retiredRemovalMarker", {
 					actor: t.removal.actor,
 					time: new Date(t.removal.at).toLocaleString()
 				})));
 				let o = G("button", e.retiredRemoveRetry, "pbtn");
-				o.setAttribute("type", "button"), o.setAttribute("data-action", "retry-remove"), o.addEventListener("click", () => this.#ne(o, n(), r)), a.append(o), r.controls.retry = o;
+				o.setAttribute("type", "button"), o.setAttribute("data-action", "retry-remove"), o.addEventListener("click", () => this.#re(o, n(), r)), a.append(o), r.controls.retry = o;
 			}
 			return r.append(i, a), r;
 		});
@@ -11458,9 +11462,9 @@ var Qt = 50, $t = "/* Findings: a set's explanation reads like the card's own no
 			first: n.items.length ? r + 1 : 0,
 			last: r + n.items.length,
 			total: n.total
-		}) : ""), F(this.#A(e + "-previous"), t || !n || r === 0), F(this.#A(e + "-next"), t || !n || n.next_offset === null), this.#ie(e, r, n ? n.next_offset : null);
+		}) : ""), F(this.#A(e + "-previous"), t || !n || r === 0), F(this.#A(e + "-next"), t || !n || n.next_offset === null), this.#ae(e, r, n ? n.next_offset : null);
 		P(this.#A("ef-retired-preview"), !this.#S), F(this.#A("ef-retired-remove"), t || this.#c || !this.#S);
-		let a = this.#ee();
+		let a = this.#te();
 		if (P(this.#A("ef-retired-adopt"), !a), F(this.#A("ef-retired-adopt"), t || !a), M(this.#A("ef-retired-target"), a ? "" : e.retiredTargetRequired), I(this.#A("ef-retired-pins"), this.#S?.pins.items ?? [], (e) => e.entity_id, (e) => JSON.stringify([e, r]), (t) => {
 			let n = G("div", void 0, "frow"), r = G("div", void 0, "flabel");
 			return r.append(G("span", t.entity_id)), t.manual && r.append(Vt(this.#M("retiredAttribution", {
@@ -11475,20 +11479,20 @@ var Qt = 50, $t = "/* Findings: a set's explanation reads like the card's own no
 			incarnation: o.incarnation
 		})}`), M(this.#A("ef-retired-counts"), this.#M("retiredCounts", o.counts)), P(this.#A("ef-retired-no-pins"), this.#S.pins.total !== 0);
 	}
-	#oe() {
+	#se() {
 		let e = this.#A("ef-entities");
 		if (!this.#a) {
 			this.#O && (this.#O = null, this.#D?.invalidate()), I(e, [], () => "", () => "", () => null);
 			for (let e of V) F(this.#A("ef-bulk-" + e), !0);
-			F(this.#A("ef-select-page"), !0), M(this.#A("ef-selected"), ""), M(this.#A("ef-volume-note"), ""), M(this.#A("ef-page"), ""), F(this.#A("ef-previous"), !0), F(this.#A("ef-next"), !0), this.#ie("ef", 0, null), P(this.#A("ef-no-entities"), !0);
+			F(this.#A("ef-select-page"), !0), M(this.#A("ef-selected"), ""), M(this.#A("ef-volume-note"), ""), M(this.#A("ef-page"), ""), F(this.#A("ef-previous"), !0), F(this.#A("ef-next"), !0), this.#ae("ef", 0, null), P(this.#A("ef-no-entities"), !0);
 			return;
 		}
-		let t = this.#j, n = this.#t.hass()?.states, r = this.#t.hass()?.language, i = this.#K(), a = (e) => n?.[e.entity_id]?.attributes?.friendly_name, o = I(e, i, (e) => e.entity_id, (e) => Yt(e, a(e), r), (e, n) => Xt(e, n, a(e), t, {
+		let t = this.#j, n = this.#t.hass()?.states, r = this.#t.hass()?.language, i = this.#q(), a = (e) => n?.[e.entity_id]?.attributes?.friendly_name, o = I(e, i, (e) => e.entity_id, (e) => Yt(e, a(e), r), (e, n) => Xt(e, n, a(e), t, {
 			select: (e, t) => {
-				t ? this.#v.set(e.entity_id, e) : this.#v.delete(e.entity_id), this.#oe();
+				t ? this.#v.set(e.entity_id, e) : this.#v.delete(e.entity_id), this.#se();
 			},
-			setMode: (e, t) => this.#G(t.entity_id, e, t),
-			activate: (e, t) => this.#Y(e, t)
+			setMode: (e, t) => this.#K(t.entity_id, e, t),
+			activate: (e, t) => this.#X(e, t)
 		})), s = this.#a.volume?.available === !0;
 		for (let e of o) Zt(e, {
 			selected: this.#v.has(e.item.entity_id),
@@ -11511,7 +11515,7 @@ var Qt = 50, $t = "/* Findings: a set's explanation reads like the card's own no
 			first: this.#a.entities.items.length ? this.#d + 1 : 0,
 			last: this.#d + this.#a.entities.items.length,
 			total: this.#a.entities.total
-		})), F(this.#A("ef-previous"), this.#o || this.#d === 0), F(this.#A("ef-next"), this.#o || this.#a.entities.next_offset === null), this.#ie("ef", this.#d, this.#a.entities.next_offset), !this.#o && !this.#c && !this.#u && this.#A("ef-entities-card").open && this.#O !== this.#a && (this.#O = this.#a, this.#D?.settle(1200));
+		})), F(this.#A("ef-previous"), this.#o || this.#d === 0), F(this.#A("ef-next"), this.#o || this.#a.entities.next_offset === null), this.#ae("ef", this.#d, this.#a.entities.next_offset), !this.#o && !this.#c && !this.#u && this.#A("ef-entities-card").open && this.#O !== this.#a && (this.#O = this.#a, this.#D?.settle(1200));
 	}
 	render() {
 		if (this.#t.hass()?.user?.is_admin === !1) {
@@ -11553,7 +11557,7 @@ var Qt = 50, $t = "/* Findings: a set's explanation reads like the card's own no
 			kind: "error",
 			key: "unavailable"
 		} : null), i = r?.key === "bulkSavedSkippedOther" ? d(e, "bulkSavedSkipped", r.key, r.values.skipped, r.values) : r ? this.#M(r.key, r.values) : "";
-		M(this.#A("ef-status"), i), N(this.#A("ef-status"), "data-kind", r?.kind ?? ""), M(this.#A("ef-live-status"), this.#m?.unavailable ? e.liveUnavailable : ""), this.#ae(), this.#oe();
+		M(this.#A("ef-status"), i), N(this.#A("ef-status"), "data-kind", r?.kind ?? ""), M(this.#A("ef-live-status"), this.#m?.unavailable ? e.liveUnavailable : ""), this.#oe(), this.#se();
 		let a = this.#a?.document, o = a ? Bt(a, e) : {};
 		for (let e of Rt) M(this.#A(e), o[e] ?? "");
 		this.#E.render(e, this.#a, this.#o || this.#c);
@@ -14162,7 +14166,8 @@ var fi = class {
 				command_id: n.command_id,
 				outcome: "applied"
 			});
-		} else if (n.op === "subscribe") {
+		} else if (l.connected === !1) o();
+		else if (n.op === "subscribe") {
 			let e = Promise.resolve().then(() => l.subscribeMessage((e) => {
 				if (e?.closed === !0) {
 					if (this.#n.delete(n.command_id), i !== this.#r) return;

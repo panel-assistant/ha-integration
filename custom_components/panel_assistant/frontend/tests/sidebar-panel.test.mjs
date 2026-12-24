@@ -1157,6 +1157,24 @@ test('a reconnect that reloads the frame posts no open signal, and supersedes an
   assert.equal(target.posted.filter(([message]) => message.open).length, 0);
 });
 
+test('what the page asks for while Home Assistant is away is refused at once, never sent when it is back', async () => {
+  const hass = fakeHass();
+  const { subs, relayed, target } = await relaying(hass);
+  const ask = frame => fromWindow(target, { type: RELAY_TYPE, frame });
+  hass.connection.connected = false;
+  for (const frame of [{ kind: 'manage', command_id: 's1', op: 'subscribe', args: { family: 'perf' } }, { kind: 'command', command_id: 'c1', channel: 'brightness', value: 1 }]) {
+    ask(frame); await tick();
+    assert.deepEqual(target.posted.at(-1)[0], { type: RELAY_TYPE, frame: { command_id: frame.command_id, outcome: 'failed', code: 'failed' } });
+  }
+  hass.connection.connected = true;
+  hass.connection.listeners.get('ready')(); await tick();
+  assert.equal(relayed.length, 0);
+  assert.equal(subs.filter(sub => sub.message.type === 'panel_assistant/ui').length, 0);
+  // The page is told its link closed and then that it is open, and asks again itself.
+  subs.at(-1).callback({ kind: 'opened', url: url(TOKEN) });
+  assert.deepEqual(target.posted.slice(-2).map(([message]) => message), [{ type: RELAY_TYPE, closed: true }, { type: RELAY_TYPE, open: true }]);
+});
+
 test('relayed subscriptions forward updates, close on reconnect and end with the frame', async () => {
   const hass = fakeHass();
   let { panel, subs, target, $ } = await relaying(hass);
@@ -1239,6 +1257,17 @@ test('a sidebar Reconnect reserves a detached tab before the panel answers, then
   assert.deepEqual(opened[0].destinations, [reply.result.authorization_url]);
   assert.equal(opened[0].closed, false);
   assert.deepEqual(target.posted.at(-1), [{ type: RELAY_TYPE, frame: reply }, '*']);
+});
+
+test('a sign-in asked for while Home Assistant is away fails without opening a tab', async t => {
+  const opened = signInWindows(t);
+  const hass = fakeHass();
+  const { relayed, target } = await relaying(hass);
+  hass.connection.connected = false;
+  startSignIn(target); await tick();
+  assert.equal(opened.length, 0);
+  assert.equal(relayed.length, 0);
+  assert.deepEqual(target.posted.at(-1)[0], { type: RELAY_TYPE, frame: { command_id: 'oauth', outcome: 'failed', code: 'failed' } });
 });
 
 test('a refused or interrupted sign-in closes its reserved sidebar tab', async t => {

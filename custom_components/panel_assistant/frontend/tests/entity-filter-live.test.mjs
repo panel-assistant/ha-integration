@@ -183,6 +183,54 @@ for (const error of ['conflict', 'exclusion_confirmation_required']) {
   });
 }
 
+for (const lost of ['the first read', 'a later page', 'another dashboard', 'a read whose tab was then hidden']) {
+  test(`${lost} lost with the connection is read again when Home Assistant is back`, async () => {
+    const current = live(); const { $, hass } = current;
+    const read = hass.handlers[DOCUMENT + 'get'], list = hass.handlers[DOCUMENT + 'list'];
+    const drop = () => {
+      hass.connection.connected = false;
+      hass.handlers[DOCUMENT + 'get'] = hass.handlers[DOCUMENT + 'list'] = () => Promise.reject(3);
+    };
+    if (lost === 'a later page') { current.view.show(); await settle(); drop(); click($('#ef-sort-entity_id')); }
+    else if (lost === 'another dashboard') { current.view.show(); await settle(); drop(); choose($, 'rooms'); }
+    else { drop(); current.view.show(); }
+    await settle();
+    assert.equal($('#ef-status').getAttribute('data-kind'), 'error');
+    if (lost.endsWith('hidden')) current.view.hide();
+    Object.assign(hass.handlers, { [DOCUMENT + 'get']: read, [DOCUMENT + 'list']: list });
+    hass.connection.connected = true;
+    current.reconnect();
+    if (lost.endsWith('hidden')) current.view.show();
+    await settle();
+    assert.ok(descendants($('#ef-entities')).some(element => element.getAttribute('data-entity')), 'the entities are shown without pressing Reload');
+    assert.notEqual($('#ef-status').getAttribute('data-kind'), 'error');
+  });
+}
+
+test('a read that failed for another reason waits for Reload across a reconnect and a hidden tab', async () => {
+  const current = live(); const { $, hass } = current;
+  const read = hass.handlers[DOCUMENT + 'get'];
+  hass.handlers[DOCUMENT + 'get'] = () => fail('storage_error');
+  current.view.show(); await settle();
+  hass.handlers[DOCUMENT + 'get'] = read;
+  const before = calls(current, 'get').length;
+  current.reconnect(); await settle();
+  current.view.hide(); current.view.show(); await settle();
+  assert.equal(calls(current, 'get').length, before);
+  assert.equal($('#ef-add').disabled, true);
+});
+
+test('an edit lost with the connection keeps the Reload hold, because it may have been stored', async () => {
+  const current = live(); const { $, hass } = current; current.view.show(); await settle();
+  hass.handlers[DOCUMENT + 'set_mode'] = () => { hass.connection.connected = false; return Promise.reject(3); };
+  changeMode($, 'sensor.future', 'pinned'); await settle();
+  const before = calls(current, 'get').length;
+  hass.connection.connected = true; current.reconnect(); await settle();
+  assert.equal(calls(current, 'get').length, before);
+  assert.equal($('#ef-status').getAttribute('data-kind'), 'error');
+  assert.equal($('#ef-add').disabled, true);
+});
+
 for (const pending of [false, true]) {
   test(`reconnect protects reused subscription IDs from ${pending ? 'pending' : 'active'} old unsubscribe and callbacks`, async () => {
     const current = live({}, { pending }); current.view.show(); await settle();

@@ -241,7 +241,7 @@ export class EntityFilter {
       this.#busy = false;
       this.#doc = null;
       this.#clearRetired();
-      if (!this.#needsReload) this.#load();
+      if (this.#needsReload !== true) this.#load();
     }
     this.#syncSubscription();
     this.render();
@@ -269,7 +269,7 @@ export class EntityFilter {
     this.#doc = null;
     this.#connection = this.#host.hass()?.connection;
     this.#clearRetired();
-    if (this.#active && !this.#needsReload) this.#load();
+    if (this.#active && this.#needsReload !== true) this.#load();
     this.#syncSubscription();
     this.render();
   }
@@ -325,6 +325,14 @@ export class EntityFilter {
     }
   }
 
+  // A read lost with the connection left nothing in doubt, so it holds only until Home Assistant is back.
+  // A hold already there is an edit or a removal that may have been stored, and stays.
+  #readFailure(error) {
+    const held = this.#needsReload;
+    this.#failure(error);
+    if (!held && this.#connection?.connected === false) this.#needsReload = 'lost';
+  }
+
   async #load(live = false) {
     const generation = ++this.#generation;
     const offset = live ? this.#offset : 0;
@@ -365,7 +373,7 @@ export class EntityFilter {
         await this.#read(generation, this.#dashboard, offset, findingsOffset, {}, true);
         if (this.#current(generation)) { fresh = true; this.#result = { kind: 'ok', key: 'refreshed' }; }
       } else this.#result = { kind: 'error', key: unavailable ? 'unavailable' : 'noDashboards' };
-    } catch (error) { if (this.#current(generation)) this.#failure(error); }
+    } catch (error) { if (this.#current(generation)) this.#readFailure(error); }
     finally {
       if (this.#current(generation)) {
         // No dashboards, an unavailable list or a failed read: the document shown before is no longer vouched for.
@@ -400,7 +408,7 @@ export class EntityFilter {
     try {
       await this.#read(generation, dashboard, 0, 0);
       if (this.#current(generation, dashboard)) this.#result = null;
-    } catch (error) { if (this.#current(generation, dashboard)) this.#failure(error); }
+    } catch (error) { if (this.#current(generation, dashboard)) this.#readFailure(error); }
     finally {
       if (this.#current(generation, dashboard)) {
         if (!this.#doc) this.#memory?.invalidate();
@@ -462,7 +470,7 @@ export class EntityFilter {
     try {
       await this.#read(generation, dashboard, offset, findingsOffset, fence);
       if (this.#current(generation, dashboard)) this.#result = null;
-    } catch (error) { if (this.#current(generation, dashboard)) this.#failure(error); }
+    } catch (error) { if (this.#current(generation, dashboard)) this.#readFailure(error); }
     finally { if (this.#current(generation, dashboard)) { this.#busy = false; this.render(); this.#drain(); } }
   }
 
