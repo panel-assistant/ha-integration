@@ -24,6 +24,7 @@ from typing import Any
 from unittest.mock import AsyncMock, patch
 from uuid import UUID
 
+from homeassistant.components.repairs import repairs_flow_manager
 from homeassistant.config_entries import SOURCE_USER, ConfigEntry
 from homeassistant.const import CONF_ADDRESS
 from homeassistant.core import HomeAssistant, callback
@@ -844,15 +845,18 @@ class World:
         if panel.entry_id in self.owner_installs:
             self.owner_installs.remove(panel.entry_id)
 
+    def _repairs(self) -> Any:
+        manager = repairs_flow_manager(self.hass)
+        assert manager is not None
+        return manager
+
     async def open_repair(self, issue_id: str) -> dict[str, Any]:
-        manager = self.hass.data["repairs"]["flow_manager"]
-        return await manager.async_init(DOMAIN, data={"issue_id": issue_id})
+        return await self._repairs().async_init(DOMAIN, data={"issue_id": issue_id})
 
     async def step_repair(
         self, flow: dict[str, Any], choice: dict[str, Any]
     ) -> dict[str, Any]:
-        manager = self.hass.data["repairs"]["flow_manager"]
-        return await manager.async_configure(flow["flow_id"], choice)
+        return await self._repairs().async_configure(flow["flow_id"], choice)
 
     def try_again(self, panel: FakePanel) -> None:
         """Open the update Repair and press Try again, waiting for its end."""
@@ -864,7 +868,7 @@ class World:
                 flow = await self.open_repair(self.update_issue_id(panel))
                 if flow["type"] != "menu":
                     return
-                manager = self.hass.data["repairs"]["flow_manager"]
+                manager = self._repairs()
                 shown = await self.step_repair(flow, {"next_step_id": "retry"})
                 while shown["type"] in ("progress", "progress_done"):
                     await asyncio.sleep(1)
@@ -901,7 +905,7 @@ class World:
             if shown["type"] == "form":
                 shown = await self.step_repair(flow, {})
             if shown["type"] == "form":
-                self.hass.data["repairs"]["flow_manager"].async_abort(flow["flow_id"])
+                self._repairs().async_abort(flow["flow_id"])
 
         self.home.run(finish())
         self.home.pass_time(1)
@@ -916,9 +920,10 @@ class World:
                 self.hass, DOMAIN, self.update_issue_id(panel), on
             )
         )
-        # Home Assistant itself saves the choice only after ten seconds, so a
-        # power cut before that forgets it.
-        self.home.pass_time(11)
+        # Home Assistant itself writes the choice only once no Repair has changed
+        # for ten seconds, and a power cut before that forgets it: write it now.
+        issues = ir.async_get(self.hass)
+        self.home.run(issues._store.async_save(issues._data_to_save()))
 
     # What the owner sees.
 
