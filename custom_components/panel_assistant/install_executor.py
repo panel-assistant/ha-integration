@@ -349,8 +349,9 @@ class InstallExecutor:
         # Jobs being ended right now. Ending awaits the removal of the job's
         # private download, and no finalizer may take the job in that gap.
         self._ending: set[str] = set()
-        # The next look at unfinished jobs nobody is advancing.
+        # The next look at unfinished jobs nobody is advancing, and its time.
         self._end_timer: CALLBACK_TYPE | None = None
+        self._next_look: datetime | None = None
         self._stop_listener: CALLBACK_TYPE | None = None
 
     def _feed_url(self) -> URL | None:
@@ -421,16 +422,23 @@ class InstallExecutor:
         """
         async with self._resume_lock:
             resumed: list[str] = []
-            for receipt in await self._manager.async_list():
+            try:
+                receipts = await self._manager.async_list()
+            except InstallJobStoreError:
+                # Only a start resumes installs; every later look ends them. So
+                # one failed read is read again, afresh, before giving up.
+                receipts = await self._manager.async_list()
+            for receipt in receipts:
+                # A running worker is never duplicated nor has its artifact
+                # cleaned, even when a failed read or save dropped its claim.
                 if (
                     receipt.is_terminal
                     or receipt.phase is InstallPhase.HEALTHY_UNCLAIMED
+                    or receipt.job_id in self._tasks
                 ):
                     continue
                 try:
                     if receipt.phase in _RESTART_INTERRUPTED_PHASES:
-                        # An active same-manager worker retains its claim. It
-                        # must never be duplicated or have its artifact cleaned.
                         try:
                             await self._async_claim(receipt)
                         except InstallJobRevisionError:
@@ -881,8 +889,11 @@ class InstallExecutor:
         self._async_look_again(next_look)
         return tuple(ended)
 
-    async def _async_end_stalled_quietly(self, _now: datetime | None = None) -> None:
+    async def _async_end_stalled_quietly(self, fired: datetime | None = None) -> None:
         """The look nobody is waiting on: a failure is logged and tried again."""
+        if fired is not None:
+            # The timer called, so no look is arranged any more.
+            self._next_look = None
         try:
             await self.async_end_stalled_jobs()
         except InstallJobError as err:
@@ -891,7 +902,8 @@ class InstallExecutor:
                 type(err).__name__,
                 exc_info=True,
             )
-            self._async_look_again(dt_util.utcnow() + _STALLED_AFTER)
+            again = dt_util.utcnow() + _STALLED_AFTER
+            self._async_look_again(min(again, self._next_look or again))
 
     @callback
     def _async_look_again(self, when: datetime | None) -> None:
@@ -899,6 +911,7 @@ class InstallExecutor:
         if self._end_timer is not None:
             self._end_timer()
             self._end_timer = None
+        self._next_look = when
         if when is None or self._hass.is_stopping:
             return
         if self._stop_listener is None:

@@ -43,6 +43,7 @@ from custom_components.panel_assistant.install_executor import (
     async_resume_loaded_install_jobs,
 )
 from custom_components.panel_assistant.install_jobs import (
+    InstallJobManager,
     InstallJobReceipt,
     InstallJobStoreError,
     InstallPhase,
@@ -68,6 +69,7 @@ from .install_executor_harness import (
     CREDENTIAL_ID,
     Harness,
     artifact,
+    one_failed_read,
     seed_phase,
     target,
 )
@@ -183,6 +185,23 @@ async def _choose(hass: HomeAssistant, menu: dict[str, Any], option: str) -> dic
     return await hass.config_entries.flow.async_configure(
         menu["flow_id"], {"next_step_id": option}
     )
+
+
+async def _approve_another(manager: InstallJobManager) -> InstallJobReceipt:
+    """An approved install of a second panel, which nobody has started."""
+    other = replace(
+        SEEDED,
+        address="panel-two.local",
+        pinned_address=OTHER_IP,
+        adb_serial="SERIAL-2",
+    )
+    approved, _created = await manager.async_create_or_join(
+        other,
+        artifact(),
+        install_plan_sha256(other, artifact(), CREDENTIAL_ID),
+        CREDENTIAL_ID,
+    )
+    return approved
 
 
 async def _stored(hass: HomeAssistant, job_id: str) -> InstallJobReceipt:
@@ -982,19 +1001,8 @@ async def test_a_save_that_fails_at_a_start_leaves_no_install_behind(
     """The install whose save failed ends on its own clock; the next one resumes."""
     receipt, manager = await seed_phase(hass, InstallPhase.INSTALLING)
     freezer.tick(timedelta(seconds=1))
-    other = replace(
-        SEEDED,
-        address="panel-two.local",
-        pinned_address=OTHER_IP,
-        adb_serial="SERIAL-2",
-    )
     harness.expected_version = artifact().version_name
-    waiting, _created = await manager.async_create_or_join(
-        other,
-        artifact(),
-        install_plan_sha256(other, artifact(), CREDENTIAL_ID),
-        CREDENTIAL_ID,
-    )
+    waiting = await _approve_another(manager)
 
     # Home Assistant logs a write that failed and carries on.
     with (
@@ -1025,13 +1033,70 @@ async def test_a_save_that_fails_at_a_start_leaves_no_install_behind(
     assert harness.events.count("install") == 1
 
 
+async def test_a_later_save_that_fails_stops_an_install_already_under_way(
+    hass: HomeAssistant,
+    harness: Harness,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """The other order: the first install was already running at the failed save.
+
+    Its worker may no longer change the panel, although its own saves were all
+    sound, so it stops before installing and ends on its own clock.
+    """
+    harness.expected_version = artifact().version_name
+    running = await _approve_another(InstallJobManager(hass))
+    freezer.tick(timedelta(seconds=1))
+    receipt, _manager = await seed_phase(hass, InstallPhase.INSTALLING)
+    harness.stage_entered = asyncio.Event()
+    harness.stage_release = asyncio.Event()
+    harness.local_cleanup_release = asyncio.Event()
+
+    start = hass.async_create_task(async_setup_component(hass, DOMAIN, {DOMAIN: {}}))
+    await harness.stage_entered.wait()
+    with _next_job_save(lands=False, then=lambda: None):
+        harness.local_cleanup_release.set()
+        assert await start
+    harness.stage_release.set()
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+    assert harness.events.count("install") == 0
+    assert (await _stored(hass, running.job_id)).phase is InstallPhase.STAGING
+
+    freezer.tick(timedelta(minutes=16))
+    async_fire_time_changed(hass, dt_util.utcnow())
+    await hass.async_block_till_done()
+
+    stopped = await _stored(hass, running.job_id)
+    assert stopped.phase is InstallPhase.FAILED
+    assert stopped.result_subcode == "job:worker_stopped"
+    ended = await _stored(hass, receipt.job_id)
+    assert ended.phase is InstallPhase.RECOVERY_REQUIRED
+
+
+async def test_a_start_that_fails_to_read_its_installs_once_still_resumes_them(
+    hass: HomeAssistant, harness: Harness
+) -> None:
+    """An approved install starts after one failed read, instead of being ended."""
+    receipt, _manager = await seed_phase(hass, InstallPhase.APPROVED)
+    harness.expected_version = artifact().version_name
+    await async_get_install_executor(hass)
+
+    with one_failed_read():
+        assert await async_setup_component(hass, DOMAIN, {DOMAIN: {}})
+        await hass.async_block_till_done(wait_background_tasks=True)
+
+    resumed = await _stored(hass, receipt.job_id)
+    assert resumed.phase is InstallPhase.HEALTHY_UNCLAIMED
+    assert harness.events.count("install") == 1
+
+
 async def test_a_start_that_cannot_read_its_installs_ends_them_later(
     hass: HomeAssistant,
     harness: Harness,
     freezer: FrozenDateTimeFactory,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """One failed read while resuming does not leave an install unfinished.
+    """Reads that keep failing at a start do not leave an install unfinished.
 
     A start that cannot set the installer up at all still arranges no check.
     """
@@ -1053,6 +1118,60 @@ async def test_a_start_that_cannot_read_its_installs_ends_them_later(
     ended = await _stored(hass, receipt.job_id)
     assert ended.phase is InstallPhase.RECOVERY_REQUIRED
     assert len(_install_issues(hass)) == 1
+
+
+async def test_a_failed_look_does_not_put_off_one_that_is_due_sooner(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """An install ends when its time is up, though a look before that failed."""
+    receipt, _manager = await seed_phase(hass, InstallPhase.APPROVED)
+    executor = await async_get_install_executor(hass)
+    await executor.async_end_stalled_jobs()
+
+    freezer.tick(timedelta(minutes=10))
+    with monkeypatch.context() as unreadable:
+        unreadable.setattr(
+            install_jobs, "_read_durable_jobs", Mock(side_effect=InstallJobStoreError)
+        )
+        executor.async_look_soon()
+        await hass.async_block_till_done()
+
+    freezer.tick(timedelta(minutes=6))
+    async_fire_time_changed(hass, dt_util.utcnow())
+    await hass.async_block_till_done()
+
+    assert (await _stored(hass, receipt.job_id)).phase is InstallPhase.FAILED
+
+
+async def test_an_install_that_cannot_be_read_when_its_time_is_up_ends_later(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """The look that was due is used up: one more follows, not one every second."""
+    receipt, _manager = await seed_phase(hass, InstallPhase.APPROVED)
+    executor = await async_get_install_executor(hass)
+    await executor.async_end_stalled_jobs()
+
+    with monkeypatch.context() as unreadable:
+        unreadable.setattr(
+            install_jobs, "_read_durable_jobs", Mock(side_effect=InstallJobStoreError)
+        )
+        for minutes in (16, 1):
+            freezer.tick(timedelta(minutes=minutes))
+            async_fire_time_changed(hass, dt_util.utcnow())
+            await hass.async_block_till_done()
+    assert caplog.text.count("could not check for unfinished installs") == 1
+    assert (await _stored(hass, receipt.job_id)).phase is InstallPhase.APPROVED
+
+    freezer.tick(timedelta(minutes=16))
+    async_fire_time_changed(hass, dt_util.utcnow())
+    await hass.async_block_till_done()
+
+    assert (await _stored(hass, receipt.job_id)).phase is InstallPhase.FAILED
 
 
 @pytest.mark.parametrize("trouble", ["reported", "unreadable", "browser_gone"])
