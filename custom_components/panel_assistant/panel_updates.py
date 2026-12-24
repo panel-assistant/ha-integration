@@ -141,6 +141,9 @@ class PanelUpdates:
     async def async_load(self) -> None:
         """Read the choice; at the first load decide it once and save it."""
         self._hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STOP, self._stop)
+        self._hass.bus.async_listen(
+            ir.EVENT_REPAIRS_ISSUE_REGISTRY_UPDATED, self._repair_changed
+        )
         self._unlisten_entries = async_dispatcher_connect(
             self._hass, SIGNAL_CONFIG_ENTRY_CHANGED, self._entry_changed
         )
@@ -223,6 +226,13 @@ class PanelUpdates:
             if not renaming and (wake := self._timers.pop(entry_id, None)) is not None:
                 wake()
             self._listen()
+
+    @callback
+    def _repair_changed(self, event: Event[ir.EventIssueRegistryUpdatedData]) -> None:
+        # A panel whose Repair is gone is due again. After a restart no retry
+        # is pending that would find it.
+        if event.data["domain"] == DOMAIN and event.data["action"] == "remove":
+            self.poke()
 
     @callback
     def _entry_changed(self, change: ConfigEntryChange, entry: ConfigEntry) -> None:

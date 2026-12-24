@@ -274,6 +274,29 @@ async def test_a_failure_is_left_to_its_repair_and_not_retried_in_a_loop(
     assert porch.installs == ["1.1.0"]
 
 
+async def test_clearing_a_repair_from_before_a_restart_resumes_the_panel(
+    hass: HomeAssistant, hass_storage: dict[str, Any]
+) -> None:
+    """No attempt since the restart, so no retry is due that would find it."""
+    _choice(hass_storage, True)
+    issue_id = panel_failure_issue_id("update:b")
+    ir.async_create_issue(
+        hass,
+        DOMAIN,
+        issue_id,
+        is_fixable=True,
+        severity=ir.IssueSeverity.ERROR,
+        translation_key="installer_failure",
+    )
+    porch = _Panel("b", "Porch", "1.0.0", "1.1.0")
+    await _fleet(hass, porch)
+    assert porch.installs == []
+
+    ir.async_delete_issue(hass, DOMAIN, issue_id)
+    await hass.async_block_till_done()
+    assert porch.installs == ["1.1.0"]
+
+
 async def test_a_failed_target_is_tried_again_after_a_reconnect(
     hass: HomeAssistant, hass_storage: dict[str, Any]
 ) -> None:
