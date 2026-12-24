@@ -18,6 +18,7 @@ export const LOGS_CSS = `/* Follow holds the reading position itself, measured f
   .all .logview{position:relative;overflow-anchor:none}`;
 
 export const LOGS_MARKUP = `<div id="all-logs" hidden>
+    <span id="logs-live" class="ov-live" role="status"></span>
     <p id="logs-note" class="notice" hidden><span id="logs-note-text" class="notice-text"></span> <span class="notice-action"><a id="logs-note-link"></a></span></p>
     <section class="card"><h2 id="logs-title"></h2>
       <div class="log-toolbar log-toolbar-even">
@@ -27,7 +28,7 @@ export const LOGS_MARKUP = `<div id="all-logs" hidden>
         <input id="log-filter" class="log-filter" type="search" autocomplete="off" spellcheck="false">
         <span class="log-actions"><label class="log-follow"><input id="log-follow" type="checkbox"><span id="label-follow"></span></label><button id="log-pause" class="pbtn" type="button"></button><button id="log-clear" class="pbtn" type="button"></button></span>
       </div>
-      <div id="log-list" class="logview" role="log"></div>
+      <div id="log-list" class="logview" role="log" tabindex="0" aria-labelledby="logs-title"></div>
       <p id="logs-empty" class="muted" hidden></p>
       <p id="logs-hint" class="note note-measure"></p>
     </section>
@@ -240,10 +241,11 @@ export class LogsView {
     const pause = this.#$('log-pause');
     setText(pause, this.#frozen ? messages.resume : messages.pause);
     setAttr(pause, 'class', this.#frozen ? 'pbtn on' : 'pbtn');
-    setAttr(pause, 'aria-pressed', String(Boolean(this.#frozen)));
     setAttr(this.#$('log-filter'), 'placeholder', messages.filterText);
     setAttr(this.#$('log-filter'), 'aria-label', messages.filterText);
-    const shown = filterRecords(this.#frozen ?? this.#records, this.#filters).slice(0, ROW_LIMIT);
+    const records = this.#frozen ?? this.#records;
+    const shown = filterRecords(records, this.#filters).slice(0, ROW_LIMIT);
+    setText(this.#$('logs-live'), note ? this.#$('logs-note-text').textContent : records.length ? '' : messages.logsEmpty);
     const list = this.#$('log-list');
     // Not following: the first row in view keeps its place on screen as lines arrive above it.
     const anchor = this.#following ? null : firstInView(list);

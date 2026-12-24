@@ -101,9 +101,9 @@ export const OVERVIEW_CSS = `
   @media (prefers-reduced-motion:reduce){.all :is(.ov-btns,.ov-dialog) .pbtn[aria-busy=true]::before,.all .ov-switch input[aria-busy=true]+.toggle::after{animation:none}}
   .all .ov-btns .pbtn.busy{color:var(--accent);border-color:currentColor;animation:ov-pulse .9s ease-in-out infinite alternate}
   .all .ov-btns .pbtn.done{color:var(--fg-ok);border-color:currentColor}
-  .all .ov-btns .pbtn.done::after{content:"✓";position:absolute;top:-7px;right:-7px;width:16px;height:16px;border-radius:50%;background:var(--fg-ok);color:#fff;font-size:11px;line-height:16px;text-align:center}
+  .all .ov-btns .pbtn.done::after{content:"✓";position:absolute;top:-7px;right:-7px;width:16px;height:16px;border-radius:50%;background:var(--fg-ok);color:var(--card);font-size:11px;line-height:16px;text-align:center}
   .all .ov-btns .pbtn.fail{color:var(--fg-bad);border-color:currentColor}
-  @keyframes ov-pulse{from{opacity:1}to{opacity:.55}}
+  @keyframes ov-pulse{from{opacity:1}to{opacity:.85}}
   @media (prefers-reduced-motion:reduce){.all .ov-btns .pbtn.busy{animation:none}}
   .all .ov-live{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
   .all .ov-btns .ov-reboot{margin-left:auto}
@@ -133,7 +133,7 @@ export const OVERVIEW_MARKUP = `<div id="all-overview" hidden>
     <p id="ov-empty" class="muted" hidden></p>
     <dialog id="ov-dialog" class="ov-dialog" aria-labelledby="ov-dialog-title">
       <div class="ov-dialog-head"><b id="ov-dialog-title"></b><span id="ov-dialog-where" class="muted"></span><span class="ov-grow"></span><button id="ov-refresh" class="pbtn" type="button"></button><button id="ov-close" class="pbtn" type="button"></button></div>
-      <button id="ov-shot" class="ov-shot" type="button"><img id="ov-shot-img" alt=""></button>
+      <button id="ov-shot" class="ov-shot" type="button" aria-describedby="ov-shot-status"><img id="ov-shot-img" alt=""></button>
       <p id="ov-shot-status" class="ov-shot-status" role="status" aria-live="polite"></p>
       <div class="ov-dialog-foot"><button id="ov-back" class="pbtn" type="button"></button><button id="ov-home" class="pbtn" type="button"></button><button id="ov-launcher" class="pbtn" type="button"></button><button id="ov-settings" class="pbtn" type="button"></button><span class="ov-grow"></span><span id="ov-screen-label" class="muted"></span><label class="ov-switch"><input id="ov-screen" type="checkbox"><span class="toggle"></span></label></div>
     </dialog>
@@ -328,7 +328,10 @@ export class PanelOverview {
         setHidden(screen.parentElement ?? screen, !card.controls?.includes('screen'));
         for (const [id, control] of DIALOG_BUTTONS) setHidden(this.#$(id), !card.controls?.includes(control));
         this.#dialog.control = card.preview_control !== false;
-        setAttr(this.#$('ov-shot'), 'class', this.#dialog.control ? 'ov-shot' : 'ov-shot view-only');
+        const shot = this.#$('ov-shot');
+        setAttr(shot, 'class', this.#dialog.control ? 'ov-shot' : 'ov-shot view-only');
+        setAttr(shot, 'aria-label', this.#dialog.control ? messages.view : messages.viewOnly);
+        setDisabled(shot, !this.#dialog.control);
       }
     }
   }
@@ -576,6 +579,7 @@ class CardView {
     }
     const why = el('p', 'ov-why');
     const error = el('p', 'ov-error');
+    error.setAttribute('role', 'alert');
     const live = el('span', 'ov-live');
     live.setAttribute('role', 'status');
     ctl.append(screen, buttons, why, error, live);

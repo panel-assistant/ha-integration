@@ -70,6 +70,7 @@ test('Back up now asks Panel Assistant for a backup of that panel and reads the 
   assert.deepEqual(hass.ws.map(m => m.type), ['panel_assistant/panel_backups/back_up', 'panel_assistant/panel_backups']);
   assert.equal(hass.ws[0].entry_id, 'two');
   assert.ok(texts(card($, 'two')).includes(M.backedUp));
+  assert.equal($('#pb-live').textContent, M.backedUp);
 });
 
 test('a panel without automatic backups shows one explanation and still offers Back up now', async () => {
@@ -104,6 +105,7 @@ test('a restore previews what the panel would change, and only a confirmation ap
   assert.equal(box.getAttribute('data-phase'), 'preview');
   assert.ok(texts(box).includes('Settings to restore: 42'));
   assert.ok(texts(box).some(text => text.includes('screen_rotation')));
+  assert.ok($('#pb-live').textContent.includes('Settings to restore: 42'), 'what it would change is also announced');
   press(box, M.restoreNow);
   await tick(); await tick();
   assert.deepEqual(hass.ws[1], { type: 'panel_assistant/panel_backups/restore', entry_id: 'one', source_entry_id: 'one', snapshot_id: 's1', dry_run: false });
