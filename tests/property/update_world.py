@@ -27,7 +27,7 @@ from uuid import UUID
 from homeassistant.components.repairs import repairs_flow_manager
 from homeassistant.config_entries import SOURCE_USER, ConfigEntry
 from homeassistant.const import CONF_ADDRESS
-from homeassistant.core import HomeAssistant, callback
+from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import issue_registry as ir
@@ -153,10 +153,11 @@ class Sent:
 
     build: Build
     at: float
-    by_owner: bool
     fate: Fate
     # An earlier update already had its owner asked to finish setting up.
     setup_asked: bool
+    # The panel has since shown this build, which owes it the setup pass.
+    shown: bool = False
 
 
 class _Connection:
@@ -169,15 +170,14 @@ class _Connection:
         self.panel = panel
         self.user = user
         self.subscriptions: dict[int, Any] = {}
-        self.replies: list[Any] = []
 
     def send_message(self, message: Any) -> None:
         if isinstance(message, bytes | str):
             message = json.loads(message)
         self.panel.receive(self, message)
 
-    def send_result(self, _msg_id: int, result: Any = None) -> None:
-        self.replies.append(result)
+    def send_result(self, _msg_id: int, _result: Any = None) -> None:
+        pass
 
     def send_error(self, _msg_id: int, code: str, *_args: Any, **_kwargs: Any) -> None:
         raise AssertionError(f"Panel Assistant refused the panel: {code}")
@@ -210,6 +210,14 @@ class FakePanel:
         # waits for these, until it shows one it was sent since.
         self.awaited: set[Build] = set()
         self._cleared_at = 0.0
+        # When Home Assistant first read each build from it.
+        self.told: dict[Build, float] = {}
+        # It runs a build it was sent, and no setup pass has finished since.
+        self.setup_due = False
+        # Its owner asked for a setup pass, by an update still under way or by a
+        # Repair. A failure, a restart and a reload each end that: a pass then
+        # waits to be asked for again.
+        self.may_set_up = False
         self._staged: Build | None = None
         # The build whose refusal its install status reports.
         self._refused: Build | None = None
@@ -380,6 +388,8 @@ class FakePanel:
                 "evidence": "foreground",
             },
         }
+        if op in ("snapshot", "health"):
+            self.told.setdefault(self.build, self.world.now)
         if op == "snapshot":
             self.shows_its_build()
             return (
@@ -410,6 +420,9 @@ class FakePanel:
         # A build that never shows its dashboard is not one that works.
         if self.home_ready:
             self.unproven = {build for build in self.unproven if build > self.build}
+        for sent in self.sent:
+            if sent.build == self.build and not sent.shown:
+                sent.shown = self.setup_due = True
         self.awaited = {build for build in self.awaited if build > self.build}
         if any(s.build == self.build and s.at > self._cleared_at for s in self.sent):
             self.awaited.clear()
@@ -636,17 +649,23 @@ class World:
             and panel.entry_id not in self.retrying
         ):
             self.broken.append(f"{panel.name} was set up under its update Repair")
+        if not panel.may_set_up:
+            self.broken.append(f"{panel.name} was set up and nobody asked for it")
         if (
             health is None
             or not panel.online
             or await async_setup_update_pending(hass, entry.entry_id, health)
         ):
             return None
-        return (
-            {"did": panel.did, "package": PACKAGE_ID, "version_code": 1, "root": False}
-            if panel.setup_ready
-            else None
-        )
+        if not panel.setup_ready:
+            return None
+        panel.setup_due = False
+        return {
+            "did": panel.did,
+            "package": PACKAGE_ID,
+            "version_code": 1,
+            "root": False,
+        }
 
     # Home Assistant's life.
 
@@ -654,7 +673,19 @@ class World:
         MockUser(id=USER_ID, name="Panel").add_to_hass(hass)
         assert await async_setup_component(hass, "homeassistant", {})
         assert await async_setup_component(hass, "repairs", {})
+        hass.bus.async_listen(
+            ir.EVENT_REPAIRS_ISSUE_REGISTRY_UPDATED, self._repair_changed
+        )
         assert await async_setup_component(hass, DOMAIN, {})
+
+    @callback
+    def _repair_changed(self, event: Event[Any]) -> None:
+        """A failed update leaves its setup pass to the owner."""
+        for panel in self.panels:
+            if event.data["issue_id"] == self.update_issue_id(panel) and (
+                event.data["action"] != "remove"
+            ):
+                panel.may_set_up = False
 
     async def _add_panels(self) -> None:
         for panel in self.panels:
@@ -706,6 +737,7 @@ class World:
             self.home.cut_power()
         for panel in self.panels:
             panel.forget_connection()
+            panel.may_set_up = False
         self.owner_installs.clear()
         self.retrying.clear()
         self.finishing.clear()
@@ -744,6 +776,7 @@ class World:
             what = f"{build.version} was sent to {panel.name} automatically"
             if not self.automatic and panel.entry_id not in self.finishing:
                 self.broken.append(f"{what} while that is off")
+            self.finishing.discard(panel.entry_id)
             if others := [
                 other.name
                 for other in self.present()
@@ -754,6 +787,9 @@ class World:
                 self.broken.append(f"{what} while {others} still updated")
             if build != PAIRED:
                 self.broken.append(f"{what}, which is not the declared build")
+            # Not one it came back on after it had been picked.
+            if (heard := panel.told.get(build)) and heard < self.now - PICK_TO_SEND:
+                self.broken.append(f"{what}, which had said it runs that already")
             if holders := [
                 other.name
                 for other in self.present()
@@ -768,8 +804,9 @@ class World:
             if self.issue(self.update_issue_id(panel)) is not None:
                 self.broken.append(f"{what} while its Repair stood")
         setup_asked = self.issue(self.setup_issue_id(panel)) is not None
-        panel.sent.append(Sent(build, self.now, by_owner, fate, setup_asked))
+        panel.sent.append(Sent(build, self.now, fate, setup_asked))
         panel.unproven.add(build)
+        panel.may_set_up = True
 
     # What happens to the installation.
 
@@ -800,6 +837,8 @@ class World:
         """The panel's entry is reloaded; its app reconnects by itself."""
         # Panel Assistant closes the session as the entry unloads.
         panel.forget_connection()
+        if self.idle(panel):
+            panel.may_set_up = False
         self.home.run(self.hass.config_entries.async_reload(panel.entry_id))
         panel.come_back(2)
         self.home.pass_time(5)
@@ -839,6 +878,7 @@ class World:
     async def install(self, panel: FakePanel) -> str | None:
         """Press Install on the panel's update; what it was refused with, if it was."""
         self.owner_installs.append(panel.entry_id)
+        panel.may_set_up = True
         try:
             await self.hass.services.async_call(
                 "update",
@@ -876,6 +916,7 @@ class World:
         async def press() -> None:
             self.owner_installs.append(panel.entry_id)
             self.retrying.add(panel.entry_id)
+            panel.may_set_up = True
             try:
                 flow = await self.open_repair(self.update_issue_id(panel))
                 if flow["type"] != "menu":
@@ -911,6 +952,7 @@ class World:
         """Open the Finish setting up Repair and confirm it."""
 
         async def finish() -> None:
+            panel.may_set_up = True
             flow = await self.open_repair(self.setup_issue_id(panel))
             assert flow["type"] == "menu", flow
             shown = await self.step_repair(flow, {"next_step_id": "confirm_setup"})
@@ -983,3 +1025,17 @@ class World:
         updates = async_get_panel_updates(self.hass)
         assert updates is not None
         return self.home.run(updates.async_stopped_by())
+
+    def holds(self) -> list[str]:
+        """The builds held back anywhere, whether automatic updates are on or not."""
+        updates = async_get_panel_updates(self.hass)
+        assert updates is not None
+        found = self.home.run(updates._async_unproven_holders())
+        return [build.version for build in found]
+
+    def waits_for_the_declared_build(self, panel: FakePanel) -> bool:
+        """Whether automatic updates would install it now, if nothing held it."""
+        updates = async_get_panel_updates(self.hass)
+        assert updates is not None
+        # The product's own list: it knows of a try that failed just now.
+        return panel.entry_id in {entry_id for _, entry_id, *_ in updates._due()}

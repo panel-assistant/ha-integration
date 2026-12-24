@@ -1,4 +1,4 @@
-"""Every order of events a panel update and its Repairs can meet.
+"""Random orders of the events a panel update and its Repairs can meet.
 
 ``test_panel_updates.py`` and the update Repair tests each walk one order of
 events. This walks random ones: builds offered, installed, unanswered, refused
@@ -7,8 +7,9 @@ again, Clear error and Ignore; Home Assistant restarted or cut off at any
 moment; panels removed. The rules it holds Panel Assistant to are the ones
 promised at the top of ``panel_updates.py`` and ``device_setup.py``.
 
-``update_world`` plays the panels. A failing run prints its shortest sequence,
-which can be pasted into a test as it is.
+``update_world`` plays the panels. A failing run prints its sequence, step by
+step; the deep profile (see ``conftest.py``) also shortens it, which can take
+longer than a test may run in CI.
 """
 
 from __future__ import annotations
@@ -19,7 +20,7 @@ from functools import partial, wraps
 from typing import Any
 
 import pytest
-from hypothesis import HealthCheck, settings
+from hypothesis import HealthCheck, Phase, settings
 from hypothesis import strategies as st
 from hypothesis.stateful import (
     RuleBasedStateMachine,
@@ -58,7 +59,11 @@ def _idle(world: World, panel: FakePanel) -> bool:
 
 
 def _offered(world: World, panel: FakePanel) -> bool:
-    return world.offers(panel)
+    return panel.online and world.offers(panel)
+
+
+def _not_the_last(world: World, panel: FakePanel) -> bool:
+    return panel.present and len(world.present()) > 1
 
 
 def _can_still_install(_world: World, panel: FakePanel) -> bool:
@@ -197,7 +202,7 @@ class UpdateSequences(RuleBasedStateMachine):
     def panel_entry_reloads(self, panel: FakePanel) -> None:
         self.world.reload(panel)
 
-    @panel_rule(_present)
+    @panel_rule(_not_the_last)
     def owner_removes_the_panel(self, panel: FakePanel) -> None:
         self.world.remove(panel)
 
@@ -260,6 +265,15 @@ class UpdateSequences(RuleBasedStateMachine):
             )
 
     @invariant()
+    def the_panel_that_stops_the_others_is_named(self) -> None:
+        world = self.world
+        if any(map(world.waits_for_the_declared_build, world.present())):
+            named = world.stopped_by()
+            for panel in world.present():
+                if PAIRED in panel.unproven and world.idle(panel):
+                    assert panel.name in named, f"{panel.name} stops the others unnamed"
+
+    @invariant()
     def a_removed_panel_leaves_nothing(self) -> None:
         for panel in self.world.panels:
             if not panel.present:
@@ -308,6 +322,9 @@ class UpdateSequences(RuleBasedStateMachine):
             assert world.issue(world.update_issue_id(panel)) is None, (
                 f"{panel.name} runs {panel.build.version} and keeps its update Repair"
             )
+            assert world.owes_setup(panel) or not panel.setup_due, (
+                f"{panel.name} was updated and its setup is forgotten"
+            )
             if world.owes_setup(panel):
                 assert world.shown(world.setup_issue_id(panel)), (
                     f"{panel.name} owes its setup and nothing says so"
@@ -315,7 +332,7 @@ class UpdateSequences(RuleBasedStateMachine):
                 world.finish_setup(panel)
                 assert not world.owes_setup(panel), f"{panel.name} cannot finish"
                 assert world.issue(world.setup_issue_id(panel)) is None
-        assert world.stopped_by() == []
+        assert world.holds() == []
 
     def every_waiting_panel_is_updated(self) -> None:
         """Automatic updates reach each panel that nothing holds back."""
@@ -351,12 +368,15 @@ def machine(tmp_path_factory: pytest.TempPathFactory) -> type[UpdateSequences]:
     return Machine
 
 
-def test_every_sequence_of_updates_and_repairs(machine: Any) -> None:
+def test_random_sequences_of_updates_and_repairs(machine: Any) -> None:
+    examples = settings().max_examples // 2
+    shorten = [Phase.shrink] if examples > 100 else []
     run_state_machine_as_test(
         machine,
         settings=settings(
-            max_examples=max(1, settings().max_examples // 4),
+            max_examples=examples,
             stateful_step_count=12,
+            phases=[Phase.generate, *shorten],
             suppress_health_check=list(HealthCheck),
         ),
     )
