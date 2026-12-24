@@ -76,7 +76,7 @@ from .test_transport import DIGEST, HEALTH
 from .test_webview import observation
 
 FLEETS = (1, 10, 30)
-# Rounds with nothing new. The first is not compared for growth.
+# Rounds with nothing new.
 QUIET_ROUNDS = 3
 # The profile most panels run; the supplied library holds it.
 PROFILE = "nspanel-pro"
