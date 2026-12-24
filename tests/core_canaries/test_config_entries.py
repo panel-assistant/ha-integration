@@ -99,3 +99,9 @@ async def test_saved_sign_ins_can_be_read_back(hass: HomeAssistant) -> None:
             ) and _deletion_saved(path, "someone else", {entry.entry_id})
 
         assert await hass.async_add_executor_job(readable)
+
+        # A change to no field is our way to have Core save its sign-ins again.
+        await hass.async_add_executor_job(path.unlink)
+        await hass.auth.async_update_user(user)
+        await _write_files(hass)
+        assert await hass.async_add_executor_job(readable)

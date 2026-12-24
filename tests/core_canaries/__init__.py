@@ -13,8 +13,10 @@ from contextlib import contextmanager
 def core_part(part: str, *, used_in: str, owners_lose: str) -> Iterator[None]:
     """Explain a failure inside the block as a changed Home Assistant part.
 
-    Put the import of the part inside the block too, so a removed name is
-    explained in the same way as a changed one.
+    A name the integration imports as it loads is different: once Home Assistant
+    removes it, no test here can start, because tests/conftest.py imports the
+    integration. pytest then stops at "ImportError while loading conftest", which
+    means that owners lose the whole integration.
     """
     try:
         yield

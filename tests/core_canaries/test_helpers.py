@@ -289,47 +289,6 @@ async def test_a_child_device_sits_in_its_parent_s_area(hass: HomeAssistant) -> 
         assert device_area_id(hass, child) == area.id
 
 
-@pytest.mark.skipif(
-    CORE < (2026, 11), reason="Home Assistant takes plain keywords before 2026.11"
-)
-async def test_a_device_card_is_created_from_its_info(hass: HomeAssistant) -> None:
-    with core_part(
-        "homeassistant.helpers.device_registry"
-        ".DeviceRegistry.async_get_or_create_from_info",
-        used_in="__init__.py",
-        owners_lose="the panel itself: its entry no longer loads",
-    ):
-        from custom_components.panel_assistant.device import panel_device_info
-
-        entry = MockConfigEntry(domain=DOMAIN)
-        entry.add_to_hass(hass)
-        registry: Any = dr.async_get(hass)
-        device = registry.async_get_or_create_from_info(
-            config_entry_id=entry.entry_id,
-            device_info=panel_device_info(entry.entry_id, None, "Hall"),
-        )
-        assert (device.name, device.identifiers) == ("Hall", {(DOMAIN, entry.entry_id)})
-
-
-@pytest.mark.skipif(
-    CORE < (2026, 11), reason="Device info is a plain dictionary before 2026.11"
-)
-def test_device_info_lists_only_what_was_set() -> None:
-    with core_part(
-        "homeassistant.helpers.device_registry.DeviceInfo.as_dict",
-        used_in="device.py",
-        owners_lose="a panel's device card that follows its version, model and address",
-    ):
-        from custom_components.panel_assistant.device import panel_device_info
-
-        info: Any = panel_device_info("entry", None, "Hall", panel_url="http://p/")
-        assert info.as_dict() == {
-            "identifiers": {(DOMAIN, "entry")},
-            "name": "Hall",
-            "configuration_url": "http://p/",
-        }
-
-
 async def test_supervisor_jobs_say_why_core_stops(hass: HomeAssistant) -> None:
     with core_part(
         'hass.data["hassio_jobs_coordinator"]',
@@ -391,6 +350,52 @@ async def test_core_reports_what_it_is_still_starting(hass: HomeAssistant) -> No
         assert starting == ["Example Hub"]
 
 
+async def test_a_damaged_store_is_set_aside(hass: HomeAssistant) -> None:
+    with core_part(
+        "the .corrupt. name Home Assistant gives a store it cannot read",
+        used_in="adb_credentials.py, install_jobs.py and entity_filter_store.py",
+        owners_lose="a damaged ADB key, install record or entity filter being"
+        " noticed, instead of quietly replaced by an empty one",
+    ):
+        from custom_components.panel_assistant.adb_credentials import _store_presence
+
+        store = Store[dict[str, Any]](hass, 1, "canary")
+
+        def damage() -> None:
+            path = Path(store.path)
+            path.parent.mkdir(exist_ok=True)
+            path.write_text("{")
+
+        await hass.async_add_executor_job(damage)
+        assert await store.async_load() is None
+        assert await hass.async_add_executor_job(_store_presence, store.path) == (
+            False,
+            True,
+        )
+
+
+async def test_a_deleted_device_keeps_its_identifiers(hass: HomeAssistant) -> None:
+    with core_part(
+        "homeassistant.helpers.device_registry.DeviceRegistry._deleted_devices",
+        used_in="identity.py",
+        owners_lose="a panel from an earlier installation being recognised without"
+        " asking, once its old MQTT device is deleted",
+    ):
+        from custom_components.panel_assistant.identity import _known_device
+
+        entry = MockConfigEntry(domain="mqtt")
+        entry.add_to_hass(hass)
+        registry = dr.async_get(hass)
+        identifiers = {("mqtt", "ha-paneld-uid-1")}
+        device = registry.async_get_or_create(
+            config_entry_id=entry.entry_id, identifiers=identifiers
+        )
+        registry.async_remove_device(device.id)
+        deleted = _known_device(registry, device.id)
+        assert deleted is not None
+        assert deleted.identifiers == identifiers
+
+
 def test_a_refused_update_keeps_its_own_message() -> None:
     with core_part(
         "homeassistant.exceptions.HomeAssistantError._message",
@@ -403,35 +408,6 @@ def test_a_refused_update_keeps_its_own_message() -> None:
             str(_UpdateRefusalError("Hall", "low battery"))
             == "Hall refused the update: low battery"
         )
-
-
-def test_entry_ids_are_recognised() -> None:
-    with core_part(
-        "homeassistant.util.ulid",
-        used_in="install_receipt.py",
-        owners_lose="resuming a panel install after Home Assistant restarts",
-    ):
-        from homeassistant.util.ulid import ulid_now
-
-        from custom_components.panel_assistant.install_receipt import (
-            _is_config_entry_id,
-        )
-
-        assert _is_config_entry_id(ulid_now())
-
-
-def test_a_served_certificate_is_read_without_trusting_it() -> None:
-    with core_part(
-        "homeassistant.util.ssl.client_context_no_verify",
-        used_in="ha_certificate.py",
-        owners_lose="panels trusting a Home Assistant that uses its own certificate",
-    ):
-        import ssl
-
-        from homeassistant.util.ssl import client_context_no_verify
-
-        context = client_context_no_verify()
-        assert (context.verify_mode, context.check_hostname) == (ssl.CERT_NONE, False)
 
 
 def test_a_long_entity_list_is_split_for_the_database() -> None:
