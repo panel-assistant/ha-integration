@@ -11,6 +11,7 @@
     details summary { cursor: pointer; }
     details pre { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 16rem; overflow: auto;
       background: var(--bg); border-radius: .5rem; padding: .75rem; }
+    .wiz-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
     footer { text-align: center; font-size: .8rem; margin-top: 1rem; }
     footer a { color: var(--dim); }
   </style>
@@ -64,6 +65,16 @@
       <div class="bar" role="progressbar" data-screen-aria="installProgress" aria-valuemin="0" aria-valuemax="100"><div id="progress-fill"></div></div>
       <p id="activity"></p>
       <p class="wiz-lead" data-screen-message="keepConnected"></p>
+    </section>
+
+    <section id="step-wifi" class="step" hidden>
+      <h2 data-screen-message="wifiHeading"></h2>
+      <p id="wifi-text" class="wiz-lead" role="status" aria-live="polite"></p>
+      <p id="wifi-waiting" class="wiz-status" data-screen-message="wifiWaiting"></p>
+      <div class="wiz-actions">
+        <button id="wifi-open" class="pbtn" type="button" data-screen-message="wifiOpenAgain"></button>
+        <button id="wifi-skip" class="pbtn" type="button" data-screen-message="wifiSkip"></button>
+      </div>
     </section>
 
     <section id="step-done" class="step" hidden>

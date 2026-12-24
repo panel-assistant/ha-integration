@@ -30,6 +30,7 @@ from .panel_backup_archive import (
     _finish_write,
 )
 from .panel_backup_recovery import RecoveryInvalidError
+from .panel_names import panel_display_name
 from .runtime import async_get_panel_backups
 from .transport_protocol import (
     COMMAND_DEADLINE_MS,
@@ -174,7 +175,7 @@ def _reconcile_repair(
         translation_key=_ISSUE,
         learn_more_url=url,
         translation_placeholders={
-            "panel": entry.title,
+            "panel": panel_display_name(hass, entry),
             "backups_url": "/panel-assistant/all/backups",
         },
         data={"entry_id": entry.entry_id},
