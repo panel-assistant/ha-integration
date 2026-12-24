@@ -12,6 +12,7 @@ read it from a run without ``-n``, whose workers have no terminal.
 
 from __future__ import annotations
 
+import asyncio
 import gc
 import json
 import sys
@@ -400,7 +401,14 @@ async def _poll(hass: HomeAssistant, after: timedelta = DEFAULT_SCAN_INTERVAL) -
 def _objects() -> Counter[str]:
     """What is alive, by type, so that a growing kind can be named."""
     gc.collect()
-    return Counter(type(thing).__name__ for thing in gc.get_objects())
+    things = gc.get_objects()
+    kinds = Counter(type(thing).__name__ for thing in things)
+    # The loop drops cancelled timers in batches, so how many wait is chance.
+    cancelled = sum(
+        isinstance(t, asyncio.TimerHandle) and t.cancelled() for t in things
+    )
+    kinds.subtract(TimerHandle=cancelled, Context=cancelled)
+    return kinds
 
 
 async def _connect(hass: HomeAssistant, fleet: Fleet, entry: MockConfigEntry) -> None:
