@@ -367,7 +367,6 @@ export class PanelAssistantSidebar extends HTMLElement {
     if (typeof dark === 'boolean') this.setAttribute?.('theme', dark ? 'dark' : 'light');
     if (!this.isConnected) return;
     this.#update.refresh();
-    this.#syncAlerts();
     // Home Assistant's translations arrive in a later hass; the Overview reads Repairs titles from them,
     // and picks each card's picture for the light or dark theme.
     if (previous?.localize !== value?.localize || Boolean(previous?.themes?.darkMode) !== Boolean(dark)) this.#allPanels.localized();
@@ -467,13 +466,12 @@ export class PanelAssistantSidebar extends HTMLElement {
   }
 
   // Home Assistant's menu button shows a dot while persistent notifications exist; on a phone this
-  // header replaces it, so it keeps the dot from the same subscription.
-  #syncAlerts() { this.#dot.follow(this.isConnected && this.#narrow ? this.#hass?.connection : undefined); }
+  // header replaces it, so it keeps the dot.
+  #syncAlerts() { this.#dot.read(this.isConnected && this.#narrow ? this.#hass : null); }
 
   connectedCallback() {
     window.addEventListener('message', this.#onMessage);
     this.#restart();
-    this.#syncAlerts();
   }
   disconnectedCallback() {
     window.removeEventListener('message', this.#onMessage);
@@ -536,7 +534,8 @@ export class PanelAssistantSidebar extends HTMLElement {
     this.#list = list;
     list.unsubscribe = Promise.resolve()
       .then(() => connection.subscribeMessage(event => this.#onList(list, event), { type: UPDATES_TYPE }, { resubscribe: false }));
-    list.unsubscribe.catch(() => {
+    // Asked once the subscription stands, so no change falls between the two.
+    list.unsubscribe.then(() => { if (this.#list === list) this.#syncAlerts(); }, () => {
       if (this.#list !== list || generation !== this.#listGeneration) return;
       this.#list = null;
       // A subscription lost in transit (a WebSocket outage) keeps the last list and its session,
@@ -562,7 +561,8 @@ export class PanelAssistantSidebar extends HTMLElement {
     // Something else on the page ended it by its number (see subscription_end.py); the new one starts with the whole list.
     if (event.kind === 'ended') { this.#endList(false); this.#subscribeList(); return; }
     if (event.kind === 'changed') {
-      if (this.#selected === ALL) this.#allPanels.changed(event.topic);
+      if (event.topic === 'notifications') this.#syncAlerts();
+      else if (this.#selected === ALL) this.#allPanels.changed(event.topic);
       return;
     }
     if (event.kind === 'integration') { this.#update.setIntegrationStatus(event); return; }
@@ -643,8 +643,9 @@ export class PanelAssistantSidebar extends HTMLElement {
 
   #subscribe(entryId, resume, url) {
     const hass = this.#hass;
-    // A resumed session follows a closed signal to the page (see #reconnected).
-    const session = { entryId, token: resume, url, state: 'opening', code: null, unsubscribe: null, reopen: Boolean(resume), page: resume ? this.#session?.page : undefined };
+    // A resumed session follows a closed signal to the page (see #reconnected), which stays where it was.
+    const { page, anchor, frameHistory } = resume ? this.#session : {};
+    const session = { entryId, token: resume, url, state: 'opening', code: null, unsubscribe: null, reopen: Boolean(resume), page, anchor, frameHistory };
     this.#session = session;
     // A request made while Home Assistant is away is sent when it is back, beside the one the reconnect makes.
     if (hass.connection.connected === false) return;
@@ -787,6 +788,7 @@ export class PanelAssistantSidebar extends HTMLElement {
     this.#failSilentOpen();
     const [page, anchor = ''] = suffix.split('#');
     session.page = page;
+    session.frameHistory = false;
     // The card a route named stays in the address, so a reload or a later Back returns to it.
     session.anchor = ANCHOR.test(anchor) ? anchor : '';
     frame.setAttribute('src', session.url + suffix);

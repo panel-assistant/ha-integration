@@ -87,12 +87,12 @@ if(m.type==='panel_assistant/gestures')return gestures;
 if(m.type==='panel_assistant/voice')return voice;
 if(m.type==='panel_assistant/renderer')return renderer;
 if(m.type==='panel_assistant/system')return system;
+if(m.type==='persistent_notification/get')return [];
 throw Object.assign(Error('Unexpected command '+m.type),{code:'unknown_command'});},
 connection:{addEventListener(){},removeEventListener(){},subscribeMessage:async(cb,m)=>{
 if(m.type==='panel_assistant/sidebar_updates')setTimeout(()=>cb({kind:'panels',panels}),0);
 if(m.type==='panel_assistant/fleet_logs')setTimeout(()=>cb({kind:'backlog',epoch:'test',records}),10);
 if(m.type==='panel_assistant/overview')setTimeout(()=>cb({panels:[]}),0);
-if(m.type==='persistent_notification/subscribe')setTimeout(()=>cb({type:'current',notifications:{}}),0);
 return ()=>{};}}};
 const el=document.createElement('panel-assistant-sidebar');el.hass=hass;el.narrow=innerWidth<870;el.route={path:'/all/'+q.get('tab')};document.body.append(el);
 </script>`;
