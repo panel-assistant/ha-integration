@@ -628,54 +628,57 @@ test('on a phone the ellipsis opens the links as a menu that any choice, outside
 
 test('on a phone the menu button carries Home Assistant\'s notification dot', async () => {
   const hass = { ...fakeHass(), localize: key => key === 'ui.notification_drawer.title' ? 'Notifications' : '' };
-  const { panel, $, subs } = await mount(hass, true);
-  const alerts = () => subs.filter(sub => sub.message.type === 'persistent_notification/subscribe');
-  assert.equal(alerts().length, 1);
-  assert.equal(alerts()[0].options, undefined, 'Home Assistant resubscribes it after a reconnect');
-  const sub = alerts()[0];
-  panel.hass = { ...hass }; await tick();
-  assert.equal(alerts().length, 1, 'a state update on the same connection does not subscribe again');
+  let held = [];
+  hass.handlers['persistent_notification/get'] = async () => held;
+  const asked = () => hass.ws.filter(message => message.type === 'persistent_notification/get').length;
+  const { panel, $ } = await mount(hass, true);
   assert.equal($('#dot').hidden, true);
-  sub.callback({ type: 'current', notifications: {} });
-  assert.equal($('#dot').hidden, true);
-  sub.callback({ type: 'added', notifications: { a: { message: 'x' }, b: { message: 'y' } } });
+  held = [{ notification_id: 'a' }];
+  await hass.notice('notifications');
   assert.equal($('#dot').hidden, false);
   assert.equal($('#menu').getAttribute('aria-label'), `${SIDEBAR_MESSAGES.menu}, Notifications`, 'the name says what the dot shows');
   panel.hass = { ...hass, language: 'de' }; await tick();
   assert.equal($('#menu').getAttribute('aria-label'), 'Navigation öffnen, Notifications', 'a redraw keeps it');
   panel.hass = { ...hass }; await tick();
-  sub.callback({ type: 'removed', notifications: { a: {} } });
-  assert.equal($('#dot').hidden, false, 'one notification is left');
-  for (const junk of [{ kind: 'opened', url: url(TOKEN) }, { type: 'removed' }, { type: 'bogus', notifications: { b: {} } }, null]) sub.callback(junk);
-  assert.equal($('#dot').hidden, false, 'other events never change the dot');
-  sub.callback({ type: 'removed', notifications: { b: {} } });
+  held = [];
+  await hass.notice('notifications');
   assert.equal($('#dot').hidden, true);
   assert.equal($('#menu').getAttribute('aria-label'), SIDEBAR_MESSAGES.menu);
-  sub.callback({ type: 'updated', notifications: { c: {} } });
+  const reads = asked();
+  panel.hass = { ...hass }; await hass.push(); await hass.notice('search');
+  assert.equal(asked(), reads, 'a state update, a panel list or another notice does not ask');
+
+  // One raised while Home Assistant was away, or while the list was being asked for again.
+  held = [{ notification_id: 'b' }];
+  hass.connection.listeners.get('ready')(); await tick();
   assert.equal($('#dot').hidden, false);
-  sub.callback({ type: 'current', notifications: {} });
-  assert.equal($('#dot').hidden, true, 'a fresh snapshot replaces the held notifications (one dismissed during an outage)');
-  sub.callback({ type: 'current', notifications: { e: {} } });
-  sub.callback({ type: 'current', notifications: { f: {} } });
-  sub.callback({ type: 'removed', notifications: { f: {} } });
-  assert.equal($('#dot').hidden, true, 'e left with the earlier snapshot');
-  sub.callback({ type: 'added', notifications: { c: {} } });
+  held = [];
+  hass.lists.at(-1).callback({ kind: 'ended' }); await tick();
+  assert.equal($('#dot').hidden, true);
+
+  // Only the latest answer counts, and a failed one changes nothing.
+  const answers = [];
+  hass.handlers['persistent_notification/get'] = () => new Promise((resolve, reject) => answers.push({ resolve, reject }));
+  await hass.notice('notifications'); await hass.notice('notifications');
+  answers[1].resolve([{ notification_id: 'c' }]); await tick();
+  answers[0].resolve([]); await tick();
+  assert.equal($('#dot').hidden, false);
+  await hass.notice('notifications');
+  answers[2].reject(Error('lost')); await tick();
   assert.equal($('#dot').hidden, false);
 
+  await hass.notice('notifications');
   panel.narrow = false; await tick();
-  assert.equal(sub.unsubscribed, 1, 'a wide screen shows Home Assistant\'s own sidebar, so no dot');
+  assert.equal($('#dot').hidden, true, 'a wide screen shows Home Assistant\'s own sidebar, so no dot');
+  answers[3].resolve([{ notification_id: 'c' }]); await tick();
   assert.equal($('#dot').hidden, true);
-  sub.callback({ type: 'added', notifications: { d: {} } });
-  assert.equal($('#dot').hidden, true, 'an ended subscription is ignored');
+  await hass.notice('notifications');
+  assert.equal(answers.length, 4, 'nor does it ask');
   panel.narrow = true; await tick();
-  assert.equal(alerts().length, 2);
-  const next = fakeHass();
-  panel.hass = next; await tick();
-  assert.equal(alerts()[1].unsubscribed, 1, 'a new connection replaces the subscription');
-  assert.equal(next.connection.subscriptions.filter(s => s.message.type === 'persistent_notification/subscribe').length, 1);
+  answers[4].resolve([{ notification_id: 'c' }]); await tick();
+  assert.equal($('#dot').hidden, false);
   panel.isConnected = false; panel.disconnectedCallback(); await tick();
-  assert.equal(next.connection.subscriptions.find(s => s.message.type === 'persistent_notification/subscribe').unsubscribed, 1);
-  assert.equal(subs.filter(s => s.message.type === 'persistent_notification/subscribe' && !s.unsubscribed).length, 0);
+  assert.equal($('#dot').hidden, true);
 });
 
 test('a lost connection keeps the list and session; the reconnect subscribes again and resumes', async () => {
@@ -1529,6 +1532,7 @@ test('feedback opens inline from the narrow menu and closing sends nothing', asy
   const opened = signInWindows(t);
   const hass = fakeHass();
   const { $ } = await mount(hass, true);
+  hass.ws.length = 0;
   $('#overflow').fire('click');
   assert.equal($('#feedback').getAttribute('role'), 'menuitem');
   $('#feedback').fire('click');
