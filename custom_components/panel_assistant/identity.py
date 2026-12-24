@@ -458,10 +458,12 @@ def _admit_health(hass: HomeAssistant, entry: ConfigEntry, health: PanelHealth) 
             return _reject_health(hass, entry)
         if recorded:
             # Older address-created entries kept their identity only in owned
-            # registry records. Preserve it before considering updated health.
-            hass.config_entries.async_update_entry(
-                entry, unique_id=next(iter(recorded))
-            )
+            # registry records. Preserve it before considering updated health,
+            # unless the panel has been added again since.
+            own = next(iter(recorded))
+            if not identity_available(hass, entry, own):
+                return _reject_health(hass, entry)
+            hass.config_entries.async_update_entry(entry, unique_id=own)
     pending = entry.data.get(CONF_IDENTITY_PENDING)
     if isinstance(pending, dict):
         if pending == {

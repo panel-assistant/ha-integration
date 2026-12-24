@@ -11,6 +11,7 @@ from homeassistant.const import CONF_ADDRESS
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import issue_registry as ir
 from homeassistant.setup import async_setup_component
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
@@ -209,6 +210,12 @@ async def test_network_enrollment_requires_verified_new_installation(
         # The install ends at its entry; no options flow is left open after it.
         assert "next_flow" not in result
         assert hass.config_entries.options.async_progress() == []
+    if scenario == "registry-identity":
+        # The new entry holds the identity, so the old one asks its owner.
+        assert existing is not None
+        assert existing.unique_id is None
+        issue = f"panel_identity_mismatch_{existing.entry_id}"
+        assert ir.async_get(hass).async_get_issue(DOMAIN, issue) is not None
 
 
 @pytest.mark.usefixtures("forced_socket_cleanup")
