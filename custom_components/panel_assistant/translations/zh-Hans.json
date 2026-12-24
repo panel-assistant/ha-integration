@@ -161,68 +161,70 @@
     },
     "error": {
       "reconnect_pending": "Home Assistant 仍在等待面板完成设置，并在重新登录后建立连接。",
-      "panel_setup_not_finished": "面板尚未完成设置。请完成设置页面，然后再次选择“提交”。",
+      "panel_setup_not_finished": "Home Assistant has not seen the panel finish its setup yet. If the setup page is finished, check that the panel is switched on and on your network, then select Submit.",
       "panel_setup_refused": "面板拒绝说明其设置是否已完成。它的回复是：{refusal}。请选择“提交”以重试。",
-      "old_app_installed": "此面板仍在运行旧版 ha-paneld 应用。请按照[安全恢复步骤]({old_app_help_url})操作：导出其设置，卸载旧应用，移除其现有的 Panel Assistant 条目（如有），然后使用当前版本的 Panel Assistant 重新添加面板。完成面板设置并在 Home Assistant 中选择“提交”，导入设置，然后重新登录 Home Assistant。请检查导入预览；MQTT 设置不会迁移。",
-      "cannot_connect": "无法连接到有效的 Panel Assistant 健康检查端点。",
-      "invalid_address": "请输入不含 URL 方案或路径的主机名或 IP 地址。",
-      "invalid_install_address": "请只输入面板的主机名或 IP 地址。",
-      "install_resolution_failed": "Home Assistant 无法解析此面板地址。请检查地址和本地 DNS，然后重试。",
-      "install_resolution_timeout": "在能够安全固定面板地址之前，本地名称解析已超时。请检查本地 DNS，然后重试。",
-      "install_too_many_addresses": "此主机名解析出的地址过多，无法安全固定。请使用专用的本地主机名或私有 IP 地址。",
-      "unsafe_install_target": "只允许安装到私有本地 IPv4 地址或 IPv6 唯一本地地址。未尝试 ADB 连接。",
-      "not_answering_outside_install_range": "此地址的端口 8888 上没有面板响应。已在运行的面板可以使用任何地址添加，但 Panel Assistant 只能通过网络安装到私有本地 IPv4 地址或 IPv6 唯一本地地址，因此未尝试 ADB 连接。请确认面板已开启且 Home Assistant 可以通过端口 8888 访问它，或者输入面板的私有本地地址以进行安装。",
-      "install_target_changed": "该主机名解析出的地址已不再是之前固定的面板地址。未发送 ADB 密钥，也未执行安装。请检查地址并重新开始。",
-      "adb_unreachable": "面板有响应，但其 Android Debug Bridge 端口（5555）没有响应。请在面板上开启 Android Debug Bridge 并允许通过网络访问，然后再试一次。如果可以把面板插到您正在使用的这台计算机上，也可以改用 USB 安装。",
+      "panel_setup_rest_api_off": "The panel will not say whether its setup is finished while its REST API setting is off. On the panel, open Configure and turn on REST API under System (it is an advanced setting), then select Submit. You can turn it off again once the panel is added.",
+      "old_app_installed": "This panel still runs the old ha-paneld app, so nothing was changed. Save its settings and replace the app first: the steps are at {old_app_help_address}.",
+      "cannot_connect": "Home Assistant could not get an answer from Panel Assistant on the panel. Check that the panel is on, that Panel Assistant is running on it, and that no firewall stops Home Assistant from connecting to it (usually on port 8888), then try again.",
+      "invalid_address": "Enter only the panel's hostname or IP address, such as 192.168.1.20. Leave out spaces, slashes and any \"http\" in front.",
+      "invalid_install_address": "Home Assistant cannot use this panel address. Use the panel's IP address, such as 192.168.1.20, or a hostname made only of letters, numbers, hyphens and dots.",
+      "custom_port_no_panel": "Panel Assistant did not answer at this address and port. If it is already installed, check that the panel is on and that the address and port are right. To install it for the first time, enter the address without a port.",
+      "install_resolution_failed": "Home Assistant could not find a panel at that name or address. Check it for typing mistakes and check that the panel is on, then try again. If that does not help, add the panel by its IP address, which your router shows in its list of connected devices.",
+      "install_resolution_timeout": "Looking up the panel's name on your network took too long. Try again. If it keeps happening, add the panel by its IP address, which your router shows in its list of connected devices.",
+      "install_too_many_addresses": "This name leads to too many addresses for Home Assistant to tell which one is the panel. Add the panel by its IP address instead, which your router shows in its list of connected devices.",
+      "unsafe_install_target": "The panel's name now leads to an address that is not a private home network address, so Home Assistant stopped. Find the panel's IP address in your router's list of connected devices, then add the panel again at that address.",
+      "not_answering_outside_install_range": "No panel answered at this address, and Panel Assistant can install its app only to an address on your local network. Check that the panel is switched on and the address is right. To install the app, enter the panel's own local address, which usually starts with 192.168. or 10. If the app is already running on the panel, check that Home Assistant can reach it on port 8888.",
+      "install_target_changed": "The panel's name now leads to a different address than before, so Home Assistant stopped. Close this and add the panel again by its IP address, which your router shows in its list of connected devices.",
+      "adb_unreachable": "Home Assistant could not reach the panel over the Android Debug Bridge (port 5555). Check that the panel is on and connected to your network, and that Android Debug Bridge is turned on and allowed over the network on the panel, then try again. If you can plug the panel into the computer you are browsing on, install over USB instead.",
       "panel_connected_unreachable": "此面板已连接到 Home Assistant，但 Home Assistant 无法通过端口 8888 访问它。请在防火墙或路由器中允许 Home Assistant 通过 TCP 端口 8888 向面板发起连接，然后重试。",
-      "panel_unreachable": "该地址没有任何响应。请确认地址正确、面板已开机并连接到您的网络，然后再试一次。如果可以把面板插到您正在使用的这台计算机上，也可以改用 USB 安装。",
-      "app_port_refused": "此地址的端口 8888 拒绝了连接，面板的 Android Debug Bridge 端口 (5555) 也没有响应。面板应用通过端口 8888 响应 Home Assistant；Panel Assistant 通过端口 5555 安装和更新应用。如果面板应用已经在运行，则 Home Assistant 与面板之间有设备或规则拒绝连接端口 8888：请允许 Home Assistant 访问面板的端口 8888，然后重试。如果尚未安装应用，请在面板上启用 Android Debug Bridge 并允许通过网络访问，然后重试。如果可以将面板连接到您当前浏览此页面所用的计算机，请改用 USB 安装。",
-      "app_port_no_answer": "Home Assistant 未从此地址的端口 8888 获得可用的响应，面板的 Android Debug Bridge 端口 (5555) 也没有响应。面板应用通过端口 8888 响应 Home Assistant；Panel Assistant 通过端口 5555 安装和更新应用。如果面板应用已经在运行，请检查 Home Assistant 与面板之间是否有设备或规则阻止或过滤端口 8888，然后重试。如果尚未安装应用，请在面板上启用 Android Debug Bridge 并允许通过网络访问，然后重试。如果可以将面板连接到您当前浏览此页面所用的计算机，请改用 USB 安装。",
-      "app_port_not_panel": "此地址的端口 8888 有响应，但不是面板应用的健康检查响应，面板的 Android Debug Bridge 端口 (5555) 也没有响应。面板应用通过端口 8888 响应 Home Assistant；Panel Assistant 通过端口 5555 安装和更新应用。请检查该地址是否属于面板，以及 Home Assistant 与面板之间是否有设备或服务在端口 8888 上代替面板作出响应，然后重试。如果尚未安装应用，请在面板上启用 Android Debug Bridge 并允许通过网络访问，然后重试。如果可以将面板连接到您当前浏览此页面所用的计算机，请改用 USB 安装。",
-      "adb_still_unauthorized": "面板尚未接受此 Home Assistant 实例，或没有记住它。",
-      "adb_credential_error": "Home Assistant 无法安全加载或持久保存其 ADB 凭据。未尝试更改面板。请先检查 Home Assistant 存储和日志，再重试。",
-      "installed_without_health": "Panel Assistant 软件包已安装，但其健康检查端点未响应。此流程不会覆盖或修复该安装。请勿重试自动安装；请在面板上打开 Panel Assistant，或按照 {recovery_address} 中的步骤操作。恢复为正常运行的安装后，请重新开始以连接面板。",
-      "retained_or_ambiguous": "面板可能保留了 Panel Assistant 软件包记录，或无法证明面板上不存在该软件包。未更改面板。如果连接不稳定，请重试一次；否则，请按照 {recovery_address} 中的步骤操作。在备份经过验证之前，请勿卸载或重置应用。",
-      "incompatible": "未找到 Panel Assistant 软件包，但面板的 Android SDK 或处理器架构不受支持。未下载或安装 APK。",
-      "cannot_resolve_release": "已找到安装候选面板，但 Home Assistant 无法解析并验证所选的 Panel Assistant 版本。未下载或安装 APK。请检查互联网连接；如果测试候选版本，请确认确切标签及其带签名的发布资源已发布。不会改用其他版本。",
+      "panel_unreachable": "Nothing answered at that address. Check that the address is right, that the panel is switched on and on your network, and that no firewall stops Home Assistant from reaching it, then try again. If you can plug the panel into the computer you are browsing on, install over USB instead.",
+      "app_port_refused": "Port 8888 at this address refused the connection, and nothing answered on the panel's Android Debug Bridge port (5555). Port 8888 is where the panel app answers Home Assistant; port 5555 is how Panel Assistant installs and updates the app. If the app is installed but not open, open it on the panel, then try again. If the panel app is already running, something between Home Assistant and the panel is rejecting port 8888: allow Home Assistant to reach the panel on port 8888, then try again. If the app is not installed yet, turn on Android Debug Bridge on the panel and allow it over the network, then try again. If you can plug the panel into the computer you are browsing on, install over USB instead.",
+      "app_port_no_answer": "Home Assistant got no usable answer from port 8888 at this address, and nothing answered on the panel's Android Debug Bridge port (5555). Port 8888 is where the panel app answers Home Assistant; port 5555 is how Panel Assistant installs and updates the app. If the app is installed but not open, open it on the panel, then try again. If the panel app is already running, check that nothing between Home Assistant and the panel holds back or filters port 8888, then try again. If the app is not installed yet, turn on Android Debug Bridge on the panel and allow it over the network, then try again. If you can plug the panel into the computer you are browsing on, install over USB instead.",
+      "app_port_not_panel": "Something answered on port 8888 at this address, but not the way the panel app does, and nothing answered on the panel's Android Debug Bridge port (5555). Port 8888 is where the panel app answers Home Assistant; port 5555 is how Panel Assistant installs and updates the app. Check that the address is the panel's and that nothing between Home Assistant and the panel answers in its place on port 8888, then try again. If the app is not installed yet, turn on Android Debug Bridge on the panel and allow it over the network, then try again. If you can plug the panel into the computer you are browsing on, install over USB instead.",
+      "adb_still_unauthorized": "The panel has not allowed Home Assistant yet, or did not remember it. Try again and, when the panel asks, tick Always allow from this computer before you tap Allow. If the panel does not ask, close this and add the panel again.",
+      "adb_credential_error": "Home Assistant could not read or save the key it uses to connect to the panel. The problem is in Home Assistant, not on the panel. Try again. If it still fails, check that Home Assistant has free storage space, restart it, then try again.",
+      "installed_without_health": "Home Assistant found Panel Assistant on the panel but could not finish checking it, so nothing was installed. Open Panel Assistant on the panel and wait for its screen, then close this dialog and add the panel again. If it does not open, follow the steps at {recovery_address}.",
+      "retained_or_ambiguous": "Home Assistant could not check Panel Assistant on this panel. Data may be left from an earlier install, or the panel's answer was unclear. No panel change was made. Try once more; if this appears again, follow the steps at {recovery_address}. Do not uninstall Panel Assistant or reset the panel.",
+      "incompatible": "Panel Assistant cannot run on this device, so nothing was installed. It needs Android 8.0 or newer and an ARM processor. If this is not the panel you meant, start again with the right address.",
+      "cannot_resolve_release": "Home Assistant could not get this version of Panel Assistant ready to install, so nothing was installed. Check Home Assistant's internet access, or choose another version if the list offers one, then select Submit to try again.",
       "invalid_release_candidate": "请从列表中选择一个版本。",
-      "install_candidate_changed": "预览后，面板身份或软件包的安装及残留状态发生了变化。未创建安装任务。请检查面板后重新开始。",
-      "installed_artifact_mismatch": "已安装的应用与所选版本并非逐字节相同，因此 Home Assistant 没有覆盖它；请选择其确切版本，或按照 {recovery_address} 中的步骤操作。",
-      "install_plan_rejected": "无法将面板和签名版本绑定为安全的安装计划。未创建安装任务。",
-      "install_receipt_error": "Home Assistant 无法安全加载或持久保存安装回执。未授权任何新的面板操作。",
+      "install_candidate_changed": "Something changed since Home Assistant prepared this install, so nothing was installed. Check that the address is still this panel's, then select Submit. If this appears again, close this dialog and add the panel again.",
+      "installed_artifact_mismatch": "The panel already has a different build of Panel Assistant from the one you chose, so Home Assistant did not replace it. Open Panel Assistant on the panel and wait for its screen, then close this dialog and add the panel again to connect it. If it does not open, follow the steps at {recovery_address}.",
+      "install_plan_rejected": "Home Assistant could not prepare this version of Panel Assistant for this panel, so nothing was installed. Close this dialog, then add the panel again and choose another version if the list offers one.",
+      "install_receipt_error": "Home Assistant could not read or save its record of panel installs, so it did not start a new install. Check that Home Assistant has free storage space, then try again. If this appears again, Home Assistant's log gives the cause.",
       "install_finalization_busy": "另一个设置对话框正在完成此面板的设置。请等待其完成，如有需要再重试。",
-      "install_finalization_retry": "安装已完成，但最终的只读网络、ADB 或健康检查暂时不可用。请检查面板并重试；安装不会再次运行。",
-      "unknown": "出现意外错误",
+      "install_finalization_retry": "Panel Assistant is installed, but Home Assistant could not finish setting up the panel. Check that the panel is switched on, on your network and still allows Android Debug Bridge over the network, then select Submit.",
+      "unknown": "Something unexpected went wrong. Try again. If it keeps happening, check Home Assistant's log.",
       "release_catalog_unavailable": "Home Assistant 无法加载版本列表。请检查其互联网连接，然后提交重试。",
-      "release_catalog_empty": "目前还没有发布任何版本。提交即可再次检查。",
+      "release_catalog_empty": "Home Assistant found no version it can install. If an update for Panel Assistant is waiting in Home Assistant, install it first. Otherwise, select Submit to check again.",
       "release_selection_required": "请从列表中选择一个版本。"
     },
     "abort": {
       "old_app_installed": "此面板仍在运行旧版 ha-paneld 应用。请按照[安全恢复步骤]({old_app_help_url})操作：导出其设置，卸载旧应用，移除其现有的 Panel Assistant 条目（如有），然后使用当前版本的 Panel Assistant 重新添加面板。完成面板设置并在 Home Assistant 中选择“提交”，导入设置，然后重新登录 Home Assistant。请检查导入预览；MQTT 设置不会迁移。",
-      "already_configured": "此面板已配置。",
+      "already_configured": "This panel is already in Home Assistant. If it is not working, check that it is switched on and on your network, then look for a message about it under Settings → System → Repairs.",
       "reinstall_successful": "应用已重新安装。此面板在 Home Assistant 中的历史记录和设置会保留。",
       "usb_installed": "Panel Assistant 已安装，面板已添加到 Home Assistant。请在为安装而打开的窗口中完成面板设置。",
-      "reinstall_identity_mismatch": "应用已安装，但无法关联到保留的面板。该面板在 Home Assistant 中的历史记录和设置已保留。请先在 Home Assistant 中检查此面板，再重试。",
+      "reinstall_identity_mismatch": "The app is installed, but Home Assistant could not confirm that it belongs to the panel you already had. The installation did not remove that panel's history or settings from Home Assistant. Open Settings → System → Repairs and, if there is a message about this panel, follow it before trying again.",
       "not_panel": "这不是 Panel Assistant 可以在其上进行安装的面板。",
-      "invalid_discovery": "发现的面板无法证明它是同一健康的 Panel Assistant 安装。未更改 Home Assistant 条目或面板设置。",
+      "invalid_discovery": "The panel that answered is not the one you chose, so it was not added. Another panel may now be using that address, or the app may have been reinstalled. Check the panel's current address, then add the Panel Assistant integration and enter it.",
       "cannot_connect": "Home Assistant 收到了此面板的发现广播，但无法连接到它广播的任何地址。请确认 Home Assistant 可以通过 TCP 端口 8888 访问面板。未更改任何 Home Assistant 条目或面板设置。",
       "install_cancelled": "安装流程已在 APK 安装前取消。未创建 Home Assistant 条目。要重试，请添加 Panel Assistant 集成并输入相同的面板地址。",
-      "install_cancelled_after_staging_cleanup": "安装已取消，并在安装前移除了暂存的 APK。未创建 Home Assistant 条目。要重试，请添加 Panel Assistant 集成并输入相同的面板地址。",
-      "install_authorization_failed": "Home Assistant 无法安全加载或验证其存储的 ADB 凭据。未安装 APK。请检查 Home Assistant 的存储和日志，然后添加 Panel Assistant 集成并输入相同地址以重试。",
-      "install_preflight_rejected": "无法再确认该面板不存在已安装的软件包或残留记录，且为兼容的安装目标。未安装 APK。请先按照 [{recovery_address}]({recovery_url}) 中的说明检查面板，然后使用相同地址重新开始。",
-      "install_artifact_rejected": "Home Assistant 在安装软件包前拒绝了版本下载或暂存操作。未安装 APK。请检查 Home Assistant 的互联网连接、存储和日志，然后使用相同地址重新开始。",
-      "install_transport_failed": "Home Assistant 无法完成安装前的连接、下载或暂存步骤。未安装 APK。请检查面板、网络以及 Home Assistant 的互联网连接和日志，然后使用相同地址重新开始。",
-      "install_package_failed": "Android 明确拒绝了 APK，Home Assistant 已移除其暂存文件。未创建应用或 Home Assistant 条目。请检查面板兼容性和可用存储空间，然后重新开始。",
-      "install_launch_failed": "APK 已安装，但 Home Assistant 无法完成或验证启动步骤。请勿重试自动安装。请在面板上打开 Panel Assistant；如果无法启动，请按照 [{recovery_address}]({recovery_url}) 中的步骤操作。",
+      "install_cancelled_after_staging_cleanup": "The installation was cancelled before an APK was installed. No Home Assistant entry was created. To try again, add the Panel Assistant integration and enter the same panel address.",
+      "install_authorization_failed": "Home Assistant could not use the key it keeps for connecting to panels, so nothing was installed. Add the Panel Assistant integration again and enter the same address. If the panel asks whether to allow Home Assistant, approve it. If this happens again, follow this panel's message under Settings → System → Repairs.",
+      "install_preflight_rejected": "A check on the panel failed, so nothing was installed and the panel keeps its existing apps. Check that this is the address of the panel you meant to install on, then add the panel again. If the check fails again, follow the steps at [{recovery_address}]({recovery_url}).",
+      "install_artifact_rejected": "Home Assistant could not download the Panel Assistant app or get it ready to install, so it was not installed. Check that Home Assistant has internet access and free storage space, then add the panel again with the same address. If this happens again, follow this panel's message under Settings → System → Repairs.",
+      "install_transport_failed": "The installation stopped before anything was installed on the panel. Check that the panel is switched on and on your network, and that Home Assistant has internet access. If the panel asks whether to allow a connection, approve it. Then add the panel again with the same address. If this happens again, follow this panel's message under Settings → System → Repairs.",
+      "install_package_failed": "The Panel Assistant installation was refused, so the app was not installed. Check the panel's screen for an installation message, and its Android storage settings for free space, then add the panel again with the same address. If it is refused again, follow this panel's message under Settings → System → Repairs.",
+      "install_launch_failed": "Panel Assistant is installed on the panel, but Home Assistant could not start it. On the panel, open Panel Assistant from the app list. If it opens, add the panel again with the same address to connect it. If it does not open, follow the steps at [{recovery_address}]({recovery_url}).",
       "install_health_check_failed": "APK 已安装，但 Panel Assistant 未通过健康检查。请勿重试自动安装。请在面板上打开 Panel Assistant；如果无法启动，请按照 [{recovery_address}]({recovery_url}) 中的步骤操作。",
-      "install_ambiguous_mutation": "ADB 暂存、安装或启动操作可能已经更改了面板。请勿重试自动安装、卸载或重置应用。请按照 [{recovery_address}]({recovery_url}) 中的步骤操作，以检查面板。",
-      "install_verification_required": "面板已经发生更改，但 Home Assistant 无法验证已安装的软件包或清理此次安装所暂存的确切文件。请勿重试自动安装、卸载或重置应用。请按照 [{recovery_address}]({recovery_url}) 中的步骤操作，以检查面板。",
-      "install_health_unreachable": "Panel Assistant 已安装在面板上，但 Home Assistant 无法通过端口 8888 访问它。请检查网络是否允许 Home Assistant 通过端口 8888 访问面板，例如检查防火墙或 VLAN 规则，然后使用相同地址重新添加面板。无需重新安装、卸载或重置应用。",
-      "install_failed": "安装程序因无法识别的结果而停止。未创建 Home Assistant 条目。在按照 [{recovery_address}]({recovery_url}) 中的说明检查面板之前，请勿重试自动安装。",
-      "install_worker_stopped": "安装程序已停止，在当前 Home Assistant 进程中不会重新运行此任务。请重启 Home Assistant，重新打开集成设置流程并输入相同的面板地址，以恢复任务或获取恢复结果。未创建条目。",
-      "install_recovery_required": "Home Assistant 无法确认可以安全地自动继续。未创建条目。在按照 [{recovery_address}]({recovery_url}) 中的步骤操作之前，请勿重试自动安装、卸载或重置应用。",
-      "install_receipt_error": "Home Assistant 无法安全读取持久保存的安装回执。未创建条目。",
-      "unknown": "设置流程丢失了待处理的面板状态。请重新开始设置。"
+      "install_ambiguous_mutation": "The installation stopped partway, and Home Assistant cannot tell how far it got. Do not uninstall or reset anything on the panel. If the panel shows Panel Assistant, or it opens from the app list, add the panel again with the same address to connect it. If not, follow the steps at [{recovery_address}]({recovery_url}).",
+      "install_verification_required": "Home Assistant could not confirm that the installation finished. Do not uninstall or reset anything on the panel. Check that the panel is switched on and on your network, then open Panel Assistant on it and finish any setup shown. If it opens, add the panel again with the same address to connect it. If not, follow the steps at [{recovery_address}]({recovery_url}).",
+      "install_health_unreachable": "Panel Assistant is installed on the panel, but Home Assistant could not reach it on port 8888. Check that the panel is switched on, on your network and still at the same address, then open Panel Assistant on it. If it opens, check that nothing on your network, such as a firewall or VLAN rule, stops Home Assistant reaching port 8888 on the panel. Then add the panel again. There is no need to reinstall, uninstall or reset the app.",
+      "install_failed": "An unexpected error in Home Assistant stopped this setup, and the installation may not have finished. Do not uninstall or reset anything on the panel. Before you try again, check the panel by following the steps at [{recovery_address}]({recovery_url}).",
+      "install_worker_stopped": "The installation stopped before it finished. Restart Home Assistant, then add the Panel Assistant integration and enter the same panel address to carry on or see what went wrong.",
+      "install_recovery_required": "Panel Assistant was installed, but Home Assistant's final check of the panel did not pass. Do not uninstall or reset anything on the panel. Open Panel Assistant on the panel and finish any setup shown, then add the panel again with the same address to connect it. If that does not work, follow the steps at [{recovery_address}]({recovery_url}).",
+      "install_receipt_error": "Home Assistant could not read or save its record of this installation, so this setup cannot continue. Add the Panel Assistant integration again and enter the same panel address. If this happens again, restart Home Assistant and try once more.",
+      "unknown": "Home Assistant lost track of which panel this setup was for. Add the Panel Assistant integration again and enter the panel's address."
     },
     "create_entry": {
       "another_home_assistant": "This panel is signed in to another Home Assistant. It has been added here, but its settings and sign-in have not changed. To use it here, open settings on the panel, select Home Assistant connection, enter and save the address of this Home Assistant, then use Browser sign-in. Otherwise, leave the panel as it is."
@@ -1213,10 +1215,10 @@
       "message": "通知请求无效：{reason}"
     },
     "notification_unsupported": {
-      "message": "此面板通知预览不支持 {feature}"
+      "message": "This panel notification cannot use {feature}. Remove that part, then try again"
     },
     "notification_unavailable": {
-      "message": "无法接受面板通知。请检查面板是否已连接，以及其 Home Assistant 仪表盘是否已就绪"
+      "message": "Panel Assistant does not recognise the panel this notification is for. Use the notify action named after your panel, then try again"
     },
     "old_app_needs_090": {
       "message": "此面板仍在运行旧应用：请按照对应修复项的说明导出设置、卸载旧应用、重新添加面板、导入设置并重新登录"
@@ -1261,7 +1263,7 @@
       "message": "应用已安装，但其 WebView 更新未完成。请打开此面板的修复项，重试 WebView 步骤。"
     },
     "panel_backup_failed": {
-      "message": "无法备份面板，因此未安装任何内容"
+      "message": "The panel could not be backed up, so nothing was installed. In Panel Assistant, open All panels, choose the Backups tab and select Back up now. When that works, start the update again"
     },
     "build_verification_failed": {
       "message": "The downloaded update did not pass its security check, so nothing was installed. Try again. If it happens again, choose Send to the developer in the Repair for this panel."
@@ -1276,10 +1278,13 @@
       "message": "尚未允许更新 {panel}。请打开 Home Assistant 的“修复”，选择“允许更新 {panel}”，然后在面板的“允许调试？”提示中点按“允许”。"
     },
     "panel_unavailable": {
-      "message": "面板未连接到 Panel Assistant，因此未发送命令"
+      "message": "The panel did not answer, so the command may not have been carried out. Check that the panel is on and connected to your network, then try again"
     },
     "not_commandable": {
-      "message": "面板未声明可接受 Panel Assistant 的命令"
+      "message": "The panel's app does not accept this command. Check for an app update for the panel, then try again"
+    },
+    "reboot_screen_locked": {
+      "message": "The panel was not rebooted because it has a screen lock and would stay locked afterwards. Restart it by hand when someone is there to unlock it"
     },
     "approval_pending": {
       "message": "命令正在等待在面板屏幕上获得批准"
@@ -1294,43 +1299,46 @@
       "message": "面板拒绝了此值"
     },
     "expired": {
-      "message": "面板过于繁忙，未能及时执行命令"
+      "message": "The panel was too busy to carry out the command in time. Wait a moment, then try again"
     },
     "approval_denied": {
-      "message": "命令已在面板屏幕上被拒绝"
+      "message": "The command was not approved on the panel's own screen"
     },
     "approval_timeout": {
-      "message": "命令未能及时在面板屏幕上获得批准"
+      "message": "The command was not approved on the panel's screen in time. Try again, then approve it on the panel"
     },
     "refused_hardened": {
-      "message": "面板的 Hardened 模式不允许此命令"
+      "message": "The panel's Hardened mode does not allow this command. Update the panel's app to version 1.1 or later, which no longer has this mode"
     },
     "hardware_unavailable": {
-      "message": "面板用于执行此命令的硬件目前不可用"
+      "message": "The panel cannot do this right now. If it keeps happening, check Home Assistant Repairs for a problem with this panel"
+    },
+    "dashboard_locked": {
+      "message": "The panel is locked to its dashboard, so it did not open this. Turn off Android dashboard lock for the panel, then try again"
     },
     "failed": {
-      "message": "面板无法执行命令"
+      "message": "The panel could not carry out the command. Try again. If it keeps failing, check Home Assistant Repairs for a problem with this panel"
     },
     "panel_session_required": {
       "message": "请等待面板重新连接到 Home Assistant，然后重试。如果一直无法连接，请手动重启面板。"
     },
     "voice_wake_words_rejected": {
-      "message": "面板未接受唤醒词"
+      "message": "The panel did not confirm the new wake words. Check that the panel is on and connected to your network, then try again"
     },
     "voice_managed_centrally": {
       "message": "Panel Assistant 会为所有面板统一设置唤醒词。要修改唤醒词，请前往“所有面板”的“设置”选项卡，在“语音助手”卡片中修改。"
     },
     "voice_panel_not_connected": {
-      "message": "面板未连接"
+      "message": "The panel's voice assistant is not connected. Check that the panel is on and connected to your network, then try again"
     },
     "voice_assistant_off": {
-      "message": "面板的语音助手已关闭"
+      "message": "The panel's voice assistant is off. Turn on Voice assistant in the panel's settings, then try again"
     },
     "voice_announcement_timeout": {
-      "message": "面板未完成播报"
+      "message": "The panel did not confirm the end of the announcement within five minutes. If you did not hear all of it, try again with a shorter one"
     },
     "voice_announcement_disconnected": {
-      "message": "面板在播报过程中断开了连接"
+      "message": "The announcement may not have played to the end. Check that the panel is on and connected to your network, then try again"
     },
     "panel_identity_conflict": {
       "message": "Home Assistant could not match this panel to its saved controls and sensors, so it did not load the panel. If Home Assistant Repairs lists this panel, follow that Repair. Otherwise, delete the panel from Panel Assistant in Home Assistant and add it again. This removes its controls, sensors and settings from Home Assistant and may sign the panel out; the app and its settings stay on the panel."
@@ -1456,15 +1464,15 @@
     },
     "shelly_update_stuck": {
       "title": "{panel} 上的 Shelly 更新已卡住。",
-      "description": "如果仪表盘仍可使用，{panel} 上卡住的 Shelly 更新可以稍后处理。只要更新可能仍在进行，就请保持面板通电。\n\n{panel} 已下载 Shelly 固件更新，但 Shelly 应用没有响应更新的签名检查，导致更新无法完成。 Panel Assistant 已两次请 Shelly 应用重新进行检查，均未成功。\n\n解决方法：\n1. 阅读[如何完成卡住的 Shelly 更新]({learn_more_url})。\n2. 等待更新自行停止。只要更新可能还在安装，就不要关闭 {panel} 的电源。如果使用的是安全软件包更新程序，最多可能要等 5 分钟才会停止。\n3. 重启 {panel}，然后重新启动 Shelly 更新。\n\n[了解更多]({learn_more_url})"
+      "description": "If your dashboard is still working, the stalled Shelly update on {panel} can wait, but leave the panel powered on while the update may still be running.\n\n{panel} downloaded a Shelly firmware update, but the Shelly app did not answer the update's signature check, so the update cannot finish. Panel Assistant asked the Shelly app to run the check again twice, without success.\n\nTo fix:\n1. Leave {panel} switched on for 15 minutes, in case the update moves on or gives up by itself. This Repair clears if it does.\n2. If this Repair is still here, restart {panel}, then start the Shelly update again.\n\n[Learn more]({learn_more_url})"
     },
     "shelly_update_stuck_unknown_file": {
       "title": "{panel} 上的 Shelly 更新已卡住。",
-      "description": "如果仪表盘仍可使用，{panel} 上卡住的 Shelly 更新可以稍后处理。只要更新可能仍在进行，就请保持面板通电。\n\n{panel} 已下载 Shelly 固件更新，但 Shelly 应用没有响应更新的签名检查，导致更新无法完成。 Panel Assistant 无法确定检查正在等待哪个更新文件，因此没有要求 Shelly 应用重新进行检查。\n\n解决方法：\n1. 阅读[如何完成卡住的 Shelly 更新]({learn_more_url})。\n2. 等待更新自行停止。只要更新可能还在安装，就不要关闭 {panel} 的电源。如果使用的是安全软件包更新程序，最多可能要等 5 分钟才会停止。\n3. 重启 {panel}，然后重新启动 Shelly 更新。\n\n[了解更多]({learn_more_url})"
+      "description": "If your dashboard is still working, the stalled Shelly update on {panel} can wait, but leave the panel powered on while the update may still be running.\n\n{panel} downloaded a Shelly firmware update, but the Shelly app did not answer the update's signature check, so the update cannot finish. Panel Assistant could not tell which update file the check is waiting for, so it did not ask the Shelly app to run the check again.\n\nTo fix:\n1. Leave {panel} switched on for 15 minutes, in case the update moves on or gives up by itself. This Repair clears if it does.\n2. If this Repair is still here, restart {panel}, then start the Shelly update again.\n\n[Learn more]({learn_more_url})"
     },
     "shelly_update_stuck_locked": {
       "title": "{panel} 上的 Shelly 更新已卡住。",
-      "description": "如果仪表盘仍可使用，{panel} 上卡住的 Shelly 更新可以稍后处理。只要更新可能仍在进行，就请保持面板通电。\n\n{panel} 已下载 Shelly 固件更新，但 Shelly 应用没有响应更新的签名检查，导致更新无法完成。 {panel} 设置了屏幕锁定，因此 Panel Assistant 没有要求 Shelly 应用重新检查。更新可能会重启面板，处于锁定状态的面板须先解锁才能启动 Panel Assistant。\n\n解决方法：\n1. 阅读[如何完成卡住的 Shelly 更新]({learn_more_url})。\n2. 在 {panel} 的屏幕上解锁面板。\n3. 重新启动 Shelly 更新。\n\n[了解更多]({learn_more_url})"
+      "description": "If your dashboard is still working, the stalled Shelly update on {panel} can wait, but leave the panel powered on while the update may still be running.\n\n{panel} downloaded a Shelly firmware update, but the Shelly app did not answer the update's signature check, so the update cannot finish. {panel} has a screen lock, so Panel Assistant did not ask the Shelly app to run the check again: the update can restart the panel, and a locked panel cannot start Panel Assistant until it is unlocked.\n\nTo fix:\n1. Leave {panel} switched on for 15 minutes, in case the update moves on or gives up by itself. This Repair clears if it does.\n2. If this Repair is still here, restart {panel} and unlock it, then start the Shelly update again.\n3. If the update restarts {panel}, unlock it again.\n\n[Learn more]({learn_more_url})"
     },
     "voice_microphone_silent": {
       "title": "{panel} 上的语音助手未在聆听。",
@@ -1828,13 +1836,13 @@
           "retrying": "Home Assistant 正在面板 {panel} 上重试已保存的操作。重试结束后，结果将显示在这里。\n\n如果面板 {panel} 上出现 Google Play Protect 的“是否发送应用以进行安全检查？”提示，请在面板上点按提示中的任一按钮。点按后，重试才会继续。\n\n请保持此对话框打开，直到重试结束。关闭后，Home Assistant 可能会停止跟踪本次重试，而面板 {panel} 上的操作可能会在后台继续。再次尝试前，请先查看“修复”。\n\n[重试指南]({repair_url}) · [了解更多]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Home Assistant 无法确认此面板是否与上次尝试安装时的面板相同，因此停止了重试。请确认这是你要安装应用的面板，并核对它当前的网络地址。",
-          "retry_release_changed": "所选应用版本不再与保存的版本一致。请开始新的安装。",
-          "retry_credential_changed": "Home Assistant 的 ADB 凭据已更改。重试前请检查面板。",
-          "retry_panel_ambiguous": "无法验证面板上已安装的应用。未开始新的安装。",
-          "retry_cannot_prove_safe": "无法充分确认面板状态，暂不能安全重试。请稍后再试。",
-          "retry_update_unavailable": "面板的更新控制不可用。请检查连接后重试。",
-          "retry_finalization": "应用已就绪，但 Home Assistant 未能完成添加面板。请重试。",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this is the panel from the earlier installation attempt. Check that the panel is on and connected to your network, then try again. If this message returns, add the panel again in Settings → Devices & services, using its current network address.",
+          "retry_release_changed": "Home Assistant could not get the exact Panel Assistant version that the earlier attempt used. Check that Home Assistant has internet access, then try again. If this message returns, start a new installation or update instead.",
+          "retry_credential_changed": "Home Assistant's key for connecting to panels has changed since the earlier attempt, so this retry cannot continue. Add the panel again in Settings → Devices & services, and allow Home Assistant on the panel if it asks.",
+          "retry_panel_ambiguous": "Home Assistant could not confirm that the Panel Assistant app on the panel is the version from the earlier attempt, so no new installation was started. Open Panel Assistant on the panel, then add the panel again in Settings → Devices & services.",
+          "retry_cannot_prove_safe": "Home Assistant could not check everything it needs for a safe retry. Check that the panel is on and connected to your network, and that Home Assistant has internet access, then try again.",
+          "retry_update_unavailable": "The panel's update control is unavailable. In Settings → Devices & services, open Panel Assistant, reload this panel, then try again.",
+          "retry_finalization": "The app is ready, but Home Assistant could not finish adding the panel. Finish any setup shown on the panel, then try again.",
           "retry_failed": "重试失败。详细信息请查看支持报告。",
           "retry_failed_reason": "{retry_reason} 如果重试无法解决问题，请选择“提交”，然后选择“清除错误”。",
           "retry_panel_busy": "此面板仍在进行更新或其他任务。请等待其完成后再试。如果更新成功，此修复项会自动关闭。",
@@ -1844,12 +1852,12 @@
       }
     },
     "installer_failure_authorization_failed": {
-      "title": "{panel} 未授权安装",
+      "title": "Home Assistant could not start the installation on {panel}",
       "fix_flow": {
         "step": {
           "init": {
             "title": "检查面板上的安装情况",
-            "description": "面板会保留现有应用，可以等到需要时再安装 Panel Assistant。\n\nHome Assistant 无法建立用于安装的连接，或未能获得连接授权。\n\n1. 确认面板已开机，并连接到平常使用的 Wi-Fi 或有线网络。\n2. 查看面板上是否有权限提示。如果有，请批准 Home Assistant 的请求。接着选择“重试”。\n\n[恢复步骤]({repair_url}) · [了解更多]({learn_more_url})",
+            "description": "The panel keeps its existing apps, so installing Panel Assistant can wait until you need it.\n\nHome Assistant could not use its own saved key for connecting to panels, so it stopped before changing this one.\n\n1. Add the panel again in Panel Assistant with the same address. If the panel asks whether to allow Home Assistant, approve it.\n2. If that fails, choose the option to send a report to the developer to ask for help.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "重试",
               "send_report": "发送给开发者",
@@ -1888,13 +1896,13 @@
           "retrying": "Home Assistant 正在面板 {panel} 上重试已保存的操作。重试结束后，结果将显示在这里。\n\n如果面板 {panel} 上出现 Google Play Protect 的“是否发送应用以进行安全检查？”提示，请在面板上点按提示中的任一按钮。点按后，重试才会继续。\n\n请保持此对话框打开，直到重试结束。关闭后，Home Assistant 可能会停止跟踪本次重试，而面板 {panel} 上的操作可能会在后台继续。再次尝试前，请先查看“修复”。\n\n[重试指南]({repair_url}) · [了解更多]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Home Assistant 无法确认此面板是否与上次尝试安装时的面板相同，因此停止了重试。请确认这是你要安装应用的面板，并核对它当前的网络地址。",
-          "retry_release_changed": "所选应用版本不再与保存的版本一致。请开始新的安装。",
-          "retry_credential_changed": "Home Assistant 的 ADB 凭据已更改。重试前请检查面板。",
-          "retry_panel_ambiguous": "无法验证面板上已安装的应用。未开始新的安装。",
-          "retry_cannot_prove_safe": "无法充分确认面板状态，暂不能安全重试。请稍后再试。",
-          "retry_update_unavailable": "面板的更新控制不可用。请检查连接后重试。",
-          "retry_finalization": "应用已就绪，但 Home Assistant 未能完成添加面板。请重试。",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this is the panel from the earlier installation attempt. Check that the panel is on and connected to your network, then try again. If this message returns, add the panel again in Settings → Devices & services, using its current network address.",
+          "retry_release_changed": "Home Assistant could not get the exact Panel Assistant version that the earlier attempt used. Check that Home Assistant has internet access, then try again. If this message returns, start a new installation or update instead.",
+          "retry_credential_changed": "Home Assistant's key for connecting to panels has changed since the earlier attempt, so this retry cannot continue. Add the panel again in Settings → Devices & services, and allow Home Assistant on the panel if it asks.",
+          "retry_panel_ambiguous": "Home Assistant could not confirm that the Panel Assistant app on the panel is the version from the earlier attempt, so no new installation was started. Open Panel Assistant on the panel, then add the panel again in Settings → Devices & services.",
+          "retry_cannot_prove_safe": "Home Assistant could not check everything it needs for a safe retry. Check that the panel is on and connected to your network, and that Home Assistant has internet access, then try again.",
+          "retry_update_unavailable": "The panel's update control is unavailable. In Settings → Devices & services, open Panel Assistant, reload this panel, then try again.",
+          "retry_finalization": "The app is ready, but Home Assistant could not finish adding the panel. Finish any setup shown on the panel, then try again.",
           "retry_failed": "重试失败。详细信息请查看支持报告。",
           "retry_failed_reason": "{retry_reason} 如果重试无法解决问题，请选择“提交”，然后选择“清除错误”。",
           "retry_panel_busy": "此面板仍在进行更新或其他任务。请等待其完成后再试。如果更新成功，此修复项会自动关闭。",
@@ -1948,13 +1956,13 @@
           "retrying": "Home Assistant 正在面板 {panel} 上重试已保存的操作。重试结束后，结果将显示在这里。\n\n如果面板 {panel} 上出现 Google Play Protect 的“是否发送应用以进行安全检查？”提示，请在面板上点按提示中的任一按钮。点按后，重试才会继续。\n\n请保持此对话框打开，直到重试结束。关闭后，Home Assistant 可能会停止跟踪本次重试，而面板 {panel} 上的操作可能会在后台继续。再次尝试前，请先查看“修复”。\n\n[重试指南]({repair_url}) · [了解更多]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Home Assistant 无法确认此面板是否与上次尝试安装时的面板相同，因此停止了重试。请确认这是你要安装应用的面板，并核对它当前的网络地址。",
-          "retry_release_changed": "所选应用版本不再与保存的版本一致。请开始新的安装。",
-          "retry_credential_changed": "Home Assistant 的 ADB 凭据已更改。重试前请检查面板。",
-          "retry_panel_ambiguous": "无法验证面板上已安装的应用。未开始新的安装。",
-          "retry_cannot_prove_safe": "无法充分确认面板状态，暂不能安全重试。请稍后再试。",
-          "retry_update_unavailable": "面板的更新控制不可用。请检查连接后重试。",
-          "retry_finalization": "应用已就绪，但 Home Assistant 未能完成添加面板。请重试。",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this is the panel from the earlier installation attempt. Check that the panel is on and connected to your network, then try again. If this message returns, add the panel again in Settings → Devices & services, using its current network address.",
+          "retry_release_changed": "Home Assistant could not get the exact Panel Assistant version that the earlier attempt used. Check that Home Assistant has internet access, then try again. If this message returns, start a new installation or update instead.",
+          "retry_credential_changed": "Home Assistant's key for connecting to panels has changed since the earlier attempt, so this retry cannot continue. Add the panel again in Settings → Devices & services, and allow Home Assistant on the panel if it asks.",
+          "retry_panel_ambiguous": "Home Assistant could not confirm that the Panel Assistant app on the panel is the version from the earlier attempt, so no new installation was started. Open Panel Assistant on the panel, then add the panel again in Settings → Devices & services.",
+          "retry_cannot_prove_safe": "Home Assistant could not check everything it needs for a safe retry. Check that the panel is on and connected to your network, and that Home Assistant has internet access, then try again.",
+          "retry_update_unavailable": "The panel's update control is unavailable. In Settings → Devices & services, open Panel Assistant, reload this panel, then try again.",
+          "retry_finalization": "The app is ready, but Home Assistant could not finish adding the panel. Finish any setup shown on the panel, then try again.",
           "retry_failed": "重试失败。详细信息请查看支持报告。",
           "retry_failed_reason": "{retry_reason} 如果重试无法解决问题，请选择“提交”，然后选择“清除错误”。",
           "retry_panel_busy": "此面板仍在进行更新或其他任务。请等待其完成后再试。如果更新成功，此修复项会自动关闭。",
@@ -1964,12 +1972,12 @@
       }
     },
     "installer_failure_artifact_rejected": {
-      "title": "无法验证用于 {panel} 的 Panel Assistant 发布版本",
+      "title": "Home Assistant could not prepare Panel Assistant for {panel}",
       "fix_flow": {
         "step": {
           "init": {
             "title": "检查面板上的安装情况",
-            "description": "面板会保留现有应用，可以等到需要时再安装 Panel Assistant。\n\nHome Assistant 拒绝了安装文件，或无法在面板上安全地准备该文件。\n\n1. 打开此处的支持报告，查找文件或传输错误。\n2. 如果报告没有说明下一步该怎么做，请选择向开发者发送报告的选项以寻求帮助。\n\n[恢复步骤]({repair_url}) · [了解更多]({learn_more_url})",
+            "description": "The panel keeps its existing apps, so installing Panel Assistant can wait until you need it.\n\nHome Assistant could not download, check or save the installation file, or could not copy it safely to the panel.\n\n1. Check that Home Assistant has free storage space, then choose the retry option here.\n2. If it fails again, choose the option to send a report to the developer to ask for help.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "重试",
               "send_report": "发送给开发者",
@@ -2008,13 +2016,13 @@
           "retrying": "Home Assistant 正在面板 {panel} 上重试已保存的操作。重试结束后，结果将显示在这里。\n\n如果面板 {panel} 上出现 Google Play Protect 的“是否发送应用以进行安全检查？”提示，请在面板上点按提示中的任一按钮。点按后，重试才会继续。\n\n请保持此对话框打开，直到重试结束。关闭后，Home Assistant 可能会停止跟踪本次重试，而面板 {panel} 上的操作可能会在后台继续。再次尝试前，请先查看“修复”。\n\n[重试指南]({repair_url}) · [了解更多]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Home Assistant 无法确认此面板是否与上次尝试安装时的面板相同，因此停止了重试。请确认这是你要安装应用的面板，并核对它当前的网络地址。",
-          "retry_release_changed": "所选应用版本不再与保存的版本一致。请开始新的安装。",
-          "retry_credential_changed": "Home Assistant 的 ADB 凭据已更改。重试前请检查面板。",
-          "retry_panel_ambiguous": "无法验证面板上已安装的应用。未开始新的安装。",
-          "retry_cannot_prove_safe": "无法充分确认面板状态，暂不能安全重试。请稍后再试。",
-          "retry_update_unavailable": "面板的更新控制不可用。请检查连接后重试。",
-          "retry_finalization": "应用已就绪，但 Home Assistant 未能完成添加面板。请重试。",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this is the panel from the earlier installation attempt. Check that the panel is on and connected to your network, then try again. If this message returns, add the panel again in Settings → Devices & services, using its current network address.",
+          "retry_release_changed": "Home Assistant could not get the exact Panel Assistant version that the earlier attempt used. Check that Home Assistant has internet access, then try again. If this message returns, start a new installation or update instead.",
+          "retry_credential_changed": "Home Assistant's key for connecting to panels has changed since the earlier attempt, so this retry cannot continue. Add the panel again in Settings → Devices & services, and allow Home Assistant on the panel if it asks.",
+          "retry_panel_ambiguous": "Home Assistant could not confirm that the Panel Assistant app on the panel is the version from the earlier attempt, so no new installation was started. Open Panel Assistant on the panel, then add the panel again in Settings → Devices & services.",
+          "retry_cannot_prove_safe": "Home Assistant could not check everything it needs for a safe retry. Check that the panel is on and connected to your network, and that Home Assistant has internet access, then try again.",
+          "retry_update_unavailable": "The panel's update control is unavailable. In Settings → Devices & services, open Panel Assistant, reload this panel, then try again.",
+          "retry_finalization": "The app is ready, but Home Assistant could not finish adding the panel. Finish any setup shown on the panel, then try again.",
           "retry_failed": "重试失败。详细信息请查看支持报告。",
           "retry_failed_reason": "{retry_reason} 如果重试无法解决问题，请选择“提交”，然后选择“清除错误”。",
           "retry_panel_busy": "此面板仍在进行更新或其他任务。请等待其完成后再试。如果更新成功，此修复项会自动关闭。",
@@ -2024,12 +2032,12 @@
       }
     },
     "installer_failure_transport_failed": {
-      "title": "安装期间与 {panel} 的连接失败",
+      "title": "Installation on {panel} stopped before it finished",
       "fix_flow": {
         "step": {
           "init": {
             "title": "检查面板上的安装情况",
-            "description": "如果面板运作如常，可以继续使用，等方便时再处理此安装修复项。\n\nHome Assistant 未能完成安装 Panel Assistant 所需的连接或传输。\n\n1. 确认面板已开机，并连接到平常使用的 Wi-Fi 或有线网络。\n2. 如果已安装 Panel Assistant，请在面板上打开它。接着在这里选择“重试”。如果再次失败，请打开支持报告，查看记录的错误。\n\n[恢复步骤]({repair_url}) · [了解更多]({learn_more_url})",
+            "description": "If your panel still works as expected, you can keep using it and leave this installation Repair until convenient.\n\nHome Assistant could not connect to the panel, or could not finish downloading Panel Assistant or sending it to the panel.\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, and that Home Assistant has internet access. Then choose the retry option here.\n2. If it fails again, add the panel again in Panel Assistant with the same address. If the panel asks whether to allow Home Assistant, approve it.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "重试",
               "send_report": "发送给开发者",
@@ -2068,13 +2076,13 @@
           "retrying": "Home Assistant 正在面板 {panel} 上重试已保存的操作。重试结束后，结果将显示在这里。\n\n如果面板 {panel} 上出现 Google Play Protect 的“是否发送应用以进行安全检查？”提示，请在面板上点按提示中的任一按钮。点按后，重试才会继续。\n\n请保持此对话框打开，直到重试结束。关闭后，Home Assistant 可能会停止跟踪本次重试，而面板 {panel} 上的操作可能会在后台继续。再次尝试前，请先查看“修复”。\n\n[重试指南]({repair_url}) · [了解更多]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Home Assistant 无法确认此面板是否与上次尝试安装时的面板相同，因此停止了重试。请确认这是你要安装应用的面板，并核对它当前的网络地址。",
-          "retry_release_changed": "所选应用版本不再与保存的版本一致。请开始新的安装。",
-          "retry_credential_changed": "Home Assistant 的 ADB 凭据已更改。重试前请检查面板。",
-          "retry_panel_ambiguous": "无法验证面板上已安装的应用。未开始新的安装。",
-          "retry_cannot_prove_safe": "无法充分确认面板状态，暂不能安全重试。请稍后再试。",
-          "retry_update_unavailable": "面板的更新控制不可用。请检查连接后重试。",
-          "retry_finalization": "应用已就绪，但 Home Assistant 未能完成添加面板。请重试。",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this is the panel from the earlier installation attempt. Check that the panel is on and connected to your network, then try again. If this message returns, add the panel again in Settings → Devices & services, using its current network address.",
+          "retry_release_changed": "Home Assistant could not get the exact Panel Assistant version that the earlier attempt used. Check that Home Assistant has internet access, then try again. If this message returns, start a new installation or update instead.",
+          "retry_credential_changed": "Home Assistant's key for connecting to panels has changed since the earlier attempt, so this retry cannot continue. Add the panel again in Settings → Devices & services, and allow Home Assistant on the panel if it asks.",
+          "retry_panel_ambiguous": "Home Assistant could not confirm that the Panel Assistant app on the panel is the version from the earlier attempt, so no new installation was started. Open Panel Assistant on the panel, then add the panel again in Settings → Devices & services.",
+          "retry_cannot_prove_safe": "Home Assistant could not check everything it needs for a safe retry. Check that the panel is on and connected to your network, and that Home Assistant has internet access, then try again.",
+          "retry_update_unavailable": "The panel's update control is unavailable. In Settings → Devices & services, open Panel Assistant, reload this panel, then try again.",
+          "retry_finalization": "The app is ready, but Home Assistant could not finish adding the panel. Finish any setup shown on the panel, then try again.",
           "retry_failed": "重试失败。详细信息请查看支持报告。",
           "retry_failed_reason": "{retry_reason} 如果重试无法解决问题，请选择“提交”，然后选择“清除错误”。",
           "retry_panel_busy": "此面板仍在进行更新或其他任务。请等待其完成后再试。如果更新成功，此修复项会自动关闭。",
@@ -2128,13 +2136,13 @@
           "retrying": "Home Assistant 正在面板 {panel} 上重试已保存的操作。重试结束后，结果将显示在这里。\n\n如果面板 {panel} 上出现 Google Play Protect 的“是否发送应用以进行安全检查？”提示，请在面板上点按提示中的任一按钮。点按后，重试才会继续。\n\n请保持此对话框打开，直到重试结束。关闭后，Home Assistant 可能会停止跟踪本次重试，而面板 {panel} 上的操作可能会在后台继续。再次尝试前，请先查看“修复”。\n\n[重试指南]({repair_url}) · [了解更多]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Home Assistant 无法确认此面板是否与上次尝试安装时的面板相同，因此停止了重试。请确认这是你要安装应用的面板，并核对它当前的网络地址。",
-          "retry_release_changed": "所选应用版本不再与保存的版本一致。请开始新的安装。",
-          "retry_credential_changed": "Home Assistant 的 ADB 凭据已更改。重试前请检查面板。",
-          "retry_panel_ambiguous": "无法验证面板上已安装的应用。未开始新的安装。",
-          "retry_cannot_prove_safe": "无法充分确认面板状态，暂不能安全重试。请稍后再试。",
-          "retry_update_unavailable": "面板的更新控制不可用。请检查连接后重试。",
-          "retry_finalization": "应用已就绪，但 Home Assistant 未能完成添加面板。请重试。",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this is the panel from the earlier installation attempt. Check that the panel is on and connected to your network, then try again. If this message returns, add the panel again in Settings → Devices & services, using its current network address.",
+          "retry_release_changed": "Home Assistant could not get the exact Panel Assistant version that the earlier attempt used. Check that Home Assistant has internet access, then try again. If this message returns, start a new installation or update instead.",
+          "retry_credential_changed": "Home Assistant's key for connecting to panels has changed since the earlier attempt, so this retry cannot continue. Add the panel again in Settings → Devices & services, and allow Home Assistant on the panel if it asks.",
+          "retry_panel_ambiguous": "Home Assistant could not confirm that the Panel Assistant app on the panel is the version from the earlier attempt, so no new installation was started. Open Panel Assistant on the panel, then add the panel again in Settings → Devices & services.",
+          "retry_cannot_prove_safe": "Home Assistant could not check everything it needs for a safe retry. Check that the panel is on and connected to your network, and that Home Assistant has internet access, then try again.",
+          "retry_update_unavailable": "The panel's update control is unavailable. In Settings → Devices & services, open Panel Assistant, reload this panel, then try again.",
+          "retry_finalization": "The app is ready, but Home Assistant could not finish adding the panel. Finish any setup shown on the panel, then try again.",
           "retry_failed": "重试失败。详细信息请查看支持报告。",
           "retry_failed_reason": "{retry_reason} 如果重试无法解决问题，请选择“提交”，然后选择“清除错误”。",
           "retry_panel_busy": "此面板仍在进行更新或其他任务。请等待其完成后再试。如果更新成功，此修复项会自动关闭。",
@@ -2188,13 +2196,13 @@
           "retrying": "Home Assistant 正在面板 {panel} 上重试已保存的操作。重试结束后，结果将显示在这里。\n\n如果面板 {panel} 上出现 Google Play Protect 的“是否发送应用以进行安全检查？”提示，请在面板上点按提示中的任一按钮。点按后，重试才会继续。\n\n请保持此对话框打开，直到重试结束。关闭后，Home Assistant 可能会停止跟踪本次重试，而面板 {panel} 上的操作可能会在后台继续。再次尝试前，请先查看“修复”。\n\n[重试指南]({repair_url}) · [了解更多]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Home Assistant 无法确认此面板是否与上次尝试安装时的面板相同，因此停止了重试。请确认这是你要安装应用的面板，并核对它当前的网络地址。",
-          "retry_release_changed": "所选应用版本不再与保存的版本一致。请开始新的安装。",
-          "retry_credential_changed": "Home Assistant 的 ADB 凭据已更改。重试前请检查面板。",
-          "retry_panel_ambiguous": "无法验证面板上已安装的应用。未开始新的安装。",
-          "retry_cannot_prove_safe": "无法充分确认面板状态，暂不能安全重试。请稍后再试。",
-          "retry_update_unavailable": "面板的更新控制不可用。请检查连接后重试。",
-          "retry_finalization": "应用已就绪，但 Home Assistant 未能完成添加面板。请重试。",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this is the panel from the earlier installation attempt. Check that the panel is on and connected to your network, then try again. If this message returns, add the panel again in Settings → Devices & services, using its current network address.",
+          "retry_release_changed": "Home Assistant could not get the exact Panel Assistant version that the earlier attempt used. Check that Home Assistant has internet access, then try again. If this message returns, start a new installation or update instead.",
+          "retry_credential_changed": "Home Assistant's key for connecting to panels has changed since the earlier attempt, so this retry cannot continue. Add the panel again in Settings → Devices & services, and allow Home Assistant on the panel if it asks.",
+          "retry_panel_ambiguous": "Home Assistant could not confirm that the Panel Assistant app on the panel is the version from the earlier attempt, so no new installation was started. Open Panel Assistant on the panel, then add the panel again in Settings → Devices & services.",
+          "retry_cannot_prove_safe": "Home Assistant could not check everything it needs for a safe retry. Check that the panel is on and connected to your network, and that Home Assistant has internet access, then try again.",
+          "retry_update_unavailable": "The panel's update control is unavailable. In Settings → Devices & services, open Panel Assistant, reload this panel, then try again.",
+          "retry_finalization": "The app is ready, but Home Assistant could not finish adding the panel. Finish any setup shown on the panel, then try again.",
           "retry_failed": "重试失败。详细信息请查看支持报告。",
           "retry_failed_reason": "{retry_reason} 如果重试无法解决问题，请选择“提交”，然后选择“清除错误”。",
           "retry_panel_busy": "此面板仍在进行更新或其他任务。请等待其完成后再试。如果更新成功，此修复项会自动关闭。",
@@ -2248,13 +2256,13 @@
           "retrying": "Home Assistant 正在面板 {panel} 上重试已保存的操作。重试结束后，结果将显示在这里。\n\n如果面板 {panel} 上出现 Google Play Protect 的“是否发送应用以进行安全检查？”提示，请在面板上点按提示中的任一按钮。点按后，重试才会继续。\n\n请保持此对话框打开，直到重试结束。关闭后，Home Assistant 可能会停止跟踪本次重试，而面板 {panel} 上的操作可能会在后台继续。再次尝试前，请先查看“修复”。\n\n[重试指南]({repair_url}) · [了解更多]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Home Assistant 无法确认此面板是否与上次尝试安装时的面板相同，因此停止了重试。请确认这是你要安装应用的面板，并核对它当前的网络地址。",
-          "retry_release_changed": "所选应用版本不再与保存的版本一致。请开始新的安装。",
-          "retry_credential_changed": "Home Assistant 的 ADB 凭据已更改。重试前请检查面板。",
-          "retry_panel_ambiguous": "无法验证面板上已安装的应用。未开始新的安装。",
-          "retry_cannot_prove_safe": "无法充分确认面板状态，暂不能安全重试。请稍后再试。",
-          "retry_update_unavailable": "面板的更新控制不可用。请检查连接后重试。",
-          "retry_finalization": "应用已就绪，但 Home Assistant 未能完成添加面板。请重试。",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this is the panel from the earlier installation attempt. Check that the panel is on and connected to your network, then try again. If this message returns, add the panel again in Settings → Devices & services, using its current network address.",
+          "retry_release_changed": "Home Assistant could not get the exact Panel Assistant version that the earlier attempt used. Check that Home Assistant has internet access, then try again. If this message returns, start a new installation or update instead.",
+          "retry_credential_changed": "Home Assistant's key for connecting to panels has changed since the earlier attempt, so this retry cannot continue. Add the panel again in Settings → Devices & services, and allow Home Assistant on the panel if it asks.",
+          "retry_panel_ambiguous": "Home Assistant could not confirm that the Panel Assistant app on the panel is the version from the earlier attempt, so no new installation was started. Open Panel Assistant on the panel, then add the panel again in Settings → Devices & services.",
+          "retry_cannot_prove_safe": "Home Assistant could not check everything it needs for a safe retry. Check that the panel is on and connected to your network, and that Home Assistant has internet access, then try again.",
+          "retry_update_unavailable": "The panel's update control is unavailable. In Settings → Devices & services, open Panel Assistant, reload this panel, then try again.",
+          "retry_finalization": "The app is ready, but Home Assistant could not finish adding the panel. Finish any setup shown on the panel, then try again.",
           "retry_failed": "重试失败。详细信息请查看支持报告。",
           "retry_failed_reason": "{retry_reason} 如果重试无法解决问题，请选择“提交”，然后选择“清除错误”。",
           "retry_panel_busy": "此面板仍在进行更新或其他任务。请等待其完成后再试。如果更新成功，此修复项会自动关闭。",
@@ -2269,7 +2277,7 @@
         "step": {
           "init": {
             "title": "检查面板上的安装情况",
-            "description": "如果面板仍显示你的仪表盘，可以继续使用，让安装继续暂停，等方便时再处理此修复项。\n\n连接中断前，安装过程可能已经对面板作出了更改。\n\n1. 检查面板是否显示 Panel Assistant、其设置界面或 Android 安装消息。\n2. 请先查看此处的支持报告，了解记录的错误。 在应用状态未确认前，请勿重新安装、卸载或重置应用。如果无法判断发生了什么，请选择向开发者发送报告的选项以寻求帮助。\n\n[恢复步骤]({repair_url}) · [了解更多]({learn_more_url})",
+            "description": "If the panel still shows your dashboard, you can keep using it and leave this Repair until convenient.\n\nHome Assistant lost track of the installation, so the panel may already have been changed.\n\n1. Check whether the panel shows Panel Assistant, its setup screen or an Android installation message. Finish any setup or installation it shows.\n2. Choose the retry option here, which checks the panel before installing anything. Do not reinstall, uninstall or reset the app yourself.\n3. If the retry fails, choose the option to send a report to the developer to ask for help.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "重试",
               "send_report": "发送给开发者",
@@ -2308,13 +2316,13 @@
           "retrying": "Home Assistant 正在面板 {panel} 上重试已保存的操作。重试结束后，结果将显示在这里。\n\n如果面板 {panel} 上出现 Google Play Protect 的“是否发送应用以进行安全检查？”提示，请在面板上点按提示中的任一按钮。点按后，重试才会继续。\n\n请保持此对话框打开，直到重试结束。关闭后，Home Assistant 可能会停止跟踪本次重试，而面板 {panel} 上的操作可能会在后台继续。再次尝试前，请先查看“修复”。\n\n[重试指南]({repair_url}) · [了解更多]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Home Assistant 无法确认此面板是否与上次尝试安装时的面板相同，因此停止了重试。请确认这是你要安装应用的面板，并核对它当前的网络地址。",
-          "retry_release_changed": "所选应用版本不再与保存的版本一致。请开始新的安装。",
-          "retry_credential_changed": "Home Assistant 的 ADB 凭据已更改。重试前请检查面板。",
-          "retry_panel_ambiguous": "无法验证面板上已安装的应用。未开始新的安装。",
-          "retry_cannot_prove_safe": "无法充分确认面板状态，暂不能安全重试。请稍后再试。",
-          "retry_update_unavailable": "面板的更新控制不可用。请检查连接后重试。",
-          "retry_finalization": "应用已就绪，但 Home Assistant 未能完成添加面板。请重试。",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this is the panel from the earlier installation attempt. Check that the panel is on and connected to your network, then try again. If this message returns, add the panel again in Settings → Devices & services, using its current network address.",
+          "retry_release_changed": "Home Assistant could not get the exact Panel Assistant version that the earlier attempt used. Check that Home Assistant has internet access, then try again. If this message returns, start a new installation or update instead.",
+          "retry_credential_changed": "Home Assistant's key for connecting to panels has changed since the earlier attempt, so this retry cannot continue. Add the panel again in Settings → Devices & services, and allow Home Assistant on the panel if it asks.",
+          "retry_panel_ambiguous": "Home Assistant could not confirm that the Panel Assistant app on the panel is the version from the earlier attempt, so no new installation was started. Open Panel Assistant on the panel, then add the panel again in Settings → Devices & services.",
+          "retry_cannot_prove_safe": "Home Assistant could not check everything it needs for a safe retry. Check that the panel is on and connected to your network, and that Home Assistant has internet access, then try again.",
+          "retry_update_unavailable": "The panel's update control is unavailable. In Settings → Devices & services, open Panel Assistant, reload this panel, then try again.",
+          "retry_finalization": "The app is ready, but Home Assistant could not finish adding the panel. Finish any setup shown on the panel, then try again.",
           "retry_failed": "重试失败。详细信息请查看支持报告。",
           "retry_failed_reason": "{retry_reason} 如果重试无法解决问题，请选择“提交”，然后选择“清除错误”。",
           "retry_panel_busy": "此面板仍在进行更新或其他任务。请等待其完成后再试。如果更新成功，此修复项会自动关闭。",
@@ -2324,12 +2332,12 @@
       }
     },
     "installer_failure_verification_required": {
-      "title": "再次安装前，需要验证 {panel} 上的 Panel Assistant",
+      "title": "Home Assistant could not confirm the installation on {panel}",
       "fix_flow": {
         "step": {
           "init": {
             "title": "检查面板上的安装情况",
-            "description": "如果 Panel Assistant 仍显示你的仪表盘，可以继续使用，让后续安装保持暂停，等方便时再处理。\n\n上次尝试后，Home Assistant 无法确认面板应用的状态，已阻止再次安装。\n\n1. 确认面板已开机，并连接到平常使用的 Wi-Fi 或有线网络，然后在面板上打开 Panel Assistant。\n2. 完成面板上显示的设置，并打开此处的支持报告，查看上一次未通过的检查。请勿重新安装或重置应用。如果检查仍未通过，请选择向开发者发送报告的选项以寻求帮助。\n\n[恢复步骤]({repair_url}) · [了解更多]({learn_more_url})",
+            "description": "If Panel Assistant still shows your dashboard, you can keep using it and leave this Repair until convenient.\n\nHome Assistant could not confirm that Panel Assistant was installed and ready after the last attempt.\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network. If Panel Assistant is on it, open it and finish any setup shown.\n2. Choose the retry option here, which checks the panel before installing anything. Do not reinstall, uninstall or reset the app yourself.\n3. If the retry fails, choose the option to send a report to the developer to ask for help.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "重试",
               "send_report": "发送给开发者",
@@ -2368,13 +2376,13 @@
           "retrying": "Home Assistant 正在面板 {panel} 上重试已保存的操作。重试结束后，结果将显示在这里。\n\n如果面板 {panel} 上出现 Google Play Protect 的“是否发送应用以进行安全检查？”提示，请在面板上点按提示中的任一按钮。点按后，重试才会继续。\n\n请保持此对话框打开，直到重试结束。关闭后，Home Assistant 可能会停止跟踪本次重试，而面板 {panel} 上的操作可能会在后台继续。再次尝试前，请先查看“修复”。\n\n[重试指南]({repair_url}) · [了解更多]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Home Assistant 无法确认此面板是否与上次尝试安装时的面板相同，因此停止了重试。请确认这是你要安装应用的面板，并核对它当前的网络地址。",
-          "retry_release_changed": "所选应用版本不再与保存的版本一致。请开始新的安装。",
-          "retry_credential_changed": "Home Assistant 的 ADB 凭据已更改。重试前请检查面板。",
-          "retry_panel_ambiguous": "无法验证面板上已安装的应用。未开始新的安装。",
-          "retry_cannot_prove_safe": "无法充分确认面板状态，暂不能安全重试。请稍后再试。",
-          "retry_update_unavailable": "面板的更新控制不可用。请检查连接后重试。",
-          "retry_finalization": "应用已就绪，但 Home Assistant 未能完成添加面板。请重试。",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this is the panel from the earlier installation attempt. Check that the panel is on and connected to your network, then try again. If this message returns, add the panel again in Settings → Devices & services, using its current network address.",
+          "retry_release_changed": "Home Assistant could not get the exact Panel Assistant version that the earlier attempt used. Check that Home Assistant has internet access, then try again. If this message returns, start a new installation or update instead.",
+          "retry_credential_changed": "Home Assistant's key for connecting to panels has changed since the earlier attempt, so this retry cannot continue. Add the panel again in Settings → Devices & services, and allow Home Assistant on the panel if it asks.",
+          "retry_panel_ambiguous": "Home Assistant could not confirm that the Panel Assistant app on the panel is the version from the earlier attempt, so no new installation was started. Open Panel Assistant on the panel, then add the panel again in Settings → Devices & services.",
+          "retry_cannot_prove_safe": "Home Assistant could not check everything it needs for a safe retry. Check that the panel is on and connected to your network, and that Home Assistant has internet access, then try again.",
+          "retry_update_unavailable": "The panel's update control is unavailable. In Settings → Devices & services, open Panel Assistant, reload this panel, then try again.",
+          "retry_finalization": "The app is ready, but Home Assistant could not finish adding the panel. Finish any setup shown on the panel, then try again.",
           "retry_failed": "重试失败。详细信息请查看支持报告。",
           "retry_failed_reason": "{retry_reason} 如果重试无法解决问题，请选择“提交”，然后选择“清除错误”。",
           "retry_panel_busy": "此面板仍在进行更新或其他任务。请等待其完成后再试。如果更新成功，此修复项会自动关闭。",
@@ -2428,13 +2436,13 @@
           "retrying": "Home Assistant 正在面板 {panel} 上重试已保存的操作。重试结束后，结果将显示在这里。\n\n如果面板 {panel} 上出现 Google Play Protect 的“是否发送应用以进行安全检查？”提示，请在面板上点按提示中的任一按钮。点按后，重试才会继续。\n\n请保持此对话框打开，直到重试结束。关闭后，Home Assistant 可能会停止跟踪本次重试，而面板 {panel} 上的操作可能会在后台继续。再次尝试前，请先查看“修复”。\n\n[重试指南]({repair_url}) · [了解更多]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Home Assistant 无法确认此面板是否与上次尝试安装时的面板相同，因此停止了重试。请确认这是你要安装应用的面板，并核对它当前的网络地址。",
-          "retry_release_changed": "所选应用版本不再与保存的版本一致。请开始新的安装。",
-          "retry_credential_changed": "Home Assistant 的 ADB 凭据已更改。重试前请检查面板。",
-          "retry_panel_ambiguous": "无法验证面板上已安装的应用。未开始新的安装。",
-          "retry_cannot_prove_safe": "无法充分确认面板状态，暂不能安全重试。请稍后再试。",
-          "retry_update_unavailable": "面板的更新控制不可用。请检查连接后重试。",
-          "retry_finalization": "应用已就绪，但 Home Assistant 未能完成添加面板。请重试。",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this is the panel from the earlier installation attempt. Check that the panel is on and connected to your network, then try again. If this message returns, add the panel again in Settings → Devices & services, using its current network address.",
+          "retry_release_changed": "Home Assistant could not get the exact Panel Assistant version that the earlier attempt used. Check that Home Assistant has internet access, then try again. If this message returns, start a new installation or update instead.",
+          "retry_credential_changed": "Home Assistant's key for connecting to panels has changed since the earlier attempt, so this retry cannot continue. Add the panel again in Settings → Devices & services, and allow Home Assistant on the panel if it asks.",
+          "retry_panel_ambiguous": "Home Assistant could not confirm that the Panel Assistant app on the panel is the version from the earlier attempt, so no new installation was started. Open Panel Assistant on the panel, then add the panel again in Settings → Devices & services.",
+          "retry_cannot_prove_safe": "Home Assistant could not check everything it needs for a safe retry. Check that the panel is on and connected to your network, and that Home Assistant has internet access, then try again.",
+          "retry_update_unavailable": "The panel's update control is unavailable. In Settings → Devices & services, open Panel Assistant, reload this panel, then try again.",
+          "retry_finalization": "The app is ready, but Home Assistant could not finish adding the panel. Finish any setup shown on the panel, then try again.",
           "retry_failed": "重试失败。详细信息请查看支持报告。",
           "retry_failed_reason": "{retry_reason} 如果重试无法解决问题，请选择“提交”，然后选择“清除错误”。",
           "retry_panel_busy": "此面板仍在进行更新或其他任务。请等待其完成后再试。如果更新成功，此修复项会自动关闭。",
@@ -2511,33 +2519,33 @@
           "authorize_adb": "仍需在 {panel} 上获得 Android 批准。\n\n解决方法：\n1. 阅读 [ADB 授权步骤]({approval_url})。\n2. 在 {panel} 上勾选“**一律允许使用这台计算机进行调试**”，然后点按“**允许**”。\n\n获得批准后将自动继续。\n\n[了解更多]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Home Assistant 无法确认此面板是否与上次尝试安装时的面板相同，因此停止了重试。请确认这是你要安装应用的面板，并核对它当前的网络地址。",
-          "retry_release_changed": "所选应用版本不再与保存的版本一致。请开始新的安装。",
-          "retry_credential_changed": "Home Assistant 的 ADB 凭据已更改。重试前请检查面板。",
-          "retry_panel_ambiguous": "无法验证面板上已安装的应用。未开始新的安装。",
-          "retry_cannot_prove_safe": "无法充分确认面板状态，暂不能安全重试。请稍后再试。",
-          "retry_update_unavailable": "面板的更新控制不可用。请检查连接后重试。",
-          "retry_finalization": "应用已就绪，但 Home Assistant 未能完成添加面板。请重试。",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this is the panel from the earlier installation attempt. Check that the panel is on and connected to your network, then try again. If this message returns, add the panel again in Settings → Devices & services, using its current network address.",
+          "retry_release_changed": "Home Assistant could not get the exact Panel Assistant version that the earlier attempt used. Check that Home Assistant has internet access, then try again. If this message returns, start a new installation or update instead.",
+          "retry_credential_changed": "Home Assistant's key for connecting to panels has changed since the earlier attempt, so this retry cannot continue. Add the panel again in Settings → Devices & services, and allow Home Assistant on the panel if it asks.",
+          "retry_panel_ambiguous": "Home Assistant could not confirm that the Panel Assistant app on the panel is the version from the earlier attempt, so no new installation was started. Open Panel Assistant on the panel, then add the panel again in Settings → Devices & services.",
+          "retry_cannot_prove_safe": "Home Assistant could not check everything it needs for a safe retry. Check that the panel is on and connected to your network, and that Home Assistant has internet access, then try again.",
+          "retry_update_unavailable": "The panel's update control is unavailable. In Settings → Devices & services, open Panel Assistant, reload this panel, then try again.",
+          "retry_finalization": "The app is ready, but Home Assistant could not finish adding the panel. Finish any setup shown on the panel, then try again.",
           "retry_failed": "重试失败。详细信息请查看支持报告。",
           "retry_failed_reason": "{retry_reason} 如果重试无法解决问题，请选择“提交”，然后选择“清除错误”。",
           "retry_panel_busy": "此面板仍在进行更新或其他任务。请等待其完成后再试。如果更新成功，此修复项会自动关闭。",
           "retry_no_longer_needed": "此安装已无需重试。如果错误再次出现，请重新打开修复项。",
-          "cannot_connect": "无法连接到有效的 Panel Assistant 健康检查端点。",
-          "invalid_install_address": "请只输入面板的主机名或 IP 地址。",
-          "install_resolution_failed": "Home Assistant 无法解析此面板地址。请检查地址和本地 DNS，然后重试。",
-          "install_resolution_timeout": "在能够安全固定面板地址之前，本地名称解析已超时。请检查本地 DNS，然后重试。",
-          "install_too_many_addresses": "此主机名解析出的地址过多，无法安全固定。请使用专用的本地主机名或私有 IP 地址。",
-          "unsafe_install_target": "只允许安装到私有本地 IPv4 地址或 IPv6 唯一本地地址。未尝试 ADB 连接。",
-          "install_target_changed": "该主机名解析出的地址已不再是之前固定的面板地址。未发送 ADB 密钥，也未执行安装。请检查地址并重新开始。",
-          "adb_unreachable": "面板有响应，但其 Android Debug Bridge 端口（5555）没有响应。请在面板上开启 Android Debug Bridge 并允许通过网络访问，然后再试一次。如果可以把面板插到您正在使用的这台计算机上，也可以改用 USB 安装。",
-          "adb_lease": "面板应用有响应，但此面板的 Android Debug Bridge 已关闭，且面板无法访问 Home Assistant。要重新启用它，请让面板再次能够访问 Home Assistant（即连接到 Home Assistant 自身的端口）。或者重启面板：重启后 Android Debug Bridge 会保持开放，直到面板再次连接到 Home Assistant。如果面板处于强化模式，请先直接在面板上切换回宽松模式，然后即可在面板自身的设置页面（端口 8888）启用“网络 ADB”。",
+          "cannot_connect": "Home Assistant could not get an answer from Panel Assistant on the panel. Check that the panel is on, that Panel Assistant is running on it, and that no firewall stops Home Assistant from connecting to it (usually on port 8888), then try again.",
+          "invalid_install_address": "Home Assistant cannot use this panel address. Use the panel's IP address, such as 192.168.1.20, or a hostname made only of letters, numbers, hyphens and dots.",
+          "install_resolution_failed": "Home Assistant could not find the panel by its name on your network. Check that the panel is on and connected to your network, then try again. If it keeps happening, restart your router and try again.",
+          "install_resolution_timeout": "Looking up the panel's name on your network took too long. Try again. If it keeps happening, restart your router and try again.",
+          "install_too_many_addresses": "This name leads to too many addresses for Home Assistant to tell which one is the panel. In your router, check that only the panel uses this name, then try again.",
+          "unsafe_install_target": "Home Assistant uses the Android Debug Bridge only with a panel at a private home network address, such as 192.168.1.20. This panel's address, or one its name leads to, is not a private one. Check that the panel is connected to your home network and not through a VPN, then try again.",
+          "install_target_changed": "The panel's name now leads to a different address than it did a moment ago, so Home Assistant stopped. Try again. If it keeps happening, restart your router and try again.",
+          "adb_unreachable": "Home Assistant could not reach the panel over the Android Debug Bridge (port 5555). Check that the panel is on and connected to your network, and that Android Debug Bridge is turned on and allowed over the network on the panel, then try again. If you can plug the panel into the computer you are browsing on, install over USB instead.",
+          "adb_lease": "The panel app answered, but the panel cannot reach Home Assistant and the Android Debug Bridge is off. To fix this, restart the panel, wait for it to start, then try again. If this message comes back and the panel is in Hardened mode, switch it back to Relaxed mode at the panel itself, turn on Network ADB on the panel's own settings page (port 8888), then try again.",
           "adb_lease_switch_now": "面板应用有响应，但面板上的 Android Debug Bridge 已关闭，且面板无法访问 Home Assistant。要重新启用 ADB，请在面板自己的设置页面（端口 8888）中打开“系统”下的“网络 ADB”（Network ADB，高级设置）。面板现在已允许此操作。如果“Keep ADB off”已开启，此操作会将它关闭。或者恢复面板与 Home Assistant 自身端口的连接。",
-          "adb_lease_switch": "面板应用有响应，但面板上的 Android Debug Bridge 已关闭，且面板无法访问 Home Assistant。要重新启用 ADB，请恢复面板与 Home Assistant 自身端口的连接。或者在面板自己的设置页面（端口 8888）中打开“系统”下的“网络 ADB”（Network ADB，高级设置）。与 Home Assistant 断开连接几分钟后，面板才会允许此操作。从现在起还需大约 {minutes} 分钟。或者重启面板。重启后，Android Debug Bridge 会保持开放，直到面板重新连接 Home Assistant。",
-          "adb_still_unauthorized": "面板尚未接受此 Home Assistant 实例。请在面板上批准 ADB 提示，然后重试。",
-          "adb_credential_error": "Home Assistant 无法安全加载或持久保存其 ADB 凭据。未尝试更改面板。请先检查 Home Assistant 存储和日志，再重试。",
-          "retained_or_ambiguous": "面板可能保留了 Panel Assistant 软件包记录，或无法证明面板上不存在该软件包。未更改面板。如果连接不稳定，请重试一次；否则，请按照 {recovery_address} 中的步骤操作。在备份经过验证之前，请勿卸载或重置应用。",
-          "unknown": "出现意外错误",
-          "panel_identity_changed": "该地址上响应的已不再是此已配置的面板。请检查面板及其地址后重试。",
+          "adb_lease_switch": "The panel app answered, but the panel cannot reach Home Assistant and the Android Debug Bridge is off. To fix this, restart the panel, wait for it to start, then try again. If you would rather not restart it, wait a few minutes (about {minutes}), turn on Network ADB on the panel's own settings page (port 8888), under System (an advanced setting), then try again.",
+          "adb_still_unauthorized": "The panel has not allowed Home Assistant yet, or did not remember it. Try again and, when the panel asks, tick Always allow from this computer before you tap Allow.",
+          "adb_credential_error": "Home Assistant could not read or save the key it uses to connect to the panel. The problem is in Home Assistant, not on the panel. Try again. If it still fails, check that Home Assistant has free storage space, restart it, then try again.",
+          "retained_or_ambiguous": "Home Assistant could not check Panel Assistant on this panel. Data may be left from an earlier install, or the panel's answer was unclear. No panel change was made. Try once more; if this appears again, follow the steps at {recovery_address}. Do not uninstall Panel Assistant or reset the panel.",
+          "unknown": "Something unexpected went wrong. Try again. If it keeps happening, check Home Assistant's log.",
+          "panel_identity_changed": "Home Assistant could not confirm that the device at this address is still this panel. In your router's connected devices, check that the panel still has the address shown in Panel Assistant. If the address has changed, add the panel again at its current address, then try again. If it is the same, send a report to the developer.",
           "send_failed": "无法发送报告。请选择“支持报告”并复制报告，再将其粘贴到通过 {issue_url} 创建的新问题中。"
         },
         "abort": {
@@ -2613,33 +2621,33 @@
           "authorize_adb": "仍需在 {panel} 上获得 Android 批准。\n\n解决方法：\n1. 阅读 [ADB 授权步骤]({approval_url})。\n2. 在 {panel} 上勾选“**一律允许使用这台计算机进行调试**”，然后点按“**允许**”。\n\n获得批准后将自动继续。\n\n[了解更多]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Home Assistant 无法确认此面板是否与上次尝试安装时的面板相同，因此停止了重试。请确认这是你要安装应用的面板，并核对它当前的网络地址。",
-          "retry_release_changed": "所选应用版本不再与保存的版本一致。请开始新的安装。",
-          "retry_credential_changed": "Home Assistant 的 ADB 凭据已更改。重试前请检查面板。",
-          "retry_panel_ambiguous": "无法验证面板上已安装的应用。未开始新的安装。",
-          "retry_cannot_prove_safe": "无法充分确认面板状态，暂不能安全重试。请稍后再试。",
-          "retry_update_unavailable": "面板的更新控制不可用。请检查连接后重试。",
-          "retry_finalization": "应用已就绪，但 Home Assistant 未能完成添加面板。请重试。",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this is the panel from the earlier installation attempt. Check that the panel is on and connected to your network, then try again. If this message returns, add the panel again in Settings → Devices & services, using its current network address.",
+          "retry_release_changed": "Home Assistant could not get the exact Panel Assistant version that the earlier attempt used. Check that Home Assistant has internet access, then try again. If this message returns, start a new installation or update instead.",
+          "retry_credential_changed": "Home Assistant's key for connecting to panels has changed since the earlier attempt, so this retry cannot continue. Add the panel again in Settings → Devices & services, and allow Home Assistant on the panel if it asks.",
+          "retry_panel_ambiguous": "Home Assistant could not confirm that the Panel Assistant app on the panel is the version from the earlier attempt, so no new installation was started. Open Panel Assistant on the panel, then add the panel again in Settings → Devices & services.",
+          "retry_cannot_prove_safe": "Home Assistant could not check everything it needs for a safe retry. Check that the panel is on and connected to your network, and that Home Assistant has internet access, then try again.",
+          "retry_update_unavailable": "The panel's update control is unavailable. In Settings → Devices & services, open Panel Assistant, reload this panel, then try again.",
+          "retry_finalization": "The app is ready, but Home Assistant could not finish adding the panel. Finish any setup shown on the panel, then try again.",
           "retry_failed": "重试失败。详细信息请查看支持报告。",
           "retry_failed_reason": "{retry_reason} 如果重试无法解决问题，请选择“提交”，然后选择“清除错误”。",
           "retry_panel_busy": "此面板仍在进行更新或其他任务。请等待其完成后再试。如果更新成功，此修复项会自动关闭。",
           "retry_no_longer_needed": "此安装已无需重试。如果错误再次出现，请重新打开修复项。",
-          "cannot_connect": "无法连接到有效的 Panel Assistant 健康检查端点。",
-          "invalid_install_address": "请只输入面板的主机名或 IP 地址。",
-          "install_resolution_failed": "Home Assistant 无法解析此面板地址。请检查地址和本地 DNS，然后重试。",
-          "install_resolution_timeout": "在能够安全固定面板地址之前，本地名称解析已超时。请检查本地 DNS，然后重试。",
-          "install_too_many_addresses": "此主机名解析出的地址过多，无法安全固定。请使用专用的本地主机名或私有 IP 地址。",
-          "unsafe_install_target": "只允许安装到私有本地 IPv4 地址或 IPv6 唯一本地地址。未尝试 ADB 连接。",
-          "install_target_changed": "该主机名解析出的地址已不再是之前固定的面板地址。未发送 ADB 密钥，也未执行安装。请检查地址并重新开始。",
-          "adb_unreachable": "面板有响应，但其 Android Debug Bridge 端口（5555）没有响应。请在面板上开启 Android Debug Bridge 并允许通过网络访问，然后再试一次。如果可以把面板插到您正在使用的这台计算机上，也可以改用 USB 安装。",
-          "adb_lease": "面板应用有响应，但此面板的 Android Debug Bridge 已关闭，且面板无法访问 Home Assistant。要重新启用它，请让面板再次能够访问 Home Assistant（即连接到 Home Assistant 自身的端口）。或者重启面板：重启后 Android Debug Bridge 会保持开放，直到面板再次连接到 Home Assistant。如果面板处于强化模式，请先直接在面板上切换回宽松模式，然后即可在面板自身的设置页面（端口 8888）启用“网络 ADB”。",
+          "cannot_connect": "Home Assistant could not get an answer from Panel Assistant on the panel. Check that the panel is on, that Panel Assistant is running on it, and that no firewall stops Home Assistant from connecting to it (usually on port 8888), then try again.",
+          "invalid_install_address": "Home Assistant cannot use this panel address. Use the panel's IP address, such as 192.168.1.20, or a hostname made only of letters, numbers, hyphens and dots.",
+          "install_resolution_failed": "Home Assistant could not find the panel by its name on your network. Check that the panel is on and connected to your network, then try again. If it keeps happening, restart your router and try again.",
+          "install_resolution_timeout": "Looking up the panel's name on your network took too long. Try again. If it keeps happening, restart your router and try again.",
+          "install_too_many_addresses": "This name leads to too many addresses for Home Assistant to tell which one is the panel. In your router, check that only the panel uses this name, then try again.",
+          "unsafe_install_target": "Home Assistant uses the Android Debug Bridge only with a panel at a private home network address, such as 192.168.1.20. This panel's address, or one its name leads to, is not a private one. Check that the panel is connected to your home network and not through a VPN, then try again.",
+          "install_target_changed": "The panel's name now leads to a different address than it did a moment ago, so Home Assistant stopped. Try again. If it keeps happening, restart your router and try again.",
+          "adb_unreachable": "Home Assistant could not reach the panel over the Android Debug Bridge (port 5555). Check that the panel is on and connected to your network, and that Android Debug Bridge is turned on and allowed over the network on the panel, then try again. If you can plug the panel into the computer you are browsing on, install over USB instead.",
+          "adb_lease": "The panel app answered, but the panel cannot reach Home Assistant and the Android Debug Bridge is off. To fix this, restart the panel, wait for it to start, then try again. If this message comes back and the panel is in Hardened mode, switch it back to Relaxed mode at the panel itself, turn on Network ADB on the panel's own settings page (port 8888), then try again.",
           "adb_lease_switch_now": "面板应用有响应，但此面板上的 Android Debug Bridge 已关闭，而且面板无法访问 Home Assistant。要恢复访问，请在面板自身的设置页面（端口 8888）中打开“系统”下的“网络 ADB”（高级设置）。面板现在允许此操作。如果其中的“保持 ADB 关闭”已打开，此操作会将其关闭。也可以让面板重新连接到 Home Assistant 自身的端口。",
-          "adb_lease_switch": "面板应用有响应，但此面板上的 Android Debug Bridge 已关闭，而且面板无法访问 Home Assistant。要恢复访问，请让面板重新连接到 Home Assistant 自身的端口。或者，在面板自身的设置页面（端口 8888）中打开“系统”下的“网络 ADB”（高级设置）。面板与 Home Assistant 断开连接几分钟后才允许此操作，从现在起还需大约 {minutes} 分钟。也可以重启面板：重启后，Android Debug Bridge 会保持开放，直到面板重新连接到 Home Assistant。",
-          "adb_still_unauthorized": "面板尚未接受此 Home Assistant 实例。请在面板上批准 ADB 提示，然后重试。",
-          "adb_credential_error": "Home Assistant 无法安全加载或持久保存其 ADB 凭据。未尝试更改面板。请先检查 Home Assistant 存储和日志，再重试。",
-          "retained_or_ambiguous": "面板可能保留了 Panel Assistant 软件包记录，或无法证明面板上不存在该软件包。未更改面板。如果连接不稳定，请重试一次；否则，请按照 {recovery_address} 中的步骤操作。在备份经过验证之前，请勿卸载或重置应用。",
-          "unknown": "出现意外错误",
-          "panel_identity_changed": "该地址上响应的已不再是此已配置的面板。请检查面板及其地址后重试。",
+          "adb_lease_switch": "The panel app answered, but the panel cannot reach Home Assistant and the Android Debug Bridge is off. To fix this, restart the panel, wait for it to start, then try again. If you would rather not restart it, wait a few minutes (about {minutes}), turn on Network ADB on the panel's own settings page (port 8888), under System (an advanced setting), then try again.",
+          "adb_still_unauthorized": "The panel has not allowed Home Assistant yet, or did not remember it. Try again and, when the panel asks, tick Always allow from this computer before you tap Allow.",
+          "adb_credential_error": "Home Assistant could not read or save the key it uses to connect to the panel. The problem is in Home Assistant, not on the panel. Try again. If it still fails, check that Home Assistant has free storage space, restart it, then try again.",
+          "retained_or_ambiguous": "Home Assistant could not check Panel Assistant on this panel. Data may be left from an earlier install, or the panel's answer was unclear. No panel change was made. Try once more; if this appears again, follow the steps at {recovery_address}. Do not uninstall Panel Assistant or reset the panel.",
+          "unknown": "Something unexpected went wrong. Try again. If it keeps happening, check Home Assistant's log.",
+          "panel_identity_changed": "Home Assistant could not confirm that the device at this address is still this panel. In your router's connected devices, check that the panel still has the address shown in Panel Assistant. If the address has changed, add the panel again at its current address, then try again. If it is the same, send a report to the developer.",
           "send_failed": "无法发送报告。请选择“支持报告”并复制报告，再将其粘贴到通过 {issue_url} 创建的新问题中。"
         },
         "abort": {
@@ -2715,33 +2723,33 @@
           "authorize_adb": "仍需在 {panel} 上获得 Android 批准。\n\n解决方法：\n1. 阅读 [ADB 授权步骤]({approval_url})。\n2. 在 {panel} 上勾选“**一律允许使用这台计算机进行调试**”，然后点按“**允许**”。\n\n获得批准后将自动继续。\n\n[了解更多]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Home Assistant 无法确认此面板是否与上次尝试安装时的面板相同，因此停止了重试。请确认这是你要安装应用的面板，并核对它当前的网络地址。",
-          "retry_release_changed": "所选应用版本不再与保存的版本一致。请开始新的安装。",
-          "retry_credential_changed": "Home Assistant 的 ADB 凭据已更改。重试前请检查面板。",
-          "retry_panel_ambiguous": "无法验证面板上已安装的应用。未开始新的安装。",
-          "retry_cannot_prove_safe": "无法充分确认面板状态，暂不能安全重试。请稍后再试。",
-          "retry_update_unavailable": "面板的更新控制不可用。请检查连接后重试。",
-          "retry_finalization": "应用已就绪，但 Home Assistant 未能完成添加面板。请重试。",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this is the panel from the earlier installation attempt. Check that the panel is on and connected to your network, then try again. If this message returns, add the panel again in Settings → Devices & services, using its current network address.",
+          "retry_release_changed": "Home Assistant could not get the exact Panel Assistant version that the earlier attempt used. Check that Home Assistant has internet access, then try again. If this message returns, start a new installation or update instead.",
+          "retry_credential_changed": "Home Assistant's key for connecting to panels has changed since the earlier attempt, so this retry cannot continue. Add the panel again in Settings → Devices & services, and allow Home Assistant on the panel if it asks.",
+          "retry_panel_ambiguous": "Home Assistant could not confirm that the Panel Assistant app on the panel is the version from the earlier attempt, so no new installation was started. Open Panel Assistant on the panel, then add the panel again in Settings → Devices & services.",
+          "retry_cannot_prove_safe": "Home Assistant could not check everything it needs for a safe retry. Check that the panel is on and connected to your network, and that Home Assistant has internet access, then try again.",
+          "retry_update_unavailable": "The panel's update control is unavailable. In Settings → Devices & services, open Panel Assistant, reload this panel, then try again.",
+          "retry_finalization": "The app is ready, but Home Assistant could not finish adding the panel. Finish any setup shown on the panel, then try again.",
           "retry_failed": "重试失败。详细信息请查看支持报告。",
           "retry_failed_reason": "{retry_reason} 如果重试无法解决问题，请选择“提交”，然后选择“清除错误”。",
           "retry_panel_busy": "此面板仍在进行更新或其他任务。请等待其完成后再试。如果更新成功，此修复项会自动关闭。",
           "retry_no_longer_needed": "此安装已无需重试。如果错误再次出现，请重新打开修复项。",
-          "cannot_connect": "无法连接到有效的 Panel Assistant 健康检查端点。",
-          "invalid_install_address": "请只输入面板的主机名或 IP 地址。",
-          "install_resolution_failed": "Home Assistant 无法解析此面板地址。请检查地址和本地 DNS，然后重试。",
-          "install_resolution_timeout": "在能够安全固定面板地址之前，本地名称解析已超时。请检查本地 DNS，然后重试。",
-          "install_too_many_addresses": "此主机名解析出的地址过多，无法安全固定。请使用专用的本地主机名或私有 IP 地址。",
-          "unsafe_install_target": "只允许安装到私有本地 IPv4 地址或 IPv6 唯一本地地址。未尝试 ADB 连接。",
-          "install_target_changed": "该主机名解析出的地址已不再是之前固定的面板地址。未发送 ADB 密钥，也未执行安装。请检查地址并重新开始。",
-          "adb_unreachable": "面板有响应，但其 Android Debug Bridge 端口（5555）没有响应。请在面板上开启 Android Debug Bridge 并允许通过网络访问，然后再试一次。如果可以把面板插到您正在使用的这台计算机上，也可以改用 USB 安装。",
-          "adb_lease": "面板应用有响应，但此面板的 Android Debug Bridge 已关闭，且面板无法访问 Home Assistant。要重新启用它，请让面板再次能够访问 Home Assistant（即连接到 Home Assistant 自身的端口）。或者重启面板：重启后 Android Debug Bridge 会保持开放，直到面板再次连接到 Home Assistant。如果面板处于强化模式，请先直接在面板上切换回宽松模式，然后即可在面板自身的设置页面（端口 8888）启用“网络 ADB”。",
+          "cannot_connect": "Home Assistant could not get an answer from Panel Assistant on the panel. Check that the panel is on, that Panel Assistant is running on it, and that no firewall stops Home Assistant from connecting to it (usually on port 8888), then try again.",
+          "invalid_install_address": "Home Assistant cannot use this panel address. Use the panel's IP address, such as 192.168.1.20, or a hostname made only of letters, numbers, hyphens and dots.",
+          "install_resolution_failed": "Home Assistant could not find the panel by its name on your network. Check that the panel is on and connected to your network, then try again. If it keeps happening, restart your router and try again.",
+          "install_resolution_timeout": "Looking up the panel's name on your network took too long. Try again. If it keeps happening, restart your router and try again.",
+          "install_too_many_addresses": "This name leads to too many addresses for Home Assistant to tell which one is the panel. In your router, check that only the panel uses this name, then try again.",
+          "unsafe_install_target": "Home Assistant uses the Android Debug Bridge only with a panel at a private home network address, such as 192.168.1.20. This panel's address, or one its name leads to, is not a private one. Check that the panel is connected to your home network and not through a VPN, then try again.",
+          "install_target_changed": "The panel's name now leads to a different address than it did a moment ago, so Home Assistant stopped. Try again. If it keeps happening, restart your router and try again.",
+          "adb_unreachable": "Home Assistant could not reach the panel over the Android Debug Bridge (port 5555). Check that the panel is on and connected to your network, and that Android Debug Bridge is turned on and allowed over the network on the panel, then try again. If you can plug the panel into the computer you are browsing on, install over USB instead.",
+          "adb_lease": "The panel app answered, but the panel cannot reach Home Assistant and the Android Debug Bridge is off. To fix this, restart the panel, wait for it to start, then try again. If this message comes back and the panel is in Hardened mode, switch it back to Relaxed mode at the panel itself, turn on Network ADB on the panel's own settings page (port 8888), then try again.",
           "adb_lease_switch_now": "面板应用有响应，但面板上的 Android Debug Bridge 已关闭，且面板无法访问 Home Assistant。要重新启用 ADB，请在面板自己的设置页面（端口 8888）中打开“系统”下的“网络 ADB”（Network ADB，高级设置）。面板现在已允许此操作。如果“Keep ADB off”已开启，此操作会将它关闭。或者恢复面板与 Home Assistant 自身端口的连接。",
-          "adb_lease_switch": "面板应用有响应，但面板上的 Android Debug Bridge 已关闭，且面板无法访问 Home Assistant。要重新启用 ADB，请恢复面板与 Home Assistant 自身端口的连接。或者在面板自己的设置页面（端口 8888）中打开“系统”下的“网络 ADB”（Network ADB，高级设置）。与 Home Assistant 断开连接几分钟后，面板才会允许此操作。从现在起还需大约 {minutes} 分钟。或者重启面板。重启后，Android Debug Bridge 会保持开放，直到面板重新连接 Home Assistant。",
-          "adb_still_unauthorized": "面板尚未接受此 Home Assistant 实例。请在面板上批准 ADB 提示，然后重试。",
-          "adb_credential_error": "Home Assistant 无法安全加载或持久保存其 ADB 凭据。未尝试更改面板。请先检查 Home Assistant 存储和日志，再重试。",
-          "retained_or_ambiguous": "面板可能保留了 Panel Assistant 软件包记录，或无法证明面板上不存在该软件包。未更改面板。如果连接不稳定，请重试一次；否则，请按照 {recovery_address} 中的步骤操作。在备份经过验证之前，请勿卸载或重置应用。",
-          "unknown": "出现意外错误",
-          "panel_identity_changed": "该地址上响应的已不再是此已配置的面板。请检查面板及其地址后重试。",
+          "adb_lease_switch": "The panel app answered, but the panel cannot reach Home Assistant and the Android Debug Bridge is off. To fix this, restart the panel, wait for it to start, then try again. If you would rather not restart it, wait a few minutes (about {minutes}), turn on Network ADB on the panel's own settings page (port 8888), under System (an advanced setting), then try again.",
+          "adb_still_unauthorized": "The panel has not allowed Home Assistant yet, or did not remember it. Try again and, when the panel asks, tick Always allow from this computer before you tap Allow.",
+          "adb_credential_error": "Home Assistant could not read or save the key it uses to connect to the panel. The problem is in Home Assistant, not on the panel. Try again. If it still fails, check that Home Assistant has free storage space, restart it, then try again.",
+          "retained_or_ambiguous": "Home Assistant could not check Panel Assistant on this panel. Data may be left from an earlier install, or the panel's answer was unclear. No panel change was made. Try once more; if this appears again, follow the steps at {recovery_address}. Do not uninstall Panel Assistant or reset the panel.",
+          "unknown": "Something unexpected went wrong. Try again. If it keeps happening, check Home Assistant's log.",
+          "panel_identity_changed": "Home Assistant could not confirm that the device at this address is still this panel. In your router's connected devices, check that the panel still has the address shown in Panel Assistant. If the address has changed, add the panel again at its current address, then try again. If it is the same, send a report to the developer.",
           "send_failed": "无法发送报告。请选择“支持报告”并复制报告，再将其粘贴到通过 {issue_url} 创建的新问题中。"
         },
         "abort": {
@@ -2817,32 +2825,33 @@
           "authorize_adb": "仍需在 {panel} 上获得 Android 批准。\n\n解决方法：\n1. 阅读 [ADB 授权步骤]({approval_url})。\n2. 在 {panel} 上勾选“**一律允许使用这台计算机进行调试**”，然后点按“**允许**”。\n\n获得批准后将自动继续。\n\n[了解更多]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Home Assistant 无法确认此面板是否与上次尝试安装时的面板相同，因此停止了重试。请确认这是你要安装应用的面板，并核对它当前的网络地址。",
-          "retry_release_changed": "所选应用版本不再与保存的版本一致。请开始新的安装。",
-          "retry_credential_changed": "Home Assistant 的 ADB 凭据已更改。重试前请检查面板。",
-          "retry_panel_ambiguous": "无法验证面板上已安装的应用。未开始新的安装。",
-          "retry_cannot_prove_safe": "无法充分确认面板状态，暂不能安全重试。请稍后再试。",
-          "retry_update_unavailable": "面板的更新控制不可用。请检查连接后重试。",
-          "retry_finalization": "应用已就绪，但 Home Assistant 未能完成添加面板。请重试。",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this is the panel from the earlier installation attempt. Check that the panel is on and connected to your network, then try again. If this message returns, add the panel again in Settings → Devices & services, using its current network address.",
+          "retry_release_changed": "Home Assistant could not get the exact Panel Assistant version that the earlier attempt used. Check that Home Assistant has internet access, then try again. If this message returns, start a new installation or update instead.",
+          "retry_credential_changed": "Home Assistant's key for connecting to panels has changed since the earlier attempt, so this retry cannot continue. Add the panel again in Settings → Devices & services, and allow Home Assistant on the panel if it asks.",
+          "retry_panel_ambiguous": "Home Assistant could not confirm that the Panel Assistant app on the panel is the version from the earlier attempt, so no new installation was started. Open Panel Assistant on the panel, then add the panel again in Settings → Devices & services.",
+          "retry_cannot_prove_safe": "Home Assistant could not check everything it needs for a safe retry. Check that the panel is on and connected to your network, and that Home Assistant has internet access, then try again.",
+          "retry_update_unavailable": "The panel's update control is unavailable. In Settings → Devices & services, open Panel Assistant, reload this panel, then try again.",
+          "retry_finalization": "The app is ready, but Home Assistant could not finish adding the panel. Finish any setup shown on the panel, then try again.",
           "retry_failed": "重试失败。详细信息请查看支持报告。",
           "retry_failed_reason": "{retry_reason} 如果重试无法解决问题，请选择“提交”，然后选择“清除错误”。",
           "retry_no_longer_needed": "此安装已无需重试。如果错误再次出现，请重新打开修复项。",
-          "cannot_connect": "无法连接到有效的 Panel Assistant 健康检查端点。",
-          "invalid_install_address": "请只输入面板的主机名或 IP 地址。",
-          "install_resolution_failed": "Home Assistant 无法解析此面板地址。请检查地址和本地 DNS，然后重试。",
-          "install_resolution_timeout": "在能够安全固定面板地址之前，本地名称解析已超时。请检查本地 DNS，然后重试。",
-          "install_too_many_addresses": "此主机名解析出的地址过多，无法安全固定。请使用专用的本地主机名或私有 IP 地址。",
-          "unsafe_install_target": "只允许安装到私有本地 IPv4 地址或 IPv6 唯一本地地址。未尝试 ADB 连接。",
-          "install_target_changed": "该主机名解析出的地址已不再是之前固定的面板地址。未发送 ADB 密钥，也未执行安装。请检查地址并重新开始。",
-          "adb_unreachable": "面板有响应，但其 Android Debug Bridge 端口（5555）没有响应。请在面板上开启 Android Debug Bridge 并允许通过网络访问，然后再试一次。如果可以把面板插到您正在使用的这台计算机上，也可以改用 USB 安装。",
-          "adb_lease": "面板应用有响应，但此面板的 Android Debug Bridge 已关闭，且面板无法访问 Home Assistant。要重新启用它，请让面板再次能够访问 Home Assistant（即连接到 Home Assistant 自身的端口）。或者重启面板：重启后 Android Debug Bridge 会保持开放，直到面板再次连接到 Home Assistant。如果面板处于强化模式，请先直接在面板上切换回宽松模式，然后即可在面板自身的设置页面（端口 8888）启用“网络 ADB”。",
+          "retry_panel_busy": "此面板仍在进行更新或其他任务。请等待其完成后再试。如果更新成功，此修复项会自动关闭。",
+          "cannot_connect": "Home Assistant could not get an answer from Panel Assistant on the panel. Check that the panel is on, that Panel Assistant is running on it, and that no firewall stops Home Assistant from connecting to it (usually on port 8888), then try again.",
+          "invalid_install_address": "Home Assistant cannot use this panel address. Use the panel's IP address, such as 192.168.1.20, or a hostname made only of letters, numbers, hyphens and dots.",
+          "install_resolution_failed": "Home Assistant could not find the panel by its name on your network. Check that the panel is on and connected to your network, then try again. If it keeps happening, restart your router and try again.",
+          "install_resolution_timeout": "Looking up the panel's name on your network took too long. Try again. If it keeps happening, restart your router and try again.",
+          "install_too_many_addresses": "This name leads to too many addresses for Home Assistant to tell which one is the panel. In your router, check that only the panel uses this name, then try again.",
+          "unsafe_install_target": "Home Assistant uses the Android Debug Bridge only with a panel at a private home network address, such as 192.168.1.20. This panel's address, or one its name leads to, is not a private one. Check that the panel is connected to your home network and not through a VPN, then try again.",
+          "install_target_changed": "The panel's name now leads to a different address than it did a moment ago, so Home Assistant stopped. Try again. If it keeps happening, restart your router and try again.",
+          "adb_unreachable": "Home Assistant could not reach the panel over the Android Debug Bridge (port 5555). Check that the panel is on and connected to your network, and that Android Debug Bridge is turned on and allowed over the network on the panel, then try again. If you can plug the panel into the computer you are browsing on, install over USB instead.",
+          "adb_lease": "The panel app answered, but the panel cannot reach Home Assistant and the Android Debug Bridge is off. To fix this, restart the panel, wait for it to start, then try again. If this message comes back and the panel is in Hardened mode, switch it back to Relaxed mode at the panel itself, turn on Network ADB on the panel's own settings page (port 8888), then try again.",
           "adb_lease_switch_now": "面板应用有响应，但面板上的 Android Debug Bridge 已关闭，且面板无法访问 Home Assistant。要重新启用 ADB，请在面板自己的设置页面（端口 8888）中打开“系统”下的“网络 ADB”（Network ADB，高级设置）。面板现在已允许此操作。如果“Keep ADB off”已开启，此操作会将它关闭。或者恢复面板与 Home Assistant 自身端口的连接。",
-          "adb_lease_switch": "面板应用有响应，但面板上的 Android Debug Bridge 已关闭，且面板无法访问 Home Assistant。要重新启用 ADB，请恢复面板与 Home Assistant 自身端口的连接。或者在面板自己的设置页面（端口 8888）中打开“系统”下的“网络 ADB”（Network ADB，高级设置）。与 Home Assistant 断开连接几分钟后，面板才会允许此操作。从现在起还需大约 {minutes} 分钟。或者重启面板。重启后，Android Debug Bridge 会保持开放，直到面板重新连接 Home Assistant。",
-          "adb_still_unauthorized": "面板尚未接受此 Home Assistant 实例。请在面板上批准 ADB 提示，然后重试。",
-          "adb_credential_error": "Home Assistant 无法安全加载或持久保存其 ADB 凭据。未尝试更改面板。请先检查 Home Assistant 存储和日志，再重试。",
-          "retained_or_ambiguous": "面板可能保留了 Panel Assistant 软件包记录，或无法证明面板上不存在该软件包。未更改面板。如果连接不稳定，请重试一次；否则，请按照 {recovery_address} 中的步骤操作。在备份经过验证之前，请勿卸载或重置应用。",
-          "unknown": "出现意外错误",
-          "panel_identity_changed": "该地址上响应的已不再是此已配置的面板。请检查面板及其地址后重试。",
+          "adb_lease_switch": "The panel app answered, but the panel cannot reach Home Assistant and the Android Debug Bridge is off. To fix this, restart the panel, wait for it to start, then try again. If you would rather not restart it, wait a few minutes (about {minutes}), turn on Network ADB on the panel's own settings page (port 8888), under System (an advanced setting), then try again.",
+          "adb_still_unauthorized": "The panel has not allowed Home Assistant yet, or did not remember it. Try again and, when the panel asks, tick Always allow from this computer before you tap Allow.",
+          "adb_credential_error": "Home Assistant could not read or save the key it uses to connect to the panel. The problem is in Home Assistant, not on the panel. Try again. If it still fails, check that Home Assistant has free storage space, restart it, then try again.",
+          "retained_or_ambiguous": "Home Assistant could not check Panel Assistant on this panel. Data may be left from an earlier install, or the panel's answer was unclear. No panel change was made. Try once more; if this appears again, follow the steps at {recovery_address}. Do not uninstall Panel Assistant or reset the panel.",
+          "unknown": "Something unexpected went wrong. Try again. If it keeps happening, check Home Assistant's log.",
+          "panel_identity_changed": "Home Assistant could not confirm that the device at this address is still this panel. In your router's connected devices, check that the panel still has the address shown in Panel Assistant. If the address has changed, add the panel again at its current address, then try again. If it is the same, send a report to the developer.",
           "send_failed": "无法发送报告。请选择“支持报告”并复制报告，再将其粘贴到通过 {issue_url} 创建的新问题中。"
         },
         "abort": {
@@ -2851,12 +2860,12 @@
       }
     },
     "installer_failure_retry_hold": {
-      "title": "由于无法安全检查 {panel} 的状态，重试已暂停",
+      "title": "The retry on {panel} did not complete",
       "fix_flow": {
         "step": {
           "init": {
             "title": "检查面板上的安装情况",
-            "description": "如果面板仍显示你的仪表盘，可以继续使用，等方便时再处理此次重试失败。\n\n重试未完成，仍可查看错误及报告。\n\n1. 确认面板已开机，并连接到平常使用的 Wi-Fi 或有线网络，然后在面板上打开 Panel Assistant。\n2. 重试前，请打开此处的支持报告，查看记录的错误。清除此错误不会授权安装。\n\n[恢复步骤]({repair_url}) · [了解更多]({learn_more_url}){stopped_guidance}",
+            "description": "If the panel still shows your dashboard, you can keep using it and leave this failed retry until convenient.\n\nThe last retry did not complete.{retry_guidance}\n\n1. Follow any guidance shown above. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, and open Panel Assistant on it if it is installed.\n2. Choose the retry option here. If it fails again, choose the option to send a report to the developer to ask for help.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "重试",
               "send_report": "发送给开发者",
@@ -2906,13 +2915,13 @@
           "retrying": "Home Assistant 正在面板 {panel} 上重试已保存的操作。重试结束后，结果将显示在这里。\n\n如果面板 {panel} 上出现 Google Play Protect 的“是否发送应用以进行安全检查？”提示，请在面板上点按提示中的任一按钮。点按后，重试才会继续。\n\n请保持此对话框打开，直到重试结束。关闭后，Home Assistant 可能会停止跟踪本次重试，而面板 {panel} 上的操作可能会在后台继续。再次尝试前，请先查看“修复”。\n\n[重试指南]({repair_url}) · [了解更多]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Home Assistant 无法确认此面板是否与上次尝试安装时的面板相同，因此停止了重试。请确认这是你要安装应用的面板，并核对它当前的网络地址。",
-          "retry_release_changed": "所选应用版本不再与保存的版本一致。请开始新的安装。",
-          "retry_credential_changed": "Home Assistant 的 ADB 凭据已更改。重试前请检查面板。",
-          "retry_panel_ambiguous": "无法验证面板上已安装的应用。未开始新的安装。",
-          "retry_cannot_prove_safe": "无法充分确认面板状态，暂不能安全重试。请稍后再试。",
-          "retry_update_unavailable": "面板的更新控制不可用。请检查连接后重试。",
-          "retry_finalization": "应用已就绪，但 Home Assistant 未能完成添加面板。请重试。",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this is the panel from the earlier installation attempt. Check that the panel is on and connected to your network, then try again. If this message returns, add the panel again in Settings → Devices & services, using its current network address.",
+          "retry_release_changed": "Home Assistant could not get the exact Panel Assistant version that the earlier attempt used. Check that Home Assistant has internet access, then try again. If this message returns, start a new installation or update instead.",
+          "retry_credential_changed": "Home Assistant's key for connecting to panels has changed since the earlier attempt, so this retry cannot continue. Add the panel again in Settings → Devices & services, and allow Home Assistant on the panel if it asks.",
+          "retry_panel_ambiguous": "Home Assistant could not confirm that the Panel Assistant app on the panel is the version from the earlier attempt, so no new installation was started. Open Panel Assistant on the panel, then add the panel again in Settings → Devices & services.",
+          "retry_cannot_prove_safe": "Home Assistant could not check everything it needs for a safe retry. Check that the panel is on and connected to your network, and that Home Assistant has internet access, then try again.",
+          "retry_update_unavailable": "The panel's update control is unavailable. In Settings → Devices & services, open Panel Assistant, reload this panel, then try again.",
+          "retry_finalization": "The app is ready, but Home Assistant could not finish adding the panel. Finish any setup shown on the panel, then try again.",
           "retry_failed": "重试失败。详细信息请查看支持报告。",
           "retry_failed_reason": "{retry_reason} 如果重试无法解决问题，请选择“提交”，然后选择“清除错误”。",
           "retry_panel_busy": "此面板仍在进行更新或其他任务。请等待其完成后再试。如果更新成功，此修复项会自动关闭。",
@@ -2930,7 +2939,7 @@
         "step": {
           "init": {
             "title": "解决面板错误",
-            "description": "{panel} 已连接到 Home Assistant，但未能打开摄像头视频流。\n\n1. 检查面板上是否已启用摄像头。\n2. 如果 Home Assistant 与面板之间有防火墙，请允许从 Home Assistant 到面板的 RTSP 流量通过 TCP 端口 8554。\n3. 重新打开摄像头。收到视频后，此修复项就会消失。\n\n[了解更多]({learn_more_url})",
+            "description": "{panel} is connected to Home Assistant, but its camera stream did not open.\n\n1. Wake the panel so that its dashboard is showing, then open the camera again. This Repair clears when video arrives.\n2. If it still does not open, open {panel}'s page in the Panel Assistant sidebar and look at **Camera stream**. If it says what to do, such as granting the camera permission, do that first.\n3. If a firewall separates them, allow RTSP from Home Assistant to the panel on TCP 8554.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "send_report": "发送给开发者",
               "support_report": "支持报告",
@@ -3250,33 +3259,33 @@
           "authorize_adb": "仍需在 {panel} 上获得 Android 批准。\n\n解决方法：\n1. 阅读 [ADB 授权步骤]({approval_url})。\n2. 在 {panel} 上勾选“**一律允许使用这台计算机进行调试**”，然后点按“**允许**”。\n\n获得批准后将自动继续。\n\n[了解更多]({learn_more_url})"
         },
         "error": {
-          "retry_target_changed": "Home Assistant 无法确认此面板是否与上次尝试安装时的面板相同，因此停止了重试。请确认这是你要安装应用的面板，并核对它当前的网络地址。",
-          "retry_release_changed": "所选应用版本不再与保存的版本一致。请开始新的安装。",
-          "retry_credential_changed": "Home Assistant 的 ADB 凭据已更改。重试前请检查面板。",
-          "retry_panel_ambiguous": "无法验证面板上已安装的应用。未开始新的安装。",
-          "retry_cannot_prove_safe": "无法充分确认面板状态，暂不能安全重试。请稍后再试。",
-          "retry_update_unavailable": "面板的更新控制不可用。请检查连接后重试。",
-          "retry_finalization": "应用已就绪，但 Home Assistant 未能完成添加面板。请重试。",
+          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this is the panel from the earlier installation attempt. Check that the panel is on and connected to your network, then try again. If this message returns, add the panel again in Settings → Devices & services, using its current network address.",
+          "retry_release_changed": "Home Assistant could not get the exact Panel Assistant version that the earlier attempt used. Check that Home Assistant has internet access, then try again. If this message returns, start a new installation or update instead.",
+          "retry_credential_changed": "Home Assistant's key for connecting to panels has changed since the earlier attempt, so this retry cannot continue. Add the panel again in Settings → Devices & services, and allow Home Assistant on the panel if it asks.",
+          "retry_panel_ambiguous": "Home Assistant could not confirm that the Panel Assistant app on the panel is the version from the earlier attempt, so no new installation was started. Open Panel Assistant on the panel, then add the panel again in Settings → Devices & services.",
+          "retry_cannot_prove_safe": "Home Assistant could not check everything it needs for a safe retry. Check that the panel is on and connected to your network, and that Home Assistant has internet access, then try again.",
+          "retry_update_unavailable": "The panel's update control is unavailable. In Settings → Devices & services, open Panel Assistant, reload this panel, then try again.",
+          "retry_finalization": "The app is ready, but Home Assistant could not finish adding the panel. Finish any setup shown on the panel, then try again.",
           "retry_failed": "重试失败。详细信息请查看支持报告。",
           "retry_failed_reason": "{retry_reason} 如果重试无法解决问题，请选择“提交”，然后选择“清除错误”。",
           "retry_panel_busy": "此面板仍在进行更新或其他任务。请等待其完成后再试。如果更新成功，此修复项会自动关闭。",
           "retry_no_longer_needed": "此安装已无需重试。如果错误再次出现，请重新打开修复项。",
-          "cannot_connect": "无法连接到有效的 Panel Assistant 健康检查端点。",
-          "invalid_install_address": "请只输入面板的主机名或 IP 地址。",
-          "install_resolution_failed": "Home Assistant 无法解析此面板地址。请检查地址和本地 DNS，然后重试。",
-          "install_resolution_timeout": "在能够安全固定面板地址之前，本地名称解析已超时。请检查本地 DNS，然后重试。",
-          "install_too_many_addresses": "此主机名解析出的地址过多，无法安全固定。请使用专用的本地主机名或私有 IP 地址。",
-          "unsafe_install_target": "只允许安装到私有本地 IPv4 地址或 IPv6 唯一本地地址。未尝试 ADB 连接。",
-          "install_target_changed": "该主机名解析出的地址已不再是之前固定的面板地址。未发送 ADB 密钥，也未执行安装。请检查地址并重新开始。",
-          "adb_unreachable": "面板有响应，但其 Android Debug Bridge 端口（5555）没有响应。请在面板上开启 Android Debug Bridge 并允许通过网络访问，然后再试一次。如果可以把面板插到您正在使用的这台计算机上，也可以改用 USB 安装。",
-          "adb_lease": "面板应用有响应，但此面板的 Android Debug Bridge 已关闭，且面板无法访问 Home Assistant。要重新启用它，请让面板再次能够访问 Home Assistant（即连接到 Home Assistant 自身的端口）。或者重启面板：重启后 Android Debug Bridge 会保持开放，直到面板再次连接到 Home Assistant。如果面板处于强化模式，请先直接在面板上切换回宽松模式，然后即可在面板自身的设置页面（端口 8888）启用“网络 ADB”。",
+          "cannot_connect": "Home Assistant could not get an answer from Panel Assistant on the panel. Check that the panel is on, that Panel Assistant is running on it, and that no firewall stops Home Assistant from connecting to it (usually on port 8888), then try again.",
+          "invalid_install_address": "Home Assistant cannot use this panel address. Use the panel's IP address, such as 192.168.1.20, or a hostname made only of letters, numbers, hyphens and dots.",
+          "install_resolution_failed": "Home Assistant could not find the panel by its name on your network. Check that the panel is on and connected to your network, then try again. If it keeps happening, restart your router and try again.",
+          "install_resolution_timeout": "Looking up the panel's name on your network took too long. Try again. If it keeps happening, restart your router and try again.",
+          "install_too_many_addresses": "This name leads to too many addresses for Home Assistant to tell which one is the panel. In your router, check that only the panel uses this name, then try again.",
+          "unsafe_install_target": "Home Assistant uses the Android Debug Bridge only with a panel at a private home network address, such as 192.168.1.20. This panel's address, or one its name leads to, is not a private one. Check that the panel is connected to your home network and not through a VPN, then try again.",
+          "install_target_changed": "The panel's name now leads to a different address than it did a moment ago, so Home Assistant stopped. Try again. If it keeps happening, restart your router and try again.",
+          "adb_unreachable": "Home Assistant could not reach the panel over the Android Debug Bridge (port 5555). Check that the panel is on and connected to your network, and that Android Debug Bridge is turned on and allowed over the network on the panel, then try again. If you can plug the panel into the computer you are browsing on, install over USB instead.",
+          "adb_lease": "The panel app answered, but the panel cannot reach Home Assistant and the Android Debug Bridge is off. To fix this, restart the panel, wait for it to start, then try again. If this message comes back and the panel is in Hardened mode, switch it back to Relaxed mode at the panel itself, turn on Network ADB on the panel's own settings page (port 8888), then try again.",
           "adb_lease_switch_now": "面板应用有响应，但面板上的 Android Debug Bridge 已关闭，且面板无法访问 Home Assistant。要重新启用 ADB，请在面板自己的设置页面（端口 8888）中打开“系统”下的“网络 ADB”（Network ADB，高级设置）。面板现在已允许此操作。如果“Keep ADB off”已开启，此操作会将它关闭。或者恢复面板与 Home Assistant 自身端口的连接。",
-          "adb_lease_switch": "面板应用有响应，但面板上的 Android Debug Bridge 已关闭，且面板无法访问 Home Assistant。要重新启用 ADB，请恢复面板与 Home Assistant 自身端口的连接。或者在面板自己的设置页面（端口 8888）中打开“系统”下的“网络 ADB”（Network ADB，高级设置）。与 Home Assistant 断开连接几分钟后，面板才会允许此操作。从现在起还需大约 {minutes} 分钟。或者重启面板。重启后，Android Debug Bridge 会保持开放，直到面板重新连接 Home Assistant。",
-          "adb_still_unauthorized": "面板尚未接受此 Home Assistant 实例。请在面板上批准 ADB 提示，然后重试。",
-          "adb_credential_error": "Home Assistant 无法安全加载或持久保存其 ADB 凭据。未尝试更改面板。请先检查 Home Assistant 存储和日志，再重试。",
-          "retained_or_ambiguous": "面板可能保留了 Panel Assistant 软件包记录，或无法证明面板上不存在该软件包。未更改面板。如果连接不稳定，请重试一次；否则，请按照 {recovery_address} 中的步骤操作。在备份经过验证之前，请勿卸载或重置应用。",
-          "unknown": "出现意外错误",
-          "panel_identity_changed": "该地址上响应的已不再是此已配置的面板。请检查面板及其地址后重试。",
+          "adb_lease_switch": "The panel app answered, but the panel cannot reach Home Assistant and the Android Debug Bridge is off. To fix this, restart the panel, wait for it to start, then try again. If you would rather not restart it, wait a few minutes (about {minutes}), turn on Network ADB on the panel's own settings page (port 8888), under System (an advanced setting), then try again.",
+          "adb_still_unauthorized": "The panel has not allowed Home Assistant yet, or did not remember it. Try again and, when the panel asks, tick Always allow from this computer before you tap Allow.",
+          "adb_credential_error": "Home Assistant could not read or save the key it uses to connect to the panel. The problem is in Home Assistant, not on the panel. Try again. If it still fails, check that Home Assistant has free storage space, restart it, then try again.",
+          "retained_or_ambiguous": "Home Assistant could not check Panel Assistant on this panel. Data may be left from an earlier install, or the panel's answer was unclear. No panel change was made. Try once more; if this appears again, follow the steps at {recovery_address}. Do not uninstall Panel Assistant or reset the panel.",
+          "unknown": "Something unexpected went wrong. Try again. If it keeps happening, check Home Assistant's log.",
+          "panel_identity_changed": "Home Assistant could not confirm that the device at this address is still this panel. In your router's connected devices, check that the panel still has the address shown in Panel Assistant. If the address has changed, add the panel again at its current address, then try again. If it is the same, send a report to the developer.",
           "send_failed": "无法发送报告。请选择“支持报告”并复制报告，再将其粘贴到通过 {issue_url} 创建的新问题中。"
         },
         "abort": {
@@ -3327,22 +3336,22 @@
           }
         },
         "error": {
-          "cannot_connect": "无法连接到有效的 Panel Assistant 健康检查端点。",
-          "invalid_install_address": "请只输入面板的主机名或 IP 地址。",
-          "install_resolution_failed": "Home Assistant 无法解析此面板地址。请检查地址和本地 DNS，然后重试。",
-          "install_resolution_timeout": "在能够安全固定面板地址之前，本地名称解析已超时。请检查本地 DNS，然后重试。",
-          "install_too_many_addresses": "此主机名解析出的地址过多，无法安全固定。请使用专用的本地主机名或私有 IP 地址。",
-          "unsafe_install_target": "只允许安装到私有本地 IPv4 地址或 IPv6 唯一本地地址。未尝试 ADB 连接。",
-          "install_target_changed": "该主机名解析出的地址已不再是之前固定的面板地址。未发送 ADB 密钥，也未执行安装。请检查地址并重新开始。",
-          "adb_unreachable": "面板有响应，但其 Android Debug Bridge 端口（5555）没有响应。请在面板上开启 Android Debug Bridge 并允许通过网络访问，然后再试一次。如果可以把面板插到您正在使用的这台计算机上，也可以改用 USB 安装。",
-          "adb_lease": "面板应用有响应，但此面板的 Android Debug Bridge 已关闭，且面板无法访问 Home Assistant。要重新启用它，请让面板再次能够访问 Home Assistant（即连接到 Home Assistant 自身的端口）。或者重启面板：重启后 Android Debug Bridge 会保持开放，直到面板再次连接到 Home Assistant。如果面板处于强化模式，请先直接在面板上切换回宽松模式，然后即可在面板自身的设置页面（端口 8888）启用“网络 ADB”。",
+          "cannot_connect": "Home Assistant could not get an answer from Panel Assistant on the panel. Check that the panel is on, that Panel Assistant is running on it, and that no firewall stops Home Assistant from connecting to it (usually on port 8888), then try again.",
+          "invalid_install_address": "Home Assistant cannot use this panel address. Use the panel's IP address, such as 192.168.1.20, or a hostname made only of letters, numbers, hyphens and dots.",
+          "install_resolution_failed": "Home Assistant could not find the panel by its name on your network. Check that the panel is on and connected to your network, then try again. If it keeps happening, restart your router and try again.",
+          "install_resolution_timeout": "Looking up the panel's name on your network took too long. Try again. If it keeps happening, restart your router and try again.",
+          "install_too_many_addresses": "This name leads to too many addresses for Home Assistant to tell which one is the panel. In your router, check that only the panel uses this name, then try again.",
+          "unsafe_install_target": "Home Assistant uses the Android Debug Bridge only with a panel at a private home network address, such as 192.168.1.20. This panel's address, or one its name leads to, is not a private one. Check that the panel is connected to your home network and not through a VPN, then try again.",
+          "install_target_changed": "The panel's name now leads to a different address than it did a moment ago, so Home Assistant stopped. Try again. If it keeps happening, restart your router and try again.",
+          "adb_unreachable": "Home Assistant could not reach the panel over the Android Debug Bridge (port 5555). Check that the panel is on and connected to your network, and that Android Debug Bridge is turned on and allowed over the network on the panel, then try again. If you can plug the panel into the computer you are browsing on, install over USB instead.",
+          "adb_lease": "The panel app answered, but the panel cannot reach Home Assistant and the Android Debug Bridge is off. To fix this, restart the panel, wait for it to start, then try again. If this message comes back and the panel is in Hardened mode, switch it back to Relaxed mode at the panel itself, turn on Network ADB on the panel's own settings page (port 8888), then try again.",
           "adb_lease_switch_now": "面板应用有响应，但面板上的 Android Debug Bridge 已关闭，且面板无法访问 Home Assistant。要重新启用 ADB，请在面板自己的设置页面（端口 8888）中打开“系统”下的“网络 ADB”（Network ADB，高级设置）。面板现在已允许此操作。如果“Keep ADB off”已开启，此操作会将它关闭。或者恢复面板与 Home Assistant 自身端口的连接。",
-          "adb_lease_switch": "面板应用有响应，但面板上的 Android Debug Bridge 已关闭，且面板无法访问 Home Assistant。要重新启用 ADB，请恢复面板与 Home Assistant 自身端口的连接。或者在面板自己的设置页面（端口 8888）中打开“系统”下的“网络 ADB”（Network ADB，高级设置）。与 Home Assistant 断开连接几分钟后，面板才会允许此操作。从现在起还需大约 {minutes} 分钟。或者重启面板。重启后，Android Debug Bridge 会保持开放，直到面板重新连接 Home Assistant。",
-          "adb_still_unauthorized": "面板尚未接受此 Home Assistant 实例。请在面板上批准 ADB 提示，然后重试。",
-          "adb_credential_error": "Home Assistant 无法安全加载或持久保存其 ADB 凭据。未尝试更改面板。请先检查 Home Assistant 存储和日志，再重试。",
-          "retained_or_ambiguous": "面板可能保留了 Panel Assistant 软件包记录，或无法证明面板上不存在该软件包。未更改面板。如果连接不稳定，请重试一次；否则，请按照 {recovery_address} 中的步骤操作。在备份经过验证之前，请勿卸载或重置应用。",
-          "unknown": "出现意外错误",
-          "panel_identity_changed": "该地址上响应的已不再是此已配置的面板。请检查面板及其地址后重试。",
+          "adb_lease_switch": "The panel app answered, but the panel cannot reach Home Assistant and the Android Debug Bridge is off. To fix this, restart the panel, wait for it to start, then try again. If you would rather not restart it, wait a few minutes (about {minutes}), turn on Network ADB on the panel's own settings page (port 8888), under System (an advanced setting), then try again.",
+          "adb_still_unauthorized": "The panel has not allowed Home Assistant yet, or did not remember it. Try again and, when the panel asks, tick Always allow from this computer before you tap Allow.",
+          "adb_credential_error": "Home Assistant could not read or save the key it uses to connect to the panel. The problem is in Home Assistant, not on the panel. Try again. If it still fails, check that Home Assistant has free storage space, restart it, then try again.",
+          "retained_or_ambiguous": "Home Assistant could not check Panel Assistant on this panel. Data may be left from an earlier install, or the panel's answer was unclear. No panel change was made. Try once more; if this appears again, follow the steps at {recovery_address}. Do not uninstall Panel Assistant or reset the panel.",
+          "unknown": "Something unexpected went wrong. Try again. If it keeps happening, check Home Assistant's log.",
+          "panel_identity_changed": "Home Assistant could not confirm that the device at this address is still this panel. In your router's connected devices, check that the panel still has the address shown in Panel Assistant. If the address has changed, add the panel again at its current address, then try again. If it is the same, send a report to the developer.",
           "send_failed": "无法发送报告。请选择“支持报告”并复制报告，再将其粘贴到通过 {issue_url} 创建的新问题中。"
         },
         "abort": {
@@ -3415,39 +3424,40 @@
           "authorize_adb": "仍需在 {panel} 上获得 Android 授权。\n\n移除步骤：\n1. 如有需要，请阅读[恢复步骤]({recovery_url})。\n2. 在 {panel} 上，勾选 **Always allow from this computer**，然后点按 **Allow**。\n\n授权后将自动继续。\n\n[了解更多]({learn_more_url})"
         },
         "error": {
-          "cannot_connect": "无法连接到有效的 Panel Assistant 健康检查端点。",
-          "invalid_install_address": "请只输入面板的主机名或 IP 地址。",
-          "install_resolution_failed": "Home Assistant 无法解析此面板地址。请检查地址和本地 DNS，然后重试。",
-          "install_resolution_timeout": "在能够安全固定面板地址之前，本地名称解析已超时。请检查本地 DNS，然后重试。",
-          "install_too_many_addresses": "此主机名解析出的地址过多，无法安全固定。请使用专用的本地主机名或私有 IP 地址。",
-          "unsafe_install_target": "只允许安装到私有本地 IPv4 地址或 IPv6 唯一本地地址。未尝试 ADB 连接。",
-          "install_target_changed": "该主机名解析出的地址已不再是之前固定的面板地址。未发送 ADB 密钥或安装内容。请检查地址并重新开始。",
-          "adb_unreachable": "面板有响应，但其 Android Debug Bridge 端口（5555）没有响应。请在面板上开启 Android Debug Bridge 并允许通过网络访问，然后再试一次。如果可以将面板连接到您当前用于浏览的计算机，请改用 USB 安装。",
-          "adb_lease": "面板应用有响应，但此面板的 Android Debug Bridge 已关闭，且面板无法访问 Home Assistant。要重新启用它，请让面板再次能够访问 Home Assistant（即连接到 Home Assistant 自身的端口）。或者重启面板：重启后 Android Debug Bridge 会保持开放，直到面板再次连接到 Home Assistant。如果面板处于强化模式，请先直接在面板上切换回宽松模式，然后即可在面板自身的设置页面（端口 8888）启用“网络 ADB”。",
+          "cannot_connect": "Home Assistant could not get an answer from Panel Assistant on the panel. Check that the panel is on, that Panel Assistant is running on it, and that no firewall stops Home Assistant from connecting to it (usually on port 8888), then try again.",
+          "invalid_install_address": "Home Assistant cannot use this panel address. Use the panel's IP address, such as 192.168.1.20, or a hostname made only of letters, numbers, hyphens and dots.",
+          "install_resolution_failed": "Home Assistant could not find the panel by its name on your network. Check that the panel is on and connected to your network, then try again. If it keeps happening, restart your router and try again.",
+          "install_resolution_timeout": "Looking up the panel's name on your network took too long. Try again. If it keeps happening, restart your router and try again.",
+          "install_too_many_addresses": "This name leads to too many addresses for Home Assistant to tell which one is the panel. In your router, check that only the panel uses this name, then try again.",
+          "unsafe_install_target": "Home Assistant uses the Android Debug Bridge only with a panel at a private home network address, such as 192.168.1.20. This panel's address, or one its name leads to, is not a private one. Check that the panel is connected to your home network and not through a VPN, then try again.",
+          "install_target_changed": "The panel's name now leads to a different address than it did a moment ago, so Home Assistant stopped. Try again. If it keeps happening, restart your router and try again.",
+          "adb_unreachable": "Home Assistant could not reach the panel over the Android Debug Bridge (port 5555). Check that the panel is on and connected to your network, and that Android Debug Bridge is turned on and allowed over the network on the panel, then try again.",
+          "adb_lease": "The panel app answered, but the panel cannot reach Home Assistant and the Android Debug Bridge is off. To fix this, restart the panel, wait for it to start, then try again. If this message comes back and the panel is in Hardened mode, switch it back to Relaxed mode at the panel itself, turn on Network ADB on the panel's own settings page (port 8888), then try again.",
           "adb_lease_switch_now": "面板应用有响应，但面板上的 Android Debug Bridge 已关闭，且面板无法访问 Home Assistant。要重新启用 ADB，请在面板自己的设置页面（端口 8888）中打开“系统”下的“网络 ADB”（Network ADB，高级设置）。面板现在已允许此操作。如果“Keep ADB off”已开启，此操作会将它关闭。或者恢复面板与 Home Assistant 自身端口的连接。",
-          "adb_lease_switch": "面板应用有响应，但面板上的 Android Debug Bridge 已关闭，且面板无法访问 Home Assistant。要重新启用 ADB，请恢复面板与 Home Assistant 自身端口的连接。或者在面板自己的设置页面（端口 8888）中打开“系统”下的“网络 ADB”（Network ADB，高级设置）。与 Home Assistant 断开连接几分钟后，面板才会允许此操作。从现在起还需大约 {minutes} 分钟。或者重启面板。重启后，Android Debug Bridge 会保持开放，直到面板重新连接 Home Assistant。",
-          "adb_still_unauthorized": "面板尚未接受此 Home Assistant 实例。请在面板上批准 ADB 提示，然后重试。",
-          "adb_credential_error": "Home Assistant 无法安全加载或持久保存其 ADB 凭据。未尝试更改面板。请先检查 Home Assistant 存储和日志，再重试。",
-          "retained_or_ambiguous": "面板可能保留了 Panel Assistant 软件包记录，或无法证明面板上不存在该软件包。未更改面板。如果连接不稳定，请重试一次；否则，请按照 {recovery_address} 中的步骤操作。在备份经过验证之前，请勿卸载或重置应用。",
-          "unknown": "出现意外错误",
-          "panel_identity_changed": "该地址上响应的已不再是此已配置的面板。请检查面板及其地址后重试。",
+          "adb_lease_switch": "The panel app answered, but the panel cannot reach Home Assistant and the Android Debug Bridge is off. To fix this, restart the panel, wait for it to start, then try again. If you would rather not restart it, wait a few minutes (about {minutes}), turn on Network ADB on the panel's own settings page (port 8888), under System (an advanced setting), then try again.",
+          "adb_still_unauthorized": "The panel has not allowed Home Assistant yet, or did not remember it. Try again and, when the panel asks, tick Always allow from this computer before you tap Allow.",
+          "adb_credential_error": "Home Assistant could not read or save the key it uses to connect to the panel. The problem is in Home Assistant, not on the panel. Try again. If it still fails, check that Home Assistant has free storage space, restart it, then try again.",
+          "retained_or_ambiguous": "Home Assistant could not check Panel Assistant on this panel. Data may be left from an earlier install, or the panel's answer was unclear. No panel change was made. Try once more; if this appears again, follow the steps at {recovery_address}. Do not uninstall Panel Assistant or reset the panel.",
+          "unknown": "Something unexpected went wrong. Try again. If it keeps happening, check Home Assistant's log.",
+          "panel_identity_changed": "Home Assistant could not confirm that the device at this address is still this panel. In your router's connected devices, check that the panel still has the address shown in Panel Assistant. If the address has changed, add the panel again at its current address, then try again. If it is the same, send a report to the developer.",
           "removal_busy": "另一项操作正在更改此面板。未移除任何内容；请在该操作完成后重试。",
-          "removal_adb_unreachable": "Home Assistant 无法通过 Android Debug Bridge（端口 5555）连接到面板。未移除任何内容。请确认面板已开启且网络调试仍处于启用状态，然后重试。",
-          "removal_adb_lease": "未移除任何内容。面板应用有响应，但此面板的 Android Debug Bridge 已关闭，且面板无法访问 Home Assistant。要重新启用它，请让面板再次能够访问 Home Assistant（即连接到 Home Assistant 自身的端口），然后重试；无需其他操作。或者重启面板：重启后 Android Debug Bridge 会保持开放，直到面板再次连接到 Home Assistant。如果面板处于强化模式，请先直接在面板上切换回宽松模式，然后即可在面板自身的设置页面（端口 8888）启用“网络 ADB”。",
+          "removal_adb_unreachable": "Home Assistant could not reach the panel over the Android Debug Bridge (port 5555). Nothing was removed. Check that the panel is on and connected to your network. If Network ADB is off on the panel's own settings page (port 8888), under System (an advanced setting), turn it on, then try again.",
+          "removal_adb_lease": "Nothing was removed. The panel app answered, but the panel cannot reach Home Assistant and the Android Debug Bridge is off. To fix this, restart the panel, wait for it to start, then try again. If this message comes back and the panel is in Hardened mode, switch it back to Relaxed mode at the panel itself, turn on Network ADB on the panel's own settings page (port 8888), then try again.",
           "removal_adb_lease_switch_now": "未移除任何内容。面板应用有响应，但面板上的 Android Debug Bridge 已关闭，且面板无法访问 Home Assistant。要重新启用 ADB，请在面板自己的设置页面（端口 8888）中打开“系统”下的“网络 ADB”（Network ADB，高级设置）。面板现在已允许此操作。如果“Keep ADB off”已开启，此操作会将它关闭。然后重试。或者恢复面板与 Home Assistant 自身端口的连接，然后重试即可。",
-          "removal_adb_lease_switch": "未移除任何内容。面板应用有响应，但面板上的 Android Debug Bridge 已关闭，且面板无法访问 Home Assistant。要重新启用 ADB，请恢复面板与 Home Assistant 自身端口的连接，然后重试即可。或者在面板自己的设置页面（端口 8888）中打开“系统”下的“网络 ADB”（Network ADB，高级设置）。与 Home Assistant 断开连接几分钟后，面板才会允许此操作。从现在起还需大约 {minutes} 分钟。或者重启面板。重启后，Android Debug Bridge 会保持开放，直到面板重新连接 Home Assistant。",
+          "removal_adb_lease_switch": "Nothing was removed. The panel app answered, but the panel cannot reach Home Assistant and the Android Debug Bridge is off. To fix this, restart the panel, wait for it to start, then try again. If you would rather not restart it, wait a few minutes (about {minutes}), turn on Network ADB on the panel's own settings page (port 8888), under System (an advanced setting), then try again.",
           "removal_adb_authorization": "面板尚未接受此 Home Assistant 实例的 Android Debug Bridge 连接。未移除任何内容。请先选择“允许更新”，然后重试。",
-          "removal_panel_changed": "此面板的地址现在由另一台设备响应。未移除任何内容。",
+          "removal_panel_changed": "Home Assistant could not confirm that the device at this address is still this panel. Nothing was removed. In your router's connected devices, check that the panel still has the address shown in Panel Assistant. If the address has changed, add the panel again at its current address, then try again. If it is the same, send a report to the developer.",
           "removal_approval_required": "此面板需要批准才能交还主屏幕的控制权。未做任何更改，Panel Assistant 仍已安装。请在面板上批准请求，然后再次提交。",
           "removal_no_replacement_home": "面板无法把主屏幕交给其他启动器：面板上没有其他主屏幕应用，因此只能显示 Panel Assistant。未移除任何内容，面板仍可正常使用。请安装一个启动器或重新启用厂商启动器，然后重试。",
           "removal_original_home_missing": "面板无法交还主屏幕：它在 Panel Assistant 之前使用的启动器 {launcher} 已卸载或已停用。未移除任何内容，面板仍可正常使用。请重新安装或重新启用 {launcher}，然后重试。",
           "removal_original_home_missing_unnamed": "面板无法交还主屏幕：它在 Panel Assistant 之前使用的启动器已卸载或已停用。未移除任何内容，面板仍可正常使用。请重新安装或重新启用该启动器，然后重试。",
-          "removal_ownership_unreadable": "面板无法读取自己的记录，其中记载了由它停用的厂商应用。未移除任何内容。请在面板上重新启动 Panel Assistant，然后重试。",
+          "removal_ownership_unreadable": "The panel could not read its own record of the vendor apps it switched off. Nothing was removed. Restart the panel, wait for it to start, then try again. If this message comes back, send a report to the developer.",
           "removal_package_state_unknown": "面板无法读取已安装哪些应用或哪个是其主屏幕。未移除任何内容。请稍后重试。",
-          "removal_home_not_handed": "面板没有确认其他启动器已接管主屏幕，因此未移除 Panel Assistant。请安装一个启动器或重新启用厂商启动器，然后重试。",
+          "removal_home_not_handed": "The panel did not confirm that another app took over its home screen, so Panel Assistant was not removed. Try again. If this message comes back, open Android Settings on the panel, make sure another launcher is turned on and set as the home app, then try again.",
+          "removal_brightness_not_restored": "The panel could not put back the brightness settings it had before Panel Assistant, so Panel Assistant was not removed. Try again. If this message comes back, restart the panel, then try again.",
           "removal_hand_back_unsupported": "此面板上的 Panel Assistant 应用版本过旧，无法交还主屏幕。未移除任何内容。请先更新应用，然后重试。",
           "removal_session_required": "请等待面板重新连接到 Home Assistant，然后重试。如果一直无法连接，请手动重启面板。",
-          "removal_app_unreachable": "Panel Assistant 没有响应，而它仍是面板的主屏幕，现在移除会让面板没有主屏幕。未移除任何内容。请在面板上启动 Panel Assistant，然后重试。",
+          "removal_app_unreachable": "The Panel Assistant app on the panel did not answer, so Home Assistant could not confirm that the panel's own home screen and settings were put back. Nothing was removed. Open Panel Assistant on the panel, or restart the panel if it does not respond, then try again.",
           "removal_remove_failed": "面板已经拿回主屏幕，但 Panel Assistant 未能完全移除。请重试：重试会完成剩余部分。",
           "send_failed": "无法发送报告。请选择“支持报告”并复制报告，再将其粘贴到通过 {issue_url} 创建的新问题中。"
         },
@@ -3458,7 +3468,7 @@
     },
     "entity_filter_not_converged": {
       "title": "{panel} 尚未接受实体筛选器",
-      "description": "{panel} 上的仪表盘可以继续使用现有的 Home Assistant 实体列表。如果该列表能满足你的需要，可以稍后处理。\n\nPanel Assistant 无法应用同一项实体列表变更，这一情况已持续至少 30 分钟。\n\n1. 打开[实体]({entities_url})，搜索一个原本应该添加或移除的实体。在面板当前接收的实体列表中，检查它现在是否接收到该实体。"
+      "description": "The dashboard on {panel} can keep using its existing Home Assistant entity list, so this can wait if that list meets your needs.\n\nPanel Assistant has been unable to apply the same change to the entity list for at least 30 minutes.\n\n1. Open [Entities]({entities_url}) and search for one entity you expected the change to add or remove. Look in the list of entities the panel currently receives to see whether it receives that entity now.\n2. If the list is still out of date, restart {panel}, and unlock it if it has a screen lock. Panel Assistant tries the change again when the panel reconnects."
     },
     "dashboard_unfiltered": {
       "title": "{panel} 正在显示未经实体筛选的仪表盘",
@@ -3613,33 +3623,33 @@
           "panel_setup_incomplete": "{panel} 仍在进行设置。请在面板上完成设置。如果此修复项仍未关闭，请再次选择“提交”。",
           "panel_identity_changed": "Home Assistant 无法确认连接的是 {panel}。请先在 Panel Assistant 中检查面板地址，再次选择“提交”。",
           "panel_build_changed": "设置期间，{panel} 上的应用发生了变化。请等待更新完成。如果此修复项仍未关闭，请再次选择“提交”。",
-          "panel_app_unmanaged": "此集成不支持 {panel} 上正在运行的应用。请检查面板上安装的是哪个应用，再重试。",
+          "panel_app_unmanaged": "Home Assistant cannot finish setup with the app running on {panel}. If Repairs also says that {panel} still runs the old app, follow that Repair first. Otherwise, choose Support report below to get help.",
           "ha_stopping": "Home Assistant 正在关闭。请等 Home Assistant 重启后重新打开此修复项。",
           "panel_installing": "{panel} 上仍有安装操作正在进行。请等待安装完成。如果此修复项仍未关闭，请再次选择“提交”。",
           "panel_update_unverified": "Home Assistant 无法验证 {panel} 上的更新。请打开 {panel} 的更新修复项并按其中的说明操作。如果此修复项仍未关闭，请回到这里，再次选择“提交”。",
-          "panel_update_pending": "Home Assistant 正在等待验证 {panel} 上的更新。请在面板上处理 Android 的所有安装或授权提示。如果更新未完成，请返回此修复项的第一个页面，选择“重新打开更新修复”，或在 Home Assistant 中使用此面板的更新控件重试。如果此修复项仍未关闭，请随后返回这里。",
-          "panel_connection_unavailable": "Home Assistant 无法建立完成 {panel} 设置所需的连接。请参照修复帮助检查面板的连接，然后再次选择“提交”。",
+          "panel_update_pending": "Home Assistant is waiting to verify an update on {panel}. Finish any Android installation or approval prompts on the panel. If the update did not finish, install it again from Home Assistant Updates. Then return here if this Repair is still open.",
+          "panel_connection_unavailable": "Home Assistant could not use the Android debugging connection it needs to finish setup on {panel}. On the panel, check that network debugging (Android Debug Bridge) is on, then select Submit again. If it still fails, choose Support report below to get help.",
           "panel_approval": "{panel} 仍需要你的授权。请在面板旁再次选择“提交”，等面板屏幕上出现提示后授权 Home Assistant。",
           "panel_admin_unconfirmed": "Home Assistant 无法确认 {panel} 上的设备管理员权限。请查看面板屏幕，如果出现权限提示，请予以授权。然后再次选择“提交”。",
           "panel_home_pending": "{panel} 尚未确认主屏幕。如果 Android 提示选择主屏幕，请选择 Panel Assistant。请等待面板返回主屏幕。如果此修复项仍未关闭，请再次选择“提交”。",
           "panel_setup_timeout": "Home Assistant 等待 {panel} 完成设置时超时。请检查面板上是否还有待处理的设置或授权提示，然后再次选择“提交”。",
-          "panel_setup_failed": "Home Assistant 无法完成 {panel} 的设置。请检查面板屏幕上的消息，并按照修复帮助中的说明操作后再重试。",
+          "panel_setup_failed": "Home Assistant could not finish setup on {panel}. Check the panel’s screen for messages, then select Submit again. If it still fails, choose Support report below to get help.",
           "panel_recovery_refused": "{panel} 上的恢复辅助程序一启动就停止了。请再次选择“提交”。如果程序再次停止，请发送支持报告。",
-          "cannot_connect": "无法连接到有效的 Panel Assistant 健康检查端点。",
-          "invalid_install_address": "请只输入面板的主机名或 IP 地址。",
-          "install_resolution_failed": "Home Assistant 无法解析此面板地址。请检查地址和本地 DNS，然后重试。",
-          "install_resolution_timeout": "在能够安全固定面板地址之前，本地名称解析已超时。请检查本地 DNS，然后重试。",
-          "install_too_many_addresses": "此主机名解析出的地址过多，无法安全固定。请使用专用的本地主机名或私有 IP 地址。",
-          "unsafe_install_target": "只允许安装到私有本地 IPv4 地址或 IPv6 唯一本地地址。未尝试 ADB 连接。",
-          "install_target_changed": "该主机名解析出的地址已不再是之前固定的面板地址。未发送 ADB 密钥，也未执行安装。请检查地址并重新开始。",
-          "adb_unreachable": "面板有响应，但其 Android Debug Bridge 端口（5555）没有响应。请在面板上开启 Android Debug Bridge 并允许通过网络访问，然后再试一次。如果可以把面板插到您正在使用的这台计算机上，也可以改用 USB 安装。",
-          "adb_lease": "面板应用有响应，但此面板的 Android Debug Bridge 已关闭，且面板无法访问 Home Assistant。要重新启用它，请让面板再次能够访问 Home Assistant（即连接到 Home Assistant 自身的端口）。或者重启面板：重启后 Android Debug Bridge 会保持开放，直到面板再次连接到 Home Assistant。如果面板处于强化模式，请先直接在面板上切换回宽松模式，然后即可在面板自身的设置页面（端口 8888）启用“网络 ADB”。",
+          "cannot_connect": "Home Assistant could not get an answer from Panel Assistant on the panel. Check that the panel is on, that Panel Assistant is running on it, and that no firewall stops Home Assistant from connecting to it (usually on port 8888), then try again.",
+          "invalid_install_address": "Home Assistant cannot use this panel address. Use the panel's IP address, such as 192.168.1.20, or a hostname made only of letters, numbers, hyphens and dots.",
+          "install_resolution_failed": "Home Assistant could not find the panel by its name on your network. Check that the panel is on and connected to your network, then try again. If it keeps happening, restart your router and try again.",
+          "install_resolution_timeout": "Looking up the panel's name on your network took too long. Try again. If it keeps happening, restart your router and try again.",
+          "install_too_many_addresses": "This name leads to too many addresses for Home Assistant to tell which one is the panel. In your router, check that only the panel uses this name, then try again.",
+          "unsafe_install_target": "Home Assistant uses the Android Debug Bridge only with a panel at a private home network address, such as 192.168.1.20. This panel's address, or one its name leads to, is not a private one. Check that the panel is connected to your home network and not through a VPN, then try again.",
+          "install_target_changed": "The panel's name now leads to a different address than it did a moment ago, so Home Assistant stopped. Try again. If it keeps happening, restart your router and try again.",
+          "adb_unreachable": "Home Assistant could not reach the panel over the Android Debug Bridge (port 5555). Check that the panel is on and connected to your network, and that Android Debug Bridge is turned on and allowed over the network on the panel, then try again. If you can plug the panel into the computer you are browsing on, install over USB instead.",
+          "adb_lease": "The panel app answered, but the panel cannot reach Home Assistant and the Android Debug Bridge is off. To fix this, restart the panel, wait for it to start, then try again. If this message comes back and the panel is in Hardened mode, switch it back to Relaxed mode at the panel itself, turn on Network ADB on the panel's own settings page (port 8888), then try again.",
           "adb_lease_switch_now": "面板应用有响应，但此面板上的 Android Debug Bridge 已关闭，而且面板无法访问 Home Assistant。要恢复访问，请在面板自身的设置页面（端口 8888）中打开“系统”下的“网络 ADB”（高级设置）。面板现在允许此操作。如果其中的“保持 ADB 关闭”已打开，此操作会将其关闭。也可以让面板重新连接到 Home Assistant 自身的端口。",
-          "adb_lease_switch": "面板应用有响应，但此面板上的 Android Debug Bridge 已关闭，而且面板无法访问 Home Assistant。要恢复访问，请让面板重新连接到 Home Assistant 自身的端口。或者，在面板自身的设置页面（端口 8888）中打开“系统”下的“网络 ADB”（高级设置）。面板与 Home Assistant 断开连接几分钟后才允许此操作，从现在起还需大约 {minutes} 分钟。也可以重启面板：重启后，Android Debug Bridge 会保持开放，直到面板重新连接到 Home Assistant。",
-          "adb_still_unauthorized": "面板尚未接受此 Home Assistant 实例。请在面板上批准 ADB 提示，然后重试。",
-          "adb_credential_error": "Home Assistant 无法安全加载或持久保存其 ADB 凭据。未尝试更改面板。请先检查 Home Assistant 存储和日志，再重试。",
-          "retained_or_ambiguous": "面板可能保留了 Panel Assistant 软件包记录，或无法证明面板上不存在该软件包。未更改面板。如果连接不稳定，请重试一次；否则，请按照 {recovery_address} 中的步骤操作。在备份经过验证之前，请勿卸载或重置应用。",
-          "unknown": "出现意外错误",
+          "adb_lease_switch": "The panel app answered, but the panel cannot reach Home Assistant and the Android Debug Bridge is off. To fix this, restart the panel, wait for it to start, then try again. If you would rather not restart it, wait a few minutes (about {minutes}), turn on Network ADB on the panel's own settings page (port 8888), under System (an advanced setting), then try again.",
+          "adb_still_unauthorized": "The panel has not allowed Home Assistant yet, or did not remember it. Try again and, when the panel asks, tick Always allow from this computer before you tap Allow.",
+          "adb_credential_error": "Home Assistant could not read or save the key it uses to connect to the panel. The problem is in Home Assistant, not on the panel. Try again. If it still fails, check that Home Assistant has free storage space, restart it, then try again.",
+          "retained_or_ambiguous": "Home Assistant could not check Panel Assistant on this panel. Data may be left from an earlier install, or the panel's answer was unclear. No panel change was made. Try once more; if this appears again, follow the steps at {recovery_address}. Do not uninstall Panel Assistant or reset the panel.",
+          "unknown": "Something unexpected went wrong. Try again. If it keeps happening, check Home Assistant's log.",
           "send_failed": "无法发送报告。请选择“支持报告”并复制报告，再将其粘贴到通过 {issue_url} 创建的新问题中。"
         },
         "abort": {
@@ -3769,10 +3779,10 @@
         },
         "abort": {
           "entry_removed": "Home Assistant 中已不再配置此面板。\n\n解决方法：\n1. 如果希望重新添加，请[打开 Panel Assistant 设备页面](/config/integrations/integration/panel_assistant)。\n2. 否则，请关闭此对话框。\n\n[了解更多]({learn_more_url})",
-          "update_unavailable": "{panel} 的 WebView 更新已不再可用。\n\n解决方法：\n1. 在 **设置** > **更新** 中查看 {panel} 的更新。\n2. 如果该更新再次可用，此修复项会重新出现。\n\n[了解更多]({learn_more_url})",
+          "update_unavailable": "Panel Assistant cannot install the WebView update on {panel} right now. The panel may be disconnected, or the update may already be running or no longer be offered.\n\nTo fix:\n1. Check that {panel} is switched on and connected to Home Assistant.\n2. If **Settings** > **Updates** offers an update for {panel}, install it.\n3. If not, you can leave this for now. This Repair can come back if the update is offered again.\n\n[Learn more]({learn_more_url})",
           "panel_busy": "另一项操作正在使用 {panel}。\n\n解决方法：\n1. 等待该操作完成。\n2. 重新打开此修复项，然后选择 **提交**。\n\n[了解更多]({learn_more_url})",
           "update_failed": "更新未完成。\n\n解决方法：\n1. 打开此面板的更新修复项，查看更新中断的原因及后续操作。\n\n[了解更多]({learn_more_url})",
-          "update_not_confirmed": "更新已结束，但 Home Assistant 未能确认 {panel} 上的 WebView 已达到最低版本要求，因此面板可能仍会收到旧版仪表盘。\n\n解决方法：\n1. 如果 **设置** > **更新** 中有适用于 {panel} 的更新，请安装。\n2. 否则，此修复项可能会暂时关闭。如果 Home Assistant 确认已安装的 WebView 低于最低版本要求，且 {panel} 有符合最低版本要求的更新，同时该面板没有其他尚未关闭的更新修复项，此修复项就可能重新出现。\n\n[了解更多]({learn_more_url})"
+          "update_not_confirmed": "Home Assistant could not confirm that {panel} now has the newer WebView, so it may still get the older dashboard. If the panel is switched off or disconnected, the update may not have started.\n\nTo fix:\n1. Check that {panel} is switched on and connected to Home Assistant.\n2. If **Settings** > **Updates** offers an update for {panel}, install it.\n3. If not, there is nothing more to do now. This Repair may close for now, and can come back when a suitable update is ready.\n\n[Learn more]({learn_more_url})"
         }
       }
     }
@@ -3849,40 +3859,41 @@
       }
     },
     "error": {
-      "cannot_connect": "无法连接到有效的 Panel Assistant 健康检查端点。",
-      "invalid_install_address": "请只输入面板的主机名或 IP 地址。",
-      "install_resolution_failed": "Home Assistant 无法解析此面板地址。请检查地址和本地 DNS，然后重试。",
-      "install_resolution_timeout": "在能够安全固定面板地址之前，本地名称解析已超时。请检查本地 DNS，然后重试。",
-      "install_too_many_addresses": "此主机名解析出的地址过多，无法安全固定。请使用专用的本地主机名或私有 IP 地址。",
-      "unsafe_install_target": "只允许安装到私有本地 IPv4 地址或 IPv6 唯一本地地址。未尝试 ADB 连接。",
-      "install_target_changed": "该主机名解析出的地址已不再是之前固定的面板地址。未发送 ADB 密钥，也未执行安装。请检查地址并重新开始。",
-      "adb_unreachable": "面板有响应，但其 Android Debug Bridge 端口（5555）没有响应。请在面板上开启 Android Debug Bridge 并允许通过网络访问，然后再试一次。如果可以把面板插到您正在使用的这台计算机上，也可以改用 USB 安装。",
-      "adb_lease": "面板应用有响应，但此面板的 Android Debug Bridge 已关闭，且面板无法访问 Home Assistant。要重新启用它，请让面板再次能够访问 Home Assistant（即连接到 Home Assistant 自身的端口）。或者重启面板：重启后 Android Debug Bridge 会保持开放，直到面板再次连接到 Home Assistant。如果面板处于强化模式，请先直接在面板上切换回宽松模式，然后即可在面板自身的设置页面（端口 8888）启用“网络 ADB”。",
+      "cannot_connect": "Home Assistant could not get an answer from Panel Assistant on the panel. Check that the panel is on, that Panel Assistant is running on it, and that no firewall stops Home Assistant from connecting to it (usually on port 8888), then try again.",
+      "invalid_install_address": "Home Assistant cannot use this panel address. Use the panel's IP address, such as 192.168.1.20, or a hostname made only of letters, numbers, hyphens and dots.",
+      "install_resolution_failed": "Home Assistant could not find the panel by its name on your network. Check that the panel is on and connected to your network, then try again. If it keeps happening, restart your router and try again.",
+      "install_resolution_timeout": "Looking up the panel's name on your network took too long. Try again. If it keeps happening, restart your router and try again.",
+      "install_too_many_addresses": "This name leads to too many addresses for Home Assistant to tell which one is the panel. In your router, check that only the panel uses this name, then try again.",
+      "unsafe_install_target": "Home Assistant uses the Android Debug Bridge only with a panel at a private home network address, such as 192.168.1.20. This panel's address, or one its name leads to, is not a private one. Check that the panel is connected to your home network and not through a VPN, then try again.",
+      "install_target_changed": "The panel's name now leads to a different address than it did a moment ago, so Home Assistant stopped. Try again. If it keeps happening, restart your router and try again.",
+      "adb_unreachable": "Home Assistant could not reach the panel over the Android Debug Bridge (port 5555). Check that the panel is on and connected to your network, and that Android Debug Bridge is turned on and allowed over the network on the panel, then try again. If you can plug the panel into the computer you are browsing on, install over USB instead.",
+      "adb_lease": "The panel app answered, but the panel cannot reach Home Assistant and the Android Debug Bridge is off. To fix this, restart the panel, wait for it to start, then try again. If this message comes back and the panel is in Hardened mode, switch it back to Relaxed mode at the panel itself, turn on Network ADB on the panel's own settings page (port 8888), then try again.",
       "adb_lease_switch_now": "面板应用有响应，但面板上的 Android Debug Bridge 已关闭，且面板无法访问 Home Assistant。要重新启用 ADB，请在面板自己的设置页面（端口 8888）中打开“系统”下的“网络 ADB”（Network ADB，高级设置）。面板现在已允许此操作。如果“Keep ADB off”已开启，此操作会将它关闭。或者恢复面板与 Home Assistant 自身端口的连接。",
-      "adb_lease_switch": "面板应用有响应，但面板上的 Android Debug Bridge 已关闭，且面板无法访问 Home Assistant。要重新启用 ADB，请恢复面板与 Home Assistant 自身端口的连接。或者在面板自己的设置页面（端口 8888）中打开“系统”下的“网络 ADB”（Network ADB，高级设置）。与 Home Assistant 断开连接几分钟后，面板才会允许此操作。从现在起还需大约 {minutes} 分钟。或者重启面板。重启后，Android Debug Bridge 会保持开放，直到面板重新连接 Home Assistant。",
-      "adb_still_unauthorized": "面板尚未接受此 Home Assistant 实例。请在面板上批准 ADB 提示，然后重试。",
-      "adb_credential_error": "Home Assistant 无法安全加载或持久保存其 ADB 凭据。未尝试更改面板。请先检查 Home Assistant 存储和日志，再重试。",
-      "retained_or_ambiguous": "面板可能保留了 Panel Assistant 软件包记录，或无法证明面板上不存在该软件包。未更改面板。如果连接不稳定，请重试一次；否则，请按照 {recovery_address} 中的步骤操作。在备份经过验证之前，请勿卸载或重置应用。",
-      "unknown": "出现意外错误",
-      "panel_identity_changed": "该地址上响应的已不再是此已配置的面板。请检查面板及其地址后重试。",
+      "adb_lease_switch": "The panel app answered, but the panel cannot reach Home Assistant and the Android Debug Bridge is off. To fix this, restart the panel, wait for it to start, then try again. If you would rather not restart it, wait a few minutes (about {minutes}), turn on Network ADB on the panel's own settings page (port 8888), under System (an advanced setting), then try again.",
+      "adb_still_unauthorized": "The panel has not allowed Home Assistant yet, or did not remember it. Try again and, when the panel asks, tick Always allow from this computer before you tap Allow.",
+      "adb_credential_error": "Home Assistant could not read or save the key it uses to connect to the panel. The problem is in Home Assistant, not on the panel. Try again. If it still fails, check that Home Assistant has free storage space, restart it, then try again.",
+      "retained_or_ambiguous": "Home Assistant could not check Panel Assistant on this panel. Data may be left from an earlier install, or the panel's answer was unclear. No panel change was made. Try once more; if this appears again, follow the steps at {recovery_address}. Do not uninstall Panel Assistant or reset the panel.",
+      "unknown": "Something unexpected went wrong. Try again. If it keeps happening, check Home Assistant's log.",
+      "panel_identity_changed": "Home Assistant could not confirm that the device at this address is still this panel. In your router's connected devices, check that the panel still has the address shown in Panel Assistant. If the address has changed, add the panel again at its current address, then try again. If it is the same, send a report to the developer.",
       "removal_busy": "另一项操作正在更改此面板。未移除任何内容；请在该操作完成后重试。",
-      "removal_adb_unreachable": "Home Assistant 无法通过 Android Debug Bridge（端口 5555）连接到面板。未移除任何内容。请确认面板已开启且网络调试仍处于启用状态，然后重试。",
-      "removal_adb_lease": "未移除任何内容。面板应用有响应，但此面板的 Android Debug Bridge 已关闭，且面板无法访问 Home Assistant。要重新启用它，请让面板再次能够访问 Home Assistant（即连接到 Home Assistant 自身的端口），然后重试；无需其他操作。或者重启面板：重启后 Android Debug Bridge 会保持开放，直到面板再次连接到 Home Assistant。如果面板处于强化模式，请先直接在面板上切换回宽松模式，然后即可在面板自身的设置页面（端口 8888）启用“网络 ADB”。",
+      "removal_adb_unreachable": "Home Assistant could not reach the panel over the Android Debug Bridge (port 5555). Nothing was removed. Check that the panel is on and connected to your network. If Network ADB is off on the panel's own settings page (port 8888), under System (an advanced setting), turn it on, then try again.",
+      "removal_adb_lease": "Nothing was removed. The panel app answered, but the panel cannot reach Home Assistant and the Android Debug Bridge is off. To fix this, restart the panel, wait for it to start, then try again. If this message comes back and the panel is in Hardened mode, switch it back to Relaxed mode at the panel itself, turn on Network ADB on the panel's own settings page (port 8888), then try again.",
       "removal_adb_lease_switch_now": "未移除任何内容。面板应用有响应，但面板上的 Android Debug Bridge 已关闭，且面板无法访问 Home Assistant。要重新启用 ADB，请在面板自己的设置页面（端口 8888）中打开“系统”下的“网络 ADB”（Network ADB，高级设置）。面板现在已允许此操作。如果“Keep ADB off”已开启，此操作会将它关闭。然后重试。或者恢复面板与 Home Assistant 自身端口的连接，然后重试即可。",
-      "removal_adb_lease_switch": "未移除任何内容。面板应用有响应，但面板上的 Android Debug Bridge 已关闭，且面板无法访问 Home Assistant。要重新启用 ADB，请恢复面板与 Home Assistant 自身端口的连接，然后重试即可。或者在面板自己的设置页面（端口 8888）中打开“系统”下的“网络 ADB”（Network ADB，高级设置）。与 Home Assistant 断开连接几分钟后，面板才会允许此操作。从现在起还需大约 {minutes} 分钟。或者重启面板。重启后，Android Debug Bridge 会保持开放，直到面板重新连接 Home Assistant。",
+      "removal_adb_lease_switch": "Nothing was removed. The panel app answered, but the panel cannot reach Home Assistant and the Android Debug Bridge is off. To fix this, restart the panel, wait for it to start, then try again. If you would rather not restart it, wait a few minutes (about {minutes}), turn on Network ADB on the panel's own settings page (port 8888), under System (an advanced setting), then try again.",
       "removal_adb_authorization": "面板尚未接受此 Home Assistant 实例的 Android Debug Bridge 连接。未移除任何内容。请先选择“允许更新”，然后重试。",
       "removal_adb_authorization_unavailable": "面板尚未授权此 Home Assistant 实例使用 Android 调试桥。未移除任何内容。请检查面板是否已开机且能响应，然后重试。",
-      "removal_panel_changed": "此面板的地址现在由另一台设备响应。未移除任何内容。",
+      "removal_panel_changed": "Home Assistant could not confirm that the device at this address is still this panel. Nothing was removed. In your router's connected devices, check that the panel still has the address shown in Panel Assistant. If the address has changed, add the panel again at its current address, then try again. If it is the same, send a report to the developer.",
       "removal_approval_required": "此面板需要批准才能交还主屏幕的控制权。未做任何更改，Panel Assistant 仍已安装。请在面板上批准请求，然后再次提交。",
       "removal_no_replacement_home": "面板无法把主屏幕交给其他启动器：面板上没有其他主屏幕应用，因此只能显示 Panel Assistant。未移除任何内容，面板仍可正常使用。请安装一个启动器或重新启用厂商启动器，然后重试。",
       "removal_original_home_missing": "面板无法交还主屏幕：它在 Panel Assistant 之前使用的启动器 {launcher} 已卸载或已停用。未移除任何内容，面板仍可正常使用。请重新安装或重新启用 {launcher}，然后重试。",
       "removal_original_home_missing_unnamed": "面板无法交还主屏幕：它在 Panel Assistant 之前使用的启动器已卸载或已停用。未移除任何内容，面板仍可正常使用。请重新安装或重新启用该启动器，然后重试。",
-      "removal_ownership_unreadable": "面板无法读取它自己关于已停用厂商应用的记录。未移除任何内容。请在面板上重新启动 Panel Assistant，然后重试。",
+      "removal_ownership_unreadable": "The panel could not read its own record of the vendor apps it switched off. Nothing was removed. Restart the panel, wait for it to start, then try again. If this message comes back, send a report to the developer.",
       "removal_package_state_unknown": "面板无法读取已安装哪些应用或哪个是其主屏幕。未移除任何内容。请稍后重试。",
-      "removal_home_not_handed": "面板没有确认其他启动器已接管主屏幕，因此未移除 Panel Assistant。请安装一个启动器或重新启用厂商启动器，然后重试。",
+      "removal_home_not_handed": "The panel did not confirm that another app took over its home screen, so Panel Assistant was not removed. Try again. If this message comes back, open Android Settings on the panel, make sure another launcher is turned on and set as the home app, then try again.",
+      "removal_brightness_not_restored": "The panel could not put back the brightness settings it had before Panel Assistant, so Panel Assistant was not removed. Try again. If this message comes back, restart the panel, then try again.",
       "removal_hand_back_unsupported": "此面板上的 Panel Assistant 应用版本过旧，无法交还主屏幕。未移除任何内容。请先更新应用，然后重试。",
       "removal_session_required": "请等待面板重新连接到 Home Assistant，然后重试。如果一直无法连接，请手动重启面板。",
-      "removal_app_unreachable": "Panel Assistant 没有响应，而它仍是面板的主屏幕，现在移除会让面板没有主屏幕。未移除任何内容。请在面板上启动 Panel Assistant，然后重试。",
+      "removal_app_unreachable": "The Panel Assistant app on the panel did not answer, so Home Assistant could not confirm that the panel's own home screen and settings were put back. Nothing was removed. Open Panel Assistant on the panel, or restart the panel if it does not respond, then try again.",
       "removal_remove_failed": "面板已经拿回主屏幕，但 Panel Assistant 未能完全移除。请重试：重试会完成剩余部分。",
       "panel_not_connected": "面板尚未连接。请在其设置页面完成各个步骤，然后再次点击“完成”。",
       "send_failed": "无法发送报告。请选择“支持报告”并复制报告，再将其粘贴到通过 {issue_url} 创建的新问题中。"
@@ -3892,7 +3903,7 @@
       "store_prerelease_off": "商店已禁用预发布版本。\n\n[在商店中打开 Panel Assistant]({store_url})",
       "store_prerelease_off_running_prerelease": "商店已禁用预发布版本。 此 Panel Assistant 预发布版本仍可能提供面板的预发布版本，直到你安装稳定版 Panel Assistant。\n\n[在商店中打开 Panel Assistant]({store_url})",
       "store_prerelease_disabled": "在 HACS 设备页面展开已禁用的实体列表，然后打开“Pre-release”。在其设置中打开“已启用”，然后选择“更新”。出现“Pre-release”开关后，将其打开。\n\n[打开 HACS 设备]({store_url})",
-      "store_prerelease_unknown": "无法读取商店的预发布设置。\n\n[在商店中打开 Panel Assistant]({store_url})",
+      "store_prerelease_unknown": "Home Assistant could not read the store’s pre-release setting. You only need it if you want to try pre-releases. If Home Assistant has just started, wait a few minutes, then open **Panel updates** again.\n\n[Open Panel Assistant in the store]({store_url})",
       "removed_entry_deleted": "已移除 Panel Assistant，并已从 Home Assistant 删除该面板。",
       "panel_connected": "面板已设置完成，并已连接到 Home Assistant。"
     },
