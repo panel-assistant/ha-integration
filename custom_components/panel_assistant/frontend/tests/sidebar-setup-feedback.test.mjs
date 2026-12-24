@@ -69,6 +69,28 @@ test('a late owner preference cannot show a card for a panel that disappeared', 
   assert.equal($('#setup-feedback').hidden, true);
 });
 
+test('an owner preference lost with the connection is asked for once more after the reconnect', async () => {
+  store.clear();
+  const hass = owner([eligible]);
+  const asked = () => hass.ws.filter(message => message.type === 'frontend/get_user_data').length;
+  const answer = hass.handlers['frontend/get_user_data'];
+  // Home Assistant's connection refuses every pending request when it drops.
+  let drop;
+  hass.handlers['frontend/get_user_data'] = () => new Promise((_, reject) => { drop = () => reject(Error('Connection lost')); });
+  const { $ } = await mount(hass);
+  drop(); await tick();
+  await hass.push();
+  assert.equal(asked(), 1, 'a refused read is not repeated on every redraw');
+  assert.equal($('#setup-feedback').hidden, true);
+  hass.handlers['frontend/get_user_data'] = answer;
+  hass.connection.listeners.get('ready')(); await tick();
+  assert.equal($('#setup-feedback').hidden, false);
+  $('#setup-dismiss').fire('click'); await tick();
+  hass.connection.listeners.get('ready')(); await tick();
+  assert.equal($('#setup-feedback').hidden, true);
+  assert.equal(asked(), 2, 'a known choice is not asked for again');
+});
+
 test('a failed preference write stays dismissed on this browser for this owner only', async () => {
   store.clear();
   const hass = owner([eligible]);

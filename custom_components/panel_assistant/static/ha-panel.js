@@ -14227,7 +14227,7 @@ var Wi = 0, Gi = () => `panel-assistant-${++Wi}`, Ki = class extends HTMLElement
 	#z() {
 		clearTimeout(this.#m), this.#m = null, this.#B(!0);
 		let e = ++this.#c;
-		if (this.#E.setIntegrationStatus(null), !this.#I()) {
+		if (this.#x === "reading" && (this.#x = void 0), this.#E.setIntegrationStatus(null), !this.#I()) {
 			this.#re();
 			return;
 		}
@@ -14378,14 +14378,13 @@ var Wi = 0, Gi = () => `panel-assistant-${++Wi}`, Ki = class extends HTMLElement
 		let t = this.shadowRoot.querySelector("#setup-feedback"), n = e.find((e) => e.feedback)?.feedback;
 		if (t.hidden = !n || this.#x !== !1, !(!n || this.#x)) {
 			if (this.#x === void 0) {
-				this.#x = !0;
+				this.#x = "reading";
 				let e = this.#c;
 				this.#t.callWS({
 					type: "frontend/get_user_data",
 					key: ki
 				}).then(({ value: t }) => {
-					if (!t && e === this.#c && this.#I()) {
-						this.#x = !1;
+					if (e === this.#c && this.#I() && (this.#x = !!t, !t)) {
 						try {
 							if (localStorage.getItem(ki + "." + this.#t.user.id)) return this.#ne();
 						} catch {}

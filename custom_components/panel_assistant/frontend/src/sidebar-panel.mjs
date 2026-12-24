@@ -513,6 +513,8 @@ export class PanelAssistantSidebar extends HTMLElement {
     this.#retry = null;
     this.#endList(true);
     const generation = ++this.#listGeneration;
+    // A preference read still unanswered went with the old connection; the next list asks again.
+    if (this.#feedbackDismissed === 'reading') this.#feedbackDismissed = undefined;
     // A new subscription reads the current restart and store status from Home Assistant.
     this.#update.setIntegrationStatus(null);
     if (!this.#admin()) { this.#render(); return; }
@@ -786,11 +788,12 @@ export class PanelAssistantSidebar extends HTMLElement {
     if (!drafts || this.#feedbackDismissed) return;
     if (this.#feedbackDismissed === undefined) {
       // Keep the invitation hidden until HA has read this owner's choice.
-      this.#feedbackDismissed = true;
+      this.#feedbackDismissed = 'reading';
       const generation = this.#listGeneration;
       this.#hass.callWS({ type: 'frontend/get_user_data', key: SETUP_PROMPT_KEY }).then(({ value }) => {
-        if (value || generation !== this.#listGeneration || !this.#admin()) return;
-        this.#feedbackDismissed = false;
+        if (generation !== this.#listGeneration || !this.#admin()) return;
+        this.#feedbackDismissed = Boolean(value);
+        if (value) return;
         // Retry a choice made just as the previous connection went away.
         try {
           if (localStorage.getItem(SETUP_PROMPT_KEY + '.' + this.#hass.user.id)) return this.#dismissFeedback();
