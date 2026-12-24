@@ -421,7 +421,12 @@ class FakePanel:
         if self.home_ready:
             self.unproven = {build for build in self.unproven if build > self.build}
         for sent in self.sent:
-            if sent.build == self.build and not sent.shown:
+            # One it refused reached it some other way, and owes nothing.
+            if (
+                sent.build == self.build
+                and sent.fate is not Fate.REFUSED
+                and not sent.shown
+            ):
                 sent.shown = self.setup_due = True
         self.awaited = {build for build in self.awaited if build > self.build}
         if any(s.build == self.build and s.at > self._cleared_at for s in self.sent):

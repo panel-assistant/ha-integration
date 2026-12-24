@@ -502,10 +502,13 @@ class InstallMachine(RuleBasedStateMachine):
         plan = install_plan_sha256(TARGET, artifact(), CREDENTIAL_ID)
         with suppress(InstallJobError):
             manager = await async_get_install_job_manager(hass)
-            receipt, _ = await manager.async_create_or_join(
-                TARGET, artifact(), plan, CREDENTIAL_ID
-            )
             executor = await async_get_install_executor(hass)
+            try:
+                receipt, _ = await manager.async_create_or_join(
+                    TARGET, artifact(), plan, CREDENTIAL_ID
+                )
+            finally:
+                executor.async_look_soon()
             if await executor.async_ensure_job(receipt.job_id) is None:
                 receipt = await manager.async_get(receipt.job_id)
                 if receipt.phase in LIVE_WORK:
