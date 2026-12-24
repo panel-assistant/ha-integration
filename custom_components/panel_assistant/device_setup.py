@@ -317,7 +317,9 @@ def async_start(
         return
     if (running := _running(hass, entry.entry_id)) is not None:
         # That pass ends before its next try, and this request gets its own.
-        running.asked = (after, retry)
+        # With nothing to wait for itself, it keeps an earlier request's wait.
+        waits = running.asked[0] if running.asked is not None else None
+        running.asked = (after or waits, retry)
         return
     run = _runs(hass).setdefault(entry.entry_id, _Run())
     run.task = entry.async_create_background_task(

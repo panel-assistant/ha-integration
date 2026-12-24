@@ -714,12 +714,17 @@ async def test_an_update_that_ends_as_a_pass_gives_up_gets_its_own_pass(
     assert panel.state.connections == 1
 
 
+@pytest.mark.parametrize("reinstalled", [False, True], ids=["alone", "reinstalled"])
 async def test_an_update_that_ends_early_in_a_pass_gets_all_its_tries(
     hass: HomeAssistant,
     panel: Any,  # noqa: F811
     monkeypatch: pytest.MonkeyPatch,
+    reinstalled: bool,
 ) -> None:
-    """The older pass stops, and the update's own waits for its grant repair."""
+    """The older pass stops, and the update's own waits for its grant repair.
+
+    An add flow the owner finishes meanwhile asks too, with nothing to wait for.
+    """
     await _prepare_repair(panel)
     entry = panel.entry
     attempt = device_setup.async_attempt
@@ -732,6 +737,8 @@ async def test_an_update_that_ends_early_in_a_pass_gets_all_its_tries(
         tries += 1
         if tries == 2:
             device_setup.async_start(hass, entry, after=grants)
+            if reinstalled:
+                device_setup.async_request(hass, entry, device_setup.OWED_INSTALL)
         return await attempt(*args, **kwargs)
 
     monkeypatch.setattr(device_setup, "async_attempt", tried)
