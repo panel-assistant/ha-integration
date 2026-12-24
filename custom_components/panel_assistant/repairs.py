@@ -925,7 +925,15 @@ class InstallerFailureFlow(RepairsFlow):
                 executor = await async_get_install_executor(self.hass)
                 # An install whose worker stopped is ended, as the add dialog
                 # does; the new one would only join it and never run.
-                await executor.async_end_stalled_jobs(stopped_now=True)
+                ended = await executor.async_end_stalled_jobs(stopped_now=True)
+                if any(
+                    job.phase is InstallPhase.RECOVERY_REQUIRED
+                    and job.target.adb_serial == receipt.target.adb_serial
+                    for job in ended
+                ):
+                    # The panel may still be installing: its owner is told to
+                    # look first, and the next Retry starts.
+                    return "retry_failed"
                 fresh = await async_retry_install_job(self.hass, receipt)
                 finished = await executor.async_wait(fresh.job_id)
                 if finished.phase is not InstallPhase.HEALTHY_UNCLAIMED:

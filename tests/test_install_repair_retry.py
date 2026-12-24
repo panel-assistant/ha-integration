@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Awaitable, Callable
 from dataclasses import fields, replace
 from typing import Any
 from unittest.mock import AsyncMock
@@ -24,6 +25,10 @@ from custom_components.panel_assistant.build_feed import (
 )
 from custom_components.panel_assistant.client import normalize_address
 from custom_components.panel_assistant.const import DOMAIN
+from custom_components.panel_assistant.install_artifacts import (
+    ArtifactCustodyError,
+    ArtifactErrorCode,
+)
 from custom_components.panel_assistant.install_executor import (
     InstallExecutor,
     async_get_install_executor,
@@ -483,10 +488,10 @@ async def test_retry_holds_when_the_panel_now_holds_only_the_old_app(
     assert [receipt.job_id for receipt in await manager.async_list()] == [old.job_id]
 
 
-async def test_retry_replaces_an_install_whose_worker_stopped(
+async def _failed_install(
     hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """A Retry that broke part way does not make the next one fail as well."""
+) -> tuple[Harness, Callable[[], Awaitable[Any]]]:
+    """An install that failed before it sent anything, and a press of its Retry."""
     panel, build = harness_target(), harness_artifact()
     contract = {
         item.name: getattr(build, item.name)
@@ -540,6 +545,15 @@ async def test_retry_replaces_an_install_whose_worker_stopped(
         await hass.async_block_till_done()
         return await flow.async_step_retry_result()
 
+    harness.preflight_error = None
+    return harness, press_retry
+
+
+async def test_retry_replaces_an_install_whose_worker_stopped(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A Retry that broke part way does not make the next one fail as well."""
+    harness, press_retry = await _failed_install(hass, monkeypatch)
     harness.preflight_error = OSError("the worker broke")  # type: ignore[assignment]
     assert (await press_retry())["step_id"] == "retry_error"
     assert "install" not in harness.events
@@ -548,5 +562,27 @@ async def test_retry_replaces_an_install_whose_worker_stopped(
     assert (await press_retry())["type"] is FlowResultType.CREATE_ENTRY
 
     assert harness.events.count("install") == 1
+    manager = await async_get_install_job_manager(hass)
     phases = [job.phase for job in await manager.async_list()]
     assert sorted(phases) == ["failed", "failed", "healthy_unclaimed"]
+
+
+async def test_retry_first_says_the_panel_may_still_be_installing(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The worker stopped during the install itself, whose answer never came."""
+    harness, press_retry = await _failed_install(hass, monkeypatch)
+    harness.install_error = InstallAdbError(InstallAdbErrorCode.INSTALL_AMBIGUOUS)
+    harness.local_cleanup_error = ArtifactCustodyError(ArtifactErrorCode.IO_FAILED)
+    assert (await press_retry())["step_id"] == "retry_error"
+    assert harness.events.count("install") == 1
+    harness.install_error = harness.local_cleanup_error = None
+
+    assert (await press_retry())["step_id"] == "retry_error"
+    assert harness.events.count("install") == 1
+    manager = await async_get_install_job_manager(hass)
+    phases = [job.phase for job in await manager.async_list()]
+    assert sorted(phases) == ["failed", "recovery_required"]
+
+    assert (await press_retry())["type"] is FlowResultType.CREATE_ENTRY
+    assert harness.events.count("install") == 2
