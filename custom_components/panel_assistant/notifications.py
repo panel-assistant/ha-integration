@@ -27,7 +27,7 @@ from homeassistant.components.notify.legacy import BaseNotificationService
 from homeassistant.components.websocket_api.connection import ActiveConnection
 from homeassistant.components.websocket_api.decorators import websocket_command
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import HomeAssistant, callback
+from homeassistant.core import HomeAssistant, callback, valid_entity_id
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import device_registry as dr
 from homeassistant.util import slugify
@@ -40,6 +40,7 @@ from .transport_protocol import (
     COMMAND_TIMEOUT,
     ERR_INVALID_VALUE,
     ERR_SESSION_UNKNOWN,
+    FEATURE_NOTIFICATION_CAMERA,
     NOTIFICATION_CALLBACK_SCHEMA,
     OUTCOME_APPLIED,
 )
@@ -248,6 +249,13 @@ def _request(message: Any, title: Any, data: Any) -> _Request:
         raise _error(
             "invalid", reason="data.image must be a path on this Home Assistant"
         )
+    # The Companion app's camera field. It carries other entities there too, and
+    # those stay ignored here.
+    camera = data.get("entity_id")
+    if not isinstance(camera, str) or not camera.startswith("camera."):
+        camera = None
+    elif len(camera) > 255 or not valid_entity_id(camera):
+        raise _error("invalid", reason="data.entity_id must name a camera entity")
     actions = _actions(data["actions"]) if "actions" in data else None
     tag = _tag(data)
     timeout = data.get("timeout")
@@ -271,6 +279,8 @@ def _request(message: Any, title: Any, data: Any) -> _Request:
         "sticky",
         "tts_text",
     }
+    if camera is not None:
+        known.add("entity_id")
     unknown = len(data.keys() - known) + len(
         push.keys() - {"interruption-level", "sound"}
     )
@@ -285,6 +295,8 @@ def _request(message: Any, title: Any, data: Any) -> _Request:
         notification["title"] = title
     if image is not None:
         notification["image"] = image
+    if camera is not None:
+        notification["camera"] = camera
     if actions is not None:
         notification["actions"] = actions
     if timeout is not None:
@@ -444,6 +456,8 @@ class PanelNotificationService(BaseNotificationService):
         if remaining_ms <= 0:
             self._not_shown(entry_id, "its ttl ran out before delivery")
             return
+        if FEATURE_NOTIFICATION_CAMERA not in session.features:
+            notification.pop("camera", None)
         if CAPABILITY_NOTIFICATION_RICH not in session.capabilities:
             # An older panel refuses unknown fields; it still presents the text.
             notification.pop("image", None)

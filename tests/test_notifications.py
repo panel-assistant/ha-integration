@@ -207,6 +207,9 @@ async def test_native_queue_subscription_and_panel_arrival_share_identity(
         ({"message": "🙂" * 1025}, "invalid"),
         ({"message": "x", "title": "🙂" * 65}, "invalid"),
         ({"message": "x", "data": {"unknown": "x" * 16384}}, "invalid"),
+        ({"message": "x", "data": {"entity_id": "camera."}}, "invalid"),
+        ({"message": "x", "data": {"entity_id": "camera.Front Door"}}, "invalid"),
+        ({"message": "x", "data": {"entity_id": "camera." + "a" * 249}}, "invalid"),
     ],
 )
 async def test_unsupported_content_and_invalid_payloads_never_leave_ha(
@@ -679,6 +682,56 @@ async def test_same_ha_image_reaches_capable_panel_and_text_reaches_older_one(
     assert [(r["message"], r["title"]) for r in records] == [
         ("Someone is at the door", "Doorbell")
     ]
+
+
+@pytest.mark.parametrize(
+    ("capabilities", "features", "entity_id", "carried"),
+    [
+        # An app that plays the camera, one that cannot, and one older still.
+        (["notification_rich_v1"], ["notification_camera_v1"], "camera.porch", True),
+        (["notification_rich_v1"], [], "camera.porch", False),
+        ([], [], "camera.porch", False),
+        # The Companion field names other entities too; the card has no use for them.
+        (["notification_rich_v1"], ["notification_camera_v1"], "light.porch", False),
+        (["notification_rich_v1"], ["notification_camera_v1"], ["camera.a"], False),
+    ],
+)
+async def test_a_camera_reaches_only_an_app_that_plays_it(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_user: Any,
+    hass_read_only_access_token: str,
+    capabilities: list[str],
+    features: list[str],
+    entity_id: Any,
+    carried: bool,
+) -> None:
+    """Every other panel still gets the same card, without the camera."""
+    entry = await _setup(hass, hass_read_only_user.id)
+    panel = await _connect(
+        hass,
+        hass_ws_client,
+        hass_read_only_access_token,
+        capabilities=["state", "notifications_v2", *capabilities],
+        features=features,
+    )
+    call = _call(
+        hass,
+        "notify",
+        _service(entry),
+        {"message": "Someone is at the door", "data": {"entity_id": entity_id}},
+    )
+    event = (await _receive(panel.client))["event"]
+    expected = {
+        "id": event["command_id"],
+        "message": "Someone is at the door",
+        "prominence": "passive",
+    }
+    if carried:
+        expected["camera"] = "camera.porch"
+    assert event["notification"] == expected
+    await panel.answer(event["command_id"], "applied")
+    await call
 
 
 ACTIONS_PANEL = ["state", "notifications_v2", "notification_rich_v1"]
