@@ -211,6 +211,8 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
         self.client = client
         self._entry_id = entry_id
         self.identity_mismatch = False
+        # What the running poll heard, until its snapshot is published.
+        self.observed_health: PanelHealth | None = None
         # A Panel Assistant-driven update restarts the app on purpose, so its
         # failed polls are not reported as errors.
         self.expected_restart = False
@@ -1451,6 +1453,7 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
         """Reconcile owed setup when Core has accepted the new observation."""
         # Stamps when the cached health and status were read, for reports.
         super()._async_refresh_finished()
+        self.observed_health = None
         entry = self._entry()
         if entry is not None and CONF_DEVICE_SETUP_OWED in entry.data:
             async_observe_completion(self.hass, entry)
@@ -1470,6 +1473,9 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
         The current health observation supplies the running build number. Then
         an update whose Repair the owner cleared is confirmed the same way.
         """
+        # Withdrawing it wakes automatic updates before this poll is published.
+        if is_current is None or is_current():
+            self.observed_health = health
         await self._async_withdraw_update_failure(
             health,
             is_current=is_current,
