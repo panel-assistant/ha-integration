@@ -87,7 +87,11 @@ async def test_panels_share_cold_gecko_offer(
     monkeypatch.setattr(
         HaPaneldDataUpdateCoordinator,
         "reported_storage_usage",
-        property(lambda _: SimpleNamespace(available_bytes=2 * len(APK))),
+        property(
+            lambda _: SimpleNamespace(
+                available_bytes=2 * len(APK), max_app_update_bytes=None
+            )
+        ),
     )
     for panel in (first, second):
         data = panel.coordinator.data

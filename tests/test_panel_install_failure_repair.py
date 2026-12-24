@@ -202,7 +202,7 @@ async def test_storage_failure_reaches_repair_report_and_verified_retry(
     description = strings[f"{prefix}.fix_flow.step.init.description"].format(
         **placeholders
     )
-    assert "Free some internal storage" in description
+    assert "does not have enough free storage" in description
 
     url = f"/api/repairs/issues/fix/{flow['flow_id']}"
     response = await admin.post(url, json={"next_step_id": "support_report"})
@@ -216,7 +216,7 @@ async def test_storage_failure_reaches_repair_report_and_verified_retry(
     assert retry["step_id"] == "retry_error"
     assert retry["errors"] == {"base": "retry_failed"}
     assert (
-        "Free some internal storage"
+        "does not have enough free storage"
         in retry["description_placeholders"]["panel_install_guidance"]
     )
     still_open = issues.async_get_issue(DOMAIN, issue_id)
@@ -837,7 +837,7 @@ async def test_open_repair_renders_current_retry_result(
     )
     error_text = strings[f"{prefix}.error.{retry['errors']['base']}"]
     assert "{retry" not in description
-    storage_advice = "Free some internal storage"
+    storage_advice = "does not have enough free storage"
     assert "model-specific WebView update guide" not in description
     updated_links = updated.translation_placeholders or {}
     assert f"({updated_links['repair_url']})" in description

@@ -59,7 +59,7 @@ async def test_gecko_retry_keeps_feed_apk(
     coordinator.data = replace(
         coordinator.data, status=replace(coordinator.data.status, webview=webview)
     )
-    storage = SimpleNamespace(available_bytes=2 * len(apk))
+    storage = SimpleNamespace(available_bytes=2 * len(apk), max_app_update_bytes=None)
     monkeypatch.setattr(
         HaPaneldDataUpdateCoordinator,
         "reported_storage_usage",

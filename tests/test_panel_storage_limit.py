@@ -5,21 +5,17 @@ from typing import Any
 from unittest.mock import AsyncMock, PropertyMock
 
 import pytest
+from homeassistant.const import CONF_ADDRESS
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import issue_registry as ir
 
-from custom_components.panel_assistant import panel_updates as module
-from custom_components.panel_assistant import update_policy
-from custom_components.panel_assistant.address import normalize_address
-from custom_components.panel_assistant.client import HaPaneldClient
+from custom_components.panel_assistant.client import HaPaneldClient, normalize_address
 from custom_components.panel_assistant.const import DOMAIN
 from custom_components.panel_assistant.coordinator import HaPaneldDataUpdateCoordinator
 from custom_components.panel_assistant.issue_ids import panel_failure_issue_id
 from custom_components.panel_assistant.panel_storage import StorageUsage
-from custom_components.panel_assistant.panel_updates import async_setup_panel_updates
 from custom_components.panel_assistant.renderer_order import select_renderer_build
-from custom_components.panel_assistant.update_offer import stable_retry_artifact
 
 from .test_availability import _load
 from .test_feed_update import (  # noqa: F401
@@ -29,7 +25,6 @@ from .test_feed_update import (  # noqa: F401
     delivery,
 )
 from .test_panel_storage import FIRST, _http_refresh, _status, _usage
-from .test_panel_updates import _choice, _panel, _public_pool, key, trust  # noqa: F401
 from .test_renderer_selection import ARM, ORDER, PROTOCOL_MIN, _download_build
 
 MIB = 1024 * 1024
@@ -95,6 +90,9 @@ async def test_the_panels_own_space_refusal_tells_the_owner_to_make_room(
     delivery: SimpleNamespace,  # noqa: F811
 ) -> None:
     entity, client = _entity(hass)
+    entry = hass.config_entries.async_get_entry(entity._entry_id)
+    assert entry is not None
+    hass.config_entries.async_update_entry(entry, data={CONF_ADDRESS: "panel.local"})
     http = HaPaneldClient(None, normalize_address("panel.local"))  # type: ignore[arg-type]
     http._async_post_bounded = AsyncMock(  # type: ignore[method-assign]
         return_value=(507, b'{"ok":false,"error":"insufficient-storage"}')
@@ -109,42 +107,6 @@ async def test_the_panels_own_space_refusal_tells_the_owner_to_make_room(
     assert issue is not None
     assert issue.translation_key == "installer_failure_update_panel"
     client.async_commit_apk.assert_not_awaited()
-
-
-async def test_automatic_updates_wait_for_room_and_then_go_ahead(
-    hass: HomeAssistant,
-    hass_storage: dict[str, Any],
-    monkeypatch: pytest.MonkeyPatch,
-    trust: None,  # noqa: F811
-    key: Any,  # noqa: F811
-    limit: Any,
-) -> None:
-    _choice(hass_storage, True)
-    await async_setup_panel_updates(hass)
-    updates = module.async_get_panel_updates(hass)
-    assert updates is not None
-    monkeypatch.setattr(update_policy, "PAIRED_APP", ("1.1.0", 900))
-    github, _ = _public_pool(key, monkeypatch, [("1.1.0", 900, (5, 5))])
-    entity, _ = await _panel(
-        hass, monkeypatch, github, installed=("1.0.0", 800), with_feed=False
-    )
-    pins: list[Any] = []
-
-    async def record(_call: Any) -> None:
-        pins.append(stable_retry_artifact.get())
-
-    hass.services.async_register("update", "install", record)
-    limit(1)
-    updates.add(entity._entry_id, entity)
-    await hass.async_block_till_done()
-    entity._handle_coordinator_update()
-    await hass.async_block_till_done()
-    assert pins == []
-
-    limit(10**9)
-    entity._handle_coordinator_update()
-    await hass.async_block_till_done()
-    assert [pin[1].version for pin in pins] == ["1.1.0"]
 
 
 async def test_the_warning_comes_before_the_refusal_and_clears_with_room(

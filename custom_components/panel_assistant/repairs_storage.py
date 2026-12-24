@@ -42,6 +42,9 @@ def async_reconcile_storage_issue(
             severity=ir.IssueSeverity.WARNING,
             translation_key=ISSUE_PANEL_STORAGE_LOW,
             learn_more_url=url,
-            translation_placeholders={"panel": panel_display_name(hass, entry)},
+            translation_placeholders={
+                "panel": panel_display_name(hass, entry),
+                "learn_more_url": url,
+            },
             data={"entry_id": entry.entry_id},
         )

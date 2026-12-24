@@ -117,7 +117,7 @@ async def _retry(
             "deferred",
             "install_unavailable:no_space",
             "insufficient_storage",
-            "Free some internal storage",
+            "does not have enough free storage",
             "normal",
         ),
         (
@@ -146,7 +146,7 @@ async def _retry(
             "deferred",
             "install_unavailable:no_space",
             "eligible",
-            "Free some internal storage",
+            "does not have enough free storage",
             "no_install_route",
             id="storage-with-lost-install-route",
         ),
@@ -251,7 +251,7 @@ async def test_terminal_webview_repair_explains_the_next_action_and_keeps_retry_
             )
         if evidence_mode == "current_with_receipt":
             assert (
-                "Free some internal storage"
+                "does not have enough free storage"
                 not in menu["description_placeholders"]["webview_guidance"]
             )
         assert (
