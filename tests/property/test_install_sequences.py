@@ -573,19 +573,30 @@ class InstallMachine(RuleBasedStateMachine):
         )
         if refused is not None:
             self.refused_at = self._now()
-        elif await async_clear_judged_failure(hass, ISSUE_ID, flow._retry_judged):
-            self._repair_cleared()
+            return
+        told = await async_failure_events(hass, ISSUE_ID)
+        if await async_clear_judged_failure(hass, ISSUE_ID, flow._retry_judged):
+            self._repair_cleared(told)
 
     async def _clear_error(self) -> None:
         flow = InstallerFailureFlow()
         flow.hass = self.home.hass
         bind_issue(flow, ISSUE_ID)
+        told = await async_failure_events(flow.hass, ISSUE_ID)
         await flow.async_step_clear_error({})
-        self._repair_cleared()
+        self._repair_cleared(told)
 
-    def _repair_cleared(self) -> None:
+    def _repair_cleared(self, told: list[dict[str, Any]]) -> None:
         ir.async_delete_issue(self.home.hass, DOMAIN, ISSUE_ID)
-        self.cleared.append(self._now())
+        # An install that failed just now, and is not reported yet, was not
+        # what the owner cleared: its Repair may still come.
+        last = max(self.receipts(), key=lambda job: job.updated_at)
+        unseen = (
+            last.phase in {P.FAILED, P.RECOVERY_REQUIRED}
+            and last.updated_at > max(self.cleared, default="")
+            and last.job_id not in {event.get("job_id") for event in told}
+        )
+        self.cleared.append(last.updated_at if unseen else self._now())
 
     pauses = st.none() | st.tuples(
         st.sampled_from(["start", *sorted(ANSWERS), "verify"]), st.integers(0, 40)
@@ -643,10 +654,10 @@ class InstallMachine(RuleBasedStateMachine):
     )
     def cancel(self, step: str, turns: int, beside: bool) -> None:
         """The owner cancels, perhaps just as another dialog finishes it."""
+        job_id = self._unfinished()[0].job_id
 
         async def cancel() -> None:
             executor = await async_get_install_executor(self.home.hass)
-            job_id = self._unfinished()[0].job_id
             if worker := executor._tasks.get(job_id):
                 await self._reach(step, turns, worker)
             ending = asyncio.create_task(executor.async_cancel_job(job_id))
