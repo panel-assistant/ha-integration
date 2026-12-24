@@ -49,6 +49,7 @@ from .saved_updates import (
     _slow_transfer_rate,
     _unresolved_apk_updates,
     _verified_app_bundle,
+    repair_updates,
     requires_app_completion_proof,
     saved_apk_update,
     saved_panel_install_reason,
@@ -505,14 +506,7 @@ async def async_clear_update_failure_if_installed(
             return verified_success
         if previous.get("webview_pending") and not webview_completed:
             return False
-        updates = [
-            event
-            for event in events
-            if isinstance(event, dict)
-            and event.get("kind") == "update"
-            # What the owner cleared asks nothing of a newer delivery's proof.
-            and (event is previous or event.get("owner_cleared") is not True)
-        ]
+        updates = repair_updates(events)
         # Update proved the APK it delivered. Only indirect observations
         # need the failed transfer's engine. The store checks outstanding
         # submissions separately against the delivered digest.

@@ -77,17 +77,31 @@ def saved_typed_update(events: object) -> dict[str, Any] | None:
     )
 
 
+def repair_updates(events: object) -> list[dict[str, Any]]:
+    """The saved updates a Repair is about, oldest first.
+
+    Once a newer one follows the owner's Clear error, what they cleared is
+    kept but no longer asks for proof or a retry.
+    """
+    if not isinstance(events, list):
+        return []
+    updates = [
+        event
+        for event in events
+        if isinstance(event, dict) and event.get("kind") == "update"
+    ]
+    return [
+        event for event in updates if event.get("owner_cleared") is not True
+    ] or updates
+
+
 def saved_apk_update(events: object) -> dict[str, Any] | None:
     """Find the APK whose submission or saved terminal result requires proof."""
-    if not isinstance(events, list):
-        return None
     return next(
         (
             event
-            for event in reversed(events)
-            if isinstance(event, dict)
-            and event.get("kind") == "update"
-            and isinstance(event.get("target_version"), str)
+            for event in reversed(repair_updates(events))
+            if isinstance(event.get("target_version"), str)
             and (
                 event.get("apk_submission") is True
                 or _verified_app_bundle(event)
@@ -126,16 +140,7 @@ def requires_app_completion_proof(
 
 
 def _latest_update(events: object) -> dict[str, Any] | None:
-    if not isinstance(events, list):
-        return None
-    return next(
-        (
-            event
-            for event in reversed(events)
-            if isinstance(event, dict) and event.get("kind") == "update"
-        ),
-        None,
-    )
+    return next(reversed(repair_updates(events)), None)
 
 
 def _saved_target_code(target: str, artifact: object) -> int | None:
