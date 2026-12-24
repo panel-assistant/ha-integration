@@ -77,6 +77,44 @@ async def test_saved_repairs_get_links_without_raising_the_fault_again(
         assert issue.translation_placeholders[name] == value
 
 
+@pytest.mark.parametrize(
+    ("key", "topic"),
+    [
+        (
+            "installer_failure_health_unreachable",
+            "installer_failure_health_check_failed",
+        ),
+        ("installer_failure_update_panel", "installer_failure_update"),
+        ("installer_failure_update_slow_transfer", "installer_failure_update"),
+        ("installer_failure_update_webview", "installer_failure_update"),
+    ],
+)
+async def test_a_saved_failure_repair_keeps_the_help_section_it_shares(
+    hass: HomeAssistant, key: str, topic: str
+) -> None:
+    """These explanations have no section of their own on the help page."""
+    ir.async_create_issue(
+        hass,
+        DOMAIN,
+        "saved_repair",
+        is_fixable=True,
+        is_persistent=True,
+        severity=ir.IssueSeverity.ERROR,
+        translation_key=key,
+        translation_placeholders={"panel": "Kitchen", "transfer_rate": "1"},
+        data={"key": "saved_repair"},
+    )
+    assert await async_setup_component(hass, DOMAIN, {})
+    issue = ir.async_get(hass).async_get_issue(DOMAIN, "saved_repair")
+    assert issue is not None and issue.translation_placeholders
+    for link in (
+        issue.learn_more_url,
+        issue.translation_placeholders["repair_url"],
+        issue.translation_placeholders["learn_more_url"],
+    ):
+        assert parse_qs(urlsplit(link or "").query)["issue"] == [topic]
+
+
 def assert_repair_links(issue: IssueEntry) -> None:
     """Check an issue emitted by a real caller, including native flow help."""
     assert issue.learn_more_url
