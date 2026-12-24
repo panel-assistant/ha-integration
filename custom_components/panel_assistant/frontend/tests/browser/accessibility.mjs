@@ -22,48 +22,52 @@ async function openTab(page, [tab, ready, , query = ''], dark) {
 }
 // The installer needs a panel on USB to move on by itself, so each step is shown the way the page shows it.
 async function openStep(page, step) {
-  await page.goto(installer);
   await page.evaluate(name => {
     for (const section of document.querySelectorAll('section.step')) section.hidden = section.id !== `step-${name}`;
     document.querySelectorAll('details').forEach(d => { d.open = true; });
   }, step);
 }
-/** The page's failures, one line per rule, element and measured value. */
-async function failures(page) {
-  await page.evaluate(AXE);
+/** The page's failures, one line per rule, element and measured value. Names and sizes are the same in both themes. */
+async function failures(page, dark) {
   return page.evaluate(async runOnly => {
     const { violations } = await window.axe.run(document, { runOnly, resultTypes: ['violations'] });
     return violations.flatMap(rule => rule.nodes.map(node => {
       const seen = node.any[0]?.data;
       return `${rule.id} ${node.target.flat().join(' ')}${seen?.contrastRatio ? ` ${seen.contrastRatio}:1, ${seen.fgColor} on ${seen.bgColor}` : ''}`;
     }));
-  }, RULES);
+  }, dark ? ['color-contrast', 'link-in-text-block'] : RULES);
 }
-/** Open one state in one theme and return its failures. */
-async function check(open, dark) {
+/** Run `use` on a page in one theme, with axe-core loaded into every document it opens. */
+async function withPage(dark, use) {
   // Reduced motion stops a transition from being measured half way through its colours.
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, colorScheme: dark ? 'dark' : 'light', reducedMotion: 'reduce' });
-  try { await open(page); return await failures(page); } finally { await page.close(); }
+  try { await page.addInitScript(AXE); return await use(page); } finally { await page.close(); }
 }
 
-const cells = [false, true].flatMap(dark => [
-  ...TABS.map(tab => [`${tab[0]}${tab[3] || ''}`, page => openTab(page, tab, dark)]),
-  ...STEPS.map(step => [`installer ${step}`, page => openStep(page, step)]),
-].map(([name, open]) => [`${name} ${dark ? 'dark' : 'light'}`, () => check(open, dark)]));
 const found = [];
-try {
+let views = 0;
+const measure = async (page, name, dark) => { views++; found.push(...(await failures(page, dark)).map(line => `${name}: ${line}`)); };
+const jobs = [
   // The check must be able to fail inside the sidebar's shadow root, where every tab is drawn.
-  const seeded = await check(async page => {
+  () => withPage(false, async page => {
     await openTab(page, TABS[0], false);
     await page.evaluate(() => { document.querySelector('panel-assistant-sidebar').shadowRoot.querySelector('#all').insertAdjacentHTML('beforeend',
       '<p id="t-faint" style="color:#999;background:#fff">Faint text</p><select id="t-unnamed"><option>One</option></select>'); });
-  }, false);
-  for (const expected of [/^color-contrast .*#t-faint/, /^select-name .*#t-unnamed/]) assert.ok(seeded.some(line => expected.test(line)), `${expected} is reported: ${seeded.join('; ')}`);
-  const queue = cells.values();
-  await Promise.all(Array.from({ length: 3 }, async () => {
-    for (const [name, run] of queue) found.push(...(await run()).map(line => `${name}: ${line}`));
-  }));
+    const seeded = await failures(page, false);
+    for (const expected of [/^color-contrast .*#t-faint/, /^select-name .*#t-unnamed/]) assert.ok(seeded.some(line => expected.test(line)), `${expected} is reported: ${seeded.join('; ')}`);
+  }),
+  ...[false, true].flatMap(dark => [
+    ...TABS.map(tab => () => withPage(dark, async page => { await openTab(page, tab, dark); await measure(page, `${tab[0]}${tab[3] || ''} ${dark ? 'dark' : 'light'}`, dark); })),
+    () => withPage(dark, async page => {
+      await page.goto(installer);
+      for (const step of STEPS) { await openStep(page, step); await measure(page, `installer ${step} ${dark ? 'dark' : 'light'}`, dark); }
+    }),
+  ]),
+];
+try {
+  const queue = jobs.values();
+  await Promise.all(Array.from({ length: 4 }, async () => { for (const job of queue) await job(); }));
 } finally { await browser.close(); server.close(); }
 for (const line of found.sort()) console.log(`FAIL ${line}`);
-assert.equal(found.length, 0, `${found.length} accessibility failures in ${cells.length} views`);
-console.log(`${cells.length} views meet WCAG 2.2 AA in light and dark`);
+assert.equal(found.length, 0, `${found.length} accessibility failures in ${views} views`);
+console.log(`${views} views meet WCAG 2.2 AA in light and dark`);
