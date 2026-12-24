@@ -1057,9 +1057,8 @@ class InstallJobManager:
             )
             subcode = f"job:{reason}"
             if (
-                reason is InstallEndReason.OWNER_CANCELLED
-                and current.phase in _PANEL_UNTOUCHED_PHASES
-            ):
+                reason is InstallEndReason.OWNER_CANCELLED or current.cancel_requested
+            ) and current.phase in _PANEL_UNTOUCHED_PHASES:
                 ended = replace(
                     ended,
                     phase=InstallPhase.CANCELLED,
