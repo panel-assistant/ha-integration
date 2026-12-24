@@ -14191,11 +14191,14 @@ var hi = class {
 			});
 		} else if (l.connected === !1) o();
 		else if (n.op === "subscribe") {
-			let e = Promise.resolve().then(() => l.subscribeMessage((e) => {
-				if (e?.closed === !0) {
+			let e = Promise.resolve().then(() => l.subscribeMessage((t) => {
+				if (t?.kind === "ended") {
+					if (this.#n.get(n.command_id) !== e) return;
+					this.#n.delete(n.command_id), this.end(!0), this.closed(), this.opened();
+				} else if (t?.closed === !0) {
 					if (this.#n.delete(n.command_id), i !== this.#r) return;
 					this.#i = !0, this.closed();
-				} else a(e);
+				} else a(t);
 			}, c, { resubscribe: !1 }));
 			this.#n.set(n.command_id, e), e.catch(() => {
 				this.#n.get(n.command_id) === e && this.#n.delete(n.command_id), o();

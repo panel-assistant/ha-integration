@@ -1297,6 +1297,25 @@ test('relayed subscriptions forward updates, close on reconnect and end with the
   assert.equal(target.posted.length, posted);
 });
 
+test('a relayed subscription ended by its number opens again with the page\'s others, and one the page ended says nothing', async () => {
+  const { subs, target } = await relaying(fakeHass());
+  const relayed = () => subs.filter(sub => sub.message.type === 'panel_assistant/ui');
+  for (const id of ['s1', 's2', 's3']) fromWindow(target, { type: RELAY_TYPE, frame: { kind: 'manage', command_id: id, op: 'subscribe', args: { family: id } } });
+  await tick();
+
+  // Home Assistant's server says its last word on every end, before it answers it: the page's own is no news to it.
+  fromWindow(target, { type: RELAY_TYPE, frame: { kind: 'manage', command_id: 'u', op: 'unsubscribe', args: { subscription: 's1' } } }); await tick();
+  const posted = target.posted.length;
+  relayed()[0].callback({ kind: 'ended' });
+  assert.equal(target.posted.length, posted);
+
+  relayed()[1].callback({ kind: 'ended' }); await tick();
+  assert.deepEqual(target.posted.slice(posted).map(([message]) => message), [{ type: RELAY_TYPE, closed: true }, { type: RELAY_TYPE, open: true }]);
+  assert.deepEqual(relayed().map(sub => sub.unsubscribed), [1, 0, 1], 'the page opens them all again, so the ones left are ended');
+  relayed()[2].callback({ kind: 'ended' });
+  assert.equal(target.posted.length, posted + 2);
+});
+
 function signInWindows(t, blocked = false) {
   const original = window.open;
   const opened = [];
