@@ -292,6 +292,8 @@ class EntityFilterRuntime:
                         released.status == "already_sent"
                         and slot.publisher.release_confirmed(session)
                     ):
+                        # Filtering stays on; an uncertain release stays paused.
+                        slot.publisher.resume(session)
                         respond(
                             self._settings_refused(
                                 released.reason or "release_unconfirmed"
@@ -318,8 +320,11 @@ class EntityFilterRuntime:
                         return
                     result = (terminal, None)
                 if (
-                    enabled
-                    and self._settings_enabled(result[0])
+                    (
+                        self._settings_enabled(result[0])
+                        if enabled
+                        else result[0].outcome != "applied"
+                    )
                     and await authorized()
                     and slot.publisher.can_resume(session)
                 ):
