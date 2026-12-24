@@ -11046,8 +11046,7 @@ var Qt = 50, $t = "/* Findings: a set's explanation reads like the card's own no
 		].includes(e?.code) || (this.#a = null, this.#c = !0);
 	}
 	#z(e) {
-		let t = this.#c;
-		this.#R(e), !t && this.#h?.connected === !1 && (this.#c = "lost");
+		this.#R(e), this.#h?.connected === !1 && (this.#c = "lost");
 	}
 	async #B(e = !1) {
 		let t = ++this.#p, n = e ? this.#d : 0, r = e ? this.#f : 0;
@@ -11372,10 +11371,7 @@ var Qt = 50, $t = "/* Findings: a set's explanation reads like the card's own no
 				key: "retiredRemoved"
 			};
 		} catch (e) {
-			this.#N(r, i) && (this.#S = null, this.#c = !0, this.#T = {
-				kind: "error",
-				key: dn[e?.code] ?? "failed"
-			});
+			this.#N(r, i) && (this.#S = null, this.#R(e), this.#T = this.#l);
 		} finally {
 			this.#N(r, i) && (this.#o = !1, this.render(), this.#I());
 		}

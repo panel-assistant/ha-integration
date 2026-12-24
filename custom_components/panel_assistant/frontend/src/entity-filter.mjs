@@ -326,11 +326,9 @@ export class EntityFilter {
   }
 
   // A read lost with the connection left nothing in doubt, so it holds only until Home Assistant is back.
-  // A hold already there is an edit or a removal that may have been stored, and stays.
   #readFailure(error) {
-    const held = this.#needsReload;
     this.#failure(error);
-    if (!held && this.#connection?.connected === false) this.#needsReload = 'lost';
+    if (this.#connection?.connected === false) this.#needsReload = 'lost';
   }
 
   async #load(live = false) {
@@ -713,8 +711,9 @@ export class EntityFilter {
     } catch (error) {
       if (this.#current(generation, dashboard)) {
         this.#archive = null;
-        this.#needsReload = true;
-        this.#retiredResult = { kind: 'error', key: ERRORS[error?.code] ?? 'failed' };
+        // Said on the page as well: a reconnect clears the retired card but not the Reload hold.
+        this.#failure(error);
+        this.#retiredResult = this.#result;
       }
     } finally { if (this.#current(generation, dashboard)) { this.#busy = false; this.render(); this.#drain(); } }
   }
