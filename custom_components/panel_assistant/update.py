@@ -296,6 +296,11 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
             return None
         return self._offer.label(artifact), artifact
 
+    async def async_read_panel(self) -> bool:
+        """Read the panel now, and say whether it answered."""
+        await self.coordinator.async_refresh()
+        return self.coordinator.last_update_success
+
     def _handle_coordinator_update(self) -> None:
         """Re-read the build number whenever the app on the panel changes."""
         self._progress.hold_through_restart(self.hass)
