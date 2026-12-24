@@ -44,6 +44,11 @@ _LOGGER = logging.getLogger(__name__)
 MAX_DOCUMENT_BYTES = 128 * 1024
 _ID = re.compile(r"[a-z0-9](?:[a-z0-9.-]{0,126}[a-z0-9])?")
 _INTENT_RECEIPT_FIELDS = ("intent_id", "sequence", "ref")
+# What a panel was last seen doing. Every start and every session change observes
+# it again, and nothing but the display reads the stored word before that.
+_PROGRESS = frozenset(
+    {"pending", "offline", "unsupported", "applying", "current", "error"}
+)
 
 
 def _profile(
@@ -286,6 +291,33 @@ def _matches_receipt(receipt: dict[str, Any], token: dict[str, Any] | None) -> b
     )
 
 
+def _crash_safe(stored: dict[str, Any] | None, latest: dict[str, Any]) -> bool:
+    """Whether the stored library lacks nothing but progress from the latest one.
+
+    A stored rejection or rollback stops its intent from being sent again, so
+    leaving one is written. A stored "applied" stops nothing.
+    """
+    if stored is None:
+        return False
+    before, after = stored.get("managed", {}), latest["managed"]
+    if {**stored, "managed": {**before, "intents": None}} != {
+        **latest,
+        "managed": {**after, "intents": None},
+    }:
+        return False
+    old, new = before.get("intents", {}), after["intents"]
+    return old.keys() == new.keys() and all(
+        old[entry_id] == intent
+        or (
+            intent["state"] in _PROGRESS
+            and old[entry_id]["state"] in _PROGRESS | {"applied"}
+            and {**old[entry_id], "state": None, "result": None}
+            == {**intent, "state": None, "result": None}
+        )
+        for entry_id, intent in new.items()
+    )
+
+
 def _activation_generation(catalog: dict[str, Any]) -> int | None:
     activation = catalog.get("activation")
     generation = activation.get("generation") if isinstance(activation, dict) else None
@@ -388,6 +420,8 @@ class ProfileLibrary:
         self._migrations: dict[str, Any] = {}
         self._lock = asyncio.Lock()
         self._load_error = False
+        # The document last read back from the store; None once that is unknown.
+        self._stored: dict[str, Any] | None = None
         self._installation = uuid.uuid4().hex
         self._heads: dict[str, str] = {}
         self._members: dict[str, str] = {}
@@ -494,6 +528,7 @@ class ProfileLibrary:
             self._sequence = sequence
             self._deferred_clears = deferred_clears
             self.generation = generation
+            self._stored = saved
         except ValueError, TypeError, KeyError, AttributeError, yaml.YAMLError:
             self._load_error = True
             _LOGGER.error("Saved profile library is invalid; refusing to overwrite it")
@@ -565,7 +600,8 @@ class ProfileLibrary:
     @staticmethod
     async def _async_save_verified(
         store: Store[dict[str, Any]], saved: dict[str, Any], *, durable: bool = False
-    ) -> None:
+    ) -> dict[str, Any]:
+        """Save and return the store's own copy of what it now holds."""
         # Core can expose its queued data on readback before writing it to disk.
         if durable and store.hass.is_stopping:
             raise HomeAssistantError(messages.SHUTTING_DOWN)
@@ -573,8 +609,10 @@ class ProfileLibrary:
         # readback, not the error, decides whether the profiles were saved.
         with suppress(WriteError):
             await store.async_save(saved)
-        if await store.async_load() != saved:
+        stored = await store.async_load()
+        if stored is None or stored != saved:
             raise HomeAssistantError(messages.LIBRARY_NOT_SAVED)
+        return stored
 
     @staticmethod
     def _validate_state(
@@ -968,9 +1006,13 @@ class ProfileLibrary:
                 "sequence": sequence,
             },
         }
-        await self._async_save_verified(
-            self.store, saved, durable=require_durable or record_catalog
-        )
+        durable = require_durable or record_catalog
+        # A save that needs the disk is still refused while Core is stopping.
+        if (durable and self.hass.is_stopping) or not _crash_safe(self._stored, saved):
+            self._stored = None  # A failed write can still have reached the disk.
+            self._stored = await self._async_save_verified(
+                self.store, saved, durable=durable
+            )
         self._custom, self._retained, self._recovery = custom, retained, recovery
         self._assignments, self._migrations = assignments, migrations
         self._heads, self._members, self._effective = heads, members, effective
