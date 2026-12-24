@@ -20,6 +20,11 @@ from typing import Any
 from unittest.mock import AsyncMock
 
 import pytest
+from adb_shell.exceptions import (
+    AdbConnectionError,
+    AdbTimeoutError,
+    TcpTimeoutException,
+)
 from homeassistant.core import HomeAssistant
 
 from custom_components.panel_assistant import (
@@ -569,6 +574,45 @@ async def test_a_panel_home_assistant_cannot_reach_back_is_told_as_unreachable(
     assert helper.probes == panel.state.connections == 0
     assert "NoAnswerError" in device_setup.recent_tries(entry.entry_id)[-1]["reason"]
     await hass.config_entries.async_unload(entry.entry_id)
+
+
+@pytest.mark.parametrize(
+    ("lost", "error"),
+    [
+        (TcpTimeoutException("silent"), "panel_setup_timeout"),
+        (AdbTimeoutError("silent"), "panel_setup_timeout"),
+        (AdbConnectionError("closed"), "panel_connection_unavailable"),
+    ],
+    ids=["silent-socket", "silent-stream", "closed"],
+)
+async def test_a_connection_lost_during_the_admin_claim_is_told_as_one(
+    hass: HomeAssistant,
+    panel: Any,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+    lost: Exception,
+    error: str,
+) -> None:
+    """Android stopped answering mid-command; the next Submit finishes."""
+    await _prepare_repair(panel)
+    entry = panel.entry
+    flow = await _open_setup_repair(hass, entry)
+    device = adb_protocol.AdbDeviceAsync
+    android = device.streaming_shell
+
+    async def shell(self: Any, command: str, **kwargs: Any) -> Any:
+        if "HAPANELD_ADMIN_BEGIN" in command:
+            raise lost
+        async for chunk in android(self, command, **kwargs):
+            yield chunk
+
+    monkeypatch.setattr(device, "streaming_shell", shell)
+    assert (await _submit(flow))["errors"] == {"base": error}
+    _assert_left_to_owner(hass, entry)
+    assert panel.state.connections == panel.state.closes == 1
+
+    monkeypatch.setattr(device, "streaming_shell", android)
+    assert (await _submit(flow))["type"] == "create_entry"
+    _assert_finished(hass, entry)
 
 
 @pytest.mark.parametrize("caller", ["submit", "operation"])

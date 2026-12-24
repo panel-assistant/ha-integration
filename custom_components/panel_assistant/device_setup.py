@@ -38,6 +38,11 @@ from typing import Any, Final
 
 import voluptuous as vol
 from adb_shell.adb_device_async import AdbDeviceAsync
+from adb_shell.exceptions import (
+    AdbConnectionError,
+    AdbTimeoutError,
+    TcpTimeoutException,
+)
 from homeassistant.components.repairs import RepairsFlowResult
 from homeassistant.config_entries import ConfigEntry, ConfigEntryState
 from homeassistant.const import CONF_ADDRESS
@@ -1646,13 +1651,17 @@ async def async_attempt(
         if not network and _approvals(hass, entry) != asked:
             # Denied or lapsed at the panel: the owner is asked to approve it.
             return blocked("panel_approval", detail, admin=refusal)
-        if isinstance(err, TimeoutError):
+        # adb_shell's own errors derive from neither TimeoutError nor OSError.
+        if isinstance(err, (TimeoutError, AdbTimeoutError, TcpTimeoutException)):
             return blocked("panel_setup_timeout", detail, admin=refusal)
         if isinstance(err, CannotConnectError):
             # Only the address check raises it: the panel's own connection can
             # be up while Home Assistant cannot reach the panel.
             return blocked("panel_unreachable", detail, admin=refusal)
-        if isinstance(err, (AdbCredentialError, InstallNetworkError, OSError)):
+        if isinstance(
+            err,
+            (AdbCredentialError, InstallNetworkError, AdbConnectionError, OSError),
+        ):
             return blocked("panel_connection_unavailable", detail, admin=refusal)
         if isinstance(err, adb.InstallAdbError):
             if err.code is adb.InstallAdbErrorCode.AUTHORIZATION_REQUIRED:
