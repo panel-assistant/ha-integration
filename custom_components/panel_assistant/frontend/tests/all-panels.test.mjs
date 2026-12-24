@@ -188,6 +188,18 @@ test('the Settings tab shows the fleet log policy and applies each row as it is 
   assert.equal($('#log-result').getAttribute('data-kind'), 'error');
 });
 
+test('a port outside the allowed range asks to check the host, URL and port', async () => {
+  const hass = withPolicy(fakeHass(), view({ destination: 'tcp' }));
+  const { $ } = await mount(hass, false, '/all/settings');
+  await tick();
+  hass.handlers['panel_assistant/fleet_log_policy/set'] = () => { throw Object.assign(Error('refused'), { code: 'invalid_format' }); };
+  $('#log-host').value = 'collector.lan';
+  commit($('#log-port'), '70000');
+  await tick(); await tick();
+  assert.equal(sets(hass)[0].port, 70000);
+  assert.equal($('#log-result').textContent, M.errorInvalid);
+});
+
 test('a refresh leaves a host being typed alone', async () => {
   const hass = withPolicy(fakeHass(), view({ destination: 'udp' }));
   const { $ } = await mount(hass, false, '');

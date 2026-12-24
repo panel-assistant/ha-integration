@@ -709,7 +709,8 @@ class CardView {
   #controls(card, messages) {
     const p = this.#parts;
     const controls = new Set(card.controls ?? []);
-    const live = card.state === 'online' && card.preview !== false;
+    // Only a live session describes controls, so a panel that cannot show its screen still offers them.
+    const live = card.state === 'online' && (card.preview !== false || controls.size > 0);
     // Screen: the switch and slider follow the panel's report, except while dragged or just sent.
     const hasScreen = live && controls.has('screen');
     setHidden(p.screen, !hasScreen);
@@ -767,7 +768,8 @@ class CardView {
     setHidden(p.buttons, shown.length === 0);
     // Online by its polls but with no session to Panel Assistant: its controls wait for the session.
     const why = live ? '' : card.state === 'restarting' ? messages.whyRestarting
-      : card.state === 'online' ? messages.whyNoSession : messages.whyOffline;
+      : card.state === 'online' ? messages.whyNoSession
+      : card.state === 'not_loaded' ? messages.whyNotLoaded : messages.whyOffline;
     setText(p.why, why);
     setHidden(p.why, !why);
     setText(p.error, this.#error?.text ?? '');
