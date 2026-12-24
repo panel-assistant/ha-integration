@@ -170,7 +170,7 @@ export class LogsView {
     this.#end(true);
     // A request made while Home Assistant is away is sent when it is back, beside the one the reconnect makes.
     if (hass.connection.connected === false) return;
-    const subscription = { connection: hass.connection, unsubscribe: null };
+    const subscription = { connection: hass.connection, unsubscribe: null, read: false };
     this.#subscription = subscription;
     subscription.unsubscribe = Promise.resolve().then(() => hass.connection.subscribeMessage(event => {
       if (this.#subscription !== subscription || !event) return;
@@ -188,7 +188,7 @@ export class LogsView {
         this.#newestSeen = Math.max(this.#newestSeen, record.sequence);
         return this.#clearedUpTo === null || record.sequence > this.#clearedUpTo;
       });
-      if (event.kind === 'backlog') this.#records = mergeRecords([], fresh, true);
+      if (event.kind === 'backlog') { subscription.read = true; this.#records = mergeRecords([], fresh, true); }
       else if (event.kind === 'records') this.#records = mergeRecords(this.#records, fresh);
       else return;
       this.#host.render();
@@ -245,7 +245,9 @@ export class LogsView {
     setAttr(this.#$('log-filter'), 'aria-label', messages.filterText);
     const records = this.#frozen ?? this.#records;
     const shown = filterRecords(records, this.#filters).slice(0, ROW_LIMIT);
-    setText(this.#$('logs-live'), note ? this.#$('logs-note-text').textContent : records.length ? '' : messages.logsEmpty);
+    // That there are no lines is announced only once they have been read.
+    const empty = this.#subscription?.read && !records.length;
+    setText(this.#$('logs-live'), note ? this.#$('logs-note-text').textContent : empty ? messages.logsEmpty : '');
     const list = this.#$('log-list');
     // Not following: the first row in view keeps its place on screen as lines arrive above it.
     const anchor = this.#following ? null : firstInView(list);

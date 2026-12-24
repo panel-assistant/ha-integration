@@ -159,6 +159,21 @@ test('Delete asks first and removes only that backup', async () => {
   assert.ok(asked[0].includes(backupTime('2026-11-16T03:00:00Z', 'en')));
 });
 
+test('the same result twice in a row is announced twice: the status line is emptied before each action', async () => {
+  const { $, hass } = await open({ 'panel_assistant/panel_backups/delete': () => ({}) });
+  window.confirm = () => true;
+  hass.fetchWithAuth = async () => ({ ok: false, status: 500 });
+  const snapshot = id => walk(card($, 'one')).find(e => e.getAttribute('data-snapshot') === id);
+  for (const [action, said] of [[M.delete, M.deleted], [M.download, M.downloadFailed]]) {
+    for (const id of ['s1', 's2']) {
+      press(snapshot(id), action);
+      assert.equal($('#pb-live').textContent, '', `${action} ${id}`);
+      await tick(); await tick();
+      assert.equal($('#pb-live').textContent, said);
+    }
+  }
+});
+
 test('Download fetches the kept archive with the signed-in user and saves it under the snapshot id', async () => {
   const { $, hass } = await open();
   const fetched = [];

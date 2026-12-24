@@ -159,6 +159,8 @@ export class PanelBackups {
   #panel(entryId) { return this.#panels?.find(panel => panel.entry_id === entryId); }
   #result(entryId, kind, key, values = {}) { this.#said = { kind, key, values }; this.#status.set(entryId, this.#said); }
   #say(...result) { this.#result(...result); this.render(); }
+  // Before an action whose result may read the same as the last: the status line announces only a change.
+  #unsay() { this.#said = null; this.render(); }
   #phase(restore, changes) { this.#said = Object.assign(restore, changes); }
 
   async #backUp(entryId) {
@@ -175,6 +177,7 @@ export class PanelBackups {
   async #delete(entryId, takenAt, target) {
     const m = this.#m;
     if (!window.confirm(formatFrontendMessage(m.deleteConfirm, { time: backupTime(takenAt, this.#language) }))) return;
+    this.#unsay();
     try {
       await this.#host.hass().callWS({ type: `${PREFIX}/delete`, entry_id: entryId, ...target });
       this.#result(entryId, 'ok', 'deleted');
@@ -187,6 +190,7 @@ export class PanelBackups {
   }
 
   async #download(entryId, path, filename) {
+    this.#unsay();
     const hass = this.#host.hass();
     try {
       const response = await hass.fetchWithAuth(`/api/${PREFIX}/${encodeURIComponent(entryId)}/${path}`);
