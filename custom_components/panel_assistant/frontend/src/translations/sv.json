@@ -990,7 +990,7 @@
     "capturing": "Tar en skärmbild…",
     "tapHint": "Klicka på bilden för att trycka på motsvarande ställe på panelen.",
     "viewOnlyHint": "Du kan se panelens skärm, men tryck på bilden skickas inte till panelen.",
-    "shotFailed": "The panel did not send a screenshot. Try Refresh, then Dashboard.",
+    "shotFailed": "The panel did not send a screenshot. Try Refresh.",
     "sendingTap": "Skickar tryck…",
     "tapDone": "Tryck skickat. Skärmbilden har uppdaterats.",
     "tapUnknown": "Det är oklart vad trycket gjorde. Tar en skärmbild…",

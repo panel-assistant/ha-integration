@@ -990,7 +990,7 @@
     "capturing": "正在擷取螢幕畫面…",
     "tapHint": "按一下圖片，就會在面板上點按相同的位置。",
     "viewOnlyHint": "這部面板支援查看螢幕畫面，但無法接收點按。",
-    "shotFailed": "The panel did not send a screenshot. Try Refresh, then Dashboard.",
+    "shotFailed": "The panel did not send a screenshot. Try Refresh.",
     "sendingTap": "正在傳送點按操作…",
     "tapDone": "已傳送點按操作。螢幕擷取畫面已更新。",
     "tapUnknown": "無法確認點按結果，正在擷取螢幕畫面…",

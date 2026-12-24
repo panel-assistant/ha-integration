@@ -990,7 +990,7 @@
     "capturing": "Se face o captură de ecran…",
     "tapHint": "Dă clic pe imagine pentru a atinge același loc pe panou.",
     "viewOnlyHint": "Acest panou poate afișa imaginea ecranului, dar nu poate primi comenzi de atingere.",
-    "shotFailed": "The panel did not send a screenshot. Try Refresh, then Dashboard.",
+    "shotFailed": "The panel did not send a screenshot. Try Refresh.",
     "sendingTap": "Se trimite comanda de atingere…",
     "tapDone": "Comanda de atingere a fost trimisă. Captura de ecran a fost actualizată.",
     "tapUnknown": "Nu se știe dacă atingerea a avut efect. Se face o captură de ecran…",

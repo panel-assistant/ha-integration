@@ -990,7 +990,7 @@
     "capturing": "Pořizuje se snímek obrazovky…",
     "tapHint": "Kliknutím na snímek klepnete na odpovídající místo na panelu.",
     "viewOnlyHint": "Tento panel může zobrazit snímek obrazovky, ale nepřijímá vzdálená klepnutí.",
-    "shotFailed": "The panel did not send a screenshot. Try Refresh, then Dashboard.",
+    "shotFailed": "Panel neposlal snímek obrazovky. Zkuste použít Obnovit.",
     "sendingTap": "Odesílá se klepnutí…",
     "tapDone": "Klepnutí odesláno. Snímek obrazovky byl aktualizován.",
     "tapUnknown": "Výsledek klepnutí není známý. Pořizuje se snímek obrazovky…",

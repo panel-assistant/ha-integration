@@ -990,7 +990,7 @@
     "capturing": "Screenshot wird erstellt…",
     "tapHint": "Klicke auf das Bild, um an dieser Stelle auf das Panel zu tippen.",
     "viewOnlyHint": "Dieses Panel kann seinen Bildschirm anzeigen, aber keine Tippbefehle empfangen.",
-    "shotFailed": "The panel did not send a screenshot. Try Refresh, then Dashboard.",
+    "shotFailed": "Das Panel hat keinen Screenshot gesendet. Wähle „Aktualisieren“ und versuche es erneut.",
     "sendingTap": "Tippbefehl wird gesendet…",
     "tapDone": "Tippbefehl gesendet. Screenshot aktualisiert.",
     "tapUnknown": "Das Ergebnis des Tippbefehls ist unklar. Ein Screenshot wird erstellt…",

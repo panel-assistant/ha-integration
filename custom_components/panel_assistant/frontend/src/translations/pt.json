@@ -990,7 +990,7 @@
     "capturing": "A capturar o ecrã…",
     "tapHint": "Clique na imagem para tocar nesse ponto do ecrã do painel.",
     "viewOnlyHint": "Pode ver o ecrã deste painel, mas não pode enviar toques.",
-    "shotFailed": "The panel did not send a screenshot. Try Refresh, then Dashboard.",
+    "shotFailed": "The panel did not send a screenshot. Try Refresh.",
     "sendingTap": "A enviar o toque…",
     "tapDone": "Toque enviado. A captura de ecrã foi atualizada.",
     "tapUnknown": "Não se sabe se o toque teve efeito. A capturar o ecrã…",

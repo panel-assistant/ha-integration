@@ -990,7 +990,7 @@
     "capturing": "Capture de l’écran en cours…",
     "tapHint": "Cliquez sur l’image pour toucher l’écran du panneau à cet endroit.",
     "viewOnlyHint": "Ce panneau peut afficher son écran, mais il n’accepte pas les appuis à distance.",
-    "shotFailed": "The panel did not send a screenshot. Try Refresh, then Dashboard.",
+    "shotFailed": "Le panneau n’a pas envoyé de capture d’écran. Essayez « Actualiser ».",
     "sendingTap": "Envoi de l’appui…",
     "tapDone": "Appui envoyé. Capture d’écran actualisée.",
     "tapUnknown": "L’effet de l’appui est inconnu. Capture de l’écran en cours…",

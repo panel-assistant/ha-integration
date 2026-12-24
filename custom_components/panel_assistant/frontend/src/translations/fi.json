@@ -990,7 +990,7 @@
     "capturing": "Otetaan näyttökuvaa…",
     "tapHint": "Napsauta kuvaa lähettääksesi napautuksen vastaavaan kohtaan paneelissa.",
     "viewOnlyHint": "Tämä paneeli voi näyttää näyttönsä, mutta ei vastaanottaa napautuksia.",
-    "shotFailed": "The panel did not send a screenshot. Try Refresh, then Dashboard.",
+    "shotFailed": "The panel did not send a screenshot. Try Refresh.",
     "sendingTap": "Lähetetään napautusta…",
     "tapDone": "Napautus lähetetty. Näyttökuva päivitetty.",
     "tapUnknown": "Napautuksen tulosta ei tiedetä. Otetaan näyttökuvaa…",

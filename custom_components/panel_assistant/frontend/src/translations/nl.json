@@ -990,7 +990,7 @@
     "capturing": "Er wordt een schermafbeelding gemaakt…",
     "tapHint": "Klik op de afbeelding om op die plek op het paneel te tikken.",
     "viewOnlyHint": "Dit paneel kan zijn scherm weergeven, maar accepteert geen tikken op afstand.",
-    "shotFailed": "The panel did not send a screenshot. Try Refresh, then Dashboard.",
+    "shotFailed": "Het paneel heeft geen schermafbeelding verstuurd. Probeer Vernieuwen.",
     "sendingTap": "Tik wordt verstuurd…",
     "tapDone": "Tik verstuurd. Schermafbeelding bijgewerkt.",
     "tapUnknown": "Het resultaat van de tik is onbekend. Er wordt een schermafbeelding gemaakt…",

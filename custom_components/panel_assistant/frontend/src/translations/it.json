@@ -990,7 +990,7 @@
     "capturing": "Acquisizione della schermata in corso…",
     "tapHint": "Fai clic sull’immagine per toccare lo schermo del pannello in quel punto.",
     "viewOnlyHint": "Questo pannello può mostrare lo schermo, ma non accetta tocchi da remoto.",
-    "shotFailed": "The panel did not send a screenshot. Try Refresh, then Dashboard.",
+    "shotFailed": "Il pannello non ha inviato una schermata. Prova a selezionare «Aggiorna».",
     "sendingTap": "Invio del tocco…",
     "tapDone": "Tocco inviato. Schermata aggiornata.",
     "tapUnknown": "L’esito del tocco è sconosciuto. Acquisizione della schermata in corso…",

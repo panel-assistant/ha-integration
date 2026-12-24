@@ -990,7 +990,7 @@
     "capturing": "Tar skjermbilde…",
     "tapHint": "Klikk i bildet for å trykke på samme sted på panelet.",
     "viewOnlyHint": "Dette panelet kan vise skjermen, men kan ikke motta trykk.",
-    "shotFailed": "The panel did not send a screenshot. Try Refresh, then Dashboard.",
+    "shotFailed": "The panel did not send a screenshot. Try Refresh.",
     "sendingTap": "Sender trykk…",
     "tapDone": "Trykk sendt. Skjermbildet er oppdatert.",
     "tapUnknown": "Det er ukjent hva trykket gjorde. Tar skjermbilde…",

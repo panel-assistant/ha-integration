@@ -788,7 +788,8 @@ class SharedWakeWords:
         self, entry_id: str, word: SharedWakeWord, key: str, reason: str = ""
     ) -> None:
         entry = self._hass.config_entries.async_get_entry(entry_id)
-        if entry is None:
+        # The answer can arrive after the word was removed or replaced.
+        if entry is None or (self._words or {}).get(word.id) != word:
             return
 
         placeholders = {

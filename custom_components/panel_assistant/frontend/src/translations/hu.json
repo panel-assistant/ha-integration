@@ -990,7 +990,7 @@
     "capturing": "Képernyőkép készítése…",
     "tapHint": "Kattints a képen arra a helyre, amelyet meg szeretnél érinteni a panelen.",
     "viewOnlyHint": "Ez a panel meg tudja jeleníteni a képernyőképét, de nem fogad érintéseket.",
-    "shotFailed": "The panel did not send a screenshot. Try Refresh, then Dashboard.",
+    "shotFailed": "The panel did not send a screenshot. Try Refresh.",
     "sendingTap": "Érintés küldése…",
     "tapDone": "Érintés elküldve. A képernyőkép frissült.",
     "tapUnknown": "Az érintés eredménye ismeretlen. Képernyőkép készítése…",

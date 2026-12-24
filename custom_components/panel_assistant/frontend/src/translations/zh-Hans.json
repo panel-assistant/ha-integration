@@ -990,7 +990,7 @@
     "capturing": "正在截取屏幕…",
     "tapHint": "点击图片即可点按面板屏幕上的对应位置。",
     "viewOnlyHint": "此面板支持查看屏幕，但不接受远程点按。",
-    "shotFailed": "The panel did not send a screenshot. Try Refresh, then Dashboard.",
+    "shotFailed": "面板未发送截图。请尝试“刷新”。",
     "sendingTap": "正在发送点按操作…",
     "tapDone": "已发送点按操作。截图已更新。",
     "tapUnknown": "点按结果未知，正在截取屏幕…",

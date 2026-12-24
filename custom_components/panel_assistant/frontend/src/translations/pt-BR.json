@@ -990,7 +990,7 @@
     "capturing": "Capturando a tela…",
     "tapHint": "Clique na imagem para tocar no mesmo ponto no painel.",
     "viewOnlyHint": "Este painel pode mostrar a tela, mas não aceita toques remotos.",
-    "shotFailed": "The panel did not send a screenshot. Try Refresh, then Dashboard.",
+    "shotFailed": "O painel não enviou uma captura de tela. Tente usar Atualizar.",
     "sendingTap": "Enviando toque…",
     "tapDone": "Toque enviado. Captura de tela atualizada.",
     "tapUnknown": "O resultado do toque é desconhecido. Capturando a tela…",

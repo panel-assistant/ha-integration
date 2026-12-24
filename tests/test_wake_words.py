@@ -1129,6 +1129,56 @@ async def test_removing_a_word_ends_its_repair_and_a_corrected_import_is_sent(
     assert ir.async_get(hass).async_get_issue(DOMAIN, repair) is None
 
 
+async def test_a_refusal_that_arrives_after_the_word_is_removed_raises_no_repair(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    panels: tuple[SessionPanel, SessionPanel, MockConfigEntry],
+) -> None:
+    kitchen, hall, hall_entry = panels
+    asked, answer = asyncio.Event(), asyncio.Event()
+
+    async def refused(event: dict[str, Any]) -> dict[str, Any]:
+        asked.set()
+        await answer.wait()
+        return {
+            "outcome": "refused",
+            "code": "invalid_value",
+            "result": {"error": "the model was not accepted by the wake-word engine"},
+        }
+
+    kitchen.answers["voice.wake_words.import"] = _installed
+    hall.answers["voice.wake_words.import"] = refused
+    await _card(
+        hass,
+        hass_ws_client,
+        type="panel_assistant/voice/set",
+        wake_words=["okay_nabu"],
+    )
+    admin = await hass_ws_client(hass)
+
+    async def send(**message: Any) -> None:
+        # Not _card: it waits for the install that is still held here.
+        await admin.send_json_auto_id(message)
+        async with asyncio.timeout(10):
+            reply = await admin.receive_json()
+        assert reply["success"], reply
+
+    await send(
+        type="panel_assistant/voice/import",
+        name="hey_pickle.json",
+        manifest=MANIFEST,
+        model=base64.b64encode(MODEL).decode(),
+    )
+    async with asyncio.timeout(5):
+        await asked.wait()
+    await send(type="panel_assistant/voice/remove", wake_word="hey_pickle")
+    answer.set()
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+    repair = f"wake_word_{hall_entry.entry_id}_hey_pickle"
+    assert ir.async_get(hass).async_get_issue(DOMAIN, repair) is None
+
+
 async def test_removing_a_word_deletes_the_sent_copies_and_reaches_a_panel_later(
     hass: HomeAssistant,
     hass_ws_client: WsClientFactory,

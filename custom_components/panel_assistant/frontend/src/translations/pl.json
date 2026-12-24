@@ -990,7 +990,7 @@
     "capturing": "Tworzenie zrzutu ekranu…",
     "tapHint": "Kliknij obraz, aby stuknąć w odpowiednie miejsce na panelu.",
     "viewOnlyHint": "Ten panel może wyświetlać obraz ekranu, ale nie przyjmuje zdalnych stuknięć.",
-    "shotFailed": "The panel did not send a screenshot. Try Refresh, then Dashboard.",
+    "shotFailed": "Panel nie przesłał zrzutu ekranu. Spróbuj użyć przycisku Odśwież.",
     "sendingTap": "Wysyłanie stuknięcia…",
     "tapDone": "Wysłano stuknięcie. Zrzut ekranu został zaktualizowany.",
     "tapUnknown": "Wynik stuknięcia jest nieznany. Trwa tworzenie zrzutu ekranu…",
