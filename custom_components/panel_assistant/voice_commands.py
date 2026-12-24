@@ -178,7 +178,10 @@ async def _async_page_path(
     home = f"/{home_url}"
     lovelace = hass.data.get(LOVELACE_DATA)
     dashboards = lovelace.dashboards if lovelace is not None else {}
-    home_dashboard = dashboards.get(None if home_url == "lovelace" else home_url)
+    home_dashboard = dashboards.get(home_url)
+    if home_dashboard is None and home_url == "lovelace":
+        # Core gives an edited default dashboard this entry at its next start.
+        home_dashboard = dashboards.get(None)
     if home_dashboard is not None:
         try:
             config = await home_dashboard.async_load(False)

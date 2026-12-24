@@ -191,13 +191,13 @@ test('USB WebView provisioning fails closed without admission and refuses candid
   };
   const haWindow = {
     crypto: webcrypto, location: { origin: 'http://ha.example:8123' },
-    addEventListener: (_, fn) => haListeners.add(fn),
+    addEventListener: (type, fn) => { if (type === 'message') haListeners.add(fn); },
     removeEventListener: (_, fn) => haListeners.delete(fn),
     open: url => { opened = new URL(url); return child; },
   };
   const installerWindow = {
     crypto: webcrypto, opener: openerProxy,
-    addEventListener: (_, fn) => installerListeners.add(fn),
+    addEventListener: (type, fn) => { if (type === 'message') installerListeners.add(fn); },
     removeEventListener: (_, fn) => installerListeners.delete(fn),
   };
   const hass = {
@@ -239,8 +239,10 @@ test('missing-version fallback route blocks legacy 1.0.9 popup before handoff an
   const fallbackRoot = 'https://install.panel-assistant.io/';
 
   let openedUrl;
+  let closes = 0;
   const child = {
     closed: false,
+    close() { closes++; },
     postMessage(data) {
       popupMessages.push(data);
       for (const fn of [...popupListeners]) {
@@ -258,7 +260,7 @@ test('missing-version fallback route blocks legacy 1.0.9 popup before handoff an
   };
   const haWindow = {
     crypto: webcrypto, location: { origin: 'http://ha.example:8123' },
-    addEventListener: (_, fn) => haListeners.add(fn),
+    addEventListener: (type, fn) => { if (type === 'message') haListeners.add(fn); },
     removeEventListener: (_, fn) => haListeners.delete(fn),
     open: url => { openedUrl = new URL(url); return child; },
   };
@@ -276,7 +278,9 @@ test('missing-version fallback route blocks legacy 1.0.9 popup before handoff an
   openerProxy.postMessage({ type: 'ha-paneld/usb-ready', nonce: legacyNonce });
   await assert.rejects(legacyHandoff.completion, { code: 'unavailable' });
   assert.deepEqual(haCalls, []);
-  assert.deepEqual(popupMessages, []);
+  assert.deepEqual(popupMessages, [{ type: 'ha-paneld/usb-stopped', nonce: legacyNonce, code: 'unavailable' }]);
+  assert.equal(closes, 1);
+  popupMessages.length = 0;
   assert.equal(legacyStates.at(-1), 'unavailable');
 
   // 2) Real gate-capable popup (receiveReleaseHandoff) announces webviewAdmit: 1, rendererAdmit: 1 on
@@ -291,7 +295,7 @@ test('missing-version fallback route blocks legacy 1.0.9 popup before handoff an
   const popupWindow = {
     isSecureContext: true, crypto: webcrypto, opener: openerProxy,
     location: { hash: openedUrl.hash, search: openedUrl.search },
-    addEventListener: (_, fn) => popupListeners.add(fn),
+    addEventListener: (type, fn) => { if (type === 'message') popupListeners.add(fn); },
     removeEventListener: (_, fn) => popupListeners.delete(fn),
   };
   const receiver = receiveReleaseHandoff({
@@ -302,8 +306,9 @@ test('missing-version fallback route blocks legacy 1.0.9 popup before handoff an
   await tick(); await tick();
   assert.equal(haCalls.length, 2);
   assert.equal(haCalls[0][0], '/api/panel_assistant/usb/release');
-  assert.equal(popupMessages.length, 1);
-  assert.equal(popupMessages[0].type, 'ha-paneld/usb-bundle');
+  // The placeholder bytes fail verification, so a stop may already follow the one bundle.
+  assert.deepEqual(popupMessages.slice(0, 2).map(({ type }) => type), ['ha-paneld/usb-answer', 'ha-paneld/usb-bundle']);
+  assert.equal(popupMessages.filter(message => message.type === 'ha-paneld/usb-bundle').length, 1);
   receiver.cancel();
   capableHandoff.cancel();
   await assert.rejects(capableHandoff.completion, err => ['cancelled', 'verification_failed'].includes(err.code));

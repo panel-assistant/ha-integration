@@ -13,6 +13,7 @@ import { handOverThenOpen, handoffOptions, receiveReleaseHandoff, requestPanelAs
   requestSetupHandover, requestWebViewAdmission } from './release-handoff.mjs';
 import { ensureNetworkAdb, panelAssistantKeyAuthenticator } from './panel-assistant-adb.mjs';
 import { readSetupAddress } from './panel-address.mjs';
+import { openPanelWifiSettings, waitForPanelAddress } from './panel-wifi.mjs';
 import { renderJourney } from './wizard-look.mjs';
 import { newNonce } from './shared.mjs';
 import { provisionUsbWebView } from './webview.mjs';
@@ -47,7 +48,7 @@ function translatePage() {
 window.addEventListener('languagechange', translatePage);
 window.addEventListener('popstate', translatePage);
 
-const STEPS = ['preparing', 'connect', 'checking', 'allow', 'confirm', 'progress', 'done', 'error'];
+const STEPS = ['preparing', 'connect', 'checking', 'allow', 'confirm', 'progress', 'wifi', 'done', 'error'];
 // A panel that trusts this computer, or never asks, answers within a moment.
 // Only one still waiting after that is asking its owner to tap Allow.
 const ALLOW_PROMPT_MS = 1500;
@@ -56,6 +57,16 @@ const manager = window.isSecureContext && navigator.usb
 const supported = Boolean(manager && navigator.locks && globalThis.indexedDB);
 let release, raw, adb, sessionAdb, store, controller, transactionPorts;
 let handoff, handoffSettings, incomingAuthenticate, panelAssistantKey, chooseRenderer;
+// Why the Home Assistant tab stopped, in words; any other code reads as a failed handoff.
+const HOME_STOPPED = new Map([
+  ['cancelled', ['handoffStopped', 'installer']],
+  ['no_answer', ['handoffStopped', 'installer']],
+  ['timeout', ['handoffNotReady', 'installer']],
+  ['delivery_failed', ['handoffNotReady', 'installer']],
+  ['invalid_response', ['handoffNotReady', 'installer']],
+  ['unavailable', ['unavailable', 'haInstall']],
+]);
+let homeStop;
 let anotherHomeAssistant = false;
 let busy = false, quarantined = false, handoffFailed = false;
 let receipt = null;
@@ -66,7 +77,7 @@ void stopPromise.catch(() => {});
 
 // Where each screen sits in the whole journey. Version was chosen in Home
 // Assistant; Set up continues on the panel's own wizard. An error stays put.
-const JOURNEY_STOP = Object.freeze({ preparing: 1, connect: 1, checking: 1, allow: 1, confirm: 2, progress: 2, done: 3 });
+const JOURNEY_STOP = Object.freeze({ preparing: 1, connect: 1, checking: 1, allow: 1, confirm: 2, progress: 2, wifi: 3, done: 3 });
 function show(step) {
   for (const name of STEPS) element(`step-${name}`).hidden = name !== step;
   if (Object.hasOwn(JOURNEY_STOP, step)) { journeyStop = JOURNEY_STOP[step]; renderJourney(element('journey'), journeyStop, document, language); }
@@ -132,7 +143,8 @@ function quarantine(key = 'installErrorConnection', group = 'errors') {
     rejectStop(new Error('session_closed'));
   }
   if (firstStop || (terminalHandoff && !handoffFailed)) {
-    if (terminalHandoff) { key = 'handoffFailure'; group = 'installer'; }
+    if (terminalHandoff) [key, group] = HOME_STOPPED.get(homeStop) ?? ['handoffFailure', 'installer'];
+    if (terminalHandoff && homeStop) support('cause', homeStop);
     support('stopped', null, { messageKey: key, group });
     message('error-text', key, group);
     handoffFailed = terminalHandoff;
@@ -199,7 +211,7 @@ function releaseReady(verified) {
 // Starting again stays in this window: the Home Assistant tab hands a reloaded
 // window the same verified release, and the saved job resumes where it stopped.
 element('retry').addEventListener('click', () => {
-  if (hasLiveOpener()) window.location.reload();
+  if (hasLiveOpener() && !homeStop) window.location.reload();
   else quarantine('handoffFailure', 'installer');
 });
 let leaving = false;
@@ -339,6 +351,68 @@ function webViewOutcomeKey(outcome) {
   return outcome === 'installed' ? 'stepWebViewUpdated' : 'stepWebViewKept';
 }
 
+// Open Android's Wi-Fi settings on the panel over the open USB session, walk
+// the owner through connecting there, and poll until the panel gets a private
+// LAN address or the owner chooses to skip.
+async function connectPanelWifi(initialResult) {
+  const abort = new AbortController();
+  const stopWifi = () => abort.abort();
+  void stopPromise.catch(stopWifi);
+  const initialOpen = await Promise.race([
+    stopPromise,
+    openPanelWifiSettings(sessionAdb, newNonce, { signal: abort.signal }),
+  ]);
+  ensureCurrent();
+  support('wifiSettings', initialOpen.opened ? initialOpen.action : 'unavailable');
+  message('wifi-text', initialOpen.opened ? 'wifiOpenedBody' : 'wifiManualBody');
+  show('wifi');
+  const openBtn = element('wifi-open');
+  const skipBtn = element('wifi-skip');
+  let reopening = false;
+  const onOpen = async () => {
+    if (reopening || quarantined || abort.signal.aborted) return;
+    reopening = true;
+    try {
+      const outcome = await openPanelWifiSettings(sessionAdb, newNonce, { signal: abort.signal });
+      if (abort.signal.aborted) return;
+      ensureCurrent();
+      support('wifiSettings', outcome.opened ? outcome.action : 'unavailable');
+      message('wifi-text', outcome.opened ? 'wifiOpenedBody' : 'wifiManualBody');
+    } catch (error) {
+      if (!quarantined && !abort.signal.aborted) fail(error);
+    } finally {
+      reopening = false;
+    }
+  };
+  let skipped = false;
+  let latest = initialResult;
+  const onSkip = () => { skipped = true; abort.abort(); };
+  openBtn.addEventListener('click', onOpen);
+  skipBtn.addEventListener('click', onSkip);
+  try {
+    const found = await Promise.race([
+      stopPromise,
+      waitForPanelAddress(sessionAdb, newNonce, transactionPorts.appPort(), {
+        signal: abort.signal,
+        isActive: () => !quarantined && !handoffFailed,
+        onProbe: result => {
+          if (result?.status === 'address_not_found' || result?.status === 'no_network') latest = result;
+        },
+      }),
+    ]);
+    ensureCurrent();
+    show('progress');
+    progress('stepOpening', 100);
+    if (found) return found;
+    if (skipped) support('wifiSettings', 'skipped');
+    return latest;
+  } finally {
+    abort.abort();
+    openBtn.removeEventListener?.('click', onOpen);
+    skipBtn.removeEventListener?.('click', onSkip);
+  }
+}
+
 // The controller runs the whole install, permissions included, under the one
 // consent; this screen only shows its progress and then hands over to the
 // panel's own setup.
@@ -367,7 +441,11 @@ async function installAll() {
   }
 
   progress('stepOpening', 100);
-  const addressResult = await readSetupAddress(sessionAdb, newNonce, transactionPorts.appPort());
+  let addressResult = await readSetupAddress(sessionAdb, newNonce, transactionPorts.appPort());
+  if (addressResult.status === 'no_network') {
+    addressResult = await connectPanelWifi(addressResult);
+    ensureCurrent();
+  }
   const missingKey = addressResult.status === 'no_network' ? 'setupNoNetwork'
     : addressResult.status === 'probe_failed' ? 'setupProbeFailed' : 'setupMissing';
   support('setupAddress', addressResult.url,
@@ -457,7 +535,7 @@ if (!supported) {
     handoffSettings = options;
     busy = true;
     const slow = setTimeout(() => { message('preparing-text', 'preparingSlow'); }, 15000);
-    handoff = receiveReleaseHandoff({ options });
+    handoff = receiveReleaseHandoff({ options, onStop(code) { homeStop = code; } });
     void handoff.completion.then(({ release: verified, authenticate, chooseRenderer: choose }) => {
       if (quarantined) return;
       incomingAuthenticate = authenticate;

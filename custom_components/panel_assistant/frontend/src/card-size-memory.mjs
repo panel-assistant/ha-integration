@@ -1,4 +1,4 @@
-// Synced by sync-widgets.mjs from panel-assistant/android at 8fb4a2d4a560471913588698142c5fe13db8a978. Do not edit.
+// Synced by sync-widgets.mjs from panel-assistant/android at f8a099decb66d8ad9cc9432cfaff7644fd97bd35. Do not edit.
 // Browser-local cosmetic cache for card footprints. It stores only stable opaque card keys and
 // bounded CSS-pixel heights; card text, settings and probe values never enter storage. Remembered
 // heights are temporary cold-shell hints, not layout authority, and are released after hydration.

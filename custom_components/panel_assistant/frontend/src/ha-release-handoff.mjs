@@ -73,6 +73,20 @@ export async function readBoundedResponse(response, limit, signal, exactSize = n
   }
 }
 
+// Tell the installer window why this one stopped: now, and again whenever that
+// window, still loading or reloaded, announces itself. An older installer copy
+// ignores it. Separate from the handoff so nothing of it stays in memory.
+function reportStop(windowObject, child, targetOrigin, nonce, code) {
+  const post = () => {
+    try { child.postMessage({ type: 'ha-paneld/usb-stopped', nonce, code }, targetOrigin); } catch { /* window gone */ }
+  };
+  windowObject.addEventListener('message', event => {
+    if (event.source === child && event.origin === targetOrigin &&
+        event.data?.type === 'ha-paneld/usb-ready' && event.data.nonce === nonce) post();
+  });
+  post();
+}
+
 /** Call directly from a user click with an application-approved installer URL. */
 export function startReleaseHandoff(hass, installerUrl, {
   rcTag = null, language = hass?.language, onState = () => {}, windowObject = window, timeoutMs = 300000,
@@ -95,11 +109,16 @@ export function startReleaseHandoff(hass, installerUrl, {
   let sweep;
   let serveTimer;
   let handingOver = false;
-  const stopServing = () => {
+  let reported = false;
+  const stopServing = code => {
     clearInterval(sweep);
     clearTimeout(serveTimer);
     delivered = undefined;
     windowObject.removeEventListener('message', receive);
+    windowObject.removeEventListener('pagehide', cancel);
+    if (reported || !child || child.closed) return;
+    reported = true;
+    reportStop(windowObject, child, targetOrigin, nonce, code);
   };
   const state = (status) => { try { onState(status); } catch { /* UI callbacks do not own delivery. */ } };
   const finish = (code = null) => {
@@ -108,11 +127,12 @@ export function startReleaseHandoff(hass, installerUrl, {
     controller.abort();
     clearTimeout(timer);
     state(code ?? 'verified');
-    if (code) { stopServing(); rejectCompletion(new HandoffError(code)); return; }
-    sweep = setInterval(() => { if (child.closed) stopServing(); }, 2000);
-    serveTimer = setTimeout(stopServing, SERVE_MS);
+    if (code) { stopServing(code); rejectCompletion(new HandoffError(code)); return; }
+    sweep = setInterval(() => { if (child.closed) stopServing('window_closed'); }, 2000);
+    serveTimer = setTimeout(() => stopServing('expired'), SERVE_MS);
     resolveCompletion();
   };
+  const cancel = () => { finish('cancelled'); stopServing('cancelled'); };
   async function deliver() {
     try {
       state('preparing');
@@ -358,6 +378,8 @@ export function startReleaseHandoff(hass, installerUrl, {
     if (event.data?.type === 'ha-paneld/usb-ready' && event.data.nonce === nonce) {
       if (exactKeys(event.data, ['type', 'nonce', 'webviewAdmit', 'rendererAdmit']) &&
           event.data.webviewAdmit === 1 && event.data.rendererAdmit === 1) {
+        // Answer at once: silence tells that window this page has gone, whenever it went.
+        child.postMessage({ type: 'ha-paneld/usb-answer', nonce }, targetOrigin);
         if (!acceptedReady && !finished) { acceptedReady = true; void deliver(); }
         // The same window reloaded: hand it the same verified bytes again.
         else if (delivered && !child.closed) {
@@ -367,7 +389,9 @@ export function startReleaseHandoff(hass, installerUrl, {
       } else if (!finished && (exactKeys(event.data, ['type', 'nonce']) ||
           exactKeys(event.data, ['type', 'nonce', 'webviewAdmit']))) {
         // An older installer copy without both policy checks must never receive a bundle.
+        // It cannot show why either, and has done nothing yet, so close it: this page says what to do.
         finish('unavailable');
+        child.close();
       }
       return;
     }
@@ -385,11 +409,13 @@ export function startReleaseHandoff(hass, installerUrl, {
       (url.protocol === 'https:' || (url.protocol === 'http:' &&
         ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname))), 'invalid_destination');
     url.searchParams.set('renderer', '1');
+    url.searchParams.set('answers', '1');
     url.searchParams.set('lang', frontendLocale(language));
     targetOrigin = url.origin;
     nonce = newNonce(windowObject.crypto);
     url.hash = new URLSearchParams({ ha_origin: windowObject.location.origin, nonce, rc: rcTag ?? '' }).toString();
     windowObject.addEventListener('message', receive);
+    windowObject.addEventListener('pagehide', cancel);
     child = windowObject.open(url.href, '_blank');
     requireValid(child, 'popup_blocked');
     timer = setTimeout(() => finish('timeout'), timeoutMs);
@@ -397,5 +423,5 @@ export function startReleaseHandoff(hass, installerUrl, {
   } catch (error) {
     finish(error instanceof HandoffError ? error.code : 'invalid_request');
   }
-  return { completion, cancel: () => { finish('cancelled'); stopServing(); } };
+  return { completion, cancel };
 }

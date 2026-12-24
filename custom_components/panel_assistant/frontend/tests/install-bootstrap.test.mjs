@@ -61,7 +61,64 @@ for (const locale of ['en', 'de']) test(`a failed handoff explains how to restar
     // The installer's own pending timers (the 15 s slow-preparation notice) would otherwise hold the process open.
     process.exit(0);
   `;
-  execFileSync(process.execPath, ['--input-type=module', '-e', script], { stdio: 'pipe' });
+  execFileSync(process.execPath, ['--input-type=module'], { input: script, stdio: ['pipe', 'pipe', 'pipe'] });
+});
+
+// Each way the Home Assistant tab gives up, the words this window then shows, and
+// the messages that must not stop it.
+test('every stop in the Home Assistant tab ends the wait with its reason and next step', () => {
+  const main = new URL('../src/install-main.mjs', import.meta.url).href;
+  const { installer, haInstall } = FRONTEND_TRANSLATIONS.en;
+  for (const [code, text] of [
+    ['cancelled', installer.handoffStopped],
+    ['no_answer', installer.handoffStopped],
+    ['timeout', installer.handoffNotReady],
+    ['delivery_failed', installer.handoffNotReady],
+    ['invalid_response', installer.handoffNotReady],
+    ['unavailable', haInstall.unavailable],
+    ['verification_failed', installer.handoffFailure],
+    ['expired', installer.handoffFailure],
+    ['a_later_reason', installer.handoffFailure],
+  ]) {
+    const script = `
+      import assert from 'node:assert/strict';
+      const elements = new Map();
+      const node = id => {
+        if (!elements.has(id)) elements.set(id, { hidden: false, dataset: {}, style: {}, textContent: '',
+          addEventListener() {}, querySelector() { return node(id + ":child"); }, setAttribute() {}, replaceChildren() {} });
+        return elements.get(id);
+      };
+      globalThis.document = { documentElement: {}, getElementById: node, querySelectorAll: () => [],
+        createElement: () => ({ setAttribute() {} }) };
+      globalThis.location = { search: '?lang=en&renderer=1' };
+      const nonce = '0'.repeat(32), sent = [], listeners = new Set();
+      const opener = { closed: false, postMessage: data => sent.push(data.type) };
+      globalThis.window = { isSecureContext: true, opener,
+        location: { search: '?lang=en&renderer=1', hash: '#ha_origin=http%3A%2F%2Fha.local%3A8123&nonce=' + nonce + '&rc=' },
+        addEventListener(type, fn) { if (type === 'message') listeners.add(fn); },
+        removeEventListener(type, fn) { listeners.delete(fn); } };
+      Object.defineProperty(globalThis, 'navigator', { value: { locks: {}, usb: { addEventListener() {} } }, configurable: true });
+      globalThis.indexedDB = {};
+      await import(${JSON.stringify(main)});
+      const settle = () => new Promise(done => setImmediate(done));
+      const send = (data, event = {}) => { for (const fn of [...listeners]) fn({ source: opener, origin: 'http://ha.local:8123', data, ...event }); };
+      const stop = { type: 'ha-paneld/usb-stopped', nonce, code: ${JSON.stringify(code)} };
+      send(stop, { source: {} }); send(stop, { origin: 'https://evil.example' });
+      send({ ...stop, nonce: '1'.repeat(32) }); send({ ...stop, extra: true }); for (const code of [7, true, null, ['cancelled']]) send({ ...stop, code }); send({ ...stop, code: 'Raw <text>' });
+      await settle();
+      assert.equal(node('step-preparing').hidden, false, 'a forged or malformed stop changes nothing');
+      send(stop, ${JSON.stringify(code === 'cancelled' ? { source: null } : {})});
+      await settle();
+      assert.equal(node('step-error').hidden, false);
+      assert.equal(node('step-preparing').hidden, true);
+      assert.equal(node('error-text').textContent, ${JSON.stringify(text)});
+      assert.equal(node('retry').hidden, true);
+      assert.ok(node('support-log').textContent.includes(${JSON.stringify(code)}));
+      assert.deepEqual(sent, ['ha-paneld/usb-ready']);
+      process.exit(0);
+    `;
+    execFileSync(process.execPath, ['--input-type=module', '-e', script], { stdio: 'pipe' });
+  }
 });
 
 function renderedJourney(scenario, locale = 'de', realCatalogue = false) {
@@ -76,39 +133,57 @@ function renderedJourney(scenario, locale = 'de', realCatalogue = false) {
     const FRONTEND_WARNING = ${JSON.stringify(FRONTEND_TRANSLATIONS.en.installer.doneAnotherHomeAssistant)};
     const target = ${JSON.stringify(target)};
     const targetLanguage = ${JSON.stringify(locale)};
-    const calls = { chooser: 0, authenticate: 0, preview: 0, install: 0, handover: 0 };
+    const calls = { chooser: 0, authenticate: 0, preview: 0, install: 0, handover: 0, wifiOpen: 0, wifiWait: 0, networkAdb: 0 };
     const elements = new Map(), handlers = new Map();
     const node = id => {
       if (!elements.has(id)) elements.set(id, { hidden: false, dataset: {}, style: {}, textContent: '', attributes: new Map(), children: [],
-        listeners: new Map(), addEventListener(type, fn) { this.listeners.set(type, fn); },
+        listeners: new Map(),
+        addEventListener(type, fn) { this.listeners.set(type, fn); },
+        removeEventListener(type, fn) { if (this.listeners.get(type) === fn) this.listeners.delete(type); },
         querySelector() { return node(id + ':child'); }, setAttribute(name, value) { this.attributes.set(name, value); }, replaceChildren(...children) { this.children = children; } });
       return elements.get(id);
     };
     globalThis.document = { documentElement: {}, getElementById: node, querySelectorAll: selector => selector === '[data-screen-message]' ? [Object.assign(node('retry'), { dataset: { screenMessage: 'tryAgain' } })] : [], createElement: () => ({ attributes: new Map(), setAttribute(name, value) { this.attributes.set(name, value); } }) };
     globalThis.location = { search: '?lang=en' };
-    let navigations = 0;
+    let navigations = 0, navigatedUrl = null, reloads = 0;
     const scheduled = [];
     const originalSetTimeout = globalThis.setTimeout;
     globalThis.setTimeout = (fn, ms, ...args) => { scheduled.push(ms); return originalSetTimeout(fn, ms, ...args); };
-    globalThis.window = { isSecureContext: true, opener: { closed: false }, location: { hash: '#handoff', reload() {}, assign() { navigations++; } },
+    globalThis.window = { isSecureContext: true, opener: { closed: false }, location: { hash: '#handoff', reload() { reloads++; }, assign(url) { navigations++; navigatedUrl = url; } },
       addEventListener(name, fn) { handlers.set(name, fn); } };
     Object.defineProperty(globalThis, 'navigator', { value: { locks: {}, usb: {} }, configurable: true });
     globalThis.indexedDB = {};
     globalThis.calls = calls;
     globalThis.authenticateRelease = async () => {
       if (scenario === 'handoff_lost') throw new Error('handoff_cancelled');
+      if (scenario === 'stopped_admission') { globalThis.homeStops('cancelled'); throw new Error('handoff_invalid'); }
       return {};
     };
     globalThis.chooseRenderer = !scenario.startsWith('renderer_') ? undefined : async () => {
       throw scenario === 'renderer_timeout' ? Object.assign(new Error('shell_timeout'), { code: 'shell_timeout' }) : new Error('handoff_invalid');
     };
+    if (scenario === 'stopped_choosing') globalThis.chooseRenderer = async () => { globalThis.homeStops('cancelled'); throw new Error('handoff_invalid'); };
+    // The Home Assistant tab has reloaded: still open, but nothing there answers this window.
+    const showsStop = () => {
+      assert.equal(node('step-error').hidden, false);
+      assert.equal(node('error-text').textContent, ${JSON.stringify(FRONTEND_TRANSLATIONS.en.installer.handoffStopped)});
+      assert.equal(node('retry').hidden, true);
+      assert.match(node('support-log').textContent, /cancelled/);
+      assert.equal(reloads, 0);
+    };
     globalThis.portOptions = null;
     globalThis.controllerOptions = null;
     globalThis.installResolve = null;
     globalThis.installReject = null;
-    globalThis.settlementHold = scenario === 'settlement_interrupted';
+    globalThis.settlementHold = scenario === 'settlement_interrupted' || scenario === 'wifi_skip_reopen_race';
+    globalThis.wifiWaitResolve = null;
+    globalThis.wifiWaitSignal = null;
+    globalThis.wifiWaitOptions = null;
+    globalThis.shellCommands = [];
+    globalThis.reopenHoldResolve = null;
+    globalThis.silentProbeStarted = false;
     const stubs = {
-      '@yume-chan/adb': 'export const AdbCommand = {}; export class AdbTcpIpService {}; export class Adb { disconnected = new Promise(() => {}); close() {} }; export const AdbDaemonTransport = { authenticate: async () => { globalThis.calls.authenticate++; return {}; } };',
+      '@yume-chan/adb': 'export const AdbCommand = {}; export class AdbTcpIpService {}; export class Adb { disconnected = new Promise(() => {}); close() {} createSocket(service) { if (!globalThis.mockSocket) throw new Error("unexpected socket"); return globalThis.mockSocket(service); } }; export const AdbDaemonTransport = { authenticate: async () => { globalThis.calls.authenticate++; return {}; } };',
       '@yume-chan/adb-credential-web': 'export default class Store {}',
       '@yume-chan/adb-daemon-webusb': 'export class AdbDaemonWebUsbDevice { static DeviceBusyError = class extends Error {}; } export class AdbDaemonWebUsbDeviceManager { constructor() {} requestDevice() { globalThis.calls.chooser++; return Promise.resolve({ raw: { close() {} }, serial: "panel", connect: async () => ({}) }); } }',
       'usb-bounds.mjs': 'export const boundedUsb = value => value;',
@@ -116,11 +191,59 @@ function renderedJourney(scenario, locale = 'de', realCatalogue = false) {
       'job-store.mjs': 'export const openJobStore = async () => ({ close() {} });',
       'usb-transaction-ports.mjs': 'export function createUsbTransactionPorts(options) { globalThis.portOptions = options; return { appPort: () => 8888 }; }',
       'install-controller.mjs': 'export function createInstallController(options) { globalThis.controllerOptions = options; return { preview: async () => { globalThis.calls.preview++; return '+JSON.stringify({receipt:null,adopt:scenario==='adopt',discarded:scenario==='adopt'?{reason:'RAW_REASON'}:null})+'; }, install: async () => { globalThis.calls.install++; return new Promise((resolve, reject) => { globalThis.installResolve = resolve; globalThis.installReject = reject; }); }, completeSetup: async () => { globalThis.settlementStarted = true; if (globalThis.settlementHold) return new Promise(resolve => { globalThis.settlementResolve = resolve; }); return {}; } }; }',
-      'release-handoff.mjs': 'export const handoffOptions = () => ({}); export const requestPanelAssistantKey = async () => null; export const requestWebViewAdmission = async () => ({ admitted: true, reason: null }); export const receiveReleaseHandoff = () => ({ cancel() {}, completion: Promise.resolve({ release: { descriptor: { versionName: "1.2.3", versionCode: 42 } }, authenticate: globalThis.authenticateRelease, chooseRenderer: globalThis.chooseRenderer }) }); export const requestSetupHandover = async () => {}; export const handOverThenOpen = async (url, options) => { globalThis.calls.handover++; options.support("Setup handover", "RAW_OUTCOME"); await options.beforeOpen(); options.open(url); };',
-      'panel-address.mjs': 'export const readSetupAddress = async () => ({ status: ' + JSON.stringify(scenario === 'no_network' ? 'no_network' : scenario === 'probe_failed' ? 'probe_failed' : 'address_not_found') + ', address: null, url: null });',
+      'release-handoff.mjs': 'export const handoffOptions = () => ({}); export const requestPanelAssistantKey = async () => null; export const requestWebViewAdmission = async () => ({ admitted: true, reason: null }); export const receiveReleaseHandoff = ({ onStop }) => { globalThis.homeStops = onStop; return { cancel() {}, completion: Promise.resolve({ release: { descriptor: { versionName: "1.2.3", versionCode: 42 } }, authenticate: globalThis.authenticateRelease, chooseRenderer: globalThis.chooseRenderer }) }; }; export const requestSetupHandover = async () => {}; export const handOverThenOpen = async (url, options) => { globalThis.calls.handover++; options.support("Setup handover", "RAW_OUTCOME"); await options.beforeOpen(); options.open(url); };',
+      'panel-assistant-adb.mjs': 'export const panelAssistantKeyAuthenticator = () => {}; export const ensureNetworkAdb = async () => { globalThis.calls.networkAdb++; return "already_on"; };',
+      'panel-address.mjs': 'export const readSetupAddress = async () => { if (globalThis.silentReadMode) { globalThis.silentProbeStarted = true; return new Promise(() => {}); } return { status: ' + JSON.stringify(scenario.startsWith('wifi_') || scenario === 'no_network' ? 'no_network' : scenario === 'probe_failed' ? 'probe_failed' : 'address_not_found') + ', address: null, url: null }; };',
+      'panel-wifi.mjs': 'export const openPanelWifiSettings = async () => { globalThis.calls.wifiOpen++; return { opened: true, action: "android.settings.WIFI_SETTINGS" }; }; export const waitForPanelAddress = async (_adb, _nonce, _port, options = {}) => { globalThis.calls.wifiWait++; globalThis.wifiWaitSignal = options.signal; globalThis.wifiWaitOptions = options; if (globalThis.wifiWaitMode === "hold") return new Promise(resolve => { globalThis.wifiWaitResolve = resolve; options.signal?.addEventListener("abort", () => resolve(null), { once: true }); }); return null; };',
     };
+    if (scenario === 'wifi_skip_reopen_race') {
+      // Exercise the real panel-wifi.mjs with held Reopen, silent USB address poll, and held completeSetup.
+      delete stubs['panel-wifi.mjs'];
+      stubs['webview.mjs'] = 'export const provisionUsbWebView = async () => "deferred";';
+      let pollTimerCallback = null;
+      const realSetTimeout = globalThis.setTimeout;
+      globalThis.setTimeout = (fn, ms, ...args) => {
+        if (ms === 2000 && node('step-wifi').hidden === false && !pollTimerCallback) {
+          pollTimerCallback = fn;
+          return { fakePoll: true };
+        }
+        return realSetTimeout(fn, ms, ...args);
+      };
+      globalThis.firePollTimer = () => { const fn = pollTimerCallback; pollTimerCallback = null; fn?.(); };
+      globalThis.mockSocket = async service => {
+        const command = service.slice('shell:'.length);
+        globalThis.shellCommands.push(command);
+        const nonceMatch = /HAPANELD_WIFISET_BEGIN:([0-9a-f]{32})/.exec(command);
+        const n = nonceMatch?.[1] ?? '';
+        const encode = text => ({
+          writable: new WritableStream(),
+          close: async () => {},
+          readable: new ReadableStream({
+            start(c) { if (text) c.enqueue(new TextEncoder().encode(text)); c.close(); },
+          }),
+        });
+        if (globalThis.shellCommands.length === 1) {
+          return encode([
+            'HAPANELD_WIFISET_BEGIN:' + n,
+            'HAPANELD_WIFISET_ENABLE_BEGIN:' + n,
+            'HAPANELD_WIFISET_ENABLE_END:' + n + ':0',
+            'HAPANELD_WIFISET_START_BEGIN:' + n,
+            'Starting: Intent { act=android.settings.WIFI_SETTINGS }',
+            'HAPANELD_WIFISET_START_END:' + n + ':0',
+            'HAPANELD_WIFISET_END:' + n,
+          ].join('\\n') + '\\n');
+        }
+        return new Promise(resolve => {
+          globalThis.reopenHoldResolve = text => resolve(encode(text));
+        });
+      };
+    }
+    if (scenario === 'wifi_manual_retry') {
+      stubs['panel-wifi.mjs'] = 'export const openPanelWifiSettings = async () => { globalThis.calls.wifiOpen++; return globalThis.calls.wifiOpen === 1 ? { opened: false, action: null } : { opened: true, action: "android.settings.WIRELESS_SETTINGS" }; }; export const waitForPanelAddress = async (_adb, _nonce, _port, options = {}) => { globalThis.calls.wifiWait++; globalThis.wifiWaitSignal = options.signal; globalThis.wifiWaitOptions = options; return new Promise(resolve => { globalThis.wifiWaitResolve = resolve; options.signal?.addEventListener("abort", () => resolve(null), { once: true }); }); };';
+    }
+    globalThis.wifiWaitMode = scenario.startsWith('wifi_') ? 'hold' : 'immediate';
     if (scenario === 'foreign' || scenario === 'settlement_interrupted') {
-      stubs['panel-assistant-adb.mjs'] = 'export const panelAssistantKeyAuthenticator = () => {}; export const ensureNetworkAdb = async () => "already_on";';
+      stubs['panel-assistant-adb.mjs'] = 'export const panelAssistantKeyAuthenticator = () => {}; export const ensureNetworkAdb = async () => { globalThis.calls.networkAdb++; return "already_on"; };';
       stubs['panel-address.mjs'] = 'export const readSetupAddress = async () => ({ status: "ready", address: "192.168.1.20", url: "http://192.168.1.20:8080/setup" });';
       stubs['release-handoff.mjs'] = 'import { handOverThenOpen as actualOpen } from '+JSON.stringify(${JSON.stringify(actualHandover)})+'; export const handoffOptions = () => ({}); export const receiveReleaseHandoff = () => ({ cancel() {}, completion: Promise.resolve({ release: { descriptor: { versionName: "1.2.3", versionCode: 42 } }, authenticate: async () => ({}) }) }); export const requestPanelAssistantKey = async () => null; export const requestWebViewAdmission = async () => ({ admitted: true, reason: null }); export const requestSetupHandover = async options => { options.onRegistration("added_to_another_home_assistant"); return "handed_over"; }; export const handOverThenOpen = async (url, options) => { globalThis.calls.handover++; return actualOpen(url, options); };';
     }
@@ -146,7 +269,12 @@ function renderedJourney(scenario, locale = 'de', realCatalogue = false) {
       assert.equal(calls.preview, 0);
       process.exit(0);
     }
-    assert.deepEqual(calls, { chooser: 1, authenticate: 1, preview: 1, install: 0, handover: 0 });
+    if (scenario === 'stopped_choosing') { assert.equal(calls.preview, 0); showsStop(); process.exit(0); }
+    assert.deepEqual(calls, { chooser: 1, authenticate: 1, preview: 1, install: 0, handover: 0, wifiOpen: 0, wifiWait: 0, networkAdb: 0 });
+    if (scenario === 'stopped_admission') {
+      await assert.rejects(portOptions.authenticate(), /handoff_invalid/);
+      showsStop(); process.exit(0);
+    }
     if (scenario === 'handoff_lost') {
       await assert.rejects(portOptions.authenticate(), /handoff_cancelled/);
       portOptions.quarantine();
@@ -197,6 +325,14 @@ function renderedJourney(scenario, locale = 'de', realCatalogue = false) {
     controllerOptions.onStagedCopy({ removed: 'RAW_STAGED_COPY' });
     assert.match(node('support-log').textContent, /RAW_SET_ASIDE[^]*RAW_STAGED_COPY/, 'the set-aside job and its file are logged');
     assert.deepEqual(calls, progressBefore);
+    if (scenario === 'stopped_retry') {
+      homeStops('cancelled');
+      const error = new Error('RAW_DIAGNOSTIC'); error.code = 'shell_timeout'; installReject(error); await pending;
+      assert.equal(node('error-text').textContent, target.errors.installErrorConnection, 'the panel fault is still named first');
+      globalThis.location.search = '?lang=en'; handlers.get('languagechange')();
+      node('retry').listeners.get('click')();
+      showsStop(); process.exit(0);
+    }
     if (scenario === 'error') {
       const error = new Error('RAW_DIAGNOSTIC'); error.code = 'shell_timeout'; installReject(error); await pending;
       assert.equal(node('step-error').hidden, false);
@@ -224,6 +360,104 @@ function renderedJourney(scenario, locale = 'de', realCatalogue = false) {
       assert.equal(navigations, 0);
       process.exit(0);
     }
+    if (scenario === 'wifi_skip_reopen_race') {
+      for (let i = 0; i < 8; i++) await tick();
+      assert.equal(node('step-wifi').hidden, false);
+      assert.equal(globalThis.shellCommands.length, 1);
+      // Enter a silent USB read in waitForPanelAddress, hold Reopen WIFI_SETTINGS, then press Skip while completeSetup holds.
+      globalThis.silentReadMode = true;
+      globalThis.firePollTimer();
+      await tick();
+      assert.equal(globalThis.silentProbeStarted, true, 'poll entered silent USB read');
+      const reopenPending = node('wifi-open').listeners.get('click')();
+      await tick();
+      assert.equal(globalThis.shellCommands.length, 2, 'Reopen issued WIFI_SETTINGS');
+      assert.ok(globalThis.shellCommands[1].includes('WIFI_SETTINGS'));
+      const skipStarted = performance.now();
+      node('wifi-skip').listeners.get('click')();
+      for (let i = 0; i < 8; i++) await tick();
+      assert.ok(performance.now() - skipStarted < 250, 'Skip leaves silent USB poll immediately');
+      assert.equal(node('step-wifi').hidden, true, 'Skip hides step-wifi while completeSetup is held');
+      assert.equal(node('step-progress').hidden, false, 'Skip shows progress while completeSetup is held');
+      assert.equal(globalThis.settlementStarted, true, 'completeSetup started without waiting on silent read');
+      // Release held Reopen with empty response: fallback WIRELESS_SETTINGS must NOT be issued after Skip.
+      globalThis.reopenHoldResolve('');
+      await reopenPending;
+      for (let i = 0; i < 6; i++) await tick();
+      assert.equal(globalThis.shellCommands.length, 2, 'aborted Reopen never issues fallback WIRELESS_SETTINGS');
+      assert.equal(globalThis.shellCommands.some(c => c.includes('WIRELESS_SETTINGS')), false);
+      // Release held completeSetup: finishes cleanly on doneNoWifi.
+      globalThis.settlementResolve({});
+      await pending;
+      assert.equal(node('step-done').hidden, false);
+      assert.equal(node('done-text').textContent, target.installer.doneNoWifi);
+      process.exit(0);
+    }
+    if (scenario.startsWith('wifi_')) {
+      for (let i = 0; i < 6; i++) await tick();
+      assert.equal(node('step-wifi').hidden, false, 'offline panel enters the Wi-Fi walkthrough step');
+      assert.equal(node('journey').children.findIndex(item => item.attributes.has('aria-current')), 3);
+      assert.equal(calls.wifiOpen, 1);
+      assert.equal(calls.wifiWait, 1);
+      const expectedWifiBody = scenario === 'wifi_manual_retry'
+        ? target.installer.wifiManualBody : target.installer.wifiOpenedBody;
+      assert.equal(node('wifi-text').textContent, expectedWifiBody);
+      const wifiBefore = { ...calls };
+      globalThis.location.search = '?lang=en'; handlers.get('languagechange')();
+      assert.equal(node('wifi-text').textContent, scenario === 'wifi_manual_retry'
+        ? ${JSON.stringify(FRONTEND_TRANSLATIONS.en.installer.wifiManualBody)}
+        : ${JSON.stringify(FRONTEND_TRANSLATIONS.en.installer.wifiOpenedBody)});
+      assert.deepEqual(calls, wifiBefore, 'switching language on step-wifi never replays settings open or poll');
+      globalThis.location.search = '?lang=' + targetLanguage; handlers.get('languagechange')();
+      if (scenario === 'wifi_manual_retry') {
+        await node('wifi-open').listeners.get('click')();
+        assert.equal(calls.wifiOpen, 2);
+        assert.equal(node('wifi-text').textContent, target.installer.wifiOpenedBody);
+        assert.ok(node('support-log').textContent.includes('WIRELESS_SETTINGS'));
+      }
+      if (scenario === 'wifi_disconnect') {
+        portOptions.quarantine();
+        await tick();
+        assert.equal(globalThis.wifiWaitSignal.aborted, true, 'USB disconnect aborts the Wi-Fi poll immediately');
+        globalThis.wifiWaitResolve({ status: 'ready', address: '192.168.1.99', url: 'http://192.168.1.99:8888/setup' });
+        await pending;
+        assert.equal(node('step-done').hidden, true);
+        assert.equal(node('step-error').hidden, false);
+        assert.equal(calls.handover, 0);
+        assert.equal(navigations, 0);
+        assert.equal(node('wifi-open').listeners.size, 0, 'step-wifi listeners are cleaned up on exit');
+        assert.equal(node('wifi-skip').listeners.size, 0);
+        process.exit(0);
+      }
+      if (scenario === 'wifi_skip' || scenario === 'wifi_skip_ipv6') {
+        if (scenario === 'wifi_skip_ipv6') {
+          globalThis.wifiWaitOptions.onProbe({ status: 'address_not_found', address: null, url: null });
+        }
+        node('wifi-skip').listeners.get('click')();
+        assert.equal(globalThis.wifiWaitSignal.aborted, true, 'skipping aborts the Wi-Fi poll immediately');
+        await pending;
+        assert.equal(node('step-done').hidden, false);
+        assert.equal(node('done-text').textContent, scenario === 'wifi_skip_ipv6'
+          ? target.installer.doneManual : target.installer.doneNoWifi);
+        assert.ok(node('support-log').textContent.includes('skipped'));
+        assert.equal(node('wifi-open').listeners.size, 0);
+        assert.equal(node('wifi-skip').listeners.size, 0);
+        process.exit(0);
+      }
+      // wifi_joins and wifi_manual_retry: panel acquires an address and setup carries on in the same tab.
+      globalThis.wifiWaitResolve({ status: 'ready', address: '192.168.1.99', url: 'http://192.168.1.99:8888/setup' });
+      await pending;
+      assert.equal(node('step-done').hidden, false);
+      assert.equal(node('done-text').textContent, target.installer.doneOpening);
+      assert.equal(node('open-setup').hidden, false);
+      assert.equal(node('open-setup').href, 'http://192.168.1.99:8888/setup');
+      assert.equal(calls.handover, 1);
+      assert.equal(calls.networkAdb, 1);
+      assert.equal(scheduled.includes(1200), true, 'same-tab handover schedules navigation to setup');
+      assert.equal(node('wifi-open').listeners.size, 0);
+      assert.equal(node('wifi-skip').listeners.size, 0);
+      process.exit(0);
+    }
     await pending;
     assert.equal(node('step-done').hidden, false);
     assert.equal(node('journey').children.findIndex(item => item.attributes.has('aria-current')), 3);
@@ -248,14 +482,16 @@ function renderedJourney(scenario, locale = 'de', realCatalogue = false) {
       assert.equal(navigations, 0);
     }
     assert.deepEqual(calls, doneBefore);
-    assert.deepEqual(calls, { chooser: 1, authenticate: 1, preview: 1, install: 1, handover: 1 });
+    const expectedWifi = scenario === 'no_network' ? 1 : 0;
+    assert.deepEqual(calls, { chooser: 1, authenticate: 1, preview: 1, install: 1, handover: 1,
+      wifiOpen: expectedWifi, wifiWait: expectedWifi, networkAdb: 1 });
     // Closing USB after success is not a failure: the done screen stays.
     portOptions.quarantine();
     assert.equal(node('step-done').hidden, false);
     assert.equal(node('step-error').hidden, true);
     }
   `;
-  execFileSync(process.execPath, ['--input-type=module', '-e', script], { stdio: 'pipe' });
+  execFileSync(process.execPath, ['--input-type=module'], { input: script, stdio: ['pipe', 'pipe', 'pipe'] });
 }
 
 for (const locale of ['de', 'cs', 'pt-BR']) {
@@ -275,11 +511,22 @@ for (const locale of ['de', 'nb', 'pt']) {
 }
 
 for (const locale of ['de', 'cs', 'zh-Hans']) {
-  test(`${locale}: a panel with no network says it is not on Wi-Fi, distinct from probe failure`, () => {
-    renderedJourney('no_network', locale, true);
+  test(`${locale}: a panel with no network opens Wi-Fi settings and carries on into setup once it gets an address`, () => {
+    renderedJourney('wifi_joins', locale, true);
+    renderedJourney('wifi_skip', locale, true);
     renderedJourney('probe_failed', locale, true);
   });
 }
+
+test('manual Wi-Fi fallback retries opening settings, IPv6-only skip uses manual wording, and USB disconnect aborts cleanly', () => {
+  renderedJourney('wifi_manual_retry', 'de', true);
+  renderedJourney('wifi_skip_ipv6', 'de', true);
+  renderedJourney('wifi_disconnect', 'de', true);
+});
+
+test('skip leaves a silent USB poll immediately, shows progress during held settlement, and stops held Reopen fallback', () => {
+  renderedJourney('wifi_skip_reopen_race', 'de', true);
+});
 
 test('a failed handoff stays visible after the transaction stops', () => renderedJourney('handoff_lost'));
 
@@ -290,6 +537,65 @@ test('a panel that stops answering while the app is chosen keeps Try again', () 
 test('an installed app that did not start asks for it to be opened, not for a new install', () => renderedJourney('launch_refused'));
 
 test('an app found during the install offers Try again, which reconnects it', () => renderedJourney('target_installed'));
+
+test('a USB chooser closed first and a Home Assistant page reloaded after it: Try again names the stop', () => {
+  const main = new URL('../src/install-main.mjs', import.meta.url).href;
+  const script = `
+    import assert from 'node:assert/strict';
+    import { registerHooks } from 'node:module';
+    const elements = new Map();
+    const node = id => {
+      if (!elements.has(id)) elements.set(id, { hidden: false, dataset: {}, style: {}, textContent: '',
+        listeners: new Map(), addEventListener(type, fn) { this.listeners.set(type, fn); },
+        querySelector() { return node(id + ':child'); }, setAttribute() {}, replaceChildren() {} });
+      return elements.get(id);
+    };
+    globalThis.document = { documentElement: {}, getElementById: node, querySelectorAll: () => [], createElement: () => ({ setAttribute() {} }) };
+    globalThis.location = { search: '?lang=en&renderer=1' };
+    const nonce = '0'.repeat(32), listeners = new Set();
+    let reloads = 0;
+    const opener = { closed: false, postMessage() {} };
+    globalThis.window = { isSecureContext: true, opener, crypto,
+      location: { search: '?lang=en&renderer=1', hash: '#ha_origin=http%3A%2F%2Fha.local%3A8123&nonce=' + nonce + '&rc=', reload() { reloads++; } },
+      addEventListener(type, fn) { if (type === 'message') listeners.add(fn); }, removeEventListener(type, fn) { listeners.delete(fn); } };
+    Object.defineProperty(globalThis, 'navigator', { value: { locks: {}, usb: {} }, configurable: true });
+    globalThis.indexedDB = {};
+    // Only the browser's chooser and the signature check are stood in for.
+    const stubs = {
+      '@yume-chan/adb-daemon-webusb': 'export class AdbDaemonWebUsbDevice { static DeviceBusyError = class extends Error {}; } export class AdbDaemonWebUsbDeviceManager { async requestDevice() { throw new DOMException("No device selected.", "NotFoundError"); } }',
+      'usb-bounds.mjs': 'export const boundedUsb = value => value;',
+      'apk-verifier.mjs': 'export const verifyApkBundle = async () => ({ descriptor: { versionName: "1.2.3", versionCode: 42 } });',
+    };
+    registerHooks({
+      resolve(specifier, context, next) { return Object.hasOwn(stubs, specifier) ? { url: 'stub:' + specifier, shortCircuit: true } : next(specifier, context); },
+      load(url, context, next) {
+        const name = url.startsWith('stub:') ? url.slice(5) : url.split('/').at(-1);
+        return Object.hasOwn(stubs, name) ? { format: 'module', source: stubs[name], shortCircuit: true } : next(url, context);
+      },
+    });
+    await import(${JSON.stringify(main)});
+    const settle = async () => { for (let i = 0; i < 5; i++) await new Promise(done => setImmediate(done)); };
+    const send = (data, source) => { for (const fn of [...listeners]) fn({ source, origin: 'http://ha.local:8123', data: { nonce, ...data } }); };
+    const bytes = new Uint8Array(1);
+    send({ type: 'ha-paneld/usb-bundle', apk: new Blob(['x']), bundle: { tag: 'v1.2.3', checksum: bytes, checksumSignature: bytes, descriptor: bytes, descriptorSignature: bytes } }, opener);
+    await settle();
+    assert.equal(node('step-connect').hidden, false);
+    await node('connect').listeners.get('click')();
+    await settle();
+    assert.equal(node('step-error').hidden, false);
+    assert.notEqual(node('retry').hidden, true, 'closing the chooser is an ordinary error');
+    send({ type: 'ha-paneld/usb-stopped', code: 'cancelled' }, null);
+    node('retry').listeners.get('click')();
+    assert.equal(reloads, 0);
+    assert.equal(node('error-text').textContent, ${JSON.stringify(FRONTEND_TRANSLATIONS.en.installer.handoffStopped)});
+    assert.equal(node('retry').hidden, true);
+    process.exit(0);
+  `;
+  execFileSync(process.execPath, ['--input-type=module', '-e', script], { stdio: 'pipe' });
+});
+
+for (const scenario of ['stopped_choosing', 'stopped_admission', 'stopped_retry'])
+  test(`a Home Assistant tab that stopped after delivery is named, never offered a reload: ${scenario}`, () => renderedJourney(scenario));
 
 test('losing USB while display settlement is pending cannot mark finished or open setup', () => renderedJourney('settlement_interrupted'));
 
@@ -394,7 +700,7 @@ function cableTimer(leg) {
     }
     process.exit(0);
   `;
-  execFileSync(process.execPath, ['--input-type=module', '-e', script], { stdio: 'pipe' });
+  execFileSync(process.execPath, ['--input-type=module'], { input: script, stdio: ['pipe', 'pipe', 'pipe'] });
 }
 
 test('a panel that waits for Allow is asked for it, and the cable timer waits too', () => cableTimer('allow'));
