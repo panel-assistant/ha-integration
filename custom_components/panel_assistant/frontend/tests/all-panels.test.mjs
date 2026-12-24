@@ -485,14 +485,14 @@ test('the All panels Settings tab turns the search for panels other apps know on
   markup.length = 0;
   const hass = withPolicy(fakeHass({ panels: [row('one', 'reachable', 'Office')] }));
   let enabled = false;
-  hass.handlers['panel_assistant/known_panel_search'] = () => ({ enabled, default: false });
-  hass.handlers['panel_assistant/known_panel_search/set'] = message => { enabled = message.enabled; return { enabled, default: false }; };
+  hass.handlers['panel_assistant/known_panel_search'] = () => ({ enabled, default: true });
+  hass.handlers['panel_assistant/known_panel_search/set'] = message => { enabled = message.enabled; return { enabled, default: true }; };
   const { $ } = await mount(hass, false, '/all/settings');
   await tick(); await tick();
   assert.equal($('#search-card').hidden, false);
   assert.equal($('#search-card-title').textContent, M.searchCard);
   assert.equal($('#desc-search').textContent, M.descSearch);
-  assert.equal($('#search-on').checked, false, 'off until the owner turns it on');
+  assert.equal($('#search-on').checked, false, 'off as Panel Assistant answered');
   assert.equal($('#row-search-result').hidden, true);
 
   commit($('#search-on'), true);

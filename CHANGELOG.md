@@ -7,6 +7,7 @@ Each section is what Home Assistant shows in its update dialog: a short, friendl
 ## 1.1.0-rc2
 
 - **Panels add far less to Home Assistant's history.** CPU, memory, temperature, humidity, Wi-Fi signal and proximity readings are stored when they really move, and light level whenever it changes; otherwise the stored value is repeated once every five minutes, instead of up to twice a minute. "Unknown" is stored once. Panel available storage moves in steps of 50 MB, and keeps its figure through a short connection drop. This works with every installed version of the app. Graphs of these sensors are a little coarser, and an automation that relies on a panel sensor reporting the same value again every minute now runs about every five minutes.
+- **Panels your other integrations know are found for you.** Once after each start of Home Assistant, at least 15 minutes in and only while it is not busy, Panel Assistant checks the devices that Fully Kiosk, Shelly, ESPHome and the Home Assistant Companion app know, and shows the panels among them under Discovered. This is now on by default. To turn it off, open Panel Assistant in the sidebar, choose All panels, then Settings, and turn off Look for them after Home Assistant starts. A choice you already made is kept.
 
 ## 1.1.0-rc1
 
