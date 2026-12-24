@@ -1325,7 +1325,7 @@ async def async_attempt(
                 )
             manager = await async_get_install_job_manager(hass)
             require_current_attempt()
-            kept: list[local_adb.RootlessRoute] = []
+            kept: list[local_adb.BootstrapRoute] = []
             try:
                 # The note says, in the report, why the local route was not used.
                 target = await local_adb.async_target(
@@ -1334,7 +1334,7 @@ async def async_attempt(
                     coordinator.client.address,
                     approval=approval,
                     before_write=require_current_attempt,
-                    keep_rootless=kept.append,
+                    keep_route=kept.append,
                     note=current_try,
                 )
             except adb.InstallAdbError as err:
@@ -1357,8 +1357,14 @@ async def async_attempt(
             current_try["route"] = "network" if target is None else "local"
             signer = None
             if kept:
-                # The bootstrap's pinned network ADB found the panel rootless.
-                # It is the one network route this pass opens: finish on it.
+                # Recovery cannot serve this panel, but the bootstrap's pinned
+                # network ADB works. It is the one network route this pass
+                # opens: finish on it. A finished pass keeps no report.
+                _LOGGER.info(
+                    "Device setup on %s goes on over network ADB: %s",
+                    entry.title,
+                    current_try.get("local_route"),
+                )
                 device, target, network = kept[0].device, kept[0].target, True
                 _require_proved_panel(hass, entry, target)
                 if await manager.async_find_active(
@@ -1670,9 +1676,6 @@ async def async_attempt(
                 return blocked("panel_connection_unavailable", detail, admin=refusal)
             if err.code is adb.InstallAdbErrorCode.TARGET_CHANGED:
                 return blocked("panel_identity_changed", detail, admin=refusal)
-        if getattr(err, "recovery_refused", False):
-            # Network ADB worked and ran the recovery helper, which stopped at once.
-            return blocked("panel_recovery_refused", detail, admin=refusal)
         return blocked("panel_setup_failed", detail, admin=refusal)
     finally:
         try:

@@ -30,6 +30,7 @@ from homeassistant.core import HomeAssistant
 from custom_components.panel_assistant import (
     adb_protocol,
     device_setup,
+    local_adb,
     provisioning,
 )
 from custom_components.panel_assistant.app_identity import PACKAGE_ID
@@ -39,6 +40,7 @@ from custom_components.panel_assistant.panel_operations import (
     claim_panel_operation,
     release_panel_operation,
 )
+from custom_components.panel_assistant.transport_sessions import async_get_sessions
 
 from .install_adb_fakes import _single_output
 from .patch_bindings import set_everywhere
@@ -76,12 +78,19 @@ def helper(panel: Any, monkeypatch: pytest.MonkeyPatch) -> Any:  # noqa: F811
     """A rooted panel whose recovery helper answers as the test says.
 
     ``bootstrap`` is what the script that starts the helper over network ADB
-    prints; ``ready`` is whether the app then finds the helper serving;
-    ``network`` is whether network debugging is on.
+    prints; ``ready`` is whether the app finds a helper serving, and ``serves``
+    whether it does once the script ran; ``network`` is whether network
+    debugging is on.
     """
     state = SimpleNamespace(
-        bootstrap="refused 1", ready=False, network=True, bootstraps=0, probes=0
+        bootstrap="refused 1",
+        ready=False,
+        serves=False,
+        network=True,
+        bootstraps=0,
+        probes=0,
     )
+    panel.state.probe_dials = True
     panel.state.posture = {"uid": "0"}
     device = adb_protocol.AdbDeviceAsync
     android = device.streaming_shell
@@ -110,11 +119,12 @@ def helper(panel: Any, monkeypatch: pytest.MonkeyPatch) -> Any:  # noqa: F811
     async def answer(connected: Any, event: dict[str, Any]) -> None:
         """The app's side: its session answers for the helper and its shell."""
         if event["op"] == "adb.ready":
+            ready = state.ready or (state.serves and state.bootstraps > 0)
             result: dict[str, Any] = {
-                "ready": state.ready,
+                "ready": ready,
                 "managed": True,
                 "recovery_hold": False,
-                "build_id": BUILD if state.ready else None,
+                "build_id": BUILD if ready else None,
             }
         elif event["op"] == "adb.prepare":
             if event["args"]:
@@ -181,74 +191,153 @@ def _assert_finished(hass: HomeAssistant, entry: Any) -> None:
     assert _issue(hass, entry) is None
 
 
-async def test_a_helper_that_refuses_each_try_after_an_update_leaves_one_repair(
+HELPER_FAILURES = {
+    "refused 1": "network bootstrap: the recovery helper exited at once (status 1)",
+    "launched": "recovery readiness: not ready after the network bootstrap",
+    "serving": "recovery readiness: not ready after the network bootstrap",
+}
+
+
+@pytest.mark.parametrize("caller", ["submit", "operation"])
+@pytest.mark.parametrize("bootstrap", HELPER_FAILURES)
+async def test_a_helper_that_cannot_serve_does_not_stop_setup(
     hass: HomeAssistant,
     hass_ws_client: WsClientFactory,
     hass_read_only_access_token: str,
     panel: Any,  # noqa: F811
     helper: Any,
+    caplog: pytest.LogCaptureFixture,
+    bootstrap: str,
+    caller: str,
 ) -> None:
-    """A helper the previous build left holds the socket after the update.
+    """A helper refuses this kernel, or one an earlier build left is in its way.
 
-    Once the panel's app has replaced it, Submit in the same Repair finishes.
+    Root over network debugging works, so the first try finishes on the one
+    connection that tried to start the helper, and the log says why.
     """
+    helper.bootstrap = bootstrap
     connected = await _local_session_panel(
         hass, hass_ws_client, hass_read_only_access_token, panel
     )
     entry = panel.entry
     async with _answering(connected, lambda event: helper.answer(connected, event)):
-        await _operation(hass, entry)
-        assert helper.bootstraps == TRIES
-        _assert_left_to_owner(hass, entry)
-        assert not (panel.directory / "calls").exists()
-        tries = device_setup.recent_tries(entry.entry_id)
-        assert len(tries) == TRIES
-        assert {
-            "network bootstrap: the recovery helper exited at once (status 1)"
-            in attempt["local_route"]
-            for attempt in tries
-        } == {True}
-
-        flow = await _open_setup_repair(hass, entry)
-        helper.bootstrap, helper.ready = "serving", False
-        answer = helper.answer
-
-        async def ready_once_served(event: dict[str, Any]) -> None:
-            helper.ready = helper.bootstraps > TRIES
-            await answer(connected, event)
-
-        helper.answer = lambda _connected, event: ready_once_served(event)
-        assert (await _submit(flow))["type"] == "create_entry"
-        _assert_finished(hass, entry)
-        assert (panel.directory / "admin").exists()
+        if caller == "submit":
+            flow = await _open_setup_repair(hass, entry)
+            assert (await _submit(flow))["type"] == "create_entry"
+        else:
+            await _operation(hass, entry)
+    _assert_finished(hass, entry)
+    assert (panel.directory / "calls").read_text().count("set-active-admin") == 1
+    assert entry.data[device_setup.CONF_DEVICE_SETUP]["root"] is True
+    assert helper.bootstraps == 1
+    assert panel.state.connections == panel.state.closes == 1
+    assert HELPER_FAILURES[bootstrap] in caplog.text
     await hass.config_entries.async_unload(entry.entry_id)
 
 
-async def test_each_submit_names_what_the_helper_did_until_one_finishes(
+@pytest.mark.parametrize("bootstrap", HELPER_FAILURES)
+async def test_a_later_failure_still_reports_what_the_helper_did(
     hass: HomeAssistant,
     hass_ws_client: WsClientFactory,
     hass_read_only_access_token: str,
     panel: Any,  # noqa: F811
     helper: Any,
+    bootstrap: str,
 ) -> None:
-    """Launched without custody, then refused by that leftover, then fixed."""
+    """Android then refuses the admin: the owner is told that, the report both."""
+    helper.bootstrap = bootstrap
+    panel.state.refused = True
     connected = await _local_session_panel(
         hass, hass_ws_client, hass_read_only_access_token, panel
     )
     entry = panel.entry
     flow = await _open_setup_repair(hass, entry)
     async with _answering(connected, lambda event: helper.answer(connected, event)):
-        for bootstrap, error in (
-            ("launched", "panel_connection_unavailable"),
-            ("refused 1", "panel_recovery_refused"),
-        ):
-            helper.bootstrap = bootstrap
-            result = await _submit(flow)
-            assert result["errors"] == {"base": error}
-            _assert_left_to_owner(hass, entry)
-        helper.ready = True
+        assert (await _submit(flow))["errors"] == {"base": "panel_admin_unconfirmed"}
+        _assert_left_to_owner(hass, entry)
+        attempt = device_setup.recent_tries(entry.entry_id)[-1]
+        assert attempt["route"] == "network"
+        assert HELPER_FAILURES[bootstrap] in attempt["local_route"]
+        assert panel.state.connections == panel.state.closes == 1
+        panel.state.refused = False
         assert (await _submit(flow))["type"] == "create_entry"
-        _assert_finished(hass, entry)
+    _assert_finished(hass, entry)
+    await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_a_helper_that_starts_serving_is_used_and_its_connection_closed(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    panel: Any,  # noqa: F811
+    helper: Any,
+) -> None:
+    helper.bootstrap, helper.serves = "launched", True
+    connected = await _local_session_panel(
+        hass, hass_ws_client, hass_read_only_access_token, panel
+    )
+    entry = panel.entry
+    shells = 0
+
+    async def answer(event: dict[str, Any]) -> None:
+        nonlocal shells
+        if event["op"] == "adb.shell":
+            shells += 1
+            assert panel.state.closes == 1
+        await helper.answer(connected, event)
+
+    flow = await _open_setup_repair(hass, entry)
+    async with _answering(connected, answer):
+        assert (await _submit(flow))["type"] == "create_entry"
+    _assert_finished(hass, entry)
+    assert shells > 0
+    assert panel.state.connections == panel.state.closes == 1
+    await hass.config_entries.async_unload(entry.entry_id)
+
+
+@pytest.mark.parametrize("change", ["other_panel", "session_lost"])
+async def test_setup_stops_when_the_panel_is_no_longer_the_one_it_checked(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    panel: Any,  # noqa: F811
+    helper: Any,
+    change: str,
+) -> None:
+    """The kept connection is no way round the checks: it is closed unused."""
+    helper.bootstrap = "launched"
+    connected = await _local_session_panel(
+        hass, hass_ws_client, hass_read_only_access_token, panel
+    )
+    entry = panel.entry
+    if change == "other_panel":
+        # What a local route proved before the panel reconnected.
+        session = async_get_sessions(hass).get(entry.entry_id)
+        assert session is not None
+        local_adb.record_identity(
+            hass, entry, session, ("OTHER-SERIAL", "Other", "arm64-v8a", 27)
+        )
+        connected = await _connect(
+            hass, hass_ws_client, hass_read_only_access_token, [*MANAGED, "local_adb"]
+        )
+
+    async def answer(event: dict[str, Any]) -> None:
+        if change == "session_lost" and helper.bootstraps:
+            await connected.client.close()
+            return
+        await helper.answer(connected, event)
+
+    flow = await _open_setup_repair(hass, entry)
+    async with _answering(connected, answer):
+        result = await _submit(flow)
+    assert result["errors"] == {
+        "base": "panel_identity_changed"
+        if change == "other_panel"
+        else "panel_connection_unavailable"
+    }
+    _assert_left_to_owner(hass, entry)
+    assert not (panel.directory / "calls").exists()
+    assert panel.state.connections == panel.state.closes == 1
     await hass.config_entries.async_unload(entry.entry_id)
 
 
@@ -543,7 +632,7 @@ async def test_an_entry_saved_under_a_temporary_id_is_never_sent_a_command(
     assert panel.state.health.discovery_id == DID
 
 
-@pytest.mark.parametrize("local_adb", [True, False], ids=["local-adb", "network-only"])
+@pytest.mark.parametrize("offered", [True, False], ids=["local-adb", "network-only"])
 async def test_a_panel_home_assistant_cannot_reach_back_is_told_as_unreachable(
     hass: HomeAssistant,
     hass_ws_client: WsClientFactory,
@@ -551,7 +640,7 @@ async def test_a_panel_home_assistant_cannot_reach_back_is_told_as_unreachable(
     panel: Any,  # noqa: F811
     helper: Any,
     monkeypatch: pytest.MonkeyPatch,
-    local_adb: bool,
+    offered: bool,
 ) -> None:
     """The panel reaches Home Assistant from another network, not the reverse.
 
@@ -561,7 +650,7 @@ async def test_a_panel_home_assistant_cannot_reach_back_is_told_as_unreachable(
     connected = await _local_session_panel(
         hass, hass_ws_client, hass_read_only_access_token, panel
     )
-    if not local_adb:
+    if not offered:
         connected = await _connect(
             hass, hass_ws_client, hass_read_only_access_token, MANAGED
         )
