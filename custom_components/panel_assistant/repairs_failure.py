@@ -49,7 +49,6 @@ from .saved_updates import (
     _slow_transfer_rate,
     _unresolved_apk_updates,
     _verified_app_bundle,
-    repair_updates,
     requires_app_completion_proof,
     saved_apk_update,
     saved_panel_install_reason,
@@ -506,7 +505,14 @@ async def async_clear_update_failure_if_installed(
             return verified_success
         if previous.get("webview_pending") and not webview_completed:
             return False
-        updates = repair_updates(events)
+        updates = [
+            event
+            for event in events
+            if isinstance(event, dict)
+            and event.get("kind") == "update"
+            # What the owner cleared asks nothing of a newer delivery's proof.
+            and (event is previous or event.get("owner_cleared") is not True)
+        ]
         # Update proved the APK it delivered. Only indirect observations
         # need the failed transfer's engine. The store checks outstanding
         # submissions separately against the delivered digest.
@@ -535,7 +541,6 @@ async def async_clear_update_failure_if_installed(
                 proved = matches(previous, record, successor=verified_successor)
             if not proved:
                 return False
-            apk_delivered = previous.get("replaces_awaited") is True
             # The APK's proof is its own build's alone: every update recorded
             # before it still needs its build, and so does a later one that
             # sent no APK. A later APK attempt is the saved APK's to govern.
@@ -543,6 +548,13 @@ async def async_clear_update_failure_if_installed(
             updates = updates[:at] + [
                 event for event in updates[at + 1 :] if "artifact" not in event
             ]
+        # A delivery the owner cleared counts too, once the panel runs it.
+        apk_delivered = any(
+            isinstance(event, dict)
+            and event.get("replaces_awaited") is True
+            and matches(event, record, successor=verified_successor)
+            for event in events
+        )
         # Every build the report's updates named, not the newest alone.
         return updates_reached(
             updates,
