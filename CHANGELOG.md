@@ -6,6 +6,8 @@ Each section is what Home Assistant shows in its update dialog: a short, friendl
 
 ## 1.1.0-rc2
 
+- **An update that won't fit is stopped before it starts.** Panel Assistant checks a panel's free storage first, says what to do when there isn't enough, and warns you in Repairs before a panel gets that full. Panels need the 1.1.0-rc2 app to report how much they can take.
+
 ## 1.1.0-rc1
 
 - **Battery entities for battery-backed panels (thanks, deadlypantsd).** Panels with a real battery expose level, charging status, external power, temperature and health in Home Assistant; wall-mounted panels without a real battery stay clean.
