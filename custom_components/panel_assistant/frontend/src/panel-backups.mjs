@@ -112,8 +112,10 @@ export function previewLines(result, m) {
   if (result.wake_words > 0) count('previewWakeWords', result.wake_words);
   if (Number(result.companion_files) > 0 || (typeof result.companion_pkg === 'string' && result.companion_pkg)) lines.push(m.previewCompanion);
   const list = value => (Array.isArray(value) ? value : []).map(String).filter(Boolean);
-  if (list(result.config_skipped).length) lines.push(formatFrontendMessage(m.previewSkipped, { items: list(result.config_skipped).join(', ') }));
-  for (const warning of list(result.config_warnings)) lines.push(warning);
+  const skipped = list(result.config_skipped);
+  if (skipped.length) lines.push(formatFrontendMessage(m.previewSkipped, { count: skipped.length }));
+  // A skipped setting is counted above; its own warning would only repeat it by its internal name.
+  for (const warning of list(result.config_warnings)) if (!skipped.some(name => warning.startsWith(`${name}:`))) lines.push(warning);
   if (result.profile_restart_required === true) lines.push(m.previewRestart);
   if (result.state_unavailable === true) lines.push(m.previewStateUnavailable);
   return lines;

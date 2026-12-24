@@ -43,7 +43,9 @@ _LOGGER = logging.getLogger(__name__)
 MAX_DOCUMENT_BYTES = 128 * 1024
 _ID = re.compile(r"[a-z0-9](?:[a-z0-9.-]{0,126}[a-z0-9])?")
 _INTENT_RECEIPT_FIELDS = ("intent_id", "sequence", "ref")
-_RETAINED_REVISION = "This revision is retained by profile history or panel recovery."
+_RETAINED_REVISION = (
+    "This version was not deleted because a profile or panel may still need it."
+)
 
 
 def _profile(
@@ -52,7 +54,7 @@ def _profile(
     """Check storage bounds and YAML structure; panels validate compatibility."""
     data = document.encode("utf-8")
     if not data or len(data) > MAX_DOCUMENT_BYTES:
-        raise ValueError("A profile must contain at most 128 KiB of UTF-8 YAML.")
+        raise ValueError("A profile cannot be empty or larger than 128 KiB.")
     depth = 0
     for event in yaml.parse(document, Loader=loader):
         if isinstance(event, yaml.AliasEvent) or getattr(event, "anchor", None):
@@ -83,12 +85,18 @@ def _profile(
                 check(child)
 
     if not isinstance(node, yaml.MappingNode):
-        raise ValueError("A profile must be one YAML mapping.")
+        raise ValueError(
+            "This text is not a profile. Paste the whole profile, including its "
+            "schema, id, version and display_name lines."
+        )
     check(node)
     metadata = yaml.load(document, Loader=loader)
     profile_id = metadata.get("id")
     if type(metadata.get("schema")) is not int or metadata["schema"] != 2:
-        raise ValueError("This library accepts schema 2 profiles.")
+        raise ValueError(
+            "The library only accepts profiles in the current format, "
+            'which have the line "schema: 2".'
+        )
     if not isinstance(profile_id, str) or _ID.fullmatch(profile_id) is None:
         raise ValueError(
             "Use a lowercase profile id with letters, digits, dots or dashes."
@@ -97,7 +105,8 @@ def _profile(
         value = metadata.get(field)
         if not isinstance(value, str) or not value.strip() or len(value) > 256:
             raise ValueError(
-                f"The profile needs a {field} string of at most 256 characters."
+                f"The profile needs a {field} of at most 256 characters. "
+                'Put a number or date in quotes, like "1.0".'
             )
     revision = hashlib.sha256(data).hexdigest()
     return {
@@ -570,13 +579,18 @@ class ProfileLibrary:
     ) -> None:
         # Core can expose its queued data on readback before writing it to disk.
         if durable and store.hass.is_stopping:
-            raise HomeAssistantError("The profile library is shutting down.")
+            raise HomeAssistantError(
+                "Home Assistant is shutting down. Try again when it is running."
+            )
         # Core 2027.1 raises a failed write, possibly after the rename: the
         # readback, not the error, decides whether the profiles were saved.
         with suppress(WriteError):
             await store.async_save(saved)
         if await store.async_load() != saved:
-            raise HomeAssistantError("The profile library could not be saved.")
+            raise HomeAssistantError(
+                "Home Assistant could not save the profile library. Check that "
+                "Home Assistant has free disk space, then try again."
+            )
 
     @staticmethod
     def _validate_state(
@@ -1220,7 +1234,9 @@ class ProfileLibrary:
         for profile in (*self._stock, *self._custom, *self._retained):
             if profile["key"] == key:
                 return self._describe(profile, self._delete_protected_keys())
-        raise ValueError("No such profile revision.")
+        raise ValueError(
+            "This version is no longer in the library. Choose another one."
+        )
 
     def _catalog_custody_panels(self) -> dict[str, ConfigEntry | None]:
         """Find configured panels and removed entries with retained snapshots."""
@@ -1407,7 +1423,9 @@ class ProfileLibrary:
                     )
                 if profile["key"] in members and members[profile["key"]] != logical:
                     raise ValueError(
-                        "This revision already belongs to another custom profile."
+                        "This YAML already exists in another custom profile. Change "
+                        "it before saving, or select Discard edits to keep this "
+                        "profile as it was."
                     )
                 for assignment in assignments:
                     if (
@@ -1961,7 +1979,8 @@ class ProfileLibrary:
                 )
             except (HomeAssistantError, OSError) as err:
                 raise HomeAssistantError(
-                    "The profile recovery evidence could not be saved."
+                    "Home Assistant could not save its profile records. Check that "
+                    "Home Assistant has free disk space, then try again."
                 ) from err
             self._catalog_evidence = evidence
 
@@ -1975,7 +1994,9 @@ class ProfileLibrary:
                 or self.hass.is_stopping
             ):
                 raise HomeAssistantError(
-                    "The profile recovery evidence is unavailable."
+                    "Home Assistant cannot use its saved profile records now. If a "
+                    "storage warning shows at the top of this page, follow it. "
+                    "Otherwise restart Home Assistant, then try again."
                 )
             if async_get_sessions(self.hass).get(entry_id) is not session:
                 raise HomeAssistantError(
@@ -2151,7 +2172,9 @@ class ProfileLibrary:
                     "The panel catalogue changed. Refresh and retry."
                 )
             if self.hass.is_stopping:
-                raise HomeAssistantError("The profile library is shutting down.")
+                raise HomeAssistantError(
+                    "Home Assistant is shutting down. Try again when it is running."
+                )
             previous_revision, _, _ = self._observation_base(
                 session.did,
                 self._catalog_observations.get(entry_id),
@@ -2439,7 +2462,8 @@ class ProfileLibrary:
                             session, read_preparation, positive=exact
                         )
                     raise HomeAssistantError(
-                        "The profile recovery evidence could not be saved."
+                        "Home Assistant could not save its profile records. Check that "
+                        "Home Assistant has free disk space, then try again."
                     ) from err
             if retired is not None and unchanged_mutation is not None:
                 del retired.prepared[unchanged_mutation.epoch]

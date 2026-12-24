@@ -1395,7 +1395,7 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
             _LOGGER.exception("Unexpected exception while resolving ha-paneld release")
             return self._show_choose_version({"base": "unknown"})
         if self._pending_release.descriptor is None:
-            return self._show_release_preview_only()
+            return self._show_choose_version({"base": "cannot_resolve_release"})
         if self._pending_probe_state == "adb_unauthorized":
             return await self._async_authorize_adb()
         return await self._async_show_install_candidate_preview()
@@ -1532,11 +1532,10 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
             self._pending_address is None
             or self._pending_probe is None
             or self._pending_release is None
+            or self._pending_release.descriptor is None
             or self._pending_install_target is None
         ):
             return self.async_abort(reason="unknown")
-        if self._pending_release.descriptor is None:
-            return self._show_release_preview_only()
         if user_input is None:
             return await self._async_show_install_candidate_preview()
 
@@ -1763,33 +1762,6 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
     ) -> ConfigFlowResult:
         """The release-candidate offer for a panel that rejoins its entry."""
         return await self.async_step_confirm_install_candidate(user_input)
-
-    async def async_step_release_preview_only(
-        self, user_input: dict[str, Any] | None = None
-    ) -> ConfigFlowResult:
-        """Explain why an authenticated legacy release cannot be installed."""
-        if self._pending_address is None or self._pending_release is None:
-            return self.async_abort(reason="unknown")
-        if user_input is not None:
-            # This release can't be installed here; let the person pick another.
-            self._pending_release = None
-            return self._show_choose_version()
-        return self._show_release_preview_only()
-
-    def _show_release_preview_only(self) -> ConfigFlowResult:
-        """Present an authenticated release that lacks the signed install contract."""
-        assert self._pending_address is not None
-        assert self._pending_release is not None
-        return self.async_show_form(
-            step_id="release_preview_only",
-            data_schema=vol.Schema({}),
-            description_placeholders={
-                "address": self._pending_address.stored_value,
-                "version": self._pending_release.version,
-                "tag": self._pending_release.tag,
-                "sha256": self._pending_release.sha256,
-            },
-        )
 
     async def _async_show_install_progress(
         self, receipt: InstallJobReceipt

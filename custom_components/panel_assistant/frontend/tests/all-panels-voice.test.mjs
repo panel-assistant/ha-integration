@@ -96,8 +96,8 @@ test('the Voice card shows the chosen words as chips, the status, and offers thr
   assert.ok(!markup.some(html => html.includes(EVIL)));
   assert.deepEqual($('#voice-status').children.map(line => [classOf(line), line.textContent]), [
     ['ok', '✓ 2 panels with a microphone use these.'],
-    ['warn', `${EVIL} is still installing on Hallway.`],
-    ['warn', 'Workshop runs an app that cannot follow these yet.'],
+    ['warn', `Hallway does not have ${EVIL} yet. If this does not change, check Repairs in Home Assistant, or restart the panel to try again.`],
+    ['warn', 'Workshop needs an app update to follow these settings.'],
   ]);
   const more = $('#voice-more');
   assert.equal(more.hidden, false);
