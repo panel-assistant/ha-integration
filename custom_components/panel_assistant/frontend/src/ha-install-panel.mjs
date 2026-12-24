@@ -1,4 +1,4 @@
-import { frontendMessages, frontendLocale, formatFrontendMessage } from './frontend-localization.mjs';
+import { frontendMessages, frontendLocale } from './frontend-localization.mjs';
 import { startReleaseHandoff } from './ha-release-handoff.mjs';
 import { fetchReleaseCatalog } from './release-catalog.mjs';
 import { appRem, APP_TEXT_BASE } from './page-base.mjs';

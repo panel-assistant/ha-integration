@@ -23,8 +23,6 @@ import { PanelUpdatesRow } from './panel-updates-row.mjs';
 export const ALL = 'all';
 export const ALL_TABS = Object.freeze(['overview', 'settings', 'entities', 'profiles', 'backups', 'logs']);
 export const DEFAULT_ALL_TAB = 'overview';
-// The Built-in renderer card's four settings, in card order (central-card.mjs).
-export const RENDERER_KEYS = Object.freeze([...RENDERER_GROUP.keys]);
 
 export const allTabPath = tab => `/panel-assistant/${ALL}/${tab}`;
 
@@ -184,7 +182,6 @@ export class AllPanels {
     this.#logs.choosePanel(entryId);
     if (this.#active) this.#loadPolicy();
   }
-  get tab() { return this.#tab; }
   localized() { this.#overview.localized(); }
 
   #follow(event, tab) {

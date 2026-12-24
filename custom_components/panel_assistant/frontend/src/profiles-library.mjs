@@ -166,8 +166,8 @@ export class ProfilesLibrary {
   #root; #host; #shown=false; #key=''; #target='';
   #dirty=false; #busy=false; #loadingKey=null; #edits=0; #status=''; #error=false; #detail=''; #request=0;
   #editor;
-  #schemaTarget=''; #validating=0; #desired=null; #desiredError='';
-  #fleetReading=false; #fleetRead=false; #hardware=null; #statusFor=''; #loadedKey=''; #loadedLatest=false; #checkedKey=''; #inspected=false; #hardwareAt=''; #listOrder=0; #listApplied=0; #statusAt=''; #schemaAt=''; #typePick={key:'',type:''};
+  #schemaTarget=''; #validating=0; #desired=null;
+  #hardware=null; #statusFor=''; #loadedKey=''; #loadedLatest=false; #checkedKey=''; #inspected=false; #hardwareAt=''; #listOrder=0; #listApplied=0; #statusAt=''; #schemaAt=''; #typePick={key:'',type:''};
   #matchedRules=null; #matchedRulesRequest=0;
   #copy=false; #editKey=''; #listRequest=0; #desiredRequest=0;
   // What each panel reported of its catalogue, and whether it still counts.
@@ -241,7 +241,7 @@ export class ProfilesLibrary {
   // Everything read for one target belongs to it alone: a new target starts with none of it, and a reply
   // still on its way for the old one is dropped (#desiredRequest).
   #retarget(target) {
-    this.#target=target;this.#detail='';this.#inspected=false;this.#schemaTarget='';this.#schemaAt='';this.#editor.setSchema(null);this.#desired=null;this.#desiredError='';this.#hardware=null;this.#desiredRequest++;
+    this.#target=target;this.#detail='';this.#inspected=false;this.#schemaTarget='';this.#schemaAt='';this.#editor.setSchema(null);this.#desired=null;this.#hardware=null;this.#desiredRequest++;
     this.#matchedRules=null;this.#matchedRulesRequest++;
     this.#validating++;this.#checkedKey='';this.#editor.report(null);
     // A status about the old target (a Check result, Validating, a panel action) goes with it.
@@ -424,10 +424,6 @@ export class ProfilesLibrary {
   // the tab is drawn once the sweep ends.
   async #readFleet(request,only=null) {
     const pending=this.#library.panels.filter(panel=>panel.online&&(!only||only.has(panel.entry_id))).map(panel=>this.#observations.begin(panel.entry_id));
-    // Only the first sweep shows the reading note. A later sweep keeps what is shown until its answers
-    // arrive, so a tab whose fleet has not changed is not redrawn.
-    this.#fleetReading=pending.length>0&&!this.#fleetRead;
-    if(this.#fleetReading)this.render();
     // Profile reads are independent of the tools target and never import, assign or activate.
     // Bound the fan-out even for large fleets; one unavailable panel does not discard other reads.
     const read=async()=>{
@@ -441,20 +437,20 @@ export class ProfilesLibrary {
     };
     await Promise.all(Array.from({length:Math.min(3,pending.length)},read));
     if(request!==this.#listRequest||!this.#shown)return;
-    this.#fleetReading=false;this.#fleetRead=true;this.render();
+    this.render();
   }
   async #readDesired(target) {
     if(!target||target!==this.#target)return;
     const request=++this.#desiredRequest;
-    if(!this.#library.panel(target)?.online){this.#desired=null;this.#desiredError=this.#m.offlineDesired;this.render();return;}
+    if(!this.#library.panel(target)?.online){this.#desired=null;this.render();return;}
     const sent=this.#observations.begin(target),at=this.#observations.session(target);
     try {
       const view=await this.#ws('desired',{entry_id:target});
       if(target!==this.#target||request!==this.#desiredRequest||at!==this.#observations.session(target)||view.generation<this.#library.generation)return;
       // Permissions in a desired state hold for the online period they were read in (sent.key), never after a reconnect.
-      this.#desired={...view,readKey:sent.key};this.#desiredError='';
+      this.#desired={...view,readKey:sent.key};
       if(view.catalog)this.#observations.land(sent,view.catalog);
-    }catch(e){if(target===this.#target&&request===this.#desiredRequest){this.#desired=null;this.#desiredError=e.message||this.#m.failed;}}
+    }catch{if(target===this.#target&&request===this.#desiredRequest)this.#desired=null;}
     this.render();
     // The hardware facts supplied profiles are matched on. An older app has none; the line is then left out.
     try{const report=await this.#ws('report',{entry_id:target});if(target===this.#target&&request===this.#desiredRequest&&at===this.#observations.session(target)){this.#hardware=report?.facts??null;this.#hardwareAt=at;this.render();}}
@@ -647,13 +643,6 @@ export class ProfilesLibrary {
       &&this.#desired.readKey===this.#observations.key(this.#target)
       &&this.#desired.generation===this.#library.generation&&this.#desired.recovery?.[action]===true;
   }
-  // Options are rebuilt only when they change, so an open menu survives a refresh.
-  #options(id,rows,value) {
-    const el=this.#$(id);const signature=JSON.stringify(rows);
-    if(el.dataset.options!==signature){el.dataset.options=signature;el.replaceChildren();
-      for(const [key,label] of rows){const o=document.createElement('option');o.value=key;o.textContent=label;el.append(o);}}
-    if(el.value!==value)el.value=value;
-  }
   // The desired state read for the Check panel, only while its session is the current one.
   get #currentDesired() { return this.#desired&&this.#targetOnline()&&this.#desired.readKey===this.#observations.key(this.#target)?this.#desired:null; }
   // The hardware type Use for every acts on comes from the open profile, as draft 9 has it: a supplied profile's
@@ -802,7 +791,6 @@ export class ProfilesLibrary {
     const history=selected?.is_head===false||!!this.#key&&this.#loadedKey===this.#key&&!this.#loadedLatest;
     const canTry=holds&&!this.#dirty&&selected?.is_head!==false&&!!this.#target;
     setText(this.#$('assign-panel-help'),!this.#target?m.choosePanel:history?m.revisionHistory:this.#key&&!holds&&!this.#dirty?m.openProfileFirst:this.#dirty||!this.#key?m.tryNeedsSave:`${formatFrontendMessage(m.tryOnHelp,{panel:targetName})}${online?'':` ${m.updatesOnReconnect}.`}`);
-    const own=this.#profileType();
     const types=[...new Map(this.#library.profiles.filter(p=>p.source==='stock'&&p.is_head!==false).map(p=>[p.ref.id,p.display_name])).entries()];
     this.#menu(this.#$('type'),[{rows:[['',m.chooseType],...types]}],this.#sendType());
     // A custom profile always picks; a supplied one shows the menu only while it is also another type's default.
