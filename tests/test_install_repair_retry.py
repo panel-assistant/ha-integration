@@ -578,7 +578,8 @@ async def test_retry_first_says_the_panel_may_still_be_installing(
     assert harness.events.count("install") == 1
     harness.install_error = harness.local_cleanup_error = None
 
-    assert (await press_retry())["step_id"] == "retry_error"
+    shown = await press_retry()
+    assert shown["errors"] == {"base": "retry_panel_ambiguous"}
     assert harness.events.count("install") == 1
     manager = await async_get_install_job_manager(hass)
     phases = [job.phase for job in await manager.async_list()]
