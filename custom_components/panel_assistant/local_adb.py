@@ -574,6 +574,7 @@ async def _bootstrap(
                     return None
                 if keep_route is not None and getattr(err, "recovery_refused", False):
                     # Root over network ADB works; only the helper stopped.
+                    _record_su_refused(hass, entry, None)
                     why.append(err.local_step)  # type: ignore[attr-defined]
                     return None
                 if not getattr(err, "local_step", None):
