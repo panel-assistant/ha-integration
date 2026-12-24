@@ -11013,7 +11013,7 @@ var Qt = 50, $t = "/* Findings: a set's explanation reads like the card's own no
 			if (this.#m !== t) return null;
 			if (!e?.subscribeMessage) throw Error("subscription unavailable");
 			return e.subscribeMessage((e) => {
-				this.#m === t && this.#N(this.#p) && e?.type === "invalidate" && (this.#_ = !0, this.#I());
+				this.#m === t && this.#N(this.#p) && (e?.kind === "ended" ? (this.#F(!1), this.#P()) : e?.type === "invalidate" && (this.#_ = !0, this.#I()));
 			}, { type: sn + "subscribe" }, { resubscribe: !1 });
 		}), t.unsubscribe.catch(() => {
 			this.#m === t && (t.unavailable = !0, this.render());
@@ -11705,7 +11705,7 @@ var Wn = class {
 			unsubscribe: null
 		};
 		this.#r = t, t.unsubscribe = Promise.resolve().then(() => e.connection.subscribeMessage((e) => {
-			this.#r === t && Array.isArray(e?.panels) && (this.#i = e.panels.filter(Un).slice(0, 200), this.render());
+			this.#r === t && (e?.kind === "ended" ? (this.#m(!1), this.#p()) : Array.isArray(e?.panels) && (this.#i = e.panels.filter(Un).slice(0, 200), this.render()));
 		}, { type: yn }, { resubscribe: !1 })), t.unsubscribe.catch(() => {
 			this.#r === t && (this.#r = null);
 		});
@@ -13164,7 +13164,12 @@ var Nr = class {
 			unsubscribe: null
 		};
 		this.#r = n, n.unsubscribe = Promise.resolve().then(() => t.connection.subscribeMessage((e) => {
-			if (this.#r !== n || !e || e.kind !== "backlog" && e.kind !== "records") return;
+			if (this.#r !== n || !e) return;
+			if (e.kind === "ended") {
+				this.#m(!1), this.sync(!0);
+				return;
+			}
+			if (e.kind !== "backlog" && e.kind !== "records") return;
 			let t = typeof e.epoch == "string" ? e.epoch : null;
 			t !== this.#l && (this.#l = t, this.#u = 0, this.#d = null);
 			let r = (Array.isArray(e.records) ? e.records : []).filter(Dr).filter((e) => !t || !Number.isSafeInteger(e.sequence) || e.sequence < 1 || (this.#u = Math.max(this.#u, e.sequence), this.#d === null || e.sequence > this.#d));
@@ -14412,12 +14417,12 @@ var Gi = 0, Ki = () => `panel-assistant-${++Gi}`, qi = class extends HTMLElement
 	#w = Yr;
 	#T;
 	#E;
-	#D = () => this.#J();
+	#D = () => this.#Y();
 	#O = (e) => {
 		let t = this.shadowRoot.querySelector("#frame");
 		if (e.currentTarget !== t || !t.getAttribute("src")) return;
 		let n = ++this.#A;
-		this.#Z(() => this.#j >= n, Ri);
+		this.#Q(() => this.#j >= n, Ri);
 	};
 	#k = new si();
 	#A = 0;
@@ -14438,10 +14443,10 @@ var Gi = 0, Ki = () => `panel-assistant-${++Gi}`, qi = class extends HTMLElement
 			let t = this.#p, n = e.data.page, r = wi.has(n) && Ci.test(e.data.anchor ?? "") ? e.data.anchor : "";
 			if (t?.state !== "open" || !(n === "" || wi.has(n)) || n === t.page && r === (t.anchor ?? "")) return;
 			t.page = this.#C = n, t.anchor = r, Y(Ei(t.entryId, n, r));
-		} else n === Li && e.source && e.source === t.contentWindow && Jr.includes(e.data.tab) ? Y(Xr(e.data.tab)) : (n === Ni || n === Pi) && e.source && e.source === t.contentWindow ? (t.getAttribute("src") && (t.dataset.ready = String(n === Pi), this.#j++, n === Ni ? this.#Q() : (this.#X(e.data.page), this.#v.post({
+		} else n === Li && e.source && e.source === t.contentWindow && Jr.includes(e.data.tab) ? Y(Xr(e.data.tab)) : (n === Ni || n === Pi) && e.source && e.source === t.contentWindow ? (t.getAttribute("src") && (t.dataset.ready = String(n === Pi), this.#j++, n === Ni ? this.#$() : (this.#Z(e.data.page), this.#v.post({
 			type: Ii,
 			opens: [Li]
-		}))), this.#re()) : this.#v.take(e);
+		}))), this.#ie()) : this.#v.take(e);
 	};
 	constructor() {
 		super(), this.attachShadow({ mode: "open" }), this.shadowRoot.innerHTML = `<style>${_(p + m + Zr)}
@@ -14581,8 +14586,8 @@ var Gi = 0, Ki = () => `panel-assistant-${++Gi}`, qi = class extends HTMLElement
 			"setup-dismiss"
 		]) {
 			let n = e.querySelector("#" + t);
-			n.addEventListener("click", () => this.#ne()), n.addEventListener("auxclick", (e) => {
-				e.button === 1 && this.#ne();
+			n.addEventListener("click", () => this.#re()), n.addEventListener("auxclick", (e) => {
+				e.button === 1 && this.#re();
 			});
 		}
 		this.#g = new fi(e, () => this.isConnected), this.#_ = new gi(e.querySelector("#dot")), this.#v = new mi(e, {
@@ -14634,7 +14639,7 @@ var Gi = 0, Ki = () => `panel-assistant-${++Gi}`, qi = class extends HTMLElement
 			} : null;
 			let r = this.#u;
 			this.#U(t), this.#u !== r && Y(Ei(t, n));
-		}), this.#re();
+		}), this.#ie();
 	}
 	get hass() {
 		return this.#t;
@@ -14643,7 +14648,7 @@ var Gi = 0, Ki = () => `panel-assistant-${++Gi}`, qi = class extends HTMLElement
 		let t = this.#t;
 		this.#t = e;
 		let n = e?.themes?.darkMode;
-		typeof n == "boolean" && this.setAttribute?.("theme", n ? "dark" : "light"), this.isConnected && (this.#E.refresh(), this.#F(), (t?.localize !== e?.localize || !!t?.themes?.darkMode != !!n) && this.#T.localized(), t?.connection !== e?.connection || t?.user?.id !== e?.user?.id || t?.user?.is_admin !== e?.user?.is_admin ? this.#R() : (t?.devices !== e?.devices && this.#y.showDetails(), (t?.language !== e?.language || !!t?.themes?.darkMode != !!e?.themes?.darkMode) && (this.#Y(), this.#G())));
+		typeof n == "boolean" && this.setAttribute?.("theme", n ? "dark" : "light"), this.isConnected && (this.#E.refresh(), this.#F(), (t?.localize !== e?.localize || !!t?.themes?.darkMode != !!n) && this.#T.localized(), t?.connection !== e?.connection || t?.user?.id !== e?.user?.id || t?.user?.is_admin !== e?.user?.is_admin ? this.#R() : (t?.devices !== e?.devices && this.#y.showDetails(), (t?.language !== e?.language || !!t?.themes?.darkMode != !!e?.themes?.darkMode) && (this.#X(), this.#G())));
 	}
 	get panel() {
 		return this.#n;
@@ -14669,7 +14674,7 @@ var Gi = 0, Ki = () => `panel-assistant-${++Gi}`, qi = class extends HTMLElement
 		if (n.entryId === this.#u && r?.state === "open") {
 			let [e, t = ""] = n.suffix.split("#");
 			if (e === r.page && t === (r.anchor ?? "")) return;
-			this.#v.end(!0), this.#ee(), this.#$(r, n.suffix), this.#C = e, r.anchor = t, this.#re();
+			this.#v.end(!0), this.#te(), this.#ee(r, n.suffix), this.#C = e, r.anchor = t, this.#ie();
 		} else n.entryId === this.#u && r?.state === "opening" ? this.#d = n.suffix ? n : null : (this.#d = n.suffix ? n : null, this.#U(n.entryId));
 	}
 	get narrow() {
@@ -14711,7 +14716,7 @@ var Gi = 0, Ki = () => `panel-assistant-${++Gi}`, qi = class extends HTMLElement
 		window.addEventListener("message", this.#M), this.#R(), this.#F();
 	}
 	disconnectedCallback() {
-		window.removeEventListener("message", this.#M), this.#y.reset(), this.#b.close(), this.#E.close(), this.#g.stop(), clearTimeout(this.#m), this.#m = null, this.#c++, this.#B(!0), this.#L(), this.#Y(), this.#T.hide(), this.#F();
+		window.removeEventListener("message", this.#M), this.#y.reset(), this.#b.close(), this.#E.close(), this.#g.stop(), clearTimeout(this.#m), this.#m = null, this.#c++, this.#B(!0), this.#L(), this.#X(), this.#T.hide(), this.#F();
 	}
 	#I() {
 		return this.#t?.user?.is_admin === !0;
@@ -14720,13 +14725,13 @@ var Gi = 0, Ki = () => `panel-assistant-${++Gi}`, qi = class extends HTMLElement
 		this.#a?.removeEventListener?.("ready", this.#D), this.#a?.removeEventListener?.("disconnected", this.#S), this.#a = void 0;
 	}
 	#R() {
-		this.#y.reset(), this.#b.close(), this.#L(), this.#Y(), this.#B(!0), this.#o = null, this.#x = void 0, this.#l = "", this.#s = "loading", this.#I() && this.#t.connection && (this.#a = this.#t.connection, this.#a.addEventListener("ready", this.#D), this.#a.addEventListener("disconnected", this.#S)), this.#re(), this.#z();
+		this.#y.reset(), this.#b.close(), this.#L(), this.#X(), this.#B(!0), this.#o = null, this.#x = void 0, this.#l = "", this.#s = "loading", this.#I() && this.#t.connection && (this.#a = this.#t.connection, this.#a.addEventListener("ready", this.#D), this.#a.addEventListener("disconnected", this.#S)), this.#ie(), this.#z();
 	}
 	#z() {
 		clearTimeout(this.#m), this.#m = null, this.#B(!0);
 		let e = ++this.#c;
 		if (this.#x === "reading" && (this.#x = void 0), this.#E.setIntegrationStatus(null), !this.#I()) {
-			this.#re();
+			this.#ie();
 			return;
 		}
 		let t = this.#t.connection;
@@ -14736,7 +14741,7 @@ var Gi = 0, Ki = () => `panel-assistant-${++Gi}`, qi = class extends HTMLElement
 			unsubscribe: null
 		};
 		this.#h = n, n.unsubscribe = Promise.resolve().then(() => t.subscribeMessage((e) => this.#V(n, e), { type: Vi }, { resubscribe: !1 })), n.unsubscribe.catch(() => {
-			this.#h === n && e === this.#c && (this.#h = null, this.#o || (this.#s = "failed", this.#Y(), this.#re()), this.#H());
+			this.#h === n && e === this.#c && (this.#h = null, this.#o || (this.#s = "failed", this.#X(), this.#ie()), this.#H());
 		});
 	}
 	#B(e) {
@@ -14745,6 +14750,10 @@ var Gi = 0, Ki = () => `panel-assistant-${++Gi}`, qi = class extends HTMLElement
 	}
 	#V(e, t) {
 		if (this.#h !== e || !t) return;
+		if (t.kind === "ended") {
+			this.#B(!1), this.#z();
+			return;
+		}
 		if (t.kind === "changed") {
 			this.#u === "all" && this.#T.changed(t.topic);
 			return;
@@ -14758,7 +14767,7 @@ var Gi = 0, Ki = () => `panel-assistant-${++Gi}`, qi = class extends HTMLElement
 		try {
 			n = bi(t);
 		} catch {
-			this.#o = null, this.#s = "failed", this.#Y(), this.#re();
+			this.#o = null, this.#s = "failed", this.#X(), this.#ie();
 			return;
 		}
 		if (this.#o = n, this.#s = n.length ? "ready" : "empty", this.#u !== "all" && !n.some((e) => e.entry_id === this.#u)) {
@@ -14773,19 +14782,19 @@ var Gi = 0, Ki = () => `panel-assistant-${++Gi}`, qi = class extends HTMLElement
 		}, Hi));
 	}
 	#U(e) {
-		this.#d?.entryId !== e && (this.#d = null), this.#o?.some((t) => t.entry_id === e) && (e !== this.#u || this.#d) && (this.#u = e, this.#Y(), this.#G());
+		this.#d?.entryId !== e && (this.#d = null), this.#o?.some((t) => t.entry_id === e) && (e !== this.#u || this.#d) && (this.#u = e, this.#X(), this.#G());
 	}
 	#W(e, t = "push") {
 		let n = this.#u === "all" ? this.#w : null;
-		this.#w = Jr.includes(e) ? e : Yr, this.#u = "all", t === "replace" ? history.replaceState(history.state, "", Xr(this.#w)) : t === "push" && n !== this.#w && Y(Xr(this.#w)), this.#Y(), this.#G();
+		this.#w = Jr.includes(e) ? e : Yr, this.#u = "all", t === "replace" ? history.replaceState(history.state, "", Xr(this.#w)) : t === "push" && n !== this.#w && Y(Xr(this.#w)), this.#X(), this.#G();
 	}
 	#G() {
 		if (this.#u === "all") {
-			this.#re();
+			this.#ie();
 			return;
 		}
 		let e = this.#o?.find((e) => e.entry_id === this.#u), t = this.#p;
-		!e || e.state !== "reachable" ? t && (t.state !== "closed" || t.entryId !== e?.entry_id) && this.#Y() : t && t.entryId === e.entry_id && ["opening", "open"].includes(t.state) || (this.#Y(), this.#K(e.entry_id, null, null)), this.#re();
+		!e || e.state !== "reachable" ? t && (t.state !== "closed" || t.entryId !== e?.entry_id) && this.#X() : t && t.entryId === e.entry_id && ["opening", "open"].includes(t.state) || (this.#X(), this.#K(e.entry_id, null, null)), this.#ie();
 	}
 	#K(e, t, n) {
 		let r = this.#t, i = {
@@ -14798,83 +14807,86 @@ var Gi = 0, Ki = () => `panel-assistant-${++Gi}`, qi = class extends HTMLElement
 			reopen: !!t,
 			page: t ? this.#p?.page : void 0
 		};
-		if (this.#p = i, r.connection.connected === !1) return;
-		let a = {
+		this.#p = i, r.connection.connected !== !1 && this.#q(i);
+	}
+	#q(e) {
+		let t = this.#t, n = {
 			type: "panel_assistant/embed_session",
-			entry_id: e,
-			language: r.language,
-			theme: r.themes?.darkMode ? "dark" : "light",
-			...t ? { resume: t } : {}
+			entry_id: e.entryId,
+			language: t.language,
+			theme: t.themes?.darkMode ? "dark" : "light",
+			...e.token ? { resume: e.token } : {}
 		};
-		i.unsubscribe = Promise.resolve().then(() => r.connection.subscribeMessage((e) => this.#q(i, e), a, { resubscribe: !1 })), i.unsubscribe.catch((e) => {
-			this.#p === i && (i.state = "failed", i.code = e?.code ?? null, this.#ee(), this.#re(), this.#H());
+		e.unsubscribe = Promise.resolve().then(() => t.connection.subscribeMessage((t) => this.#J(e, t), n, { resubscribe: !1 })), e.unsubscribe.catch((t) => {
+			this.#p === e && (e.state = "failed", e.code = t?.code ?? null, this.#te(), this.#ie(), this.#H());
 		});
 	}
-	#q(e, t) {
+	#J(e, t) {
 		if (this.#p === e && t) {
-			if (t.kind === "opened") {
+			if (t.kind === "ended") this.#q(e);
+			else if (t.kind === "opened") {
 				let n = Ui(t.url);
 				if (!n) {
-					this.#Y(), this.#p = {
+					this.#X(), this.#p = {
 						entryId: e.entryId,
 						state: "failed",
 						code: null,
 						unsubscribe: null
-					}, this.#re(), this.#H();
+					}, this.#ie(), this.#H();
 					return;
 				}
 				e.token = n, e.url = t.url, e.state = "open";
 				let r = this.shadowRoot.querySelector("#frame");
 				if (this.#f !== t.url) {
 					let t = this.#d?.entryId === e.entryId ? this.#d.suffix : "";
-					t && (this.#d = null), this.#f && this.#ee(), this.#$(e, t);
-				} else e.reopen && this.#v.opened(), r.dataset.ready !== "true" && this.#Q();
-				e.reopen = !1, this.#re();
-			} else t.kind === "closed" && (this.#v.closed(), this.#Y(), this.#p = {
+					t && (this.#d = null), this.#f && this.#te(), this.#ee(e, t);
+				} else e.reopen && this.#v.opened(), r.dataset.ready !== "true" && this.#$();
+				e.reopen = !1, this.#ie();
+			} else t.kind === "closed" && (this.#v.closed(), this.#X(), this.#p = {
 				entryId: e.entryId,
 				state: "closed",
 				code: null,
 				unsubscribe: null
-			}, this.#re(), this.#H());
+			}, this.#ie(), this.#H());
 		}
 	}
-	#J() {
+	#Y() {
 		this.isConnected && (this.#B(!1), this.#z(), this.#T.reconnected());
 		let e = this.#p;
-		this.isConnected && e && ["opening", "open"].includes(e.state) && (this.#v.end(!1), this.#v.closed(), this.#K(e.entryId, e.token, e.url), this.#re());
+		this.isConnected && e && ["opening", "open"].includes(e.state) && (this.#v.end(!1), this.#v.closed(), this.#K(e.entryId, e.token, e.url), this.#ie());
 	}
-	#Y() {
+	#X() {
 		this.#v.end(!0);
 		let e = this.#p;
-		this.#p = null, e && (e.state = "ended", e.unsubscribe?.then((e) => e()).catch(() => {}), this.#ee());
+		this.#p = null, e && (e.state = "ended", e.unsubscribe?.then((e) => e()).catch(() => {}), this.#te());
 	}
-	#X(e) {
+	#Z(e) {
 		let t = this.#p;
 		t?.state === "open" && (e === "" || wi.has(e)) && (t.page !== void 0 && e !== t.page && (t.frameHistory = !0, t.anchor = ""), this.#C = t.page = e, history.replaceState(history.state, "", Ei(t.entryId, e, t.anchor)));
 	}
-	#Z(e, t) {
+	#Q(e, t) {
 		let n = this.#p, r = this.shadowRoot.querySelector("#frame");
 		setTimeout(() => {
-			this.#p !== n || this.shadowRoot.querySelector("#frame") !== r || e() || (n.state = "failed", n.code = null, this.#ee(), this.#re(), this.#H());
+			this.#p !== n || this.shadowRoot.querySelector("#frame") !== r || e() || (n.state = "failed", n.code = null, this.#te(), this.#ie(), this.#H());
 		}, t);
 	}
-	#Q() {
+	#$() {
 		let e = this.#j;
-		this.#Z(() => this.#j > e, zi);
+		this.#Q(() => this.#j > e, zi);
 	}
-	#$(e, t) {
+	#ee(e, t) {
 		let n = this.shadowRoot.querySelector("#frame");
-		delete n.dataset.ready, this.#f = e.url, this.#Q();
+		delete n.dataset.ready, this.#f = e.url, this.#$();
 		let [r, i = ""] = t.split("#");
 		e.page = r, e.anchor = Ci.test(i) ? i : "", n.setAttribute("src", e.url + t);
 	}
-	#ee() {
+	#te() {
 		let e = this.shadowRoot.querySelector("#frame");
 		delete e.dataset.ready, this.#f = null, this.#A = this.#j = 0, e.removeAttribute("src");
 		let t = e.cloneNode();
 		t.setAttribute("name", Ki()), t.addEventListener("load", this.#O), e.replaceWith(t);
 	}
-	#te(e) {
+	#ne(e) {
 		let t = this.shadowRoot.querySelector("#setup-feedback"), n = e.find((e) => e.feedback)?.feedback;
 		if (t.hidden = !n || this.#x !== !1, !(!n || this.#x)) {
 			if (this.#x === void 0) {
@@ -14886,15 +14898,15 @@ var Gi = 0, Ki = () => `panel-assistant-${++Gi}`, qi = class extends HTMLElement
 				}).then(({ value: t }) => {
 					if (e === this.#c && this.#I() && (this.#x = !!t, !t)) {
 						try {
-							if (localStorage.getItem(Ai + "." + this.#t.user.id)) return this.#ne();
+							if (localStorage.getItem(Ai + "." + this.#t.user.id)) return this.#re();
 						} catch {}
-						this.#te(this.#o ?? []);
+						this.#ne(this.#o ?? []);
 					}
 				}).catch(() => {});
 			} else this.shadowRoot.querySelector("#setup-share").setAttribute("href", n.discussion), this.shadowRoot.querySelector("#setup-report").setAttribute("href", n.report);
 		}
 	}
-	#ne() {
+	#re() {
 		if (this.#x === !1) {
 			this.#x = !0, this.shadowRoot.querySelector("#setup-feedback").hidden = !0;
 			try {
@@ -14907,7 +14919,7 @@ var Gi = 0, Ki = () => `panel-assistant-${++Gi}`, qi = class extends HTMLElement
 			}).catch(() => {});
 		}
 	}
-	#re() {
+	#ie() {
 		let e = this.shadowRoot, t = this.#t?.language;
 		this.isConnected && this.setAttribute?.("lang", a(t));
 		let n = this.#e;
@@ -14923,7 +14935,7 @@ var Gi = 0, Ki = () => `panel-assistant-${++Gi}`, qi = class extends HTMLElement
 		]) e.querySelector(`#${t}`).setAttribute("aria-label", n[r]), e.querySelector(`#${t}`).setAttribute("title", n[r]);
 		e.querySelector("#frame").setAttribute("title", n.frameTitle), e.querySelector("#version").textContent = b(this.#n?.config, t);
 		let r = e.querySelector("#panels"), i = this.#I() ? this.#o ?? [] : [];
-		this.#te(i);
+		this.#ne(i);
 		let o = JSON.stringify([i.map(({ entry_id: e, title: t, state: n, reason: r }) => [
 			e,
 			t,

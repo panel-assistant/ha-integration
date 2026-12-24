@@ -253,7 +253,10 @@ export class PanelOverview {
     const subscription = { connection: hass.connection, unsubscribe: null };
     this.#subscription = subscription;
     subscription.unsubscribe = Promise.resolve().then(() => hass.connection.subscribeMessage(event => {
-      if (this.#subscription !== subscription || !Array.isArray(event?.panels)) return;
+      if (this.#subscription !== subscription) return;
+      // Something else on the page ended it by its number (see subscription_end.py).
+      if (event?.kind === 'ended') { this.#end(false); this.#sync(); return; }
+      if (!Array.isArray(event?.panels)) return;
       this.#cards = event.panels.filter(validCard).slice(0, 200);
       this.render();
     }, { type: OVERVIEW_TYPE }, { resubscribe: false }));

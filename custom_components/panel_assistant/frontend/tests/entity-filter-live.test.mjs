@@ -249,6 +249,19 @@ for (const pending of [false, true]) {
   });
 }
 
+test('a feed something else on the page ended is opened again once, and reads what changed meanwhile', async () => {
+  const current = live(); current.view.show(); await settle();
+  current.get('lovelace').entities.push(entity('sensor.arrived', { candidate: true }));
+  current.feeds[0].callback({ kind: 'ended' }); await settle();
+  assert.equal(current.feeds.length, 2);
+  assert.equal(current.feeds[0].unsubscribed, 0, 'Home Assistant has already ended it');
+  assert.ok(mode(current.$, 'sensor.arrived'));
+  current.view.hide(); await settle();
+  assert.equal(current.feeds[1].unsubscribed, 1);
+  current.feeds[1].callback({ kind: 'ended' }); await settle();
+  assert.equal(current.feeds.length, 2);
+});
+
 test('hide cleans a pending subscription on its captured live connection once and ignores late hints', async () => {
   const current = live({}, { pending: true }); current.view.show(); await settle();
   const first = current.feeds[0]; current.view.hide(); current.view.hide();
