@@ -230,21 +230,16 @@ def _sibling_area(
     device already sits in one; two disagreeing devices leave the choice open.
     """
     macs = {
-        dr.format_mac(value)
+        (kind, dr.format_mac(value))
         for kind, value in connections
         if kind == dr.CONNECTION_NETWORK_MAC
     }
     areas: set[str] = set()
-    for other in registry.devices.values():
+    for other in registry.async_get_devices(connections=macs):
         if other.id == device_id or not other.area_id:
             continue
-        if not any(
-            kind == dr.CONNECTION_NETWORK_MAC and dr.format_mac(value) in macs
-            for kind, value in other.connections
-        ):
-            continue
-        owners = (hass.config_entries.async_get_entry(e) for e in other.config_entries)
-        if any(owner is not None and owner.domain == DOMAIN for owner in owners):
+        owner = hass.config_entries.async_get_entry(other.config_entry_id)
+        if owner is not None and owner.domain == DOMAIN:
             continue
         areas.add(other.area_id)
     if len(areas) == 1:
