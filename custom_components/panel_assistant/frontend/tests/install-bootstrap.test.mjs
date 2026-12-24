@@ -99,6 +99,9 @@ function renderedJourney(scenario, locale = 'de', realCatalogue = false) {
       if (scenario === 'handoff_lost') throw new Error('handoff_cancelled');
       return {};
     };
+    globalThis.chooseRenderer = !scenario.startsWith('renderer_') ? undefined : async () => {
+      throw scenario === 'renderer_timeout' ? Object.assign(new Error('shell_timeout'), { code: 'shell_timeout' }) : new Error('handoff_invalid');
+    };
     globalThis.portOptions = null;
     globalThis.controllerOptions = null;
     globalThis.installResolve = null;
@@ -135,6 +138,14 @@ function renderedJourney(scenario, locale = 'de', realCatalogue = false) {
     await import(${JSON.stringify(main)});
     await tick();
     await node('connect').listeners.get('click')();
+    if (scenario.startsWith('renderer_')) {
+      assert.equal(node('step-error').hidden, false);
+      assert.equal(node('error-text').textContent, scenario === 'renderer_timeout'
+        ? ${JSON.stringify(FRONTEND_TRANSLATIONS.en.errors.installErrorConnection)} : ${JSON.stringify(FRONTEND_TRANSLATIONS.en.installer.handoffFailure)});
+      assert.equal(node('retry').hidden, scenario !== 'renderer_timeout');
+      assert.equal(calls.preview, 0);
+      process.exit(0);
+    }
     assert.deepEqual(calls, { chooser: 1, authenticate: 1, preview: 1, install: 0, handover: 0 });
     if (scenario === 'handoff_lost') {
       await assert.rejects(portOptions.authenticate(), /handoff_cancelled/);
@@ -161,6 +172,14 @@ function renderedJourney(scenario, locale = 'de', realCatalogue = false) {
     }
     const pending = node('install').listeners.get('click')();
     await tick();
+    const refusals = { launch_refused: 'installErrorHealth', target_installed: 'installErrorGeneric' };
+    if (Object.hasOwn(refusals, scenario)) {
+      installReject(Object.assign(new Error(scenario), { code: scenario })); await pending;
+      assert.equal(node('step-error').hidden, false);
+      assert.equal(node('error-text').textContent, target.errors[refusals[scenario]]);
+      assert.equal(node('retry').hidden, false);
+      process.exit(0);
+    }
     const progressBefore = { ...calls };
     controllerOptions.onReceipt({ phase: 'installed', revision: 7, raw: 'RAW_RECEIPT', messageKey: 'RAW_KEY'  });
     portOptions.onUploadProgress(42, 42);
@@ -185,7 +204,7 @@ function renderedJourney(scenario, locale = 'de', realCatalogue = false) {
       assert.equal(node('retry').textContent, target.installer.tryAgain, 'the only error button matches the message: press Try again');
       const errorBefore = { ...calls };
       globalThis.location.search = '?lang=en'; handlers.get('languagechange')();
-      assert.equal(node('error-text').textContent, 'The installer couldn’t complete this step with the panel. Keep it plugged in and press Try again.');
+      assert.equal(node('error-text').textContent, 'The installer couldn’t complete this step with the panel. If the panel is showing a question, answer it. Keep it plugged in and press Try again.');
       assert.equal(node('retry').textContent, 'Try again');
       assert.match(node('support-log').textContent, /shell_timeout/);
       assert.deepEqual(calls, errorBefore);
@@ -264,6 +283,14 @@ for (const locale of ['de', 'cs', 'zh-Hans']) {
 
 test('a failed handoff stays visible after the transaction stops', () => renderedJourney('handoff_lost'));
 
+test('an app Home Assistant could not supply for this panel sends the person back to Home Assistant', () => renderedJourney('renderer_refused'));
+
+test('a panel that stops answering while the app is chosen keeps Try again', () => renderedJourney('renderer_timeout'));
+
+test('an installed app that did not start asks for it to be opened, not for a new install', () => renderedJourney('launch_refused'));
+
+test('an app found during the install offers Try again, which reconnects it', () => renderedJourney('target_installed'));
+
 test('losing USB while display settlement is pending cannot mark finished or open setup', () => renderedJourney('settlement_interrupted'));
 
 // The cable timer bounds a silent cable, not the person: it starts once the
@@ -328,7 +355,7 @@ function cableTimer(leg) {
     const tick = () => new Promise(resolve => setImmediate(resolve));
     const expire = () => { for (const timer of cable) if (!timer.cleared) timer.fn(); };
     const promptDue = () => { for (const timer of prompt) if (!timer.cleared) timer.fn(); };
-    const timeout = 'The panel didn’t answer. Check the cable is firmly in, or swap it: a cable can power the panel and still carry no data.';
+    const timeout = 'The panel took too long to answer. Check the cable is firmly in, wake the panel’s screen and answer any question it is showing. If Panel Assistant is already installed on the panel, open it there. Then press Try again.';
     await import(${JSON.stringify(main)});
     await tick();
     const clicked = node('connect').listeners.get('click')();
