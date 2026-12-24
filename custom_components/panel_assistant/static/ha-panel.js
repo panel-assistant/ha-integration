@@ -13892,7 +13892,8 @@ ${Ln}`, Qr = `<section id="all" class="all" hidden>
 		let t = JSON.stringify((Array.isArray(e) ? e : []).map((e) => [
 			e?.entry_id,
 			e?.state,
-			e?.title
+			e?.title,
+			e?.connection?.live_session
 		])), n = this.#g !== null && t !== this.#g;
 		if (this.#g = t, !this.#i) return;
 		let r = JSON.stringify((Array.isArray(e) ? e : []).map((e) => [e?.entry_id, e?.title]));
