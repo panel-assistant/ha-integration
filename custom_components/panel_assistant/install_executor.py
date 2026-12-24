@@ -847,7 +847,7 @@ class InstallExecutor:
         return ended
 
     async def async_end_stalled_jobs(
-        self, *, stopped_now: bool = False
+        self, *, stopped_now: bool = False, adb_serial: str | None = None
     ) -> tuple[InstallJobReceipt, ...]:
         """End each unfinished job nobody is advancing whose time is up.
 
@@ -857,6 +857,8 @@ class InstallExecutor:
         later attempt. Returns the receipts ended, and arranges the next look
         for the ones not due yet. ``stopped_now`` is for a caller with a person
         waiting: a job whose worker cannot run again in this process ends now.
+        With ``adb_serial`` that is only this panel's job: another panel's is
+        left to its own time, or to its own owner's press.
         """
         if self._hass.is_stopping:
             return ()
@@ -867,7 +869,11 @@ class InstallExecutor:
             for receipt in await self._manager.async_list():
                 if receipt.is_terminal or receipt.job_id in self._tasks:
                     continue
-                due, reason = self._end_due(receipt, stopped_now=stopped_now)
+                due, reason = self._end_due(
+                    receipt,
+                    stopped_now=stopped_now
+                    and adb_serial in (None, receipt.target.adb_serial),
+                )
                 if receipt.job_id in self._finalizers:
                     # A dialog is completing it right now. It is left to that
                     # dialog, and looked at again in case the dialog lets go.

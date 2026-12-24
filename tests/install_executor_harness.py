@@ -675,9 +675,10 @@ def emulate_home_assistant_store_file(
 async def create_job(
     manager: InstallJobManager,
     selected_artifact: InstallArtifact | None = None,
+    selected_target: InstallTarget | None = None,
 ) -> InstallJobReceipt:
     """Create one durable approved receipt."""
-    selected_target = target()
+    selected_target = selected_target or target()
     selected_artifact = selected_artifact or artifact()
     receipt, created = await manager.async_create_or_join(
         selected_target,
