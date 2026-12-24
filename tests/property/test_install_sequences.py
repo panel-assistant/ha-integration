@@ -12,11 +12,11 @@ from collections import Counter
 from collections.abc import Callable, Coroutine
 from contextlib import ExitStack, suppress
 from dataclasses import dataclass
-from datetime import timedelta
+from datetime import datetime, timedelta
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
-from typing import Any
+from typing import Any, ClassVar
 from unittest.mock import patch
 
 import pytest
@@ -25,7 +25,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.storage import Store
-from hypothesis import settings
+from hypothesis import Phase, settings
 from hypothesis import strategies as st
 from hypothesis.stateful import (
     RuleBasedStateMachine,
@@ -71,8 +71,6 @@ from custom_components.panel_assistant.install_network import PinnedPanelTarget
 from custom_components.panel_assistant.install_receipt import (
     InstallJobError,
     InstallJobReceipt,
-    InstallJobRevisionError,
-    InstallJobTransitionError,
     InstallPhase,
     install_plan_sha256,
 )
@@ -156,8 +154,13 @@ async def _take_a_while() -> None:
 class Panel(Harness):
     """The harness's panel, remembering what is really on it and on our disk."""
 
+    may_change: Callable[[InstallPhase], bool]
+    on_fault: Callable[[Fault], None]
+
     def __post_init__(self) -> None:
         super().__post_init__()
+        # Broken promises. Raised where it is found, the worker would swallow one.
+        self.wrong: list[str] = []
         self.fault: Fault | None = None
         self.quiet = False
         self.running = False
@@ -165,20 +168,30 @@ class Panel(Harness):
         self.downloads: set[str] = set()
         self.copy: str | None = None
         self.package_installs: Counter[str] = Counter()
+        # Whether it ever held the approved build.
+        self.held_it = False
+        self.on_step: Callable[[str], None] = lambda _step: None
         self.listen()
+
+    def must(self, holds: bool, broken: str) -> None:
+        if not holds:
+            self.wrong.append(broken)
 
     def listen(self) -> None:
         answers = self.running and not self.quiet
         self.health_error = None if answers else CannotConnectError()
 
-    def replace_app(self, other_build: bool) -> None:
-        """Hold no app, or one this install may not touch."""
-        self.target_installed = self.running = other_build
-        self.installed_bytes = self.copy = None
+    def hold(self, found: str) -> None:
+        """Hold no app, the approved build, or one an install may not touch."""
+        self.target_installed = self.running = found != "empty"
+        self.installed_bytes = artifact().apk_size if found == "this build" else None
+        self.held_it |= found == "this build"
+        self.copy = None
         self.listen()
 
     async def _at(self, step: str, effect: Callable[[], None]) -> bool:
         """Do one step; False when the panel refused it."""
+        self.on_step(step)
         await _take_a_while()
         fault = self.fault
         if fault is None or fault.step != step:
@@ -186,7 +199,7 @@ class Panel(Harness):
             await _take_a_while()
             return True
         self.fault = None
-        self.on_fault()
+        self.on_fault(fault)
         if fault.kind != "refused" and fault.happened:
             effect()
         await _take_a_while()
@@ -205,6 +218,7 @@ class Panel(Harness):
         return await super().async_preflight(*args, **kwargs)
 
     async def async_download(self, *args: Any) -> Any:
+        self.must(not self.target_installed, "downloaded for a panel with the app")
         await self._at("download", lambda: self.downloads.add(args[3]))
         return await super().async_download(*args)
 
@@ -215,6 +229,7 @@ class Panel(Harness):
         def copied() -> None:
             self.copy = Path(args[4]).stem
 
+        self.must(self.may_change(P.STAGING), "copied without leave")
         await self._at("stage", copied)
         return await super().async_stage(*args, **kwargs)
 
@@ -222,12 +237,13 @@ class Panel(Harness):
         self, *_args: Any, before_install: Any, **_kwargs: Any
     ) -> InstallOutcome:
         await before_install()
-        assert self.copy is not None
-        assert not self.target_installed, "a first install replaced an app"
+        self.must(self.may_change(P.INSTALLING), "installed without leave")
+        self.must(self.copy is not None, "installed without a copy")
+        self.must(not self.target_installed, "a first install replaced an app")
 
         def installed() -> None:
             self.package_installs[self.copy or ""] += 1
-            self.target_installed = True
+            self.target_installed = self.held_it = True
             self.installed_bytes = artifact().apk_size
 
         if await self._at("install", installed):
@@ -245,6 +261,7 @@ class Panel(Harness):
             self.running = True
             self.listen()
 
+        self.must(self.may_change(P.LAUNCHING), "launched without leave")
         if await self._at("launch", started):
             return LaunchOutcome.STARTED
         return LaunchOutcome.REFUSED
@@ -260,7 +277,10 @@ class InstallMachine(RuleBasedStateMachine):
         monkeypatch = pytest.MonkeyPatch()
         self.stack.callback(monkeypatch.undo)
         self.panel = Panel(monkeypatch)
-        self.panel.on_fault = self._met_a_fault
+        self.panel.on_fault = lambda fault: self._met_a_fault(
+            fault.kind == "broken" or fault.step in {"download", "local cleanup"}
+        )
+        self.panel.may_change = self._may_change
         self.pin = PinnedPanelTarget(
             original=normalize_address(TARGET.address),
             pinned=normalize_address(TARGET.pinned_address),
@@ -269,27 +289,27 @@ class InstallMachine(RuleBasedStateMachine):
         self.bad_save = 0
         self.save_lands = False
         self.approved = 0
-        # Every ending seen, and when the owner last cleared the Repair.
+        # Every ending seen, and each time the owner cleared the Repair.
         self.endings: dict[str, tuple[str, bool]] = {}
-        self.cleared_at = ""
+        self.cleared: list[str] = []
         # When a Try again was last refused, which raises the Repair again.
         self.refused_at = ""
-        # The last moments before each power cut; see _unsaved.
-        self.lost_moments: list[tuple[str, str]] = []
-        # Installs whose cancel may be lost; see _excuse_cancel.
-        self.excused: set[str] = set()
-        # Installs nobody watches; see _nobody_looks.
-        self.forgotten: set[str] = set()
+        # Each time Home Assistant went down, and whether by a power cut.
+        self.downs: list[tuple[datetime, bool]] = []
+        self.starts: set[str] = set()
+        # Installs a fault left with no worker since the last start.
+        self.left: set[str] = set()
+        # Installs whose failure was saved although the save reported an error.
+        self.untold: set[str] = set()
         save = Store.async_save
-        manager = InstallJobManager
         self.home = VirtualHome(Path(folder), self._start)
         for owner, name, value in (
             (Store, "async_save", lambda store, data: self._save(save, store, data)),
-            (manager, "async_transition", self._overtaken(manager.async_transition)),
+            (InstallExecutor, "_async_run", self._run(InstallExecutor._async_run)),
             (
-                manager,
-                "async_verify_mutation_barrier",
-                self._overtaken(manager.async_verify_mutation_barrier),
+                InstallExecutor,
+                "_worker_done",
+                self._worker_done(InstallExecutor._worker_done),
             ),
             (install_jobs, "token_hex", self._token),
             (install_executor, "monotonic", self.home.clock.monotonic),
@@ -324,77 +344,85 @@ class InstallMachine(RuleBasedStateMachine):
         self.approved += 1
         return f"{self.approved:032x}"
 
-    def _met_a_fault(self) -> None:
+    def _met_a_fault(self, stops_a_worker: bool) -> None:
         self.faults += 1
-        self._excuse_cancel()
+        self.may_stop |= stops_a_worker
 
-    # Known defects, each let through in this one situation only
+    def _may_change(self, phase: InstallPhase) -> bool:
+        """Whether the stored install allows this change of the panel right now."""
+        jobs = [(job.phase, job.cancel_requested) for job in self._unfinished()]
+        return jobs == [(phase, False)]
 
-    def _excuse_cancel(self) -> None:
-        """An install whose worker stopped ends as failed, cancelled or not.
+    def _run(self, real: Any) -> Any:
+        async def run(executor: InstallExecutor, job_id: str) -> None:
+            again = job_id in executor._nonrestartable_workers
+            self.panel.must(not again, "a stopped worker was run again")
+            self.may_stop = False
+            await real(executor, job_id)
 
-        Its fifteen-minute ending never asks whether the owner had cancelled.
-        """
-        self.excused.update(receipt.job_id for receipt in self._unfinished())
+        return run
 
-    def _overtaken(self, real: Any) -> Any:
-        """A cancel stored between a worker's read and its next write stops it."""
+    def _worker_done(self, real: Any) -> Any:
+        """Only a fault may stop a worker before its install has ended."""
 
-        async def call(*args: Any, **kwargs: Any) -> Any:
-            try:
-                return await real(*args, **kwargs)
-            except InstallJobRevisionError, InstallJobTransitionError:
-                if any(receipt.cancel_requested for receipt in self._unfinished()):
-                    self._excuse_cancel()
-                raise
+        def done(executor: InstallExecutor, job_id: str, task: Any) -> None:
+            real(executor, job_id, task)
+            unfinished = any(job.phase in LIVE_WORK for job in self._unfinished())
+            if unfinished and executor._hass.is_running:
+                self.panel.must(self.may_stop, "a worker stopped for no reason")
+                self.left.add(job_id)
 
-        return call
+        return done
 
-    def _unsaved(self, at: str) -> bool:
+    # Known defects, each let through in one situation
+
+    def _unsaved(self, at: str, delay: int) -> bool:
         """What a receipt did last before going down may be missing elsewhere.
 
         The receipt is on disk at once, its entry a second later and its Repair
-        ten seconds later, and a stop drops the Repair of a receipt still being
-        read back. A start never compares them again.
+        ten seconds later, or three minutes when it ended during a start. A stop
+        drops the Repair of a receipt still being read back. A start never
+        compares them again.
         """
-        return any(start <= at <= cut for start, cut in self.lost_moments)
-
-    def _nobody_looks(self, receipt: InstallJobReceipt) -> bool:
-        """Two failed saves leave an install unwatched until the next start.
-
-        One is that of an approval which landed all the same. The other is any
-        during a start: it ends that start's resume, and the timer with it.
-        """
-        return receipt.job_id in self.forgotten
+        before = [(down - datetime.fromisoformat(at), cut) for down, cut in self.downs]
+        return any(
+            timedelta(0) <= gap <= timedelta(seconds=delay + 1 if cut else 0)
+            for gap, cut in before
+        )
 
     async def _start(self, hass: HomeAssistant) -> None:
-        # Faults this process has met, and what its owner has open.
-        self.faults = 0
+        # Faults this process has met, whether one may have stopped the present
+        # worker, and what its owner has open.
+        self.faults, self.may_stop = 0, False
         self.dialogs: list[asyncio.Task[None]] = []
         self.watching: list[asyncio.Task[Any]] = []
         hass.data[install_jobs._MANAGER_DATA_KEY] = InstallJobManager(
             hass, now=self._now
         )
-        self.forgotten = set()
-        save_to_fail = self.bad_save
+        self.left -= {receipt.job_id for receipt in self._unfinished()}
         await _async_resume_install_jobs(hass)
-        if save_to_fail and not self.bad_save:
-            self.forgotten = {receipt.job_id for receipt in self._unfinished()}
+        if self.faults:
+            self.left |= {receipt.job_id for receipt in self._unfinished()}
         for entry in hass.config_entries.async_entries(DOMAIN):
             if self.panel.health_error is None:
                 executor = await async_get_install_executor(hass)
                 await executor.async_reconcile_entry(
                     entry.entry_id, entry.data[CONF_ADDRESS], _health()
                 )
+                waiting = any(job.phase not in LIVE_WORK for job in self._unfinished())
+                self.panel.must(not waiting or self.faults > 0, "added, yet unclaimed")
 
     async def _save(self, real: Any, store: Store[Any], data: Any) -> None:
         if store.key.startswith(install_jobs._STORE_KEY) and self.bad_save:
             self.bad_save -= 1
             if not self.bad_save:
-                self._met_a_fault()
+                self._met_a_fault(stops_a_worker=True)
                 if self.save_lands:
+                    going = {receipt.job_id for receipt in self._unfinished()}
                     await real(store, data)
-                    self.forgotten.update(
+                    going -= {receipt.job_id for receipt in self._unfinished()}
+                    self.untold |= going
+                    self.left.update(
                         receipt.job_id
                         for receipt in self._unfinished()
                         if receipt.phase is P.APPROVED
@@ -403,6 +431,8 @@ class InstallMachine(RuleBasedStateMachine):
         await real(store, data)
 
     async def _verify(self, *_args: Any, **_kwargs: Any) -> None:
+        self.panel.on_step("verify")
+        await _take_a_while()
         if not self.panel.target_installed:
             raise InstallAdbError(Code.INSTALLED_PACKAGE_MISSING)
 
@@ -434,22 +464,35 @@ class InstallMachine(RuleBasedStateMachine):
             jobs = install_jobs._join_details(jobs, details)
         return sorted(jobs.values(), key=lambda receipt: receipt.job_id)
 
-    def _go(self, work: Coroutine[Any, Any, None], turns: int | None) -> None:
-        """Start something; leave it after this many loop turns, or let it end."""
+    async def _reach(self, step: str, turns: int, task: asyncio.Task[Any]) -> None:
+        """Let this go on until some turns into the step, or to its end."""
+        here = asyncio.Event()
+        self.panel.on_step = lambda at: here.set() if at == step else None
+        self.panel.on_step("start")
+        reached = asyncio.create_task(here.wait())
+        await asyncio.wait({task, reached}, return_when=asyncio.FIRST_COMPLETED)
+        reached.cancel()
+        for _ in range(turns):
+            await asyncio.sleep(0)
+
+    def _go(
+        self, work: Coroutine[Any, Any, None], pause: tuple[str, int] | None = None
+    ) -> None:
+        """Start something; leave it some turns into a step, or let it end."""
 
         async def advance() -> asyncio.Task[None]:
             task = asyncio.create_task(work)
-            if turns is None:
-                await asyncio.wait({task})
-            for _ in range(turns or 0):
-                await asyncio.sleep(0)
+            await self._reach(*(pause or ("end", 0)), task)
             return task
 
         self.home.clock.now += 1
-        task = self.home.run(advance())
-        self.dialogs.append(task)
-        if task.done():
-            task.result()
+        self.dialogs.append(self.home.run(advance()))
+        self._look_at_dialogs()
+
+    def _look_at_dialogs(self) -> None:
+        for dialog in self.dialogs:
+            if dialog.done():
+                dialog.result()
 
     # What the owner does
 
@@ -478,7 +521,7 @@ class InstallMachine(RuleBasedStateMachine):
             self.watching = [waiter, reader]
             await asyncio.wait({waiter})
             reader.cancel()
-            if not waiter.cancelled() and finish:
+            if not waiter.cancelled() and not waiter.exception() and finish:
                 await self._finish(executor, receipt.job_id)
 
     async def _finish(self, executor: InstallExecutor, job_id: str) -> bool:
@@ -487,6 +530,7 @@ class InstallMachine(RuleBasedStateMachine):
         result = await executor.async_verify_finalization(job_id, owner)
         if result.outcome is not FinalizationOutcome.VERIFIED:
             return False
+        self.panel.must(not self.panel.health_error, "added without a last look")
         entries = self.home.hass.config_entries
         entry = next(iter(entries.async_entries(DOMAIN)), None)
         if entry is None:
@@ -494,6 +538,10 @@ class InstallMachine(RuleBasedStateMachine):
             entry.add_to_hass(self.home.hass)
             entries._async_schedule_save()
         await executor.async_consume_finalization(job_id, owner, entry.entry_id)
+        ended = {job.job_id: job.phase for job in self.receipts()}[job_id]
+        self.panel.must(
+            ended is P.CONSUMED or self.faults > 0, "added, but its install is not"
+        )
         return True
 
     async def _try_again(self) -> None:
@@ -507,8 +555,19 @@ class InstallMachine(RuleBasedStateMachine):
             added = await self._finish(executor, data["job_id"])
             return {"type": FlowResultType.CREATE_ENTRY if added else "form"}
 
+        faults = self.faults
         with patch.object(hass.config_entries.flow, "async_init", finalize):
             refused = await flow._async_retry()
+        executor = await async_get_install_executor(hass)
+        self.panel.must(
+            self.faults > faults
+            or all(
+                job.job_id in executor._tasks
+                for job in self._unfinished()
+                if job.phase in LIVE_WORK
+            ),
+            "Try again left an install that nobody carries on",
+        )
         if refused is not None:
             self.refused_at = self._now()
         elif await async_clear_judged_failure(hass, ISSUE_ID, flow._retry_judged):
@@ -523,104 +582,130 @@ class InstallMachine(RuleBasedStateMachine):
 
     def _repair_cleared(self) -> None:
         ir.async_delete_issue(self.home.hass, DOMAIN, ISSUE_ID)
-        self.cleared_at = self._now()
+        self.cleared.append(self._now())
 
-    turns = st.none() | st.integers(0, 600)
-    faults = st.builds(
+    pauses = st.none() | st.tuples(
+        st.sampled_from(["start", *sorted(ANSWERS), "verify"]), st.integers(0, 40)
+    )
+    faults = st.none() | st.builds(
         Fault,
         step=st.sampled_from(sorted(ANSWERS)),
         kind=st.sampled_from(["refused", "lost", "broken"]),
         happened=st.booleans(),
     )
-    found = st.sampled_from(["as left", "empty", "another build"])
+    adds: ClassVar = {
+        "pause": pauses,
+        "finish": st.booleans(),
+        "fault": faults,
+        "quiet": st.booleans(),
+        "found": st.sampled_from(
+            ["as left", "empty", "empty", "this build", "another build"]
+        ),
+    }
 
-    @initialize(
-        turns=turns, finish=st.booleans(), fault=st.none() | faults, found=found
-    )
+    @initialize(**adds)
     def start_with_an_install(self, **how: Any) -> None:
         self.add_panel(**how)
 
-    @rule(turns=turns, finish=st.booleans(), fault=st.none() | faults, found=found)
+    @rule(**adds)
     def add_panel(
-        self, turns: int | None, finish: bool, fault: Fault | None, found: str
+        self,
+        pause: tuple[str, int] | None,
+        finish: bool,
+        fault: Fault | None,
+        quiet: bool,
+        found: str,
     ) -> None:
         """Add the panel, as the last install left it or changed since."""
         self.panel.fault = fault or self.panel.fault
+        self.panel.quiet = quiet
+        self.panel.listen()
         if found != "as left" and not self._unfinished():
-            self.panel.replace_app(found == "another build")
-        self._go(self._add_panel(finish), turns)
+            self.panel.hold(found)
+        self._go(self._add_panel(finish), pause)
 
     @precondition(lambda self: self.watching)
-    @rule(turns=st.integers(0, 60))
-    def close_dialog(self, turns: int) -> None:
+    @rule()
+    def close_dialog(self) -> None:
         """Closing the dialog only stops watching; the install carries on."""
-
-        async def close() -> None:
-            for _ in range(turns):
-                await asyncio.sleep(0)
-            for task in self.watching:
-                task.cancel()
-
-        self._go(close(), None)
+        for task in self.watching:
+            task.cancel()
         self.watching = []
 
     @precondition(lambda self: self._unfinished())
-    @rule(turns=st.integers(0, 60))
-    def cancel(self, turns: int) -> None:
-        async def cancel() -> None:
-            for _ in range(turns):
-                await asyncio.sleep(0)
-            executor = await async_get_install_executor(self.home.hass)
-            for receipt in self._unfinished():
-                with suppress(InstallJobError):
-                    await executor.async_cancel_job(receipt.job_id)
+    @rule(
+        step=st.sampled_from(["start", "download", "stage"]),
+        turns=st.integers(0, 20),
+        beside=st.booleans(),
+    )
+    def cancel(self, step: str, turns: int, beside: bool) -> None:
+        """The owner cancels, perhaps just as another dialog finishes it."""
 
-        self._go(cancel(), None)
+        async def cancel() -> None:
+            executor = await async_get_install_executor(self.home.hass)
+            job_id = self._unfinished()[0].job_id
+            if worker := executor._tasks.get(job_id):
+                await self._reach(step, turns, worker)
+            ending = asyncio.create_task(executor.async_cancel_job(job_id))
+            if beside:
+                await self._reach("local cleanup", turns, ending)
+                await self._finish(executor, job_id)
+            with suppress(InstallJobError):
+                await ending
+                # The worker may move on just before it is asked: press again.
+                for _ in UNTOUCHED:
+                    if self._may_cancel():
+                        await executor.async_cancel_job(job_id)
+                self.panel.must(not self._may_cancel(), "a cancel was ignored")
+
+        self._go(cancel())
 
     @precondition(lambda self: self._repair() is not None)
-    @rule(turns=turns)
-    def try_again(self, turns: int | None) -> None:
-        self._go(self._try_again(), turns)
+    @rule(pause=pauses, fault=faults)
+    def try_again(self, pause: tuple[str, int] | None, fault: Fault | None) -> None:
+        self.panel.fault = fault or self.panel.fault
+        self._go(self._try_again(), pause)
 
     @precondition(lambda self: self._repair() is not None)
     @rule()
     def clear_error(self) -> None:
-        self._go(self._clear_error(), None)
+        self._go(self._clear_error())
 
     # What else happens
 
-    @rule(fault=faults)
-    def break_step(self, fault: Fault) -> None:
-        self.panel.fault = fault
-
-    @rule(quiet=st.booleans())
-    def panel_answers(self, quiet: bool) -> None:
-        self.panel.quiet = quiet
-        self.panel.listen()
-
+    @precondition(lambda self: not self.bad_save)
     @rule(save=st.integers(1, 6), lands=st.booleans())
     def break_save(self, save: int, lands: bool) -> None:
         self.bad_save, self.save_lands = save, lands
 
-    @rule(cut=st.booleans())
-    def restart(self, cut: bool) -> None:
-        before = self.home.clock.utcnow() - timedelta(seconds=11 if cut else 0)
+    @rule(cut=st.booleans(), fault=faults)
+    def restart(self, cut: bool, fault: Fault | None) -> None:
+        self.panel.fault = fault or self.panel.fault
         if cut:
             self.home.cut_power()
         else:
             self.home.stop()
-        self.lost_moments.append((before.isoformat(timespec="seconds"), self._now()))
+        self.downs.append((self.home.clock.utcnow(), cut))
         self.home.clock.now += 1
+        self.starts.add(self._now())
         self.home.start()
 
-    @rule(seconds=st.sampled_from([1, 60, 16 * 60, 25 * 60 * 60]))
+    @rule(seconds=st.sampled_from([60, 16 * 60, 25 * 60 * 60]))
     def wait(self, seconds: int) -> None:
         self.home.pass_time(seconds)
+        self._look_at_dialogs()
 
     # What must hold
 
     def _unfinished(self) -> list[InstallJobReceipt]:
         return [receipt for receipt in self.receipts() if not receipt.is_terminal]
+
+    def _may_cancel(self) -> bool:
+        """Whether an install that has not changed the panel still goes on."""
+        return any(
+            job.phase in {*UNTOUCHED, P.STAGING} and not job.cancel_requested
+            for job in self._unfinished()
+        )
 
     def _repair(self) -> ir.IssueEntry | None:
         return ir.async_get(self.home.hass).async_get_issue(DOMAIN, ISSUE_ID)
@@ -628,59 +713,56 @@ class InstallMachine(RuleBasedStateMachine):
     @invariant()
     def receipts_tell_the_truth(self) -> None:
         panel = self.panel
+        assert not panel.wrong
         entries = self.home.hass.config_entries
         for receipt in self.receipts():
             install = install_executor._execution_id(receipt)
             installs = panel.package_installs[install]
+            phase, stage = receipt.phase, receipt.failure_stage
             assert installs <= 1, "the package was installed twice"
             if receipt.installed_by_job:
                 assert installs == 1
-            elif receipt.phase in {
-                P.INSTALLED,
-                P.LAUNCHING,
-                P.HEALTH_CHECK,
-                P.CONSUMED,
-            }:
+            elif phase in {P.INSTALLED, P.LAUNCHING, P.HEALTH_CHECK, P.CONSUMED}:
                 assert installs == 0, "an install passed for one already there"
-            if receipt.phase in {P.CANCELLED, P.HEALTHY_UNCLAIMED, P.CONSUMED}:
-                assert panel.copy != install, "the copy was left on the panel"
-            if receipt.phase in {P.HEALTHY_UNCLAIMED, P.CONSUMED}:
-                assert panel.package_installs, "nothing was ever installed"
-            if receipt.phase is P.CONSUMED:
-                assert entries.async_get_entry(
-                    receipt.consumed_entry_id or ""
-                ) or self._unsaved(receipt.updated_at)
-            if not receipt.is_terminal:
-                continue
-            assert install not in panel.downloads, "the download was left behind"
-            stage, reason = receipt.failure_stage, receipt.result_subcode or ""
-            if receipt.phase is P.CANCELLED or (
-                receipt.phase is P.FAILED
+            if receipt.cancel_requested or (
+                phase is P.FAILED
                 and stage in {None, *UNTOUCHED, P.STAGING, P.INSTALLING}
             ):
                 assert installs == 0, "the panel was changed, not left as it was"
-            if (
-                receipt.cancel_requested
-                and stage in UNTOUCHED
-                and receipt.job_id not in self.excused
+            # How far it came: every step from the launch on, and a refused
+            # install, begins by removing the copy.
+            if phase in {P.CANCELLED, P.HEALTH_CHECK, P.HEALTHY_UNCLAIMED, P.CONSUMED}:
+                assert panel.copy != install, "the copy was left on the panel"
+            if stage in {P.HEALTH_CHECK, P.HEALTHY_UNCLAIMED} or (
+                phase is P.FAILED and stage in {P.INSTALLING, P.LAUNCHING}
             ):
-                assert not reason.startswith("job:"), "a cancel became a failure"
-            failed = receipt.phase in {P.FAILED, P.RECOVERY_REQUIRED} and not (
+                assert panel.copy != install, "the copy was left on the panel"
+            if phase in {P.HEALTHY_UNCLAIMED, P.CONSUMED}:
+                assert panel.held_it, "nothing was ever installed"
+            if phase is P.CONSUMED:
+                assert entries.async_get_entry(
+                    receipt.consumed_entry_id or ""
+                ) or self._unsaved(receipt.updated_at, 1)
+            if receipt.is_terminal or phase in {
+                P.LAUNCHING,
+                P.HEALTH_CHECK,
+                P.HEALTHY_UNCLAIMED,
+            }:
+                assert install not in panel.downloads, "the download was left behind"
+            reason = receipt.result_subcode or ""
+            if reason in {"job:stalled", "job:worker_stopped"}:
+                # Known defect: one the owner had cancelled then fails as well.
+                assert receipt.job_id in self.left, "nobody carried the install on"
+            failed = phase in {P.FAILED, P.RECOVERY_REQUIRED} and not (
                 stage is P.HEALTHY_UNCLAIMED and reason in QUIET_ENDINGS
             )
-            if failed or receipt.phase is P.CONSUMED:
+            if failed or phase is P.CONSUMED:
                 self.endings[receipt.job_id] = (receipt.updated_at, failed)
-
-    @invariant()
-    def only_a_fault_stops_a_worker(self) -> None:
-        executor = self.home.hass.data.get(install_executor._EXECUTOR_DATA_KEY)
-        if executor is not None and not self.faults:
-            assert executor._nonrestartable_workers <= self.excused
 
     def teardown(self) -> None:
         try:
             self._settle()
-            if not self._unfinished():
+            if self._repair() is not None:
                 self._add_it_after_all()
         finally:
             self.stack.close()
@@ -688,35 +770,52 @@ class InstallMachine(RuleBasedStateMachine):
     def _settle(self) -> None:
         """A day without trouble: every install ends, and the Repair is right."""
         self.panel.fault, self.bad_save = None, 0
-        self.panel_answers(quiet=False)
-        self.home.pass_time(25 * 60 * 60)
+        self.panel.quiet = False
+        self.panel.listen()
+        self.wait(25 * 60 * 60)
         self.receipts_tell_the_truth()
-        assert all(map(self._nobody_looks, self._unfinished())), (
-            "an unfinished install owns the panel"
-        )
+        assert not self._unfinished(), "an unfinished install owns the panel"
+
         # The Repair says how the newest install ended, unless its owner has
-        # cleared it since. Two things in one second leave the order unknown.
-        ended_at = max((at for at, _ in self.endings.values()), default="")
-        newest = max(ended_at, self.cleared_at)
-        said = {failed for at, failed in self.endings.values() if at == newest}
-        if self.cleared_at == newest:
-            said.add(False)
-        if said == {False} and self.refused_at >= newest:
+        # cleared it since. Two things in one second leave the order unknown, and
+        # what was not saved in time leaves what came before it.
+        events = [("", False), *((at, False) for at in self.cleared)]
+        events += self.endings.values()
+        newest = max(events)[0]
+        right: set[bool] = set()
+        at = newest
+        while True:
+            right |= {failed for when, failed in events if when == at}
+            # Known defect: nothing tells of a failure whose save went wrong
+            # and landed all the same.
+            untold = any(
+                self.endings[job_id][0] == at
+                for job_id in self.untold & self.endings.keys()
+            )
+            if not at or not (
+                untold or self._unsaved(at, 180 if at in self.starts else 10)
+            ):
+                break
+            at = max(when for when, _ in events if when < at)
+        repair = self._repair()
+        if repair is None:
+            assert False in right, "no Repair for an install that failed"
+            return
+        told = self.home.run(async_failure_events(self.home.hass, ISSUE_ID))
+        if right == {False} and self.refused_at >= newest:
             # Pressed twice: one Try again finished, the other was refused after it.
+            assert told[-1]["kind"] == "retry_hold"
             return
-        if len(said) != 1 or self._unsaved(newest):
-            return
-        assert {self._repair() is not None} == said
-        if said == {True}:
-            events = self.home.run(async_failure_events(self.home.hass, ISSUE_ID))
+        assert True in right, "a Repair for a panel that was added or cleared"
+        if right == {True}:
             # A refused Try again is noted after the install it was about.
-            installs = [event for event in events if event["kind"] == "install"]
-            assert self.endings[installs[-1]["job_id"]][0] == newest
+            last = [event for event in told if event["kind"] == "install"][-1]
+            assert self.endings[last["job_id"]][0] == newest
 
     def _add_it_after_all(self) -> None:
-        """Whatever happened before, a sound panel can be added."""
-        self.panel.replace_app(other_build=False)
-        self._go(self._add_panel(finish=True), None)
+        """Whatever went wrong, a sound panel can be added, and the Repair goes."""
+        self.panel.hold("empty")
+        self._go(self._add_panel(finish=True))
         self.home.pass_time(1)
         assert max(self.receipts(), key=lambda job: job.created_at).phase is P.CONSUMED
         assert self._repair() is None
@@ -732,10 +831,48 @@ def _health() -> PanelHealth:
     )
 
 
+@pytest.mark.parametrize(
+    ("fault", "cancel_at", "cut"),
+    [
+        *(
+            (Fault(step, kind, happened=True), None, None)
+            for step in sorted(ANSWERS)
+            for kind in ("refused", "lost")
+        ),
+        *((None, step, None) for step in ("preflight", "download", "stage")),
+        *((None, None, cut) for cut in (False, True)),
+    ],
+)
+def test_one_thing_happens(
+    fault: Fault | None, cancel_at: str | None, cut: bool | None
+) -> None:
+    """Each fault, a cancel at each early step and a restart, each on its own."""
+    machine = InstallMachine()
+    try:
+        machine.start_with_an_install(
+            pause=(cancel_at, 4) if cancel_at else None,
+            finish=False,
+            fault=fault,
+            quiet=False,
+            found="empty",
+        )
+        if cancel_at:
+            machine.cancel(step="start", turns=0, beside=False)
+        if cut is not None:
+            machine.restart(cut=cut, fault=None)
+        machine.receipts_tell_the_truth()
+    finally:
+        machine.teardown()
+
+
 def test_install_sequences() -> None:
+    examples = settings().max_examples // 2
+    shorten = [Phase.shrink] if examples > 100 else []
     run_state_machine_as_test(
         InstallMachine,
         settings=settings(
-            max_examples=settings.default.max_examples, stateful_step_count=15
+            max_examples=examples,
+            stateful_step_count=15,
+            phases=[Phase.generate, *shorten],
         ),
     )

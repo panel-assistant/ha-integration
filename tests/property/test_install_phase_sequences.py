@@ -116,13 +116,20 @@ class Job:
 type Jobs = dict[str, Job]
 
 
-def _target(panel: int, other_address: bool) -> InstallTarget:
-    """A panel by its own address, or the same panel (serial) by another."""
-    host = panel + 100 * other_address
+def _facts(target: InstallTarget) -> set[str]:
+    """What names one panel; two installs may share none of it."""
+    return {target.address, target.pinned_address, target.adb_serial}
+
+
+def _target(panel: int, only: str | None) -> InstallTarget:
+    """A panel as first met, or later with ``only`` one of its names unchanged."""
+    name, pin, serial = (
+        panel + 100 * (only not in {None, fact}) for fact in ("name", "pin", "serial")
+    )
     return InstallTarget(
-        address=f"panel{host}.local",
-        pinned_address=f"192.168.1.{host + 1}",
-        adb_serial=f"SERIAL-{panel}",
+        address=f"panel{name}.local",
+        pinned_address=f"192.168.1.{pin + 1}",
+        adb_serial=f"SERIAL-{serial}",
         model="Test Panel",
         primary_abi="arm64-v8a",
         android_sdk=34,
@@ -289,23 +296,25 @@ class InstallPhaseMachine(RuleBasedStateMachine):
 
     # What can happen
 
-    @initialize(goal=GOALS)
-    def start_with_an_install(self, goal: InstallPhase) -> None:
-        self.install(0, False, CREDENTIAL_ID)
-        self.work(0, goal, False)
+    @initialize(goal=GOALS, cleanup=st.none() | st.booleans(), cancelled=st.booleans())
+    def start_with_an_install(
+        self, goal: InstallPhase, cleanup: bool | None, cancelled: bool
+    ) -> None:
+        self.install(0, None, CREDENTIAL_ID)
+        self.work(0, goal, False, cleanup)
+        if cancelled:
+            self.ask_to_cancel(0, behind=False, go_on=True)
 
     @rule(
         panel=st.integers(0, 2),
-        other_address=st.booleans(),
+        only=st.sampled_from([None, "name", "pin", "serial"]),
         key=st.sampled_from([CREDENTIAL_ID, OTHER_CREDENTIAL_ID]),
     )
-    def install(self, panel: int, other_address: bool, key: str) -> None:
+    def install(self, panel: int, only: str | None, key: str) -> None:
         """Approve an install: of a free panel, or of one already owned."""
-        target = _target(panel, other_address)
+        target = _target(panel, only)
         live = [job for job in self.jobs.values() if job.phase not in ENDED]
-        owner = next(
-            (job for job in live if job.target.adb_serial == target.adb_serial), None
-        )
+        owner = next((job for job in live if _facts(job.target) & _facts(target)), None)
         if owner is not None:
             same = (owner.target, owner.key) == (target, key)
             after = self.jobs if same else None
@@ -443,9 +452,16 @@ class InstallPhaseMachine(RuleBasedStateMachine):
         self._move(job_id, job, to, behind)
 
     @precondition(lambda self: self.jobs)
-    @rule(pick=st.integers(0, 6), goal=GOALS, satisfied=st.booleans())
-    def work(self, pick: int, goal: InstallPhase, satisfied: bool) -> None:
-        """A worker takes a job over and carries it on along the path."""
+    @rule(
+        pick=st.integers(0, 6),
+        goal=GOALS,
+        satisfied=st.booleans(),
+        cleanup=st.none() | st.booleans(),
+    )
+    def work(
+        self, pick: int, goal: InstallPhase, satisfied: bool, cleanup: bool | None
+    ) -> None:
+        """A worker takes a job over, carries it on and may touch the panel."""
         job_id, job = self._pick(pick)
         if job_id not in self.claimed:
             self._claim(job_id, job, False, True)
@@ -456,7 +472,12 @@ class InstallPhaseMachine(RuleBasedStateMachine):
             phase = PATH[PATH.index(job.phase) + 1]
             if satisfied and job.phase is P.PREFLIGHT:
                 phase = P.INSTALLED
+            elif phase is not P.CONSUMED:
+                # No step may be left out.
+                self._move(job_id, job, PATH[PATH.index(phase) + 1], False)
             self._move(job_id, job, phase, False)
+        if cleanup is not None and job_id in self.claimed:
+            self._touch(job_id, cleanup)
 
     @precondition(lambda self: self.jobs)
     @rule(pick=st.integers(0, 6), behind=st.booleans(), go_on=st.booleans())
@@ -477,6 +498,8 @@ class InstallPhaseMachine(RuleBasedStateMachine):
             # Its worker has not noticed yet.
             job = self.jobs[job_id]
             self._move(job_id, job, PATH[PATH.index(job.phase) + 1], False)
+            self._touch(job_id, cleanup=True)
+            self._touch(job_id, cleanup=False)
 
     @precondition(lambda self: self.jobs)
     @rule(
@@ -515,11 +538,8 @@ class InstallPhaseMachine(RuleBasedStateMachine):
             self._with(job_id, job, **changes) if allowed else None,
         )
 
-    @precondition(lambda self: self.claimed)
-    @rule(pick=st.integers(0, 3), cleanup=st.booleans())
-    def ask_to_touch_the_panel(self, pick: int, cleanup: bool) -> None:
+    def _touch(self, job_id: str, cleanup: bool) -> None:
         """The last check before the panel is changed, or its copy removed."""
-        job_id = sorted(self.claimed)[pick % len(self.claimed)]
         job = self.jobs[job_id]
         if cleanup:
             check = self.manager.async_verify_cleanup_barrier
@@ -551,30 +571,25 @@ class InstallPhaseMachine(RuleBasedStateMachine):
         """Spoil one of the next saves."""
         self.trouble = Trouble(kind, save, lands)
 
-    @rule(cut=st.booleans())
-    def restart(self, cut: bool) -> None:
+    @rule(cut=st.booleans(), pick=st.integers(0, 6))
+    def restart(self, cut: bool, pick: int) -> None:
         self.trouble = None
         if cut:
             self.home.crash()
         else:
+            if self.jobs:
+                self._cancel_while_stopping(*self._pick(pick))
             self.home.restart()
         assert self._stored() == self.jobs
 
-    @precondition(lambda self: self.jobs)
-    @rule(pick=st.integers(0, 6))
-    def cancel_while_stopping(self, pick: int) -> None:
+    def _cancel_while_stopping(self, job_id: str, job: Job) -> None:
         """Home Assistant is stopping: nothing more is written."""
-        job_id, job = self._pick(pick)
         self.home.hass.set_state(CoreState.stopping)
-        writes = job.phase in CANCELLABLE and not job.cancel
-        self.trouble = None
         self._change(
             self.manager.async_request_cancel(job_id, job.revision),
             self.jobs if job.cancel and job.phase in CANCELLABLE else None,
         )
         self.home.hass.set_state(CoreState.running)
-        if writes:
-            self.claimed = set()
 
     @rule(seconds=st.sampled_from([60, KEEP_ENDED_SECONDS]))
     def wait(self, seconds: int) -> None:
@@ -583,6 +598,7 @@ class InstallPhaseMachine(RuleBasedStateMachine):
 
 def _job(receipt: InstallJobReceipt) -> Job:
     assert receipt.executor_generation == receipt.attempt
+    assert receipt.artifact == artifact()
     return Job(
         target=receipt.target,
         key=receipt.adb_credential_id,
