@@ -1035,6 +1035,7 @@ def _manager_for(receipt: InstallJobReceipt) -> SimpleNamespace:
         async_find_active=AsyncMock(return_value=None),
         async_create_or_join=AsyncMock(return_value=(receipt, True)),
         async_get=AsyncMock(return_value=receipt),
+        async_list=AsyncMock(return_value=()),
         async_transition=AsyncMock(return_value=receipt),
     )
 

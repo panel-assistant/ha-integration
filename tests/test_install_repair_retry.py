@@ -3,11 +3,17 @@
 from __future__ import annotations
 
 from dataclasses import replace
-from unittest.mock import AsyncMock
+from datetime import timedelta
+from unittest.mock import AsyncMock, patch
 
 import pytest
+from freezegun.api import FrozenDateTimeFactory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import issue_registry as ir
+from homeassistant.helpers.storage import Store
+from homeassistant.util import dt as dt_util
+from homeassistant.util.file import WriteError
+from pytest_homeassistant_custom_component.common import async_fire_time_changed
 from yarl import URL
 
 from custom_components.panel_assistant import update_policy
@@ -24,6 +30,7 @@ from custom_components.panel_assistant.install_jobs import (
     InstallJobManager,
     InstallPhase,
     InstallResultCode,
+    async_get_install_job_manager,
 )
 from custom_components.panel_assistant.install_network import PinnedPanelTarget
 from custom_components.panel_assistant.install_plan import (
@@ -166,6 +173,61 @@ async def test_stopped_copy_repair_authorizes_a_fresh_install_retry(
     assert fresh.target == failed.target
     assert fresh.artifact == failed.artifact
     assert (await restarted.async_get(failed.job_id)).phase is InstallPhase.FAILED
+
+
+async def test_a_retry_that_failed_after_its_approval_was_saved_ends_by_itself(
+    hass: HomeAssistant,
+    monkeypatch: pytest.MonkeyPatch,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Nobody started the fresh install, so it lets go of its panel by itself."""
+    Harness(monkeypatch)
+    manager = await async_get_install_job_manager(hass)
+    failed = await _failed_receipt(manager)
+    pin = PinnedPanelTarget(
+        original=normalize_address(TARGET.address),
+        pinned=normalize_address(TARGET.pinned_address),
+    )
+    real_save = Store.async_save
+
+    async def _landed_with_an_error(store: Store, data: object) -> None:
+        await real_save(store, data)
+        if store.key == f"{DOMAIN}.install_jobs":
+            raise WriteError("the disk reported an error")
+
+    with (
+        patch_everywhere(
+            "custom_components.panel_assistant.install_network.async_pin_install_target",
+            AsyncMock(return_value=pin),
+        ),
+        patch_everywhere(
+            "custom_components.panel_assistant.install_network.async_revalidate_install_target",
+            AsyncMock(return_value=pin),
+        ),
+        patch_everywhere(
+            "custom_components.panel_assistant.adb_credentials.async_get_durable_adb_credential",
+            AsyncMock(return_value=CREDENTIAL),
+        ),
+        patch_everywhere(
+            "custom_components.panel_assistant.provisioning.async_probe_install_target",
+            AsyncMock(return_value=CANDIDATE),
+        ),
+        patch_everywhere(
+            "custom_components.panel_assistant.release_catalog.async_resolve_install_choice",
+            AsyncMock(return_value=RELEASE),
+        ),
+        patch.object(Store, "async_save", _landed_with_an_error),
+        pytest.raises(RetrySafetyHold),
+    ):
+        await async_retry_install_job(hass, failed)
+    await hass.async_block_till_done()
+
+    freezer.tick(timedelta(minutes=16))
+    async_fire_time_changed(hass, dt_util.utcnow())
+    await hass.async_block_till_done()
+
+    phases = [job.phase for job in await manager.async_list()]
+    assert phases == [InstallPhase.FAILED, InstallPhase.FAILED]
 
 
 async def test_retry_keeps_selected_stable_when_newer_default_exists(
