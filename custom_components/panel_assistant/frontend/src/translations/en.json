@@ -869,7 +869,6 @@
     "reclaimFailed": "Panel backup cleanup could not finish. Panel Assistant tries again while the panel is connected to Home Assistant.",
     "reclaimBytes": "Freed {size} on the panel.",
     "reclaimBusy": "The panel is busy.",
-    "reclaimOffline": "The panel is offline.",
     "reclaimUnsupported": "This version of the panel app does not support cleanup.",
     "reclaimChanged": "The local backup changed before cleanup.",
     "reclaimLocalRecovery": "The panel still needs a local recovery copy.",

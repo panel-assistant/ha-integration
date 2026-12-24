@@ -239,6 +239,33 @@ test('a busy panel says so, at the preview and at the restore', async () => {
   assert.ok(texts(box).includes(M.panelBusy));
 });
 
+test('a backup that can no longer be used says to choose another, at the preview and at the restore', async () => {
+  const unusable = () => { throw Object.assign(Error('That backup is no longer kept.'), { code: 'panel_backup_not_found' }); };
+  const previewing = await open({ 'panel_assistant/panel_backups/restore': unusable });
+  press(walk(card(previewing.$, 'one')).find(e => e.getAttribute('data-snapshot') === 's2'), M.restore);
+  await tick(); await tick();
+  assert.ok(texts(walk(card(previewing.$, 'one')).find(e => e.getAttribute('data-phase'))).includes(M.restoreBackupUnusable));
+
+  const { $ } = await open({ 'panel_assistant/panel_backups/restore': m => (m.dry_run ? { config_keys: 3 } : unusable()) });
+  press(walk(card($, 'one')).find(e => e.getAttribute('data-snapshot') === 's2'), M.restore);
+  await tick();
+  press(walk(card($, 'one')).find(e => e.getAttribute('data-phase')), M.restoreNow);
+  await tick(); await tick();
+  assert.ok(texts(walk(card($, 'one')).find(e => e.getAttribute('data-phase'))).includes(M.restoreBackupUnusable));
+});
+
+test('a restore the panel did not confirm is not reported as refused', async () => {
+  const { $ } = await open({ 'panel_assistant/panel_backups/restore': m => {
+    if (m.dry_run) return { config_keys: 3 };
+    throw Object.assign(Error('The panel did not confirm the restore.'), { code: 'panel_restore_unconfirmed' });
+  } });
+  press(walk(card($, 'one')).find(e => e.getAttribute('data-snapshot') === 's2'), M.restore);
+  await tick();
+  press(walk(card($, 'one')).find(e => e.getAttribute('data-phase')), M.restoreNow);
+  await tick(); await tick();
+  assert.ok(texts(walk(card($, 'one')).find(e => e.getAttribute('data-phase'))).includes(M.restoreFailed));
+});
+
 test('Back up now on a busy panel says it is busy', async () => {
   const { $ } = await open({ 'panel_assistant/panel_backups/back_up': () => { throw Object.assign(Error('busy'), { code: 'panel_busy' }); } });
   press(card($, 'one'), M.backUpNow);

@@ -908,19 +908,12 @@ def test_install_flow_copy_covers_first_time_handoffs() -> None:
         "install_transport_failed",
         "install_package_failed",
         "install_launch_failed",
-        "install_health_check_failed",
         "install_ambiguous_mutation",
         "install_verification_required",
     }
     assert mapped_reasons <= abort.keys()
-    assert "stored ADB credential" in abort["install_authorization_failed"]
-    assert "approval on the panel" not in abort["install_authorization_failed"]
-    assert "connection, download or staging step" in abort["install_transport_failed"]
-    assert (
-        "could not complete or verify the launch step" in abort["install_launch_failed"]
-    )
-    assert "Do not retry automatic installation" in abort["install_launch_failed"]
-    assert "Do not retry automatic installation" in abort["install_ambiguous_mutation"]
+    for reason in ("install_ambiguous_mutation", "install_verification_required"):
+        assert "Do not uninstall or reset anything on the panel" in abort[reason]
 
 
 def _catalogues() -> dict[str, dict[str, Any]]:

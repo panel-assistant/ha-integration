@@ -528,10 +528,7 @@ class InstallerFailureFlow(RepairsFlow):
             action = "current"
         elif reply_uncertain:
             action = "uncertain"
-        elif (
-            webview.get("reason") == "no_install_route"
-            or reason == "install_unavailable"
-        ):
+        elif webview.get("reason") == "no_install_route":
             action = "installer"
         elif reason in {"install_refused", "package_manager_rejected"}:
             action = "refused"
@@ -551,6 +548,7 @@ class InstallerFailureFlow(RepairsFlow):
             "staging_failed",
             "operation_failed",
             "download_failed",
+            "install_unavailable",
         }:
             action = "retry"
         strings = await async_get_translations(

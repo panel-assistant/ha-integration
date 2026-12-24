@@ -845,7 +845,6 @@
     "reclaimFailed": "Panel backup cleanup could not finish. Panel Assistant tries again while the panel is connected to Home Assistant.",
     "reclaimBytes": "На панелі звільнено {size}.",
     "reclaimBusy": "Панель зайнята.",
-    "reclaimOffline": "Панель поза мережею.",
     "reclaimUnsupported": "Ця версія застосунку панелі не підтримує очищення.",
     "reclaimChanged": "Локальна резервна копія змінилася перед очищенням.",
     "reclaimLocalRecovery": "Панелі ще потрібна локальна копія для відновлення.",

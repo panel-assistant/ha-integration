@@ -845,7 +845,6 @@
     "reclaimFailed": "Panel backup cleanup could not finish. Panel Assistant tries again while the panel is connected to Home Assistant.",
     "reclaimBytes": "Er is {size} vrijgemaakt op het paneel.",
     "reclaimBusy": "Het paneel is bezig.",
-    "reclaimOffline": "Het paneel is offline.",
     "reclaimUnsupported": "Deze versie van de paneelapp ondersteunt opruimen niet.",
     "reclaimChanged": "De lokale back-up is vóór het opruimen gewijzigd.",
     "reclaimLocalRecovery": "Het paneel heeft nog een lokale herstelkopie nodig.",

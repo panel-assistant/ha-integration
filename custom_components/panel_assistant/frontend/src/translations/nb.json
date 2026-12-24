@@ -845,7 +845,6 @@
     "reclaimFailed": "Panel backup cleanup could not finish. Panel Assistant tries again while the panel is connected to Home Assistant.",
     "reclaimBytes": "Frigjorde {size} på panelet.",
     "reclaimBusy": "Panelet er opptatt.",
-    "reclaimOffline": "Panelet er frakoblet.",
     "reclaimUnsupported": "Denne versjonen av panelappen støtter ikke opprydding.",
     "reclaimChanged": "Den lokale sikkerhetskopien ble endret før oppryddingen.",
     "reclaimLocalRecovery": "Panelet trenger fortsatt en lokal gjenopprettingskopi.",

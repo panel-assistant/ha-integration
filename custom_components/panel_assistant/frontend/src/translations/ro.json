@@ -845,7 +845,6 @@
     "reclaimFailed": "Panel backup cleanup could not finish. Panel Assistant tries again while the panel is connected to Home Assistant.",
     "reclaimBytes": "S-a eliberat spațiu pe panou: {size}.",
     "reclaimBusy": "Panoul este ocupat.",
-    "reclaimOffline": "Panoul este offline.",
     "reclaimUnsupported": "Această versiune a aplicației de pe panou nu permite curățarea copiilor de rezervă.",
     "reclaimChanged": "Copia de rezervă locală s-a modificat înainte de curățare.",
     "reclaimLocalRecovery": "Panoul încă are nevoie de o copie locală pentru recuperare.",

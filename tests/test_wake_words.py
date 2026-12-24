@@ -893,6 +893,13 @@ def test_parse_manifest_accepts_step_and_window_at_max_bounds() -> None:
     assert parsed["micro"]["sliding_window_size"] == 1000
 
 
+def _warned(caplog: pytest.LogCaptureFixture, reason: str) -> bool:
+    return any(
+        record.levelname == "WARNING" and reason in record.getMessage()
+        for record in caplog.records
+    )
+
+
 def _removals(peer: SessionPanel) -> list[dict[str, Any]]:
     return [e for e in peer.events if e.get("op") == "voice.wake_words.remove"]
 
@@ -946,13 +953,25 @@ async def test_a_wake_word_imported_on_the_card_reaches_every_panel_and_is_chose
 
 
 @pytest.mark.parametrize(
-    ("name", "manifest", "model", "reason"),
+    ("name", "manifest", "model", "code", "reason"),
     [
-        ("okay_nabu.json", MANIFEST, MODEL, "bundled"),
-        ("!!.json", MANIFEST, MODEL, "name"),
-        ("hey_pickle.json", '{"type":"micro"}', MODEL, "micro section"),
-        ("hey_pickle.json", MANIFEST.replace("0.9", "1.9"), MODEL, "cutoff"),
-        ("hey_pickle.json", MANIFEST, b"", "empty"),
+        ("okay_nabu.json", MANIFEST, MODEL, "wake_word_name", "bundled"),
+        ("!!.json", MANIFEST, MODEL, "wake_word_name", "name"),
+        (
+            "hey_pickle.json",
+            '{"type":"micro"}',
+            MODEL,
+            "wake_word_refused",
+            "micro section",
+        ),
+        (
+            "hey_pickle.json",
+            MANIFEST.replace("0.9", "1.9"),
+            MODEL,
+            "wake_word_refused",
+            "cutoff",
+        ),
+        ("hey_pickle.json", MANIFEST, b"", "wake_word_refused", "empty"),
     ],
 )
 async def test_a_card_import_the_app_would_refuse_is_not_kept(
@@ -963,7 +982,9 @@ async def test_a_card_import_the_app_would_refuse_is_not_kept(
     name: str,
     manifest: str,
     model: bytes,
+    code: str,
     reason: str,
+    caplog: pytest.LogCaptureFixture,
 ) -> None:
     kitchen, hall, _ = panels
     reply = await _card(
@@ -974,8 +995,8 @@ async def test_a_card_import_the_app_would_refuse_is_not_kept(
         manifest=manifest,
         model=base64.b64encode(model).decode() or "AA",
     )
-    assert reply["error"]["code"] == "wake_word_refused", reply
-    assert reason in reply["error"]["message"]
+    assert reply["error"]["code"] == code, reply
+    assert _warned(caplog, reason)
     assert await wake_words.async_get_shared_wake_words(hass).async_words() == []
     assert _imports(kitchen) == _imports(hall) == []
 
@@ -1033,8 +1054,7 @@ async def test_a_card_import_never_replaces_a_kept_word_of_the_same_name(
         model=base64.b64encode(MODEL + b"untested").decode(),
     )
 
-    assert reply["error"]["code"] == "wake_word_refused", reply
-    assert "remove it" in reply["error"]["message"]
+    assert reply["error"]["code"] == "wake_word_name", reply
     # The model the panels use stays kept, and no panel is sent the new bytes.
     assert await shared.async_words() == kept
     model_dir = Path(hass.config.path(".storage", f"{DOMAIN}.wake_word_models"))
@@ -1098,7 +1118,7 @@ async def test_removing_a_word_deletes_the_sent_copies_and_reaches_a_panel_later
     refused = await _card(
         hass, hass_ws_client, type="panel_assistant/voice/remove", wake_word="okay_nabu"
     )
-    assert refused["error"]["code"] == "wake_word_refused"
+    assert refused["error"]["code"] == "wake_word_unavailable"
 
 
 COMMUNITY_MANIFEST = (
@@ -1154,6 +1174,7 @@ async def test_a_community_word_is_downloaded_once_checked_against_its_pins(
     panels: tuple[SessionPanel, SessionPanel, MockConfigEntry],
     pin: dict[str, Any],
     reason: str | None,
+    caplog: pytest.LogCaptureFixture,
 ) -> None:
     kitchen, hall, _ = panels
     for peer in (kitchen, hall):
@@ -1171,8 +1192,8 @@ async def test_a_community_word_is_downloaded_once_checked_against_its_pins(
         )
     kept = await wake_words.async_get_shared_wake_words(hass).async_words()
     if reason is not None:
-        assert reply["error"]["code"] == "wake_word_refused", reply
-        assert reason in reply["error"]["message"]
+        assert reply["error"]["code"] == "wake_word_download_failed", reply
+        assert _warned(caplog, reason)
         assert kept == []
         assert _imports(kitchen) == _imports(hall) == []
         return

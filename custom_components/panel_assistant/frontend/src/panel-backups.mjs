@@ -15,7 +15,7 @@ const RECLAIM = new Map([
   ['retained', 'reclaimRetained'], ['failed', 'reclaimFailed'],
 ]);
 const RETAINED_REASONS = new Map([
-  ['busy', 'reclaimBusy'], ['offline', 'reclaimOffline'], ['unsupported', 'reclaimUnsupported'],
+  ['busy', 'reclaimBusy'], ['unsupported', 'reclaimUnsupported'],
   ['changed', 'reclaimChanged'], ['local-recovery-required', 'reclaimLocalRecovery'],
   ['ambiguous', 'reclaimAmbiguous'], ['delete-failed', 'reclaimDeleteFailed'],
   ['read-only-storage', 'reclaimReadOnly'], ['expired', 'reclaimExpired'],
@@ -212,7 +212,7 @@ export class PanelBackups {
       Object.assign(restore, { phase: 'preview', lines: previewLines(result, this.#m) });
     } catch (error) {
       if (this.#restore !== restore) return;
-      Object.assign(restore, { phase: 'error', ...(error?.code === 'panel_backup_not_found' ? { key: 'notKept', values: {} } : error?.code === 'panel_busy' ? { key: 'panelBusy', values: {} } : { key: 'previewFailed', values: {} }) });
+      Object.assign(restore, { phase: 'error', ...(error?.code === 'panel_backup_not_found' ? { key: 'restoreBackupUnusable', values: {} } : error?.code === 'panel_busy' ? { key: 'panelBusy', values: {} } : { key: 'previewFailed', values: {} }) });
     }
     this.render();
   }
@@ -236,7 +236,7 @@ export class PanelBackups {
   }
 
   #failure(error) {
-    if (error?.code === 'panel_backup_not_found') return { key: 'notKept', values: {} };
+    if (error?.code === 'panel_backup_not_found') return { key: 'restoreBackupUnusable', values: {} };
     if (error?.code === 'panel_backup_failed') return { key: 'restoreNotBackedUp', values: {} };
     if (error?.code === 'panel_not_connected') return { key: 'notConnected', values: {} };
     if (error?.code === 'panel_busy') return { key: 'panelBusy', values: {} };

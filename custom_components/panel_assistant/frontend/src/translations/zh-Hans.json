@@ -845,7 +845,6 @@
     "reclaimFailed": "Panel backup cleanup could not finish. Panel Assistant tries again while the panel is connected to Home Assistant.",
     "reclaimBytes": "已在面板上释放 {size} 空间。",
     "reclaimBusy": "面板正忙。",
-    "reclaimOffline": "面板已离线。",
     "reclaimUnsupported": "此版本的面板应用不支持清理。",
     "reclaimChanged": "本地备份在清理前发生了变化。",
     "reclaimLocalRecovery": "面板仍需要本地恢复副本。",

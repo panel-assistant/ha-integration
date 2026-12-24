@@ -103,7 +103,7 @@ async def test_unhealthy_non_lan_custom_endpoint_cannot_offer_installation(
 
     assert result["type"] is FlowResultType.FORM
     assert result["step_id"] == "add_panel"
-    assert result["errors"] == {"base": "invalid_install_address"}
+    assert result["errors"] == {"base": "custom_port_no_panel"}
     assert not hass.config_entries.async_entries(DOMAIN)
     assert [(method, str(url)) for method, url, *_ in aioclient_mock.mock_calls] == [
         ("GET", health_url)

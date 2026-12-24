@@ -72,11 +72,7 @@
         "description": "The Panel Assistant app {version} is installed at {address}, but it isn't connected to Home Assistant yet and its setup may not be finished. Home Assistant can open the panel's setup wizard and connect the panel as soon as setup is done.",
         "menu_options": {
           "panel_setup": "開啟設定精靈",
-          "connect_found": "略過設定並立即連線",
           "add_panel": "使用其他位址"
-        },
-        "menu_option_descriptions": {
-          "connect_found": "先連線面板至 Home Assistant，無須先完成面板本身的設定。"
         }
       },
       "reconnect_removed": {
@@ -121,10 +117,6 @@
       "confirm_reinstall_rc": {
         "title": "要安裝 Panel Assistant {version} 嗎？",
         "description": "僅供測試：Panel Assistant {version} 是候選版本，尚未成為穩定版，可能有問題。\n\n已準備好在位址 {address} 的面板上安裝。\n\nPanel Assistant 不會移除或停用你的其他應用程式。{portal_note}\n\n此面板會重新加入 {entry_title}，並保留其實體與歷史記錄。"
-      },
-      "release_preview_only": {
-        "title": "無法自動安裝此版本",
-        "description": "位址 {address} 的面板符合進一步檢查的條件，版本 {version}（{tag}，SHA-256 {sha256}）也已通過驗證。此版本沒有經簽署的安裝描述檔，因此 Home Assistant 不會建立 ADB 憑證、下載 APK 或變更面板。請選取「傳送」以選擇其他版本。"
       },
       "install_result": {
         "title": "Check the installed panel",
@@ -196,8 +188,7 @@
       "install_finalization_retry": "Panel Assistant is installed, but Home Assistant could not finish setting up the panel. Check that the panel is switched on, on your network and still allows Android Debug Bridge over the network, then select Submit.",
       "unknown": "Something unexpected went wrong. Try again. If it keeps happening, check Home Assistant's log.",
       "release_catalog_unavailable": "Home Assistant 無法載入版本清單。請檢查其網際網路連線，再選取「提交」以重試。",
-      "release_catalog_empty": "Home Assistant found no version it can install. If an update for Panel Assistant is waiting in Home Assistant, install it first. Otherwise, select Submit to check again.",
-      "release_selection_required": "請從清單中選擇版本。"
+      "release_catalog_empty": "Home Assistant found no version it can install. If an update for Panel Assistant is waiting in Home Assistant, install it first. Otherwise, select Submit to check again."
     },
     "abort": {
       "old_app_installed": "This panel still runs the old ha-paneld app. Follow the [safe recovery steps]({old_app_help_url}): export its settings, uninstall the old app, remove its existing Panel Assistant entry if present, then add it with the current Panel Assistant. Finish the panel's setup and select Submit in Home Assistant, import the settings, then sign in to Home Assistant again. Check the import preview; MQTT settings do not carry across.",
@@ -216,7 +207,6 @@
       "install_transport_failed": "The installation stopped before anything was installed on the panel. Check that the panel is switched on and on your network, and that Home Assistant has internet access. If the panel asks whether to allow a connection, approve it. Then add the panel again with the same address. If this happens again, follow this panel's message under Settings → System → Repairs.",
       "install_package_failed": "The Panel Assistant installation was refused, so the app was not installed. Check the panel's screen for an installation message, and its Android storage settings for free space, then add the panel again with the same address. If it is refused again, follow this panel's message under Settings → System → Repairs.",
       "install_launch_failed": "Panel Assistant is installed on the panel, but Home Assistant could not start it. On the panel, open Panel Assistant from the app list. If it opens, add the panel again with the same address to connect it. If it does not open, follow the steps at [{recovery_address}]({recovery_url}).",
-      "install_health_check_failed": "APK 已安裝，但 Panel Assistant 未通過健康狀態檢查。請勿重試自動安裝。請在面板上開啟 Panel Assistant。如果無法啟動，請依照 [{recovery_address}]({recovery_url}) 的步驟操作。",
       "install_ambiguous_mutation": "The installation stopped partway, and Home Assistant cannot tell how far it got. Do not uninstall or reset anything on the panel. If the panel shows Panel Assistant, or it opens from the app list, add the panel again with the same address to connect it. If not, follow the steps at [{recovery_address}]({recovery_url}).",
       "install_verification_required": "Home Assistant could not confirm that the installation finished. Do not uninstall or reset anything on the panel. Check that the panel is switched on and on your network, then open Panel Assistant on it and finish any setup shown. If it opens, add the panel again with the same address to connect it. If not, follow the steps at [{recovery_address}]({recovery_url}).",
       "install_health_unreachable": "Panel Assistant is installed on the panel, but Home Assistant could not reach it on port 8888. Check that the panel is switched on, on your network and still at the same address, then open Panel Assistant on it. If it opens, check that nothing on your network, such as a firewall or VLAN rule, stops Home Assistant reaching port 8888 on the panel. Then add the panel again. There is no need to reinstall, uninstall or reset the app.",

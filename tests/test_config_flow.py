@@ -1664,11 +1664,6 @@ async def test_existing_job_reattaches_before_any_panel_or_release_contact(
             "install_launch_failed",
         ),
         (
-            InstallPhase.FAILED,
-            InstallResultCode.HEALTH_CHECK_FAILED,
-            "install_health_check_failed",
-        ),
-        (
             InstallPhase.RECOVERY_REQUIRED,
             InstallResultCode.AMBIGUOUS_MUTATION,
             "install_ambiguous_mutation",
@@ -1712,7 +1707,6 @@ async def test_every_terminal_install_result_is_privacy_safe_and_creates_no_entr
 _RECOVERY_PAGE_ABORTS = {
     "install_preflight_rejected",
     "install_launch_failed",
-    "install_health_check_failed",
     "install_ambiguous_mutation",
     "install_verification_required",
 }

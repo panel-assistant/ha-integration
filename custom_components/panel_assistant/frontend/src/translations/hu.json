@@ -845,7 +845,6 @@
     "reclaimFailed": "Panel backup cleanup could not finish. Panel Assistant tries again while the panel is connected to Home Assistant.",
     "reclaimBytes": "A panelen {size} hely szabadult fel.",
     "reclaimBusy": "A panel foglalt.",
-    "reclaimOffline": "A panel offline.",
     "reclaimUnsupported": "A panelalkalmazás ezen verziója nem támogatja a takarítást.",
     "reclaimChanged": "A helyi biztonsági mentés megváltozott a takarítás előtt.",
     "reclaimLocalRecovery": "A panelnek még szüksége van egy helyi helyreállítási példányra.",

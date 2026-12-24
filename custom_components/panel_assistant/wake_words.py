@@ -136,7 +136,11 @@ class SharedWakeWord:
 
 
 class WakeWordRefused(Exception):
-    """A model Panel Assistant will not keep, with the reason in plain words."""
+    """A model Panel Assistant will not keep, with the reason for the log."""
+
+
+class WakeWordNameRefused(WakeWordRefused):
+    """An import whose file name gives an id that cannot be used or is taken."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -484,11 +488,11 @@ class SharedWakeWords:
         """
         wake_word_id = id_for(name)
         if wake_word_id is None:
-            raise WakeWordRefused(
+            raise WakeWordNameRefused(
                 "the wake word needs a name made of letters or digits"
             )
         if wake_word_id in BUNDLED:
-            raise WakeWordRefused(f'"{wake_word_id}" is a bundled wake word')
+            raise WakeWordNameRefused(f'"{wake_word_id}" is a bundled wake word')
         root = parse_manifest(wake_word_id, manifest)
         decoded = await self._hass.async_add_executor_job(_decode_model, encoded)
         if decoded is None:
@@ -503,7 +507,7 @@ class SharedWakeWords:
                 sha256,
                 manifest,
             ):
-                raise WakeWordRefused(
+                raise WakeWordNameRefused(
                     f'"{wake_word_id}" is already kept; remove it before'
                     " importing a new model with that name"
                 )

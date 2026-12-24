@@ -845,7 +845,6 @@
     "reclaimFailed": "Panel backup cleanup could not finish. Panel Assistant tries again while the panel is connected to Home Assistant.",
     "reclaimBytes": "Paneelissa vapautui {size}.",
     "reclaimBusy": "Paneeli on varattu.",
-    "reclaimOffline": "Paneeliin ei ole yhteyttä.",
     "reclaimUnsupported": "Tämä paneelisovelluksen versio ei tue siivousta.",
     "reclaimChanged": "Paikallinen varmuuskopio muuttui ennen siivousta.",
     "reclaimLocalRecovery": "Paneeli tarvitsee edelleen paikallisen palautuskopion.",
