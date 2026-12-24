@@ -13,7 +13,6 @@ from typing import Any
 
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
-from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.json import prepare_save_json
 from homeassistant.helpers.storage import Store
 from homeassistant.util.file import WriteError
@@ -183,17 +182,7 @@ class _FailureStore:
     async def load(self) -> dict[str, dict[str, Any]]:
         if self.records is None:
             saved = await self.store.async_load()
-            if isinstance(saved, dict):
-                self.records = saved
-            else:
-                # Core reads a corrupt store as absent. Note the Repairs whose
-                # reports went with it, so none is taken for an ended one.
-                self.records = {
-                    issue_id: {"events": []}
-                    for domain, issue_id in ir.async_get(self.store.hass).issues
-                    if domain == DOMAIN
-                    and issue_id.startswith(f"{ISSUE_INSTALLER_FAILURE}_")
-                }
+            self.records = saved if isinstance(saved, dict) else {}
             if _PENDING_CLEAR in self.records:
                 self.records = self.records.copy()
                 pending = self.records.pop(_PENDING_CLEAR)

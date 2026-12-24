@@ -753,7 +753,7 @@ async def async_delete_ended_failures(hass: HomeAssistant) -> None:
         for (domain, issue_id), issue in list(ir.async_get(hass).issues.items()):
             if (
                 domain == DOMAIN
-                and issue_id not in records
+                and not records.get(issue_id, {}).get("events")
                 and (issue.translation_key or "").startswith(
                     (
                         f"{ISSUE_INSTALLER_FAILURE}_update",
