@@ -498,7 +498,8 @@ async def _async_record_profile_reply(
         except (ValueError, RecursionError) as err:
             if op == "profiles":
                 raise HomeAssistantError(
-                    "The panel returned an invalid profile response."
+                    "Home Assistant could not read the panel's answer. Try again. "
+                    "If it keeps happening, check whether the panel has an app update."
                 ) from err
             return
     if not isinstance(result, dict):
@@ -859,7 +860,10 @@ async def async_browser_manage(
         raise HomeAssistantError("The panel is not loaded.")
     session = live_ui_session(hass, entry_id)
     if session is None:
-        raise HomeAssistantError("The panel cannot be reached now.")
+        raise HomeAssistantError(
+            "The panel is not connected to Home Assistant. Check that it is "
+            "powered on and connected to your network, then try again."
+        )
     relay = _connection_relay(connection)
     task = asyncio.current_task()
     assert task is not None

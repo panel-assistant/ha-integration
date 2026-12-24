@@ -74,7 +74,7 @@ test('the Built-in renderer card shows the All panels values and the panels that
     assert.deepEqual(texts(lines($, 'dashboard_native_kiosk')[0]), ['Differs', `${EVIL}: On. `, 'Reset']);
     assert.equal(lines($, 'dashboard_idle_return_min').length, 0);
     assert.equal($('#renderer-following').textContent, '✓ 3 panels use these settings.');
-    assert.equal($('#renderer-older').textContent, `${EVIL} runs an app that cannot follow these yet.`);
+    assert.equal($('#renderer-older').textContent, `${EVIL} needs an app update to follow these settings.`);
     // The advanced label keeps its last word with the mark.
     assert.equal($('#label-renderer-bars').textContent, 'Hide Android system ');
     assert.equal($('#tail-renderer-bars').textContent, 'bars');

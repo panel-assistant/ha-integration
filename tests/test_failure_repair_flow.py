@@ -103,7 +103,7 @@ async def test_failed_install_opens_one_repair_with_retry_report_and_clear(
         is_fixable=True,
         is_persistent=True,
         severity=ir.IssueSeverity.ERROR,
-        translation_key="installer_failure",
+        translation_key="installer_failure_transport_failed",
         translation_placeholders={"panel": "Kitchen", "reason": "Install failed"},
         data={"address": "192.168.250.23", "kind": "install", "job_id": "0" * 32},
     )
@@ -615,7 +615,6 @@ async def test_every_localized_failure_opens_a_labeled_repair_flow(
         "transport_failed",
         "install_failed",
         "launch_failed",
-        "health_check_failed",
         "ambiguous_mutation",
         "verification_required",
         "health_unreachable",

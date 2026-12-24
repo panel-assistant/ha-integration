@@ -31,7 +31,11 @@ from custom_components.panel_assistant.panel_backup_archive import (
     PanelBackupNotFoundError,
     PanelBackupPinnedError,
 )
-from custom_components.panel_assistant.session_carrier import SessionNotServedError
+from custom_components.panel_assistant.session_carrier import (
+    PanelRestoreRefusedError,
+    SessionNotServedError,
+    SessionUnansweredError,
+)
 
 _ids = st.text(
     alphabet=st.characters(codec="ascii", categories=("L", "N")),
@@ -213,13 +217,18 @@ def test_a_preview_changes_nothing_on_the_store(entry, restore_error):
 def test_restore_failures_map_to_one_stable_code_and_the_panels_reason(
     restore_error, message, dry_run
 ):
-    """Busy and not-served are named; any other reason is passed on, never empty."""
+    """Only a panel's refusal is reported as one, with its reason, never empty."""
     error, code, _ = restore_error
     conn, _calls = _restore(_Store(), _Carrier(), error, dry_run)
     assert [e[1] for e in conn.errors] == [code]
-    generic, _calls = _restore(_Store(), _Carrier(), RuntimeError(message), dry_run)
-    assert [e[1] for e in generic.errors] == ["panel_restore_failed"]
-    assert generic.errors[0][2] == (message or "The panel refused it.")
+    refused, _calls = _restore(
+        _Store(), _Carrier(), PanelRestoreRefusedError(message), dry_run
+    )
+    assert [e[1] for e in refused.errors] == ["panel_restore_failed"]
+    assert refused.errors[0][2] == (message or "The panel refused it.")
+    for other in (SessionUnansweredError(), RuntimeError(message)):
+        unconfirmed, _calls = _restore(_Store(), _Carrier(), other, dry_run)
+        assert [e[1] for e in unconfirmed.errors] == ["panel_restore_unconfirmed"]
 
 
 @given(

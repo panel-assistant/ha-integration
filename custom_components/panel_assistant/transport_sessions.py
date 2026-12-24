@@ -46,6 +46,7 @@ from .transport_protocol import (
     OUTCOME_APPLIED,
     OUTCOMES_WITH_CODE,
     REASON_SUPERSEDED,
+    STATE_KNOWN,
 )
 from .voice_stream import async_get_voice_stream
 
@@ -67,6 +68,10 @@ REASON_CONNECTION_CLOSED: Final = "connection_closed"
 # path works has reconnected. Until then its entities keep showing the last
 # synced session, and only then is the loss logged (session_loss.py).
 SESSION_LOST_GRACE: Final = timedelta(seconds=60)
+
+
+# The commands that take the panel off its dashboard, which kiosk lock refuses.
+LEAVES_DASHBOARD: Final = ("android_settings", "launcher", "recents")
 
 
 def signal_session_changed(entry_id: str) -> str:
@@ -725,6 +730,19 @@ def session_diagnostics(hass: HomeAssistant, entry_id: str) -> dict[str, Any]:
     }
 
 
+def known_value(session: PanelSession, channel: str) -> Any:
+    """Return the panel's last reported value of a channel, or None."""
+    observation = session.observations.get(channel)
+    if observation is None or observation.state != STATE_KNOWN:
+        return None
+    return observation.value
+
+
+def dashboard_lock_refuses(session: PanelSession, channel: str) -> bool:
+    """Return whether the panel's kiosk lock is on and refuses this command."""
+    return channel in LEAVES_DASHBOARD and known_value(session, "kiosk_lock") is True
+
+
 def _command_error(translation_key: str | None) -> HomeAssistantError:
     return HomeAssistantError(
         translation_domain=DOMAIN, translation_key=translation_key
@@ -802,6 +820,13 @@ async def async_send_command(
             return
         raise
     if result.outcome in OUTCOMES_WITH_CODE:
+        if channel == "reboot" and result.code == ERR_NOT_COMMANDABLE:
+            # The app refuses a reboot this way only for a screen lock.
+            raise _command_error("reboot_screen_locked")
+        if result.code == "hardware_unavailable" and dashboard_lock_refuses(
+            session, channel
+        ):
+            raise _command_error("dashboard_locked")
         raise _command_error(result.code)
 
 

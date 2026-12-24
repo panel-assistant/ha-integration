@@ -729,6 +729,7 @@ async def test_typed_failure_native_retry_requires_fresh_home_proof(
         ("installer_failure_update_panel", "retry_panel_busy"),
         ("installer_failure_update_webview", "retry_failed"),
         ("installer_failure_update_webview", "retry_update_unavailable"),
+        ("installer_failure_update_webview", "retry_panel_busy"),
     ],
     ids=[
         "generic-to-typed",
@@ -737,6 +738,7 @@ async def test_typed_failure_native_retry_requires_fresh_home_proof(
         "typed-to-busy",
         "webview-to-typed",
         "webview-to-safety",
+        "webview-to-busy",
     ],
 )
 async def test_open_repair_renders_current_retry_result(
@@ -822,6 +824,8 @@ async def test_open_repair_renders_current_retry_result(
     assert updated.translation_key == (
         "installer_failure_retry_hold"
         if result == "retry_update_unavailable"
+        else origin
+        if result == "retry_panel_busy"
         else "installer_failure_update_panel"
     )
 

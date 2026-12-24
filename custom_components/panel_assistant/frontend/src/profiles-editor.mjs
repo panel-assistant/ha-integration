@@ -214,7 +214,7 @@ export class ProfilesEditor {
     if (!this.#diff.length) {
       const empty = document.createElement('p');
       empty.className = 'profile-empty';
-      empty.textContent = this.#diff ? m.compareNoChanges : m.comparePending;
+      empty.textContent = m.compareNoChanges;
       root.append(empty);
       return;
     }

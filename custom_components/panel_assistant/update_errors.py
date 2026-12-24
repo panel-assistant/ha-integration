@@ -146,9 +146,9 @@ def adb_authorization_error(
     """Raise the authorization Repair and say what the owner must approve."""
     async_request_adb_authorization(hass, entry_id)
     return HomeAssistantError(
-        f"ADB authorization is missing for {panel}. "
-        "Open its Home Assistant Repair to authorize updates, then approve "
-        "Allow debugging on that panel when asked.",
+        f"Updates are not allowed on {panel} yet. Open Home Assistant Repairs and "
+        f"select Allow updates on {panel}, then tap Allow on the panel's "
+        '"Allow debugging?" prompt.',
         translation_domain=DOMAIN,
         translation_key="adb_authorization_required",
         translation_placeholders={"panel": panel},
@@ -160,8 +160,9 @@ def route_unavailable_reason(error: Exception | None, *, has_adb_artifact: bool)
     return (
         str(error)
         if isinstance(error, HomeAssistantError)
-        else "Panel Assistant has no verified signed build for this ADB update."
+        else "Home Assistant has no app update it can send to this panel at the moment."
         if not has_adb_artifact
-        else "The panel cannot install this update itself, and Panel "
-        "Assistant has no usable authorized ADB route."
+        else "Home Assistant cannot send app updates to this panel at the moment. "
+        "Check that the panel is on and connected to your network. If Home "
+        "Assistant Repairs lists a problem for this panel, follow it."
     )

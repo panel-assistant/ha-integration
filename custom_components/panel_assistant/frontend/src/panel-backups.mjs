@@ -15,7 +15,7 @@ const RECLAIM = new Map([
   ['retained', 'reclaimRetained'], ['failed', 'reclaimFailed'],
 ]);
 const RETAINED_REASONS = new Map([
-  ['busy', 'reclaimBusy'], ['offline', 'reclaimOffline'], ['unsupported', 'reclaimUnsupported'],
+  ['busy', 'reclaimBusy'], ['unsupported', 'reclaimUnsupported'],
   ['changed', 'reclaimChanged'], ['local-recovery-required', 'reclaimLocalRecovery'],
   ['ambiguous', 'reclaimAmbiguous'], ['delete-failed', 'reclaimDeleteFailed'],
   ['read-only-storage', 'reclaimReadOnly'], ['expired', 'reclaimExpired'],
@@ -112,8 +112,10 @@ export function previewLines(result, m) {
   if (result.wake_words > 0) count('previewWakeWords', result.wake_words);
   if (Number(result.companion_files) > 0 || (typeof result.companion_pkg === 'string' && result.companion_pkg)) lines.push(m.previewCompanion);
   const list = value => (Array.isArray(value) ? value : []).map(String).filter(Boolean);
-  if (list(result.config_skipped).length) lines.push(formatFrontendMessage(m.previewSkipped, { items: list(result.config_skipped).join(', ') }));
-  for (const warning of list(result.config_warnings)) lines.push(warning);
+  const skipped = list(result.config_skipped);
+  if (skipped.length) lines.push(formatFrontendMessage(m.previewSkipped, { count: skipped.length }));
+  // A skipped setting is counted above; its own warning would only repeat it by its internal name.
+  for (const warning of list(result.config_warnings)) if (!skipped.some(name => warning.startsWith(`${name}:`))) lines.push(warning);
   if (result.profile_restart_required === true) lines.push(m.previewRestart);
   if (result.state_unavailable === true) lines.push(m.previewStateUnavailable);
   return lines;
@@ -210,7 +212,7 @@ export class PanelBackups {
       Object.assign(restore, { phase: 'preview', lines: previewLines(result, this.#m) });
     } catch (error) {
       if (this.#restore !== restore) return;
-      Object.assign(restore, { phase: 'error', ...(error?.code === 'panel_backup_not_found' ? { key: 'notKept', values: {} } : error?.code === 'panel_busy' ? { key: 'panelBusy', values: {} } : { key: 'previewFailed', values: {} }) });
+      Object.assign(restore, { phase: 'error', ...(error?.code === 'panel_backup_not_found' ? { key: 'restoreBackupUnusable', values: {} } : error?.code === 'panel_busy' ? { key: 'panelBusy', values: {} } : { key: 'previewFailed', values: {} }) });
     }
     this.render();
   }
@@ -234,7 +236,7 @@ export class PanelBackups {
   }
 
   #failure(error) {
-    if (error?.code === 'panel_backup_not_found') return { key: 'notKept', values: {} };
+    if (error?.code === 'panel_backup_not_found') return { key: 'restoreBackupUnusable', values: {} };
     if (error?.code === 'panel_backup_failed') return { key: 'restoreNotBackedUp', values: {} };
     if (error?.code === 'panel_not_connected') return { key: 'notConnected', values: {} };
     if (error?.code === 'panel_busy') return { key: 'panelBusy', values: {} };
