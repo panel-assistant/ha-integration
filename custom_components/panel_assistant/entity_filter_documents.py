@@ -1685,6 +1685,7 @@ class EntityFilterDocuments:
                 self._fence_context(updated)
             elif event.event_type == EVENT_PANELS_UPDATED:
                 self._fence_context()
+            invalidates = False
             if event.event_type.endswith("registry_updated"):
                 # The captured new source may use selectors absent from the old
                 # publication, including before a dashboard's first publication.
@@ -1793,7 +1794,7 @@ class EntityFilterDocuments:
                             self._renames.setdefault(scope, []).append(
                                 _Rename(old, new, _manual_intent(projection, old))
                             )
-                elif not any(
+                elif not invalidates and not any(
                     doc["structural"]
                     or new in doc["candidates"]
                     or new in doc["static"]
@@ -1858,8 +1859,11 @@ class EntityFilterDocuments:
                 )
                 if not state_structure and not state_selector and not tracked:
                     return
-            elif event.event_type.endswith("registry_updated") and not any(
-                doc["structural"] for doc in self.documents.values()
+            elif (
+                event.event_type.endswith("registry_updated")
+                # A raised fence withholds every dashboard until a refresh.
+                and not invalidates
+                and not any(doc["structural"] for doc in self.documents.values())
             ):
                 return
             if (
