@@ -24,6 +24,7 @@ from types import TracebackType
 from typing import Any, Self
 from unittest.mock import AsyncMock, patch
 
+import atomicwrites
 from homeassistant import loader
 from homeassistant.components.http import HomeAssistantHTTP
 from homeassistant.const import EVENT_HOMEASSISTANT_STARTED
@@ -155,6 +156,8 @@ class VirtualHome:
             (HomeAssistantHTTP, "async_bind", AsyncMock()),
             (HomeAssistantHTTP, "start", AsyncMock()),
             *_REAL_STORAGE,
+            # A power cut here loses what was never written, not the disk's cache.
+            (atomicwrites, "_proper_fsync", lambda _file: None),
         ):
             self._stack.enter_context(patch.object(target, name, value))
         self._start()

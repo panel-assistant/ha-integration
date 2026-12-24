@@ -87,6 +87,7 @@ from custom_components.panel_assistant.repairs_failure import (
 )
 
 from ..install_executor_harness import CREDENTIAL_ID, Harness, artifact, target
+from ..repair_flow_helpers import bind_issue
 from .virtual_home import VirtualHome
 
 P = InstallPhase
@@ -476,7 +477,8 @@ class InstallMachine(RuleBasedStateMachine):
     async def _try_again(self) -> None:
         hass = self.home.hass
         flow = InstallerFailureFlow()
-        flow.hass, flow.issue_id = hass, ISSUE_ID
+        flow.hass = hass
+        bind_issue(flow, ISSUE_ID)
 
         async def finalize(_domain: str, *, data: dict[str, Any], **_: Any) -> Any:
             executor = await async_get_install_executor(hass)
@@ -492,7 +494,8 @@ class InstallMachine(RuleBasedStateMachine):
 
     async def _clear_error(self) -> None:
         flow = InstallerFailureFlow()
-        flow.hass, flow.issue_id = self.home.hass, ISSUE_ID
+        flow.hass = self.home.hass
+        bind_issue(flow, ISSUE_ID)
         await flow.async_step_clear_error({})
         self._repair_cleared()
 
@@ -558,6 +561,14 @@ class InstallMachine(RuleBasedStateMachine):
         self.panel.quiet = quiet
         self.panel.listen()
 
+    @rule()
+    def reset_panel(self) -> None:
+        """The panel is emptied, so the next install has all its work to do."""
+        self.panel.target_installed = self.panel.running = False
+        self.panel.installed_bytes = None
+        self.panel.copy = None
+        self.panel.listen()
+
     @rule(save=st.integers(1, 6), lands=st.booleans())
     def break_save(self, save: int, lands: bool) -> None:
         self.bad_save, self.save_lands = save, lands
@@ -596,7 +607,7 @@ class InstallMachine(RuleBasedStateMachine):
             if receipt.phase in {P.CANCELLED, P.HEALTHY_UNCLAIMED, P.CONSUMED}:
                 assert panel.copy != install, "the copy was left on the panel"
             if receipt.phase in {P.HEALTHY_UNCLAIMED, P.CONSUMED}:
-                assert panel.target_installed
+                assert panel.package_installs, "nothing was ever installed"
             if receipt.phase is P.CONSUMED:
                 assert entries.async_get_entry(
                     receipt.consumed_entry_id or ""

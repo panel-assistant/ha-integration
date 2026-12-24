@@ -152,13 +152,17 @@ class InstallPhaseMachine(RuleBasedStateMachine):
         for owner, name, value in (
             (install_jobs, "_MAX_TERMINAL_JOBS", MAX_ENDED),
             (install_jobs, "_MAX_ATTEMPTS", MAX_CLAIMS),
-            (install_jobs, "token_hex", lambda _size: f"{self.approved:032x}"),
+            (install_jobs, "token_hex", self._token),
             (Store, "async_save", lambda store, data: self._save(save, store, data)),
         ):
             self.stack.enter_context(patch.object(owner, name, value))
         self.home = self.stack.enter_context(
             VirtualHome(Path(folder), self._start_manager)
         )
+
+    def _token(self, _size: int) -> str:
+        self.approved += 1
+        return f"{self.approved:032x}"
 
     def teardown(self) -> None:
         self.stack.close()
@@ -290,9 +294,8 @@ class InstallPhaseMachine(RuleBasedStateMachine):
         elif len(live) >= MAX_ACTIVE:
             after = None
         else:
-            self.approved += 1
             job = Job(target, key, self._now())
-            after = {**self._kept(self.jobs), f"{self.approved:032x}": job}
+            after = {**self._kept(self.jobs), f"{self.approved + 1:032x}": job}
         plan = install_plan_sha256(target, artifact(), key)
         self._change(
             self.manager.async_create_or_join(target, artifact(), plan, key), after
