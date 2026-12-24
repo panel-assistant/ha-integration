@@ -175,6 +175,12 @@
     "doneOpening": "正在開啟面板的設定畫面…",
     "doneManual": "請在面板螢幕上完成設定。",
     "doneNoWifi": "此面板尚未連線至 Wi-Fi。請在面板上連線至 Wi-Fi，再完成設定。",
+    "wifiHeading": "將面板連線至 Wi-Fi",
+    "wifiOpenedBody": "您的面板尚未連線至 Wi-Fi。我們已在面板螢幕上開啟 Wi-Fi 設定——請選擇您的 Wi-Fi 網路並在該處連線。",
+    "wifiManualBody": "您的面板尚未連線至 Wi-Fi。請在面板螢幕上開啟 Wi-Fi 設定，選擇您的 Wi-Fi 網路並在該處連線。",
+    "wifiWaiting": "正在等待面板加入 Wi-Fi。請保持傳輸線連接——設定將在此自動繼續。",
+    "wifiOpenAgain": "再次開啟 Wi-Fi 設定",
+    "wifiSkip": "略過並在面板上完成",
     "openSetup": "開啟面板設定",
     "errorHeading": "操作未成功",
     "tryAgain": "再試一次",
@@ -241,6 +247,7 @@
     "setupMissing": "找不到，請在面板上繼續設定",
     "setupNoNetwork": "面板尚未連線至 Wi-Fi 或乙太網路，請在面板上繼續設定",
     "setupProbeFailed": "無法讀取，請在面板上繼續設定",
+    "wifiSettings": "Wi-Fi 設定",
     "webview": "WebView"
   },
   "allPanels": {

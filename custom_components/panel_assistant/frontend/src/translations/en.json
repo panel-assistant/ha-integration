@@ -175,6 +175,12 @@
     "doneOpening": "Taking you to your panel’s setup…",
     "doneManual": "Finish setting up on the panel’s screen.",
     "doneNoWifi": "This panel isn’t connected to Wi-Fi yet. Connect it to Wi-Fi on the panel, then finish setting it up.",
+    "wifiHeading": "Connect your panel to Wi-Fi",
+    "wifiOpenedBody": "Your panel isn’t on Wi-Fi yet. We opened Wi-Fi settings on the panel’s screen — choose your Wi-Fi network and connect there.",
+    "wifiManualBody": "Your panel isn’t on Wi-Fi yet. Open Wi-Fi settings on the panel’s screen, choose your Wi-Fi network, and connect there.",
+    "wifiWaiting": "Waiting for the panel to join Wi-Fi. Keep the cable plugged in — setup will continue here automatically.",
+    "wifiOpenAgain": "Open Wi-Fi settings again",
+    "wifiSkip": "Skip and finish on the panel",
     "openSetup": "Open panel setup",
     "errorHeading": "That didn’t work",
     "tryAgain": "Try again",
@@ -241,6 +247,7 @@
     "setupMissing": "not found; setup continues on the panel",
     "setupNoNetwork": "panel is not connected to Wi-Fi or Ethernet; setup continues on the panel",
     "setupProbeFailed": "could not be read; setup continues on the panel",
+    "wifiSettings": "Wi-Fi settings",
     "webview": "WebView"
   },
   "allPanels": {

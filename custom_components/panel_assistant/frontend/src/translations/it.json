@@ -175,6 +175,12 @@
     "doneOpening": "Apertura della configurazione del pannello…",
     "doneManual": "Completa la configurazione sullo schermo del pannello.",
     "doneNoWifi": "Questo pannello non è ancora connesso al Wi-Fi. Connettilo al Wi-Fi sul pannello, quindi completa la configurazione.",
+    "wifiHeading": "Connetti il pannello al Wi-Fi",
+    "wifiOpenedBody": "Il pannello non è ancora connesso al Wi-Fi. Abbiamo aperto le impostazioni Wi-Fi sullo schermo del pannello: scegli la tua rete Wi-Fi e connettiti lì.",
+    "wifiManualBody": "Il pannello non è ancora connesso al Wi-Fi. Apri le impostazioni Wi-Fi sullo schermo del pannello, scegli la tua rete Wi-Fi e connettiti lì.",
+    "wifiWaiting": "In attesa che il pannello si connetta al Wi-Fi. Mantieni il cavo collegato: la configurazione continuerà qui automaticamente.",
+    "wifiOpenAgain": "Riapri impostazioni Wi-Fi",
+    "wifiSkip": "Salta e completa sul pannello",
     "openSetup": "Apri la configurazione del pannello",
     "errorHeading": "L’operazione non è riuscita",
     "tryAgain": "Riprova",
@@ -241,6 +247,7 @@
     "setupMissing": "non trovato; la configurazione prosegue sul pannello",
     "setupNoNetwork": "il pannello non è connesso al Wi-Fi né a Ethernet; la configurazione prosegue sul pannello",
     "setupProbeFailed": "impossibile da leggere; la configurazione prosegue sul pannello",
+    "wifiSettings": "Impostazioni Wi-Fi",
     "webview": "WebView"
   },
   "allPanels": {
