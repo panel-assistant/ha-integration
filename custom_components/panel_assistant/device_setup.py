@@ -203,6 +203,9 @@ class _Run:
     # Try again's authority to run under its own update Repair; a later
     # update failure takes it away (async_update_failed).
     held: bool = False
+    # An operation that asked for its pass during the latest try, as
+    # ``async_start`` was given it: (after, retry).
+    asked: tuple[asyncio.Task[Any] | None, bool] | None = None
 
 
 def _runs(hass: HomeAssistant) -> dict[str, _Run]:
@@ -310,8 +313,11 @@ def async_start(
     Repair's Try again, the one caller that may run the pass while that
     Repair still stands.
     """
-    if CONF_DEVICE_SETUP_OWED not in entry.data or _running(hass, entry.entry_id):
-        # A running pass sees the newer request through its generation.
+    if CONF_DEVICE_SETUP_OWED not in entry.data:
+        return
+    if (running := _running(hass, entry.entry_id)) is not None:
+        # Its next try serves this request, or a pass of its own does.
+        running.asked = (after, retry)
         return
     run = _runs(hass).setdefault(entry.entry_id, _Run())
     run.task = entry.async_create_background_task(
@@ -677,6 +683,7 @@ async def _async_run(
             if attempt:
                 await asyncio.sleep(SETUP_RETRY_SECONDS)
             attempt += 1
+            run.asked = None
             entry = hass.config_entries.async_get_entry(entry_id)
             if entry is None or CONF_DEVICE_SETUP_OWED not in entry.data:
                 # Removed, or the Repair finished it meanwhile.
@@ -725,13 +732,18 @@ async def _async_run(
             generation = run.generation
             await coordinator.async_refresh()
             entry = hass.config_entries.async_get_entry(entry_id)
-            if entry is not None and run.generation != generation:
-                # Another operation asked meanwhile: it gets a pass of its own
-                # once this run ends.
-                hass.loop.call_soon(async_start, hass, entry)
+            if entry is not None and run.asked is not None:
+                # An operation ended during the last try or this refresh: it
+                # gets a pass of its own once this run ends.
+                after, retry = run.asked
+                hass.loop.call_soon(
+                    partial(async_start, hass, entry, after=after, retry=retry)
+                )
                 return
-            if entry is not None and async_observe_completion(
-                hass, entry, submitting=run
+            if (
+                entry is not None
+                and run.generation == generation
+                and async_observe_completion(hass, entry, submitting=run)
             ):
                 return
         if entry is not None and CONF_DEVICE_SETUP_OWED in entry.data:

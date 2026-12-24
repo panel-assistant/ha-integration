@@ -79,13 +79,14 @@ def helper(panel: Any, monkeypatch: pytest.MonkeyPatch) -> Any:  # noqa: F811
 
     ``bootstrap`` is what the script that starts the helper over network ADB
     prints; ``ready`` is whether the app finds a helper serving, and ``serves``
-    whether it does once the script ran; ``network`` is whether network
-    debugging is on.
+    whether it does once the script ran; ``su_uid`` is the uid su runs as, when
+    it does not refuse; ``network`` is whether network debugging is on.
     """
     state = SimpleNamespace(
         bootstrap="refused 1",
         ready=False,
         serves=False,
+        su_uid=None,
         network=True,
         bootstraps=0,
         probes=0,
@@ -98,6 +99,18 @@ def helper(panel: Any, monkeypatch: pytest.MonkeyPatch) -> Any:  # noqa: F811
 
     async def shell(self: Any, command: str, **kwargs: Any) -> Any:
         started = re.search(r"HAPANELD_BOOTSTRAP_BEGIN:([a-f0-9]{32})", command)
+        asked = re.match(r"echo HAPANELD_DELEGATE_BEGIN:([a-f0-9]{32})", command)
+        if asked is not None and state.su_uid is not None:
+            nonce = asked[1]
+            lines = [
+                f"HAPANELD_SU_BEGIN:{nonce}",
+                f"HAPANELD_SU_UID_BEGIN:{nonce}",
+                state.su_uid,
+                f"HAPANELD_SU_UID_END:{nonce}:0",
+                f"HAPANELD_SU_END:{nonce}",
+            ]
+            yield _single_output("DELEGATE", nonce, lines, 0)
+            return
         if started is None:
             async for chunk in android(self, command, **kwargs):
                 yield chunk
@@ -225,6 +238,8 @@ async def test_a_helper_that_cannot_serve_does_not_stop_setup(
             flow = await _open_setup_repair(hass, entry)
             assert (await _submit(flow))["type"] == "create_entry"
         else:
+            # A poll has read the updated app over the session by then.
+            await entry.runtime_data.coordinator.async_refresh()
             await _operation(hass, entry)
     _assert_finished(hass, entry)
     assert (panel.directory / "calls").read_text().count("set-active-admin") == 1
@@ -262,6 +277,32 @@ async def test_a_later_failure_still_reports_what_the_helper_did(
         panel.state.refused = False
         assert (await _submit(flow))["type"] == "create_entry"
     _assert_finished(hass, entry)
+    await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_root_that_su_gives_on_a_later_try_is_recorded(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    panel: Any,  # noqa: F811
+    helper: Any,
+) -> None:
+    """su refused the first Submit; root then worked and the helper refused."""
+    connected = await _local_session_panel(
+        hass, hass_ws_client, hass_read_only_access_token, panel
+    )
+    entry = panel.entry
+    flow = await _open_setup_repair(hass, entry)
+    async with _answering(connected, lambda event: helper.answer(connected, event)):
+        panel.state.posture = {"su_lines": ["present"], "debuggable": "1"}
+        panel.state.refused = True
+        assert (await _submit(flow))["errors"] == {"base": "panel_admin_unconfirmed"}
+        assert helper.bootstraps == 0
+        helper.su_uid = "0"
+        panel.state.refused = False
+        assert (await _submit(flow))["type"] == "create_entry"
+    assert helper.bootstraps == 1
+    assert entry.data[device_setup.CONF_DEVICE_SETUP]["root"] is True
     await hass.config_entries.async_unload(entry.entry_id)
 
 
@@ -574,29 +615,50 @@ async def test_a_pass_that_meets_another_operation_finishes_on_a_later_try(
     assert panel.state.connections == 1
 
 
+@pytest.mark.parametrize("ends", ["last_try", "final_read"])
 async def test_an_update_that_ends_as_a_pass_gives_up_gets_its_own_pass(
     hass: HomeAssistant,
     panel: Any,  # noqa: F811
     monkeypatch: pytest.MonkeyPatch,
+    ends: str,
 ) -> None:
-    """The update held the panel through every try of the earlier pass."""
+    """The update held the panel through every try of the earlier pass.
+
+    It owes its pass from before it was sent, and only starts it at its end.
+    """
     await _prepare_repair(panel)
     entry = panel.entry
     refresh = panel.coordinator.async_refresh
-    assert claim_panel_operation(hass, entry.entry_id)
+    attempt = device_setup.async_attempt
+    tries = 0
 
-    async def update_ends_meanwhile() -> None:
-        monkeypatch.setattr(panel.coordinator, "async_refresh", refresh)
+    def update_ends() -> None:
         release_panel_operation(hass, entry.entry_id)
-        device_setup.async_request(hass, entry, device_setup.OWED_UPDATE)
+        device_setup.async_start(hass, entry)
+
+    async def tried(*args: Any, **kwargs: Any) -> Any:
+        nonlocal tries
+        result = await attempt(*args, **kwargs)
+        tries += 1
+        if ends == "last_try" and tries == TRIES:
+            update_ends()
+        return result
+
+    async def final_read() -> None:
+        monkeypatch.setattr(panel.coordinator, "async_refresh", refresh)
+        if ends == "final_read":
+            update_ends()
         await refresh()
 
-    monkeypatch.setattr(panel.coordinator, "async_refresh", update_ends_meanwhile)
-    await _operation(hass, entry)
-    assert panel.state.connections == 0
-    await asyncio.sleep(0)
+    monkeypatch.setattr(device_setup, "async_attempt", tried)
+    monkeypatch.setattr(panel.coordinator, "async_refresh", final_read)
+    assert claim_panel_operation(hass, entry.entry_id)
+    device_setup.async_start(hass, entry)
+    device_setup.async_mark_owed(hass, entry, device_setup.OWED_UPDATE)
+    await _pass_ended(hass, entry)
     await _pass_ended(hass, entry)
     _assert_finished(hass, entry)
+    assert tries == TRIES + 1
     assert panel.state.connections == 1
 
 
@@ -738,7 +800,6 @@ async def test_a_panel_whose_adb_shell_gets_no_root_finishes_on_the_shell(
     hass_read_only_access_token: str,
     panel: Any,  # noqa: F811
     helper: Any,
-    monkeypatch: pytest.MonkeyPatch,
     su: str,
     caller: str,
 ) -> None:
@@ -748,30 +809,7 @@ async def test_a_panel_whose_adb_shell_gets_no_root_finishes_on_the_shell(
         "debuggable": "1",
     }
     if su == "keeps-shell-uid":
-        device = adb_protocol.AdbDeviceAsync
-        android = device.streaming_shell
-
-        async def shell(self: Any, command: str, **kwargs: Any) -> Any:
-            begin = re.match(r"echo HAPANELD_DELEGATE_BEGIN:([a-f0-9]{32})", command)
-            if begin is None:
-                async for chunk in android(self, command, **kwargs):
-                    yield chunk
-                return
-            nonce = begin[1]
-            yield _single_output(
-                "DELEGATE",
-                nonce,
-                [
-                    f"HAPANELD_SU_BEGIN:{nonce}",
-                    f"HAPANELD_SU_UID_BEGIN:{nonce}",
-                    "2000",
-                    f"HAPANELD_SU_UID_END:{nonce}:0",
-                    f"HAPANELD_SU_END:{nonce}",
-                ],
-                0,
-            )
-
-        monkeypatch.setattr(device, "streaming_shell", shell)
+        helper.su_uid = "2000"
     connected = await _local_session_panel(
         hass, hass_ws_client, hass_read_only_access_token, panel
     )
