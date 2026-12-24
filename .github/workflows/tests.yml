@@ -274,7 +274,7 @@ jobs:
   # that caused it rather than in the next weekly check. GitHub-hosted on purpose.
   budget:
     if: ${{ always() && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
-    needs: [gate, tests, core]
+    needs: [gate, tests, core, next-version, next]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:

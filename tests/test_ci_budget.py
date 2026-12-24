@@ -146,7 +146,14 @@ def test_python_tests_tag_gate_skips_off_tags_without_skipping_matrix() -> None:
         assert "success()" not in cond, name
         assert "!startsWith(github.ref, 'refs/tags/')" in cond, name
         assert "needs.gate.outputs.run == 'true'" in cond, name
-    assert set(jobs["budget"]["needs"]) == {"gate", "tests", "core"}
+    # The two scheduled jobs are skipped on a push, so the budget never waits for them.
+    assert set(jobs["budget"]["needs"]) == {
+        "gate",
+        "tests",
+        "core",
+        "next-version",
+        "next",
+    }
 
 
 def test_the_next_home_assistant_is_tested_on_a_schedule_only() -> None:
