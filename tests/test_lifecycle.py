@@ -2,6 +2,7 @@
 
 import asyncio
 from dataclasses import replace
+from time import monotonic
 from types import SimpleNamespace
 from typing import Any
 from unittest.mock import AsyncMock, patch
@@ -10,11 +11,7 @@ import pytest
 from aiohttp import WSMsgType
 from aiohttp._websocket.writer import WebSocketWriter
 from homeassistant.components.websocket_api.connection import ActiveConnection
-from homeassistant.const import (
-    EVENT_CALL_SERVICE,
-    EVENT_HOMEASSISTANT_STARTED,
-    SIGNAL_BOOTSTRAP_INTEGRATIONS,
-)
+from homeassistant.const import EVENT_CALL_SERVICE, EVENT_HOMEASSISTANT_STARTED
 from homeassistant.core import CoreState, HomeAssistant
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.util import dt as dt_util
@@ -33,6 +30,24 @@ from .test_transport import (
 )
 
 pytestmark = pytest.mark.usefixtures("forced_socket_cleanup")
+
+
+def _report_setup_waits(hass: HomeAssistant, waits: dict[str, float]) -> None:
+    """Report integrations still starting the way the installed Core does."""
+    try:
+        from homeassistant.helpers import bootstrap_progress
+    except ImportError:
+        from homeassistant.const import SIGNAL_BOOTSTRAP_INTEGRATIONS
+
+        async_dispatcher_send(hass, SIGNAL_BOOTSTRAP_INTEGRATIONS, waits)
+        return
+    now = monotonic()
+    watcher = bootstrap_progress.WatchPendingSetups(
+        hass, {(domain, None): now - wait for domain, wait in waits.items()}, now
+    )
+    bootstrap_progress._async_set_bootstrap_progress_source(
+        hass, watcher._async_progress
+    )
 
 
 @pytest.mark.parametrize("failed_sender", [False, True])
@@ -150,7 +165,7 @@ async def test_starting_integrations_follow_core_setup(
             "websocket_api": 10.0,
             "x" * 80: 2.0,
         }
-        async_dispatcher_send(hass, SIGNAL_BOOTSTRAP_INTEGRATIONS, waits)
+        _report_setup_waits(hass, waits)
         hello = (await _send(client, _hello()))["result"]["lifecycle"]
         assert hello["starting_integrations"] == [
             "Home Assistant WebSocket API",
@@ -163,10 +178,10 @@ async def test_starting_integrations_follow_core_setup(
             {},
             {"other": 1.0},
         ):
-            async_dispatcher_send(hass, SIGNAL_BOOTSTRAP_INTEGRATIONS, pending)
+            _report_setup_waits(hass, pending)
         hass.bus.async_fire(EVENT_HOMEASSISTANT_STARTED)
         await hass.async_block_till_done()
-        async_dispatcher_send(hass, SIGNAL_BOOTSTRAP_INTEGRATIONS, {"late": 5.0})
+        _report_setup_waits(hass, {"late": 5.0})
         await asyncio.wait_for(hass.async_stop(force=True), 2)
         for names in (["Local Bridge"], [], ["Other"]):
             update = (await client.receive_json())["event"]
