@@ -121,6 +121,9 @@ export function previewLines(result, m) {
   return lines;
 }
 
+// The connection dropped before the answer came. The work may have been done, or never asked for.
+const replyLost = error => error?.error?.code === 3;
+
 export class PanelBackups {
   #root; #host; #shown = false; #panels = null; #error = false; #request = 0;
   // Per panel: the action under way or its result ({ kind, key, values }); the backups list left open;
@@ -163,7 +166,7 @@ export class PanelBackups {
       await this.#host.hass().callWS({ type: `${PREFIX}/back_up`, entry_id: entryId });
       this.#status.set(entryId, { kind: 'ok', key: 'backedUp', values: {} });
     } catch (error) {
-      this.#status.set(entryId, { kind: 'error', key: error?.code === 'panel_busy' ? 'panelBusy' : 'backUpFailed', values: {} });
+      this.#status.set(entryId, { kind: 'error', key: replyLost(error) ? 'backUpUnknown' : error?.code === 'panel_busy' ? 'panelBusy' : 'backUpFailed', values: {} });
     }
     await this.load();
   }
@@ -241,6 +244,7 @@ export class PanelBackups {
     if (error?.code === 'panel_not_connected') return { key: 'notConnected', values: {} };
     if (error?.code === 'panel_busy') return { key: 'panelBusy', values: {} };
     if (error?.code === 'panel_restore_failed' && error?.message) return { key: 'restoreRefused', values: { reason: error.message } };
+    if (replyLost(error)) return { key: 'restoreUnknown', values: {} };
     return { key: 'restoreFailed', values: {} };
   }
 
