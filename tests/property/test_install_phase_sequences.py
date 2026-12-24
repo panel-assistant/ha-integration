@@ -50,7 +50,7 @@ R = InstallResultCode
 ENTRY_ID = "01M1J723MDQ69QDQVCRXKYZBJV"
 
 # The caps are lowered so that a short history can reach them.
-MAX_ACTIVE = 4
+MAX_ACTIVE = 2
 MAX_ENDED = 3
 MAX_CLAIMS = 3
 KEEP_ENDED_SECONDS = 7 * 24 * 60 * 60
@@ -150,6 +150,7 @@ class InstallPhaseMachine(RuleBasedStateMachine):
         folder = self.stack.enter_context(TemporaryDirectory())
         save = Store.async_save
         for owner, name, value in (
+            (install_jobs, "_MAX_ACTIVE_JOBS", MAX_ACTIVE),
             (install_jobs, "_MAX_TERMINAL_JOBS", MAX_ENDED),
             (install_jobs, "_MAX_ATTEMPTS", MAX_CLAIMS),
             (install_jobs, "token_hex", self._token),
@@ -251,6 +252,7 @@ class InstallPhaseMachine(RuleBasedStateMachine):
 
     def _change(self, work: Awaitable[object], after: Jobs | None) -> None:
         """Try one change; ``after`` is the store it leaves, None if refused."""
+        dropped: set[str] = set()
         outcome = self.home.run(self._outcome(work))
         trouble, self.trouble = self.trouble, None
         self.home.clock.now += 1
@@ -258,7 +260,7 @@ class InstallPhaseMachine(RuleBasedStateMachine):
             self.home.crash()
         elif isinstance(outcome, InstallJobStoreError) and trouble and trouble.met:
             # An unverified write leaves no job this process may advance.
-            self.claimed = set()
+            dropped, self.claimed = self.claimed, set()
         else:
             assert (outcome is None) == (after is not None), repr(outcome)
             self.jobs = self.jobs if after is None else after
@@ -273,6 +275,10 @@ class InstallPhaseMachine(RuleBasedStateMachine):
         stored = self._stored()
         assert stored in (self.jobs, after)
         self.jobs = stored
+        for job_id in dropped & {*stored}:
+            job = stored[job_id]
+            if job.phase not in {*ENDED, P.HEALTHY_UNCLAIMED}:
+                self._move(job_id, job, PATH[PATH.index(job.phase) + 1], False)
 
     # What can happen
 
@@ -304,8 +310,10 @@ class InstallPhaseMachine(RuleBasedStateMachine):
     @precondition(lambda self: self.jobs)
     @rule(pick=st.integers(0, 6), behind=st.booleans(), cleaned=st.booleans())
     def claim(self, pick: int, behind: bool, cleaned: bool) -> None:
+        self._claim(*self._pick(pick), behind, cleaned)
+
+    def _claim(self, job_id: str, job: Job, behind: bool, cleaned: bool) -> None:
         """Take a job over for this process, as its worker does first."""
-        job_id, job = self._pick(pick)
         claimed = False
         if behind or job.phase in {*ENDED, P.HEALTHY_UNCLAIMED}:
             after = None
@@ -411,14 +419,18 @@ class InstallPhaseMachine(RuleBasedStateMachine):
     def ask_for_any_phase(self, pick: int, phase: InstallPhase, behind: bool) -> None:
         self._move(*self._pick(pick), phase, behind)
 
-    @precondition(lambda self: self.claimed)
-    @rule(pick=st.integers(0, 3), steps=st.integers(1, 11), satisfied=st.booleans())
-    def work(self, pick: int, steps: int, satisfied: bool) -> None:
-        """A worker carries a claimed job on along the path."""
-        job_id = sorted(self.claimed)[pick % len(self.claimed)]
-        for _ in range(steps):
+    @precondition(lambda self: self.jobs)
+    @rule(
+        pick=st.integers(0, 6), goal=st.sampled_from(PATH[4:]), satisfied=st.booleans()
+    )
+    def work(self, pick: int, goal: InstallPhase, satisfied: bool) -> None:
+        """A worker takes a job over and carries it on along the path."""
+        job_id, job = self._pick(pick)
+        if job_id not in self.claimed:
+            self._claim(job_id, job, False, True)
+        while job_id in self.claimed:
             job = self.jobs[job_id]
-            if job_id not in self.claimed:
+            if job.cancel or PATH.index(job.phase) >= PATH.index(goal):
                 break
             phase = PATH[PATH.index(job.phase) + 1]
             if satisfied and job.phase is P.PREFLIGHT:

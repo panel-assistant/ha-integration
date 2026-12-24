@@ -146,6 +146,12 @@ class Fault:
     happened: bool
 
 
+async def _take_a_while() -> None:
+    """Leave room for the owner, or a power cut, before and after each step."""
+    for _ in range(8):
+        await asyncio.sleep(0)
+
+
 class Panel(Harness):
     """The harness's panel, remembering what is really on it and on our disk."""
 
@@ -164,19 +170,24 @@ class Panel(Harness):
         answers = self.running and not self.quiet
         self.health_error = None if answers else CannotConnectError()
 
+    def empty(self) -> None:
+        self.target_installed = self.running = False
+        self.installed_bytes = self.copy = None
+        self.listen()
+
     async def _at(self, step: str, effect: Callable[[], None]) -> bool:
         """Do one step; False when the panel refused it."""
-        await asyncio.sleep(0)
+        await _take_a_while()
         fault = self.fault
         if fault is None or fault.step != step:
             effect()
-            await asyncio.sleep(0)
+            await _take_a_while()
             return True
         self.fault = None
         self.on_fault()
         if fault.kind != "refused" and fault.happened:
             effect()
-        await asyncio.sleep(0)
+        await _take_a_while()
         # Removing a download reports every trouble as its own error.
         if fault.kind == "broken" and step != "local cleanup":
             raise OSError(f"{step} broke")
@@ -503,10 +514,27 @@ class InstallMachine(RuleBasedStateMachine):
         ir.async_delete_issue(self.home.hass, DOMAIN, ISSUE_ID)
         self.cleared_at = self._now()
 
-    turns = st.none() | st.integers(0, 400)
+    turns = st.none() | st.integers(0, 600)
+    faults = st.builds(
+        Fault,
+        step=st.sampled_from(sorted(ANSWERS)),
+        kind=st.sampled_from(["refused", "lost", "broken"]),
+        happened=st.booleans(),
+    )
 
-    @rule(turns=turns, finish=st.booleans())
-    def add_panel(self, turns: int | None, finish: bool) -> None:
+    @rule(
+        turns=turns,
+        finish=st.booleans(),
+        fault=st.none() | faults,
+        emptied=st.booleans(),
+    )
+    def add_panel(
+        self, turns: int | None, finish: bool, fault: Fault | None, emptied: bool
+    ) -> None:
+        """Add the panel; ``emptied`` first removes what an earlier one left."""
+        self.panel.fault = fault or self.panel.fault
+        if emptied and not self._unfinished():
+            self.panel.empty()
         self._go(self._add_panel(finish), turns)
 
     @precondition(lambda self: self.watching)
@@ -548,25 +576,13 @@ class InstallMachine(RuleBasedStateMachine):
 
     # What else happens
 
-    @rule(
-        step=st.sampled_from(sorted(ANSWERS)),
-        kind=st.sampled_from(["refused", "lost", "broken"]),
-        happened=st.booleans(),
-    )
-    def break_step(self, step: str, kind: str, happened: bool) -> None:
-        self.panel.fault = Fault(step, kind, happened)
+    @rule(fault=faults)
+    def break_step(self, fault: Fault) -> None:
+        self.panel.fault = fault
 
     @rule(quiet=st.booleans())
     def panel_answers(self, quiet: bool) -> None:
         self.panel.quiet = quiet
-        self.panel.listen()
-
-    @rule()
-    def reset_panel(self) -> None:
-        """The panel is emptied, so the next install has all its work to do."""
-        self.panel.target_installed = self.panel.running = False
-        self.panel.installed_bytes = None
-        self.panel.copy = None
         self.panel.listen()
 
     @rule(save=st.integers(1, 6), lands=st.booleans())
@@ -604,6 +620,13 @@ class InstallMachine(RuleBasedStateMachine):
             assert installs <= 1, "the package was installed twice"
             if receipt.installed_by_job:
                 assert installs == 1
+            elif receipt.phase in {
+                P.INSTALLED,
+                P.LAUNCHING,
+                P.HEALTH_CHECK,
+                P.CONSUMED,
+            }:
+                assert installs == 0, "an install passed for one already there"
             if receipt.phase in {P.CANCELLED, P.HEALTHY_UNCLAIMED, P.CONSUMED}:
                 assert panel.copy != install, "the copy was left on the panel"
             if receipt.phase in {P.HEALTHY_UNCLAIMED, P.CONSUMED}:
@@ -666,7 +689,9 @@ class InstallMachine(RuleBasedStateMachine):
         assert {self._repair() is not None} == said
         if said == {True}:
             events = self.home.run(async_failure_events(self.home.hass, ISSUE_ID))
-            assert self.endings[events[-1]["job_id"]][0] == newest
+            # A refused Try again is noted after the install it was about.
+            installs = [event for event in events if event["kind"] == "install"]
+            assert self.endings[installs[-1]["job_id"]][0] == newest
 
 
 def _health() -> PanelHealth:
