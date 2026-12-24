@@ -11259,7 +11259,7 @@ var Qt = 50, $t = "/* Findings: a set's explanation reads like the card's own no
 			entity_id: e,
 			mode: t,
 			...i ? { exclusion_confirmation: i } : {}
-		}, "saved") && (this.#A("ef-add-id").value = "");
+		}, "saved", !!n) && (this.#A("ef-add-id").value = "");
 	}
 	#q() {
 		let e = this.#t.hass()?.states, t = this.#u.trim().toLowerCase();
