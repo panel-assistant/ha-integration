@@ -249,7 +249,7 @@
         "name": "Wersja Panel Assistant"
       },
       "diag_app_exit": {
-        "name": "Last app exit reason",
+        "name": "Powód ostatniego zamknięcia aplikacji",
         "state_attributes": {
           "unknown_reason": {
             "name": "Powód",
@@ -265,7 +265,7 @@
         }
       },
       "diag_app_start": {
-        "name": "App start time",
+        "name": "Godzina uruchomienia aplikacji",
         "state_attributes": {
           "unknown_reason": {
             "name": "Powód",
@@ -1040,10 +1040,10 @@
     },
     "number": {
       "dashboard_zoom": {
-        "name": "Dashboard zoom"
+        "name": "Powiększenie pulpitu"
       },
       "auto_brightness_maximum_percent": {
-        "name": "Maximum automatic brightness"
+        "name": "Maksymalna jasność w trybie automatycznym"
       },
       "dashboard_idle_return": {
         "name": "Powrót do strony gł. po bezczynności"
@@ -1078,10 +1078,10 @@
         }
       },
       "home_dashboard_picker": {
-        "name": "Choose home dashboard",
+        "name": "Wybierz pulpit główny",
         "state": {
-          "account_default": "Account default",
-          "custom": "Custom path"
+          "account_default": "Domyślne ustawienie konta",
+          "custom": "Niestandardowa ścieżka"
         }
       },
       "dashboard_theme": {

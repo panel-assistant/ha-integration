@@ -406,10 +406,10 @@
     },
     "number": {
       "dashboard_zoom": {
-        "name": "Dashboard zoom"
+        "name": "儀表板縮放比例"
       },
       "auto_brightness_maximum_percent": {
-        "name": "Maximum automatic brightness"
+        "name": "自動亮度上限"
       },
       "dashboard_idle_return": {
         "name": "閒置後返回主儀表板"
@@ -444,10 +444,10 @@
         }
       },
       "home_dashboard_picker": {
-        "name": "Choose home dashboard",
+        "name": "選擇主儀表板",
         "state": {
-          "account_default": "Account default",
-          "custom": "Custom path"
+          "account_default": "帳號預設值",
+          "custom": "自訂路徑"
         }
       },
       "dashboard_theme": {
@@ -488,7 +488,7 @@
     },
     "sensor": {
       "diag_app_exit": {
-        "name": "Last app exit reason",
+        "name": "應用程式上次結束的原因",
         "state_attributes": {
           "unknown_reason": {
             "name": "原因",
@@ -504,7 +504,7 @@
         }
       },
       "diag_app_start": {
-        "name": "App start time",
+        "name": "應用程式啟動時間",
         "state_attributes": {
           "unknown_reason": {
             "name": "原因",

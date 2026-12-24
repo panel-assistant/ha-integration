@@ -249,7 +249,7 @@
         "name": "Panel Assistant-versie"
       },
       "diag_app_exit": {
-        "name": "Last app exit reason",
+        "name": "Reden waarom de app voor het laatst is afgesloten",
         "state_attributes": {
           "unknown_reason": {
             "name": "Reden",
@@ -265,7 +265,7 @@
         }
       },
       "diag_app_start": {
-        "name": "App start time",
+        "name": "Starttijd van de app",
         "state_attributes": {
           "unknown_reason": {
             "name": "Reden",
@@ -1040,10 +1040,10 @@
     },
     "number": {
       "dashboard_zoom": {
-        "name": "Dashboard zoom"
+        "name": "Zoomniveau van het dashboard"
       },
       "auto_brightness_maximum_percent": {
-        "name": "Maximum automatic brightness"
+        "name": "Maximale automatische helderheid"
       },
       "dashboard_idle_return": {
         "name": "Terug naar startpunt bij inactiviteit"
@@ -1078,10 +1078,10 @@
         }
       },
       "home_dashboard_picker": {
-        "name": "Choose home dashboard",
+        "name": "Startdashboard kiezen",
         "state": {
-          "account_default": "Account default",
-          "custom": "Custom path"
+          "account_default": "Standaardinstelling van het account",
+          "custom": "Aangepast pad"
         }
       },
       "dashboard_theme": {

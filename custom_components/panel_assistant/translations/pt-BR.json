@@ -406,10 +406,10 @@
     },
     "number": {
       "dashboard_zoom": {
-        "name": "Dashboard zoom"
+        "name": "Zoom do dashboard"
       },
       "auto_brightness_maximum_percent": {
-        "name": "Maximum automatic brightness"
+        "name": "Brilho automático máximo"
       },
       "dashboard_idle_return": {
         "name": "Voltar ao início por inatividade"
@@ -444,10 +444,10 @@
         }
       },
       "home_dashboard_picker": {
-        "name": "Choose home dashboard",
+        "name": "Escolher o dashboard inicial",
         "state": {
-          "account_default": "Account default",
-          "custom": "Custom path"
+          "account_default": "Padrão da conta",
+          "custom": "Caminho personalizado"
         }
       },
       "dashboard_theme": {
@@ -488,7 +488,7 @@
     },
     "sensor": {
       "diag_app_exit": {
-        "name": "Last app exit reason",
+        "name": "Motivo do último encerramento do aplicativo",
         "state_attributes": {
           "unknown_reason": {
             "name": "Motivo",
@@ -504,7 +504,7 @@
         }
       },
       "diag_app_start": {
-        "name": "App start time",
+        "name": "Horário de início do aplicativo",
         "state_attributes": {
           "unknown_reason": {
             "name": "Motivo",

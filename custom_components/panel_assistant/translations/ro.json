@@ -406,10 +406,10 @@
     },
     "number": {
       "dashboard_zoom": {
-        "name": "Dashboard zoom"
+        "name": "Nivel de zoom al tabloului de bord"
       },
       "auto_brightness_maximum_percent": {
-        "name": "Maximum automatic brightness"
+        "name": "Luminozitate maximă în modul automat"
       },
       "dashboard_idle_return": {
         "name": "Revenire la tabloul de bord după inactivitate"
@@ -444,10 +444,10 @@
         }
       },
       "home_dashboard_picker": {
-        "name": "Choose home dashboard",
+        "name": "Alege tabloul de bord de pornire",
         "state": {
-          "account_default": "Account default",
-          "custom": "Custom path"
+          "account_default": "Opțiunea implicită a contului",
+          "custom": "Cale personalizată"
         }
       },
       "dashboard_theme": {
@@ -488,7 +488,7 @@
     },
     "sensor": {
       "diag_app_exit": {
-        "name": "Last app exit reason",
+        "name": "Motivul ultimei închideri a aplicației",
         "state_attributes": {
           "unknown_reason": {
             "name": "Motiv",
@@ -504,7 +504,7 @@
         }
       },
       "diag_app_start": {
-        "name": "App start time",
+        "name": "Ora pornirii aplicației",
         "state_attributes": {
           "unknown_reason": {
             "name": "Motiv",

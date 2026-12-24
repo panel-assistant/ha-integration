@@ -406,10 +406,10 @@
     },
     "number": {
       "dashboard_zoom": {
-        "name": "Dashboard zoom"
+        "name": "Přiblížení ovládacího panelu"
       },
       "auto_brightness_maximum_percent": {
-        "name": "Maximum automatic brightness"
+        "name": "Horní mez automatického jasu"
       },
       "dashboard_idle_return": {
         "name": "Návrat domů při nečinnosti"
@@ -444,10 +444,10 @@
         }
       },
       "home_dashboard_picker": {
-        "name": "Choose home dashboard",
+        "name": "Vybrat domovský ovládací panel",
         "state": {
-          "account_default": "Account default",
-          "custom": "Custom path"
+          "account_default": "Výchozí nastavení účtu",
+          "custom": "Vlastní cesta"
         }
       },
       "dashboard_theme": {
@@ -488,7 +488,7 @@
     },
     "sensor": {
       "diag_app_exit": {
-        "name": "Last app exit reason",
+        "name": "Důvod posledního ukončení aplikace",
         "state_attributes": {
           "unknown_reason": {
             "name": "Důvod",
@@ -504,7 +504,7 @@
         }
       },
       "diag_app_start": {
-        "name": "App start time",
+        "name": "Čas spuštění aplikace",
         "state_attributes": {
           "unknown_reason": {
             "name": "Důvod",

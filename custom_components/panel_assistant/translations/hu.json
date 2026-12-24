@@ -406,10 +406,10 @@
     },
     "number": {
       "dashboard_zoom": {
-        "name": "Dashboard zoom"
+        "name": "Irányítópult nagyítása"
       },
       "auto_brightness_maximum_percent": {
-        "name": "Maximum automatic brightness"
+        "name": "Az automatikus fényerő felső határa"
       },
       "dashboard_idle_return": {
         "name": "Visszatérés a kezdő irányítópultra inaktivitás után"
@@ -444,10 +444,10 @@
         }
       },
       "home_dashboard_picker": {
-        "name": "Choose home dashboard",
+        "name": "Kezdő irányítópult kiválasztása",
         "state": {
-          "account_default": "Account default",
-          "custom": "Custom path"
+          "account_default": "A fiók alapértelmezése",
+          "custom": "Egyéni útvonal"
         }
       },
       "dashboard_theme": {
@@ -488,7 +488,7 @@
     },
     "sensor": {
       "diag_app_exit": {
-        "name": "Last app exit reason",
+        "name": "Az alkalmazás legutóbbi leállásának oka",
         "state_attributes": {
           "unknown_reason": {
             "name": "Ok",
@@ -504,7 +504,7 @@
         }
       },
       "diag_app_start": {
-        "name": "App start time",
+        "name": "Az alkalmazás indításának időpontja",
         "state_attributes": {
           "unknown_reason": {
             "name": "Ok",

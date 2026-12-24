@@ -406,10 +406,10 @@
     },
     "number": {
       "dashboard_zoom": {
-        "name": "Dashboard zoom"
+        "name": "Kontrollpanelens zoomnivå"
       },
       "auto_brightness_maximum_percent": {
-        "name": "Maximum automatic brightness"
+        "name": "Maximal automatisk ljusstyrka"
       },
       "dashboard_idle_return": {
         "name": "Återgång till startvyn vid inaktivitet"
@@ -444,10 +444,10 @@
         }
       },
       "home_dashboard_picker": {
-        "name": "Choose home dashboard",
+        "name": "Välj hemkontrollpanel",
         "state": {
-          "account_default": "Account default",
-          "custom": "Custom path"
+          "account_default": "Kontots standardval",
+          "custom": "Anpassad sökväg"
         }
       },
       "dashboard_theme": {
@@ -488,7 +488,7 @@
     },
     "sensor": {
       "diag_app_exit": {
-        "name": "Last app exit reason",
+        "name": "Orsak till att appen senast avslutades",
         "state_attributes": {
           "unknown_reason": {
             "name": "Orsak",
@@ -504,7 +504,7 @@
         }
       },
       "diag_app_start": {
-        "name": "App start time",
+        "name": "Appens starttid",
         "state_attributes": {
           "unknown_reason": {
             "name": "Orsak",

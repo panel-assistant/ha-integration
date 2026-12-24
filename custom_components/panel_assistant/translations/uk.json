@@ -249,7 +249,7 @@
         "name": "Версія Panel Assistant"
       },
       "diag_app_exit": {
-        "name": "Last app exit reason",
+        "name": "Причина останнього завершення роботи застосунку",
         "state_attributes": {
           "unknown_reason": {
             "name": "Причина",
@@ -265,7 +265,7 @@
         }
       },
       "diag_app_start": {
-        "name": "App start time",
+        "name": "Час запуску застосунку",
         "state_attributes": {
           "unknown_reason": {
             "name": "Причина",
@@ -1040,10 +1040,10 @@
     },
     "number": {
       "dashboard_zoom": {
-        "name": "Dashboard zoom"
+        "name": "Масштаб інформаційної панелі"
       },
       "auto_brightness_maximum_percent": {
-        "name": "Maximum automatic brightness"
+        "name": "Максимальна автояскравість"
       },
       "dashboard_idle_return": {
         "name": "Повернення на головну після простою"
@@ -1078,10 +1078,10 @@
         }
       },
       "home_dashboard_picker": {
-        "name": "Choose home dashboard",
+        "name": "Вибрати головну інформаційну панель",
         "state": {
-          "account_default": "Account default",
-          "custom": "Custom path"
+          "account_default": "Типове налаштування облікового запису",
+          "custom": "Власний шлях"
         }
       },
       "dashboard_theme": {

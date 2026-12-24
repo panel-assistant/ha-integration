@@ -249,7 +249,7 @@
         }
       },
       "diag_app_exit": {
-        "name": "Last app exit reason",
+        "name": "Motivo dell’ultima chiusura dell’app",
         "state_attributes": {
           "unknown_reason": {
             "name": "Motivo",
@@ -265,7 +265,7 @@
         }
       },
       "diag_app_start": {
-        "name": "App start time",
+        "name": "Ora di avvio dell’app",
         "state_attributes": {
           "unknown_reason": {
             "name": "Motivo",
@@ -1040,10 +1040,10 @@
     },
     "number": {
       "dashboard_zoom": {
-        "name": "Dashboard zoom"
+        "name": "Zoom della plancia"
       },
       "auto_brightness_maximum_percent": {
-        "name": "Maximum automatic brightness"
+        "name": "Luminosità automatica massima"
       },
       "dashboard_idle_return": {
         "name": "Ritorno a Home per inattività"
@@ -1078,10 +1078,10 @@
         }
       },
       "home_dashboard_picker": {
-        "name": "Choose home dashboard",
+        "name": "Scegli la plancia iniziale",
         "state": {
-          "account_default": "Account default",
-          "custom": "Custom path"
+          "account_default": "Predefinita per l’account",
+          "custom": "Percorso personalizzato"
         }
       },
       "dashboard_theme": {

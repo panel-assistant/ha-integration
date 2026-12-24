@@ -249,7 +249,7 @@
         }
       },
       "diag_app_exit": {
-        "name": "Last app exit reason",
+        "name": "应用上次退出的原因",
         "state_attributes": {
           "unknown_reason": {
             "name": "原因",
@@ -265,7 +265,7 @@
         }
       },
       "diag_app_start": {
-        "name": "App start time",
+        "name": "应用启动时间",
         "state_attributes": {
           "unknown_reason": {
             "name": "原因",
@@ -1040,10 +1040,10 @@
     },
     "number": {
       "dashboard_zoom": {
-        "name": "Dashboard zoom"
+        "name": "仪表盘缩放比例"
       },
       "auto_brightness_maximum_percent": {
-        "name": "Maximum automatic brightness"
+        "name": "自动亮度上限"
       },
       "dashboard_idle_return": {
         "name": "闲置后返回主仪表盘"
@@ -1078,10 +1078,10 @@
         }
       },
       "home_dashboard_picker": {
-        "name": "Choose home dashboard",
+        "name": "选择主页仪表盘",
         "state": {
-          "account_default": "Account default",
-          "custom": "Custom path"
+          "account_default": "账号默认设置",
+          "custom": "自定义路径"
         }
       },
       "dashboard_theme": {

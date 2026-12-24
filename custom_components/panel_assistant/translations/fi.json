@@ -406,10 +406,10 @@
     },
     "number": {
       "dashboard_zoom": {
-        "name": "Dashboard zoom"
+        "name": "Kojelaudan zoomaus"
       },
       "auto_brightness_maximum_percent": {
-        "name": "Maximum automatic brightness"
+        "name": "Automaattisen kirkkauden yläraja"
       },
       "dashboard_idle_return": {
         "name": "Paluu aloitusnäkymään käyttötauolla"
@@ -444,10 +444,10 @@
         }
       },
       "home_dashboard_picker": {
-        "name": "Choose home dashboard",
+        "name": "Valitse kotikojelauta",
         "state": {
-          "account_default": "Account default",
-          "custom": "Custom path"
+          "account_default": "Tilin oletusvalinta",
+          "custom": "Mukautettu polku"
         }
       },
       "dashboard_theme": {
@@ -488,7 +488,7 @@
     },
     "sensor": {
       "diag_app_exit": {
-        "name": "Last app exit reason",
+        "name": "Sovelluksen viimeisimmän sulkeutumisen syy",
         "state_attributes": {
           "unknown_reason": {
             "name": "Syy",
@@ -504,7 +504,7 @@
         }
       },
       "diag_app_start": {
-        "name": "App start time",
+        "name": "Sovelluksen käynnistysajankohta",
         "state_attributes": {
           "unknown_reason": {
             "name": "Syy",
