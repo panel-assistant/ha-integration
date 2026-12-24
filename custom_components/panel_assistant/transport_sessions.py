@@ -740,11 +740,7 @@ def known_value(session: PanelSession, channel: str) -> Any:
 
 def dashboard_lock_refuses(session: PanelSession, channel: str) -> bool:
     """Return whether the panel's kiosk lock is on and refuses this command."""
-    return channel in LEAVES_DASHBOARD and known_value(session, "kiosk_lock") in (
-        True,
-        "ON",
-        "on",
-    )
+    return channel in LEAVES_DASHBOARD and known_value(session, "kiosk_lock") is True
 
 
 def _command_error(translation_key: str | None) -> HomeAssistantError:

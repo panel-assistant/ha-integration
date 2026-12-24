@@ -522,7 +522,7 @@ async def test_refused_and_failed_raise_their_code(
         ("reboot", True, "not_commandable", "reboot_screen_locked"),
         ("reload", True, "not_commandable", "not_commandable"),
         ("android_settings", True, "hardware_unavailable", "dashboard_locked"),
-        ("launcher", "ON", "hardware_unavailable", "dashboard_locked"),
+        ("launcher", True, "hardware_unavailable", "dashboard_locked"),
         ("recents", True, "hardware_unavailable", "dashboard_locked"),
         ("launcher", False, "hardware_unavailable", "hardware_unavailable"),
         ("back", True, "hardware_unavailable", "hardware_unavailable"),
@@ -535,7 +535,7 @@ async def test_a_lock_that_refuses_a_command_is_named(
     hass_ws_client: WsClientFactory,
     hass_read_only_access_token: str,
     channel: str,
-    locked: bool | str,
+    locked: bool,
     code: str,
     key: str,
 ) -> None:
