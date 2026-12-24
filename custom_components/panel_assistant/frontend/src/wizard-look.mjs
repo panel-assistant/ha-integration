@@ -53,7 +53,7 @@ export const WIZARD_CSS = `${TOKENS_CSS}${COMPONENTS_CSS}
    foot. Drop the text clear of it without growing the lock-up: the name stays on the house's edge. */
 .wiz-brand .brand-version{margin:3px 0 -3px}
 .wiz a.wiz-primary{display:flex;align-items:center;justify-content:center;width:100%;min-height:46px;margin-top:16px;font-size:1rem}
-.bar{height:.5rem;border-radius:1rem;background:var(--divider);overflow:hidden;margin:1rem 0 .9rem}
+.bar{height:.5rem;border-radius:1rem;background:var(--card);border:1px solid var(--border2);overflow:hidden;margin:1rem 0 .9rem}
 .bar>div{height:100%;width:0;background:var(--primary);transition:width .4s ease}
 @media (prefers-reduced-motion:reduce){.bar>div{transition:none}}
 [hidden]{display:none!important}

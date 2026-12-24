@@ -14,6 +14,12 @@ class Element {
   append(...children) { this.children.push(...children); }
   appendChild(child) { this.children.push(child); return child; }
   replaceChildren(...children) { this.children = [...children]; }
+  removeChild(child) { this.children = this.children.filter(item => item !== child); return child; }
+  insertBefore(child, before) {
+    this.removeChild(child);
+    this.children.splice(before ? this.children.indexOf(before) : this.children.length, 0, child);
+    return child;
+  }
   cloneNode() {
     const copy = new Element(this.tagName);
     copy.attributes = new Map(this.attributes);

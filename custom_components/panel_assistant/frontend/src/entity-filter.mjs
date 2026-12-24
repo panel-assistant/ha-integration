@@ -63,27 +63,27 @@ export const ENTITY_FILTER_MARKUP = `<div id="all-entities" hidden data-card-siz
     <span class="profile-toolbar-status"><span id="ef-status" role="status" aria-live="polite"></span> <span id="ef-live-status" role="status" aria-live="polite"></span></span>
   </div>
   <details class="disclosure disclosure-line" id="ef-about"><summary><span class="pill" id="ef-preview-label"></span><span class="muted" id="ef-title"></span><span id="ef-about-label"></span></summary><p id="ef-notice" class="note"></p></details>
-  <details class="card" id="ef-entities-card" data-layout-key="entities"><summary id="ef-entities-title"></summary>
+  <details class="card" id="ef-entities-card" data-layout-key="entities"><summary><span id="ef-entities-title" role="heading" aria-level="2"></span></summary>
     <div class="field-bar"><label for="ef-search"><span id="ef-search-label"></span></label><input id="ef-search" type="search" autocomplete="off" spellcheck="false"><label for="ef-add-id"><span id="ef-add-label"></span></label><input id="ef-add-id" type="text" autocomplete="off" spellcheck="false" maxlength="255"><button class="pbtn" id="ef-add" type="button"></button></div>
     <p id="ef-entities-help" class="note note-measure"></p>
     <div class="entity-bulk"><button class="pbtn" id="ef-bulk-pinned" type="button" data-bulk="pinned"></button><button class="pbtn" id="ef-bulk-automatic" type="button" data-bulk="automatic"></button><button class="pbtn" id="ef-bulk-excluded" type="button" data-bulk="excluded"></button><span class="muted" id="ef-selected" role="status" aria-live="polite"></span></div>
-    <div class="tablewrap"><table class="entity-table"><thead><tr><th class="col-select"><input type="checkbox" id="ef-select-page"></th><th class="col-entity"><button type="button" id="ef-sort-entity_id" data-sort="entity_id"><span id="ef-col-entity"></span></button></th><th class="col-access"><button type="button" id="ef-sort-changes" data-sort="changes"><span id="ef-col-changes"></span> <small id="ef-col-changes-period"></small></button></th><th class="col-rate"><button type="button" id="ef-sort-bytes" data-sort="bytes"><span id="ef-col-bytes"></span> <small id="ef-col-bytes-period"></small></button></th><th class="col-reason" id="ef-col-reason"></th><th class="col-last" id="ef-col-last"></th><th class="col-override" id="ef-col-mode"></th></tr></thead><tbody id="ef-entities"></tbody></table></div>
-    <p class="muted" id="ef-no-entities"></p>
+    <div class="tablewrap"><table class="entity-table"><thead><tr><th class="col-select"><input type="checkbox" id="ef-select-page"></th><th class="col-entity" id="ef-th-entity_id"><button type="button" id="ef-sort-entity_id" data-sort="entity_id"><span id="ef-col-entity"></span></button></th><th class="col-access" id="ef-th-changes"><button type="button" id="ef-sort-changes" data-sort="changes"><span id="ef-col-changes"></span> <small id="ef-col-changes-period"></small></button></th><th class="col-rate" id="ef-th-bytes"><button type="button" id="ef-sort-bytes" data-sort="bytes"><span id="ef-col-bytes"></span> <small id="ef-col-bytes-period"></small></button></th><th class="col-reason" id="ef-col-reason"></th><th class="col-last" id="ef-col-last"></th><th class="col-override" id="ef-col-mode"></th></tr></thead><tbody id="ef-entities"></tbody></table></div>
+    <div role="status"><p class="muted" id="ef-no-entities"></p></div>
     <p class="note note-measure" id="ef-volume-note"></p>
-    <div class="frow frow-action"><p id="ef-page" class="flabel muted"></p><div class="fctl"><button class="pbtn" id="ef-previous" type="button"></button><button class="pbtn" id="ef-next" type="button"></button></div></div>
+    <div class="frow frow-action"><p id="ef-page" class="flabel muted" role="status"></p><div class="fctl"><button class="pbtn" id="ef-previous" type="button"></button><button class="pbtn" id="ef-next" type="button"></button></div></div>
   </details>
   <div class="card-grid">
-  <details class="card" id="ef-discovery"><summary id="ef-discovery-title"></summary>
+  <details class="card" id="ef-discovery"><summary><span id="ef-discovery-title" role="heading" aria-level="2"></span></summary>
     <p class="note note-measure" id="ef-discovery-help"></p>
     <p class="note" id="ef-discovery-server"></p><p class="note" id="ef-discovery-panel"></p><p class="note" id="ef-discovery-browser"></p>
   </details>
   ${FINDINGS_MARKUP}
-  <details class="card" id="ef-retired-card"><summary id="ef-retired-title"></summary>
+  <details class="card" id="ef-retired-card"><summary><span id="ef-retired-title" role="heading" aria-level="2"></span></summary>
     <div class="frow frow-action"><p class="flabel note" id="ef-retired-help"></p><div class="fctl"><button class="pbtn" id="ef-retired-load" type="button"></button></div></div>
     <p class="muted" id="ef-retired-status" role="status" aria-live="polite"></p>
     <div id="ef-retired-items" class="row-grid"></div>
-    <p class="muted" id="ef-retired-empty"></p>
-    <div class="frow frow-action"><p class="flabel muted" id="ef-retired-page"></p><div class="fctl"><button class="pbtn" id="ef-retired-previous" type="button"></button><button class="pbtn" id="ef-retired-next" type="button"></button></div></div>
+    <div role="status"><p class="muted" id="ef-retired-empty"></p></div>
+    <div class="frow frow-action"><p class="flabel muted" id="ef-retired-page" role="status"></p><div class="fctl"><button class="pbtn" id="ef-retired-previous" type="button"></button><button class="pbtn" id="ef-retired-next" type="button"></button></div></div>
     <div id="ef-retired-preview" hidden>
       <p class="note" id="ef-retired-identity"></p><p class="muted" id="ef-retired-counts"></p>
       <div id="ef-retired-pins" class="row-grid"></div><p class="muted" id="ef-retired-no-pins"></p>
@@ -92,7 +92,7 @@ export const ENTITY_FILTER_MARKUP = `<div id="all-entities" hidden data-card-siz
       <div class="frow frow-action"><p class="flabel note" id="ef-retired-remove-help"></p><div class="fctl"><button class="pbtn" id="ef-retired-remove" type="button"></button></div></div>
     </div>
   </details>
-  <details class="card" id="ef-detail"><summary id="ef-detail-title"></summary>
+  <details class="card" id="ef-detail"><summary><span id="ef-detail-title" role="heading" aria-level="2"></span></summary>
     <p class="note" id="ef-dashboard-title"></p>
     <p class="note" id="ef-document-key"></p><p class="note" id="ef-registration"></p>
     <p class="note" id="ef-summary"></p>
@@ -621,12 +621,18 @@ export class EntityFilter {
         if (!validArchive(reply, locator, offset, RETIRED_SIZE, snapshot, snapshot ? previous.pins.total : undefined)) throw Error('invalid retired pin page');
         this.#archive = reply;
         this.#pinsOffset = offset;
+        // The preview's own lines appear together with it, so the outcome is said in the card's status line.
+        // That line sits above the list's own count, so a pin count names its dashboard.
+        const { items, total } = reply.pins;
+        this.#retiredResult = total ? { kind: 'ok', key: 'page', about: reply.document.dashboard,
+          values: { first: items.length ? offset + 1 : 0, last: offset + items.length, total } }
+          : { kind: 'ok', key: 'retiredNoPins' };
       } else {
         if (!validCatalogue(reply, offset, RETIRED_SIZE, snapshot, snapshot ? previous.retired.total : undefined)) throw Error('invalid retired catalogue');
         this.#retired = reply;
         this.#retiredOffset = offset;
+        this.#retiredResult = null;
       }
-      this.#retiredResult = null;
     } catch (error) {
       if (this.#current(generation, dashboard)) {
         // A bad archive must not discard valid current dashboard facts.
@@ -765,18 +771,21 @@ export class EntityFilter {
     finally { if (this.#current(generation, dashboard)) { this.#busy = false; this.render(); this.#drain(); } }
   }
 
-  // A single page needs no Previous or Next; the count stays.
-  #pager(prefix, offset, next) {
+  // A single page needs no Previous or Next; the count stays. Each pair's name says what it pages.
+  #pager(prefix, about, offset, next) {
     const single = offset === 0 && next === null;
-    setHidden(this.#$(prefix + '-previous'), single);
-    setHidden(this.#$(prefix + '-next'), single);
+    for (const key of ['previous', 'next']) {
+      const button = this.#$(`${prefix}-${key}`);
+      setHidden(button, single);
+      setAttr(button, 'aria-label', `${this.#messages[key]}: ${about}`);
+    }
   }
 
   #renderRetired() {
     const messages = this.#messages;
     const busy = this.#busy || Boolean(this.#writeRequest);
     const result = this.#retiredResult;
-    setText(this.#$('ef-retired-status'), result ? this.#text(result.key, result.values) : '');
+    setText(this.#$('ef-retired-status'), result ? `${result.about ? `${result.about}: ` : ''}${this.#text(result.key, result.values)}` : '');
     setAttr(this.#$('ef-retired-status'), 'data-kind', result?.kind ?? '');
     setDisabled(this.#$('ef-retired-load'), busy);
     setHidden(this.#$('ef-retired-empty'), !this.#retired || this.#retired.retired.total !== 0);
@@ -789,9 +798,11 @@ export class EntityFilter {
         label.append(node('span', locator.dashboard), (factLine(this.#text('retiredAt', {
           time: new Date(locator.retired_at).toLocaleString(), incarnation: locator.incarnation,
         }))));
+        const about = `${locator.dashboard}, ${new Date(locator.retired_at).toLocaleString()}`;
         const controls = node('div', undefined, 'fctl');
         const inspect = node('button', messages.retiredInspect, 'pbtn');
         inspect.setAttribute('type', 'button'); inspect.setAttribute('data-action', 'inspect');
+        inspect.setAttribute('aria-label', `${messages.retiredInspect}: ${about}`);
         inspect.addEventListener('click', () => this.#readRetired(current(), 0, true, row));
         controls.append(inspect);
         row.controls = { inspect };
@@ -801,6 +812,7 @@ export class EntityFilter {
           }))));
           const retry = node('button', messages.retiredRemoveRetry, 'pbtn');
           retry.setAttribute('type', 'button'); retry.setAttribute('data-action', 'retry-remove');
+          retry.setAttribute('aria-label', `${messages.retiredRemoveRetry}: ${about}`);
           retry.addEventListener('click', () => this.#removeRetired(retry, current(), row));
           controls.append(retry);
           row.controls.retry = retry;
@@ -812,16 +824,16 @@ export class EntityFilter {
       setDisabled(row.controls.inspect, busy || row.item.removal !== undefined);
       if (row.controls.retry) setDisabled(row.controls.retry, busy || this.#needsReload);
     }
-    for (const [prefix, page, offset] of [
-      ['ef-retired', this.#retired?.retired, this.#retiredOffset],
-      ['ef-retired-pins', this.#archive?.pins, this.#pinsOffset],
+    for (const [prefix, about, page, offset] of [
+      ['ef-retired', messages.retiredTitle, this.#retired?.retired, this.#retiredOffset],
+      ['ef-retired-pins', this.#archive?.document.dashboard ?? '', this.#archive?.pins, this.#pinsOffset],
     ]) {
       setText(this.#$(prefix + '-page'), page ? this.#text('page', {
         first: page.items.length ? offset + 1 : 0, last: offset + page.items.length, total: page.total,
       }) : '');
       setDisabled(this.#$(prefix + '-previous'), busy || !page || offset === 0);
       setDisabled(this.#$(prefix + '-next'), busy || !page || page.next_offset === null);
-      this.#pager(prefix, offset, page ? page.next_offset : null);
+      this.#pager(prefix, about, offset, page ? page.next_offset : null);
     }
     setHidden(this.#$('ef-retired-preview'), !this.#archive);
     setDisabled(this.#$('ef-retired-remove'), busy || this.#needsReload || !this.#archive);
@@ -849,6 +861,7 @@ export class EntityFilter {
 
   #renderEntities() {
     const list = this.#$('ef-entities');
+    setAttr(this.#$('ef-select-page'), 'aria-label', this.#messages.selectPage);
     if (!this.#doc) {
       // The drawn document is gone (a failed read, a reconnect): a capture still pending would record the empty card.
       if (this.#settled) { this.#settled = null; this.#memory?.invalidate(); }
@@ -859,7 +872,7 @@ export class EntityFilter {
       setText(this.#$('ef-page'), '');
       setDisabled(this.#$('ef-previous'), true);
       setDisabled(this.#$('ef-next'), true);
-      this.#pager('ef', 0, null);
+      this.#pager('ef', this.#messages.entities, 0, null);
       setHidden(this.#$('ef-no-entities'), true);
       return;
     }
@@ -884,7 +897,6 @@ export class EntityFilter {
     const picked = items.filter(item => this.#selected.has(item.entity_id)).length;
     page.checked = items.length > 0 && picked === items.length;
     page.indeterminate = picked > 0 && picked < items.length;
-    setAttr(page, 'aria-label', messages.selectPage);
     setDisabled(page, this.#busy || this.#needsReload || !items.length);
     const editable = !this.#busy && !this.#needsReload;
     for (const mode of MODES) setDisabled(this.#$('ef-bulk-' + mode), !editable || !selected);
@@ -893,6 +905,7 @@ export class EntityFilter {
       const sorted = sort === this.#sort;
       setAttr(header, 'class', sorted ? 'sorted' : '');
       setAttr(header, 'data-dir', sorted ? (this.#descending ? 'desc' : 'asc') : '');
+      setAttr(this.#$('ef-th-' + sort), 'aria-sort', sorted ? (this.#descending ? 'descending' : 'ascending') : null);
     }
     setText(this.#$('ef-volume-note'), available ? messages.volumeNote : messages.volumeUnavailable);
     setHidden(this.#$('ef-no-entities'), items.length !== 0);
@@ -900,7 +913,7 @@ export class EntityFilter {
       last: this.#offset + this.#doc.entities.items.length, total: this.#doc.entities.total }));
     setDisabled(this.#$('ef-previous'), this.#busy || this.#offset === 0);
     setDisabled(this.#$('ef-next'), this.#busy || this.#doc.entities.next_offset === null);
-    this.#pager('ef', this.#offset, this.#doc.entities.next_offset);
+    this.#pager('ef', messages.entities, this.#offset, this.#doc.entities.next_offset);
     // The card now holds a dashboard's whole page of entities: its height is the one to remember. Once per drawn
     // document, so later renders of the same one do not keep putting the capture off.
     if (!this.#busy && !this.#needsReload && !this.#query && this.#$('ef-entities-card').open && this.#settled !== this.#doc) {

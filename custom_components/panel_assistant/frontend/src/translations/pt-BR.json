@@ -452,7 +452,7 @@
     "rendererOn": "Ativado",
     "rendererOff": "Desativado",
     "rendererDiffersLine": "{panel}: {value}.",
-    "rendererResetLabel": "Restaurar “{setting}” em {panel} para o valor de “Todos os painéis”",
+    "rendererResetLabel": "Redefinir “{setting}” em {panel} para o valor de “Todos os painéis”",
     "rendererSaved": "Salvo. Os painéis conectados aplicam o ajuste agora e os demais na próxima conexão.",
     "rendererResetDone": "Redefinido. O painel voltou a usar o ajuste de “Todos os painéis”.",
     "rendererErrorPanel": "Esse painel não está conectado, por isso não é possível redefinir o valor específico dele agora.",

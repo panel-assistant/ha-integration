@@ -356,8 +356,8 @@ test('Validate checks the unsaved editor text on the target panel and lists issu
   click($,'validate');await tick();await tick();
   assert.deepEqual(calls(hass).find(m=>m.action==='validate'),{type:'panel_assistant/profiles',action:'validate',entry_id:'one',yaml:'schema: 2\ndisplay:\n  width_px: wide\n'});
   assert.deepEqual(issueRows($).map(row=>[row.className,row.children[0].textContent,row.children[1].textContent]),[
-    ['profile-issue error','display.width_px','expected an integer'],
-    ['profile-issue error','error','odd severity'],
+    ['profile-issue error','Error · display.width_px','expected an integer'],
+    ['profile-issue error','Error','odd severity'],
   ]);
   assert.equal($('#pr-status').getAttribute('data-kind'),'error');
   assert.equal(calls(hass).some(m=>m.action==='save'),false,'validation stores nothing');
@@ -451,7 +451,7 @@ async function validateWith(reply) {
 test('after validation the changes against the active profile list each path with before and after, and one row per repeated issue',async()=>{
   const $=await validateWith(realReply([{path:'display_name',before:'Electron WF1589T',after:'Unknown panel'},{path:'hardware.camera',before:'true',after:null},{path:'<b>x</b>',before:null,after:'0'}]));
   assert.deepEqual(diffRows($),[['display_name','Electron WF1589T → Unknown panel'],['hardware.camera','true → (unset)'],['<b>x</b>','(unset) → 0']]);
-  assert.deepEqual(issueRows($).map(row=>row.children[0].textContent),['match.fallback']);
+  assert.deepEqual(issueRows($).map(row=>row.children[0].textContent),['Error · match.fallback']);
   assert.ok(!markup.some(html=>html.includes('<b>x</b>')),'changed paths are text, never markup');
 });
 
