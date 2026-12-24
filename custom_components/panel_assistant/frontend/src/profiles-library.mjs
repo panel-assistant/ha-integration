@@ -152,6 +152,8 @@ const TEXT = { title:'editSection', 'library-label':'profileMenu', new:'new', fo
 const PANELS_OPEN_KEY = 'panel_assistant.profiles.panels_open';
 const PANEL_RECOVERY = {select_auto:'selectAutoConfirm', rollback:'rollbackConfirm'};
 const refKey = ref => JSON.stringify(ref);
+// What went wrong, in the words of whoever refused it, else the page's own.
+const failure = e => e.message ? { text: e.message } : 'failed';
 const operationDetails = view => {
   const r=view.result??{};
   const summary=r.summary;
@@ -168,6 +170,7 @@ export class ProfilesLibrary {
   #editor;
   #schemaTarget=''; #validating=0; #desired=null;
   #hardware=null; #statusFor=''; #loadedKey=''; #loadedLatest=false; #checkedKey=''; #inspected=false; #hardwareAt=''; #listOrder=0; #listApplied=0; #statusAt=''; #schemaAt=''; #typePick={key:'',type:''};
+  // #status names one of the page's texts, or holds someone else's words ({text}), so it is always drawn in the current language.
   #matchedRules=null; #matchedRulesRequest=0;
   #copy=false; #editKey=''; #listRequest=0; #desiredRequest=0;
   // What each panel reported of its catalogue, and whether it still counts.
@@ -180,7 +183,7 @@ export class ProfilesLibrary {
     this.#editor=new ProfilesEditor(root,host,{changed:()=>this.#changed(),moved:()=>this.render()});
     this.#$('library').addEventListener('change',()=>{
       const key=this.#$('library').value;
-      if(this.#dirty) { this.#status=this.#m.keepDraft;this.render();return; }
+      if(this.#dirty) { this.#status='keepDraft';this.render();return; }
       this.#get(key);
     });
     // Check's panel and Panel tools' panel are one choice, shown in both places.
@@ -213,7 +216,7 @@ export class ProfilesLibrary {
       }
     });
     this.#$('new').addEventListener('click',()=>{if(this.#dirty||this.#busy||this.#loadingKey!==null)return;this.#request++;this.#status='';this.#error=false;this.#key='';this.#editKey='';this.#copy=true;this.#setText(freshYaml,true);this.#dirty=true;this.#edits++;this.#editor.focus();this.render();});
-    this.#$('fork').addEventListener('click',()=>{if(this.#busy||this.#loadingKey!==null)return;this.#copy=true;this.#editKey='';this.#editor.unlock();this.#editor.focus();this.#dirty=true;this.#edits++;this.#status=this.#m.forkHelp;this.render();});
+    this.#$('fork').addEventListener('click',()=>{if(this.#busy||this.#loadingKey!==null)return;this.#copy=true;this.#editKey='';this.#editor.unlock();this.#editor.focus();this.#dirty=true;this.#edits++;this.#status='forkHelp';this.render();});
     this.#$('discard').addEventListener('click',()=>{this.#dirty=false;this.#edits++;this.#status='';this.#error=false;this.#copy=false;this.#editKey='';this.#setText('',false);
       // Discard loads the current version: for a custom profile that is its logical head, even if the open revision was replaced.
       const open=this.#library.profile(this.#key),logical=p=>p.profile_id??`${p.source}:${p.ref.id}`;
@@ -252,16 +255,16 @@ export class ProfilesLibrary {
     const value=this.#$('recovery').value;
     if(!value||this.#busy)return;
     // As the profile menu does, an unsaved draft is kept: the owner saves or discards it first.
-    if(this.#dirty){this.#status=this.#m.keepDraft;this.#error=true;this.render();return;}
+    if(this.#dirty){this.#status='keepDraft';this.#error=true;this.render();return;}
     const edits=this.#edits;
     this.#busy=true;this.render();
     try{
       const view=await this.#ws('recovery',{ref:JSON.parse(value)});
       // Typing while the version was on its way makes a draft; the reply does not replace it.
-      if(edits!==this.#edits){this.#status=this.#m.keepDraft;this.#error=true;return;}
+      if(edits!==this.#edits){this.#status='keepDraft';this.#error=true;return;}
       this.#request++;this.#key='';this.#editKey='';this.#copy=true;this.#setText(view.yaml,true);this.#dirty=true;this.#edits++;
-      this.#status=this.#m.openedCopy;this.#error=false;this.#editor.focus();
-    }catch(e){this.#status=e.message||this.#m.failed;this.#error=true;}
+      this.#status='openedCopy';this.#error=false;this.#editor.focus();
+    }catch(e){this.#status=failure(e);this.#error=true;}
     finally{this.#busy=false;this.render();}
   }
   show() {
@@ -288,9 +291,9 @@ export class ProfilesLibrary {
     this.#dirty = true;
     this.#edits++;
     this.#validating++;
-    this.#status = this.#m.yamlChanged;
+    this.#status = 'yamlChanged';
     this.#error = false;
-    this.#editor.report([{ severity: 'info', message: this.#m.yamlChangedIssue }]);
+    this.#editor.report([{ severity: 'info', key: 'yamlChangedIssue' }]);
     this.render();
   }
 
@@ -319,14 +322,14 @@ export class ProfilesLibrary {
     const yaml = this.#editor.text;
     if (this.#busy || this.#loadingKey !== null || !yaml.trim() || !target) return;
     if (!this.#targetOnline()) {
-      this.#status = this.#m.validationNeedsPanel;
+      this.#status = 'validationNeedsPanel';
       this.#error = true;
       this.render();
       return;
     }
     const run = ++this.#validating;
     this.#busy = true;
-    this.#status = this.#m.validating;
+    this.#status = 'validating';
     this.#statusFor = target;
     this.#checkedKey = this.#observations.session(target);
     this.#error = false;
@@ -335,8 +338,8 @@ export class ProfilesLibrary {
       const view = await this.#ws('validate', { entry_id: target, yaml });
       if (run !== this.#validating || this.#checkedKey !== this.#observations.session(target)) return;
       if (view.outcome !== 'applied') {
-        this.#editor.report([{ severity: 'error', message: view.code || this.#m.refused }]);
-        this.#status = this.#m.refused;
+        this.#editor.report([{ severity: 'error', message: view.code, key: 'refused' }]);
+        this.#status = 'refused';
         this.#error = true;
         return;
       }
@@ -349,16 +352,14 @@ export class ProfilesLibrary {
       });
       this.#editor.report(issues, Array.isArray(result.diff_from_active) ? result.diff_from_active : []);
       this.#error = result.compatible !== true;
-      this.#status = this.#error ? this.#m.incompatible : this.#m.valid;
+      this.#status = this.#error ? 'incompatible' : 'valid';
     } catch (e) {
       if (run !== this.#validating) return;
-      this.#editor.report([{ severity: 'error', message: e.message || this.#m.failed }]);
-      this.#status = e.message || this.#m.failed;
+      this.#editor.report([{ severity: 'error', message: e.message, key: 'failed' }]);
+      this.#status = failure(e);
       this.#error = true;
     } finally {
       this.#busy = false;
-      // A reply that came too late reports nothing, but what is shown may still be in an earlier language.
-      this.#editor.redraw();
       this.render();
     }
   }
@@ -408,7 +409,7 @@ export class ProfilesLibrary {
       if(request!==this.#listRequest||!this.#shown)return;
       const first=this.#library.available()[0];
       if(!this.#dirty&&!this.#busy&&!this.#key&&this.#loadingKey===null&&first)await this.#get(first.key);
-    }catch(e){if(request!==this.#listRequest)return;this.#status=e.message||this.#m.failed;this.#error=true;}
+    }catch(e){if(request!==this.#listRequest)return;this.#status=failure(e);this.#error=true;}
     this.render();
   }
   // Takes a library view; what the editor holds follows it when that revision left or became history.
@@ -469,10 +470,10 @@ export class ProfilesLibrary {
       const listed=this.#library.profile(key);
       const head=!this.#library.loaded||this.#library.latest(view.profile,view.generation);
       // A revision a newer list has deleted opens nothing.
-      if(this.#library.loaded&&!listed&&!head){this.#status=this.#m.failed;this.#error=true;return;}
+      if(this.#library.loaded&&!listed&&!head){this.#status='failed';this.#error=true;return;}
       this.#loadedLatest=head;
       this.#key=key;this.#copy=false;this.#editKey=view.profile.source==='custom'&&head?key:'';this.#setText(view.profile.yaml,view.profile.source!=='stock'&&head,key);this.#dirty=false;this.#status='';this.#error=false;
-    }catch(e){if(request===this.#request){this.#status=e.message||this.#m.failed;this.#error=true;}}
+    }catch(e){if(request===this.#request){this.#status=failure(e);this.#error=true;}}
     finally{if(request===this.#request)this.#loadingKey=null;this.render();}
   }
   // Keep the display evidence for an exact catalogue and panel session even when a
@@ -562,28 +563,28 @@ export class ProfilesLibrary {
     // Its result is shown in the Check card only while that is the Check panel (#mine), checked before every write.
     const entry=['reconcile','assign-panel'].includes(action)?opts.entry:target;
     const mine=()=>!scoped||entry===this.#target;
-    this.#busy=true;if(mine()){this.#status=this.#m.working;this.#error=false;}this.#statusFor=scoped?entry:'';this.#statusAt=scoped?this.#observations.session(entry):'';this.render();
+    this.#busy=true;if(mine()){this.#status='working';this.#error=false;}this.#statusFor=scoped?entry:'';this.#statusAt=scoped?this.#observations.session(entry):'';this.render();
     try {
       let view;
-      if(action==='inspect') {const landed=await this.#inspect(target);await this.#readDesired(target);if(mine())this.#status=landed?this.#m.refreshed:'';}
+      if(action==='inspect') {const landed=await this.#inspect(target);await this.#readDesired(target);if(mine())this.#status=landed?'refreshed':'';}
       else if(action==='delete') {
         view=await this.#ws('delete',{key,expected_generation:this.#library.generation});
         // Edits typed while the Delete was on its way stay a shared edit of the deleted profile, as after a Save: the
         // next Save is refused and the page says to use Edit a copy or Discard. No new profile without Edit a copy.
         this.#key='';this.#copy=false;if(!this.#dirty){this.#editKey='';this.#setText('',false);}
-        this.#apply(view,sentSeq);this.#status=this.#dirty?this.#m.unsaved:this.#m.deleted;
+        this.#apply(view,sentSeq);this.#status=this.#dirty?'unsaved':'deleted';
       } else if(['assign-type','clear-type','assign-panel'].includes(action)) {
         const scope=action==='assign-panel'?'panel':'type';
         const assigned=scope==='panel'?opts.key:action==='clear-type'?null:key;
         view=await this.#ws('assign',{scope,target:scope==='type'?this.#sendType():opts.entry,key:assigned,expected_generation:this.#library.generation});
-        this.#apply(view,sentSeq);await this.#readDesired(target);if(mine())this.#status=this.#m.assignmentSaved;
+        this.#apply(view,sentSeq);await this.#readDesired(target);if(mine())this.#status='assignmentSaved';
       } else if(action==='reconcile') {
         view=await this.#ws('reconcile',{entry_ids:[opts.entry],expected_generation:this.#library.generation});
         const results=view.results??[];
         if(mine()){
-          this.#inspected=false;this.#detail=results.map(r=>`${this.#library.panelName(r.entry_id)}: ${stateName(r.state,this.#m)}${r.ref?` · ${r.ref.id} @ ${r.ref.revision}`:''}${r.reason?` · ${r.reason}`:''}${r.assignment_changed?` · ${this.#m.assignmentChanged}`:''}`).join('\n')+`\n\n${JSON.stringify(results,null,2)}`;
+          this.#inspected=false;this.#detail=m=>results.map(r=>`${this.#library.panelName(r.entry_id)}: ${stateName(r.state,m)}${r.ref?` · ${r.ref.id} @ ${r.ref.revision}`:''}${r.reason?` · ${r.reason}`:''}${r.assignment_changed?` · ${m.assignmentChanged}`:''}`).join('\n')+`\n\n${JSON.stringify(results,null,2)}`;
           const changed=results.some(r=>r.assignment_changed||r.reason==='assignment_changed');
-          this.#error=results.some(r=>r.state!=='delivered')||changed;this.#status=changed?this.#m.assignmentChanged:this.#m.reconcileResult;
+          this.#error=results.some(r=>r.state!=='delivered')||changed;this.#status=changed?'assignmentChanged':'reconcileResult';
         }
         await this.load();
       } else if(action==='save'||action==='capture') {
@@ -596,7 +597,7 @@ export class ProfilesLibrary {
         view=await this.#ws(action,{...fields,expected_generation:submittedGeneration});
         // An exact custom revision may already exist, including in another profile's history.
         // That no-op save keeps the generation unchanged; it did not create an independent copy.
-        if(copying&&view.generation===submittedGeneration){this.#status=this.#m.copyNeedsChange;this.#error=true;return;}
+        if(copying&&view.generation===submittedGeneration){this.#status='copyNeedsChange';this.#error=true;return;}
         // A capture can return a revision the library already keeps as history: it opens read-only, as from the history menu.
         const head=view.profile.source==='custom'&&this.#library.latest(view.profile,view.generation);
         this.#request++;this.#loadingKey=null;this.#library.advance(view.generation);
@@ -609,13 +610,13 @@ export class ProfilesLibrary {
         if(action==='save'||edits===this.#edits){this.#key=view.profile.key;this.#copy=false;this.#editKey=head||pending?view.profile.key:'';this.#loadedLatest=head;}
         if(edits===this.#edits){this.#setText(view.profile.yaml,head,view.profile.key);this.#dirty=false;}
         else if(action==='save')this.#loadedKey=view.profile.key;
-        this.#status=edits!==this.#edits?this.#m.unsaved:!head?this.#m.revisionHistory:editsShared?this.#m.savedFollowing:this.#m.saved;
+        this.#status=edits!==this.#edits?'unsaved':!head?'revisionHistory':editsShared?'savedFollowing':'saved';
         await this.load();
       } else if(recoveryFields) {
         view=await this.#ws(action,recoveryFields);
         const ok=view.outcome==='applied'&&view.result?.ok===true;
         this.#error=!ok;
-        this.#status=ok?this.#m.activationRequested:this.#m.refused;
+        this.#status=ok?'activationRequested':'refused';
         this.#detail=operationDetails(view);this.#inspected=false;
         if(!mine()){this.#status='';this.#error=false;this.#detail='';}
         await this.#readDesired(target);
@@ -623,9 +624,9 @@ export class ProfilesLibrary {
     }catch(e){
       const conflict=e.code==='profile_conflict'||e.error?.code==='profile_conflict';
       if(!mine()){this.#status='';this.#error=false;if(conflict)await this.load();}
-      else{if(conflict){await this.load();this.#status=this.#m.conflict;}else this.#status=e.message||this.#m.failed;this.#error=true;
+      else{if(conflict){await this.load();this.#status='conflict';}else this.#status=failure(e);this.#error=true;
         const edited=this.#library.profile(this.#editKey);
-        if(action==='save'&&this.#editKey&&(!edited||edited.is_head===false))this.#status=this.#m.sharedReplaced;}
+        if(action==='save'&&this.#editKey&&(!edited||edited.is_head===false))this.#status='sharedReplaced';}
     }
     finally{
       // A panel action that finishes after Check moved to another panel reports nothing there.
@@ -739,8 +740,8 @@ export class ProfilesLibrary {
     this.#dropStaleCheck();
     // Schema hints belong to the session they were read in.
     if(this.#schemaAt&&this.#schemaAt!==this.#observations.session(this.#target)){this.#schemaAt='';this.#editor.setSchema(null);}
-    this.#editor.followTheme();
-    const m=this.#m;setHidden(this.#root.querySelector('#all-profiles'),!this.#shown);
+    this.#editor.follow();
+    const m=this.#m,status=this.#status.text??m[this.#status]??'';setHidden(this.#root.querySelector('#all-profiles'),!this.#shown);
     for(const [id,key] of Object.entries(TEXT))setText(this.#$(id),m[key]);
     const blocked=this.#busy||this.#loadingKey!==null;
     // Storage: a line only when something is wrong, since saving is then off.
@@ -772,7 +773,7 @@ export class ProfilesLibrary {
     setHidden(this.#$('library-size'),this.#library.storedYamlBytes===null);
     if(this.#library.storedYamlBytes!==null)setText(this.#$('library-size'),formatFrontendMessage(m.librarySize,{size:backupSize(this.#library.storedYamlBytes,this.#host.hass()?.language)}));
     setText(this.#$('full-title'),this.#copy?`${selected?.display_name??m.editSection} · ${selected?m.copyHelp:m.saveNew}`:selected?.display_name??m.editSection);
-    setText(this.#$('full-status'),this.#status);
+    setText(this.#$('full-status'),status);
     // Check
     const panelRows=[['',m.choosePanel],...this.#library.panels.map(p=>[p.entry_id,`${p.title}${p.online?'':` (${m.offline})`}`])];
     for(const id of ['target','tools-target'])this.#menu(this.#$(id),[{rows:panelRows}],this.#target);
@@ -822,6 +823,6 @@ export class ProfilesLibrary {
     for(const action of Object.keys(PANEL_RECOVERY))setDisabled(this.#$(action),blocked||!this.#canRecover(action));
     setDisabled(this.#$('open-copy'),blocked||!this.#$('recovery').value);
     this.#editor.keepFocus();
-    setText(this.#$('status'),this.#status);setHidden(this.#$('status'),!this.#status);setAttr(this.#$('status'),'data-kind',this.#error?'error':this.#status===m.valid?'ok':'info');setText(this.#$('detail'),this.#inspected?this.#inspectDetail():this.#detail);
+    setText(this.#$('status'),status);setHidden(this.#$('status'),!status);setAttr(this.#$('status'),'data-kind',this.#error?'error':this.#status==='valid'?'ok':'info');setText(this.#$('detail'),this.#inspected?this.#inspectDetail():typeof this.#detail==='function'?this.#detail(m):this.#detail);
   }
 }

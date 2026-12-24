@@ -367,6 +367,47 @@ test('a Check reply that lands too late still redraws the result in the language
   assert.equal(text($('#pr-issues')),frontendMessages('profiles','de').notValidated);
 });
 
+test('a Check result still shown follows the language',async()=>{
+  const DE=frontendMessages('profiles','de');
+  const check=async(reply,language='de')=>{
+    const f=fixture();const {$,panel}=await open(f);
+    await pick($,stock.key);f.hold.validate=reply;
+    click($,'validate');await settle();
+    panel.hass={...f.hass,language};await settle();
+    return $;
+  };
+  let $=await check(async()=>({outcome:'applied',result:{compatible:true,issues:[],diff_from_active:[]}}));
+  assert.equal($('#pr-status').textContent,DE.valid);
+  assert.equal($('#pr-full-status').textContent,DE.valid);
+  assert.equal($('#pr-status').getAttribute('data-kind'),'ok');
+  assert.equal(text($('#pr-issues')),DE.noIssues);
+  assert.equal(text($('#pr-diff')),DE.compareNoChanges);
+  $=await check(async()=>({outcome:'refused'}));
+  assert.equal($('#pr-status').textContent,DE.refused);
+  assert.match(text($('#pr-issues')),new RegExp(DE.refused));
+  // What Home Assistant or the panel says in its own words is shown as it came.
+  $=await check(async()=>{throw Error('panel said no');});
+  assert.equal($('#pr-status').textContent,'panel said no');
+  assert.match(text($('#pr-issues')),/panel said no/);
+});
+
+test('an edit notice and a Send again report still shown follow the language',async()=>{
+  const DE=frontendMessages('profiles','de');
+  const f=fixture();f.state.panels[0].convergence={state:'refused',desired_ref:stock.ref};
+  const {$,panel}=await open(f);
+  f.hold.reconcile=async()=>({results:[{entry_id:'one',state:'refused',ref:stock.ref}]});
+  $('#pr-panels').fire('click',{target:{closest:()=>({dataset:{entry:'one'}})}});await settle();
+  panel.hass={...f.hass,language:'de'};await settle();
+  assert.equal($('#pr-status').textContent,DE.reconcileResult);
+  assert.match($('#pr-detail').textContent,new RegExp(DE.stateRefused));
+  await pick($,stock.key);click($,'fork');type($,'schema: 2\nid: other\n');await settle();
+  assert.equal($('#pr-status').textContent,DE.yamlChanged);
+  panel.hass={...f.hass,language:'fr'};await settle();
+  const FR=frontendMessages('profiles','fr');
+  assert.equal($('#pr-status').textContent,FR.yamlChanged);
+  assert.match(text($('#pr-issues')),new RegExp(FR.yamlChangedIssue.slice(0,20)));
+});
+
 test('Discard after another admin saved the shared profile loads its current version',async()=>{
   const f=fixture();
   const old={key:'custom:old',profile_id:'shared',is_head:true,source:'custom',ref:ref('panel','o'),display_name:'Shared',yaml:'schema: 2\nid: panel\n# old\n'};

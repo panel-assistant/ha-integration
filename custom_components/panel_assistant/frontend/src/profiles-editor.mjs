@@ -32,7 +32,7 @@ function issueRange(yaml, issue) {
 // Check, its height and its full window. It knows nothing of which profile the text belongs to.
 export class ProfilesEditor {
   #root; #host; #changedByHand; #moved;
-  #editor; #editable=false; #quiet=false; #started=false; #theme='';
+  #editor; #editable=false; #quiet=false; #started=false; #theme=''; #language;
   #schema=null; #issues=null; #diff=null;
   #$ = id => this.#root.querySelector(`#pr-${id}`);
   get #m() { return frontendMessages('profiles',this.#host.hass()?.language); }
@@ -78,10 +78,11 @@ export class ProfilesEditor {
   }
   unlock() { this.#editable=true;this.#editor.setReadOnly(false); }
   setSchema(fields) { this.#schema=fields;this.#editor.setSchema(fields??[]); }
-  // What a Check found (null before one), and the panel's comparison with its active profile when it sent one.
+  // What a Check found (null before one; an issue without words of its own names a page text by `key`), and the panel's comparison with its active profile when it sent one.
   report(issues,diff=null) { this.#issues=issues;this.#diff=diff;this.#render(); }
-  redraw() { this.#render(); }
-  followTheme() {
+  // Keeps up with Home Assistant's language and theme.
+  follow() {
+    if(this.#host.hass()?.language!==this.#language)this.#render();
     const theme=this.#wantedTheme??'';
     if(theme!==this.#theme){this.#theme=theme;this.#editor.setTheme?.(theme||null);}
   }
@@ -169,6 +170,7 @@ export class ProfilesEditor {
 
   // One row per issue, by severity, and the same issues marked in the editor where they can be placed.
   #render() {
+    this.#language = this.#host.hass()?.language;
     const m = this.#m;
     const root = this.#$('issues');
     root.replaceChildren();
@@ -192,7 +194,7 @@ export class ProfilesEditor {
       loc.className = 'profile-issue-loc';
       loc.textContent = at.join(' · ') || severity;
       const message = document.createElement('span');
-      message.textContent = String(issue.message || issue.code || m.invalidProfile);
+      message.textContent = String(issue.message || issue.code || m[issue.key] || m.invalidProfile);
       row.append(loc, message);
       root.append(row);
       const range = issue.path || issue.offset != null ? issueRange(yaml, issue) : null;
