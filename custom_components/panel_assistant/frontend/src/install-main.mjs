@@ -252,7 +252,10 @@ connect.addEventListener('click', async () => {
         clearTimeout(deadline);
         const identity = await readUsbPanelIdentity(sessionAdb, { ensureCurrent, quarantine }).catch(() => null);
         ensureCurrent();
-        release = await chooseRenderer(sessionAdb, target, identity);
+        release = await chooseRenderer(sessionAdb, target, identity).catch(error => {
+          if (error?.message === 'handoff_invalid') quarantine('handoffFailure', 'installer');
+          throw error;
+        });
         ensureCurrent();
         support('release', release.descriptor);
         deadline = setTimeout(() => quarantine('connectionTimeout', 'installer'), 45000);

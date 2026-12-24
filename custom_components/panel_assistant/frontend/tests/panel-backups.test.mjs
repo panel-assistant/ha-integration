@@ -82,7 +82,7 @@ test('a panel without automatic backups shows one explanation and still offers B
     },
     'panel_assistant/panel_backups/back_up': () => ({ snapshot_id: 'new' }),
   });
-  const note = 'Automatic backups need a connected panel app that can back up without approval. Back up now may ask for approval on the panel.';
+  const note = M.automaticBackupsUnavailable;
   assert.equal(texts(card($, 'two')).filter(text => text === note).length, 1);
   assert.ok(!texts(card($, 'two')).includes(M.whenBackedUp));
   assert.ok(!texts(card($, 'one')).includes(note));
@@ -103,7 +103,8 @@ test('a restore previews what the panel would change, and only a confirmation ap
   const box = walk(card($, 'one')).find(e => e.getAttribute('data-phase'));
   assert.equal(box.getAttribute('data-phase'), 'preview');
   assert.ok(texts(box).includes('Settings to restore: 42'));
-  assert.ok(texts(box).some(text => text.includes('screen_rotation')));
+  assert.ok(texts(box).includes(formatFrontendMessage(M.previewSkipped, { count: 1 })));
+  assert.ok(!texts(box).some(text => text.includes('screen_rotation')), 'a setting is never named by its internal id');
   press(box, M.restoreNow);
   await tick(); await tick();
   assert.deepEqual(hass.ws[1], { type: 'panel_assistant/panel_backups/restore', entry_id: 'one', source_entry_id: 'one', snapshot_id: 's1', dry_run: false });
@@ -180,6 +181,8 @@ test('helpers: the last check, the restore sources and the preview lines', () =>
   assert.deepEqual(sourcesFor(panels, 'one').map(s => s.panel.entry_id), ['gone']);
   assert.deepEqual(previewLines({ config_keys: 0, profile_restart_required: true, mystery: 'x' }, M), ['Settings to restore: 0', M.previewRestart]);
   assert.deepEqual(previewLines(null, M), []);
+  assert.deepEqual(previewLines({ config_skipped: ['adb_enabled', 'ha_ca'], config_warnings: ['adb_enabled: kept off', 'Sign in again after the restore'] }, M),
+    [formatFrontendMessage(M.previewSkipped, { count: 2 }), 'Sign in again after the restore'], 'a skipped setting is counted, not repeated');
 });
 
 test('a restore being applied is never replaced by another preview, and its outcome still shows', async () => {
@@ -248,6 +251,33 @@ test('a busy panel says so, at the preview and at the restore', async () => {
   const box = walk(card($, 'one')).find(e => e.getAttribute('data-phase'));
   assert.equal(box.getAttribute('data-phase'), 'error');
   assert.ok(texts(box).includes(M.panelBusy));
+});
+
+test('a backup that can no longer be used says to choose another, at the preview and at the restore', async () => {
+  const unusable = () => { throw Object.assign(Error('That backup is no longer kept.'), { code: 'panel_backup_not_found' }); };
+  const previewing = await open({ 'panel_assistant/panel_backups/restore': unusable });
+  press(walk(card(previewing.$, 'one')).find(e => e.getAttribute('data-snapshot') === 's2'), M.restore);
+  await tick(); await tick();
+  assert.ok(texts(walk(card(previewing.$, 'one')).find(e => e.getAttribute('data-phase'))).includes(M.restoreBackupUnusable));
+
+  const { $ } = await open({ 'panel_assistant/panel_backups/restore': m => (m.dry_run ? { config_keys: 3 } : unusable()) });
+  press(walk(card($, 'one')).find(e => e.getAttribute('data-snapshot') === 's2'), M.restore);
+  await tick();
+  press(walk(card($, 'one')).find(e => e.getAttribute('data-phase')), M.restoreNow);
+  await tick(); await tick();
+  assert.ok(texts(walk(card($, 'one')).find(e => e.getAttribute('data-phase'))).includes(M.restoreBackupUnusable));
+});
+
+test('a restore the panel did not confirm is not reported as refused', async () => {
+  const { $ } = await open({ 'panel_assistant/panel_backups/restore': m => {
+    if (m.dry_run) return { config_keys: 3 };
+    throw Object.assign(Error('The panel did not confirm the restore.'), { code: 'panel_restore_unconfirmed' });
+  } });
+  press(walk(card($, 'one')).find(e => e.getAttribute('data-snapshot') === 's2'), M.restore);
+  await tick();
+  press(walk(card($, 'one')).find(e => e.getAttribute('data-phase')), M.restoreNow);
+  await tick(); await tick();
+  assert.ok(texts(walk(card($, 'one')).find(e => e.getAttribute('data-phase'))).includes(M.restoreFailed));
 });
 
 test('Back up now on a busy panel says it is busy', async () => {

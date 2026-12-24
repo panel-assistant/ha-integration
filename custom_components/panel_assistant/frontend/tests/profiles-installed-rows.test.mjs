@@ -74,16 +74,17 @@ test('a panel row offers current custom profiles, supplied ones that match it, a
 
 test('Send again needs the refusal in the stored state, or a current reading of the panel',()=>{
   const wanted={id:'nspanel',revision:'c'.repeat(64)};
-  const again=(state,phase,fresh)=>{
+  const again=(state,phase,fresh,error)=>{
     const catalog={profiles:[],active:{ref:wanted},activation:{state:phase}};
     // The rows keep the last known reading; asked plainly, the same panel is current only while it is fresh.
     const observations={of:(entry,options)=>({fresh:options?.rows?true:fresh,catalog})};
-    return panelRowFacts({entry_id:'one',title:'One',online:true,convergence:{state,desired_ref:wanted,applied_ref:wanted}},
+    return panelRowFacts({entry_id:'one',title:'One',online:true,convergence:{state,desired_ref:wanted,applied_ref:wanted,error}},
       {library:library([]),observations,observed:null,messages:M}).again;
   };
   assert.equal(again('refused','active',false),true);
-  assert.equal(again('applied','rejected',true),true);
-  assert.equal(again('applied','rejected',false),false);
+  assert.equal(again('applied','active',true,'Transfer refused'),true);
+  assert.equal(again('applied','active',false,'Transfer refused'),false);
+  assert.equal(again('rejected','active',true),false,'a rejected profile would be rejected again');
 });
 
 test('a match rule explains only the supplied profile, never a custom copy of the same revision',()=>{

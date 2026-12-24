@@ -43,12 +43,17 @@ def help_url(topic: str, **parameters: str) -> str:
     return str(URL(_HELP_REDIRECT + topic).with_query(query))
 
 
+def help_address(topic: str) -> str:
+    """Return the same redirect as an address a person can type."""
+    return _HELP_REDIRECT.removeprefix("https://") + topic
+
+
 # Every install failure names one page: as a link where Home Assistant renders
 # markdown (an abort), as a readable address where it shows plain text (a form
 # error).
 INSTALL_RECOVERY_PLACEHOLDERS = {
     "recovery_url": help_url("install-recovery"),
-    "recovery_address": _HELP_REDIRECT.removeprefix("https://") + "install-recovery",
+    "recovery_address": help_address("install-recovery"),
 }
 
 

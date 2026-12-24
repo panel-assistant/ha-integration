@@ -4,7 +4,10 @@ import { element, option } from './dom-build.mjs';
 import { keyedRows, setAttr, setHidden, setText } from './dom-update.mjs';
 import { formatFrontendMessage, formatFrontendPlural } from './frontend-localization.mjs';
 
-const ERRORS = { last_wake_word: 'voiceErrorLastWord', wake_word_refused: 'voiceErrorRefused', wake_word_unavailable: 'voiceErrorUnavailable' };
+const ERRORS = {
+  last_wake_word: 'voiceErrorLastWord', wake_word_refused: 'voiceErrorRefused', wake_word_unavailable: 'voiceErrorUnavailable',
+  wake_word_download_failed: 'voiceErrorDownload', wake_word_name: 'voiceErrorName',
+};
 // The card's advanced parts: the word and pipeline list, adding a word, the stop word.
 const ADVANCED_PARTS = 3;
 
@@ -143,7 +146,9 @@ export class VoiceCard {
         this.#show(reply);
         this.#result = message.type.endsWith('/dismiss') ? null : { kind: 'ok', key: 'voiceSaved' };
       } catch (error) {
-        this.#result = { kind: 'error', key: ERRORS[error?.code] ?? 'errorFailed', reason: String(error?.message ?? '') };
+        // Home Assistant itself refuses an import whose file is empty or too large, as invalid_format.
+        const unusable = error?.code === 'invalid_format' && message.type.endsWith('/import');
+        this.#result = { kind: 'error', key: unusable ? 'voiceErrorRefused' : ERRORS[error?.code] ?? 'errorFailed' };
         // A refused change leaves the boxes as Home Assistant kept them.
         const result = this.#result;
         this.#ticks = this.#ticks.filter(item => item.message !== message);
@@ -279,8 +284,10 @@ export class VoiceCard {
     else if (Array.isArray(status.following) && status.following.length) {
       lines.push(['ok', formatFrontendPlural(messages, 'voiceFollowing', 'voiceFollowing', status.following.length, { count: status.following.length })]);
     }
-    for (const row of Array.isArray(status.installing) ? status.installing : []) {
-      if (typeof row?.panel === 'string' && Array.isArray(row.words)) lines.push(['warn', formatFrontendMessage(messages.voiceInstalling, { words: row.words.join(', '), panel: row.panel })]);
+    for (const [rows, text] of [[status.installing, messages.voiceInstalling], [status.no_copy, messages.voiceNoCopy]]) {
+      for (const row of Array.isArray(rows) ? rows : []) {
+        if (typeof row?.panel === 'string' && Array.isArray(row.words)) lines.push(['warn', formatFrontendMessage(text, { words: row.words.join(', '), panel: row.panel })]);
+      }
     }
     for (const panel of Array.isArray(status.cannot_follow) ? status.cannot_follow : []) {
       if (typeof panel === 'string') lines.push(['warn', formatFrontendMessage(messages.voiceCannotFollow, { panel })]);
@@ -288,8 +295,7 @@ export class VoiceCard {
     keyedRows(this.#$('voice-status'), lines, line => line.join('\n'), () => '', ([kind, text]) => element('span', kind ? { class: kind } : {}, text));
     setHidden(this.#$('voice-status'), lines.length === 0);
     const result = this.#$('voice-result');
-    const resultText = this.#result ? formatFrontendMessage(messages[this.#result.key] ?? '', { reason: this.#result.reason ?? '' }) : '';
-    setText(result, resultText);
+    setText(result, this.#result ? messages[this.#result.key] ?? '' : '');
     setHidden(this.#$('row-voice-result'), !this.#result);
     setAttr(result, 'data-kind', this.#result ? this.#result.kind : null);
   }

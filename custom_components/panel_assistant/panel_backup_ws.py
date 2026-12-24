@@ -32,7 +32,12 @@ from .panel_backup_archive import (
     PanelBackupPinnedError,
 )
 from .runtime import async_get_panel_backups
-from .session_carrier import SessionCarrier, SessionFirst, SessionNotServedError
+from .session_carrier import (
+    PanelRestoreRefusedError,
+    SessionCarrier,
+    SessionFirst,
+    SessionNotServedError,
+)
 
 _LOGGER = logging.getLogger(__name__)
 _ID = vol.All(str, vol.Length(min=1, max=128))
@@ -300,12 +305,20 @@ async def ws_restore(
     except SessionNotServedError:
         _send_not_connected(connection, msg["id"])
         return
-    except Exception as err:  # the panel's own reason where it gave one
-        _LOGGER.info("Restoring %s failed: %r", entry_id, err)
+    except PanelRestoreRefusedError as err:
+        _LOGGER.info("Restoring %s was refused: %r", entry_id, err)
         reason = str(err) or "The panel refused it."
         full = reason == INSUFFICIENT_STORAGE
         code = "panel_storage_full" if full else "panel_restore_failed"
         connection.send_error(msg["id"], code, reason)
+        return
+    except Exception as err:  # no answer: the panel may still be restoring
+        _LOGGER.info("Restoring %s was not confirmed: %r", entry_id, err)
+        connection.send_error(
+            msg["id"],
+            "panel_restore_unconfirmed",
+            "The panel did not confirm the restore.",
+        )
         return
     if not dry_run:
         source = f"{msg['source_entry_id']}/{msg['snapshot_id']}"

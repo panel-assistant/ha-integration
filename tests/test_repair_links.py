@@ -23,7 +23,6 @@ from custom_components.panel_assistant.const import DOMAIN
         ("panel_permissions", "permissions_url"),
         ("no_update_route", "recovery_url"),
         ("adb_update_authorization", "approval_url"),
-        ("installer_failure", "repair_url"),
         *[
             (f"installer_failure_{reason}", "repair_url")
             for reason in (
@@ -33,7 +32,6 @@ from custom_components.panel_assistant.const import DOMAIN
                 "transport_failed",
                 "install_failed",
                 "launch_failed",
-                "health_check_failed",
                 "ambiguous_mutation",
                 "verification_required",
                 "update",
@@ -167,7 +165,9 @@ async def test_every_issue_has_a_repair_map_entry(hass: HomeAssistant) -> None:
         # Links to the internal Backups tab and uses the generic public page.
         "panel_backup_reclaim_attention",
     }
-    assert fault_issues and fault_issues == set(pinned)
+    # Older releases and the unreachable-panel Repair still link to these pages.
+    pages = set(pinned) - {"installer_failure", "installer_failure_health_check_failed"}
+    assert fault_issues and fault_issues == pages
     assert (
         pinned["ha_certificate_untrusted"] == pinned["ha_certificate_untrusted_owner"]
     )

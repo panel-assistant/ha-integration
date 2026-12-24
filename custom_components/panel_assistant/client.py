@@ -714,12 +714,14 @@ async def _refusal_reason(response: ClientResponse) -> str:
 
 INSUFFICIENT_STORAGE = "insufficient-storage"
 # The panel's staging refusal codes an owner can act on, in plain words; any
-# other code is shown as the panel sent it.
+# other code is quoted as the panel sent it.
 _STAGING_REFUSALS = {
     "blob-unavailable": "it could not download the update from Home Assistant",
     "blob-mismatch": "the update it downloaded did not match the signed release",
     INSUFFICIENT_STORAGE: "it does not have enough free storage",
-    "not-an-apk": "the file it received is not an app",
+    "not-an-apk": "it could not read the update file it received",
+    "stale-or-missing": "it no longer has the downloaded update, so start the update "
+    "again",
     "upload-staging-failed": "it could not prepare storage for the update",
 }
 
@@ -756,7 +758,7 @@ def staging_refusal(code: str | None) -> UpdateRejectedError:
     refusal = (
         PanelStorageFullError if code == INSUFFICIENT_STORAGE else UpdateRejectedError
     )
-    return refusal(f"{words} ({code})" if words else code)
+    return refusal(f"{words} ({code})" if words else f'it answered "{code}"')
 
 
 def _body_code(body: bytes, key: str) -> str | None:

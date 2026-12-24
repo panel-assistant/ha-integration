@@ -73,11 +73,11 @@ export class PanelObservations {
   // moves the marker without the panel going offline, so it makes every earlier read history at once; recovery,
   // a Check result and Panel tools' list for the Check panel go by it. `held`: read in this online period. The
   // fleet rows go by it, so the overview stays still while a later read is in flight (23d67b14) and changes
-  // when that read lands.
+  // when that read lands. `failed`: the last read at the current key failed.
   of(entry,{rows=false}={}){
     const observed=this.#observed.get(entry);
     const held=!!observed?.catalog&&!observed.failed&&this.#online.get(entry)===true&&observed.epoch===(this.#epoch.get(entry)??0);
-    return {catalog:observed?.catalog,fresh:rows?held:held&&observed.key===this.key(entry)};
+    return {catalog:observed?.catalog,fresh:rows?held:held&&observed.key===this.key(entry),failed:this.#failedAt.get(entry)===this.key(entry)};
   }
 
   // The online panels whose catalogue may have moved since they were last read.

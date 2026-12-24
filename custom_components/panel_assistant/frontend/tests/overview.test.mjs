@@ -54,6 +54,17 @@ test('All panels opens at the Overview, which subscribes only while shown', asyn
   assert.equal(overviewSubs(subs).length, 2, 'coming back subscribes again');
 });
 
+test('an Overview Home Assistant refuses says the panels could not be listed', async () => {
+  const hass = fakeHass({ panels: [row('one')] });
+  const subscribe = hass.connection.subscribeMessage;
+  hass.connection.subscribeMessage = function (callback, message, options) {
+    return message.type === 'panel_assistant/overview' ? Promise.reject(Error('refused')) : subscribe.call(this, callback, message, options);
+  };
+  const { $ } = await mount(hass, false, '/all');
+  await tick(); await tick();
+  assert.deepEqual([$('#ov-empty').hidden, $('#ov-empty').textContent], [false, M.loadFailed]);
+});
+
 test('a card shows the panel\'s facts as text, and a fact opens the panel\'s own pages', async () => {
   markup.length = 0;
   const { $, sub } = await open();
@@ -92,7 +103,18 @@ test('a card shows only the controls its panel describes, and none while it is a
   assert.equal(two.children.at(-1).children[2].textContent, M.whyOffline);
   sub.callback({ panels: [card('one', { controls: [], preview: false })] });
   assert.equal(cardFor($, 'one').children.at(-1).children[2].textContent, M.whyNoSession, 'online by its polls, but no session for controls');
+  sub.callback({ panels: [card('one', { state: 'not_loaded', controls: [], preview: false })] });
+  assert.equal(cardFor($, 'one').children.at(-1).children[2].textContent, M.whyNotLoaded);
   assert.ok(text(two).includes('—'), 'live readings are not shown for an offline panel');
+});
+
+test('a connected panel that cannot show its screen keeps its other controls', async () => {
+  const { $, sub } = await open();
+  sub.callback({ panels: [card('one', { controls: ['screen', 'reboot'], preview: false })] });
+  const [screen, buttons, why] = cardFor($, 'one').children.at(-1).children;
+  assert.equal(screen.hidden, false);
+  assert.deepEqual(buttons.children.map(button => button.getAttribute('data-control')), ['reboot']);
+  assert.equal(why.hidden, true);
 });
 
 test('a button sends its command, says it ran, and says plainly when it failed', async () => {
@@ -125,7 +147,7 @@ test('a button sends its command, says it ran, and says plainly when it failed',
   show.fire('click');
   await tick();
   assert.equal(show.getAttribute('class'), 'pbtn fail');
-  assert.ok(text(cardFor($, 'one')).includes("Couldn't reach one. Nothing was changed."));
+  assert.ok(text(cardFor($, 'one')).includes(M.failed.replace('{panel}', 'one')));
 });
 
 test('Identify looks busy for the whole run on the panel, not only until it is applied', async () => {
@@ -200,7 +222,7 @@ test('a screen that can only dim says so when it refuses to switch off, and othe
   hass.handlers['panel_assistant/overview/command'] = () => { throw Object.assign(Error('no'), { code: 'panel_unavailable' }); };
   toggle().fire('change', { target: { checked: false } });
   await tick();
-  assert.ok(text(cardFor($, 'one')).includes("Couldn't reach one. Nothing was changed."));
+  assert.ok(text(cardFor($, 'one')).includes(M.failed.replace('{panel}', 'one')));
 });
 
 test('a screen change refused while View and control is open says why in the dialog and shows the panel still on', async () => {
@@ -246,7 +268,7 @@ test('returning from Settings reconciles a screen change that timed out while hi
   overviewSubs(subs).at(-1).callback({ panels: [card('one', { screen: { on: false } })] });
   assert.equal(toggle.checked, false);
   assert.equal(toggle.disabled, false);
-  assert.ok(!text(cardFor($, 'one')).includes("Couldn't reach one."));
+  assert.ok(!text(cardFor($, 'one')).includes(M.failed.replace('{panel}', 'one')));
 });
 
 test('Dashboard settling cannot erase a newer Screen failure before its late report', async () => {
@@ -268,7 +290,7 @@ test('Dashboard settling cannot erase a newer Screen failure before its late rep
   await fireTimer(700); // Dashboard refresh
   await fireTimer(31000); // Screen report deadline
   const failure = $('#ov-shot-status').textContent;
-  assert.ok(failure.includes("Couldn't reach one."));
+  assert.ok(failure.includes(M.failed.replace('{panel}', 'one')));
   await fireTimer(2200); // Dashboard settles
   assert.ok(text(cardFor($, 'one')).includes(failure));
   sub.callback({ panels: [card('one', { screen: { on: false } })] });
@@ -289,7 +311,7 @@ test('a missing screen report releases the switch and restores the last reported
   await tick();
   assert.equal(toggle.checked, true);
   assert.equal(toggle.disabled, false);
-  assert.ok(text(cardFor($, 'one')).includes("Couldn't reach one."));
+  assert.ok(text(cardFor($, 'one')).includes(M.failed.replace('{panel}', 'one')));
 });
 
 test('an open Repair reads as attention with its own title and a link to Repairs', async () => {

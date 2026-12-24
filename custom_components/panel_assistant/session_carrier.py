@@ -111,8 +111,16 @@ class _UnverifiedBackupError(InvalidResponseError):
     """The session applied the backup request but its archive could not be confirmed."""
 
 
+# Restore refusal codes in plain words; any other reason is shown as sent.
+_RESTORE_REFUSALS: Final = {
+    "blob-unavailable": "it could not download the backup from Home Assistant. "
+    "Try again in a few minutes.",
+    "blob-mismatch": "the backup did not arrive complete. Try again.",
+}
+
+
 class PanelRestoreRefusedError(HaPaneldError):
-    """The panel refused the archive; its reason, as the panel gave it."""
+    """The panel refused the archive; its reason, or empty when it gave none."""
 
 
 class SessionUnknownCommandError(SessionNotServedError):
@@ -538,7 +546,9 @@ class SessionCarrier:
             # Another operation holds the panel; nothing was fetched or changed.
             raise UpdateBusyError
         error = _refusal(outcome.result, "error")
-        raise PanelRestoreRefusedError(error if isinstance(error, str) else "refused")
+        raise PanelRestoreRefusedError(
+            _RESTORE_REFUSALS.get(error, error) if isinstance(error, str) else ""
+        )
 
     async def async_stage_apk(
         self, apk: bytes, *, before_dispatch: Callable[[], None] | None = None

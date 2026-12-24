@@ -94,7 +94,7 @@ test('the page offers one primary action per step and no consent checkboxes', ()
 
 test('uncertain ADB root access is distinct from a mismatch in panel details', () => {
   assert.equal(ENGLISH_MESSAGES.errors[errorView('root_state_ambiguous')],
-    "The installer couldn't verify root access over USB, so it stopped.");
+    'The installer couldn’t confirm root access on this panel, so it stopped. If the panel asks whether to allow root access, or its root app shows a refusal, allow it there. Then press Try again.');
   assert.equal(ENGLISH_MESSAGES.errors[errorView('target_changed')],
-    'The panel details don’t match what the installer expected. Check that the original panel is connected, then try again.');
+    'This panel doesn’t match the one the install was started on, or it has changed since. Check that the right panel is plugged in, then press Try again. If it happens again, start again from Home Assistant in another browser, Chrome or Edge.');
 });

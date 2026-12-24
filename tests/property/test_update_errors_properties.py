@@ -177,4 +177,4 @@ def test_route_reason_is_never_empty(error: Exception | None, has_adb: bool) -> 
     reason = route_unavailable_reason(error, has_adb_artifact=has_adb)
     assert reason
     assert "boom" not in reason
-    assert ("no verified signed build" in reason) == (not has_adb)
+    assert ("no app update it can send" in reason) == (not has_adb)
