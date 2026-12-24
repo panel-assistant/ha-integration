@@ -94,6 +94,7 @@ from .panel_backup_reclaim import async_follow_reclaim
 from .panel_backup_sweep import PanelBackupChangeWatch, async_setup_panel_backup_sweep
 from .panel_backup_ws import async_setup_panel_backup_ws
 from .panel_logs import async_setup_panel_logs
+from .panel_names import panel_display_name
 from .panel_storage import async_get_panel_storage, async_setup_panel_storage
 from .panel_updates import async_setup_panel_updates
 from .presence_sources import (
@@ -807,7 +808,9 @@ async def async_remove_entry(hass: HomeAssistant, entry: HaPaneldConfigEntry) ->
     # Its backups stay a while, so they can be restored onto its replacement.
     if (backups := async_get_panel_backups(hass)) is not None:
         try:
-            await backups.async_mark_removed(entry.entry_id, entry.title)
+            await backups.async_mark_removed(
+                entry.entry_id, panel_display_name(hass, entry)
+            )
         except Exception:
             _LOGGER.warning(
                 "The removed panel's backups could not be marked", exc_info=True
