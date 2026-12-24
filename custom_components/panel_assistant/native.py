@@ -256,6 +256,7 @@ class NativeEntity(Entity):
     def _refresh(self) -> None:
         if (session := self.shown) is not None:
             self._descriptor = session.descriptors[self._channel]
+        self.handle_observation()
         self.async_write_ha_state()
 
     @callback
@@ -266,7 +267,7 @@ class NativeEntity(Entity):
 
     @callback
     def handle_observation(self) -> None:
-        """React to a newly stored observation before the state is written."""
+        """React to the observation now shown before the state is written."""
 
     async def async_command(self, value: Any) -> None:
         """Send this channel's command to the panel and wait for its outcome."""

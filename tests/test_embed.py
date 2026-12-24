@@ -813,6 +813,24 @@ async def test_resume_keeps_the_token_only_briefly_and_for_the_same_sign_in(
     assert fresh != url
 
 
+async def test_a_session_ended_by_its_number_says_so_and_can_be_resumed(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    entry: MockConfigEntry,
+    live: SessionPanel,
+) -> None:
+    ws = await hass_ws_client(hass)
+    subscription, url = await _open_session(ws, entry.entry_id)
+    await ws.send_json_auto_id(
+        {"type": "unsubscribe_events", "subscription": subscription}
+    )
+    last = await _receive(ws)
+    assert (last["id"], last["event"]) == (subscription, {"kind": "ended"})
+    assert (await _receive(ws))["success"]
+    _, resumed = await _open_session(ws, entry.entry_id, resume=url.split("/")[4])
+    assert resumed == url
+
+
 async def test_resume_from_another_sign_in_gets_a_new_token(
     hass: HomeAssistant,
     hass_ws_client: WsClientFactory,

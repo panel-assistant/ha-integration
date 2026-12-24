@@ -107,6 +107,17 @@ async def _subscribe(admin: Any) -> list[dict[str, Any]]:
     return panels
 
 
+async def test_an_overview_ended_by_its_number_says_so_before_the_answer(
+    hass: HomeAssistant, hass_ws_client: WsClientFactory, entry: MockConfigEntry
+) -> None:
+    admin = await hass_ws_client(hass)
+    await _subscribe(admin)
+    await admin.send_json_auto_id({"type": "unsubscribe_events", "subscription": 1})
+    last = await admin.receive_json()
+    assert (last["id"], last["event"]) == (1, {"kind": "ended"})
+    assert (await admin.receive_json())["success"]
+
+
 async def test_card_reads_the_session_and_follows_its_observations(
     hass: HomeAssistant,
     hass_ws_client: WsClientFactory,

@@ -228,6 +228,22 @@ test('a Logs or Overview tab opened while Home Assistant is away subscribes once
   }
 });
 
+test('a Logs or Overview feed something else on the page ended is subscribed again once', async () => {
+  for (const [tab, type] of [['logs', 'panel_assistant/fleet_logs'], ['overview', 'panel_assistant/overview']]) {
+    const hass = withPolicy(fakeHass());
+    const { $, subs } = await mount(hass, false, `/all/${tab}`);
+    await tick();
+    const asked = () => subs.filter(sub => sub.message.type === type);
+    asked()[0].callback({ kind: 'ended' }); await tick();
+    assert.equal(asked().length, 2, tab);
+    assert.equal(asked()[0].unsubscribed, 0, 'Home Assistant has already ended it');
+    click($('#tab-settings')); await tick();
+    assert.equal(asked()[1].unsubscribed, 1, `${tab} is ended with its tab`);
+    asked()[1].callback({ kind: 'ended' }); await tick();
+    assert.equal(asked().length, 2, `${tab} stays ended`);
+  }
+});
+
 test('lines still arriving on the subscription a reconnect replaced are ignored, and a refused one is asked for again', async () => {
   const hass = withPolicy(fakeHass());
   const { $, subs } = await mount(hass, false, '/all/logs');
