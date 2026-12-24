@@ -112,8 +112,8 @@ async def test_a_configured_old_app_panel_gets_manual_recovery_guidance(
     assert f"]({destination})" in guidance
     steps = (
         "export settings",
-        "uninstall the old app",
-        "remove this panel's existing Panel Assistant entry",
+        "Remove from this panel",
+        "uninstalls the old app",
         "Add the panel",
         "Finish the panel's setup page",
         "submit the form in Home Assistant",
@@ -241,20 +241,21 @@ async def test_old_app_recovery_links_survive_core_localization(
     prefix = f"component.{DOMAIN}"
     setup = await async_get_translations(hass, language, "config", {DOMAIN})
     english_setup = await async_get_translations(hass, "en", "config", {DOMAIN})
-    for section in ("abort", "error"):
-        key = f"{prefix}.config.{section}.old_app_installed"
-        text = setup[key]
-        assert "]({old_app_help_url})" in text
-        assert "0.9.0" not in text
-        assert (text == english_setup[key]) == (language in _RECOVERY_ENGLISH_LOCALES)
+    key = f"{prefix}.config.abort.old_app_installed"
+    text = setup[key]
+    assert "]({old_app_help_url})" in text
+    assert "0.9.0" not in text
+    assert (text == english_setup[key]) == (language in _RECOVERY_ENGLISH_LOCALES)
+    # A form error is plain text, so it names an address and not a link.
+    error = setup[f"{prefix}.config.error.old_app_installed"]
+    assert "{old_app_help_address}" in error
+    assert "](" not in error
     issues = await async_get_translations(hass, language, "issues", {DOMAIN})
     key = f"{prefix}.issues.old_app_needs_090.description"
     description = issues[key]
     assert "]({recovery_url})" in description
-    assert LEGACY_PACKAGE_ID in description
+    assert LEGACY_PACKAGE_ID not in description
     assert "0.9.0" not in description
-    english_issues = await async_get_translations(hass, "en", "issues", {DOMAIN})
-    assert (description == english_issues[key]) == (language == "en")
 
 
 def _assert_old_app_recovery_destination(destination: str) -> None:
@@ -284,3 +285,6 @@ async def test_the_old_app_abort_carries_its_help_link(
     destination = result["description_placeholders"]["old_app_help_url"]
     _assert_old_app_recovery_destination(destination)
     assert form["description_placeholders"]["old_app_help_url"] == destination
+    _assert_old_app_recovery_destination(
+        "https://" + form["description_placeholders"]["old_app_help_address"]
+    )

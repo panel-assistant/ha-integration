@@ -74,7 +74,8 @@ async def _async_json_manage(
         return replace(outcome, result=json.loads(data))
     except (ValueError, UnicodeError) as err:
         raise HomeAssistantError(
-            "The panel returned an invalid profile response."
+            "Home Assistant could not read the panel's answer. Try again. "
+            "If it keeps happening, check whether the panel has an app update."
         ) from err
 
 
@@ -88,7 +89,9 @@ async def _catalog(
     args = {"include_matched_rule": "1"} if include_matched_rule else {}
     outcome = await _async_json_manage(hass, connection, entry_id, "profiles", args)
     if outcome.outcome != "applied" or not isinstance(outcome.result, dict):
-        raise HomeAssistantError("The panel did not return its profile catalogue.")
+        raise HomeAssistantError(
+            "The panel did not send its list of profiles. Select Refresh to try again."
+        )
     return outcome.result
 
 
@@ -159,7 +162,8 @@ async def _deliver(
         or outcome.result.get("imported_ref") != profile["ref"]
     ):
         raise HomeAssistantError(
-            "The panel returned a different revision. Refresh its catalogue."
+            "The panel did not confirm that it received the right profile. "
+            "Select Refresh, then try again."
         )
     return {**_frame(outcome), "existing": False, "origin": "imported"}
 
@@ -460,7 +464,10 @@ async def ws_profiles(
                 or len(set(targets)) != len(targets)
                 or not set(targets) <= known
             ):
-                raise ValueError("Choose at most 64 distinct known panels.")
+                raise ValueError(
+                    "Choose up to 64 panels that are set up in Home Assistant, "
+                    "each only once."
+                )
             results = []
             for target in targets:
                 try:
@@ -550,10 +557,12 @@ async def ws_profiles(
                 )
                 if not recovery[action]:
                     raise ValueError(
-                        "A central assignment or the default profile policy can "
-                        "override this recovery action."
+                        "This panel’s profile is managed by Panel Assistant, so going "  # noqa: RUF001
+                        "back here may be unavailable. Choose the profile you want "
+                        "for it under Your panels instead."
                         if recovery["managed"]
-                        else "Recovery is unavailable for the current panel profile."
+                        else "The panel cannot go back to that profile now. "
+                        "Select Refresh, then try again."
                     )
                 changes_automatic = (
                     action == "select_auto" or catalog.get("rollback_auto") is True
@@ -582,11 +591,15 @@ async def ws_profiles(
                 hass, connection, msg["entry_id"], "profiles.revision", msg["ref"]
             )
             if outcome.outcome != "applied" or data is None:
-                raise HomeAssistantError("The panel did not export that revision.")
+                raise HomeAssistantError(
+                    "The panel did not send that profile, so it was not copied. "
+                    "Select Refresh, then try again."
+                )
             document = data.decode("utf-8")
             if _profile(document, "custom")["ref"] != msg["ref"]:
                 raise ValueError(
-                    "The exported bytes do not match the requested revision."
+                    "The panel sent something other than the profile it listed, so it "
+                    "was not copied. Select Refresh, then try again."
                 )
             result = await library.async_save(document, msg["expected_generation"])
         elif action == "panel":
@@ -657,9 +670,7 @@ async def ws_profiles(
             # so oversized text never reaches the panel.
             document = msg["yaml"]
             if not document or len(document.encode("utf-8")) > MAX_DOCUMENT_BYTES:
-                raise ValueError(
-                    "A profile must contain at most 128 KiB of UTF-8 YAML."
-                )
+                raise ValueError("A profile cannot be empty or larger than 128 KiB.")
             result = _frame(
                 await _async_json_manage(
                     hass,

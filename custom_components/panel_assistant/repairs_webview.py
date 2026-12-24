@@ -115,16 +115,14 @@ async def async_reconcile_webview_issue(
     ):
         # The owner cleared the Repair for this very transaction.
         return
+    issue_id = panel_failure_issue_id(f"update:{entry.entry_id}")
+    events = await async_failure_events(hass, issue_id)
+    # Looked up before the claim, which turns the panel's action buttons unavailable.
+    if any(event.get("kind") == "update" for event in events):
+        return
     if not claim_panel_operation(hass, entry.entry_id):
         return
     try:
-        issue_id = panel_failure_issue_id(f"update:{entry.entry_id}")
-        events = await async_failure_events(hass, issue_id)
-        previous = next(
-            (event for event in reversed(events) if event.get("kind") == "update"), None
-        )
-        if previous is not None:
-            return
         await async_record_update_failure(
             hass,
             entry.entry_id,

@@ -40,7 +40,7 @@ from custom_components.panel_assistant.repairs_failure import async_failure_even
 from tests import test_install_jobs as job_fixtures
 from tests.install_executor_harness import Harness
 from tests.test_config_flow import ARTIFACT as FLOW_ARTIFACT
-from tests.test_config_flow import CANDIDATE, CREDENTIAL, TARGET
+from tests.test_config_flow import CANDIDATE, CREDENTIAL, TARGET, _receipt
 from tests.test_config_flow import RELEASE as FLOW_RELEASE
 from tests.test_install_jobs import Clock
 
@@ -262,6 +262,11 @@ async def test_retry_holds_before_mutation_when_dns_points_at_another_panel(
 
     probe.assert_not_awaited()
     assert [receipt.job_id for receipt in await manager.async_list()] == [old.job_id]
+
+
+async def test_retry_holds_when_the_install_did_not_fail(hass: HomeAssistant) -> None:
+    with pytest.raises(RetrySafetyHold, match="retry_cannot_prove_safe"):
+        await async_retry_install_job(hass, _receipt(InstallPhase.DOWNLOADING))
 
 
 async def test_retry_holds_if_adb_credential_changed(hass: HomeAssistant) -> None:

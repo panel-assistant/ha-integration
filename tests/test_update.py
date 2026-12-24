@@ -167,7 +167,7 @@ async def test_panel_without_an_install_route_offers_nothing(
     assert entity.latest_version == entity.installed_version
     await entity._async_refresh_route()
     assert (
-        "no usable authorized ADB route"
+        "cannot send app updates to this panel at the moment"
         in entity.extra_state_attributes["update_unavailable_reason"]
     )
     with pytest.raises(HomeAssistantError, match="unavailable"):

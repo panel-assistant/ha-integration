@@ -110,6 +110,24 @@ async def test_setup_finished_on_a_panel_refusing_the_typed_name_adds_it(
     assert consumed.phase is InstallPhase.CONSUMED
 
 
+async def test_a_panel_with_rest_off_is_told_which_setting_to_turn_on(
+    hass: HomeAssistant, harness: Harness, panel_setup_http: AiohttpClientMocker
+) -> None:
+    """Submit can never pass a REST-off refusal, so the form names the setting."""
+    harness.expected_version = "0.1.0"
+    for host in (SEEDED.address, SEEDED_IP):
+        panel_setup_http.get(
+            _setup_url(host), status=403, json={"error": "rest_api_off"}
+        )
+    await seed_phase(hass, InstallPhase.HEALTHY_UNCLAIMED)
+
+    form = await _add(hass, SEEDED.address)
+
+    assert form["step_id"] == "panel_setup_check"
+    assert form["errors"] == {"base": "panel_setup_rest_api_off"}
+    assert "refusal" not in form["description_placeholders"]
+
+
 async def test_a_refused_setup_read_is_shown_and_logged_with_its_cause(
     hass: HomeAssistant,
     harness: Harness,

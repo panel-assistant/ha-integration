@@ -8,13 +8,13 @@ again right before each command that changes the panel.
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from contextvars import ContextVar, copy_context
 from typing import TYPE_CHECKING
 
 from .app_identity import PACKAGE_ID, reports_package
 from .build_feed import BuildFeed, FeedBuild, build_label, feed_release_artifact
-from .client import _version_key, is_newer_stable_version
+from .client import PanelHealth, _version_key, is_newer_stable_version
 from .feed_coordinator import (
     BuildFeedCoordinator,
     StableReleaseCoordinator,
@@ -83,6 +83,8 @@ class UpdateOffer:
         self.release = release
         # The running build number as the entity last read it.
         self._installed_code = installed_code
+        self._eligible_inputs: tuple[object, ...] | None = None
+        self._eligible_builds: tuple[ReleaseArtifact, ...] = ()
 
     def select_renderer[T: (ReleaseArtifact, FeedBuild)](
         self, build: T, *, staged_sha256: str | None = None
@@ -218,41 +220,73 @@ class UpdateOffer:
         candidate = next(filter(_declared, self._eligible()), None)
         return self.select_renderer(candidate)[0] if candidate else None
 
-    def _eligible(self) -> list[ReleaseArtifact]:
-        """Every authenticated artifact newer than the panel's app."""
+    def _eligible(self) -> tuple[ReleaseArtifact, ...]:
+        """Every authenticated artifact newer than the panel's app.
+
+        One state write asks a dozen times, and each answer walks every
+        published build, so it is kept until something it is worked out from
+        changes. Choosing among these builds (renderer, free storage, a pinned
+        install) is never kept, nor is the admission before a command.
+        """
         snapshot: PanelSnapshot | None = self._coordinator.data
-        if snapshot is None or is_newer_stable_version(
-            _FIRST_LAN_UPDATE_VERSION, snapshot.health.version
-        ):
-            return []
-        if not reports_package(snapshot.health.package, PACKAGE_ID):
+        if snapshot is None:
+            return ()
+        health = snapshot.health
+        feed = (
+            self.feed.data
+            if self.feed is not None and self.feed.last_update_success
+            else None
+        )
+        candidates = (
+            self.release.candidates_for(PACKAGE_ID) if self.release is not None else ()
+        )
+        inputs = (
+            health.version,
+            health.version_code,
+            health.package,
+            self._installed_code(),
+            feed,
+            candidates,
+        )
+        if inputs != self._eligible_inputs:
+            self._eligible_builds = tuple(self._newer(health, feed, candidates))
+        # Always the newest: a feed read again with nothing new is an equal object,
+        # which is then compared in full only once.
+        self._eligible_inputs = inputs
+        return self._eligible_builds
+
+    def _newer(
+        self,
+        health: PanelHealth,
+        feed: BuildFeed | None,
+        candidates: tuple[ReleaseArtifact, ...],
+    ) -> Iterator[ReleaseArtifact]:
+        """Walk the authenticated sources for builds newer than the panel's app."""
+        if is_newer_stable_version(_FIRST_LAN_UPDATE_VERSION, health.version):
+            return
+        if not reports_package(health.package, PACKAGE_ID):
             # A panel still on the old app is offered nothing (repairs_upgrade).
-            return []
-        package_id = PACKAGE_ID
-        installed_key = _version_key(snapshot.health.version)
+            return
+        installed_key = _version_key(health.version)
         if installed_key is None:
-            return []
-        installed_code = snapshot.health.version_code or self._installed_code()
-        eligible = []
-        if self.feed is not None and self.feed.last_update_success and self.feed.data:
+            return
+        installed_code = health.version_code or self._installed_code()
+        if feed is not None:
             # The feed's own order: versionCode first, whatever the name.
             feed_offer = newest_feed_build(
                 build
-                for build in self.feed.data.builds
-                if build.package_id == package_id
+                for build in feed.builds
+                if build.package_id == PACKAGE_ID
                 and feed_build_newer(
                     build.version_name,
                     build.version_code,
-                    snapshot.health.version,
+                    health.version,
                     installed_code,
                 )
                 and self._version_allowed(feed_release_artifact(build))
             )
             if feed_offer is not None:
-                eligible.append(feed_release_artifact(feed_offer))
-        candidates = (
-            self.release.candidates_for(package_id) if self.release is not None else ()
-        )
+                yield feed_release_artifact(feed_offer)
         for artifact in candidates:
             if not self._version_allowed(artifact):
                 continue
@@ -261,13 +295,12 @@ class UpdateOffer:
             if candidate_key is None:
                 continue
             if candidate_key > installed_key or (
-                artifact.version == snapshot.health.version
+                artifact.version == health.version
                 and code is not None
                 and installed_code is not None
                 and code > installed_code
             ):
-                eligible.append(artifact)
-        return eligible
+                yield artifact
 
     def adb_artifact(self) -> ReleaseArtifact | None:
         """The offered build, when it carries the details an ADB install needs."""

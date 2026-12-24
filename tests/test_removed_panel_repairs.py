@@ -113,9 +113,21 @@ async def test_every_option_of_a_held_retry_answers(
         "support_report",
         "clear_error",
     ]
+    strings = await async_get_translations(hass, "en", "issues", {DOMAIN})
+    prefix = f"component.{DOMAIN}.issues.installer_failure_retry_hold.fix_flow"
+    reason = strings[f"{prefix}.error.retry_update_unavailable"]
+    # Opened later, the Repair still says why the last retry was held.
+    issue = _issue(hass, issue_id)
+    assert issue is not None
+    description = strings[f"{prefix}.step.init.description"].format(
+        **{**issue.translation_placeholders, **menu["description_placeholders"]}
+    )
+    assert reason in description
     retry = await _choose(hass, admin, menu["flow_id"], {"next_step_id": "retry"})
     assert retry["step_id"] == "retry_error"
     assert retry["errors"] == {"base": "retry_update_unavailable"}
+    # The form's error already says it, so its text does not repeat it.
+    assert reason not in retry["description_placeholders"]["retry_guidance"]
 
     menu = await _open(admin, issue_id)
     report = await _choose(
@@ -133,13 +145,10 @@ async def test_every_option_of_a_held_retry_answers(
     assert _issue(hass, issue_id) is None
     assert await async_failure_events(hass, issue_id) == []
 
-    strings = await async_get_translations(hass, "en", "issues", {DOMAIN})
-    prefix = f"component.{DOMAIN}.issues.installer_failure_retry_hold.fix_flow"
     for option in menu["menu_options"]:
         assert strings[f"{prefix}.step.init.menu_options.{option}"]
     for step in ("support_report", "clear_error", "retry_error"):
         assert strings[f"{prefix}.step.{step}.title"]
-    assert strings[f"{prefix}.error.retry_update_unavailable"]
 
 
 async def test_removing_a_panel_removes_every_repair_about_it(
@@ -156,7 +165,13 @@ async def test_removing_a_panel_removes_every_repair_about_it(
         )
         _raise(hass, f"panel_address_{entry.entry_id}", "panel_address_unreachable")
     install = panel_failure_issue_id("install:SERIAL-1")
-    _raise(hass, install, "installer_failure", is_fixable=True, data={"key": install})
+    _raise(
+        hass,
+        install,
+        "installer_failure_transport_failed",
+        is_fixable=True,
+        data={"key": install},
+    )
 
     assert await hass.config_entries.async_remove(gone.entry_id)
     await hass.async_block_till_done()
@@ -213,7 +228,13 @@ async def test_repairs_of_panels_removed_earlier_are_cleared_at_start(
         is_persistent=True,
         data={"entry_id": live.entry_id},
     )
-    _raise(hass, install, "installer_failure", is_fixable=True, data={"key": install})
+    _raise(
+        hass,
+        install,
+        "installer_failure_transport_failed",
+        is_fixable=True,
+        data={"key": install},
+    )
 
     assert await async_setup_component(hass, DOMAIN, {})
     await hass.async_block_till_done()

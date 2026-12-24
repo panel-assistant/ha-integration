@@ -998,6 +998,7 @@ async def test_staged_update_finishes_on_reported_build_without_diagnostics(
         message = notices[notice_id]["message"]
         assert entry.title in message
         assert "fresh backup" in message and "recovery" in message
+        assert "going ahead without one" in message and "Back up now" in message
         assert str(backup_error) in caplog.text
     client.async_commit_apk.assert_awaited_once_with("token-1")
     client.async_get_status.assert_any_await(home_proof=True)

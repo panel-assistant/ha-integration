@@ -46,10 +46,12 @@ class RendererChoice:
     blocked_reason: str | None = None
 
 
+@functools.lru_cache(maxsize=64)
 def parse_profile_renderers(document: str) -> tuple[str, ...]:
     """Read ``provisioning.software.renderers`` from one profile YAML.
 
-    An absent, empty or malformed list is the system WebView alone.
+    An absent, empty or malformed list is the system WebView alone. Entity
+    writes ask many times over, and the answer depends on the text alone.
     """
     try:
         parsed = yaml.safe_load(document)
@@ -68,12 +70,6 @@ def parse_profile_renderers(document: str) -> tuple[str, ...]:
     return tuple(raw)
 
 
-@functools.lru_cache(maxsize=64)
-def _supplied_renderers(profile_id: str | None) -> tuple[str, ...]:
-    document = supplied_profile_yaml(profile_id)
-    return parse_profile_renderers(document) if document is not None else DEFAULT_ORDER
-
-
 def resolve_renderers(
     hass: HomeAssistant | None,
     entry_id: str | None,
@@ -81,9 +77,9 @@ def resolve_renderers(
 ) -> tuple[str, ...]:
     """Resolve a panel's renderer order from the profile library or stock YAML."""
     document = stored_profile_yaml(hass, entry_id, profile_id)
-    if document is not None:
-        return parse_profile_renderers(document)
-    return _supplied_renderers(profile_id)
+    if document is None:
+        document = supplied_profile_yaml(profile_id)
+    return DEFAULT_ORDER if document is None else parse_profile_renderers(document)
 
 
 def _passed_over(

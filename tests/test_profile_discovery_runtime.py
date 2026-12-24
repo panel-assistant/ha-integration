@@ -482,6 +482,7 @@ async def test_subscription_failure_visible_and_retried_without_library_edit(
     network: Network,
     monkeypatch: pytest.MonkeyPatch,
     adb_open: Any,
+    caplog: pytest.LogCaptureFixture,
 ) -> None:
 
     network.fail_registration = True
@@ -490,7 +491,10 @@ async def test_subscription_failure_visible_and_retried_without_library_edit(
     await manager.async_start([document("Vendor-*._custom._tcp")])
     try:
         assert manager.view()["state"] == "failed"
-        assert "network unavailable" in manager.view()["errors"][0]
+        [error] = manager.view()["errors"]
+        assert "tries again" in error
+        assert "network unavailable" not in error
+        assert "network unavailable" in caplog.text
         network.fail_registration = False
         network.announce("Vendor-123")
         # This timer is our only retry boundary, not a maintained HA interval.

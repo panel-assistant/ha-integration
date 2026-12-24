@@ -5,6 +5,7 @@
 import asyncio
 import hashlib
 import json
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -14,6 +15,7 @@ from homeassistant.setup import async_setup_component
 from homeassistant.util.file import WriteError
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
+from custom_components import panel_assistant
 from custom_components.panel_assistant.const import DOMAIN
 from custom_components.panel_assistant.device_profiles import async_get_profile_library
 from custom_components.panel_assistant.profile_library import ProfileLibrary, _profile
@@ -30,6 +32,12 @@ from .test_embed import (  # noqa: F401 (shared native session fixtures)
     session_panels,
 )
 
+FRONTEND_TEXT = json.loads(
+    Path(panel_assistant.__file__)
+    .with_name("frontend")
+    .joinpath("src/translations/en.json")
+    .read_text(encoding="utf-8")
+)["profiles"]
 YAML = (
     "# Retain comments, Unicode and line endings: café\r\n"
     "schema: 2\r\nid: owner-test\r\nversion: 1.0.0\r\n"
@@ -257,6 +265,26 @@ async def test_invalid_save_leaves_library_unchanged(admin: Any, document: str) 
     assert not reply["success"], reply
     assert reply["error"]["code"] == "profile_invalid"
     assert await _ok(admin, "list") == before
+
+
+@pytest.mark.parametrize(
+    ("document", "advice"),
+    [
+        ("", "cannot be empty"),
+        ("# only a comment\n", "Paste the whole profile"),
+        (YAML.replace("schema: 2\r\n", ""), 'the line "schema: 2"'),
+        (YAML.replace("version: 1.0.0", "version: 1.0"), "in quotes"),
+        (YAML.replace("version: 1.0.0", "version: 2026-11-01"), "in quotes"),
+    ],
+    ids=["empty", "not-a-profile", "no-schema", "number", "date"],
+)
+async def test_refused_save_says_what_to_correct(
+    admin: Any, document: str, advice: str
+) -> None:
+    generation = (await _ok(admin, "list"))["generation"]
+    reply = await _request(admin, "save", yaml=document, expected_generation=generation)
+    assert reply["error"]["code"] == "profile_invalid"
+    assert advice in reply["error"]["message"]
 
 
 @pytest.mark.parametrize(
@@ -850,6 +878,8 @@ async def test_recovery_refuses_a_central_override_and_preserves_catalog_cas(
         admin, action, **fields, expected_generation=assigned["generation"]
     )
     assert blocked["success"] is False
+    # The refusal and the page's own note about it are one sentence.
+    assert blocked["error"]["message"] == FRONTEND_TEXT["centralRecoveryManaged"]
     assert not [event for event in live.events if event.get("op") == op]
 
     cleared = await _ok(

@@ -6,7 +6,10 @@ import { formatFrontendMessage, frontendMessages } from './frontend-localization
 import { levelOptions } from './logs-view.mjs';
 
 const ENDPOINTS = new Set(['udp', 'tcp', 'http']);
-const ERRORS = { log_host_required: 'errorHost', log_sink_unavailable: 'errorSaved', log_destination_invalid: 'errorInvalid' };
+// Home Assistant answers invalid_format for a value outside the command's limits, here a port or a host.
+const ERRORS = {
+  log_host_required: 'errorHost', log_sink_unavailable: 'errorSaved', log_destination_invalid: 'errorInvalid', invalid_format: 'errorInvalid',
+};
 
 export const LOGGING_MARKUP = `<section class="card" id="log-card"><h2 id="log-card-title"></h2>
       <div class="frow"><div class="flabel"><span><span class="flabel-tail"><span id="label-destination"></span><button class="info-btn" id="log-help-button" type="button" aria-expanded="false" aria-controls="log-help"></button></span></span><small id="desc-destination" class="fsum"></small></div><div class="fctl"><select id="log-destination" aria-labelledby="label-destination"></select></div></div>
@@ -145,6 +148,8 @@ export class LoggingCard {
   }
 
   render(messages) {
+    // Until the policy is read the form holds no real values, and saving it would replace the policy with them.
+    setHidden(this.#$('log-card'), !this.view);
     // Rebuilding options keeps each select's value (fill), and follows the user's language.
     this.#fillOptions(messages);
     const destination = this.#$('log-destination').value;
