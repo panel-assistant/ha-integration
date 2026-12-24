@@ -318,20 +318,19 @@ async def test_a_helper_that_starts_serving_is_used_and_its_connection_closed(
         hass, hass_ws_client, hass_read_only_access_token, panel
     )
     entry = panel.entry
-    shells = 0
+    closed: list[int] = []
 
     async def answer(event: dict[str, Any]) -> None:
-        nonlocal shells
         if event["op"] == "adb.shell":
-            shells += 1
-            assert panel.state.closes == 1
+            closed.append(panel.state.closes)
         await helper.answer(connected, event)
 
     flow = await _open_setup_repair(hass, entry)
     async with _answering(connected, answer):
         assert (await _submit(flow))["type"] == "create_entry"
     _assert_finished(hass, entry)
-    assert shells > 0
+    # Closed before the first local command, not at the end.
+    assert set(closed) == {1}
     assert panel.state.connections == panel.state.closes == 1
     await hass.config_entries.async_unload(entry.entry_id)
 
@@ -449,13 +448,14 @@ async def test_no_helper_and_no_network_debugging_waits_for_a_fixed_app(
 
 
 @pytest.mark.parametrize(
-    ("complete", "finishes"),
+    ("complete", "reinstalled", "finishes"),
     [
-        ({"admin_active": False, "admin_required": False}, True),
-        ({"admin_active": False, "admin_required": True}, False),
-        (None, False),
+        ({"admin_active": False, "admin_required": False}, False, True),
+        ({"admin_active": False, "admin_required": False}, True, False),
+        ({"admin_active": False, "admin_required": True}, False, False),
+        (None, False, False),
     ],
-    ids=["needs-nothing", "needs-admin", "older-app"],
+    ids=["needs-nothing", "reinstalled-meanwhile", "needs-admin", "older-app"],
 )
 async def test_a_rootless_panel_without_debugging_after_an_update(
     hass: HomeAssistant,
@@ -464,12 +464,14 @@ async def test_a_rootless_panel_without_debugging_after_an_update(
     panel: Any,  # noqa: F811
     monkeypatch: pytest.MonkeyPatch,
     complete: dict[str, bool] | None,
+    reinstalled: bool,
     finishes: bool,
 ) -> None:
     """A stock tablet: no root, network debugging off, setup owed.
 
     One that reports its setup complete never shows the Repair, although no
-    try could reach it.
+    try could reach it. A reinstall recorded while the pass asks for that
+    report keeps the setup it owes.
     """
     raised: list[str] = []
     raise_issue = device_setup.async_raise_issue
@@ -514,7 +516,17 @@ async def test_a_rootless_panel_without_debugging_after_an_update(
 
     responder = asyncio.create_task(respond())
     try:
-        await entry.runtime_data.coordinator.async_refresh()
+        coordinator = entry.runtime_data.coordinator
+        refresh = coordinator.async_refresh
+        await refresh()
+
+        async def final_read() -> None:
+            await refresh()
+            if reinstalled:
+                # The add flow records it without holding the panel.
+                device_setup.async_mark_owed(hass, entry, device_setup.OWED_INSTALL)
+
+        monkeypatch.setattr(coordinator, "async_refresh", final_read)
         await _operation(hass, entry)
         assert panel.state.connections == 0
         if finishes:
@@ -695,6 +707,35 @@ async def test_an_update_that_ends_as_a_pass_gives_up_gets_its_own_pass(
     _assert_finished(hass, entry)
     assert tries == TRIES + 1
     assert panel.state.connections == 1
+
+
+async def test_an_update_that_ends_early_in_a_pass_gets_no_second_round(
+    hass: HomeAssistant,
+    panel: Any,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The tries left were its pass: the owner's Repair does not wait longer."""
+    await _prepare_repair(panel)
+    entry = panel.entry
+    attempt = device_setup.async_attempt
+    tries = 0
+
+    async def tried(*args: Any, **kwargs: Any) -> Any:
+        nonlocal tries
+        tries += 1
+        if tries == 2:
+            device_setup.async_start(hass, entry)
+        return await attempt(*args, **kwargs)
+
+    monkeypatch.setattr(device_setup, "async_attempt", tried)
+    # Something else holds the panel through every try.
+    assert claim_panel_operation(hass, entry.entry_id)
+    device_setup.async_start(hass, entry)
+    await _pass_ended(hass, entry)
+    await _pass_ended(hass, entry)
+    release_panel_operation(hass, entry.entry_id)
+    assert tries == TRIES
+    _assert_left_to_owner(hass, entry)
 
 
 async def test_a_restart_brings_the_repair_back_and_submit_still_works(
