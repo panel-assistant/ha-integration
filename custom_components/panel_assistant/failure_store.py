@@ -439,7 +439,7 @@ async def async_unproven_app_builds(
     """Take one snapshot of unanswered app builds across the requested panels.
 
     A build is on this list from the moment its install request leaves Home
-    Assistant until the panel reports that build, proves it runs a newer one,
+    Assistant until the panel reports that build, finishes updating to a newer one,
     refuses it, says why the install failed, or the owner clears the update's
     Repair. A panel that answered is still running its app; one that was
     offline, or failed before anything was sent, was never asked.

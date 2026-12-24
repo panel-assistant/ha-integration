@@ -29,9 +29,9 @@ Update all also calls:
 - a panel that was sent a build and has not shown it runs it stops the pass
   for that build on every panel: one that leaves the app unable to start is
   not installed on the rest. The saved update report is what says so, so it
-  holds across a restart or a reload; the panel reporting the build or proving
-  it runs a newer one, a retry that succeeds, the owner clearing the Repair or
-  removing the panel, or a different declared build ends it. A panel that was
+  holds across a restart or a reload; the panel reporting the build or finishing
+  an update to a newer one, a retry that succeeds, the owner clearing the Repair
+  or removing the panel, or a different declared build ends it. A panel that was
   offline, or refused before anything was sent, stops nobody.
 
 While the setting is on the update entities report ``auto_update``. Home
