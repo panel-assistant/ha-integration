@@ -32,6 +32,7 @@ RAW_DASHBOARD_LIMIT = 128
 RAW_GLOBAL_ID_LIMIT = 65_536
 RAW_GLOBAL_BYTE_LIMIT = 67_108_864
 RAW_RETENTION_DAYS = 30
+ACTIVITY_SAVE_INTERVAL = timedelta(hours=6)
 _MAX_COUNTER = 2**53 - 1
 
 
@@ -220,6 +221,34 @@ async def async_restore_evidence(documents: EntityFilterDocuments) -> None:
                 diagnostic_count += 1
 
 
+def _seen_rows(raw: dict[str, Any] | None) -> dict[str, Any]:
+    """Return what each id was seen as, without when it was seen."""
+    return {
+        entity_id: {k: v for k, v in row.items() if k != "last_seen"}
+        for entity_id, row in (raw or {}).get("ids", {}).items()
+    }
+
+
+def mark_activity(
+    documents: EntityFilterDocuments, dashboard: str, *, changed: bool
+) -> None:
+    """Save new evidence at once, and only repeated activity times at intervals.
+
+    A panel that keeps reloading repeats the same rows every few minutes. The
+    times and drop counts stay current in memory and join any other save. Losing
+    up to one interval of them only moves the 30-day expiry that much earlier.
+    """
+    now = dt_util.utcnow()
+    saved = documents.activity_saved.get(dashboard)
+    if (
+        changed
+        or saved is None
+        or not timedelta(0) <= now - saved < ACTIVITY_SAVE_INTERVAL
+    ):
+        documents.activity_saved[dashboard] = now
+        documents._raw_dirty.add(dashboard)
+
+
 async def async_record_observation(
     documents: EntityFilterDocuments,
     user: Any,
@@ -371,7 +400,11 @@ async def async_record_observation(
         doc["raw_observations"] = raw
         documents.documents[dashboard] = doc
         doc["diagnostic_activity"] = dt_util.utcnow().isoformat()
-        documents._raw_dirty.add(dashboard)
+        mark_activity(
+            documents,
+            dashboard,
+            changed=previous is None or _seen_rows(raw) != _seen_rows(previous),
+        )
         documents.schedule("raw_observation")
         if admitted is not None:
             admitted.extend(accepted_ids)

@@ -10,6 +10,8 @@ from homeassistant.helpers.storage import Store
 
 from custom_components.panel_assistant import entity_filter_documents as documents
 from custom_components.panel_assistant import entity_filter_evidence as evidence
+from tests.test_entity_filter_documents import _settle
+from tests.test_entity_filter_documents import filter_writes as filter_writes
 from tests.test_entity_filter_observations import (
     _PROMOTED_FIELDS,
     Core,
@@ -308,3 +310,54 @@ async def test_source_only_and_raw_dashboards_share_capacity_until_calendar_expi
     scoped = await core.service.async_get_document("lovelace")
     assert "raw_observations" not in scoped
     assert scoped["static"] == ["light.static"]
+
+
+async def test_reloading_panel_does_not_rewrite_unchanged_evidence(
+    core: Core, filter_writes: list[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Repeated renders save new evidence at once and bare times at intervals."""
+    key = documents.storage_key("lovelace")
+    core.hass.states.async_set("sensor.named", "1")
+    # Only the wall clock moves; a frozen event loop could not settle.
+    utcnow, elapsed = documents.dt_util.utcnow, timedelta(0)
+    monkeypatch.setattr(documents.dt_util, "utcnow", lambda: utcnow() + elapsed)
+
+    async def render(*reads: str) -> dict[str, Any]:
+        nonlocal elapsed
+        elapsed += timedelta(minutes=3)
+        context = await _begin(core.admin)
+        await _settle(core.hass)
+        for _ in range(3):
+            await _report(core.admin, read=list(reads), **_binding(context))
+            await _settle(core.hass)
+        return await core.service.async_get_document("lovelace")
+
+    async def stored() -> dict[str, Any]:
+        saved = await Store[dict[str, Any]](core.hass, 1, key).async_load()
+        assert saved is not None
+        return saved
+
+    first = await render("sensor.named")
+    assert (await stored())["raw_observations"]["ids"].keys() == {"sensor.named"}
+
+    filter_writes.clear()
+    for _ in range(5):
+        repeated = await render("sensor.named")
+    assert filter_writes == []
+    raw, was = repeated["raw_observations"], first["raw_observations"]
+    assert raw["last_activity"] > was["last_activity"]
+    assert raw["ids"]["sensor.named"]["last_seen"] == raw["last_activity"]
+
+    elapsed += evidence.ACTIVITY_SAVE_INTERVAL
+    await render("sensor.named")
+    assert filter_writes == [key]
+    # The stamps gathered since the last save went with it.
+    saved = (await stored())["raw_observations"]
+    assert saved["last_activity"] >= raw["last_activity"]
+
+    # A new id is evidence, so it is saved whatever the interval.
+    filter_writes.clear()
+    core.hass.states.async_set("sensor.new", "1")
+    await render("sensor.named", "sensor.new")
+    assert filter_writes == [key]
+    assert "sensor.new" in (await stored())["raw_observations"]["ids"]
