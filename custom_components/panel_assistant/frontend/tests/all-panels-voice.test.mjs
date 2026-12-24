@@ -97,7 +97,7 @@ test('the Voice card shows the chosen words as chips, the status, and offers thr
   assert.deepEqual($('#voice-status').children.map(line => [classOf(line), line.textContent]), [
     ['ok', '✓ 2 panels with a microphone use these.'],
     ['warn', M.voiceInstalling.replace('{panel}', 'Hallway').replace('{words}', EVIL)],
-    ['warn', M.voiceNoCopy.replace('{panel}', 'Study').replace('{words}', 'Nocturna, Hey Pip')],
+    ['warn', M.voiceNoCopy.replaceAll('{panel}', 'Study').replace('{words}', 'Nocturna, Hey Pip')],
     ['warn', M.voiceCannotFollow.replace('{panel}', 'Workshop')],
   ]);
   const more = $('#voice-more');
