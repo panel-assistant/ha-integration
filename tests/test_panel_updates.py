@@ -1263,6 +1263,36 @@ async def test_a_build_unproven_again_after_the_owner_cleared_it_stops_the_other
     assert (garage.installs, porch.installs) == ([], [])
 
 
+async def test_a_build_sent_again_after_the_owner_cleared_it_holds_the_others_in_flight(
+    hass: HomeAssistant, hass_storage: dict[str, Any]
+) -> None:
+    updates, (attic, garage, porch) = await _three(hass, hass_storage, "unproven")
+    await updates.async_set_enabled(False)
+    issue_id = panel_failure_issue_id("update:a")
+    await async_clear_failure(hass, issue_id)
+    ir.async_delete_issue(hass, DOMAIN, issue_id)
+
+    # The owner installs it again by hand, and the panel is still installing it.
+    attic.outcome, attic.gate = "in-flight", asyncio.Event()
+    again = hass.async_create_task(
+        hass.services.async_call(
+            "update", "install", {"entity_id": attic.entity_id}, blocking=True
+        )
+    )
+    await asyncio.sleep(0.05)
+    assert attic.installs == ["1.1.0", "1.1.0"]
+    attic._attr_in_progress = True
+    await updates.async_set_enabled(True)
+    await asyncio.sleep(0.05)
+    assert (garage.installs, porch.installs) == ([], [])
+
+    attic.gate.set()
+    await again
+    updates.poke()
+    await hass.async_block_till_done()
+    assert (garage.installs, porch.installs) == (["1.1.0"], ["1.1.0"])
+
+
 async def test_same_version_with_a_different_signed_apk_is_not_held(
     hass: HomeAssistant, hass_storage: dict[str, Any]
 ) -> None:

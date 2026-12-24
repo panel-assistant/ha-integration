@@ -25,6 +25,7 @@ from .runtime import async_get_panel_updates
 from .saved_updates import (
     UnprovenAppBuild,
     _matches_failed_app,
+    _only_cleared_left,
     _saved_app_build,
     _unresolved_apk_updates,
     _verified_app_bundle,
@@ -222,6 +223,20 @@ class _FailureStore:
                     for saved in events
                     if not (isinstance(saved, dict) and supersedes(saved))
                 ]
+            if previous.get("owner_cleared") is True and (
+                event.get("apk_submission") is True
+                or (reopen_report and previous.get("report_hidden") is True)
+            ):
+                # The owner's Clear covers what was sent before it, never what
+                # is sent next. A failure of the attempt that was running when
+                # they cleared it keeps that attempt's own submission.
+                reopen_report = True
+                events = [
+                    {**saved, "owner_cleared": True}
+                    if isinstance(saved, dict)
+                    else saved
+                    for saved in events
+                ]
             recent = [*events, event]
             if len(recent) > _MAX_EVENTS:
                 # Drop the oldest diagnostics first. Keep unresolved goals,
@@ -301,7 +316,11 @@ class _FailureStore:
                     events[index : index + 1] = (
                         [] if replacement is None else [replacement]
                     )
-                    updated = {**records, issue_id: {**previous, "events": events}}
+                    record = {**previous, "events": events}
+                    if _only_cleared_left(events):
+                        # Nothing was sent after all: as Clear error left it.
+                        record.update(owner_cleared=True, report_hidden=True)
+                    updated = {**records, issue_id: record}
                     try:
                         await self.store.async_save(updated)
                     except UpdateReportStorageError:
@@ -378,15 +397,18 @@ class _FailureStore:
                                 if isinstance(event, dict)
                                 and (event in unresolved or _verified_app_bundle(event))
                             ]
-                            keep_repair = any(
+                            cleared = _only_cleared_left(unresolved)
+                            keep_repair = not cleared and any(
                                 _verified_app_bundle(event) for event in kept
                             )
                             retained = {**previous, "events": kept}
+                            if cleared:
+                                retained["owner_cleared"] = True
                             if not keep_repair:
                                 # Keep the outstanding delivery for the fleet,
                                 # even if this health proof resolves the Repair.
                                 retained["report_hidden"] = not active
-                            if keep_repair and retained == previous:
+                            if (keep_repair or cleared) and retained == previous:
                                 return
                             updated[issue_id] = retained
                 if when is None:
@@ -467,7 +489,7 @@ async def async_unproven_app_builds(
                 for sent in _unresolved_apk_updates(
                     record.get("events"), retractable=live
                 )
-                if sent is not live
+                if sent is not live and sent.get("owner_cleared") is not True
             }:
                 found[entry_id] = builds
     return found

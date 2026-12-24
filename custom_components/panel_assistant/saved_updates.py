@@ -213,6 +213,18 @@ def _unresolved_apk_updates(
     return retained
 
 
+def _only_cleared_left(events: list[Any]) -> bool:
+    """Whether all that is left was sent before the owner's Clear error.
+
+    An APK the panel refused after it leaves nothing outstanding either.
+    """
+    saved = [event for event in events if isinstance(event, dict)]
+    return any(event.get("owner_cleared") is True for event in saved) and all(
+        event.get("owner_cleared") is True or event.get("apk_refused") is True
+        for event in saved
+    )
+
+
 def _matches_failed_app(
     event: dict[str, Any],
     version: str,
