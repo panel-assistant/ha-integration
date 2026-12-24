@@ -115,6 +115,13 @@ test('while a copy is being written, the Send type row waits for the save and ca
   assert.deepEqual(writes(f.hass),[]);
 });
 
+test('Try on asks for a profile when none is open, and for a save once there is something to save',async()=>{
+  const f=fixture();f.hold.get=()=>{throw Error('connection lost');};const {$}=await open(f);
+  assert.equal($('#pr-assign-panel-help').textContent,M.chooseProfile);
+  click($,'new');await settle();
+  assert.equal($('#pr-assign-panel-help').textContent,M.tryNeedsSave);
+});
+
 test('Use this one on a supplied row assigns the supplied profile, never a custom twin with the same bytes',async()=>{
   const f=fixture();
   const twin={key:'custom:twin',profile_id:'twin',is_head:true,source:'custom',ref:stock.ref,display_name:'Twin',yaml:stock.yaml};

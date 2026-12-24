@@ -719,7 +719,7 @@ export class ProfilesLibrary {
     const rules=fresh&&evidence?.at===this.#observations.session(this.#target)&&Number.isInteger(evidence.revision)
       &&evidence.revision===catalog.catalog_revision?evidence.rules:null;
     const items=panel?installedFacts(catalog,{library:this.#library,fresh,rules,messages:m}):[];
-    const empty=!panel?m.choosePanel:!panel.online?formatFrontendMessage(m.installedOffline,{panel:panel.title}):!catalog?formatFrontendMessage(m.installedReading,{panel:panel.title}):m.installedNone;
+    const empty=!panel?m.choosePanel:!panel.online?formatFrontendMessage(m.installedOffline,{panel:panel.title}):!catalog?formatFrontendMessage(observation.failed?m.installedNotRead:m.installedReading,{panel:panel.title}):m.installedNone;
     const installed=keyedRows(this.#$('installed'),items.length?items:[{empty}],item=>item.empty??refKey(item.ref),item=>JSON.stringify(item),item=>installedRow(item,m));
     for(const button of installed.map(row=>row.button).filter(Boolean))setDisabled(button,blocked||!this.#library.writable||!fresh||this.#dirty&&button.dataset.action==='capture');
     // Facts belong to the session they were read in; a newer session shows none until it answers.
@@ -791,7 +791,7 @@ export class ProfilesLibrary {
     const holds=this.#holds(this.#key);
     const history=selected?.is_head===false||!!this.#key&&this.#loadedKey===this.#key&&!this.#loadedLatest;
     const canTry=holds&&!this.#dirty&&selected?.is_head!==false&&!!this.#target;
-    setText(this.#$('assign-panel-help'),!this.#target?m.choosePanel:history?m.revisionHistory:this.#key&&!holds&&!this.#dirty?m.openProfileFirst:this.#dirty||!this.#key?m.tryNeedsSave:`${formatFrontendMessage(m.tryOnHelp,{panel:targetName})}${online?'':` ${m.updatesOnReconnect}.`}`);
+    setText(this.#$('assign-panel-help'),!this.#target?m.choosePanel:history?m.revisionHistory:this.#key&&!holds&&!this.#dirty?m.openProfileFirst:!this.#key&&!this.#dirty?m.chooseProfile:this.#dirty?m.tryNeedsSave:`${formatFrontendMessage(m.tryOnHelp,{panel:targetName})}${online?'':` ${m.updatesOnReconnect}.`}`);
     const types=[...new Map(this.#library.profiles.filter(p=>p.source==='stock'&&p.is_head!==false).map(p=>[p.ref.id,p.display_name])).entries()];
     this.#menu(this.#$('type'),[{rows:[['',m.chooseType],...types]}],this.#sendType());
     // A custom profile always picks; a supplied one shows the menu only while it is also another type's default.

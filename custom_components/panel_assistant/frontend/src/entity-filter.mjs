@@ -523,7 +523,7 @@ export class EntityFilter {
     const doc = this.#doc.document;
     const items = [...this.#selected.values()];
     const refuse = (key, values) => { this.#result = { kind: 'error', key, values }; this.render(); };
-    if (!items.length) { refuse('bulkSelectFirst'); return; }
+    if (!items.length) return;
     const confirmations = {};
     if (mode === 'excluded') {
       const waiting = items.filter(item => item.inactive_exclusion !== undefined && !item.excluded).length;

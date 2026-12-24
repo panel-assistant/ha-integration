@@ -123,7 +123,7 @@ try {
         await page.evaluate(()=>{state.panels[0].convergence.state='rolled_back';state.panels[0].convergence.error='Driver unavailable';state.discovery={state:'error',errors:['Cannot subscribe']};});
         await refresh(page,'Kitchen','Profile rolled back; last working profile retained');
         kitchen=await row(page,'Kitchen');
-        assert.match(kitchen.note,/Kept its last working profile · Driver unavailable/);
+        assert.match(kitchen.note,/^Driver unavailable/);
         assert.equal(kitchen.again,true);
         await page.waitForFunction(()=>document.querySelector('panel-assistant-sidebar').shadowRoot.querySelector('#pr-discovery').textContent.includes('Cannot subscribe'));
         assert.equal(await page.locator('#pr-discovery').isVisible(),true);

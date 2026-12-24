@@ -91,7 +91,8 @@ export function panelRowFacts(panel, {library, observations, observed, messages:
   const reported=catalog?.active;
   const runs=!healthy&&reported?formatFrontendMessage(observation?.fresh&&!offline?m.runsProfile:m.lastRanProfile,{profile:`${reported.display_name??reported.ref.id} · ${String(reported.ref.revision).slice(0,8)}`}):'';
   // The panel's own reason for a failed update, as the previous tab showed it.
-  const note=[offline?m.updatesOnReconnect:SEND_AGAIN.has(state)?m.keptLastWorking:'',healthy?'':status.error,runs].filter(Boolean).join(' · ');
+  // A profile the panel rejected or rolled back is not sent again when it reconnects.
+  const note=[!offline?'':['rejected','rolled_back'].includes(state)?stateName(state,m):m.updatesOnReconnect,healthy?'':status.error,runs].filter(Boolean).join(' · ');
   return {entry:panel.entry_id,title:panel.title,hardware:hardwareName(catalog),automatic,value:stored?.key??'',
     choices:choices.map(p=>[p.key,`${p.display_name}${p.source==='stock'?` · ${m.stock}`:''}`]),tone,chip,note,again:SEND_AGAIN.has(state)&&!offline&&(SEND_AGAIN.has(status.state)||observations.of(panel.entry_id).fresh)};
 }
