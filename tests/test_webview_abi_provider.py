@@ -900,6 +900,7 @@ provisioning:
     assert [call.args[2] for call in manage.await_args_list] == ["webview.observe"]
 
 
+@pytest.mark.parametrize("profile_id", ["tpa10", "smt1019"])
 async def test_convergence_gates_supplied_webview_policy_profile_for_older_app_builds(
     hass: HomeAssistant,
     entry: Any,
@@ -908,8 +909,13 @@ async def test_convergence_gates_supplied_webview_policy_profile_for_older_app_b
     hass_client: Any,
     hass_read_only_user: Any,
     hass_read_only_access_token: str,
+    profile_id: str,
 ) -> None:
-    """v1.0.8 panels stay unsupported instead of rejected until 1.1.0-rc1."""
+    """v1.0.8 panels stay unsupported instead of rejected until 1.1.0-rc1.
+
+    tpa10 also lists renderers, which older builds cannot read; smt1019 is
+    held back by its minimum app version alone.
+    """
     from copy import deepcopy
 
     from custom_components.panel_assistant.device_profiles import (
@@ -926,12 +932,12 @@ async def test_convergence_gates_supplied_webview_policy_profile_for_older_app_b
         await existing.async_stop()
     library = await async_get_profile_library(hass)
 
-    stock_tpa10 = next(
+    stock = next(
         library.get(p["key"])
         for p in library.view()["profiles"]
-        if p["ref"]["id"] == "tpa10"
+        if p["ref"]["id"] == profile_id
     )
-    older_ref = {"id": "tpa10", "revision": "1" * 64}
+    older_ref = {"id": profile_id, "revision": "1" * 64}
     older_summary = {
         "ref": older_ref,
         "origin": "bundled",
@@ -970,7 +976,7 @@ async def test_convergence_gates_supplied_webview_policy_profile_for_older_app_b
         status = library.convergence(entry.entry_id)
         assert status["state"] == "unsupported"
         assert status["source"] == "supplied"
-        assert status["desired_ref"] == stock_tpa10["ref"]
+        assert status["desired_ref"] == stock["ref"]
         assert native.applies == []
 
         # Once upgraded to 1.1.0-rc1 and reconnected, convergence applies cleanly.
@@ -991,16 +997,16 @@ async def test_convergence_gates_supplied_webview_policy_profile_for_older_app_b
         )
         native.serve(upgraded_panel)
 
-        async def apply_tpa10(event: dict[str, Any]) -> dict[str, Any]:
+        async def apply_stock(event: dict[str, Any]) -> dict[str, Any]:
             args = deepcopy(event["args"])
             native.applies.append(args)
             native.receipt = {
                 key: args[key] for key in ("assignment_id", "intent_id", "sequence")
             }
-            native.receipt.update(ref=stock_tpa10["ref"], state="applied")
-            native.status["selection"] = {"mode": "pinned", "ref": stock_tpa10["ref"]}
+            native.receipt.update(ref=stock["ref"], state="applied")
+            native.status["selection"] = {"mode": "pinned", "ref": stock["ref"]}
             native.status["active"] = {
-                "ref": stock_tpa10["ref"],
+                "ref": stock["ref"],
                 "origin": "imported",
                 "compatible": True,
                 "matches_this_device": True,
@@ -1008,11 +1014,11 @@ async def test_convergence_gates_supplied_webview_policy_profile_for_older_app_b
             native.status["activation"] = {"state": "active"}
             return native.result()
 
-        upgraded_panel.answers["profiles.managed_apply"] = apply_tpa10
+        upgraded_panel.answers["profiles.managed_apply"] = apply_stock
         worker.changed(entry.entry_id)
         await hass.async_block_till_done(wait_background_tasks=True)
         assert len(native.applies) == 1
-        assert native.applies[0]["body"] == stock_tpa10["yaml"]
+        assert native.applies[0]["body"] == stock["yaml"]
         assert library.convergence(entry.entry_id)["state"] == "applied"
     finally:
         await worker.async_stop()

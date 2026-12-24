@@ -530,6 +530,25 @@ async def test_a_retried_commit_checks_the_offer_again(
     client.async_discard_apk.assert_awaited_once_with("tok-1")
 
 
+async def test_an_offer_withdrawn_during_the_backup_is_not_uploaded(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch, trust: None, key: Any
+) -> None:
+    """The backup and download can take minutes: the offer is checked after them."""
+    entity, client = await _entity(hass, monkeypatch, _GitHub(key))
+
+    async def backup() -> bytes:
+        entity.coordinator.data = _snapshot("1.0.1", "3000", PACKAGE_ID)
+        return _backup()
+
+    client.async_backup_panel.side_effect = backup
+
+    with pytest.raises(HomeAssistantError) as error:
+        await entity.async_install(None, backup=False)
+
+    _assert_translated(error.value, "update_unavailable")
+    client.async_stage_apk.assert_not_awaited()
+
+
 async def test_accepted_update_projects_restart_when_panel_disappears(
     hass: HomeAssistant,
     monkeypatch: pytest.MonkeyPatch,
