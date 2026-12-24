@@ -140,7 +140,7 @@ async def async_bootstrap(
     sha: str,
     *,
     before_mutation: Callable[[], bool],
-    keep_rootless: Callable[[AdbDeviceAsync], None] | None = None,
+    keep_route: Callable[[AdbDeviceAsync], None] | None = None,
     device: AdbDeviceAsync | None = None,
 ) -> str | None:
     """Use the same physical target and a freshly proven root dialect.
@@ -149,8 +149,9 @@ async def async_bootstrap(
     exited 0: the current main helper already serves recovery), or None on a
     rootless panel, where nothing runs.
 
-    A rootless panel cannot launch recovery. ``keep_rootless`` then takes the
-    open connection, so its caller can finish on it instead of opening another.
+    ``keep_route`` takes the open connection whatever the helper did, so its
+    caller can finish on it instead of opening another: a rootless panel runs
+    no helper, and one that started may still never answer ready.
     ``device`` is the probe's connection to ``target``, which this then owns.
     """
     mutation_started = False
@@ -166,8 +167,8 @@ async def async_bootstrap(
             target,
         )
         if mode is adb.AdbRootMode.ROOTLESS:
-            if keep_rootless is not None:
-                keep_rootless(device)
+            if keep_route is not None:
+                keep_route(device)
                 device = None
             return None
         prefix = None
@@ -175,10 +176,10 @@ async def async_bootstrap(
             try:
                 prefix = await _async_prove_su(device, admitted=None)
             except adb.InstallAdbError as refusal:
-                if adb.su_did_not_prove_root(refusal) and keep_rootless is not None:
+                if adb.su_did_not_prove_root(refusal) and keep_route is not None:
                     # su gave this shell no root: as on a rootless panel, the
                     # caller finishes on this connection.
-                    keep_rootless(device)
+                    keep_route(device)
                     device = None
                 raise
         if not before_mutation():
@@ -201,6 +202,10 @@ async def async_bootstrap(
             nonce=nonce,
         )
         refused = _REFUSED.fullmatch(lines[0]) if len(lines) == 1 else None
+        answered = refused is not None or lines in (["launched"], ["serving"])
+        if status == 0 and answered and keep_route is not None:
+            keep_route(device)
+            device = None
         if status == 0 and refused is not None:
             # The recovery helper exited at once: nothing was launched to wait
             # for, and network ADB itself worked, so this is not unreachable.

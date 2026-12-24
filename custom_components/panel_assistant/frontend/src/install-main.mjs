@@ -12,7 +12,7 @@ import { frontendMessages, formatFrontendMessage, installerLocale } from './fron
 import { handOverThenOpen, handoffOptions, receiveReleaseHandoff, requestPanelAssistantKey,
   requestSetupHandover, requestWebViewAdmission } from './release-handoff.mjs';
 import { ensureNetworkAdb, panelAssistantKeyAuthenticator } from './panel-assistant-adb.mjs';
-import { readSetupUrl } from './panel-address.mjs';
+import { readSetupAddress } from './panel-address.mjs';
 import { renderJourney } from './wizard-look.mjs';
 import { newNonce } from './shared.mjs';
 import { provisionUsbWebView } from './webview.mjs';
@@ -252,7 +252,10 @@ connect.addEventListener('click', async () => {
         clearTimeout(deadline);
         const identity = await readUsbPanelIdentity(sessionAdb, { ensureCurrent, quarantine }).catch(() => null);
         ensureCurrent();
-        release = await chooseRenderer(sessionAdb, target, identity);
+        release = await chooseRenderer(sessionAdb, target, identity).catch(error => {
+          if (error?.message === 'handoff_invalid') quarantine('handoffFailure', 'installer');
+          throw error;
+        });
         ensureCurrent();
         support('release', release.descriptor);
         deadline = setTimeout(() => quarantine('connectionTimeout', 'installer'), 45000);
@@ -364,10 +367,13 @@ async function installAll() {
   }
 
   progress('stepOpening', 100);
-  const url = await readSetupUrl(sessionAdb, newNonce, transactionPorts.appPort());
-  support('setupAddress', url, url ? null : { messageKey: 'setupMissing', group: 'support' });
+  const addressResult = await readSetupAddress(sessionAdb, newNonce, transactionPorts.appPort());
+  const missingKey = addressResult.status === 'no_network' ? 'setupNoNetwork'
+    : addressResult.status === 'probe_failed' ? 'setupProbeFailed' : 'setupMissing';
+  support('setupAddress', addressResult.url,
+    addressResult.url ? null : { messageKey: missingKey, group: 'support' });
   let display = null;
-  await handOverThenOpen(url, {
+  await handOverThenOpen(addressResult.url, {
     handover: async address => {
       const outcome = await requestSetupHandover({ options: handoffSettings, address,
         onDisplay: value => { display = value; },
@@ -386,7 +392,7 @@ async function installAll() {
         support('networkAdb', await ensureNetworkAdb(sessionAdb, { beforeRestart: () => { finished = true; } }));
       }
     },
-    open: finish,
+    open: url => finish(url, addressResult.status),
   });
 }
 
@@ -415,13 +421,13 @@ async function reconnect() {
   show('done');
 }
 
-function finish(url) {
+function finish(url, addressStatus = 'address_not_found') {
   if (handoffFailed) return;
   finished = true;
   show('done');
   const link = element('open-setup');
   if (!url) {
-    message('done-text', 'doneManual');
+    message('done-text', addressStatus === 'no_network' ? 'doneNoWifi' : 'doneManual');
     return;
   }
   message('done-text', 'doneOpening');

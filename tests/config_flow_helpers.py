@@ -71,7 +71,6 @@ RELEASE = ReleaseArtifact(
     protocol_min=5,
     protocol_max=5,
 )
-LEGACY_RELEASE = replace(RELEASE, descriptor=None)
 
 
 @pytest.fixture(autouse=True)

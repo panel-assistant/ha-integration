@@ -962,6 +962,10 @@ class PanelBackupStore:
             panels = self._copy_panels()
             at = _stamp(dt_util.utcnow())
             for panel in panels.values():
+                # A run of one event keeps its newest row, or daily ones would push
+                # the panel's last check out of the log.
+                while panel["log"] and panel["log"][0]["event"] == event:
+                    del panel["log"][0]
                 self._append_log(panel, at, event, detail)
             await self._async_save(panels, best_effort=True)
 

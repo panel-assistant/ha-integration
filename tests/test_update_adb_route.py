@@ -736,7 +736,7 @@ async def test_existing_protected_panel_requires_explicit_authorization(
     assert_repair_links(issue)
     assert issue.data == {"entry_id": entry.entry_id}
     # A missing ADB authorization is a problem for the owner, never a bridge waiting.
-    assert "ADB authorization" in (
+    assert "Allow updates on Kitchen display" in (
         route.entity.extra_state_attributes.get("update_unavailable_reason") or ""
     )
     with pytest.raises(HomeAssistantError) as caught:
@@ -1227,7 +1227,9 @@ async def test_adb_update_defers_on_explicit_backup_busy(
     with pytest.raises(HomeAssistantError) as caught:
         await route.entity.async_install(None, False)
 
-    assert caught.value.translation_key == "update_busy"
+    assert caught.value.translation_key == (
+        "update_busy" if retry == "busy" else "panel_backup_failed"
+    )
     assert route.client.async_backup_panel.await_count == 2
     status.assert_not_awaited()
     route.client.async_stage_apk.assert_not_awaited()

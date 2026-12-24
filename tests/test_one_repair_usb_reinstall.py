@@ -203,7 +203,9 @@ async def test_try_again_authority_expires_for_a_later_failure(
 
     panel.attempt.side_effect = [None, RECORD]
     monkeypatch.setattr(
-        device_setup, "asyncio", SimpleNamespace(sleep=wait_for_next_try)
+        device_setup,
+        "asyncio",
+        SimpleNamespace(sleep=wait_for_next_try, current_task=asyncio.current_task),
     )
     menu = await panel._open(UPDATE)
     try:
