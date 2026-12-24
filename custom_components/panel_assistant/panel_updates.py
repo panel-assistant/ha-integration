@@ -7,6 +7,8 @@ through that panel's own update entity, by the ``update.install`` service that
 Update all also calls:
 
 - one panel at a time, in name order;
+- each panel is read just before its install, so one that has started running
+  the release since its last poll is not sent it again;
 - a panel that is offline is installed when it comes back, since its entity's
   state changes then and that starts a pass;
 - only the app build this Panel Assistant release declares
@@ -409,6 +411,7 @@ class PanelUpdates:
             yield entity.panel_name().casefold(), entry_id, entity, target, artifact
 
     async def _run(self) -> None:
+        read: str | None = None
         try:
             while self._can_run():
                 self._again = False
@@ -419,6 +422,16 @@ class PanelUpdates:
                 if picked is None:
                     break
                 entry_id, entity, target, artifact = picked
+                if read != entry_id:
+                    # The last poll can be older than what an update has shown
+                    # since, and a Repair goes before the poll that proved its
+                    # panel is published. Read it, then pick again.
+                    read = entry_id
+                    if not await entity.async_read_panel():
+                        self._attempted[entry_id] = (target, time.monotonic())
+                        self._schedule_retry(entry_id)
+                    continue
+                read = None
                 self._attempted[entry_id] = (target, time.monotonic())
                 # The install refuses (RetrySafetyHold) if the offer changed since.
                 token = stable_retry_artifact.set((entry_id, artifact))

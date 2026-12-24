@@ -294,15 +294,12 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
         artifact = self._offer.paired_release()
         if artifact is None:
             return None
-        if (
-            (seen := self.coordinator.observed_health) is not None
-            and seen.version_code is not None
-            and artifact.descriptor is not None
-            and seen.version_code >= artifact.descriptor.version_code
-        ):
-            # The poll that proved it runs this build is not published yet.
-            return None
         return self._offer.label(artifact), artifact
+
+    async def async_read_panel(self) -> bool:
+        """Read the panel now, and say whether it answered."""
+        await self.coordinator.async_refresh()
+        return self.coordinator.last_update_success
 
     def _handle_coordinator_update(self) -> None:
         """Re-read the build number whenever the app on the panel changes."""

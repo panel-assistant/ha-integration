@@ -11,12 +11,14 @@ from __future__ import annotations
 
 import asyncio
 import contextvars
+from collections.abc import Callable
 from dataclasses import replace
 from types import SimpleNamespace
 from typing import Any
 from unittest.mock import AsyncMock
 
 import pytest
+from freezegun.api import FrozenDateTimeFactory
 from homeassistant.components.update import UpdateEntity, UpdateEntityFeature
 from homeassistant.const import CONF_ADDRESS, STATE_UNAVAILABLE
 from homeassistant.core import HomeAssistant, callback
@@ -35,6 +37,7 @@ from custom_components.panel_assistant import panel_updates as module
 from custom_components.panel_assistant import update_policy
 from custom_components.panel_assistant.app_identity import PACKAGE_ID
 from custom_components.panel_assistant.client import normalize_address
+from custom_components.panel_assistant.client_errors import CannotConnectError
 from custom_components.panel_assistant.const import DOMAIN, LOADED_AT
 from custom_components.panel_assistant.failure_store import _DATA_KEY, _failure_store
 from custom_components.panel_assistant.install_retry import RetrySafetyHold
@@ -55,12 +58,12 @@ from custom_components.panel_assistant.repairs_failure import (
 from custom_components.panel_assistant.runtime import DATA_PANEL_UPDATES
 from custom_components.panel_assistant.update_offer import stable_retry_artifact
 
-from .panel_client_double import PanelClientDouble
 from .test_update_candidate_selection import (
     _add_feed,
     _panel,
     _public_pool,
     _restart_for_install,
+    answering,
     key,
     real_release_reader,
     trust,
@@ -86,6 +89,8 @@ class _Panel(UpdateEntity):
         self.installs: list[str] = []
         self.pins: list[Any] = []
         self.asked = 0
+        # A new read of the panel, and whether it answers.
+        self.read: Callable[[], bool] = lambda: True
         # The offered build's versionCode.
         self.code = 900
         self.sha256 = "0" * 64
@@ -111,6 +116,9 @@ class _Panel(UpdateEntity):
         if latest == self.installed_version:
             return None
         return str(latest), _artifact(str(latest), self.code, self.sha256)
+
+    async def async_read_panel(self) -> bool:
+        return self.read()
 
     async def async_install(self, version: str | None, backup: bool, **_: Any) -> None:
         self.log.append(f"start {self.entry_id}")
@@ -299,6 +307,31 @@ async def test_clearing_a_repair_from_before_a_restart_resumes_the_panel(
     assert porch.installs == ["1.1.0"]
 
 
+async def test_each_panel_is_read_before_it_is_sent_the_release(
+    hass: HomeAssistant, hass_storage: dict[str, Any], freezer: FrozenDateTimeFactory
+) -> None:
+    _choice(hass_storage, True)
+    attic = _Panel("a", "Attic", "1.0.0", "1.1.0")
+    cellar = _Panel("c", "Cellar", "1.0.0", "1.1.0")
+    porch = _Panel("p", "Porch", "1.0.0", "1.1.0")
+
+    def runs_it_already() -> bool:
+        attic._attr_installed_version = "1.1.0"
+        return True
+
+    attic.read = runs_it_already
+    cellar.read = lambda: False
+    await _fleet(hass, attic, cellar, porch)
+    assert (attic.installs, cellar.installs) == ([], [])
+    assert porch.installs == ["1.1.0"]
+
+    cellar.read = lambda: True
+    freezer.tick(RETRY_AFTER + 1)
+    async_fire_time_changed(hass, dt_util.utcnow())
+    await hass.async_block_till_done()
+    assert (attic.installs, cellar.installs) == ([], ["1.1.0"])
+
+
 async def test_a_failed_target_is_tried_again_after_a_reconnect(
     hass: HomeAssistant, hass_storage: dict[str, Any]
 ) -> None:
@@ -400,47 +433,29 @@ async def test_the_entity_offers_a_newer_release_for_automatic_install(
     assert offer[1] == entity._offer.host_release()
 
 
-async def test_a_panel_seen_on_the_release_is_not_offered_it_as_its_repair_goes(
+async def test_the_entity_reads_the_panel_before_an_automatic_install(
     hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch, trust: None, key: Any
 ) -> None:
-    """The Repair goes, and wakes the pass, before the poll is published."""
+    """An update can have shown the release since the last poll that succeeded."""
     github, _ = _public_pool(key, monkeypatch, [("1.1.0", 900, (5, 5))])
     entity, _ = await _panel(
         hass, monkeypatch, github, installed=("1.0.0", 800), with_feed=False
     )
-    assert entity.auto_install_offer() is not None
-    before = entity.coordinator.data.health
-    # The fixture's coordinator polls for no particular panel.
-    entity.coordinator._entry_id = entity._entry_id
-    entry = hass.config_entries.async_get_entry(entity._entry_id)
-    assert entry is not None
-    hass.config_entries.async_update_entry(
-        entry, data={**entry.data, CONF_ADDRESS: "panel.local"}
-    )
-    entity.coordinator.client = client = PanelClientDouble(
-        address=normalize_address("panel.local"),
-        async_get_health=AsyncMock(
-            return_value=replace(before, version="1.1.0", version_code=900)
-        ),
-        async_get_status=AsyncMock(return_value=entity.coordinator.data.status),
-    )
-    await async_record_update_failure(
-        hass, entity._entry_id, "Porch", "1.1.0 build 900", RuntimeError("no answer")
-    )
-    offers = []
-    hass.bus.async_listen(
-        ir.EVENT_REPAIRS_ISSUE_REGISTRY_UPDATED,
-        callback(lambda _: offers.append(entity.auto_install_offer())),
-    )
-    await entity.coordinator.async_refresh()
-    assert entity.coordinator.last_update_success
-    await hass.async_block_till_done()
-    assert offers == [None]
+    offer = entity.auto_install_offer()
+    assert offer is not None
+    client = answering(entity)
+    assert await entity.async_read_panel()
+    assert entity.auto_install_offer() == offer
 
-    # A panel put back on the older build is offered the release again.
-    client.async_get_health.return_value = before
-    await entity.coordinator.async_refresh()
-    assert entity.auto_install_offer() is not None
+    client.async_get_health.side_effect = CannotConnectError
+    assert not await entity.async_read_panel()
+
+    client.async_get_health.side_effect = None
+    client.async_get_health.return_value = replace(
+        entity.coordinator.data.health, version="1.1.0", version_code=900
+    )
+    assert await entity.async_read_panel()
+    assert entity.auto_install_offer() is None
 
 
 async def test_the_entity_leaves_a_webview_only_offer_for_the_owner(
@@ -665,6 +680,7 @@ async def test_a_declared_build_behind_an_unchanged_newer_offer_is_installed(
     entity, _ = await _panel(
         hass, monkeypatch, github, installed=("1.0.0", 800), with_feed=False
     )
+    answering(entity)
     calls: list[tuple[Any, ...]] = []
 
     async def record(call: Any) -> None:
@@ -701,6 +717,7 @@ async def test_a_renamed_offline_panel_is_updated_when_it_comes_back(
     entity, _ = await _panel(
         hass, monkeypatch, github, installed=("1.0.0", 800), with_feed=False
     )
+    answering(entity)
     # Added by Core's entity platform and registry, not by hand.
     del entity.async_write_ha_state
     entity.hass = None
@@ -760,6 +777,7 @@ async def _online_panel_whose_install_failed(
     entity, _ = await _panel(
         hass, monkeypatch, github, installed=("1.0.0", 800), with_feed=False
     )
+    answering(entity)
     # Added by Core's entity platform and registry, not by hand.
     del entity.async_write_ha_state
     entity.hass = None
