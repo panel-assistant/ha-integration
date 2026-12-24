@@ -2440,14 +2440,24 @@ class ProfileLibrary:
             return live
 
     async def async_remove_panel(self, entry: ConfigEntry) -> None:
-        """Discard the inventory and receipt, preserving snapshot dependencies."""
+        """Discard what is kept for a panel, preserving snapshot dependencies."""
 
         async with self._lock:
             entry_id = entry.entry_id
+            assignments = [
+                a
+                for a in self._assignments
+                if (a["scope"], a["target"]) != ("panel", entry_id)
+            ]
             if self._load_error or (
-                entry_id not in self._catalogs and entry_id not in self._migrations
+                entry_id not in self._catalogs
+                and entry_id not in self._migrations
+                and entry_id not in self._intents
+                and assignments == self._assignments
             ):
                 return
+            intents = self._intents.copy()
+            intent = intents.pop(entry_id, {})
             catalogs = self._catalogs.copy()
             migrations = self._migrations.copy()
             catalog = catalogs.pop(entry_id, {})
@@ -2457,7 +2467,9 @@ class ProfileLibrary:
             if backups is not None and backups.snapshots(entry_id):
                 # Older libraries have no separate observation. Carry only
                 # exact revision references until the last snapshot expires.
-                keys = _custom_ref_keys(migration, self._deferred_clears.get(entry_id))
+                keys = _custom_ref_keys(
+                    migration, intent, self._deferred_clears.get(entry_id)
+                )
                 if entry_id not in observations:
                     keys.update(_custom_ref_keys(catalog))
                 keys.update(migration.get("keys", ()))
@@ -2478,8 +2490,9 @@ class ProfileLibrary:
                 self._custom,
                 self._retained,
                 self._recovery,
-                self._assignments,
+                assignments,
                 migrations,
+                intents=intents,
                 catalogs=catalogs,
                 catalog_observations=observations,
             )
