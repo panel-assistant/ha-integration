@@ -13,7 +13,9 @@ which can be pasted into a test as it is.
 
 from __future__ import annotations
 
-from functools import partial
+from collections.abc import Callable
+from enum import Enum
+from functools import partial, wraps
 from typing import Any
 
 import pytest
@@ -21,17 +23,79 @@ from hypothesis import HealthCheck, settings
 from hypothesis import strategies as st
 from hypothesis.stateful import (
     RuleBasedStateMachine,
+    initialize,
     invariant,
+    precondition,
     rule,
     run_state_machine_as_test,
 )
 
 from custom_components.panel_assistant.panel_operations import panel_operation_active
 
-from .update_world import NEWER, NEWEST, PAIRED, Build, Fate, World
+from .update_world import NEWER, NEWEST, PAIRED, FakePanel, Fate, World
 
 PANELS = st.integers(0, 1)
 FATES = st.sampled_from(Fate)
+RELEASES = (PAIRED, NEWER, NEWEST)
+
+
+class Trouble(Enum):
+    """What keeps a panel from finishing its updates, until it is well again."""
+
+    NONE = "nothing"
+    BLANK_HOME = "its dashboard does not show"
+    SETUP = "its setup cannot be finished"
+    WEBVIEW_DEFERRED = "it puts its WebView step off"
+    WEBVIEW_REFUSED = "it refuses its WebView step"
+
+
+def _present(_world: World, panel: FakePanel) -> bool:
+    return panel.present
+
+
+def _idle(world: World, panel: FakePanel) -> bool:
+    return panel.present and world.idle(panel)
+
+
+def _offered(world: World, panel: FakePanel) -> bool:
+    return world.offers(panel)
+
+
+def _can_still_install(_world: World, panel: FakePanel) -> bool:
+    return panel.present and panel.may_still_install() is not None
+
+
+def _online(_world: World, panel: FakePanel) -> bool:
+    return panel.online
+
+
+def _repair_shown(world: World, panel: FakePanel) -> bool:
+    return world.update_repair(panel) is not None
+
+
+def _setup_shown(world: World, panel: FakePanel) -> bool:
+    return panel.present and world.shown(world.setup_issue_id(panel))
+
+
+type Able = Callable[[World, FakePanel], bool]
+
+
+def panel_rule(able: Able, **choices: Any) -> Any:
+    """A step for a panel that ``able`` allows, and only drawn when there is one."""
+
+    def decorate(step: Callable[..., None]) -> Any:
+        @wraps(step)
+        def run(self: UpdateSequences, index: int, **chosen: Any) -> None:
+            panels = [p for p in self.world.panels if able(self.world, p)]
+            step(self, panels[index % len(panels)], **chosen)
+
+        # Hypothesis reads the arguments of the step it is given.
+        del run.__wrapped__
+        return precondition(
+            lambda self: any(able(self.world, panel) for panel in self.world.panels)
+        )(rule(index=PANELS, **choices)(run))
+
+    return decorate
 
 
 class UpdateSequences(RuleBasedStateMachine):
@@ -52,28 +116,39 @@ class UpdateSequences(RuleBasedStateMachine):
 
     # Offers.
 
-    @rule(build=st.sampled_from((PAIRED, NEWER, NEWEST)))
-    def a_release_is_offered(self, build: Build) -> None:
-        self.world.offer(build)
+    @initialize(
+        released=st.integers(0, 2),
+        automatic=st.booleans(),
+        fates=st.tuples(FATES, FATES),
+    )
+    def begin(self, released: int, automatic: bool, fates: tuple[Fate, Fate]) -> None:
+        for panel, fate in zip(self.world.panels, fates, strict=True):
+            panel.fate = fate
+        for build in RELEASES[:released]:
+            self.world.offer(build)
+        self.world.set_automatic(automatic)
 
-    @rule(on=st.booleans())
-    def owner_sets_automatic_updates(self, on: bool) -> None:
-        self.world.set_automatic(on)
+    @precondition(lambda self: len(self.world.releases) < len(RELEASES))
+    @rule()
+    def a_release_is_offered(self) -> None:
+        self.world.offer(RELEASES[len(self.world.releases)])
+
+    @rule()
+    def owner_switches_automatic_updates(self) -> None:
+        self.world.set_automatic(not self.world.automatic)
 
     # Installs, and what becomes of them.
 
-    @rule(index=PANELS, fate=FATES)
-    def next_install_will(self, index: int, fate: Fate) -> None:
-        self.world.panels[index].fate = fate
+    @precondition(lambda self: self.world.automatic)
+    @panel_rule(_present, fate=FATES)
+    def next_install_will(self, panel: FakePanel, fate: Fate) -> None:
+        panel.fate = fate
 
-    @rule(index=PANELS, fate=FATES)
-    def owner_installs(self, index: int, fate: Fate) -> None:
-        panel = self.world.panels[index]
-        newest = max(self.world.releases, default=None)
-        if self.world.offers(panel) and not panel.unproven - {newest}:  # KNOWN D, E
-            panel.fate = fate
-            self.world.start(self.world.install(panel))
-            self.world.home.pass_time(1)
+    @panel_rule(_offered, fate=FATES)
+    def owner_installs(self, panel: FakePanel, fate: Fate) -> None:
+        panel.fate = fate
+        self.world.start(self.world.install(panel))
+        self.world.home.pass_time(1)
 
     # Time, the network and power.
 
@@ -81,87 +156,73 @@ class UpdateSequences(RuleBasedStateMachine):
     def time_passes(self, seconds: int) -> None:
         self.world.home.pass_time(seconds)
 
-    @rule(index=PANELS, away=st.sampled_from((3, 90, 400)))
-    def panel_restarts_on_its_build(self, index: int, away: int) -> None:
-        panel = self.world.panels[index]
-        if panel.present:
-            self.world.call(partial(panel.restart, panel.build, away=away))
-            self.world.home.pass_time(5)
-
-    @rule(index=PANELS)
-    def panel_comes_back_on_the_build_it_was_sent(self, index: int) -> None:
-        panel = self.world.panels[index]
-        if panel.present and (build := panel.may_still_install()) is not None:
-            self.world.call(partial(panel.restart, build, away=3))
-            self.world.home.pass_time(5)
-
-    @rule(index=PANELS)
-    def panel_loses_power(self, index: int) -> None:
-        self.world.call(self.world.panels[index].lose_power)
+    @panel_rule(_present, away=st.sampled_from((3, 90, 400)))
+    def panel_restarts_on_its_build(self, panel: FakePanel, away: int) -> None:
+        self.world.call(partial(panel.restart, panel.build, away=away))
         self.world.home.pass_time(5)
 
-    @rule(index=PANELS, ready=st.booleans())
-    def panel_dashboard(self, index: int, ready: bool) -> None:
-        self.world.panels[index].home_ready = ready
+    @panel_rule(_can_still_install)
+    def panel_comes_back_on_the_build_it_was_sent(self, panel: FakePanel) -> None:
+        build = panel.may_still_install()
+        self.world.call(partial(panel.restart, build, away=3))
+        self.world.home.pass_time(5)
 
-    @rule(index=PANELS, ready=st.booleans())
-    def panel_setup_can_finish(self, index: int, ready: bool) -> None:
-        self.world.panels[index].setup_ready = ready
+    @panel_rule(_online)
+    def panel_loses_power(self, panel: FakePanel) -> None:
+        self.world.call(panel.lose_power)
+        self.world.home.pass_time(5)
 
-    @rule(index=PANELS, reason=st.sampled_from((None, "webview_deferred", "refused")))
-    def panel_webview_step(self, index: int, reason: str | None) -> None:
-        self.world.panels[index].webview_reason = reason
+    @panel_rule(_present, trouble=st.sampled_from(Trouble))
+    def panel_has(self, panel: FakePanel, trouble: Trouble) -> None:
+        panel.home_ready = trouble is not Trouble.BLANK_HOME
+        panel.setup_ready = trouble is not Trouble.SETUP
+        panel.webview_reason = {
+            Trouble.WEBVIEW_DEFERRED: "webview_deferred",
+            Trouble.WEBVIEW_REFUSED: "refused",
+        }.get(trouble)
 
     @rule(clean=st.booleans(), seconds=st.sampled_from((5, 120)))
     def home_assistant_restarts(self, clean: bool, seconds: int) -> None:
-        if not clean:
-            self.world.home.pass_time(11)  # KNOWN B, C
         before = self.settled_repairs()
         self.world.go_down(clean=clean, seconds=seconds)
         after = self.settled_repairs()
         assert before == {name: after.get(name) for name in before}
         self.world.home.pass_time(5)
 
-    @rule(index=PANELS)
-    def panel_entry_reloads(self, index: int) -> None:
-        panel = self.world.panels[index]
-        if panel.present:
-            self.world.reload(panel)
+    @panel_rule(_idle, seconds=st.sampled_from((30, 400)))
+    def something_else_uses_the_panel(self, panel: FakePanel, seconds: int) -> None:
+        self.world.occupy(panel, seconds)
 
-    @rule(index=PANELS)
-    def owner_removes_the_panel(self, index: int) -> None:
-        panel = self.world.panels[index]
-        if panel.present:
-            self.world.remove(panel)
+    @panel_rule(_present)
+    def panel_entry_reloads(self, panel: FakePanel) -> None:
+        self.world.reload(panel)
+
+    @panel_rule(_present)
+    def owner_removes_the_panel(self, panel: FakePanel) -> None:
+        self.world.remove(panel)
 
     # The owner and the Repairs.
 
-    @rule(index=PANELS, fate=FATES)
-    def owner_tries_again(self, index: int, fate: Fate) -> None:
-        panel = self.world.panels[index]
-        if self.world.update_repair(panel) is not None:
-            panel.fate = fate
-            self.world.try_again(panel)
+    @panel_rule(_repair_shown, fate=FATES)
+    def owner_tries_again(self, panel: FakePanel, fate: Fate) -> None:
+        panel.fate = fate
+        self.world.try_again(panel)
 
-    @rule(index=PANELS)
-    def owner_clears_the_error(self, index: int) -> None:
-        panel = self.world.panels[index]
-        if (
-            self.world.update_repair(panel) is not None and not panel.unproven
-        ):  # KNOWN A
-            self.world.clear_error(panel)
+    @panel_rule(_repair_shown)
+    def owner_clears_the_error(self, panel: FakePanel) -> None:
+        self.world.clear_error(panel)
 
-    @rule(index=PANELS)
-    def owner_ignores_the_repair(self, index: int) -> None:
-        panel = self.world.panels[index]
-        if self.world.update_repair(panel) is not None:
-            self.world.ignore(panel)
+    @panel_rule(_repair_shown)
+    def owner_ignores_the_repair(self, panel: FakePanel) -> None:
+        self.world.ignore(panel)
 
-    @rule(index=PANELS)
-    def owner_finishes_setting_up(self, index: int) -> None:
-        panel = self.world.panels[index]
-        if self.world.shown(self.world.setup_issue_id(panel)):
-            self.world.finish_setup(panel)
+    @panel_rule(_setup_shown)
+    def owner_finishes_setting_up(self, panel: FakePanel) -> None:
+        can_finish = panel.online and panel.setup_ready and self.world.idle(panel)
+        self.world.finish_setup(panel)
+        assert not (can_finish and self.world.owes_setup(panel)), (
+            f"{panel.name} is asked to finish setting up and cannot"
+        )
 
     # What must hold after every step.
 
@@ -184,7 +245,10 @@ class UpdateSequences(RuleBasedStateMachine):
                 assert not self.world.issue(self.world.update_issue_id(panel)), (
                     f"{panel.name} is asked to finish setting up a failed update"
                 )
-                assert not panel.unproven, (
+                asked_before = not self.world.idle(panel) and any(
+                    sent.setup_asked for sent in panel.sent[-1:]
+                )
+                assert asked_before or not panel.unproven | panel.awaited, (
                     f"{panel.name} is asked to finish setting up on an unproven build"
                 )
 
@@ -234,7 +298,8 @@ class UpdateSequences(RuleBasedStateMachine):
         )
         for panel in world.present():
             # Only its Try again finishes a WebView step the panel put off.
-            if panel.webview_unfinished and world.update_repair(panel) is not None:
+            if panel.webview_unfinished and world.issue(world.update_issue_id(panel)):
+                world.ignore(panel, on=False)
                 world.try_again(panel)
         self.nothing_was_sent_that_should_not_be()
         for panel in world.present():

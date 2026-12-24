@@ -22,6 +22,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 from unittest.mock import AsyncMock, patch
+from uuid import UUID
 
 from homeassistant.config_entries import SOURCE_USER, ConfigEntry
 from homeassistant.const import CONF_ADDRESS
@@ -58,7 +59,11 @@ from custom_components.panel_assistant.const import (
 from custom_components.panel_assistant.failure_store import async_setup_update_pending
 from custom_components.panel_assistant.identity_records import CONF_INSTALL_IDENTITY
 from custom_components.panel_assistant.issue_ids import panel_failure_issue_id
-from custom_components.panel_assistant.panel_operations import panel_operation_active
+from custom_components.panel_assistant.panel_operations import (
+    claim_panel_operation,
+    panel_operation_active,
+    release_panel_operation,
+)
 from custom_components.panel_assistant.release import (
     _RELEASE_SIGNER_CERTIFICATE_SHA256,
     InstallDescriptor,
@@ -149,6 +154,8 @@ class Sent:
     at: float
     by_owner: bool
     fate: Fate
+    # An earlier update already had its owner asked to finish setting up.
+    setup_asked: bool
 
 
 class _Connection:
@@ -198,7 +205,13 @@ class FakePanel:
         # Builds it was sent and has neither shown, nor refused, nor had
         # cleared by its owner: each holds that build back everywhere.
         self.unproven: set[Build] = set()
+        # Builds whose failure the owner cleared before it showed them: setting up
+        # waits for these, until it shows one it was sent since.
+        self.awaited: set[Build] = set()
+        self._cleared_at = 0.0
         self._staged: Build | None = None
+        # The build whose refusal its install status reports.
+        self._refused: Build | None = None
         self._slot: dict[str, Any] = {"running": False, "component": "", "message": ""}
         self._connection: _Connection | None = None
         # Home Assistant went down while the app was, or wanted to be, connected.
@@ -265,6 +278,7 @@ class FakePanel:
         life = self._life
         self.disconnect()
         self.build = build
+        self._refused = None
         self._slot = {"running": False, "component": "", "message": ""}
 
         @callback
@@ -346,6 +360,19 @@ class FakePanel:
         status = {
             **_STATUS,
             "install_capability": "api",
+            # Every current app says whether its WebView step is finished.
+            "webview": {
+                "schema": 1,
+                "supported": True,
+                "eligible": self.webview_unfinished,
+                "reason": "eligible" if self.webview_unfinished else "current",
+                "candidate": {"sha256": "c" * 64},
+                "transaction": {
+                    "state": "deferred" if self.webview_unfinished else "installed",
+                    "request_id": "request",
+                    "reason": None,
+                },
+            },
             "home_ui": {
                 "state": "ready" if self.home_ready else "not_ready",
                 "reason": "dashboard" if self.home_ready else "starting",
@@ -353,7 +380,7 @@ class FakePanel:
             },
         }
         if op == "snapshot":
-            self.unproven.discard(self.build)
+            self.shows_its_build()
             return (
                 "applied",
                 None,
@@ -364,6 +391,8 @@ class FakePanel:
         if op == "status":
             return "applied", None, status
         if op == "install.status":
+            # Refused only once Home Assistant was there to read it.
+            self.unproven.discard(self._refused)
             return "applied", None, dict(self._slot)
         if op == "install.apk.discard":
             return "applied", None, {"ok": True}
@@ -372,6 +401,19 @@ class FakePanel:
         if op == "install.apk.commit":
             return self._commit()
         return "refused", "unknown_command", None
+
+    def shows_its_build(self) -> None:
+        # Android never goes back to a lower build, so an older one is moot too.
+        self.unproven = {build for build in self.unproven if build > self.build}
+        self.awaited = {build for build in self.awaited if build > self.build}
+        if any(s.build == self.build and s.at > self._cleared_at for s in self.sent):
+            self.awaited.clear()
+
+    def cleared(self) -> None:
+        """The owner cleared the error of every update it was sent."""
+        self.awaited |= self.unproven
+        self.unproven.clear()
+        self._cleared_at = self.world.now
 
     def _stage(self, args: dict[str, Any]) -> tuple[str, str | None, Any]:
         build = self.world.builds[args["blob"]["sha256"]]
@@ -397,14 +439,22 @@ class FakePanel:
         assert build is not None, "asked to install a build it was never sent"
         if fate is Fate.NOT_STARTED:
             return "refused", "refused", {"status": "stale-or-missing"}
+        self._refused = None
         self.world.record_sent(self, build, fate)
-        started = "applied", None, {"status": "started"}
+        # The app names each install, and names it again in what became of it.
+        attempt = {"attempt_id": str(UUID(int=len(self.sent)))}
+        started = "applied", None, {"status": "started", **attempt}
         life = self._life
 
         def later(seconds: float, action: Any) -> None:
             self.world.later(seconds, lambda: action() if life == self._life else None)
 
-        self._slot = {"running": True, "component": "APK", "message": "installing"}
+        self._slot = {
+            "running": True,
+            "component": "APK",
+            "message": "installing",
+            **attempt,
+        }
         old = self.build
         if fate in (Fate.INSTALLS, Fate.INSTALLS_UNANSWERED):
             later(10, lambda: self.restart(build))
@@ -423,11 +473,11 @@ class FakePanel:
 
             def report() -> None:
                 refused = fate is Fate.REFUSED
-                if refused:
-                    self.unproven.discard(build)
+                self._refused = build if refused else None
                 self._slot = {
                     "running": False,
                     "component": "APK",
+                    **attempt,
                     "message": "install failed: storage full"
                     if refused
                     else "install outcome unknown: no reply from the installer",
@@ -457,8 +507,9 @@ class World:
     panels: list[FakePanel] = field(init=False)
     releases: list[Build] = field(default_factory=list)
     builds: dict[str, Build] = field(default_factory=dict)
-    # Panels whose install the owner started, while its call is running.
-    owner_installs: set[str] = field(default_factory=set)
+    # The panel of each install or Try again the owner started and that still
+    # runs: twice when the owner pressed both.
+    owner_installs: list[str] = field(default_factory=list)
     # Panels whose update was already running when automatic updates went off.
     finishing: set[str] = field(default_factory=set)
     # Panels whose update Repair the owner pressed Try again on, while it runs.
@@ -684,8 +735,7 @@ class World:
                 other.name
                 for other in self.present()
                 if other is not panel
-                and other.sent
-                and not other.sent[-1].by_owner
+                and other.entry_id not in self.owner_installs
                 and self.shows_running(other)
             ]:
                 self.broken.append(f"{what} while {others} still updated")
@@ -704,7 +754,8 @@ class World:
                 self.broken.append(f"{what} while {holders} had not shown it runs")
             if self.issue(self.update_issue_id(panel)) is not None:
                 self.broken.append(f"{what} while its Repair stood")
-        panel.sent.append(Sent(build, self.now, by_owner, fate))
+        setup_asked = self.issue(self.setup_issue_id(panel)) is not None
+        panel.sent.append(Sent(build, self.now, by_owner, fate, setup_asked))
         panel.unproven.add(build)
 
     # What happens to the installation.
@@ -747,6 +798,18 @@ class World:
         self.home.run(self.hass.config_entries.async_remove(panel.entry_id))
         self.home.pass_time(1)
 
+    def occupy(self, panel: FakePanel, seconds: float) -> None:
+        """Something other than an update works on the panel, such as a restore."""
+
+        def begin() -> None:
+            if claim_panel_operation(self.hass, panel.entry_id):
+                self.hass.loop.call_later(
+                    seconds, release_panel_operation, self.hass, panel.entry_id
+                )
+
+        self.call(begin)
+        self.home.pass_time(1)
+
     def start(self, work: Coroutine[Any, Any, Any]) -> None:
         """Begin what an owner does not wait for."""
         self.call(lambda: self.hass.async_create_task(work))
@@ -762,7 +825,7 @@ class World:
 
     async def install(self, panel: FakePanel) -> str | None:
         """Press Install on the panel's update; what it was refused with, if it was."""
-        self.owner_installs.add(panel.entry_id)
+        self.owner_installs.append(panel.entry_id)
         try:
             await self.hass.services.async_call(
                 "update",
@@ -773,8 +836,13 @@ class World:
         except HomeAssistantError as err:
             return str(err) or type(err).__name__
         finally:
-            self.owner_installs.discard(panel.entry_id)
+            self._owner_done(panel)
         return None
+
+    def _owner_done(self, panel: FakePanel) -> None:
+        # A restart of Home Assistant has already ended them all.
+        if panel.entry_id in self.owner_installs:
+            self.owner_installs.remove(panel.entry_id)
 
     async def open_repair(self, issue_id: str) -> dict[str, Any]:
         manager = self.hass.data["repairs"]["flow_manager"]
@@ -790,7 +858,7 @@ class World:
         """Open the update Repair and press Try again, waiting for its end."""
 
         async def press() -> None:
-            self.owner_installs.add(panel.entry_id)
+            self.owner_installs.append(panel.entry_id)
             self.retrying.add(panel.entry_id)
             try:
                 flow = await self.open_repair(self.update_issue_id(panel))
@@ -804,7 +872,7 @@ class World:
                 if shown["type"] in ("menu", "form"):
                     manager.async_abort(flow["flow_id"])
             finally:
-                self.owner_installs.discard(panel.entry_id)
+                self._owner_done(panel)
                 self.retrying.discard(panel.entry_id)
 
         self.home.run(press())
@@ -818,7 +886,7 @@ class World:
             await self.step_repair(flow, {"next_step_id": "clear_error"})
             done = await self.step_repair(flow, {})
             assert done["type"] == "create_entry", done
-            panel.unproven.clear()
+            panel.cleared()
 
         self.home.run(clear())
         self.home.pass_time(1)
@@ -842,12 +910,15 @@ class World:
         entry = self.hass.config_entries.async_get_entry(panel.entry_id)
         return entry is not None and CONF_DEVICE_SETUP_OWED in entry.data
 
-    def ignore(self, panel: FakePanel) -> None:
+    def ignore(self, panel: FakePanel, on: bool = True) -> None:
         self.call(
             lambda: ir.async_ignore_issue(
-                self.hass, DOMAIN, self.update_issue_id(panel), True
+                self.hass, DOMAIN, self.update_issue_id(panel), on
             )
         )
+        # Home Assistant itself saves the choice only after ten seconds, so a
+        # power cut before that forgets it.
+        self.home.pass_time(11)
 
     # What the owner sees.
 
