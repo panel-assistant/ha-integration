@@ -401,7 +401,7 @@ async def test_cancelling_while_the_helper_is_awaited_closes_the_connection(
     await hass.config_entries.async_unload(entry.entry_id)
 
 
-@pytest.mark.parametrize("change", ["other_panel", "session_lost"])
+@pytest.mark.parametrize("change", ["other_panel", "session_lost", "approval_asked"])
 async def test_setup_stops_when_the_panel_is_no_longer_the_one_it_checked(
     hass: HomeAssistant,
     hass_ws_client: WsClientFactory,
@@ -410,8 +410,11 @@ async def test_setup_stops_when_the_panel_is_no_longer_the_one_it_checked(
     helper: Any,
     change: str,
 ) -> None:
-    """The kept connection is no way round the checks: it is closed unused."""
-    helper.bootstrap = "launched"
+    """The kept connection is no way round the checks: it is closed unused.
+
+    Nor round an approval the panel asks for instead of answering.
+    """
+    helper.bootstrap = "silent" if change == "approval_asked" else "launched"
     connected = await _local_session_panel(
         hass, hass_ws_client, hass_read_only_access_token, panel
     )
@@ -431,15 +434,20 @@ async def test_setup_stops_when_the_panel_is_no_longer_the_one_it_checked(
         if change == "session_lost" and helper.bootstraps:
             await connected.client.close()
             return
+        if change == "approval_asked" and helper.bootstraps:
+            await connected.reply(event, "pending_approval")
+            return
         await helper.answer(connected, event)
 
     flow = await _open_setup_repair(hass, entry)
     async with _answering(connected, answer):
         result = await _submit(flow)
-    assert result["errors"] == {
-        "base": "panel_identity_changed"
-        if change == "other_panel"
-        else "panel_connection_unavailable"
+    assert result.get("errors") == {
+        "base": {
+            "other_panel": "panel_identity_changed",
+            "session_lost": "panel_connection_unavailable",
+            "approval_asked": "panel_approval",
+        }[change]
     }
     _assert_left_to_owner(hass, entry)
     assert not (panel.directory / "calls").exists()
