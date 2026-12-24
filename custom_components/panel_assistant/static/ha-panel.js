@@ -14162,7 +14162,8 @@ var fi = class {
 				command_id: n.command_id,
 				outcome: "applied"
 			});
-		} else if (n.op === "subscribe") {
+		} else if (l.connected === !1) o();
+		else if (n.op === "subscribe") {
 			let e = Promise.resolve().then(() => l.subscribeMessage((e) => {
 				if (e?.closed === !0) {
 					if (this.#n.delete(n.command_id), i !== this.#r) return;
