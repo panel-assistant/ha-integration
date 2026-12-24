@@ -181,6 +181,24 @@ test('dirty YAML survives list refresh, inspect, reconnect and edits during save
   assert.equal(calls(hass).find(m=>m.action==='save').yaml,'first edit');
 });
 
+// Home Assistant drops the whole page element when its browser tab has been hidden for five minutes, or when
+// another Home Assistant page opens, and builds a new one on return. The address is the same both times.
+test('an unsaved profile is still there after Home Assistant removes the page and builds it again',async()=>{
+  const {hass}=fixture();
+  const first=await mount(hass,false,'/all/profiles');await tick();await tick();
+  click(first.$,'new');
+  const draft='schema: 2\nid: my-wall\ndisplay_name: My wall\n';
+  first.$('#pr-yaml').value=draft;first.$('#pr-yaml').fire('input');
+  // Control: while the page element stays, a library change and a reconnect both keep the draft.
+  await hass.notice('profiles');hass.connection.listeners.get('ready')?.();for(let n=0;n<4;n++)await tick();
+  assert.equal(first.$('#pr-yaml').value,draft,'the draft is kept while the page stays');
+  assert.equal(calls(hass).some(m=>m.action==='save'),false,'the draft was never saved');
+
+  first.panel.isConnected=false;first.panel.disconnectedCallback();await tick();
+  const second=await mount(hass,false,'/all/profiles');for(let n=0;n<4;n++)await tick();
+  assert.equal(second.$('#pr-yaml').value,draft,`the owner's unsaved YAML is back (status shown: "${second.$('#pr-status').textContent}")`);
+});
+
 test('a panel-only custom row copies that exact revision to the library, and a library row is used by assigning it',async()=>{
   const f=fixture();
   const localRef={id:'local',revision:'e'.repeat(64)};
