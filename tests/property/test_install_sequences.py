@@ -562,14 +562,20 @@ class InstallMachine(RuleBasedStateMachine):
         with patch.object(hass.config_entries.flow, "async_init", finalize):
             refused = await flow._async_retry()
         executor = await async_get_install_executor(hass)
-        self.panel.must(
-            self.faults > faults
-            or all(
+
+        def carried_on() -> bool:
+            return self.faults > faults or all(
                 job.job_id in executor._tasks
                 for job in self._unfinished()
                 if job.phase in LIVE_WORK
-            ),
-            "Try again left an install that nobody carries on",
+            )
+
+        for _ in range(100):
+            if not carried_on():
+                # Another press may be about to start the one it saved.
+                await asyncio.sleep(0)
+        self.panel.must(
+            carried_on(), "Try again left an install that nobody carries on"
         )
         if refused is not None:
             self.refused_at = self._now()

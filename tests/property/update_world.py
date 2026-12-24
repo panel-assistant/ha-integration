@@ -206,6 +206,8 @@ class FakePanel:
         # Builds it was sent and has neither shown, nor refused, nor had
         # cleared by its owner: each holds that build back everywhere.
         self.unproven: set[Build] = set()
+        # Whether the last build sent was still unanswered from before.
+        self.sent_again = False
         # Builds whose failure the owner cleared before it showed them: setting up
         # waits for these, until it shows one it was sent since.
         self.awaited: set[Build] = set()
@@ -403,8 +405,9 @@ class FakePanel:
             return "applied", None, status
         if op == "install.status":
             # An answer only to the update that waits for it: one that a restart
-            # of Home Assistant ended leaves its build to the owner.
-            if self.world.shows_running(self):
+            # of Home Assistant ended leaves its build to the owner, and so does
+            # an earlier one that never answered.
+            if self.world.shows_running(self) and not self.sent_again:
                 self.unproven.discard(self._refused)
             return "applied", None, dict(self._slot)
         if op == "install.apk.discard":
@@ -810,6 +813,7 @@ class World:
                 self.broken.append(f"{what} while its Repair stood")
         setup_asked = self.issue(self.setup_issue_id(panel)) is not None
         panel.sent.append(Sent(build, self.now, fate, setup_asked))
+        panel.sent_again = build in panel.unproven
         panel.unproven.add(build)
         panel.may_set_up = True
 

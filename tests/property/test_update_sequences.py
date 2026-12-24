@@ -370,6 +370,26 @@ def machine(tmp_path_factory: pytest.TempPathFactory) -> type[UpdateSequences]:
     return Machine
 
 
+@pytest.mark.parametrize("fate", Fate)
+def test_each_way_an_update_ends(machine: type[UpdateSequences], fate: Fate) -> None:
+    """An automatic update, and the Try again after it that the panel refuses."""
+    sequence = machine()
+
+    def rules_hold(seconds: int) -> None:
+        sequence.time_passes(seconds=seconds)
+        for check in sequence.invariants:
+            check.function(sequence)
+
+    try:
+        sequence.begin(released=1, automatic=True, fates=(fate, Fate.INSTALLS))
+        rules_hold(300)
+        if any(_repair_shown(sequence.world, panel) for panel in sequence.world.panels):
+            sequence.owner_tries_again(index=0, fate=Fate.REFUSED)
+            rules_hold(45)
+    finally:
+        sequence.teardown()
+
+
 def test_random_sequences_of_updates_and_repairs(machine: Any) -> None:
     examples = settings().max_examples // 2
     shorten = [Phase.shrink] if examples > 100 else []
