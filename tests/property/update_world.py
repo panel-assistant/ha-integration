@@ -392,8 +392,10 @@ class FakePanel:
         if op == "status":
             return "applied", None, status
         if op == "install.status":
-            # Refused only once Home Assistant was there to read it.
-            self.unproven.discard(self._refused)
+            # An answer only to the update that waits for it: one that a restart
+            # of Home Assistant ended leaves its build to the owner.
+            if self.world.shows_running(self):
+                self.unproven.discard(self._refused)
             return "applied", None, dict(self._slot)
         if op == "install.apk.discard":
             return "applied", None, {"ok": True}
@@ -405,7 +407,9 @@ class FakePanel:
 
     def shows_its_build(self) -> None:
         # Android never goes back to a lower build, so an older one is moot too.
-        self.unproven = {build for build in self.unproven if build > self.build}
+        # A build that never shows its dashboard is not one that works.
+        if self.home_ready:
+            self.unproven = {build for build in self.unproven if build > self.build}
         self.awaited = {build for build in self.awaited if build > self.build}
         if any(s.build == self.build and s.at > self._cleared_at for s in self.sent):
             self.awaited.clear()
@@ -613,8 +617,16 @@ class World:
         raise ReleaseResolutionError
 
     async def _attempt_setup(
-        self, hass: HomeAssistant, entry: ConfigEntry, coordinator: Any, **_: Any
+        self,
+        hass: HomeAssistant,
+        entry: ConfigEntry,
+        coordinator: Any,
+        *,
+        refresh: bool = False,
+        **_: Any,
     ) -> dict[str, Any] | None:
+        if refresh:
+            await coordinator.async_refresh()
         health: PanelHealth | None = (
             coordinator.data.health if coordinator.data is not None else None
         )
