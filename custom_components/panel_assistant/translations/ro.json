@@ -1589,7 +1589,7 @@
     },
     "wake_word_kept": {
       "title": "{panel} a păstrat propriul model pentru cuvântul de activare {wake_word}.",
-      "description": "{panel} și-a păstrat propriul model pentru {wake_word}. Poți aștepta până când vrei să folosească modelul comun.\n\n1. [Deschide cuvintele de activare]({configure_url}).\n2. Dacă vrei modelul comun, importă manifestul .json și fișierul .tflite al acestuia. Importul făcut aici înlocuiește copia comună și poate actualiza și alte panouri."
+      "description": "{panel} kept its own model for {wake_word}, so you can leave this until you want it to use the shared model.\n\n1. [Open wake words]({configure_url}).\n2. If you want the shared model, import its .json manifest and .tflite file. Importing here replaces the shared copy and can update other panels.\n3. If the page shows **Change in All panels** and no import button, open **All panels**, choose **Settings**, and import the shared model's two files on the **Voice assistant** card under a new file name. Then tick that wake word."
     },
     "wake_word_refused": {
       "title": "{panel} nu a putut instala cuvântul de activare {wake_word}.",
@@ -1597,7 +1597,7 @@
         "step": {
           "init": {
             "title": "Remediază eroarea panoului",
-            "description": "Dacă actualul cuvânt de activare încă funcționează pe {panel}, poți aștepta până când ai nevoie de cuvântul de activare comun.\n\n{panel} nu a putut adăuga cuvântul de activare comun {wake_word}. A afișat mesajul „{reason}”.\n\nPentru remediere:\n1. [Deschide cuvintele de activare]({configure_url}) și verifică dacă manifestul .json și modelul .tflite provin din aceeași descărcare microWakeWord.\n2. Dacă mesajul arată că numele este deja folosit, verifică înainte de import cuvintele de activare care există deja pe panou. Importul făcut aici înlocuiește copia comună și poate actualiza și alte panouri.\n3. Dacă fișierele corespund și panoul continuă să refuze modelul, folosește această remediere pentru a copia un raport pentru asistență sau pentru a-l trimite dezvoltatorului.\n\n[Află mai multe]({learn_more_url})",
+            "description": "If your current wake word on {panel} still works, this can wait until you need the shared wake word.\n\n{panel} could not add the shared wake word {wake_word}. It reported “{reason}”.\n\nTo fix:\n1. Check that the .json manifest and .tflite model came from the same microWakeWord download.\n2. [Open wake words]({configure_url}) and import the two files again. If the message says the name is already in use, check the wake words already on that panel first. Importing here replaces the shared copy and can update other panels.\n3. If the page shows **Change in All panels** and no import button, open **All panels** and choose **Settings**. In the advanced settings of the **Voice assistant** card, select **Remove** for {wake_word}, then import the two files there.\n4. If the files match and the panel still refuses the model, use this Repair to copy a support report or send it to the developer.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "send_report": "Trimite dezvoltatorului",
               "support_report": "Raport pentru asistență",
@@ -1967,7 +1967,7 @@
         "step": {
           "init": {
             "title": "Verifică instalarea pe panou",
-            "description": "The panel keeps its existing apps, so installing Panel Assistant can wait until you need it.\n\nHome Assistant could not download, check or save the installation file, or could not copy it safely to the panel.\n\n1. Check that Home Assistant has free storage space, then choose the retry option here.\n2. If it fails again, choose the option to send a report to the developer to ask for help.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
+            "description": "The panel keeps its existing apps, so installing Panel Assistant can wait until you need it.\n\nHome Assistant could not download, check or save the installation file, or could not copy it safely to the panel.\n\n1. Check that Home Assistant has internet access and free storage space, then choose the retry option here.\n2. If it fails again, choose the option to send a report to the developer to ask for help.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Încearcă din nou",
               "send_report": "Trimite dezvoltatorului",

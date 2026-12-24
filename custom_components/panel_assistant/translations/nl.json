@@ -1589,7 +1589,7 @@
     },
     "wake_word_kept": {
       "title": "{panel} heeft zijn eigen activeringswoord {wake_word} behouden.",
-      "description": "{panel} heeft het eigen model voor {wake_word} behouden. Dit kan wachten tot je wilt dat het paneel het gedeelde model gebruikt.\n\n1. [Open de activeringswoorden]({configure_url}).\n2. Als je het gedeelde model wilt gebruiken, importeer dan het bijbehorende .json-manifest en .tflite-bestand. Door hier te importeren vervang je de gedeelde kopie en kunnen andere panelen worden bijgewerkt."
+      "description": "{panel} kept its own model for {wake_word}, so you can leave this until you want it to use the shared model.\n\n1. [Open wake words]({configure_url}).\n2. If you want the shared model, import its .json manifest and .tflite file. Importing here replaces the shared copy and can update other panels.\n3. If the page shows **Change in All panels** and no import button, open **All panels**, choose **Settings**, and import the shared model's two files on the **Voice assistant** card under a new file name. Then tick that wake word."
     },
     "wake_word_refused": {
       "title": "{panel} kon het activeringswoord {wake_word} niet installeren.",
@@ -1597,7 +1597,7 @@
         "step": {
           "init": {
             "title": "Paneelfout oplossen",
-            "description": "Als je huidige activeringswoord op {panel} nog werkt, kan dit wachten tot je het gedeelde activeringswoord nodig hebt.\n\n{panel} kon het gedeelde activeringswoord {wake_word} niet toevoegen. Het paneel meldde: ‘{reason}’.\n\nZo los je dit op:\n1. [Open de activeringswoorden]({configure_url}) en controleer of het .json-manifest en het .tflite-model uit dezelfde microWakeWord-download komen.\n2. Als de melding zegt dat de naam al in gebruik is, controleer dan vóór het importeren de activeringswoorden die al op dat paneel staan. Door hier te importeren vervang je de gedeelde kopie en kunnen andere panelen worden bijgewerkt.\n3. Als de bestanden bij elkaar horen en het paneel het model nog steeds weigert, gebruik dan deze reparatie om een ondersteuningsrapport te kopiëren of naar de ontwikkelaar te sturen.\n\n[Meer informatie]({learn_more_url})",
+            "description": "If your current wake word on {panel} still works, this can wait until you need the shared wake word.\n\n{panel} could not add the shared wake word {wake_word}. It reported “{reason}”.\n\nTo fix:\n1. Check that the .json manifest and .tflite model came from the same microWakeWord download.\n2. [Open wake words]({configure_url}) and import the two files again. If the message says the name is already in use, check the wake words already on that panel first. Importing here replaces the shared copy and can update other panels.\n3. If the page shows **Change in All panels** and no import button, open **All panels** and choose **Settings**. In the advanced settings of the **Voice assistant** card, select **Remove** for {wake_word}, then import the two files there.\n4. If the files match and the panel still refuses the model, use this Repair to copy a support report or send it to the developer.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "send_report": "Naar de ontwikkelaar sturen",
               "support_report": "Ondersteuningsrapport",
@@ -1967,7 +1967,7 @@
         "step": {
           "init": {
             "title": "Controleer de installatie op het paneel",
-            "description": "The panel keeps its existing apps, so installing Panel Assistant can wait until you need it.\n\nHome Assistant could not download, check or save the installation file, or could not copy it safely to the panel.\n\n1. Check that Home Assistant has free storage space, then choose the retry option here.\n2. If it fails again, choose the option to send a report to the developer to ask for help.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
+            "description": "The panel keeps its existing apps, so installing Panel Assistant can wait until you need it.\n\nHome Assistant could not download, check or save the installation file, or could not copy it safely to the panel.\n\n1. Check that Home Assistant has internet access and free storage space, then choose the retry option here.\n2. If it fails again, choose the option to send a report to the developer to ask for help.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Opnieuw proberen",
               "send_report": "Naar de ontwikkelaar sturen",

@@ -334,6 +334,7 @@ export class ProfilesLibrary {
     this.#statusFor = target;
     this.#checkedKey = this.#observations.session(target);
     this.#error = false;
+    this.#detail = '';
     this.render();
     try {
       const view = await this.#ws('validate', { entry_id: target, yaml });
@@ -587,7 +588,7 @@ export class ProfilesLibrary {
         if(mine()){
           this.#inspected=false;this.#detail=m=>results.map(r=>`${this.#library.panelName(r.entry_id)}: ${stateName(r.state,m)}${r.ref?` · ${r.ref.id} @ ${r.ref.revision}`:''}${r.reason?` · ${r.reason}`:''}${r.assignment_changed?` · ${m.assignmentChanged}`:''}`).join('\n')+`\n\n${JSON.stringify(results,null,2)}`;
           const changed=results.some(r=>r.assignment_changed||r.reason==='assignment_changed');
-          this.#error=results.some(r=>r.state!=='delivered')||changed;this.#status=changed?'assignmentChanged':this.#error?'sendAgainFailed':'reconcileResult';
+          this.#error=results.some(r=>r.state!=='delivered')||changed;this.#status=changed?'assignmentChanged':results.some(r=>r.result?.compatible===false)?'stateRejected':this.#error?'sendAgainFailed':'reconcileResult';
         }
         await this.load();
       } else if(action==='save'||action==='capture') {
@@ -737,7 +738,7 @@ export class ProfilesLibrary {
     if(this.#statusFor&&this.#statusFor===this.#target&&this.#statusAt&&this.#statusAt!==this.#observations.session(this.#target)&&!this.#busy){this.#status='';this.#error=false;this.#detail='';this.#statusFor='';this.#statusAt='';}
     if(!this.#checkedKey||this.#checkedKey===this.#observations.session(this.#target))return;
     this.#checkedKey='';this.#validating++;this.#editor.report(null);
-    if(this.#statusFor===this.#target){this.#status='';this.#error=false;this.#statusFor='';}
+    if(this.#statusFor===this.#target){this.#status='';this.#error=false;this.#detail='';this.#statusFor='';}
   }
   render() {
     this.#dropStaleCheck();

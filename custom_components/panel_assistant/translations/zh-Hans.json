@@ -1589,7 +1589,7 @@
     },
     "wake_word_kept": {
       "title": "{panel} 保留了自己的唤醒词 {wake_word}。",
-      "description": "{panel} 保留了自己的 {wake_word} 模型。如果希望使用共享模型，可以到那时再处理。\n\n1. [打开唤醒词设置]({configure_url})。\n2. 如果想使用共享模型，请导入它的 .json 清单和 .tflite 文件。在此处导入会替换共享副本，也可能更新其他面板。"
+      "description": "{panel} kept its own model for {wake_word}, so you can leave this until you want it to use the shared model.\n\n1. [Open wake words]({configure_url}).\n2. If you want the shared model, import its .json manifest and .tflite file. Importing here replaces the shared copy and can update other panels.\n3. If the page shows **Change in All panels** and no import button, open **All panels**, choose **Settings**, and import the shared model's two files on the **Voice assistant** card under a new file name. Then tick that wake word."
     },
     "wake_word_refused": {
       "title": "{panel} 无法安装唤醒词 {wake_word}。",
@@ -1597,7 +1597,7 @@
         "step": {
           "init": {
             "title": "解决面板错误",
-            "description": "如果 {panel} 上当前的唤醒词仍可使用，可以等到需要共享唤醒词时再处理。\n\n{panel} 无法添加共享唤醒词 {wake_word}。它报告：“{reason}”。\n\n解决方法：\n1. [打开唤醒词设置]({configure_url})，确认 .json 清单和 .tflite 模型来自同一次 microWakeWord 下载。\n2. 如果消息显示名称已被使用，请先检查该面板上已有的唤醒词，再导入。在此处导入会替换共享副本，也可能更新其他面板。\n3. 如果两个文件匹配，但面板仍拒绝该模型，请通过此修复项复制支持报告，或将报告发送给开发者。\n\n[了解更多]({learn_more_url})",
+            "description": "If your current wake word on {panel} still works, this can wait until you need the shared wake word.\n\n{panel} could not add the shared wake word {wake_word}. It reported “{reason}”.\n\nTo fix:\n1. Check that the .json manifest and .tflite model came from the same microWakeWord download.\n2. [Open wake words]({configure_url}) and import the two files again. If the message says the name is already in use, check the wake words already on that panel first. Importing here replaces the shared copy and can update other panels.\n3. If the page shows **Change in All panels** and no import button, open **All panels** and choose **Settings**. In the advanced settings of the **Voice assistant** card, select **Remove** for {wake_word}, then import the two files there.\n4. If the files match and the panel still refuses the model, use this Repair to copy a support report or send it to the developer.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "send_report": "发送给开发者",
               "support_report": "支持报告",
@@ -1967,7 +1967,7 @@
         "step": {
           "init": {
             "title": "检查面板上的安装情况",
-            "description": "The panel keeps its existing apps, so installing Panel Assistant can wait until you need it.\n\nHome Assistant could not download, check or save the installation file, or could not copy it safely to the panel.\n\n1. Check that Home Assistant has free storage space, then choose the retry option here.\n2. If it fails again, choose the option to send a report to the developer to ask for help.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
+            "description": "The panel keeps its existing apps, so installing Panel Assistant can wait until you need it.\n\nHome Assistant could not download, check or save the installation file, or could not copy it safely to the panel.\n\n1. Check that Home Assistant has internet access and free storage space, then choose the retry option here.\n2. If it fails again, choose the option to send a report to the developer to ask for help.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "重试",
               "send_report": "发送给开发者",

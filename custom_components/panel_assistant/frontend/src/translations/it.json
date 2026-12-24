@@ -346,7 +346,7 @@
     "voiceErrorLastWord": "Every panel needs at least one wake word. Tick another one first.",
     "voiceErrorUnavailable": "That wake word is no longer available. Choose another. If it is still listed, remove it and add it again.",
     "voiceErrorDownload": "Panel Assistant could not add that wake word. Check that Home Assistant has an internet connection, then select Add again. If it still fails, choose another wake word.",
-    "voiceErrorName": "That .json file name cannot be used for a new wake word. Rename the file so it starts with a letter and uses only the letters a to z and numbers, then import both files again. To replace a wake word you added, remove it first.",
+    "voiceErrorName": "That .json file name cannot be used for a new wake word. Another wake word may already use it. Give the file a different name that starts with a letter and uses only the letters a to z and numbers, then import both files again. To replace a wake word you added, remove it first.",
     "voiceErrorRefused": "Panel Assistant cannot use those files as a wake word. Choose the .json file and the .tflite file that belong together, then import both again. If that fails, see How to train your own.",
     "voiceImportFiles": "Seleziona insieme i file .json e .tflite della parola di attivazione.",
     "descriptions": "Descrizioni",

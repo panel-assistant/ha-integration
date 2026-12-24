@@ -404,6 +404,25 @@ test('a Check result still shown follows the language',async()=>{
   assert.doesNotMatch(text($('#pr-issues')),/Connection lost/);
 });
 
+test('a panel refusal goes from the last panel reply when the next Check runs',async()=>{
+  const f=fixture();const {$}=await open(f);
+  await pick($,stock.key);f.hold.validate=async()=>({outcome:'refused',code:'panel-busy'});
+  click($,'validate');await settle();
+  assert.match($('#pr-detail').textContent,/panel-busy/);
+  f.hold.validate=async()=>({outcome:'applied',result:{compatible:true,issues:[],diff_from_active:[]}});
+  click($,'validate');await settle();
+  assert.equal($('#pr-status').textContent,M.valid);
+  assert.doesNotMatch($('#pr-detail').textContent,/panel-busy/);
+});
+
+test('Send again asks for another profile when the panel says this one does not fit it',async()=>{
+  const f=fixture();f.state.panels[0].convergence={state:'error',desired_ref:stock.ref};
+  const {$}=await open(f);
+  f.hold.reconcile=async()=>({results:[{entry_id:'one',state:'refused',code:'profile_invalid',result:{compatible:false},ref:stock.ref}]});
+  $('#pr-panels').fire('click',{target:{closest:()=>({dataset:{entry:'one'}})}});await settle();
+  assert.equal($('#pr-status').textContent,M.stateRejected);
+});
+
 test('an edit notice and a Send again report still shown follow the language',async()=>{
   const DE=frontendMessages('profiles','de');
   const f=fixture();f.state.panels[0].convergence={state:'refused',desired_ref:stock.ref};
