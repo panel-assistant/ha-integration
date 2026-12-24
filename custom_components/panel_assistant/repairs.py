@@ -922,8 +922,11 @@ class InstallerFailureFlow(RepairsFlow):
             if previous["kind"] == "install":
                 manager = await async_get_install_job_manager(self.hass)
                 receipt = await manager.async_get(previous["job_id"])
-                fresh = await async_retry_install_job(self.hass, receipt)
                 executor = await async_get_install_executor(self.hass)
+                # An install whose worker stopped is ended, as the add dialog
+                # does; the new one would only join it and never run.
+                await executor.async_end_stalled_jobs(stopped_now=True)
+                fresh = await async_retry_install_job(self.hass, receipt)
                 finished = await executor.async_wait(fresh.job_id)
                 if finished.phase is not InstallPhase.HEALTHY_UNCLAIMED:
                     return "retry_failed"
