@@ -933,7 +933,7 @@ class InstallerFailureFlow(RepairsFlow):
                 ):
                     # The panel may still be installing: its owner is told to
                     # look first, and the next Retry starts.
-                    return "retry_failed"
+                    return "retry_panel_ambiguous"
                 fresh = await async_retry_install_job(self.hass, receipt)
                 finished = await executor.async_wait(fresh.job_id)
                 if finished.phase is not InstallPhase.HEALTHY_UNCLAIMED:
