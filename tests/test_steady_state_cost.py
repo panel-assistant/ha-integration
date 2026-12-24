@@ -24,7 +24,7 @@ from datetime import timedelta
 from time import thread_time_ns
 from types import SimpleNamespace
 from typing import Any
-from unittest.mock import AsyncMock, patch
+from unittest.mock import patch
 
 import pytest
 import yaml  # type: ignore[import-untyped]
@@ -88,7 +88,7 @@ MOST_PER_CHANGE = 4
 # A leak in every poll leaves at least one object per panel in every round, which
 # the larger fleets cannot hide under this. The test's own bookkeeping can add a
 # few, and a cache filled once shows in one round only.
-MOST_KEPT_EVERY_ROUND = 10
+MOST_KEPT_EVERY_ROUND = 5
 
 OFFERS = {"offer": ("0.9.12", 1200), "current": (HEALTH.version, INSTALLED_CODE)}
 CARRIERS = ("session", "http")
@@ -164,7 +164,7 @@ class Fleet:
                     "categories": {"apk": 90_000_000},
                 },
                 "webview": {
-                    **observation(eligible=False),
+                    **observation(eligible=True),
                     "profile_id": PROFILE,
                     "android_sdk": 27,
                     "supported_abis": ["arm64-v8a", "armeabi-v7a"],
@@ -285,11 +285,11 @@ class Cost:
 class Meter:
     """Counts at seams Home Assistant, PyYAML and the release catalogue own.
 
-    Profile parsing is counted at ``yaml.load``, which every PyYAML entry point
-    and loader goes through. An offer is counted by the published builds weighed
-    against the update policy (``build_allowed``, once per build): nothing can be
-    offered without that, and an offer kept from before does not repeat it. Here
-    one build is published, so one check is one offer worked out.
+    Profile parsing is counted at ``yaml.load``, which ``safe_load`` and every
+    reader of a whole profile here goes through. An offer is counted by the
+    published builds weighed against the update policy (``build_allowed``, once per
+    build): nothing can be offered without that, and an offer kept from before does
+    not repeat it. Here one build is published, so one check is one offer worked out.
     """
 
     def __init__(self) -> None:
@@ -476,13 +476,17 @@ async def _measure(hass: HomeAssistant, offer: str, carrier: str) -> Costs:
     hass.bus.async_listen(EVENT_STATE_CHANGED, state_changed)
     # Debugging the loop keeps a stack for every timer, which no user pays for.
     hass.loop.set_debug(False)
-    release = SimpleNamespace(artifact=_release(*OFFERS[offer]))
+
+    async def releases(*_: object, **__: object) -> list[SimpleNamespace]:
+        """The same releases, read anew each time as the real catalogue is."""
+        return [SimpleNamespace(artifact=_release(*OFFERS[offer]))]
+
     with (
         fleet.answering_http(),
         patch.object(
             feed_coordinator,
             "async_resolve_update_candidates",
-            AsyncMock(return_value=[release]),
+            releases,
         ),
         meter.installed(),
     ):
@@ -493,6 +497,7 @@ async def _measure(hass: HomeAssistant, offer: str, carrier: str) -> Costs:
                     assert await hass.config_entries.async_setup(entry.entry_id)
             else:
                 assert await async_setup_component(hass, DOMAIN, {})
+                assert meter.cost.parses, "a start reads the supplied profiles"
             await hass.async_block_till_done(wait_background_tasks=True)
             entries += joining
             assert all(entry.state is ConfigEntryState.LOADED for entry in entries)
@@ -539,6 +544,12 @@ async def _measure_fleet(
     await _poll(hass)
     quiet = await rounds(QUIET_ROUNDS, weigh=True)
 
+    # Every update entity hears the shared release list, read again unchanged,
+    # and automatic updates then ask after every panel's offer for each of them.
+    listed = meter.cost = Cost(panels, 1)
+    await feed_coordinator.async_get_stable_release_coordinator(hass).async_refresh()
+    await hass.async_block_till_done(wait_background_tasks=True)
+
     # The app measures its storage again every minute, and finds the same.
     for index in range(1, panels + 1):
         fleet.measured[index] = fleet.measured.get(index, 1_790_000_000_000) + 60_000
@@ -560,7 +571,7 @@ async def _measure_fleet(
     assert status.attributes["renderer_order"] == ["webview", "gecko"]
     assert update is not None
     assert update.state == ("on" if offer == "offer" else "off")
-    return {"quiet": quiet, "measured": measured, "changed": changed}
+    return {"quiet": quiet, "listed": listed, "measured": measured, "changed": changed}
 
 
 # One run per offer and carrier serves every assertion about it: whichever test
@@ -630,14 +641,16 @@ def _per_panel(costs: Costs, kind: str, counted: str) -> dict[int, float]:
     }
 
 
-async def test_quiet_rounds_parse_no_profile_document(costs: Costs) -> None:
+@pytest.mark.parametrize("kind", ["quiet", "listed"])
+async def test_nothing_new_parses_no_profile_document(costs: Costs, kind: str) -> None:
     """A panel that says nothing new does not have its profile read again."""
-    assert _per_panel(costs, "quiet", "parses") == dict.fromkeys(costs, 0)
+    assert _per_panel(costs, kind, "parses") == dict.fromkeys(costs, 0)
 
 
-async def test_quiet_rounds_work_out_no_offer(costs: Costs) -> None:
+@pytest.mark.parametrize("kind", ["quiet", "listed"])
+async def test_nothing_new_works_out_no_offer(costs: Costs, kind: str) -> None:
     """The offer stands until something it depends on changes."""
-    assert _per_panel(costs, "quiet", "offers") == dict.fromkeys(costs, 0)
+    assert _per_panel(costs, kind, "offers") == dict.fromkeys(costs, 0)
 
 
 @pytest.mark.parametrize("counted", ["parses", "offers"])
@@ -660,6 +673,8 @@ async def test_news_costs_its_own_panel_a_bounded_amount(
     assert all(
         own <= MOST_PER_CHANGE and others == 0 for own, others in spent.values()
     ), f"(own, others) by fleet size: {spent}"
+    if counted == "offers":
+        assert all(own for own, _ in spent.values()), "the news reached no offer"
 
 
 async def test_a_panel_costs_the_same_in_a_large_fleet(costs: Costs) -> None:
@@ -687,7 +702,11 @@ async def test_quiet_rounds_rewrite_no_store(costs: Costs) -> None:
 
 
 async def test_quiet_rounds_keep_no_more_objects(costs: Costs) -> None:
-    """Polls leave nothing behind that adds up over the days between restarts."""
+    """Polls leave no objects behind that add up over the days between restarts.
+
+    The collector does not track text or numbers, so a leak of those alone
+    would not show.
+    """
     kept = {
         n: min(kinds["quiet"].kept, key=Counter.total) for n, kinds in costs.items()
     }
