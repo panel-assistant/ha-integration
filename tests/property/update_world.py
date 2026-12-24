@@ -48,6 +48,7 @@ from custom_components.panel_assistant.client import HaPaneldClient, PanelHealth
 from custom_components.panel_assistant.client_errors import CannotConnectError
 from custom_components.panel_assistant.const import (
     CONF_DEVICE_SETUP,
+    CONF_DEVICE_SETUP_OWED,
     CONF_SESSION_WRITES,
     CONF_TRANSPORT_USER_ID,
     DEVICE_SETUP_ADOPT,
@@ -70,6 +71,8 @@ from custom_components.panel_assistant.transport import ws_command_result, ws_he
 from .virtual_home import VirtualHome
 
 USER_ID = "panel-user"
+# At most this long from choosing a panel to its install request: the download.
+PICK_TO_SEND = 5
 _STATUS = json.loads(
     (Path(__file__).parent.parent / "fixtures" / "status.json").read_text()
 )
@@ -120,6 +123,7 @@ OLD = Build(800, "1.0.0")
 PAIRED = Build(900, "1.1.0")
 # A newer release of the app alone, which only the owner installs.
 NEWER = Build(950, "1.2.0")
+NEWEST = Build(990, "1.3.0")
 
 
 class Fate(Enum):
@@ -187,6 +191,7 @@ class FakePanel:
         self.fate = Fate.INSTALLS
         self.home_ready = True
         self.webview_reason: str | None = None
+        self.webview_unfinished = False
         self.setup_ready = True
         self.present = True
         self.sent: list[Sent] = []
@@ -415,18 +420,25 @@ class FakePanel:
             self._slot = {"running": False, "component": "", "message": ""}
             return None
         else:
-            reason = "no_space" if fate is Fate.REFUSED else "unknown_reply"
 
             def report() -> None:
-                if fate is Fate.REFUSED:
+                refused = fate is Fate.REFUSED
+                if refused:
                     self.unproven.discard(build)
                 self._slot = {
                     "running": False,
                     "component": "APK",
-                    "message": "install failed: reported by the panel",
+                    "message": "install failed: storage full"
+                    if refused
+                    else "install outcome unknown: no reply from the installer",
                     "presentation": {
-                        "code": "install-failed",
-                        "params": {"install_reason": reason},
+                        "code": "install-retryable-failure",
+                        "params": {
+                            "component": "apk",
+                            "install_reason": "no_space"
+                            if refused
+                            else "unknown_reply",
+                        },
                     },
                 }
 
@@ -449,7 +461,9 @@ class World:
     owner_installs: set[str] = field(default_factory=set)
     # Panels whose update was already running when automatic updates went off.
     finishing: set[str] = field(default_factory=set)
-    # Every rule an install broke, in words.
+    # Panels whose update Repair the owner pressed Try again on, while it runs.
+    retrying: set[str] = field(default_factory=set)
+    # Every rule an install or a setup pass broke, in words.
     broken: list[str] = field(default_factory=list)
     _stack: ExitStack[Any] = field(default_factory=ExitStack)
     # What the panels do next, by the simulated time it is due.
@@ -536,7 +550,9 @@ class World:
         self, _hass: HomeAssistant, entry_id: str, **_kwargs: Any
     ) -> str | None:
         await asyncio.sleep(1)
-        return self.panel(entry_id).webview_reason
+        panel = self.panel(entry_id)
+        panel.webview_unfinished = panel.webview_reason is not None
+        return panel.webview_reason
 
     async def _resolve(self, _hass: HomeAssistant, tag: str) -> ReleaseArtifact:
         for build in self.releases:
@@ -551,6 +567,11 @@ class World:
             coordinator.data.health if coordinator.data is not None else None
         )
         panel = self.panel(entry.entry_id)
+        if (
+            self.issue(self.update_issue_id(panel)) is not None
+            and panel.entry_id not in self.retrying
+        ):
+            self.broken.append(f"{panel.name} was set up under its update Repair")
         if (
             health is None
             or not panel.online
@@ -622,6 +643,7 @@ class World:
         for panel in self.panels:
             panel.forget_connection()
         self.owner_installs.clear()
+        self.retrying.clear()
         self.finishing.clear()
         self.home.clock.now += seconds
         self.home.start()
@@ -629,6 +651,13 @@ class World:
             self.call(partial(self._arm, planned))
         for panel in self.panels:
             panel.come_back(2)
+
+    def settle(self, done: Callable[[], bool]) -> None:
+        """Give what must happen by itself time to happen, and time to go wrong."""
+        for _ in range(25):
+            self.home.pass_time(60)
+            if done():
+                break
 
     def call(self, action: Any) -> None:
         """Run a synchronous step on the event loop."""
@@ -651,10 +680,26 @@ class World:
             what = f"{build.version} was sent to {panel.name} automatically"
             if not self.automatic and panel.entry_id not in self.finishing:
                 self.broken.append(f"{what} while that is off")
+            if others := [
+                other.name
+                for other in self.present()
+                if other is not panel
+                and other.sent
+                and not other.sent[-1].by_owner
+                and self.shows_running(other)
+            ]:
+                self.broken.append(f"{what} while {others} still updated")
             if build != PAIRED:
                 self.broken.append(f"{what}, which is not the declared build")
             if holders := [
-                other.name for other in self.present() if build in other.unproven
+                other.name
+                for other in self.present()
+                if build in other.unproven
+                # Not one the owner sent after this panel had been picked.
+                and any(
+                    sent.build == build and sent.at < self.now - PICK_TO_SEND
+                    for sent in other.sent
+                )
             ]:
                 self.broken.append(f"{what} while {holders} had not shown it runs")
             if self.issue(self.update_issue_id(panel)) is not None:
@@ -746,6 +791,7 @@ class World:
 
         async def press() -> None:
             self.owner_installs.add(panel.entry_id)
+            self.retrying.add(panel.entry_id)
             try:
                 flow = await self.open_repair(self.update_issue_id(panel))
                 if flow["type"] != "menu":
@@ -759,6 +805,7 @@ class World:
                     manager.async_abort(flow["flow_id"])
             finally:
                 self.owner_installs.discard(panel.entry_id)
+                self.retrying.discard(panel.entry_id)
 
         self.home.run(press())
         self.home.pass_time(1)
@@ -775,6 +822,25 @@ class World:
 
         self.home.run(clear())
         self.home.pass_time(1)
+
+    def finish_setup(self, panel: FakePanel) -> None:
+        """Open the Finish setting up Repair and confirm it."""
+
+        async def finish() -> None:
+            flow = await self.open_repair(self.setup_issue_id(panel))
+            assert flow["type"] == "menu", flow
+            shown = await self.step_repair(flow, {"next_step_id": "confirm_setup"})
+            if shown["type"] == "form":
+                shown = await self.step_repair(flow, {})
+            if shown["type"] == "form":
+                self.hass.data["repairs"]["flow_manager"].async_abort(flow["flow_id"])
+
+        self.home.run(finish())
+        self.home.pass_time(1)
+
+    def owes_setup(self, panel: FakePanel) -> bool:
+        entry = self.hass.config_entries.async_get_entry(panel.entry_id)
+        return entry is not None and CONF_DEVICE_SETUP_OWED in entry.data
 
     def ignore(self, panel: FakePanel) -> None:
         self.call(

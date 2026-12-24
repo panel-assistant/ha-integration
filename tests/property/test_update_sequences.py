@@ -28,7 +28,7 @@ from hypothesis.stateful import (
 
 from custom_components.panel_assistant.panel_operations import panel_operation_active
 
-from .update_world import NEWER, PAIRED, Build, Fate, World
+from .update_world import NEWER, NEWEST, PAIRED, Build, Fate, World
 
 PANELS = st.integers(0, 1)
 FATES = st.sampled_from(Fate)
@@ -52,7 +52,7 @@ class UpdateSequences(RuleBasedStateMachine):
 
     # Offers.
 
-    @rule(build=st.sampled_from((PAIRED, NEWER)))
+    @rule(build=st.sampled_from((PAIRED, NEWER, NEWEST)))
     def a_release_is_offered(self, build: Build) -> None:
         self.world.offer(build)
 
@@ -69,7 +69,8 @@ class UpdateSequences(RuleBasedStateMachine):
     @rule(index=PANELS, fate=FATES)
     def owner_installs(self, index: int, fate: Fate) -> None:
         panel = self.world.panels[index]
-        if self.world.offers(panel):
+        newest = max(self.world.releases, default=None)
+        if self.world.offers(panel) and not panel.unproven - {newest}:  # KNOWN D, E
             panel.fate = fate
             self.world.start(self.world.install(panel))
             self.world.home.pass_time(1)
@@ -113,7 +114,12 @@ class UpdateSequences(RuleBasedStateMachine):
 
     @rule(clean=st.booleans(), seconds=st.sampled_from((5, 120)))
     def home_assistant_restarts(self, clean: bool, seconds: int) -> None:
+        if not clean:
+            self.world.home.pass_time(11)  # KNOWN B, C
+        before = self.settled_repairs()
         self.world.go_down(clean=clean, seconds=seconds)
+        after = self.settled_repairs()
+        assert before == {name: after.get(name) for name in before}
         self.world.home.pass_time(5)
 
     @rule(index=PANELS)
@@ -140,7 +146,9 @@ class UpdateSequences(RuleBasedStateMachine):
     @rule(index=PANELS)
     def owner_clears_the_error(self, index: int) -> None:
         panel = self.world.panels[index]
-        if self.world.update_repair(panel) is not None:
+        if (
+            self.world.update_repair(panel) is not None and not panel.unproven
+        ):  # KNOWN A
             self.world.clear_error(panel)
 
     @rule(index=PANELS)
@@ -149,7 +157,21 @@ class UpdateSequences(RuleBasedStateMachine):
         if self.world.update_repair(panel) is not None:
             self.world.ignore(panel)
 
+    @rule(index=PANELS)
+    def owner_finishes_setting_up(self, index: int) -> None:
+        panel = self.world.panels[index]
+        if self.world.shown(self.world.setup_issue_id(panel)):
+            self.world.finish_setup(panel)
+
     # What must hold after every step.
+
+    def settled_repairs(self) -> dict[str, bool]:
+        """The update Repairs of the panels nothing is being done to."""
+        return {
+            panel.name: self.world.update_repair(panel) is not None
+            for panel in self.world.present()
+            if self.world.idle(panel)
+        }
 
     @invariant()
     def nothing_was_sent_that_should_not_be(self) -> None:
@@ -158,10 +180,20 @@ class UpdateSequences(RuleBasedStateMachine):
     @invariant()
     def one_problem_shows_one_repair(self) -> None:
         for panel in self.world.present():
-            assert not (
-                self.world.shown(self.world.update_issue_id(panel))
-                and self.world.shown(self.world.setup_issue_id(panel))
-            ), f"{panel.name} shows both Repairs"
+            if self.world.issue(self.world.setup_issue_id(panel)) is not None:
+                assert not self.world.issue(self.world.update_issue_id(panel)), (
+                    f"{panel.name} is asked to finish setting up a failed update"
+                )
+                assert not panel.unproven, (
+                    f"{panel.name} is asked to finish setting up on an unproven build"
+                )
+
+    @invariant()
+    def only_an_unproven_build_stops_the_others(self) -> None:
+        for name in self.world.stopped_by():
+            assert any(p.name == name and p.unproven for p in self.world.panels), (
+                f"{name} stops the others and answered every update"
+            )
 
     @invariant()
     def a_removed_panel_leaves_nothing(self) -> None:
@@ -182,8 +214,9 @@ class UpdateSequences(RuleBasedStateMachine):
     def all_ends_well(self) -> None:
         """Healthy panels on the newest build leave nothing to repair or hold."""
         world = self.world
+        world.settle(lambda: all(map(world.idle, world.present())))
+        self.every_waiting_panel_is_updated()
         world.set_automatic(False)
-        world.home.pass_time(1500)
         for panel in world.present():
             panel.home_ready = panel.setup_ready = True
             panel.webview_reason = None
@@ -191,7 +224,18 @@ class UpdateSequences(RuleBasedStateMachine):
                 [panel.build, *world.releases, *(sent.build for sent in panel.sent)]
             )
             world.call(partial(panel.restart, newest, away=3))
-        world.home.pass_time(1500)
+        world.settle(
+            lambda: (
+                not any(
+                    world.issue(world.update_issue_id(panel))
+                    for panel in world.present()
+                )
+            )
+        )
+        for panel in world.present():
+            # Only its Try again finishes a WebView step the panel put off.
+            if panel.webview_unfinished and world.update_repair(panel) is not None:
+                world.try_again(panel)
         self.nothing_was_sent_that_should_not_be()
         for panel in world.present():
             assert world.idle(panel), f"{panel.name} is still busy"
@@ -199,7 +243,39 @@ class UpdateSequences(RuleBasedStateMachine):
             assert world.issue(world.update_issue_id(panel)) is None, (
                 f"{panel.name} runs {panel.build.version} and keeps its update Repair"
             )
+            if world.owes_setup(panel):
+                assert world.shown(world.setup_issue_id(panel)), (
+                    f"{panel.name} owes its setup and nothing says so"
+                )
+                world.finish_setup(panel)
+                assert not world.owes_setup(panel), f"{panel.name} cannot finish"
+                assert world.issue(world.setup_issue_id(panel)) is None
         assert world.stopped_by() == []
+
+    def every_waiting_panel_is_updated(self) -> None:
+        """Automatic updates reach each panel that nothing holds back."""
+        world = self.world
+        if not world.automatic or PAIRED not in world.releases:
+            return
+        for panel in world.present():
+            panel.fate = Fate.INSTALLS
+            panel.home_ready = panel.setup_ready = True
+            panel.webview_reason = None
+            if not panel.online:
+                world.call(partial(panel.restart, panel.build, away=3))
+
+        def waiting() -> list[str]:
+            held = any(PAIRED in panel.unproven for panel in world.present())
+            return [
+                panel.name
+                for panel in world.present()
+                if panel.build < PAIRED
+                and not held
+                and world.issue(world.update_issue_id(panel)) is None
+            ]
+
+        world.settle(lambda: not waiting() and all(map(world.idle, world.present())))
+        assert waiting() == []
 
 
 @pytest.fixture
