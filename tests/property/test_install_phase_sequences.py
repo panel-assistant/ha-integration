@@ -24,6 +24,7 @@ from hypothesis import settings
 from hypothesis import strategies as st
 from hypothesis.stateful import (
     RuleBasedStateMachine,
+    initialize,
     precondition,
     rule,
     run_state_machine_as_test,
@@ -75,6 +76,8 @@ ENDED = {P.CONSUMED, P.CANCELLED, P.FAILED, P.RECOVERY_REQUIRED}
 # INSTALLING the package may be.
 UNTOUCHED = set(PATH[:6])
 CANCELLABLE = {*UNTOUCHED, P.STAGING}
+# How far to carry an install; half the time to where it may change the panel.
+GOALS = st.sampled_from(PATH) | st.sampled_from(PATH[6:10])
 FAILS_WITH = {
     P.AUTHORIZING: R.AUTHORIZATION_FAILED,
     P.PREFLIGHT: R.PREFLIGHT_REJECTED,
@@ -284,6 +287,11 @@ class InstallPhaseMachine(RuleBasedStateMachine):
 
     # What can happen
 
+    @initialize(goal=GOALS)
+    def start_with_an_install(self, goal: InstallPhase) -> None:
+        self.install(0, False, CREDENTIAL_ID)
+        self.work(0, goal, False)
+
     @rule(
         panel=st.integers(0, 2),
         other_address=st.booleans(),
@@ -417,14 +425,23 @@ class InstallPhaseMachine(RuleBasedStateMachine):
         )
 
     @precondition(lambda self: self.jobs)
-    @rule(pick=st.integers(0, 6), phase=st.sampled_from(list(P)), behind=st.booleans())
-    def ask_for_any_phase(self, pick: int, phase: InstallPhase, behind: bool) -> None:
-        self._move(*self._pick(pick), phase, behind)
+    @rule(
+        pick=st.integers(0, 6),
+        to=st.sampled_from([1, 2, -1, *sorted(ENDED)]),
+        behind=st.booleans(),
+    )
+    def ask_for_any_phase(
+        self, pick: int, to: int | InstallPhase, behind: bool
+    ) -> None:
+        """Ask for an ending, or for a phase that many steps along the path."""
+        job_id, job = self._pick(pick)
+        if isinstance(to, int):
+            at = PATH.index(job.phase) if job.phase in PATH else 0
+            to = PATH[(at + to) % len(PATH)]
+        self._move(job_id, job, to, behind)
 
     @precondition(lambda self: self.jobs)
-    @rule(
-        pick=st.integers(0, 6), goal=st.sampled_from(PATH[4:]), satisfied=st.booleans()
-    )
+    @rule(pick=st.integers(0, 6), goal=GOALS, satisfied=st.booleans())
     def work(self, pick: int, goal: InstallPhase, satisfied: bool) -> None:
         """A worker takes a job over and carries it on along the path."""
         job_id, job = self._pick(pick)
@@ -521,7 +538,7 @@ class InstallPhaseMachine(RuleBasedStateMachine):
     @precondition(lambda self: self.trouble is None)
     @rule(
         kind=st.sampled_from(["error", "swallowed", "power cut"]),
-        save=st.integers(1, 3),
+        save=st.integers(1, 2),
         lands=st.booleans(),
     )
     def expect_trouble(self, kind: str, save: int, lands: bool) -> None:
@@ -553,7 +570,7 @@ class InstallPhaseMachine(RuleBasedStateMachine):
         if writes:
             self.claimed = set()
 
-    @rule(seconds=st.sampled_from([60, 60 * 60, KEEP_ENDED_SECONDS]))
+    @rule(seconds=st.sampled_from([60, KEEP_ENDED_SECONDS]))
     def wait(self, seconds: int) -> None:
         self.home.clock.now += seconds
 

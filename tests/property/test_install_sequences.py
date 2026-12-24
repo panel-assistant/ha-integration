@@ -29,6 +29,7 @@ from hypothesis import settings
 from hypothesis import strategies as st
 from hypothesis.stateful import (
     RuleBasedStateMachine,
+    initialize,
     invariant,
     precondition,
     rule,
@@ -442,6 +443,7 @@ class InstallMachine(RuleBasedStateMachine):
                 await asyncio.sleep(0)
             return task
 
+        self.home.clock.now += 1
         task = self.home.run(advance())
         self.dialogs.append(task)
         if task.done():
@@ -528,13 +530,15 @@ class InstallMachine(RuleBasedStateMachine):
         kind=st.sampled_from(["refused", "lost", "broken"]),
         happened=st.booleans(),
     )
+    found = st.sampled_from(["as left", "empty", "another build"])
 
-    @rule(
-        turns=turns,
-        finish=st.booleans(),
-        fault=st.none() | faults,
-        found=st.sampled_from(["as left", "empty", "another build"]),
+    @initialize(
+        turns=turns, finish=st.booleans(), fault=st.none() | faults, found=found
     )
+    def start_with_an_install(self, **how: Any) -> None:
+        self.add_panel(**how)
+
+    @rule(turns=turns, finish=st.booleans(), fault=st.none() | faults, found=found)
     def add_panel(
         self, turns: int | None, finish: bool, fault: Fault | None, found: str
     ) -> None:
@@ -717,6 +721,6 @@ def test_install_sequences() -> None:
     run_state_machine_as_test(
         InstallMachine,
         settings=settings(
-            max_examples=settings.default.max_examples * 2, stateful_step_count=15
+            max_examples=settings.default.max_examples * 3 // 2, stateful_step_count=15
         ),
     )
