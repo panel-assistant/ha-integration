@@ -1,0 +1,823 @@
+"""A fleet of fake panels on a real Panel Assistant, for the update sequences.
+
+Everything on Home Assistant's side is real: the update entity, the automatic
+updates, the Repairs and their flows, the saved reports and the session the
+panel's commands travel on. Only the panel itself is played here, at the far
+end of its session, together with the release catalogue, the APK download, the
+pre-update backup and the two steps with their own tests (the WebView step and
+the device setup pass), whose outcome a sequence chooses.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import json
+from collections.abc import Callable, Coroutine
+from contextlib import ExitStack
+from dataclasses import dataclass, field
+from enum import Enum
+from functools import partial
+from hashlib import sha256
+from pathlib import Path
+from types import SimpleNamespace
+from typing import Any
+from unittest.mock import AsyncMock, patch
+
+from homeassistant.config_entries import SOURCE_USER, ConfigEntry
+from homeassistant.const import CONF_ADDRESS
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import issue_registry as ir
+from homeassistant.setup import async_setup_component
+from pytest_homeassistant_custom_component.common import MockConfigEntry, MockUser
+
+from custom_components.panel_assistant import (
+    device_setup,
+    feed_coordinator,
+    update_policy,
+    update_staging,
+)
+from custom_components.panel_assistant import repairs as panel_repairs
+from custom_components.panel_assistant import update as panel_update
+from custom_components.panel_assistant.app_identity import (
+    INSTALL_DESCRIPTOR_SCHEMAS,
+    PACKAGE_ID,
+)
+from custom_components.panel_assistant.client import HaPaneldClient, PanelHealth
+from custom_components.panel_assistant.client_errors import CannotConnectError
+from custom_components.panel_assistant.const import (
+    CONF_DEVICE_SETUP,
+    CONF_SESSION_WRITES,
+    CONF_TRANSPORT_USER_ID,
+    DEVICE_SETUP_ADOPT,
+    DOMAIN,
+    update_unique_id,
+)
+from custom_components.panel_assistant.failure_store import async_setup_update_pending
+from custom_components.panel_assistant.issue_ids import panel_failure_issue_id
+from custom_components.panel_assistant.panel_operations import panel_operation_active
+from custom_components.panel_assistant.release import (
+    _RELEASE_SIGNER_CERTIFICATE_SHA256,
+    InstallDescriptor,
+    ReleaseArtifact,
+    ReleaseResolutionError,
+)
+from custom_components.panel_assistant.runtime import async_get_panel_updates
+from custom_components.panel_assistant.transport import ws_command_result, ws_hello
+
+from .virtual_home import VirtualHome
+
+USER_ID = "panel-user"
+_STATUS = json.loads(
+    (Path(__file__).parent.parent / "fixtures" / "status.json").read_text()
+)
+
+
+@dataclass(frozen=True, order=True)
+class Build:
+    """One build of the app."""
+
+    code: int
+    version: str
+
+    @property
+    def tag(self) -> str:
+        return f"v{self.version}"
+
+    def artifact(self) -> ReleaseArtifact:
+        sha = f"{self.code:064x}"
+        name = f"panel-assistant-{self.tag}.apk"
+        return ReleaseArtifact(
+            self.tag,
+            self.version,
+            name,
+            f"https://example.test/{name}",
+            sha,
+            InstallDescriptor(
+                schema=sorted(INSTALL_DESCRIPTOR_SCHEMAS)[0],
+                release_tag=self.tag,
+                version_name=self.version,
+                version_code=self.code,
+                apk_name=name,
+                apk_size=3,
+                apk_sha256=sha,
+                package_id=PACKAGE_ID,
+                signer_certificate_sha256=_RELEASE_SIGNER_CERTIFICATE_SHA256,
+                min_sdk=26,
+                supported_abis=("arm64-v8a", "armeabi-v7a"),
+                database_compatibility="1-99",
+                launch_component=f"{PACKAGE_ID}/.MainActivity",
+            ),
+            5,
+            5,
+        )
+
+
+OLD = Build(800, "1.0.0")
+# The build this Panel Assistant release declares, which it installs by itself.
+PAIRED = Build(900, "1.1.0")
+# A newer release of the app alone, which only the owner installs.
+NEWER = Build(950, "1.2.0")
+
+
+class Fate(Enum):
+    """What becomes of the next build a panel is asked to install."""
+
+    INSTALLS = "installs it and comes back on it"
+    INSTALLS_UNANSWERED = "installs it without answering the request"
+    COMES_BACK_OLD = "takes it, restarts and comes back on the old app"
+    STAYS_AWAY = "takes it and does not come back"
+    SILENT = "never answers the request and keeps running"
+    REFUSED_STAGE = "refuses the upload before anything is installed"
+    NOT_STARTED = "refuses to start the install"
+    REFUSED = "takes it, then reports why it was not installed"
+    UNKNOWN = "takes it, then reports that the outcome is unknown"
+    BLANK_HOME = "comes back on it without showing its dashboard"
+
+
+@dataclass
+class Sent:
+    """One build a panel was asked to install."""
+
+    build: Build
+    at: float
+    by_owner: bool
+    fate: Fate
+
+
+class _Connection:
+    """The WebSocket connection a panel's session travels on."""
+
+    remote = "192.0.2.20"
+    refresh_token_id = None
+
+    def __init__(self, panel: FakePanel, user: Any) -> None:
+        self.panel = panel
+        self.user = user
+        self.subscriptions: dict[int, Any] = {}
+        self.replies: list[Any] = []
+
+    def send_message(self, message: Any) -> None:
+        if isinstance(message, bytes | str):
+            message = json.loads(message)
+        self.panel.receive(self, message)
+
+    def send_result(self, _msg_id: int, result: Any = None) -> None:
+        self.replies.append(result)
+
+    def send_error(self, _msg_id: int, code: str, *_args: Any, **_kwargs: Any) -> None:
+        raise AssertionError(f"Panel Assistant refused the panel: {code}")
+
+    def context(self, _msg: Any) -> Any:
+        return SimpleNamespace(user_id=self.user.id)
+
+
+class FakePanel:
+    """A wall panel: the app it runs, its session, and what installs do to it."""
+
+    def __init__(self, world: World, index: int, name: str) -> None:
+        self.world = world
+        self.name = name
+        self.did = f"{index + 1:x}" * 64
+        self.entry_id = f"entry{index}"
+        self.address = f"192.0.2.{20 + index}"
+        self.build = OLD
+        self.fate = Fate.INSTALLS
+        self.home_ready = True
+        self.webview_reason: str | None = None
+        self.setup_ready = True
+        self.present = True
+        self.sent: list[Sent] = []
+        # Builds it was sent and has neither shown, nor refused, nor had
+        # cleared by its owner: each holds that build back everywhere.
+        self.unproven: set[Build] = set()
+        self._staged: Build | None = None
+        self._slot: dict[str, Any] = {"running": False, "component": "", "message": ""}
+        self._connection: _Connection | None = None
+        # Home Assistant went down while the app was, or wanted to be, connected.
+        self._wants_connection = False
+        self._ids = 0
+        # Invalidates what an earlier life of the app still had planned.
+        self._life = 0
+
+    # The panel's connection.
+
+    @property
+    def online(self) -> bool:
+        return self._connection is not None
+
+    def connect(self) -> None:
+        """Open the app's session, if Home Assistant is there to accept it."""
+        if self._connection is not None or not self.present:
+            return
+        hass = self.world.hass
+        self._wants_connection = True
+        entry = hass.config_entries.async_get_entry(self.entry_id)
+        if entry is None:
+            return
+        user = hass.auth._store._users[USER_ID]
+        connection = _Connection(self, user)
+        ws_hello(
+            hass,
+            connection,  # type: ignore[arg-type]
+            ws_hello._ws_schema(  # type: ignore[attr-defined]
+                {
+                    "id": 1,
+                    "type": f"{DOMAIN}/hello",
+                    "protocol": {"min": 5, "max": 5},
+                    "did": self.did,
+                    "app": {
+                        "version": self.build.version,
+                        "version_code": self.build.code,
+                    },
+                    "contract_digest": "c" * 64,
+                    "capabilities": [
+                        "state",
+                        "events",
+                        "commands",
+                        "approval",
+                        "management",
+                    ],
+                    "channels": [],
+                }
+            ),
+        )
+        self._connection = connection
+        self._wants_connection = False
+
+    def disconnect(self) -> None:
+        connection, self._connection = self._connection, None
+        if connection is None:
+            return
+        for end in list(connection.subscriptions.values()):
+            end()
+
+    def restart(self, build: Build, *, away: float = 15) -> None:
+        """The app goes, and comes back on ``build`` after ``away`` seconds."""
+        self._life += 1
+        life = self._life
+        self.disconnect()
+        self.build = build
+        self._slot = {"running": False, "component": "", "message": ""}
+
+        @callback
+        def back() -> None:
+            if life == self._life:
+                self.connect()
+
+        self.world.later(away, back)
+
+    def may_still_install(self) -> Build | None:
+        """The newest build it was sent, which Android may yet have installed."""
+        return max(
+            (
+                sent.build
+                for sent in self.sent
+                if sent.fate is not Fate.REFUSED and sent.build > self.build
+            ),
+            default=None,
+        )
+
+    def lose_power(self) -> None:
+        self._life += 1
+        self._wants_connection = False
+        self.disconnect()
+
+    def forget_connection(self) -> None:
+        """Home Assistant went away: its socket is gone, the app runs on."""
+        self._wants_connection = self._wants_connection or self.online
+        self._connection = None
+
+    def come_back(self, seconds: float) -> None:
+        """Reconnect once Home Assistant is up again, if the app is running."""
+        if self._wants_connection:
+            life = self._life
+            self.world.call(
+                lambda: self.world.later(
+                    seconds, lambda: self.connect() if life == self._life else None
+                )
+            )
+
+    # What the panel answers.
+
+    def receive(self, connection: _Connection, message: dict[str, Any]) -> None:
+        event = message.get("event") or {}
+        if event.get("kind") != "manage" or connection is not self._connection:
+            return
+        self.world.later(0.05, lambda: self._handle(connection, event))
+
+    def _handle(self, connection: _Connection, event: dict[str, Any]) -> None:
+        if connection is not self._connection:
+            return
+        answer = self._answer(event["op"], event.get("args", {}))
+        if answer is None or connection is not self._connection:
+            return
+        outcome, code, result = answer
+        self._ids += 1
+        message: dict[str, Any] = {
+            "id": self._ids + 1,
+            "session": event["session"],
+            "command_id": event["command_id"],
+            "outcome": outcome,
+        }
+        if code is not None:
+            message["code"] = code
+        if result is not None:
+            message["result"] = result
+        ws_command_result(self.world.hass, connection, message)  # type: ignore[arg-type]
+
+    def health_line(self) -> str:
+        return (
+            f"ha-paneld {self.build.version} panel={self.entry_id}"
+            f" build={self.build.code} cfg=1a2b3c4d did={self.did}"
+            f" identity=install vc={self.build.code} proto=5-5 pkg={PACKAGE_ID}\n"
+        )
+
+    def _answer(
+        self, op: str, args: dict[str, Any]
+    ) -> tuple[str, str | None, Any] | None:
+        status = {
+            **_STATUS,
+            "install_capability": "api",
+            "home_ui": {
+                "state": "ready" if self.home_ready else "not_ready",
+                "reason": "dashboard" if self.home_ready else "starting",
+                "evidence": "foreground",
+            },
+        }
+        if op == "snapshot":
+            self.unproven.discard(self.build)
+            return (
+                "applied",
+                None,
+                {"health": self.health_line(), "status": json.dumps(status)},
+            )
+        if op == "health":
+            return "applied", None, self.health_line()
+        if op == "status":
+            return "applied", None, status
+        if op == "install.status":
+            return "applied", None, dict(self._slot)
+        if op == "install.apk.discard":
+            return "applied", None, {"ok": True}
+        if op == "install.apk":
+            return self._stage(args)
+        if op == "install.apk.commit":
+            return self._commit()
+        return "refused", "unknown_command", None
+
+    def _stage(self, args: dict[str, Any]) -> tuple[str, str | None, Any]:
+        build = self.world.builds[args["blob"]["sha256"]]
+        if self.fate is Fate.REFUSED_STAGE:
+            self.fate = Fate.INSTALLS
+            return "refused", "refused", {"error": "insufficient-storage"}
+        self._staged = build
+        return (
+            "applied",
+            None,
+            {
+                "ok": True,
+                "token": "tok-1",
+                "package": PACKAGE_ID,
+                "version": build.version,
+                "signer": _RELEASE_SIGNER_CERTIFICATE_SHA256,
+            },
+        )
+
+    def _commit(self) -> tuple[str, str | None, Any] | None:
+        build, self._staged = self._staged, None
+        fate, self.fate = self.fate, Fate.INSTALLS
+        assert build is not None, "asked to install a build it was never sent"
+        if fate is Fate.NOT_STARTED:
+            return "refused", "refused", {"status": "stale-or-missing"}
+        self.world.record_sent(self, build, fate)
+        started = "applied", None, {"status": "started"}
+        life = self._life
+
+        def later(seconds: float, action: Any) -> None:
+            self.world.later(seconds, lambda: action() if life == self._life else None)
+
+        self._slot = {"running": True, "component": "APK", "message": "installing"}
+        old = self.build
+        if fate in (Fate.INSTALLS, Fate.INSTALLS_UNANSWERED):
+            later(10, lambda: self.restart(build))
+            return started if fate is Fate.INSTALLS else None
+        if fate is Fate.BLANK_HOME:
+            self.home_ready = False
+            later(10, lambda: self.restart(build))
+        elif fate is Fate.COMES_BACK_OLD:
+            later(10, lambda: self.restart(old))
+        elif fate is Fate.STAYS_AWAY:
+            later(10, self.lose_power)
+        elif fate is Fate.SILENT:
+            self._slot = {"running": False, "component": "", "message": ""}
+            return None
+        else:
+            reason = "no_space" if fate is Fate.REFUSED else "unknown_reply"
+
+            def report() -> None:
+                if fate is Fate.REFUSED:
+                    self.unproven.discard(build)
+                self._slot = {
+                    "running": False,
+                    "component": "APK",
+                    "message": "install failed: reported by the panel",
+                    "presentation": {
+                        "code": "install-failed",
+                        "params": {"install_reason": reason},
+                    },
+                }
+
+            later(10, report)
+        return started
+
+
+@dataclass
+class World:
+    """The installation and its panels, and what its owner can do and see."""
+
+    config_dir: Path
+    names: tuple[str, ...] = ("Attic", "Porch")
+    automatic: bool = False
+    home: VirtualHome = field(init=False)
+    panels: list[FakePanel] = field(init=False)
+    releases: list[Build] = field(default_factory=list)
+    builds: dict[str, Build] = field(default_factory=dict)
+    # Panels whose install the owner started, while its call is running.
+    owner_installs: set[str] = field(default_factory=set)
+    # Every rule an install broke, in words.
+    broken: list[str] = field(default_factory=list)
+    _stack: ExitStack[Any] = field(default_factory=ExitStack)
+    # What the panels do next, by the simulated time it is due.
+    _planned: dict[int, tuple[float, Callable[[], None]]] = field(default_factory=dict)
+    _planned_ids: int = 0
+
+    def __post_init__(self) -> None:
+        self.home = VirtualHome(self.config_dir, self._setup)
+        self.panels = [
+            FakePanel(self, index, name) for index, name in enumerate(self.names)
+        ]
+
+    @property
+    def hass(self) -> HomeAssistant:
+        return self.home.hass
+
+    @property
+    def now(self) -> float:
+        return self.home.clock.now
+
+    def __enter__(self) -> World:
+        unreachable = AsyncMock(side_effect=CannotConnectError)
+        for target, name, value in (
+            (update_policy, "INTEGRATION_VERSION", PAIRED.version),
+            (update_policy, "PAIRED_APP", (PAIRED.version, PAIRED.code)),
+            # Nothing but the session reaches a panel: its address never answers.
+            (HaPaneldClient, "async_get_health", unreachable),
+            (HaPaneldClient, "async_get_status", unreachable),
+            (HaPaneldClient, "async_get_panel_install_status", unreachable),
+            (
+                feed_coordinator.StableReleaseCoordinator,
+                "_async_update_data",
+                self._release_reader(),
+            ),
+            (update_staging, "async_download_build", self._download),
+            (
+                update_staging.BuildDelivery,
+                "_async_backup_panel",
+                AsyncMock(return_value=None),
+            ),
+            (panel_update, "async_update_webview", self._webview),
+            (panel_repairs, "async_update_webview", self._webview),
+            (panel_repairs, "async_resolve_install_choice", self._resolve),
+            (device_setup, "async_attempt", self._attempt_setup),
+        ):
+            self._stack.enter_context(patch.object(target, name, value))
+        self._stack.enter_context(self.home)
+        self.home.run(self._add_panels())
+        self.home.pass_time(5)
+        for panel in self.panels:
+            self.call(panel.connect)
+        self.home.pass_time(5)
+        return self
+
+    def __exit__(self, *_exc: object) -> None:
+        self._stack.close()
+
+    # The parts of the outside world that are not the panel.
+
+    def _release_reader(self) -> Any:
+        world = self
+
+        async def read(
+            coordinator: feed_coordinator.StableReleaseCoordinator,
+        ) -> ReleaseArtifact | None:
+            coordinator._candidates = {
+                (build.tag, PACKAGE_ID): build.artifact() for build in world.releases
+            }
+            return coordinator.artifact_for(PACKAGE_ID)
+
+        return read
+
+    async def _download(
+        self, _hass: HomeAssistant, _session: Any, artifact: ReleaseArtifact
+    ) -> bytes:
+        await asyncio.sleep(2)
+        assert artifact.descriptor is not None
+        build = Build(artifact.descriptor.version_code, artifact.version)
+        apk = f"APK {build.code}".encode()
+        self.builds[sha256(apk).hexdigest()] = build
+        return apk
+
+    async def _webview(
+        self, _hass: HomeAssistant, entry_id: str, **_kwargs: Any
+    ) -> str | None:
+        await asyncio.sleep(1)
+        return self.panel(entry_id).webview_reason
+
+    async def _resolve(self, _hass: HomeAssistant, tag: str) -> ReleaseArtifact:
+        for build in self.releases:
+            if build.tag == tag:
+                return build.artifact()
+        raise ReleaseResolutionError
+
+    async def _attempt_setup(
+        self, hass: HomeAssistant, entry: ConfigEntry, coordinator: Any, **_: Any
+    ) -> dict[str, Any] | None:
+        health: PanelHealth | None = (
+            coordinator.data.health if coordinator.data is not None else None
+        )
+        panel = self.panel(entry.entry_id)
+        if (
+            health is None
+            or not panel.online
+            or await async_setup_update_pending(hass, entry.entry_id, health)
+        ):
+            return None
+        return (
+            {"did": panel.did, "package": PACKAGE_ID, "version_code": 1, "root": False}
+            if panel.setup_ready
+            else None
+        )
+
+    # Home Assistant's life.
+
+    async def _setup(self, hass: HomeAssistant) -> None:
+        MockUser(id=USER_ID, name="Panel").add_to_hass(hass)
+        assert await async_setup_component(hass, "homeassistant", {})
+        assert await async_setup_component(hass, "repairs", {})
+        assert await async_setup_component(hass, DOMAIN, {})
+
+    async def _add_panels(self) -> None:
+        for panel in self.panels:
+            entry = MockConfigEntry(
+                domain=DOMAIN,
+                entry_id=panel.entry_id,
+                title=panel.name,
+                unique_id=panel.did,
+                source=SOURCE_USER,
+                version=1,
+                minor_version=4,
+                data={
+                    CONF_ADDRESS: panel.address,
+                    CONF_TRANSPORT_USER_ID: USER_ID,
+                    CONF_SESSION_WRITES: True,
+                    CONF_DEVICE_SETUP: DEVICE_SETUP_ADOPT,
+                },
+            )
+            await self.hass.config_entries.async_add(entry)
+        updates = async_get_panel_updates(self.hass)
+        assert updates is not None
+        await updates.async_set_enabled(self.automatic)
+
+    def later(self, seconds: float, action: Callable[[], None]) -> None:
+        """Do something at the panel's end after a while.
+
+        The panels have a life of their own: what one has planned still happens
+        when Home Assistant restarts meanwhile.
+        """
+        self._planned_ids += 1
+        self._planned[self._planned_ids] = (self.now + seconds, action)
+        self._arm(self._planned_ids)
+
+    def _arm(self, planned: int) -> None:
+        due, _ = self._planned[planned]
+
+        def happen() -> None:
+            _, action = self._planned.pop(planned)
+            action()
+
+        asyncio.get_event_loop().call_later(max(0, due - self.now), happen)
+
+    def go_down(self, *, clean: bool, seconds: float) -> None:
+        """Home Assistant restarts, cleanly or not, and is away for a while."""
+        if clean:
+            self.home.stop()
+        else:
+            self.home.cut_power()
+        for panel in self.panels:
+            panel.forget_connection()
+        self.owner_installs.clear()
+        self.home.clock.now += seconds
+        self.home.start()
+        for planned in sorted(self._planned):
+            self.call(partial(self._arm, planned))
+        for panel in self.panels:
+            panel.come_back(2)
+
+    def call(self, action: Any) -> None:
+        """Run a synchronous step on the event loop."""
+
+        async def step() -> None:
+            action()
+
+        self.home.run(step())
+
+    def panel(self, entry_id: str) -> FakePanel:
+        return next(panel for panel in self.panels if panel.entry_id == entry_id)
+
+    def present(self) -> list[FakePanel]:
+        return [panel for panel in self.panels if panel.present]
+
+    def record_sent(self, panel: FakePanel, build: Build, fate: Fate) -> None:
+        """A panel was asked to install a build: hold it to the rules for that."""
+        by_owner = panel.entry_id in self.owner_installs
+        if not by_owner:
+            what = f"{build.version} was sent to {panel.name} automatically"
+            if not self.automatic:
+                self.broken.append(f"{what} while that is off")
+            if build != PAIRED:
+                self.broken.append(f"{what}, which is not the declared build")
+            if holders := [
+                other.name for other in self.present() if build in other.unproven
+            ]:
+                self.broken.append(f"{what} while {holders} had not shown it runs")
+            if self.issue(self.update_issue_id(panel)) is not None:
+                self.broken.append(f"{what} while its Repair stood")
+        panel.sent.append(Sent(build, self.now, by_owner, fate))
+        panel.unproven.add(build)
+
+    # What happens to the installation.
+
+    def offer(self, build: Build) -> None:
+        """A release is published, and Home Assistant's next look finds it."""
+        if build not in self.releases:
+            self.releases.append(build)
+        self.home.run(
+            feed_coordinator.async_get_stable_release_coordinator(
+                self.hass
+            ).async_refresh()
+        )
+        self.home.pass_time(1)
+
+    def set_automatic(self, on: bool) -> None:
+        updates = async_get_panel_updates(self.hass)
+        assert updates is not None
+        if on:
+            self.automatic = True
+        self.home.run(updates.async_set_enabled(on))
+        self.automatic = on
+        self.home.pass_time(1)
+
+    def reload(self, panel: FakePanel) -> None:
+        """The panel's entry is reloaded; its app reconnects by itself."""
+        # Panel Assistant closes the session as the entry unloads.
+        panel.forget_connection()
+        self.home.run(self.hass.config_entries.async_reload(panel.entry_id))
+        panel.come_back(2)
+        self.home.pass_time(5)
+
+    def remove(self, panel: FakePanel) -> None:
+        panel.present = False
+        panel.unproven.clear()
+        panel.lose_power()
+        self.home.run(self.hass.config_entries.async_remove(panel.entry_id))
+        self.home.pass_time(1)
+
+    def start(self, work: Coroutine[Any, Any, Any]) -> None:
+        """Begin what an owner does not wait for."""
+        self.call(lambda: self.hass.async_create_task(work))
+
+    # What the owner can do.
+
+    def entity_id(self, panel: FakePanel) -> str:
+        entity_id = er.async_get(self.hass).async_get_entity_id(
+            "update", DOMAIN, update_unique_id(panel.entry_id)
+        )
+        assert entity_id is not None
+        return entity_id
+
+    async def install(self, panel: FakePanel) -> str | None:
+        """Press Install on the panel's update; what it was refused with, if it was."""
+        self.owner_installs.add(panel.entry_id)
+        try:
+            await self.hass.services.async_call(
+                "update",
+                "install",
+                {"entity_id": self.entity_id(panel)},
+                blocking=True,
+            )
+        except HomeAssistantError as err:
+            return str(err) or type(err).__name__
+        finally:
+            self.owner_installs.discard(panel.entry_id)
+        return None
+
+    async def open_repair(self, issue_id: str) -> dict[str, Any]:
+        manager = self.hass.data["repairs"]["flow_manager"]
+        return await manager.async_init(DOMAIN, data={"issue_id": issue_id})
+
+    async def step_repair(
+        self, flow: dict[str, Any], choice: dict[str, Any]
+    ) -> dict[str, Any]:
+        manager = self.hass.data["repairs"]["flow_manager"]
+        return await manager.async_configure(flow["flow_id"], choice)
+
+    def try_again(self, panel: FakePanel) -> None:
+        """Open the update Repair and press Try again, waiting for its end."""
+
+        async def press() -> None:
+            self.owner_installs.add(panel.entry_id)
+            try:
+                flow = await self.open_repair(self.update_issue_id(panel))
+                if flow["type"] != "menu":
+                    return
+                manager = self.hass.data["repairs"]["flow_manager"]
+                shown = await self.step_repair(flow, {"next_step_id": "retry"})
+                while shown["type"] in ("progress", "progress_done"):
+                    await asyncio.sleep(1)
+                    shown = await manager.async_configure(flow["flow_id"])
+                if shown["type"] in ("menu", "form"):
+                    manager.async_abort(flow["flow_id"])
+            finally:
+                self.owner_installs.discard(panel.entry_id)
+
+        self.home.run(press())
+        self.home.pass_time(1)
+
+    def clear_error(self, panel: FakePanel) -> None:
+        async def clear() -> None:
+            flow = await self.open_repair(self.update_issue_id(panel))
+            if flow["type"] != "menu":
+                return
+            await self.step_repair(flow, {"next_step_id": "clear_error"})
+            done = await self.step_repair(flow, {})
+            assert done["type"] == "create_entry", done
+            panel.unproven.clear()
+
+        self.home.run(clear())
+        self.home.pass_time(1)
+
+    def ignore(self, panel: FakePanel) -> None:
+        self.call(
+            lambda: ir.async_ignore_issue(
+                self.hass, DOMAIN, self.update_issue_id(panel), True
+            )
+        )
+
+    # What the owner sees.
+
+    def update_repair(self, panel: FakePanel) -> ir.IssueEntry | None:
+        """The panel's update Repair as listed, or None when none is shown."""
+        issue_id = self.update_issue_id(panel)
+        return self.issue(issue_id) if self.shown(issue_id) else None
+
+    def shown(self, issue_id: str) -> bool:
+        issue = self.issue(issue_id)
+        return issue is not None and issue.dismissed_version is None
+
+    def offers(self, panel: FakePanel) -> bool:
+        """Whether the panel's update has a build to install, and is not at it."""
+        if not panel.present:
+            return False
+        state = self.hass.states.get(self.entity_id(panel))
+        return (
+            state is not None
+            and state.state == "on"
+            and not state.attributes.get("in_progress")
+        )
+
+    def idle(self, panel: FakePanel) -> bool:
+        """Whether nothing works on this panel's update."""
+        return not self.shows_running(panel) and not panel_operation_active(
+            self.hass, panel.entry_id
+        )
+
+    def update_issue_id(self, panel: FakePanel) -> str:
+        return panel_failure_issue_id(f"update:{panel.entry_id}")
+
+    def setup_issue_id(self, panel: FakePanel) -> str:
+        return device_setup.device_setup_issue_id(panel.entry_id)
+
+    def issue(self, issue_id: str) -> ir.IssueEntry | None:
+        issue = ir.async_get(self.hass).async_get_issue(DOMAIN, issue_id)
+        return issue if issue is not None and issue.active else None
+
+    def shows_running(self, panel: FakePanel) -> bool:
+        state = self.hass.states.get(self.entity_id(panel))
+        return state is not None and bool(state.attributes.get("in_progress"))
+
+    def stopped_by(self) -> list[str]:
+        updates = async_get_panel_updates(self.hass)
+        assert updates is not None
+        return self.home.run(updates.async_stopped_by())
