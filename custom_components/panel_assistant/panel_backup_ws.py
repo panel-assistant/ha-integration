@@ -30,6 +30,7 @@ from .panel_backup_archive import (
     PanelBackupNotFoundError,
     PanelBackupPinnedError,
 )
+from .panel_names import panel_display_name
 from .runtime import async_get_panel_backups
 from .session_carrier import (
     PanelRestoreRefusedError,
@@ -48,7 +49,7 @@ _Restore = Callable[..., Awaitable[dict[str, Any]]]
 
 def _panel_names(hass: HomeAssistant) -> dict[str, str]:
     return {
-        entry.entry_id: entry.title
+        entry.entry_id: panel_display_name(hass, entry)
         for entry in hass.config_entries.async_entries(DOMAIN)
     }
 

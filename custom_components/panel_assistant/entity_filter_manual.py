@@ -83,6 +83,36 @@ class EntityFilterManual:
             self._manual_mutation_epochs.get(dashboard, 0),
         )
 
+    async def _async_confirm_source(
+        self, current: dict[str, Any], mode: str, fence: tuple[str, int, int]
+    ) -> tuple[str, int, int]:
+        """Read the dashboard again; return the fence an unchanged one leaves."""
+        dashboard = current["dashboard"]
+        try:
+            loaded = (
+                LoadedDashboard(dashboard, None)
+                if mode == "builtin"
+                else await async_load_dashboard(
+                    self.hass, dashboard, force=mode == "yaml"
+                )
+            )
+            source_hash, _, _, _ = await self.hass.async_add_executor_job(
+                _source, loaded
+            )
+        except Exception as err:
+            raise ManualEditError("analysis_unavailable") from err
+        if source_hash != current["source_hash"]:
+            raise ManualEditError("analysis_unavailable")
+        # Core announces every forced YAML read as an update, changed or not.
+        # That one step is this edit's own; any other still refuses the edit.
+        # The analysis record keeps the old fence, so the refresh that follows
+        # publishes the dashboard again.
+        epoch, context, mutation = fence
+        own_read = (epoch, context + 1, mutation)
+        if mode == "yaml" and self._manual_fence(dashboard) == own_read:
+            return own_read
+        return fence
+
     def manual_exclusion_confirmation(
         self, document: dict[str, Any], entity_id: str
     ) -> str | None:
@@ -404,23 +434,9 @@ class EntityFilterManual:
                     raise ManualEditError("analysis_unavailable")
                 if acceptance_confirmation != token:
                     raise ManualEditError("acceptance_confirmation_required")
-                try:
-                    loaded = (
-                        LoadedDashboard(dashboard, None)
-                        if registry[dashboard]["mode"] == "builtin"
-                        else await async_load_dashboard(
-                            self.hass,
-                            dashboard,
-                            force=registry[dashboard]["mode"] == "yaml",
-                        )
-                    )
-                    source_hash, _, _, _ = await self.hass.async_add_executor_job(
-                        _source, loaded
-                    )
-                except Exception as err:
-                    raise ManualEditError("analysis_unavailable") from err
-                if source_hash != current["source_hash"]:
-                    raise ManualEditError("analysis_unavailable")
+                fence = await self._async_confirm_source(
+                    current, registry[dashboard]["mode"], fence
+                )
             candidate = copy.deepcopy(current)
             candidate.setdefault("static_base", list(current["static"]))
             acceptances = candidate.setdefault("finding_acceptances", {})
@@ -727,26 +743,12 @@ class EntityFilterManual:
                     or record["static"] != current["static"]
                 ):
                     raise ManualEditError("analysis_unavailable")
-                try:
-                    loaded = (
-                        LoadedDashboard(dashboard, None)
-                        if registry[dashboard]["mode"] == "builtin"
-                        else await async_load_dashboard(
-                            self.hass,
-                            dashboard,
-                            force=registry[dashboard]["mode"] == "yaml",
-                        )
-                    )
-                    source_hash, _, _, _ = await self.hass.async_add_executor_job(
-                        _source, loaded
-                    )
-                except Exception as err:
-                    raise ManualEditError("analysis_unavailable") from err
-                if source_hash != current["source_hash"]:
-                    raise ManualEditError("analysis_unavailable")
                 static = set(current["static"])
                 needed = [i for i in ids if i in static]
                 tokens = self.manual_exclusion_confirmations(current, needed)
+                fence = await self._async_confirm_source(
+                    current, registry[dashboard]["mode"], fence
+                )
                 if any(exclusion_confirmations.get(i) != tokens.get(i) for i in needed):
                     raise ManualEditError("exclusion_confirmation_required")
             candidate = copy.deepcopy(current)
