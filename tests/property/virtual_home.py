@@ -34,12 +34,13 @@ from homeassistant.helpers import (
     device_registry,
     entity_registry,
     floor_registry,
+    frame,
     issue_registry,
     label_registry,
     restore_state,
+    storage,
 )
 from homeassistant.helpers import event as event_helper
-from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import (
     INSTANCES,
@@ -67,10 +68,17 @@ class _JumpingSelector(selectors.DefaultSelector):
 
 
 # The test suite keeps every Store in memory; a home here has its own real files.
-_REAL_STORE = {
-    name: getattr(Store, name)
-    for name in ("_async_load", "_async_write_data", "async_remove")
-}
+_REAL_STORAGE = [
+    (owner, name, getattr(owner, name))
+    for owner, name in (
+        (storage.Store, "_async_load"),
+        (storage.Store, "_async_write_data"),
+        (storage.Store, "async_remove"),
+        (storage, "_FileStoreIO"),
+        (storage.json_helper, "prepare_save_json"),
+    )
+    if hasattr(owner, name)
+]
 
 
 class Clock:
@@ -107,9 +115,9 @@ class VirtualLoop(asyncio.SelectorEventLoop):
     def run_in_executor(  # type: ignore[override]
         self, _executor: Any, func: Callable[..., Any], *args: Any
     ) -> asyncio.Future[Any]:
+        future: asyncio.Future[Any] = self.create_future()
         # The work is done in line, but its answer arrives a loop turn later, as
         # from a real thread, so a cancel or another task can come in between.
-        future: asyncio.Future[Any] = self.create_future()
         try:
             answer, value = future.set_result, func(*args)
         except Exception as err:
@@ -146,7 +154,7 @@ class VirtualHome:
             # Home Assistant's own web server listens to nobody here.
             (HomeAssistantHTTP, "async_bind", AsyncMock()),
             (HomeAssistantHTTP, "start", AsyncMock()),
-            *((Store, name, method) for name, method in _REAL_STORE.items()),
+            *_REAL_STORAGE,
         ):
             self._stack.enter_context(patch.object(target, name, value))
         self._start()
@@ -225,6 +233,7 @@ class VirtualHome:
             initial_state=CoreState.starting,
         )
         hass = self.hass = await self._core.__aenter__()
+        frame.async_setup(hass)
         # Find the integration under test, as ``enable_custom_integrations`` does.
         hass.data.pop(loader.DATA_CUSTOM_COMPONENTS)
         device_registry.async_setup(hass)
