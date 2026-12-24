@@ -1,9 +1,12 @@
 """The private parts of Home Assistant's dashboards, and of analysing them."""
 
+from pathlib import Path
 from typing import Any
 
 import pytest
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import area_registry as ar
+from homeassistant.helpers import entity_registry as er
 from homeassistant.setup import async_setup_component
 from pytest_homeassistant_custom_component.common import async_capture_events
 from pytest_homeassistant_custom_component.typing import (
@@ -11,6 +14,7 @@ from pytest_homeassistant_custom_component.typing import (
     WebSocketGenerator,
 )
 
+from custom_components.panel_assistant import entity_filter_analyzer
 from custom_components.panel_assistant.entity_filter_analyzer import (
     async_analyze_dashboard,
 )
@@ -18,6 +22,7 @@ from custom_components.panel_assistant.lovelace_adapter import (
     LoadedDashboard,
     async_list_dashboards,
     async_load_dashboard,
+    dashboard_registry,
 )
 
 from . import core_part
@@ -50,7 +55,8 @@ async def test_dashboards_are_listed_with_their_details(
     with core_part(
         "lovelace.const.LOVELACE_DATA dashboards",
         used_in="lovelace_adapter.py, voice_commands.py",
-        owners_lose="Entity filters, and choosing or speaking a dashboard to open",
+        owners_lose="all of Panel Assistant, which does not start; if only what it"
+        " holds changes, Entity filters, and choosing or speaking a dashboard to open",
     ):
         from homeassistant.components.lovelace.const import LOVELACE_DATA
 
@@ -73,6 +79,27 @@ async def test_saved_dashboard_is_loaded(
         owners_lose="Entity filters, and spoken commands that open a page by name",
     ):
         assert (await async_load_dashboard(hass, "wall-panel")).config == CONFIG
+
+
+async def test_yaml_dashboard_is_read_and_known_as_yaml(
+    hass: HomeAssistant, tmp_path: Path
+) -> None:
+    file = tmp_path / "wall.yaml"
+    file.write_text("views:\n  - title: Attic\n    cards: []\n", encoding="utf-8")
+    dashboard = {"mode": "yaml", "title": "Wall", "filename": str(file)}
+    config = {"lovelace": {"dashboards": {"wall-panel": dashboard}}}
+    assert await async_setup_component(hass, "lovelace", config)
+    with core_part(
+        "the annotatedyaml.objects classes and the yaml mode of a YAML dashboard",
+        used_in="entity_filter_source.py, lovelace_adapter.py",
+        owners_lose="Entity filters that learn from and follow a dashboard kept in"
+        " YAML; if one of the classes is gone, all of Panel Assistant, which does not"
+        " start",
+    ):
+        # A value of an unknown class leaves the dashboard without an identity.
+        assert (await async_load_dashboard(hass, "wall-panel")).source is not None
+        # Only a dashboard in this mode is read again every hour.
+        assert dashboard_registry(hass)["wall-panel"]["mode"] == "yaml"
 
 
 async def test_default_dashboard_is_found_after_home_assistant_moves_it(
@@ -148,6 +175,23 @@ async def test_reloading_yaml_resources_is_a_lovelace_action(
         assert hass.services.has_service("lovelace", "reload_resources")
 
 
+async def test_a_target_is_expanded_to_its_entities(hass: HomeAssistant) -> None:
+    area = ar.async_get(hass).async_create("Kitchen")
+    registry = er.async_get(hass)
+    entity = registry.async_get_or_create("light", "test", "lamp").entity_id
+    registry.async_update_entity(entity, area_id=area.id)
+    card = {"type": "button", "tap_action": {"target": {"area_id": area.id}}}
+    loaded = LoadedDashboard(None, {"views": [{"cards": [card]}]})
+    with core_part(
+        "helpers.target.async_extract_referenced_entity_ids and TargetSelection",
+        used_in="entity_filter_analyzer.py",
+        owners_lose="Entity filters for cards that act on an area, device, floor or"
+        " label; if either name is gone, all of Panel Assistant, which does not start",
+    ):
+        result = await async_analyze_dashboard(hass, None, loaded=loaded)
+        assert result.static == {entity}
+
+
 @pytest.mark.parametrize(
     ("template", "entities", "findings"),
     [
@@ -161,8 +205,14 @@ async def test_reloading_yaml_resources_is_a_lovelace_action(
     ],
 )
 async def test_a_template_reports_what_it_reads(
-    hass: HomeAssistant, template: str, entities: set[str], findings: list[str]
+    hass: HomeAssistant,
+    monkeypatch: pytest.MonkeyPatch,
+    template: str,
+    entities: set[str],
+    findings: list[str],
 ) -> None:
+    # A slow machine must not look like a change in Home Assistant.
+    monkeypatch.setattr(entity_filter_analyzer, "_TEMPLATE_TIMEOUT", 10)
     hass.states.async_set("light.kitchen", "off")
     hass.states.async_set("sensor.power", "1")
     card = {"type": "custom:auto-entities", "filter": {"template": template}}

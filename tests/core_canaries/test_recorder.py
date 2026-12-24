@@ -5,7 +5,6 @@ from typing import Any
 
 import pytest
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers.recorder import session_scope
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.components.recorder.common import (
     async_wait_recording_done,
@@ -29,41 +28,11 @@ async def test_recorder_says_when_it_is_ready(
     with core_part(
         "helpers.recorder.DATA_INSTANCE and Recorder.async_db_ready",
         used_in="entity_filter_volume.py, presence_sources.py",
-        owners_lose=f"{VOLUME}; {HISTORY}",
+        owners_lose="all of Panel Assistant, which does not start; if only what it"
+        f" holds changes, {VOLUME}; {HISTORY}",
     ):
         assert entity_filter_volume._recorder_ready(hass)
         assert await presence_sources._async_recorder_ready(hass)
-
-
-async def test_entities_have_metadata_ids(
-    recorder_mock: Any, hass: HomeAssistant
-) -> None:
-    hass.states.async_set("sensor.power", "1")
-    await async_wait_recording_done(hass)
-
-    def read() -> dict[str, int | None]:
-        with session_scope(hass=hass, read_only=True) as session:
-            found: dict[str, int | None] = recorder_mock.states_meta_manager.get_many(
-                ["sensor.power"], session, from_recorder=False
-            )
-            return found
-
-    with core_part(
-        "Recorder.states_meta_manager.get_many",
-        used_in="entity_filter_volume.py",
-        owners_lose=VOLUME,
-    ):
-        found = await recorder_mock.async_add_executor_job(read)
-        assert found["sensor.power"] is not None
-
-
-async def test_recorder_states_its_query_limit(recorder_mock: Any) -> None:
-    with core_part(
-        "Recorder.max_bind_vars",
-        used_in="entity_filter_volume.py",
-        owners_lose=VOLUME,
-    ):
-        assert recorder_mock.max_bind_vars // 2 > 0
 
 
 async def test_state_rows_are_counted_and_sized(
@@ -72,7 +41,8 @@ async def test_state_rows_are_counted_and_sized(
     hass.states.async_set("sensor.power", "1", {"unit": "W"})
     await async_wait_recording_done(hass)
     with core_part(
-        "recorder.db_schema.States and StateAttributes",
+        "recorder.db_schema.States and StateAttributes, Recorder.max_bind_vars or"
+        " Recorder.states_meta_manager.get_many",
         used_in="entity_filter_volume.py",
         owners_lose=VOLUME,
     ):

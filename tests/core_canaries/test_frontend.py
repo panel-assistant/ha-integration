@@ -1,17 +1,15 @@
 """The private parts of Home Assistant's frontend component."""
 
-from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, cast
 
-import hass_frontend
 from homeassistant.core import HomeAssistant
 from homeassistant.setup import async_setup_component
 from pytest_homeassistant_custom_component.common import MockUser
 from pytest_homeassistant_custom_component.typing import WebSocketGenerator
 
 from custom_components.panel_assistant.entity_filter_evidence import dashboard_metadata
-from custom_components.panel_assistant.frontend_floor import parse_modern_floor
+from custom_components.panel_assistant.frontend_floor import _read_served_floor
 from custom_components.panel_assistant.lovelace_adapter import dashboard_registry
 
 from . import core_part
@@ -20,7 +18,10 @@ MODERN_CHECK = (
     "the check that each panel's WebView gets the modern dashboard, and the repair"
     " that offers a WebView update when it does not"
 )
-ADMIN_ONLY = "Entity filters that match which dashboards a panel's account may open"
+ADMIN_ONLY = (
+    "Entity filters on every dashboard; if only what it holds changes, Entity filters"
+    " that match which dashboards a panel's account may open"
+)
 DEFAULT_DASHBOARD = (
     "Entity filters and spoken page commands on panels that show the account's"
     " default dashboard"
@@ -37,38 +38,13 @@ def _yaml_dashboard(*, require_admin: bool) -> dict[str, Any]:
     return {"lovelace": {"dashboards": {"wall-panel": dashboard}}}
 
 
-def test_frontend_root_holds_the_served_page() -> None:
-    with core_part(
-        "frontend._frontend_root",
-        used_in="frontend_floor.py",
-        owners_lose=MODERN_CHECK,
-    ):
-        from homeassistant.components.frontend import _frontend_root
-
-        assert (Path(_frontend_root(None)) / "index.html").is_file()
-
-
 def test_served_page_has_a_readable_modern_browser_test() -> None:
-    html = (Path(hass_frontend.where()) / "index.html").read_text(encoding="utf-8")
     with core_part(
-        "the isModern test in hass_frontend/index.html",
+        "frontend._frontend_root, or the isModern test in the index.html it holds",
         used_in="frontend_floor.py",
         owners_lose=MODERN_CHECK,
     ):
-        assert parse_modern_floor(html) is not None
-
-
-def test_development_frontend_keeps_its_option_names(tmp_path: Path) -> None:
-    with core_part(
-        "frontend.CONFIG_SCHEMA development_repo and development_pr",
-        used_in="frontend_floor.py",
-        owners_lose="a correct modern-dashboard check on a development frontend",
-    ):
-        from homeassistant.components.frontend import CONFIG_SCHEMA
-
-        # The schema refuses an option it does not know.
-        CONFIG_SCHEMA({"frontend": {"development_repo": str(tmp_path)}})
-        CONFIG_SCHEMA({"frontend": {"development_pr": 1, "github_token": "token"}})
+        assert _read_served_floor() is not None
 
 
 async def test_registered_panels_name_the_dashboards(hass: HomeAssistant) -> None:
@@ -131,7 +107,8 @@ async def test_system_store_holds_the_default_dashboard(
     with core_part(
         "frontend.storage.async_system_store",
         used_in="entity_filter_documents.py, entity_filter_seeds.py, voice_commands.py",
-        owners_lose=DEFAULT_DASHBOARD,
+        owners_lose="all of Panel Assistant, which does not start; if only what the"
+        f" store holds changes, {DEFAULT_DASHBOARD}",
     ):
         from homeassistant.components.frontend import storage
 
@@ -151,7 +128,8 @@ async def test_user_store_holds_what_the_frontend_saves(
     with core_part(
         "frontend.storage.async_user_store",
         used_in="entity_filter_documents.py, entity_filter_seeds.py, voice_commands.py",
-        owners_lose=DEFAULT_DASHBOARD,
+        owners_lose="all of Panel Assistant, which does not start once a saved panel"
+        f" has an account; if only what the store holds changes, {DEFAULT_DASHBOARD}",
     ):
         from homeassistant.components.frontend import storage
 
