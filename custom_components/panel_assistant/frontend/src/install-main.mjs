@@ -57,6 +57,16 @@ const manager = window.isSecureContext && navigator.usb
 const supported = Boolean(manager && navigator.locks && globalThis.indexedDB);
 let release, raw, adb, sessionAdb, store, controller, transactionPorts;
 let handoff, handoffSettings, incomingAuthenticate, panelAssistantKey, chooseRenderer;
+// Why the Home Assistant tab stopped, in words; any other code reads as a failed handoff.
+const HOME_STOPPED = new Map([
+  ['cancelled', ['handoffStopped', 'installer']],
+  ['no_answer', ['handoffStopped', 'installer']],
+  ['timeout', ['handoffNotReady', 'installer']],
+  ['delivery_failed', ['handoffNotReady', 'installer']],
+  ['invalid_response', ['handoffNotReady', 'installer']],
+  ['unavailable', ['unavailable', 'haInstall']],
+]);
+let homeStop;
 let anotherHomeAssistant = false;
 let busy = false, quarantined = false, handoffFailed = false;
 let receipt = null;
@@ -133,7 +143,8 @@ function quarantine(key = 'installErrorConnection', group = 'errors') {
     rejectStop(new Error('session_closed'));
   }
   if (firstStop || (terminalHandoff && !handoffFailed)) {
-    if (terminalHandoff) { key = 'handoffFailure'; group = 'installer'; }
+    if (terminalHandoff) [key, group] = HOME_STOPPED.get(homeStop) ?? ['handoffFailure', 'installer'];
+    if (terminalHandoff && homeStop) support('cause', homeStop);
     support('stopped', null, { messageKey: key, group });
     message('error-text', key, group);
     handoffFailed = terminalHandoff;
@@ -200,7 +211,7 @@ function releaseReady(verified) {
 // Starting again stays in this window: the Home Assistant tab hands a reloaded
 // window the same verified release, and the saved job resumes where it stopped.
 element('retry').addEventListener('click', () => {
-  if (hasLiveOpener()) window.location.reload();
+  if (hasLiveOpener() && !homeStop) window.location.reload();
   else quarantine('handoffFailure', 'installer');
 });
 let leaving = false;
@@ -524,7 +535,7 @@ if (!supported) {
     handoffSettings = options;
     busy = true;
     const slow = setTimeout(() => { message('preparing-text', 'preparingSlow'); }, 15000);
-    handoff = receiveReleaseHandoff({ options });
+    handoff = receiveReleaseHandoff({ options, onStop(code) { homeStop = code; } });
     void handoff.completion.then(({ release: verified, authenticate, chooseRenderer: choose }) => {
       if (quarantined) return;
       incomingAuthenticate = authenticate;

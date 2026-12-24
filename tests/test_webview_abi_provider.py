@@ -1424,8 +1424,10 @@ const tick = () => new Promise(resolve => setImmediate(resolve));
 const haListeners = new Set(), popupListeners = new Set();
 const legacyCalls = [], legacyMessages = [];
 let openedUrl;
+let closes = 0;
 const child = {{
   closed: false,
+  close() {{ closes++; }},
   postMessage(data) {{
     legacyMessages.push(data);
     for (const fn of [...popupListeners]) {{
@@ -1443,7 +1445,7 @@ const openerProxy = {{
 }};
 const haWindow = {{
   crypto: webcrypto, location: {{ origin: 'http://ha.example:8123' }},
-  addEventListener: (_, fn) => haListeners.add(fn),
+  addEventListener: (type, fn) => {{ if (type === 'message') haListeners.add(fn); }},
   removeEventListener: (_, fn) => haListeners.delete(fn),
   open: url => {{ openedUrl = new URL(url); return child; }},
 }};
@@ -1463,7 +1465,11 @@ let legacyCode = null;
 try {{ await legacy.completion; }} catch (e) {{ legacyCode = e.code; }}
 assert.equal(legacyCode, 'unavailable');
 assert.equal(legacyCalls.length, 0);
-assert.equal(legacyMessages.length, 0);
+assert.deepEqual(
+  legacyMessages.map(({{ type, code }}) => [type, code]),
+  [['ha-paneld/usb-stopped', 'unavailable']],
+);
+assert.equal(closes, 1);
 
 // 2) Gate-capable popup at PUBLISHED_INSTALLER_ROOT: WebView 156 refused.
 const capableCalls = [];
@@ -1481,7 +1487,7 @@ const capable = startReleaseHandoff(
 const popupWindow = {{
   isSecureContext: true, crypto: webcrypto, opener: openerProxy,
   location: {{ search: openedUrl.search, hash: openedUrl.hash }},
-  addEventListener: (_, fn) => popupListeners.add(fn),
+  addEventListener: (type, fn) => {{ if (type === 'message') popupListeners.add(fn); }},
   removeEventListener: (_, fn) => popupListeners.delete(fn),
 }};
 const receiver = receiveReleaseHandoff({{
@@ -1744,13 +1750,13 @@ const openerProxy = {{
 }};
 const haWindow = {{
   crypto: webcrypto, location: {{ origin: 'http://ha.example:8123' }},
-  addEventListener: (_, fn) => haListeners.add(fn),
+  addEventListener: (type, fn) => {{ if (type === 'message') haListeners.add(fn); }},
   removeEventListener: (_, fn) => haListeners.delete(fn),
   open: url => {{ openedUrl = new URL(url); return child; }},
 }};
 const popupWindow = {{
   crypto: webcrypto, opener: openerProxy,
-  addEventListener: (_, fn) => popupListeners.add(fn),
+  addEventListener: (type, fn) => {{ if (type === 'message') popupListeners.add(fn); }},
   removeEventListener: (_, fn) => popupListeners.delete(fn),
 }};
 const responses = [jsonResp(metadata), new Response('apk'), jsonResp(directBody)];
