@@ -22,7 +22,6 @@ from homeassistant.helpers.dispatcher import (
     async_dispatcher_connect,
     async_dispatcher_send,
 )
-from homeassistant.helpers.typing import UNDEFINED, UndefinedType
 from homeassistant.helpers.update_coordinator import (
     CoordinatorEntity,
     TimestampDataUpdateCoordinator,
@@ -86,7 +85,11 @@ from .panel_operations import (
 )
 from .panel_storage import StorageUsage, async_get_panel_storage
 from .repairs_entity_hold import async_reconcile_entity_hold_issue
-from .repairs_failure import async_clear_update_failure_if_installed
+from .repairs_failure import (
+    NOT_GIVEN,
+    RendererNotGiven,
+    async_clear_update_failure_if_installed,
+)
 from .repairs_floor import async_reconcile_floor_issue
 from .repairs_offline import async_clear_offline, async_record_contact
 from .repairs_permission import (
@@ -1461,7 +1464,7 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
         *,
         is_current: Callable[[], bool] | None = None,
         webview_completed: bool = False,
-        observed_renderer: str | UndefinedType | None = UNDEFINED,
+        observed_renderer: str | RendererNotGiven | None = NOT_GIVEN,
         read_home_proof: Callable[[], Awaitable[PanelStatus]] | None = None,
         setup_revision: int | None = None,
     ) -> None:
@@ -1487,7 +1490,7 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
         *,
         is_current: Callable[[], bool] | None = None,
         webview_completed: bool = False,
-        observed_renderer: str | UndefinedType | None = UNDEFINED,
+        observed_renderer: str | RendererNotGiven | None = NOT_GIVEN,
         read_home_proof: Callable[[], Awaitable[PanelStatus]] | None = None,
         setup_revision: int | None = None,
     ) -> None:
