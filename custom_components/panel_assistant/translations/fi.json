@@ -1244,7 +1244,7 @@
       "message": "The app is installed, but its WebView update did not finish. Open the Repair for this panel to try the WebView step again."
     },
     "panel_backup_failed": {
-      "message": "The panel could not be backed up, so nothing was installed. In Panel Assistant, open All panels, choose the Backups tab and select Back up now. When that works, start the update again"
+      "message": "The panel could not be backed up, so nothing was installed. In Panel Assistant, open All panels, choose the Backups tab and select Back up now. When that works, start the update again."
     },
     "build_verification_failed": {
       "message": "The downloaded update did not pass its security check, so nothing was installed. Try again. If it happens again, choose Send to the developer in the Repair for this panel."
@@ -1781,66 +1781,6 @@
         }
       }
     },
-    "installer_failure": {
-      "title": "Asennus tai päivitys epäonnistui paneelissa {panel}",
-      "fix_flow": {
-        "step": {
-          "init": {
-            "title": "Tarkista asennus paneelissa",
-            "description": "Jos paneeli näyttää yhä kojelautasi, voit jatkaa sen käyttöä ja palata asennus- tai päivitysvirheeseen, kun se sopii sinulle.\n\nHome Assistant ei voinut varmistaa, että asennus valmistui.\n\n1. Tarkista, että paneeli on päällä ja yhdistetty tavalliseen Wi-Fi-verkkoonsa tai kiinteään verkkoonsa. Avaa sitten Panel Assistant paneelissa.\n2. Avaa tukiraportti tässä ja tarkista siihen kirjattu virhe. Kun olet tarkistanut virheen, valitse asennuksen yrittäminen uudelleen.\n\n[Palautusohjeet]({repair_url}) · [Lisätietoja]({learn_more_url})",
-            "menu_options": {
-              "retry": "Yritä uudelleen",
-              "send_report": "Lähetä kehittäjälle",
-              "support_report": "Tukiraportti",
-              "clear_error": "Poista virhe"
-            }
-          },
-          "send_report": {
-            "title": "Lähetä kehittäjälle",
-            "description": "Tämä toiminto lähettää Panel Assistantin kehittäjälle koko raportin: paneelin nimen, osoitteen ja mallin, Panel Assistantin ja Home Assistantin versiot, virheen tiedot sekä paneelin viimeaikaiset varoitukset. Vain Panel Assistantin kehittäjä voi lukea raportin.\n\nToimi näin:\n1. Lue [miten tukiraportteja käytetään]({guide_url}).\n2. Lähetä raportti valitsemalla **Lähetä**. Jos haluat mieluummin kopioida raportin itse, **Tukiraportti** on edelleen käytettävissä.\n\n[Lisätietoja]({learn_more_url})"
-          },
-          "report_sent": {
-            "title": "Raportti lähetetty",
-            "description": "Raportti on lähetetty. Viitetunnuksesi on **{reference}**.\n\nToimi näin:\n1. [Avaa GitHub-ongelmailmoitus, johon viitetunnus on täytetty valmiiksi]({issue_url}), ja kerro, mitä olit tekemässä. Vain kehittäjä voi lukea raportin, joten mainitse {reference} myös kaikissa tätä ongelmaa koskevissa GitHub-keskusteluissa tai Discord-viesteissä.\n2. Palaa valikkoon valitsemalla **Lähetä**. Kun tämä korjaus on auki, **Lähetä kehittäjälle** näyttää saman viitetunnuksen uudelleen.\n\n[Lisätietoja]({learn_more_url})"
-          },
-          "support_report": {
-            "title": "Tukiraportti",
-            "description": "Tämä raportti sisältää epäonnistuneesta asennuksesta tai päivityksestä tallennetut tiedot.\n\nToimi näin:\n1. Lue [miten tätä tukiraporttia käytetään]({guide_url}).\n2. Tarkista, ettei raportissa ole yksityisiä tietoja. Kopioi se sitten [Panel Assistant -integraation uuteen ongelmailmoitukseen]({issue_url}).\n\n[Lisätietoja]({learn_more_url}){storage_guidance}",
-            "data": {
-              "report": "Raportti"
-            },
-            "data_description": {
-              "report": "Napsauta raportin sisällä ja käytä toimintoja Valitse kaikki ja Kopioi. Raportti on lyhennetty niin, että se mahtuu yhteen GitHub-ongelmailmoitukseen. Lähetä kehittäjälle lähettää kaikki tiedot."
-            }
-          },
-          "clear_error": {
-            "title": "Poista virhe",
-            "description": "Virheen poistaminen poistaa sen tallennetun raportin. Paneeliin ei tehdä muutoksia.\n\nToimi näin:\n1. [Tallenna tukiraportti]({guide_url}) ensin, jos tarvitset sitä.\n2. Poista virhe ja raportti valitsemalla **Lähetä**.\n\n[Lisätietoja]({learn_more_url})"
-          },
-          "retry_error": {
-            "title": "Uusi yritys paneelissa {panel} jäi kesken",
-            "description": "Uusi yritys jäi kesken, joten virhe ja sen raportti jäävät Korjauksiin.{retry_guidance}\n\nVoit korjata ongelman näin:\n1. Noudata [palautusohjeita]({repair_url}).\n2. Valitse **Lähetä** ja sitten **Tukiraportti**, niin näet syyn ennen uutta yritystä.\n\n[Lisätietoja]({learn_more_url})"
-          }
-        },
-        "progress": {
-          "retrying": "Home Assistant yrittää suorittaa tallennetun toiminnon uudelleen paneelissa {panel}. Tulos näkyy tässä, kun yritys päättyy.\n\nJos Google Play Protect kysyy paneelissa {panel} ”Lähetetäänkö sovellus tietoturvatarkistukseen?” (”Send app for a security check?”), napauta jotakin kehotteen painiketta paneelissa. Uusi yritys jatkuu vasta, kun napautat painiketta.\n\nPidä valintaikkuna auki, kunnes yritys päättyy. Jos suljet sen, Home Assistant saattaa lopettaa yrityksen seurannan. Työ paneelissa {panel} voi silti jatkua taustalla. Tarkista Korjaukset-osio ennen kuin yrität uudelleen.\n\n[Uuden yrityksen ohje]({repair_url}) · [Lisätietoja]({learn_more_url})"
-        },
-        "error": {
-          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this is the panel from the earlier installation attempt. Check that the panel is on and connected to your network, then try again. If this message returns, add the panel again in Settings → Devices & services, using its current network address.",
-          "retry_release_changed": "Home Assistant could not get the exact Panel Assistant version that the earlier attempt used. Check that Home Assistant has internet access, then try again. If this message returns, start a new installation or update instead.",
-          "retry_credential_changed": "Home Assistant's key for connecting to panels has changed since the earlier attempt, so this retry cannot continue. Add the panel again in Settings → Devices & services, and allow Home Assistant on the panel if it asks.",
-          "retry_panel_ambiguous": "Home Assistant could not confirm that the Panel Assistant app on the panel is the version from the earlier attempt, so no new installation was started. Open Panel Assistant on the panel, then add the panel again in Settings → Devices & services.",
-          "retry_cannot_prove_safe": "Home Assistant could not check everything it needs for a safe retry. Check that the panel is on and connected to your network, and that Home Assistant has internet access, then try again.",
-          "retry_update_unavailable": "The panel's update control is unavailable. In Settings → Devices & services, open Panel Assistant, reload this panel, then try again.",
-          "retry_finalization": "The app is ready, but Home Assistant could not finish adding the panel. Finish any setup shown on the panel, then try again.",
-          "retry_failed": "Uusi yritys epäonnistui. Katso lisätiedot tukiraportista.",
-          "retry_failed_reason": "{retry_reason} Jos uudesta yrityksestä ei ole apua, valitse Lähetä ja sitten Poista virhe.",
-          "retry_panel_busy": "Paneelissa on yhä käynnissä päivitys tai jokin muu tehtävä. Odota sen päättymistä ja yritä sitten uudelleen. Jos päivitys onnistuu, tämä korjaus sulkeutuu automaattisesti.",
-          "retry_no_longer_needed": "Tätä asennusta ei enää tarvitse yrittää uudelleen. Avaa korjaus uudelleen, jos virhe palaa.",
-          "send_failed": "Raporttia ei voitu lähettää. Kopioi raportti valitsemalla Tukiraportti ja liitä se uuteen ongelmailmoitukseen osoitteessa {issue_url}."
-        }
-      }
-    },
     "installer_failure_authorization_failed": {
       "title": "Home Assistant could not start the installation on {panel}",
       "fix_flow": {
@@ -1896,7 +1836,6 @@
           "retry_failed": "Uusi yritys epäonnistui. Katso lisätiedot tukiraportista.",
           "retry_failed_reason": "{retry_reason} Jos uudesta yrityksestä ei ole apua, valitse Lähetä ja sitten Poista virhe.",
           "retry_panel_busy": "Paneelissa on yhä käynnissä päivitys tai jokin muu tehtävä. Odota sen päättymistä ja yritä sitten uudelleen. Jos päivitys onnistuu, tämä korjaus sulkeutuu automaattisesti.",
-          "retry_no_longer_needed": "Tätä asennusta ei enää tarvitse yrittää uudelleen. Avaa korjaus uudelleen, jos virhe palaa.",
           "send_failed": "Raporttia ei voitu lähettää. Kopioi raportti valitsemalla Tukiraportti ja liitä se uuteen ongelmailmoitukseen osoitteessa {issue_url}."
         }
       }
@@ -1956,7 +1895,6 @@
           "retry_failed": "Uusi yritys epäonnistui. Katso lisätiedot tukiraportista.",
           "retry_failed_reason": "{retry_reason} Jos uudesta yrityksestä ei ole apua, valitse Lähetä ja sitten Poista virhe.",
           "retry_panel_busy": "Paneelissa on yhä käynnissä päivitys tai jokin muu tehtävä. Odota sen päättymistä ja yritä sitten uudelleen. Jos päivitys onnistuu, tämä korjaus sulkeutuu automaattisesti.",
-          "retry_no_longer_needed": "Tätä asennusta ei enää tarvitse yrittää uudelleen. Avaa korjaus uudelleen, jos virhe palaa.",
           "send_failed": "Raporttia ei voitu lähettää. Kopioi raportti valitsemalla Tukiraportti ja liitä se uuteen ongelmailmoitukseen osoitteessa {issue_url}."
         }
       }
@@ -2016,7 +1954,6 @@
           "retry_failed": "Uusi yritys epäonnistui. Katso lisätiedot tukiraportista.",
           "retry_failed_reason": "{retry_reason} Jos uudesta yrityksestä ei ole apua, valitse Lähetä ja sitten Poista virhe.",
           "retry_panel_busy": "Paneelissa on yhä käynnissä päivitys tai jokin muu tehtävä. Odota sen päättymistä ja yritä sitten uudelleen. Jos päivitys onnistuu, tämä korjaus sulkeutuu automaattisesti.",
-          "retry_no_longer_needed": "Tätä asennusta ei enää tarvitse yrittää uudelleen. Avaa korjaus uudelleen, jos virhe palaa.",
           "send_failed": "Raporttia ei voitu lähettää. Kopioi raportti valitsemalla Tukiraportti ja liitä se uuteen ongelmailmoitukseen osoitteessa {issue_url}."
         }
       }
@@ -2076,7 +2013,6 @@
           "retry_failed": "Uusi yritys epäonnistui. Katso lisätiedot tukiraportista.",
           "retry_failed_reason": "{retry_reason} Jos uudesta yrityksestä ei ole apua, valitse Lähetä ja sitten Poista virhe.",
           "retry_panel_busy": "Paneelissa on yhä käynnissä päivitys tai jokin muu tehtävä. Odota sen päättymistä ja yritä sitten uudelleen. Jos päivitys onnistuu, tämä korjaus sulkeutuu automaattisesti.",
-          "retry_no_longer_needed": "Tätä asennusta ei enää tarvitse yrittää uudelleen. Avaa korjaus uudelleen, jos virhe palaa.",
           "send_failed": "Raporttia ei voitu lähettää. Kopioi raportti valitsemalla Tukiraportti ja liitä se uuteen ongelmailmoitukseen osoitteessa {issue_url}."
         }
       }
@@ -2136,7 +2072,6 @@
           "retry_failed": "Uusi yritys epäonnistui. Katso lisätiedot tukiraportista.",
           "retry_failed_reason": "{retry_reason} Jos uudesta yrityksestä ei ole apua, valitse Lähetä ja sitten Poista virhe.",
           "retry_panel_busy": "Paneelissa on yhä käynnissä päivitys tai jokin muu tehtävä. Odota sen päättymistä ja yritä sitten uudelleen. Jos päivitys onnistuu, tämä korjaus sulkeutuu automaattisesti.",
-          "retry_no_longer_needed": "Tätä asennusta ei enää tarvitse yrittää uudelleen. Avaa korjaus uudelleen, jos virhe palaa.",
           "send_failed": "Raporttia ei voitu lähettää. Kopioi raportti valitsemalla Tukiraportti ja liitä se uuteen ongelmailmoitukseen osoitteessa {issue_url}."
         }
       }
@@ -2196,67 +2131,6 @@
           "retry_failed": "Uusi yritys epäonnistui. Katso lisätiedot tukiraportista.",
           "retry_failed_reason": "{retry_reason} Jos uudesta yrityksestä ei ole apua, valitse Lähetä ja sitten Poista virhe.",
           "retry_panel_busy": "Paneelissa on yhä käynnissä päivitys tai jokin muu tehtävä. Odota sen päättymistä ja yritä sitten uudelleen. Jos päivitys onnistuu, tämä korjaus sulkeutuu automaattisesti.",
-          "retry_no_longer_needed": "Tätä asennusta ei enää tarvitse yrittää uudelleen. Avaa korjaus uudelleen, jos virhe palaa.",
-          "send_failed": "Raporttia ei voitu lähettää. Kopioi raportti valitsemalla Tukiraportti ja liitä se uuteen ongelmailmoitukseen osoitteessa {issue_url}."
-        }
-      }
-    },
-    "installer_failure_health_check_failed": {
-      "title": "Paneelin {panel} Panel Assistant ei läpäissyt toimintakunnon tarkistusta",
-      "fix_flow": {
-        "step": {
-          "init": {
-            "title": "Tarkista asennus paneelissa",
-            "description": "Jos Panel Assistant näyttää kojelautasi, voit jatkaa sen käyttöä ja tehdä tarkistuksen sopivana ajankohtana.\n\nSovellus käynnistyi, mutta Home Assistant ei voinut varmistaa, että se oli valmis käytettäväksi.\n\n1. Tarkista, että paneeli on päällä ja yhdistetty tavalliseen Wi-Fi-verkkoonsa tai kiinteään verkkoonsa. Avaa sitten Panel Assistant paneelissa.\n2. Viimeistele paneelissa mahdollisesti näkyvä käyttöönotto ja valitse tässä yrittäminen uudelleen. Jos yritys epäonnistuu uudelleen, avaa tukiraportti nähdäksesi kirjatun virheen.\n\n[Palautusohjeet]({repair_url}) · [Lisätietoja]({learn_more_url})",
-            "menu_options": {
-              "retry": "Yritä uudelleen",
-              "send_report": "Lähetä kehittäjälle",
-              "support_report": "Tukiraportti",
-              "clear_error": "Poista virhe"
-            }
-          },
-          "send_report": {
-            "title": "Lähetä kehittäjälle",
-            "description": "Tämä toiminto lähettää Panel Assistantin kehittäjälle koko raportin: paneelin nimen, osoitteen ja mallin, Panel Assistantin ja Home Assistantin versiot, virheen tiedot sekä paneelin viimeaikaiset varoitukset. Vain Panel Assistantin kehittäjä voi lukea raportin.\n\nToimi näin:\n1. Lue [miten tukiraportteja käytetään]({guide_url}).\n2. Lähetä raportti valitsemalla **Lähetä**. Jos haluat mieluummin kopioida raportin itse, **Tukiraportti** on edelleen käytettävissä.\n\n[Lisätietoja]({learn_more_url})"
-          },
-          "report_sent": {
-            "title": "Raportti lähetetty",
-            "description": "Raportti on lähetetty. Viitetunnuksesi on **{reference}**.\n\nToimi näin:\n1. [Avaa GitHub-ongelmailmoitus, johon viitetunnus on täytetty valmiiksi]({issue_url}), ja kerro, mitä olit tekemässä. Vain kehittäjä voi lukea raportin, joten mainitse {reference} myös kaikissa tätä ongelmaa koskevissa GitHub-keskusteluissa tai Discord-viesteissä.\n2. Palaa valikkoon valitsemalla **Lähetä**. Kun tämä korjaus on auki, **Lähetä kehittäjälle** näyttää saman viitetunnuksen uudelleen.\n\n[Lisätietoja]({learn_more_url})"
-          },
-          "support_report": {
-            "title": "Tukiraportti",
-            "description": "Tämä raportti sisältää epäonnistuneesta asennuksesta tai päivityksestä tallennetut tiedot.\n\nToimi näin:\n1. Lue [miten tätä tukiraporttia käytetään]({guide_url}).\n2. Tarkista, ettei raportissa ole yksityisiä tietoja. Kopioi se sitten [Panel Assistant -integraation uuteen ongelmailmoitukseen]({issue_url}).\n\n[Lisätietoja]({learn_more_url}){storage_guidance}",
-            "data": {
-              "report": "Raportti"
-            },
-            "data_description": {
-              "report": "Napsauta raportin sisällä ja käytä toimintoja Valitse kaikki ja Kopioi. Raportti on lyhennetty niin, että se mahtuu yhteen GitHub-ongelmailmoitukseen. Lähetä kehittäjälle lähettää kaikki tiedot."
-            }
-          },
-          "clear_error": {
-            "title": "Poista virhe",
-            "description": "Virheen poistaminen poistaa sen tallennetun raportin. Paneeliin ei tehdä muutoksia.\n\nToimi näin:\n1. [Tallenna tukiraportti]({guide_url}) ensin, jos tarvitset sitä.\n2. Poista virhe ja raportti valitsemalla **Lähetä**.\n\n[Lisätietoja]({learn_more_url})"
-          },
-          "retry_error": {
-            "title": "Uusi yritys paneelissa {panel} jäi kesken",
-            "description": "Uusi yritys jäi kesken, joten virhe ja sen raportti jäävät Korjauksiin.{retry_guidance}\n\nVoit korjata ongelman näin:\n1. Noudata [palautusohjeita]({repair_url}).\n2. Valitse **Lähetä** ja sitten **Tukiraportti**, niin näet syyn ennen uutta yritystä.\n\n[Lisätietoja]({learn_more_url})"
-          }
-        },
-        "progress": {
-          "retrying": "Home Assistant yrittää suorittaa tallennetun toiminnon uudelleen paneelissa {panel}. Tulos näkyy tässä, kun yritys päättyy.\n\nJos Google Play Protect kysyy paneelissa {panel} ”Lähetetäänkö sovellus tietoturvatarkistukseen?” (”Send app for a security check?”), napauta jotakin kehotteen painiketta paneelissa. Uusi yritys jatkuu vasta, kun napautat painiketta.\n\nPidä valintaikkuna auki, kunnes yritys päättyy. Jos suljet sen, Home Assistant saattaa lopettaa yrityksen seurannan. Työ paneelissa {panel} voi silti jatkua taustalla. Tarkista Korjaukset-osio ennen kuin yrität uudelleen.\n\n[Uuden yrityksen ohje]({repair_url}) · [Lisätietoja]({learn_more_url})"
-        },
-        "error": {
-          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this is the panel from the earlier installation attempt. Check that the panel is on and connected to your network, then try again. If this message returns, add the panel again in Settings → Devices & services, using its current network address.",
-          "retry_release_changed": "Home Assistant could not get the exact Panel Assistant version that the earlier attempt used. Check that Home Assistant has internet access, then try again. If this message returns, start a new installation or update instead.",
-          "retry_credential_changed": "Home Assistant's key for connecting to panels has changed since the earlier attempt, so this retry cannot continue. Add the panel again in Settings → Devices & services, and allow Home Assistant on the panel if it asks.",
-          "retry_panel_ambiguous": "Home Assistant could not confirm that the Panel Assistant app on the panel is the version from the earlier attempt, so no new installation was started. Open Panel Assistant on the panel, then add the panel again in Settings → Devices & services.",
-          "retry_cannot_prove_safe": "Home Assistant could not check everything it needs for a safe retry. Check that the panel is on and connected to your network, and that Home Assistant has internet access, then try again.",
-          "retry_update_unavailable": "The panel's update control is unavailable. In Settings → Devices & services, open Panel Assistant, reload this panel, then try again.",
-          "retry_finalization": "The app is ready, but Home Assistant could not finish adding the panel. Finish any setup shown on the panel, then try again.",
-          "retry_failed": "Uusi yritys epäonnistui. Katso lisätiedot tukiraportista.",
-          "retry_failed_reason": "{retry_reason} Jos uudesta yrityksestä ei ole apua, valitse Lähetä ja sitten Poista virhe.",
-          "retry_panel_busy": "Paneelissa on yhä käynnissä päivitys tai jokin muu tehtävä. Odota sen päättymistä ja yritä sitten uudelleen. Jos päivitys onnistuu, tämä korjaus sulkeutuu automaattisesti.",
-          "retry_no_longer_needed": "Tätä asennusta ei enää tarvitse yrittää uudelleen. Avaa korjaus uudelleen, jos virhe palaa.",
           "send_failed": "Raporttia ei voitu lähettää. Kopioi raportti valitsemalla Tukiraportti ja liitä se uuteen ongelmailmoitukseen osoitteessa {issue_url}."
         }
       }
@@ -2316,7 +2190,6 @@
           "retry_failed": "Uusi yritys epäonnistui. Katso lisätiedot tukiraportista.",
           "retry_failed_reason": "{retry_reason} Jos uudesta yrityksestä ei ole apua, valitse Lähetä ja sitten Poista virhe.",
           "retry_panel_busy": "Paneelissa on yhä käynnissä päivitys tai jokin muu tehtävä. Odota sen päättymistä ja yritä sitten uudelleen. Jos päivitys onnistuu, tämä korjaus sulkeutuu automaattisesti.",
-          "retry_no_longer_needed": "Tätä asennusta ei enää tarvitse yrittää uudelleen. Avaa korjaus uudelleen, jos virhe palaa.",
           "send_failed": "Raporttia ei voitu lähettää. Kopioi raportti valitsemalla Tukiraportti ja liitä se uuteen ongelmailmoitukseen osoitteessa {issue_url}."
         }
       }
@@ -2376,7 +2249,6 @@
           "retry_failed": "Uusi yritys epäonnistui. Katso lisätiedot tukiraportista.",
           "retry_failed_reason": "{retry_reason} Jos uudesta yrityksestä ei ole apua, valitse Lähetä ja sitten Poista virhe.",
           "retry_panel_busy": "Paneelissa on yhä käynnissä päivitys tai jokin muu tehtävä. Odota sen päättymistä ja yritä sitten uudelleen. Jos päivitys onnistuu, tämä korjaus sulkeutuu automaattisesti.",
-          "retry_no_longer_needed": "Tätä asennusta ei enää tarvitse yrittää uudelleen. Avaa korjaus uudelleen, jos virhe palaa.",
           "send_failed": "Raporttia ei voitu lähettää. Kopioi raportti valitsemalla Tukiraportti ja liitä se uuteen ongelmailmoitukseen osoitteessa {issue_url}."
         }
       }
@@ -2436,7 +2308,6 @@
           "retry_failed": "Uusi yritys epäonnistui. Katso lisätiedot tukiraportista.",
           "retry_failed_reason": "{retry_reason} Jos uudesta yrityksestä ei ole apua, valitse Lähetä ja sitten Poista virhe.",
           "retry_panel_busy": "Paneelissa on yhä käynnissä päivitys tai jokin muu tehtävä. Odota sen päättymistä ja yritä sitten uudelleen. Jos päivitys onnistuu, tämä korjaus sulkeutuu automaattisesti.",
-          "retry_no_longer_needed": "Tätä asennusta ei enää tarvitse yrittää uudelleen. Avaa korjaus uudelleen, jos virhe palaa.",
           "send_failed": "Raporttia ei voitu lähettää. Kopioi raportti valitsemalla Tukiraportti ja liitä se uuteen ongelmailmoitukseen osoitteessa {issue_url}."
         }
       }
@@ -2519,7 +2390,6 @@
           "retry_failed": "Uusi yritys epäonnistui. Katso lisätiedot tukiraportista.",
           "retry_failed_reason": "{retry_reason} Jos uudesta yrityksestä ei ole apua, valitse Lähetä ja sitten Poista virhe.",
           "retry_panel_busy": "Paneelissa on yhä käynnissä päivitys tai jokin muu tehtävä. Odota sen päättymistä ja yritä sitten uudelleen. Jos päivitys onnistuu, tämä korjaus sulkeutuu automaattisesti.",
-          "retry_no_longer_needed": "Tätä asennusta ei enää tarvitse yrittää uudelleen. Avaa korjaus uudelleen, jos virhe palaa.",
           "cannot_connect": "Home Assistant could not get an answer from Panel Assistant on the panel. Check that the panel is on, that Panel Assistant is running on it, and that no firewall stops Home Assistant from connecting to it (usually on port 8888), then try again.",
           "invalid_install_address": "Home Assistant cannot use this panel address. Use the panel's IP address, such as 192.168.1.20, or a hostname made only of letters, numbers, hyphens and dots.",
           "install_resolution_failed": "Home Assistant could not find the panel by its name on your network. Check that the panel is on and connected to your network, then try again. If it keeps happening, restart your router and try again.",
@@ -2621,7 +2491,6 @@
           "retry_failed": "Uusi yritys epäonnistui. Katso lisätiedot tukiraportista.",
           "retry_failed_reason": "{retry_reason} Jos uudesta yrityksestä ei ole apua, valitse Lähetä ja sitten Poista virhe.",
           "retry_panel_busy": "Paneelissa on yhä käynnissä päivitys tai jokin muu tehtävä. Odota sen päättymistä ja yritä sitten uudelleen. Jos päivitys onnistuu, tämä korjaus sulkeutuu automaattisesti.",
-          "retry_no_longer_needed": "Tätä asennusta ei enää tarvitse yrittää uudelleen. Avaa korjaus uudelleen, jos virhe palaa.",
           "cannot_connect": "Home Assistant could not get an answer from Panel Assistant on the panel. Check that the panel is on, that Panel Assistant is running on it, and that no firewall stops Home Assistant from connecting to it (usually on port 8888), then try again.",
           "invalid_install_address": "Home Assistant cannot use this panel address. Use the panel's IP address, such as 192.168.1.20, or a hostname made only of letters, numbers, hyphens and dots.",
           "install_resolution_failed": "Home Assistant could not find the panel by its name on your network. Check that the panel is on and connected to your network, then try again. If it keeps happening, restart your router and try again.",
@@ -2723,7 +2592,6 @@
           "retry_failed": "Uusi yritys epäonnistui. Katso lisätiedot tukiraportista.",
           "retry_failed_reason": "{retry_reason} Jos uudesta yrityksestä ei ole apua, valitse Lähetä ja sitten Poista virhe.",
           "retry_panel_busy": "Paneelissa on yhä käynnissä päivitys tai jokin muu tehtävä. Odota sen päättymistä ja yritä sitten uudelleen. Jos päivitys onnistuu, tämä korjaus sulkeutuu automaattisesti.",
-          "retry_no_longer_needed": "Tätä asennusta ei enää tarvitse yrittää uudelleen. Avaa korjaus uudelleen, jos virhe palaa.",
           "cannot_connect": "Home Assistant could not get an answer from Panel Assistant on the panel. Check that the panel is on, that Panel Assistant is running on it, and that no firewall stops Home Assistant from connecting to it (usually on port 8888), then try again.",
           "invalid_install_address": "Home Assistant cannot use this panel address. Use the panel's IP address, such as 192.168.1.20, or a hostname made only of letters, numbers, hyphens and dots.",
           "install_resolution_failed": "Home Assistant could not find the panel by its name on your network. Check that the panel is on and connected to your network, then try again. If it keeps happening, restart your router and try again.",
@@ -2824,7 +2692,6 @@
           "retry_finalization": "The app is ready, but Home Assistant could not finish adding the panel. Finish any setup shown on the panel, then try again.",
           "retry_failed": "Uusi yritys epäonnistui. Katso lisätiedot tukiraportista.",
           "retry_failed_reason": "{retry_reason} Jos uudesta yrityksestä ei ole apua, valitse Lähetä ja sitten Poista virhe.",
-          "retry_no_longer_needed": "Tätä asennusta ei enää tarvitse yrittää uudelleen. Avaa korjaus uudelleen, jos virhe palaa.",
           "retry_panel_busy": "Paneelissa on yhä käynnissä päivitys tai jokin muu tehtävä. Odota sen päättymistä ja yritä sitten uudelleen. Jos päivitys onnistuu, tämä korjaus sulkeutuu automaattisesti.",
           "cannot_connect": "Home Assistant could not get an answer from Panel Assistant on the panel. Check that the panel is on, that Panel Assistant is running on it, and that no firewall stops Home Assistant from connecting to it (usually on port 8888), then try again.",
           "invalid_install_address": "Home Assistant cannot use this panel address. Use the panel's IP address, such as 192.168.1.20, or a hostname made only of letters, numbers, hyphens and dots.",
@@ -2915,7 +2782,6 @@
           "retry_failed": "Uusi yritys epäonnistui. Katso lisätiedot tukiraportista.",
           "retry_failed_reason": "{retry_reason} Jos uudesta yrityksestä ei ole apua, valitse Lähetä ja sitten Poista virhe.",
           "retry_panel_busy": "Paneelissa on yhä käynnissä päivitys tai jokin muu tehtävä. Odota sen päättymistä ja yritä sitten uudelleen. Jos päivitys onnistuu, tämä korjaus sulkeutuu automaattisesti.",
-          "retry_no_longer_needed": "Tätä asennusta ei enää tarvitse yrittää uudelleen. Avaa korjaus uudelleen, jos virhe palaa.",
           "send_failed": "Raporttia ei voitu lähettää. Kopioi raportti valitsemalla Tukiraportti ja liitä se uuteen ongelmailmoitukseen osoitteessa {issue_url}."
         },
         "abort": {
@@ -3259,7 +3125,6 @@
           "retry_failed": "Uusi yritys epäonnistui. Katso lisätiedot tukiraportista.",
           "retry_failed_reason": "{retry_reason} Jos uudesta yrityksestä ei ole apua, valitse Lähetä ja sitten Poista virhe.",
           "retry_panel_busy": "Paneelissa on yhä käynnissä päivitys tai jokin muu tehtävä. Odota sen päättymistä ja yritä sitten uudelleen. Jos päivitys onnistuu, tämä korjaus sulkeutuu automaattisesti.",
-          "retry_no_longer_needed": "Tätä asennusta ei enää tarvitse yrittää uudelleen. Avaa korjaus uudelleen, jos virhe palaa.",
           "cannot_connect": "Home Assistant could not get an answer from Panel Assistant on the panel. Check that the panel is on, that Panel Assistant is running on it, and that no firewall stops Home Assistant from connecting to it (usually on port 8888), then try again.",
           "invalid_install_address": "Home Assistant cannot use this panel address. Use the panel's IP address, such as 192.168.1.20, or a hostname made only of letters, numbers, hyphens and dots.",
           "install_resolution_failed": "Home Assistant could not find the panel by its name on your network. Check that the panel is on and connected to your network, then try again. If it keeps happening, restart your router and try again.",
@@ -3560,7 +3425,6 @@
             "description": "If the dashboard on {panel} is working, this can wait until you need one of the remaining setup features.\n\n1. Read [the Repairs help]({learn_more_url}).\n2. Choose the option to finish setup now to retry. To leave the panel as it is, choose to stop setup reminders. If you stop, Panel Assistant may still be unable to act as the home screen (if you chose it during setup) or lock the screen, and setup changes specific to this model may remain unapplied. Setup actions that were already sent may still take effect. Your next install or update runs the setup step again.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "confirm_setup": "Viimeistele käyttöönotto nyt",
-              "reopen_update": "Avaa päivityksen korjaus uudelleen",
               "stop_asking": "Älä kysy uudelleen",
               "send_report": "Lähetä kehittäjälle",
               "support_report": "Tukiraportti"
@@ -3606,7 +3470,6 @@
           }
         },
         "error": {
-          "panel_not_ready": "{panel} ei ole vieläkään valmis. Se ei vastannut, sen oma käyttöönotto on kesken tai sen pyyntö päästä aloitusnäytöksi on vielä kesken. Tarkista, että paneeli on päällä ja sen käyttöönotto on valmis, ja valitse sitten Lähetä uudelleen.\n\nTarkistuksen tulos: {reason}",
           "panel_busy": "Toinen toiminto käyttää paneelia {panel}. Kun se on päättynyt, valitse Lähetä uudelleen.",
           "panel_not_loaded": "Home Assistant ei ole vielä ladannut paneelia {panel}. Tarkista kohdassa Asetukset → Laitteet & palvelut, että Panel Assistant on käytössä tässä paneelissa ja että sen lataus on valmis. Valitse sitten Lähetä uudelleen.",
           "panel_unreachable": "Home Assistant ei tavoittanut paneelia {panel}. Tarkista, että paneeli on päällä ja yhteydessä verkkoon, ja valitse sitten Lähetä uudelleen.",

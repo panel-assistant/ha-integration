@@ -596,7 +596,7 @@ class InstallerFailureFlow(RepairsFlow):
                 webview_guide_url=webview_guide_url
             )
             retry_guidance = f"{webview_guidance}\n\n{guide}"
-        elif show_current_issue and issue_key == "installer_failure_retry_hold":
+        elif retry_result is None and issue_key == "installer_failure_retry_hold":
             errors = await async_get_translations(
                 self.hass, self.hass.config.language, "issues", [DOMAIN]
             )

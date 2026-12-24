@@ -1244,7 +1244,7 @@
       "message": "The app is installed, but its WebView update did not finish. Open the Repair for this panel to try the WebView step again."
     },
     "panel_backup_failed": {
-      "message": "The panel could not be backed up, so nothing was installed. In Panel Assistant, open All panels, choose the Backups tab and select Back up now. When that works, start the update again"
+      "message": "The panel could not be backed up, so nothing was installed. In Panel Assistant, open All panels, choose the Backups tab and select Back up now. When that works, start the update again."
     },
     "build_verification_failed": {
       "message": "The downloaded update did not pass its security check, so nothing was installed. Try again. If it happens again, choose Send to the developer in the Repair for this panel."
@@ -1781,66 +1781,6 @@
         }
       }
     },
-    "installer_failure": {
-      "title": "Installationen eller uppdateringen misslyckades på {panel}",
-      "fix_flow": {
-        "step": {
-          "init": {
-            "title": "Kontrollera installationen på panelen",
-            "description": "Om panelen fortfarande visar din kontrollpanel kan du fortsätta använda den och ta hand om installations- eller uppdateringsfelet när det passar.\n\nHome Assistant kunde inte bekräfta att installationen slutfördes.\n\n1. Kontrollera att panelen är påslagen och ansluten till sitt vanliga wifi eller trådbundna nätverk. Öppna sedan Panel Assistant på panelen.\n2. Öppna supportrapporten här för att se det registrerade felet. När du har kontrollerat felet väljer du alternativet för att försöka installera igen.\n\n[Steg för återställning]({repair_url}) · [Läs mer]({learn_more_url})",
-            "menu_options": {
-              "retry": "Försök igen",
-              "send_report": "Skicka till utvecklaren",
-              "support_report": "Supportrapport",
-              "clear_error": "Rensa felet"
-            }
-          },
-          "send_report": {
-            "title": "Skicka till utvecklaren",
-            "description": "Det här skickar hela rapporten till utvecklaren av Panel Assistant. Rapporten innehåller panelens namn, adress och modell, versionerna av Panel Assistant och Home Assistant, feluppgifter och de senaste varningarna från panelen. Bara utvecklaren av Panel Assistant kan läsa den.\n\nSå här gör du\n1. Läs [hur supportrapporter används]({guide_url}).\n2. Välj **Bekräfta** för att skicka rapporten. **Supportrapport** finns kvar om du hellre vill kopiera den själv.\n\n[Läs mer]({learn_more_url})"
-          },
-          "report_sent": {
-            "title": "Rapporten har skickats",
-            "description": "Rapporten har skickats. Din referens är **{reference}**.\n\nSå här gör du\n1. [Öppna ett GitHub-ärende med referensen ifylld]({issue_url}) och beskriv vad du gjorde. Bara utvecklaren kan läsa rapporten. Ange därför {reference} även om du diskuterar problemet på GitHub eller skriver om det på Discord.\n2. Välj **Bekräfta** för att återgå till menyn. Medan den här lagningen är öppen visas samma referens igen om du väljer **Skicka till utvecklaren**.\n\n[Läs mer]({learn_more_url})"
-          },
-          "support_report": {
-            "title": "Supportrapport",
-            "description": "Rapporten innehåller sparade uppgifter om installationen eller uppdateringen som misslyckades.\n\nSå här gör du\n1. Läs [hur du använder supportrapporten]({guide_url}).\n2. Gå igenom rapporten och kontrollera om den innehåller privata uppgifter. Kopiera den sedan till ett [nytt ärende för integreringen Panel Assistant]({issue_url}).\n\n[Läs mer]({learn_more_url}){storage_guidance}",
-            "data": {
-              "report": "Rapport"
-            },
-            "data_description": {
-              "report": "Klicka i rapporten, välj Markera allt och sedan Kopiera. Rapporten är förkortad för att få plats i ett GitHub-ärende. Skicka till utvecklaren skickar alla uppgifter."
-            }
-          },
-          "clear_error": {
-            "title": "Rensa felet",
-            "description": "När felet rensas tas den sparade rapporten bort. Panelen ändras inte.\n\nSå här gör du\n1. [Spara en supportrapport]({guide_url}) först om du behöver den.\n2. Välj **Bekräfta** för att ta bort felet och rapporten.\n\n[Läs mer]({learn_more_url})"
-          },
-          "retry_error": {
-            "title": "Det nya försöket på {panel} slutfördes inte",
-            "description": "Det nya försöket kunde inte slutföras. Felet och rapporten finns därför kvar i Lagningar.{retry_guidance}\n\nSå här åtgärdar du problemet\n1. Följ [stegen för återställning]({repair_url}).\n2. Välj **Bekräfta** och sedan **Supportrapport** för att kontrollera orsaken innan du försöker igen.\n\n[Läs mer]({learn_more_url})"
-          }
-        },
-        "progress": {
-          "retrying": "Home Assistant försöker utföra den sparade åtgärden på {panel} igen. Resultatet visas här när försöket är klart.\n\nOm Google Play Protect visar frågan ”Send app for a security check?” på {panel} trycker du på någon av knapparna i meddelandet på panelen. Det nya försöket väntar tills du gör det.\n\nLåt dialogrutan vara öppen tills försöket är klart. Om du stänger den kan Home Assistant sluta följa försöket, medan arbetet på {panel} kan fortsätta i bakgrunden. Kontrollera Lagningar innan du försöker igen.\n\n[Vägledning för att försöka igen]({repair_url}) · [Läs mer]({learn_more_url})"
-        },
-        "error": {
-          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this is the panel from the earlier installation attempt. Check that the panel is on and connected to your network, then try again. If this message returns, add the panel again in Settings → Devices & services, using its current network address.",
-          "retry_release_changed": "Home Assistant could not get the exact Panel Assistant version that the earlier attempt used. Check that Home Assistant has internet access, then try again. If this message returns, start a new installation or update instead.",
-          "retry_credential_changed": "Home Assistant's key for connecting to panels has changed since the earlier attempt, so this retry cannot continue. Add the panel again in Settings → Devices & services, and allow Home Assistant on the panel if it asks.",
-          "retry_panel_ambiguous": "Home Assistant could not confirm that the Panel Assistant app on the panel is the version from the earlier attempt, so no new installation was started. Open Panel Assistant on the panel, then add the panel again in Settings → Devices & services.",
-          "retry_cannot_prove_safe": "Home Assistant could not check everything it needs for a safe retry. Check that the panel is on and connected to your network, and that Home Assistant has internet access, then try again.",
-          "retry_update_unavailable": "The panel's update control is unavailable. In Settings → Devices & services, open Panel Assistant, reload this panel, then try again.",
-          "retry_finalization": "The app is ready, but Home Assistant could not finish adding the panel. Finish any setup shown on the panel, then try again.",
-          "retry_failed": "Det nya försöket misslyckades. Detaljer finns i supportrapporten.",
-          "retry_failed_reason": "{retry_reason} Om ett nytt försök inte kan hjälpa väljer du Bekräfta och sedan Rensa felet.",
-          "retry_panel_busy": "Panelen är fortfarande upptagen med en uppdatering eller en annan åtgärd. Vänta tills den är klar och försök sedan igen. Om en uppdatering lyckas stängs lagningen automatiskt.",
-          "retry_no_longer_needed": "Installationen behöver inte längre göras om. Öppna lagningen igen om ett fel återkommer.",
-          "send_failed": "Det gick inte att skicka rapporten. Välj Supportrapport, kopiera rapporten och klistra sedan in den i ett nytt ärende på {issue_url}."
-        }
-      }
-    },
     "installer_failure_authorization_failed": {
       "title": "Home Assistant could not start the installation on {panel}",
       "fix_flow": {
@@ -1896,7 +1836,6 @@
           "retry_failed": "Det nya försöket misslyckades. Detaljer finns i supportrapporten.",
           "retry_failed_reason": "{retry_reason} Om ett nytt försök inte kan hjälpa väljer du Bekräfta och sedan Rensa felet.",
           "retry_panel_busy": "Panelen är fortfarande upptagen med en uppdatering eller en annan åtgärd. Vänta tills den är klar och försök sedan igen. Om en uppdatering lyckas stängs lagningen automatiskt.",
-          "retry_no_longer_needed": "Installationen behöver inte längre göras om. Öppna lagningen igen om ett fel återkommer.",
           "send_failed": "Det gick inte att skicka rapporten. Välj Supportrapport, kopiera rapporten och klistra sedan in den i ett nytt ärende på {issue_url}."
         }
       }
@@ -1956,7 +1895,6 @@
           "retry_failed": "Det nya försöket misslyckades. Detaljer finns i supportrapporten.",
           "retry_failed_reason": "{retry_reason} Om ett nytt försök inte kan hjälpa väljer du Bekräfta och sedan Rensa felet.",
           "retry_panel_busy": "Panelen är fortfarande upptagen med en uppdatering eller en annan åtgärd. Vänta tills den är klar och försök sedan igen. Om en uppdatering lyckas stängs lagningen automatiskt.",
-          "retry_no_longer_needed": "Installationen behöver inte längre göras om. Öppna lagningen igen om ett fel återkommer.",
           "send_failed": "Det gick inte att skicka rapporten. Välj Supportrapport, kopiera rapporten och klistra sedan in den i ett nytt ärende på {issue_url}."
         }
       }
@@ -2016,7 +1954,6 @@
           "retry_failed": "Det nya försöket misslyckades. Detaljer finns i supportrapporten.",
           "retry_failed_reason": "{retry_reason} Om ett nytt försök inte kan hjälpa väljer du Bekräfta och sedan Rensa felet.",
           "retry_panel_busy": "Panelen är fortfarande upptagen med en uppdatering eller en annan åtgärd. Vänta tills den är klar och försök sedan igen. Om en uppdatering lyckas stängs lagningen automatiskt.",
-          "retry_no_longer_needed": "Installationen behöver inte längre göras om. Öppna lagningen igen om ett fel återkommer.",
           "send_failed": "Det gick inte att skicka rapporten. Välj Supportrapport, kopiera rapporten och klistra sedan in den i ett nytt ärende på {issue_url}."
         }
       }
@@ -2076,7 +2013,6 @@
           "retry_failed": "Det nya försöket misslyckades. Detaljer finns i supportrapporten.",
           "retry_failed_reason": "{retry_reason} Om ett nytt försök inte kan hjälpa väljer du Bekräfta och sedan Rensa felet.",
           "retry_panel_busy": "Panelen är fortfarande upptagen med en uppdatering eller en annan åtgärd. Vänta tills den är klar och försök sedan igen. Om en uppdatering lyckas stängs lagningen automatiskt.",
-          "retry_no_longer_needed": "Installationen behöver inte längre göras om. Öppna lagningen igen om ett fel återkommer.",
           "send_failed": "Det gick inte att skicka rapporten. Välj Supportrapport, kopiera rapporten och klistra sedan in den i ett nytt ärende på {issue_url}."
         }
       }
@@ -2136,7 +2072,6 @@
           "retry_failed": "Det nya försöket misslyckades. Detaljer finns i supportrapporten.",
           "retry_failed_reason": "{retry_reason} Om ett nytt försök inte kan hjälpa väljer du Bekräfta och sedan Rensa felet.",
           "retry_panel_busy": "Panelen är fortfarande upptagen med en uppdatering eller en annan åtgärd. Vänta tills den är klar och försök sedan igen. Om en uppdatering lyckas stängs lagningen automatiskt.",
-          "retry_no_longer_needed": "Installationen behöver inte längre göras om. Öppna lagningen igen om ett fel återkommer.",
           "send_failed": "Det gick inte att skicka rapporten. Välj Supportrapport, kopiera rapporten och klistra sedan in den i ett nytt ärende på {issue_url}."
         }
       }
@@ -2196,67 +2131,6 @@
           "retry_failed": "Det nya försöket misslyckades. Detaljer finns i supportrapporten.",
           "retry_failed_reason": "{retry_reason} Om ett nytt försök inte kan hjälpa väljer du Bekräfta och sedan Rensa felet.",
           "retry_panel_busy": "Panelen är fortfarande upptagen med en uppdatering eller en annan åtgärd. Vänta tills den är klar och försök sedan igen. Om en uppdatering lyckas stängs lagningen automatiskt.",
-          "retry_no_longer_needed": "Installationen behöver inte längre göras om. Öppna lagningen igen om ett fel återkommer.",
-          "send_failed": "Det gick inte att skicka rapporten. Välj Supportrapport, kopiera rapporten och klistra sedan in den i ett nytt ärende på {issue_url}."
-        }
-      }
-    },
-    "installer_failure_health_check_failed": {
-      "title": "Panel Assistant på {panel} klarade inte statuskontrollen",
-      "fix_flow": {
-        "step": {
-          "init": {
-            "title": "Kontrollera installationen på panelen",
-            "description": "Om Panel Assistant visar din kontrollpanel kan du fortsätta använda den och vänta med kontrollen tills det passar.\n\nAppen startade, men Home Assistant kunde inte bekräfta att den var klar att använda.\n\n1. Kontrollera att panelen är påslagen och ansluten till sitt vanliga wifi eller trådbundna nätverk. Öppna sedan Panel Assistant på panelen.\n2. Slutför eventuell konfiguration som visas på panelen och välj sedan alternativet för att försöka igen här. Om det misslyckas igen, öppna supportrapporten för att se det registrerade felet.\n\n[Steg för återställning]({repair_url}) · [Läs mer]({learn_more_url})",
-            "menu_options": {
-              "retry": "Försök igen",
-              "send_report": "Skicka till utvecklaren",
-              "support_report": "Supportrapport",
-              "clear_error": "Rensa felet"
-            }
-          },
-          "send_report": {
-            "title": "Skicka till utvecklaren",
-            "description": "Det här skickar hela rapporten till utvecklaren av Panel Assistant. Rapporten innehåller panelens namn, adress och modell, versionerna av Panel Assistant och Home Assistant, feluppgifter och de senaste varningarna från panelen. Bara utvecklaren av Panel Assistant kan läsa den.\n\nSå här gör du\n1. Läs [hur supportrapporter används]({guide_url}).\n2. Välj **Bekräfta** för att skicka rapporten. **Supportrapport** finns kvar om du hellre vill kopiera den själv.\n\n[Läs mer]({learn_more_url})"
-          },
-          "report_sent": {
-            "title": "Rapporten har skickats",
-            "description": "Rapporten har skickats. Din referens är **{reference}**.\n\nSå här gör du\n1. [Öppna ett GitHub-ärende med referensen ifylld]({issue_url}) och beskriv vad du gjorde. Bara utvecklaren kan läsa rapporten. Ange därför {reference} även om du diskuterar problemet på GitHub eller skriver om det på Discord.\n2. Välj **Bekräfta** för att återgå till menyn. Medan den här lagningen är öppen visas samma referens igen om du väljer **Skicka till utvecklaren**.\n\n[Läs mer]({learn_more_url})"
-          },
-          "support_report": {
-            "title": "Supportrapport",
-            "description": "Rapporten innehåller sparade uppgifter om installationen eller uppdateringen som misslyckades.\n\nSå här gör du\n1. Läs [hur du använder supportrapporten]({guide_url}).\n2. Gå igenom rapporten och kontrollera om den innehåller privata uppgifter. Kopiera den sedan till ett [nytt ärende för integreringen Panel Assistant]({issue_url}).\n\n[Läs mer]({learn_more_url}){storage_guidance}",
-            "data": {
-              "report": "Rapport"
-            },
-            "data_description": {
-              "report": "Klicka i rapporten, välj Markera allt och sedan Kopiera. Rapporten är förkortad för att få plats i ett GitHub-ärende. Skicka till utvecklaren skickar alla uppgifter."
-            }
-          },
-          "clear_error": {
-            "title": "Rensa felet",
-            "description": "När felet rensas tas den sparade rapporten bort. Panelen ändras inte.\n\nSå här gör du\n1. [Spara en supportrapport]({guide_url}) först om du behöver den.\n2. Välj **Bekräfta** för att ta bort felet och rapporten.\n\n[Läs mer]({learn_more_url})"
-          },
-          "retry_error": {
-            "title": "Det nya försöket på {panel} slutfördes inte",
-            "description": "Det nya försöket kunde inte slutföras. Felet och rapporten finns därför kvar i Lagningar.{retry_guidance}\n\nSå här åtgärdar du problemet\n1. Följ [stegen för återställning]({repair_url}).\n2. Välj **Bekräfta** och sedan **Supportrapport** för att kontrollera orsaken innan du försöker igen.\n\n[Läs mer]({learn_more_url})"
-          }
-        },
-        "progress": {
-          "retrying": "Home Assistant försöker utföra den sparade åtgärden på {panel} igen. Resultatet visas här när försöket är klart.\n\nOm Google Play Protect visar frågan ”Send app for a security check?” på {panel} trycker du på någon av knapparna i meddelandet på panelen. Det nya försöket väntar tills du gör det.\n\nLåt dialogrutan vara öppen tills försöket är klart. Om du stänger den kan Home Assistant sluta följa försöket, medan arbetet på {panel} kan fortsätta i bakgrunden. Kontrollera Lagningar innan du försöker igen.\n\n[Vägledning för att försöka igen]({repair_url}) · [Läs mer]({learn_more_url})"
-        },
-        "error": {
-          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this is the panel from the earlier installation attempt. Check that the panel is on and connected to your network, then try again. If this message returns, add the panel again in Settings → Devices & services, using its current network address.",
-          "retry_release_changed": "Home Assistant could not get the exact Panel Assistant version that the earlier attempt used. Check that Home Assistant has internet access, then try again. If this message returns, start a new installation or update instead.",
-          "retry_credential_changed": "Home Assistant's key for connecting to panels has changed since the earlier attempt, so this retry cannot continue. Add the panel again in Settings → Devices & services, and allow Home Assistant on the panel if it asks.",
-          "retry_panel_ambiguous": "Home Assistant could not confirm that the Panel Assistant app on the panel is the version from the earlier attempt, so no new installation was started. Open Panel Assistant on the panel, then add the panel again in Settings → Devices & services.",
-          "retry_cannot_prove_safe": "Home Assistant could not check everything it needs for a safe retry. Check that the panel is on and connected to your network, and that Home Assistant has internet access, then try again.",
-          "retry_update_unavailable": "The panel's update control is unavailable. In Settings → Devices & services, open Panel Assistant, reload this panel, then try again.",
-          "retry_finalization": "The app is ready, but Home Assistant could not finish adding the panel. Finish any setup shown on the panel, then try again.",
-          "retry_failed": "Det nya försöket misslyckades. Detaljer finns i supportrapporten.",
-          "retry_failed_reason": "{retry_reason} Om ett nytt försök inte kan hjälpa väljer du Bekräfta och sedan Rensa felet.",
-          "retry_panel_busy": "Panelen är fortfarande upptagen med en uppdatering eller en annan åtgärd. Vänta tills den är klar och försök sedan igen. Om en uppdatering lyckas stängs lagningen automatiskt.",
-          "retry_no_longer_needed": "Installationen behöver inte längre göras om. Öppna lagningen igen om ett fel återkommer.",
           "send_failed": "Det gick inte att skicka rapporten. Välj Supportrapport, kopiera rapporten och klistra sedan in den i ett nytt ärende på {issue_url}."
         }
       }
@@ -2316,7 +2190,6 @@
           "retry_failed": "Det nya försöket misslyckades. Detaljer finns i supportrapporten.",
           "retry_failed_reason": "{retry_reason} Om ett nytt försök inte kan hjälpa väljer du Bekräfta och sedan Rensa felet.",
           "retry_panel_busy": "Panelen är fortfarande upptagen med en uppdatering eller en annan åtgärd. Vänta tills den är klar och försök sedan igen. Om en uppdatering lyckas stängs lagningen automatiskt.",
-          "retry_no_longer_needed": "Installationen behöver inte längre göras om. Öppna lagningen igen om ett fel återkommer.",
           "send_failed": "Det gick inte att skicka rapporten. Välj Supportrapport, kopiera rapporten och klistra sedan in den i ett nytt ärende på {issue_url}."
         }
       }
@@ -2376,7 +2249,6 @@
           "retry_failed": "Det nya försöket misslyckades. Detaljer finns i supportrapporten.",
           "retry_failed_reason": "{retry_reason} Om ett nytt försök inte kan hjälpa väljer du Bekräfta och sedan Rensa felet.",
           "retry_panel_busy": "Panelen är fortfarande upptagen med en uppdatering eller en annan åtgärd. Vänta tills den är klar och försök sedan igen. Om en uppdatering lyckas stängs lagningen automatiskt.",
-          "retry_no_longer_needed": "Installationen behöver inte längre göras om. Öppna lagningen igen om ett fel återkommer.",
           "send_failed": "Det gick inte att skicka rapporten. Välj Supportrapport, kopiera rapporten och klistra sedan in den i ett nytt ärende på {issue_url}."
         }
       }
@@ -2436,7 +2308,6 @@
           "retry_failed": "Det nya försöket misslyckades. Detaljer finns i supportrapporten.",
           "retry_failed_reason": "{retry_reason} Om ett nytt försök inte kan hjälpa väljer du Bekräfta och sedan Rensa felet.",
           "retry_panel_busy": "Panelen är fortfarande upptagen med en uppdatering eller en annan åtgärd. Vänta tills den är klar och försök sedan igen. Om en uppdatering lyckas stängs lagningen automatiskt.",
-          "retry_no_longer_needed": "Installationen behöver inte längre göras om. Öppna lagningen igen om ett fel återkommer.",
           "send_failed": "Det gick inte att skicka rapporten. Välj Supportrapport, kopiera rapporten och klistra sedan in den i ett nytt ärende på {issue_url}."
         }
       }
@@ -2519,7 +2390,6 @@
           "retry_failed": "Det nya försöket misslyckades. Detaljer finns i supportrapporten.",
           "retry_failed_reason": "{retry_reason} Om ett nytt försök inte kan hjälpa väljer du Bekräfta och sedan Rensa felet.",
           "retry_panel_busy": "Panelen är fortfarande upptagen med en uppdatering eller en annan åtgärd. Vänta tills den är klar och försök sedan igen. Om en uppdatering lyckas stängs lagningen automatiskt.",
-          "retry_no_longer_needed": "Installationen behöver inte längre göras om. Öppna lagningen igen om ett fel återkommer.",
           "cannot_connect": "Home Assistant could not get an answer from Panel Assistant on the panel. Check that the panel is on, that Panel Assistant is running on it, and that no firewall stops Home Assistant from connecting to it (usually on port 8888), then try again.",
           "invalid_install_address": "Home Assistant cannot use this panel address. Use the panel's IP address, such as 192.168.1.20, or a hostname made only of letters, numbers, hyphens and dots.",
           "install_resolution_failed": "Home Assistant could not find the panel by its name on your network. Check that the panel is on and connected to your network, then try again. If it keeps happening, restart your router and try again.",
@@ -2621,7 +2491,6 @@
           "retry_failed": "Det nya försöket misslyckades. Detaljer finns i supportrapporten.",
           "retry_failed_reason": "{retry_reason} Om ett nytt försök inte kan hjälpa väljer du Bekräfta och sedan Rensa felet.",
           "retry_panel_busy": "Panelen är fortfarande upptagen med en uppdatering eller en annan åtgärd. Vänta tills den är klar och försök sedan igen. Om en uppdatering lyckas stängs lagningen automatiskt.",
-          "retry_no_longer_needed": "Installationen behöver inte längre göras om. Öppna lagningen igen om ett fel återkommer.",
           "cannot_connect": "Home Assistant could not get an answer from Panel Assistant on the panel. Check that the panel is on, that Panel Assistant is running on it, and that no firewall stops Home Assistant from connecting to it (usually on port 8888), then try again.",
           "invalid_install_address": "Home Assistant cannot use this panel address. Use the panel's IP address, such as 192.168.1.20, or a hostname made only of letters, numbers, hyphens and dots.",
           "install_resolution_failed": "Home Assistant could not find the panel by its name on your network. Check that the panel is on and connected to your network, then try again. If it keeps happening, restart your router and try again.",
@@ -2723,7 +2592,6 @@
           "retry_failed": "Det nya försöket misslyckades. Detaljer finns i supportrapporten.",
           "retry_failed_reason": "{retry_reason} Om ett nytt försök inte kan hjälpa väljer du Bekräfta och sedan Rensa felet.",
           "retry_panel_busy": "Panelen är fortfarande upptagen med en uppdatering eller en annan åtgärd. Vänta tills den är klar och försök sedan igen. Om en uppdatering lyckas stängs lagningen automatiskt.",
-          "retry_no_longer_needed": "Installationen behöver inte längre göras om. Öppna lagningen igen om ett fel återkommer.",
           "cannot_connect": "Home Assistant could not get an answer from Panel Assistant on the panel. Check that the panel is on, that Panel Assistant is running on it, and that no firewall stops Home Assistant from connecting to it (usually on port 8888), then try again.",
           "invalid_install_address": "Home Assistant cannot use this panel address. Use the panel's IP address, such as 192.168.1.20, or a hostname made only of letters, numbers, hyphens and dots.",
           "install_resolution_failed": "Home Assistant could not find the panel by its name on your network. Check that the panel is on and connected to your network, then try again. If it keeps happening, restart your router and try again.",
@@ -2824,7 +2692,6 @@
           "retry_finalization": "The app is ready, but Home Assistant could not finish adding the panel. Finish any setup shown on the panel, then try again.",
           "retry_failed": "Det nya försöket misslyckades. Detaljer finns i supportrapporten.",
           "retry_failed_reason": "{retry_reason} Om ett nytt försök inte kan hjälpa väljer du Bekräfta och sedan Rensa felet.",
-          "retry_no_longer_needed": "Installationen behöver inte längre göras om. Öppna lagningen igen om ett fel återkommer.",
           "retry_panel_busy": "Panelen är fortfarande upptagen med en uppdatering eller en annan åtgärd. Vänta tills den är klar och försök sedan igen. Om en uppdatering lyckas stängs lagningen automatiskt.",
           "cannot_connect": "Home Assistant could not get an answer from Panel Assistant on the panel. Check that the panel is on, that Panel Assistant is running on it, and that no firewall stops Home Assistant from connecting to it (usually on port 8888), then try again.",
           "invalid_install_address": "Home Assistant cannot use this panel address. Use the panel's IP address, such as 192.168.1.20, or a hostname made only of letters, numbers, hyphens and dots.",
@@ -2915,7 +2782,6 @@
           "retry_failed": "Det nya försöket misslyckades. Detaljer finns i supportrapporten.",
           "retry_failed_reason": "{retry_reason} Om ett nytt försök inte kan hjälpa väljer du Bekräfta och sedan Rensa felet.",
           "retry_panel_busy": "Panelen är fortfarande upptagen med en uppdatering eller en annan åtgärd. Vänta tills den är klar och försök sedan igen. Om en uppdatering lyckas stängs lagningen automatiskt.",
-          "retry_no_longer_needed": "Installationen behöver inte längre göras om. Öppna lagningen igen om ett fel återkommer.",
           "send_failed": "Det gick inte att skicka rapporten. Välj Supportrapport, kopiera rapporten och klistra sedan in den i ett nytt ärende på {issue_url}."
         },
         "abort": {
@@ -3259,7 +3125,6 @@
           "retry_failed": "Det nya försöket misslyckades. Detaljer finns i supportrapporten.",
           "retry_failed_reason": "{retry_reason} Om ett nytt försök inte kan hjälpa väljer du Bekräfta och sedan Rensa felet.",
           "retry_panel_busy": "Panelen är fortfarande upptagen med en uppdatering eller en annan åtgärd. Vänta tills den är klar och försök sedan igen. Om en uppdatering lyckas stängs lagningen automatiskt.",
-          "retry_no_longer_needed": "Installationen behöver inte längre göras om. Öppna lagningen igen om ett fel återkommer.",
           "cannot_connect": "Home Assistant could not get an answer from Panel Assistant on the panel. Check that the panel is on, that Panel Assistant is running on it, and that no firewall stops Home Assistant from connecting to it (usually on port 8888), then try again.",
           "invalid_install_address": "Home Assistant cannot use this panel address. Use the panel's IP address, such as 192.168.1.20, or a hostname made only of letters, numbers, hyphens and dots.",
           "install_resolution_failed": "Home Assistant could not find the panel by its name on your network. Check that the panel is on and connected to your network, then try again. If it keeps happening, restart your router and try again.",
@@ -3560,7 +3425,6 @@
             "description": "If the dashboard on {panel} is working, this can wait until you need one of the remaining setup features.\n\n1. Read [the Repairs help]({learn_more_url}).\n2. Choose the option to finish setup now to retry. To leave the panel as it is, choose to stop setup reminders. If you stop, Panel Assistant may still be unable to act as the home screen (if you chose it during setup) or lock the screen, and setup changes specific to this model may remain unapplied. Setup actions that were already sent may still take effect. Your next install or update runs the setup step again.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "confirm_setup": "Slutför konfigurationen nu",
-              "reopen_update": "Öppna uppdateringslagningen igen",
               "stop_asking": "Fråga inte igen",
               "send_report": "Skicka till utvecklaren",
               "support_report": "Supportrapport"
@@ -3606,7 +3470,6 @@
           }
         },
         "error": {
-          "panel_not_ready": "{panel} är fortfarande inte redo. Panelen svarade inte, den egna konfigurationen är inte klar eller begäran att bli startskärm är inte färdigbehandlad. Kontrollera att panelen är påslagen och färdigkonfigurerad och välj sedan Bekräfta igen.\n\nKontrollens resultat: {reason}",
           "panel_busy": "En annan åtgärd använder {panel}. Välj Bekräfta igen när den är klar.",
           "panel_not_loaded": "Home Assistant har inte läst in {panel} ännu. Öppna Inställningar → Enheter och tjänster och kontrollera att Panel Assistant är aktiverat för panelen och har lästs in färdigt. Välj sedan Bekräfta igen.",
           "panel_unreachable": "Home Assistant kunde inte nå {panel}. Kontrollera att panelen är påslagen och ansluten till nätverket och välj sedan Bekräfta igen.",

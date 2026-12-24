@@ -1253,7 +1253,7 @@
       "message": "O aplicativo está instalado, mas a atualização do WebView não foi concluída. Abra o Reparo deste painel para tentar a etapa do WebView novamente."
     },
     "panel_backup_failed": {
-      "message": "The panel could not be backed up, so nothing was installed. In Panel Assistant, open All panels, choose the Backups tab and select Back up now. When that works, start the update again"
+      "message": "The panel could not be backed up, so nothing was installed. In Panel Assistant, open All panels, choose the Backups tab and select Back up now. When that works, start the update again."
     },
     "build_verification_failed": {
       "message": "The downloaded update did not pass its security check, so nothing was installed. Try again. If it happens again, choose Send to the developer in the Repair for this panel."
@@ -1781,66 +1781,6 @@
         }
       }
     },
-    "installer_failure": {
-      "title": "A instalação ou atualização falhou em {panel}",
-      "fix_flow": {
-        "step": {
-          "init": {
-            "title": "Verificar a instalação no painel",
-            "description": "Se o painel ainda mostra o seu dashboard, você pode continuar usando e tratar do erro de instalação ou atualização quando for conveniente para você.\n\nO Home Assistant não conseguiu confirmar que a instalação terminou.\n\n1. Verifique se o painel está ligado e conectado à sua rede habitual, por Wi-Fi ou cabo. Depois, abra o Panel Assistant no painel.\n2. Abra aqui o relatório de suporte para ver o erro registrado. Depois de verificar o erro, escolha a opção para voltar a tentar a instalação.\n\n[Passos de recuperação]({repair_url}) · [Saiba mais]({learn_more_url})",
-            "menu_options": {
-              "retry": "Tentar novamente",
-              "send_report": "Enviar ao desenvolvedor",
-              "support_report": "Relatório de suporte",
-              "clear_error": "Limpar erro"
-            }
-          },
-          "send_report": {
-            "title": "Enviar ao desenvolvedor",
-            "description": "Você pode enviar o relatório completo ao desenvolvedor do Panel Assistant. O relatório inclui o nome, o endereço e o modelo do painel, as versões do Panel Assistant e do Home Assistant, os detalhes do erro e os avisos recentes do painel. Somente o desenvolvedor do Panel Assistant pode ler o relatório.\n\nPara corrigir:\n1. Leia [como são usados os relatórios de suporte]({guide_url}).\n2. Selecione **Enviar** para enviar o relatório. Se preferir copiá-lo por conta própria, a opção **Relatório de suporte** continua disponível.\n\n[Saiba mais]({learn_more_url})"
-          },
-          "report_sent": {
-            "title": "Relatório enviado",
-            "description": "O relatório foi enviado. Seu código de referência é **{reference}**.\n\nPara corrigir:\n1. [Abra uma issue no GitHub com o código de referência já preenchido]({issue_url}) e descreva o que você estava fazendo. Somente o desenvolvedor pode ler o relatório. Por isso, inclua {reference} também em qualquer discussão no GitHub ou mensagem no Discord sobre esse problema.\n2. Selecione **Enviar** para voltar ao menu. Enquanto este reparo estiver aberto, a opção **Enviar ao desenvolvedor** mostra novamente o mesmo código de referência.\n\n[Saiba mais]({learn_more_url})"
-          },
-          "support_report": {
-            "title": "Relatório de suporte",
-            "description": "Este relatório contém os detalhes salvos da instalação ou atualização que falhou.\n\nPara corrigir:\n1. Leia [como usar este relatório de suporte]({guide_url}).\n2. Revise o relatório para identificar informações privadas e copie-o para um [novo problema da integração Panel Assistant]({issue_url}).\n\n[Saiba mais]({learn_more_url}){storage_guidance}",
-            "data": {
-              "report": "Relatório"
-            },
-            "data_description": {
-              "report": "Clique dentro do campo do relatório, use “Selecionar tudo” e depois “Copiar”. O relatório foi encurtado para caber em uma única issue no GitHub. A opção “Enviar ao desenvolvedor” envia o relatório com todos os detalhes."
-            }
-          },
-          "clear_error": {
-            "title": "Limpar erro",
-            "description": "Limpar este erro exclui seu relatório salvo sem alterar o painel.\n\nPara corrigir:\n1. [Salve um relatório de suporte]({guide_url}) primeiro, se precisar dele.\n2. Selecione **Enviar** para remover este erro e seu relatório.\n\n[Saiba mais]({learn_more_url})"
-          },
-          "retry_error": {
-            "title": "Nova tentativa incompleta no painel {panel}",
-            "description": "A nova tentativa não pôde ser concluída, então este erro e seu relatório continuam em Reparos.{retry_guidance}\n\nPara corrigir:\n1. Siga as [etapas de recuperação]({repair_url}).\n2. Selecione **Enviar** e depois **Relatório de suporte** para verificar a causa antes de tentar novamente.\n\n[Saiba mais]({learn_more_url})"
-          }
-        },
-        "progress": {
-          "retrying": "O Home Assistant está tentando executar novamente a operação salva no painel {panel}. Quando a tentativa terminar, o resultado aparecerá aqui.\n\nSe o painel {panel} mostrar a pergunta “Enviar o app para uma verificação de segurança?” do Google Play Protect, toque em um dos botões dessa caixa de diálogo no painel. A nova tentativa só continua depois da sua resposta.\n\nMantenha esta caixa de diálogo aberta até o fim da tentativa. Se você fechar, o Home Assistant poderá deixar de acompanhar a tentativa, enquanto a operação no painel {panel} poderá continuar em segundo plano. Confira a seção Reparos antes de tentar novamente.\n\n[Orientações para tentar novamente]({repair_url}) · [Saiba mais]({learn_more_url})"
-        },
-        "error": {
-          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this is the panel from the earlier installation attempt. Check that the panel is on and connected to your network, then try again. If this message returns, add the panel again in Settings → Devices & services, using its current network address.",
-          "retry_release_changed": "Home Assistant could not get the exact Panel Assistant version that the earlier attempt used. Check that Home Assistant has internet access, then try again. If this message returns, start a new installation or update instead.",
-          "retry_credential_changed": "Home Assistant's key for connecting to panels has changed since the earlier attempt, so this retry cannot continue. Add the panel again in Settings → Devices & services, and allow Home Assistant on the panel if it asks.",
-          "retry_panel_ambiguous": "Home Assistant could not confirm that the Panel Assistant app on the panel is the version from the earlier attempt, so no new installation was started. Open Panel Assistant on the panel, then add the panel again in Settings → Devices & services.",
-          "retry_cannot_prove_safe": "Home Assistant could not check everything it needs for a safe retry. Check that the panel is on and connected to your network, and that Home Assistant has internet access, then try again.",
-          "retry_update_unavailable": "The panel's update control is unavailable. In Settings → Devices & services, open Panel Assistant, reload this panel, then try again.",
-          "retry_finalization": "The app is ready, but Home Assistant could not finish adding the panel. Finish any setup shown on the panel, then try again.",
-          "retry_failed": "A nova tentativa falhou. O relatório de suporte tem detalhes.",
-          "retry_failed_reason": "{retry_reason} Se tentar novamente não puder ajudar, selecione Enviar e depois Limpar erro.",
-          "retry_panel_busy": "Este painel ainda está ocupado com uma atualização ou outra tarefa. Aguarde a conclusão e tente novamente. Se uma atualização for bem-sucedida, este reparo se fecha sozinho.",
-          "retry_no_longer_needed": "Esta instalação não precisa mais de uma nova tentativa. Reabra o reparo se um erro voltar a ocorrer.",
-          "send_failed": "Não foi possível enviar o relatório. Selecione “Relatório de suporte”, copie o relatório e cole-o em uma nova issue em {issue_url}."
-        }
-      }
-    },
     "installer_failure_authorization_failed": {
       "title": "Home Assistant could not start the installation on {panel}",
       "fix_flow": {
@@ -1896,7 +1836,6 @@
           "retry_failed": "A nova tentativa falhou. O relatório de suporte tem detalhes.",
           "retry_failed_reason": "{retry_reason} Se tentar novamente não puder ajudar, selecione Enviar e depois Limpar erro.",
           "retry_panel_busy": "Este painel ainda está ocupado com uma atualização ou outra tarefa. Aguarde a conclusão e tente novamente. Se uma atualização for bem-sucedida, este reparo se fecha sozinho.",
-          "retry_no_longer_needed": "Esta instalação não precisa mais de uma nova tentativa. Reabra o reparo se um erro voltar a ocorrer.",
           "send_failed": "Não foi possível enviar o relatório. Selecione “Relatório de suporte”, copie o relatório e cole-o em uma nova issue em {issue_url}."
         }
       }
@@ -1956,7 +1895,6 @@
           "retry_failed": "A nova tentativa falhou. O relatório de suporte tem detalhes.",
           "retry_failed_reason": "{retry_reason} Se tentar novamente não puder ajudar, selecione Enviar e depois Limpar erro.",
           "retry_panel_busy": "Este painel ainda está ocupado com uma atualização ou outra tarefa. Aguarde a conclusão e tente novamente. Se uma atualização for bem-sucedida, este reparo se fecha sozinho.",
-          "retry_no_longer_needed": "Esta instalação não precisa mais de uma nova tentativa. Reabra o reparo se um erro voltar a ocorrer.",
           "send_failed": "Não foi possível enviar o relatório. Selecione “Relatório de suporte”, copie o relatório e cole-o em uma nova issue em {issue_url}."
         }
       }
@@ -2016,7 +1954,6 @@
           "retry_failed": "A nova tentativa falhou. O relatório de suporte tem detalhes.",
           "retry_failed_reason": "{retry_reason} Se tentar novamente não puder ajudar, selecione Enviar e depois Limpar erro.",
           "retry_panel_busy": "Este painel ainda está ocupado com uma atualização ou outra tarefa. Aguarde a conclusão e tente novamente. Se uma atualização for bem-sucedida, este reparo se fecha sozinho.",
-          "retry_no_longer_needed": "Esta instalação não precisa mais de uma nova tentativa. Reabra o reparo se um erro voltar a ocorrer.",
           "send_failed": "Não foi possível enviar o relatório. Selecione “Relatório de suporte”, copie o relatório e cole-o em uma nova issue em {issue_url}."
         }
       }
@@ -2076,7 +2013,6 @@
           "retry_failed": "A nova tentativa falhou. O relatório de suporte tem detalhes.",
           "retry_failed_reason": "{retry_reason} Se tentar novamente não puder ajudar, selecione Enviar e depois Limpar erro.",
           "retry_panel_busy": "Este painel ainda está ocupado com uma atualização ou outra tarefa. Aguarde a conclusão e tente novamente. Se uma atualização for bem-sucedida, este reparo se fecha sozinho.",
-          "retry_no_longer_needed": "Esta instalação não precisa mais de uma nova tentativa. Reabra o reparo se um erro voltar a ocorrer.",
           "send_failed": "Não foi possível enviar o relatório. Selecione “Relatório de suporte”, copie o relatório e cole-o em uma nova issue em {issue_url}."
         }
       }
@@ -2136,7 +2072,6 @@
           "retry_failed": "A nova tentativa falhou. O relatório de suporte tem detalhes.",
           "retry_failed_reason": "{retry_reason} Se tentar novamente não puder ajudar, selecione Enviar e depois Limpar erro.",
           "retry_panel_busy": "Este painel ainda está ocupado com uma atualização ou outra tarefa. Aguarde a conclusão e tente novamente. Se uma atualização for bem-sucedida, este reparo se fecha sozinho.",
-          "retry_no_longer_needed": "Esta instalação não precisa mais de uma nova tentativa. Reabra o reparo se um erro voltar a ocorrer.",
           "send_failed": "Não foi possível enviar o relatório. Selecione “Relatório de suporte”, copie o relatório e cole-o em uma nova issue em {issue_url}."
         }
       }
@@ -2196,67 +2131,6 @@
           "retry_failed": "A nova tentativa falhou. O relatório de suporte tem detalhes.",
           "retry_failed_reason": "{retry_reason} Se tentar novamente não puder ajudar, selecione Enviar e depois Limpar erro.",
           "retry_panel_busy": "Este painel ainda está ocupado com uma atualização ou outra tarefa. Aguarde a conclusão e tente novamente. Se uma atualização for bem-sucedida, este reparo se fecha sozinho.",
-          "retry_no_longer_needed": "Esta instalação não precisa mais de uma nova tentativa. Reabra o reparo se um erro voltar a ocorrer.",
-          "send_failed": "Não foi possível enviar o relatório. Selecione “Relatório de suporte”, copie o relatório e cole-o em uma nova issue em {issue_url}."
-        }
-      }
-    },
-    "installer_failure_health_check_failed": {
-      "title": "O Panel Assistant em {panel} não passou na verificação de funcionamento",
-      "fix_flow": {
-        "step": {
-          "init": {
-            "title": "Verificar a instalação no painel",
-            "description": "Se o Panel Assistant mostra o seu dashboard, você pode continuar usando e deixar esta verificação para quando for conveniente para você.\n\nO aplicativo foi iniciado, mas o Home Assistant não conseguiu confirmar que estava pronto.\n\n1. Verifique se o painel está ligado e conectado à sua rede habitual, por Wi-Fi ou cabo. Depois, abra o Panel Assistant no painel.\n2. Conclua os passos de configuração que aparecerem no painel e escolha aqui a opção para tentar novamente. Se falhar novamente, abra o relatório de suporte para ver o erro registrado.\n\n[Passos de recuperação]({repair_url}) · [Saiba mais]({learn_more_url})",
-            "menu_options": {
-              "retry": "Tentar novamente",
-              "send_report": "Enviar ao desenvolvedor",
-              "support_report": "Relatório de suporte",
-              "clear_error": "Limpar erro"
-            }
-          },
-          "send_report": {
-            "title": "Enviar ao desenvolvedor",
-            "description": "Você pode enviar o relatório completo ao desenvolvedor do Panel Assistant. O relatório inclui o nome, o endereço e o modelo do painel, as versões do Panel Assistant e do Home Assistant, os detalhes do erro e os avisos recentes do painel. Somente o desenvolvedor do Panel Assistant pode ler o relatório.\n\nPara corrigir:\n1. Leia [como são usados os relatórios de suporte]({guide_url}).\n2. Selecione **Enviar** para enviar o relatório. Se preferir copiá-lo por conta própria, a opção **Relatório de suporte** continua disponível.\n\n[Saiba mais]({learn_more_url})"
-          },
-          "report_sent": {
-            "title": "Relatório enviado",
-            "description": "O relatório foi enviado. Seu código de referência é **{reference}**.\n\nPara corrigir:\n1. [Abra uma issue no GitHub com o código de referência já preenchido]({issue_url}) e descreva o que você estava fazendo. Somente o desenvolvedor pode ler o relatório. Por isso, inclua {reference} também em qualquer discussão no GitHub ou mensagem no Discord sobre esse problema.\n2. Selecione **Enviar** para voltar ao menu. Enquanto este reparo estiver aberto, a opção **Enviar ao desenvolvedor** mostra novamente o mesmo código de referência.\n\n[Saiba mais]({learn_more_url})"
-          },
-          "support_report": {
-            "title": "Relatório de suporte",
-            "description": "Este relatório contém os detalhes salvos da instalação ou atualização que falhou.\n\nPara corrigir:\n1. Leia [como usar este relatório de suporte]({guide_url}).\n2. Revise o relatório para identificar informações privadas e copie-o para um [novo problema da integração Panel Assistant]({issue_url}).\n\n[Saiba mais]({learn_more_url}){storage_guidance}",
-            "data": {
-              "report": "Relatório"
-            },
-            "data_description": {
-              "report": "Clique dentro do campo do relatório, use “Selecionar tudo” e depois “Copiar”. O relatório foi encurtado para caber em uma única issue no GitHub. A opção “Enviar ao desenvolvedor” envia o relatório com todos os detalhes."
-            }
-          },
-          "clear_error": {
-            "title": "Limpar erro",
-            "description": "Limpar este erro exclui seu relatório salvo sem alterar o painel.\n\nPara corrigir:\n1. [Salve um relatório de suporte]({guide_url}) primeiro, se precisar dele.\n2. Selecione **Enviar** para remover este erro e seu relatório.\n\n[Saiba mais]({learn_more_url})"
-          },
-          "retry_error": {
-            "title": "Nova tentativa incompleta no painel {panel}",
-            "description": "A nova tentativa não pôde ser concluída, então este erro e seu relatório continuam em Reparos.{retry_guidance}\n\nPara corrigir:\n1. Siga as [etapas de recuperação]({repair_url}).\n2. Selecione **Enviar** e depois **Relatório de suporte** para verificar a causa antes de tentar novamente.\n\n[Saiba mais]({learn_more_url})"
-          }
-        },
-        "progress": {
-          "retrying": "O Home Assistant está tentando executar novamente a operação salva no painel {panel}. Quando a tentativa terminar, o resultado aparecerá aqui.\n\nSe o painel {panel} mostrar a pergunta “Enviar o app para uma verificação de segurança?” do Google Play Protect, toque em um dos botões dessa caixa de diálogo no painel. A nova tentativa só continua depois da sua resposta.\n\nMantenha esta caixa de diálogo aberta até o fim da tentativa. Se você fechar, o Home Assistant poderá deixar de acompanhar a tentativa, enquanto a operação no painel {panel} poderá continuar em segundo plano. Confira a seção Reparos antes de tentar novamente.\n\n[Orientações para tentar novamente]({repair_url}) · [Saiba mais]({learn_more_url})"
-        },
-        "error": {
-          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this is the panel from the earlier installation attempt. Check that the panel is on and connected to your network, then try again. If this message returns, add the panel again in Settings → Devices & services, using its current network address.",
-          "retry_release_changed": "Home Assistant could not get the exact Panel Assistant version that the earlier attempt used. Check that Home Assistant has internet access, then try again. If this message returns, start a new installation or update instead.",
-          "retry_credential_changed": "Home Assistant's key for connecting to panels has changed since the earlier attempt, so this retry cannot continue. Add the panel again in Settings → Devices & services, and allow Home Assistant on the panel if it asks.",
-          "retry_panel_ambiguous": "Home Assistant could not confirm that the Panel Assistant app on the panel is the version from the earlier attempt, so no new installation was started. Open Panel Assistant on the panel, then add the panel again in Settings → Devices & services.",
-          "retry_cannot_prove_safe": "Home Assistant could not check everything it needs for a safe retry. Check that the panel is on and connected to your network, and that Home Assistant has internet access, then try again.",
-          "retry_update_unavailable": "The panel's update control is unavailable. In Settings → Devices & services, open Panel Assistant, reload this panel, then try again.",
-          "retry_finalization": "The app is ready, but Home Assistant could not finish adding the panel. Finish any setup shown on the panel, then try again.",
-          "retry_failed": "A nova tentativa falhou. O relatório de suporte tem detalhes.",
-          "retry_failed_reason": "{retry_reason} Se tentar novamente não puder ajudar, selecione Enviar e depois Limpar erro.",
-          "retry_panel_busy": "Este painel ainda está ocupado com uma atualização ou outra tarefa. Aguarde a conclusão e tente novamente. Se uma atualização for bem-sucedida, este reparo se fecha sozinho.",
-          "retry_no_longer_needed": "Esta instalação não precisa mais de uma nova tentativa. Reabra o reparo se um erro voltar a ocorrer.",
           "send_failed": "Não foi possível enviar o relatório. Selecione “Relatório de suporte”, copie o relatório e cole-o em uma nova issue em {issue_url}."
         }
       }
@@ -2316,7 +2190,6 @@
           "retry_failed": "A nova tentativa falhou. O relatório de suporte tem detalhes.",
           "retry_failed_reason": "{retry_reason} Se tentar novamente não puder ajudar, selecione Enviar e depois Limpar erro.",
           "retry_panel_busy": "Este painel ainda está ocupado com uma atualização ou outra tarefa. Aguarde a conclusão e tente novamente. Se uma atualização for bem-sucedida, este reparo se fecha sozinho.",
-          "retry_no_longer_needed": "Esta instalação não precisa mais de uma nova tentativa. Reabra o reparo se um erro voltar a ocorrer.",
           "send_failed": "Não foi possível enviar o relatório. Selecione “Relatório de suporte”, copie o relatório e cole-o em uma nova issue em {issue_url}."
         }
       }
@@ -2376,7 +2249,6 @@
           "retry_failed": "A nova tentativa falhou. O relatório de suporte tem detalhes.",
           "retry_failed_reason": "{retry_reason} Se tentar novamente não puder ajudar, selecione Enviar e depois Limpar erro.",
           "retry_panel_busy": "Este painel ainda está ocupado com uma atualização ou outra tarefa. Aguarde a conclusão e tente novamente. Se uma atualização for bem-sucedida, este reparo se fecha sozinho.",
-          "retry_no_longer_needed": "Esta instalação não precisa mais de uma nova tentativa. Reabra o reparo se um erro voltar a ocorrer.",
           "send_failed": "Não foi possível enviar o relatório. Selecione “Relatório de suporte”, copie o relatório e cole-o em uma nova issue em {issue_url}."
         }
       }
@@ -2436,7 +2308,6 @@
           "retry_failed": "A nova tentativa falhou. O relatório de suporte tem detalhes.",
           "retry_failed_reason": "{retry_reason} Se tentar novamente não puder ajudar, selecione Enviar e depois Limpar erro.",
           "retry_panel_busy": "Este painel ainda está ocupado com uma atualização ou outra tarefa. Aguarde a conclusão e tente novamente. Se uma atualização for bem-sucedida, este reparo se fecha sozinho.",
-          "retry_no_longer_needed": "Esta instalação não precisa mais de uma nova tentativa. Reabra o reparo se um erro voltar a ocorrer.",
           "send_failed": "Não foi possível enviar o relatório. Selecione “Relatório de suporte”, copie o relatório e cole-o em uma nova issue em {issue_url}."
         }
       }
@@ -2519,7 +2390,6 @@
           "retry_failed": "A nova tentativa falhou. O relatório de suporte tem detalhes.",
           "retry_failed_reason": "{retry_reason} Se tentar novamente não puder ajudar, selecione Enviar e depois Limpar erro.",
           "retry_panel_busy": "Este painel ainda está ocupado com uma atualização ou outra tarefa. Aguarde a conclusão e tente novamente. Se uma atualização for bem-sucedida, este reparo se fecha sozinho.",
-          "retry_no_longer_needed": "Esta instalação não precisa mais de uma nova tentativa. Reabra o reparo se um erro voltar a ocorrer.",
           "cannot_connect": "Home Assistant could not get an answer from Panel Assistant on the panel. Check that the panel is on, that Panel Assistant is running on it, and that no firewall stops Home Assistant from connecting to it (usually on port 8888), then try again.",
           "invalid_install_address": "Home Assistant cannot use this panel address. Use the panel's IP address, such as 192.168.1.20, or a hostname made only of letters, numbers, hyphens and dots.",
           "install_resolution_failed": "Home Assistant could not find the panel by its name on your network. Check that the panel is on and connected to your network, then try again. If it keeps happening, restart your router and try again.",
@@ -2621,7 +2491,6 @@
           "retry_failed": "A nova tentativa falhou. O relatório de suporte tem detalhes.",
           "retry_failed_reason": "{retry_reason} Se tentar novamente não puder ajudar, selecione Enviar e depois Limpar erro.",
           "retry_panel_busy": "Este painel ainda está ocupado com uma atualização ou outra tarefa. Aguarde a conclusão e tente novamente. Se uma atualização for bem-sucedida, este reparo se fecha sozinho.",
-          "retry_no_longer_needed": "Esta instalação não precisa mais de uma nova tentativa. Reabra o reparo se um erro voltar a ocorrer.",
           "cannot_connect": "Home Assistant could not get an answer from Panel Assistant on the panel. Check that the panel is on, that Panel Assistant is running on it, and that no firewall stops Home Assistant from connecting to it (usually on port 8888), then try again.",
           "invalid_install_address": "Home Assistant cannot use this panel address. Use the panel's IP address, such as 192.168.1.20, or a hostname made only of letters, numbers, hyphens and dots.",
           "install_resolution_failed": "Home Assistant could not find the panel by its name on your network. Check that the panel is on and connected to your network, then try again. If it keeps happening, restart your router and try again.",
@@ -2723,7 +2592,6 @@
           "retry_failed": "A nova tentativa falhou. O relatório de suporte tem detalhes.",
           "retry_failed_reason": "{retry_reason} Se tentar novamente não puder ajudar, selecione Enviar e depois Limpar erro.",
           "retry_panel_busy": "Este painel ainda está ocupado com uma atualização ou outra tarefa. Aguarde a conclusão e tente novamente. Se uma atualização for bem-sucedida, este reparo se fecha sozinho.",
-          "retry_no_longer_needed": "Esta instalação não precisa mais de uma nova tentativa. Reabra o reparo se um erro voltar a ocorrer.",
           "cannot_connect": "Home Assistant could not get an answer from Panel Assistant on the panel. Check that the panel is on, that Panel Assistant is running on it, and that no firewall stops Home Assistant from connecting to it (usually on port 8888), then try again.",
           "invalid_install_address": "Home Assistant cannot use this panel address. Use the panel's IP address, such as 192.168.1.20, or a hostname made only of letters, numbers, hyphens and dots.",
           "install_resolution_failed": "Home Assistant could not find the panel by its name on your network. Check that the panel is on and connected to your network, then try again. If it keeps happening, restart your router and try again.",
@@ -2824,7 +2692,6 @@
           "retry_finalization": "The app is ready, but Home Assistant could not finish adding the panel. Finish any setup shown on the panel, then try again.",
           "retry_failed": "A nova tentativa falhou. O relatório de suporte tem detalhes.",
           "retry_failed_reason": "{retry_reason} Se tentar novamente não puder ajudar, selecione Enviar e depois Limpar erro.",
-          "retry_no_longer_needed": "Esta instalação não precisa mais de uma nova tentativa. Reabra o reparo se um erro voltar a ocorrer.",
           "retry_panel_busy": "Este painel ainda está ocupado com uma atualização ou outra tarefa. Aguarde a conclusão e tente novamente. Se uma atualização for bem-sucedida, este reparo se fecha sozinho.",
           "cannot_connect": "Home Assistant could not get an answer from Panel Assistant on the panel. Check that the panel is on, that Panel Assistant is running on it, and that no firewall stops Home Assistant from connecting to it (usually on port 8888), then try again.",
           "invalid_install_address": "Home Assistant cannot use this panel address. Use the panel's IP address, such as 192.168.1.20, or a hostname made only of letters, numbers, hyphens and dots.",
@@ -2915,7 +2782,6 @@
           "retry_failed": "A nova tentativa falhou. O relatório de suporte tem detalhes.",
           "retry_failed_reason": "{retry_reason} Se tentar novamente não puder ajudar, selecione Enviar e depois Limpar erro.",
           "retry_panel_busy": "Este painel ainda está ocupado com uma atualização ou outra tarefa. Aguarde a conclusão e tente novamente. Se uma atualização for bem-sucedida, este reparo se fecha sozinho.",
-          "retry_no_longer_needed": "Esta instalação não precisa mais de uma nova tentativa. Reabra o reparo se um erro voltar a ocorrer.",
           "send_failed": "Não foi possível enviar o relatório. Selecione “Relatório de suporte”, copie o relatório e cole-o em uma nova issue em {issue_url}."
         },
         "abort": {
@@ -3259,7 +3125,6 @@
           "retry_failed": "A nova tentativa falhou. O relatório de suporte tem detalhes.",
           "retry_failed_reason": "{retry_reason} Se tentar novamente não puder ajudar, selecione Enviar e depois Limpar erro.",
           "retry_panel_busy": "Este painel ainda está ocupado com uma atualização ou outra tarefa. Aguarde a conclusão e tente novamente. Se uma atualização for bem-sucedida, este reparo se fecha sozinho.",
-          "retry_no_longer_needed": "Esta instalação não precisa mais de uma nova tentativa. Reabra o reparo se um erro voltar a ocorrer.",
           "cannot_connect": "Home Assistant could not get an answer from Panel Assistant on the panel. Check that the panel is on, that Panel Assistant is running on it, and that no firewall stops Home Assistant from connecting to it (usually on port 8888), then try again.",
           "invalid_install_address": "Home Assistant cannot use this panel address. Use the panel's IP address, such as 192.168.1.20, or a hostname made only of letters, numbers, hyphens and dots.",
           "install_resolution_failed": "Home Assistant could not find the panel by its name on your network. Check that the panel is on and connected to your network, then try again. If it keeps happening, restart your router and try again.",
@@ -3560,7 +3425,6 @@
             "description": "If the dashboard on {panel} is working, this can wait until you need one of the remaining setup features.\n\n1. Read [the Repairs help]({learn_more_url}).\n2. Choose the option to finish setup now to retry. To leave the panel as it is, choose to stop setup reminders. If you stop, Panel Assistant may still be unable to act as the home screen (if you chose it during setup) or lock the screen, and setup changes specific to this model may remain unapplied. Setup actions that were already sent may still take effect. Your next install or update runs the setup step again.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "confirm_setup": "Concluir a configuração agora",
-              "reopen_update": "Reabrir o reparo de atualização",
               "stop_asking": "Não perguntar novamente",
               "send_report": "Enviar ao desenvolvedor",
               "support_report": "Relatório de suporte"
@@ -3606,7 +3470,6 @@
           }
         },
         "error": {
-          "panel_not_ready": "{panel} ainda não está pronto: não respondeu, a configuração do próprio painel não foi concluída ou a solicitação para se tornar a tela inicial não foi concluída. Verifique se o painel está ligado e se a configuração foi concluída e selecione Enviar novamente.\n\nResultado da verificação: {reason}",
           "panel_busy": "Outra operação está usando {panel}. Selecione Enviar novamente quando ela terminar.",
           "panel_not_loaded": "O Home Assistant ainda não carregou {panel}. Em Configurações → Dispositivos & serviços, verifique se o Panel Assistant está ativado para este painel e se terminou de carregar. Depois, selecione Enviar novamente.",
           "panel_unreachable": "O Home Assistant não conseguiu acessar {panel}. Verifique se o painel está ligado e conectado à rede. Depois, selecione Enviar novamente.",

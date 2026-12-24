@@ -1253,7 +1253,7 @@
       "message": "Aplikace je nainstalována, ale její aktualizace WebView nebyla dokončena. Otevřete opravu pro tento panel a zkuste krok aktualizace WebView znovu."
     },
     "panel_backup_failed": {
-      "message": "The panel could not be backed up, so nothing was installed. In Panel Assistant, open All panels, choose the Backups tab and select Back up now. When that works, start the update again"
+      "message": "The panel could not be backed up, so nothing was installed. In Panel Assistant, open All panels, choose the Backups tab and select Back up now. When that works, start the update again."
     },
     "build_verification_failed": {
       "message": "The downloaded update did not pass its security check, so nothing was installed. Try again. If it happens again, choose Send to the developer in the Repair for this panel."
@@ -1781,66 +1781,6 @@
         }
       }
     },
-    "installer_failure": {
-      "title": "Instalace nebo aktualizace na panelu {panel} selhala",
-      "fix_flow": {
-        "step": {
-          "init": {
-            "title": "Zkontrolujte instalaci na panelu",
-            "description": "Pokud panel stále zobrazuje váš řídicí panel, můžete ho dál používat a chybu instalace či aktualizace řešit později.\n\nHome Assistant nedokázal ověřit, že instalace skončila.\n\n1. Ověřte, že je panel zapnutý a připojený ke své obvyklé síti Wi-Fi nebo kabelové síti a otevřete na něm Panel Assistant.\n2. Otevřete zde zprávu pro podporu a přečtěte si zaznamenanou chybu. Po kontrole této chyby zvolte možnost instalaci zkusit znovu.\n\n[Postup obnovy]({repair_url}) · [Další informace]({learn_more_url})",
-            "menu_options": {
-              "retry": "Zkusit znovu",
-              "send_report": "Odeslat vývojáři",
-              "support_report": "Zpráva pro podporu",
-              "clear_error": "Vymazat chybu"
-            }
-          },
-          "send_report": {
-            "title": "Odeslat vývojáři",
-            "description": "Vývojáři integrace Panel Assistant můžete odeslat úplnou zprávu. Obsahuje název, adresu a model panelu, verze Panel Assistant a Home Assistant, podrobnosti o chybě a nedávná varování panelu. Zprávu může číst pouze vývojář integrace Panel Assistant.\n\nPostup opravy:\n1. Přečtěte si, [jak se používají zprávy pro podporu]({guide_url}).\n2. Zvolte **Odeslat** a zpráva se odešle. Pokud si ji raději zkopírujete sami, můžete dál použít volbu **Zpráva pro podporu**.\n\n[Další informace]({learn_more_url})"
-          },
-          "report_sent": {
-            "title": "Zpráva odeslána",
-            "description": "Zpráva byla odeslána. Referenční kód je **{reference}**.\n\nPostup opravy:\n1. [Otevřete na GitHubu hlášení s předvyplněným referenčním kódem]({issue_url}) a popište, při jaké činnosti k problému došlo. Zprávu může číst pouze vývojář. Pokud o problému píšete v diskusi na GitHubu nebo ve zprávě na Discordu, uveďte i tam {reference}.\n2. Zvolte **Odeslat** pro návrat do nabídky. Dokud je tato oprava otevřená, volba **Odeslat vývojáři** znovu zobrazí stejný referenční kód.\n\n[Další informace]({learn_more_url})"
-          },
-          "support_report": {
-            "title": "Zpráva pro podporu",
-            "description": "Tato zpráva obsahuje uložené podrobnosti o neúspěšné instalaci nebo aktualizaci.\n\nPostup opravy:\n1. Přečtěte si, [jak tuto zprávu pro podporu použít]({guide_url}).\n2. Zkontrolujte, zda zpráva neobsahuje soukromé informace, a poté ji zkopírujte do [nového hlášení problému integrace Panel Assistant]({issue_url}).\n\n[Další informace]({learn_more_url}){storage_guidance}",
-            "data": {
-              "report": "Zpráva"
-            },
-            "data_description": {
-              "report": "Klikněte do pole se zprávou, použijte „Vybrat vše“ a potom „Kopírovat“. Zpráva je zkrácená, aby se vešla do jednoho hlášení na GitHubu. Volba „Odeslat vývojáři“ odešle všechny podrobnosti."
-            }
-          },
-          "clear_error": {
-            "title": "Vymazat chybu",
-            "description": "Vymazáním této chyby se odstraní její uložená zpráva, aniž by se panel změnil.\n\nPostup opravy:\n1. Pokud zprávu potřebujete, nejprve si [uložte zprávu pro podporu]({guide_url}).\n2. Zvolte **Odeslat** pro odstranění této chyby a zprávy.\n\n[Další informace]({learn_more_url})"
-          },
-          "retry_error": {
-            "title": "Opakovaný pokus na panelu {panel} nebyl dokončen",
-            "description": "Opakovaný pokus se nemohl dokončit, takže tato chyba a její zpráva zůstávají v Opravách.{retry_guidance}\n\nPostup opravy:\n1. Postupujte podle [pokynů k obnově]({repair_url}).\n2. Zvolte **Odeslat** a poté **Zpráva pro podporu**, abyste před dalším pokusem zjistili příčinu.\n\n[Další informace]({learn_more_url})"
-          }
-        },
-        "progress": {
-          "retrying": "Home Assistant znovu provádí uloženou operaci na panelu {panel}. Po dokončení se zde zobrazí výsledek.\n\nPokud se na panelu {panel} zobrazí výzva služby Google Play Protect „Odeslat aplikaci ke kontrole zabezpečení?“, klepněte přímo na panelu na jedno z tlačítek této výzvy. Teprve potom bude opakovaný pokus pokračovat.\n\nNechte tento dialog otevřený, dokud pokus neskončí. Pokud ho zavřete, Home Assistant může přestat pokus sledovat, zatímco operace na panelu {panel} může pokračovat na pozadí. Než to zkusíte znovu, zkontrolujte Opravy.\n\n[Pokyny k opakování pokusu]({repair_url}) · [Další informace]({learn_more_url})"
-        },
-        "error": {
-          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this is the panel from the earlier installation attempt. Check that the panel is on and connected to your network, then try again. If this message returns, add the panel again in Settings → Devices & services, using its current network address.",
-          "retry_release_changed": "Home Assistant could not get the exact Panel Assistant version that the earlier attempt used. Check that Home Assistant has internet access, then try again. If this message returns, start a new installation or update instead.",
-          "retry_credential_changed": "Home Assistant's key for connecting to panels has changed since the earlier attempt, so this retry cannot continue. Add the panel again in Settings → Devices & services, and allow Home Assistant on the panel if it asks.",
-          "retry_panel_ambiguous": "Home Assistant could not confirm that the Panel Assistant app on the panel is the version from the earlier attempt, so no new installation was started. Open Panel Assistant on the panel, then add the panel again in Settings → Devices & services.",
-          "retry_cannot_prove_safe": "Home Assistant could not check everything it needs for a safe retry. Check that the panel is on and connected to your network, and that Home Assistant has internet access, then try again.",
-          "retry_update_unavailable": "The panel's update control is unavailable. In Settings → Devices & services, open Panel Assistant, reload this panel, then try again.",
-          "retry_finalization": "The app is ready, but Home Assistant could not finish adding the panel. Finish any setup shown on the panel, then try again.",
-          "retry_failed": "Opakovaný pokus selhal. Podrobnosti najdete ve zprávě pro podporu.",
-          "retry_failed_reason": "{retry_reason} Pokud opakování nemůže pomoci, zvolte Odeslat a poté Vymazat chybu.",
-          "retry_panel_busy": "Tento panel je stále zaneprázdněn aktualizací nebo jinou úlohou. Počkejte, až skončí, a zkuste to znovu. Pokud aktualizace uspěje, tato oprava se zavře sama.",
-          "retry_no_longer_needed": "Tato instalace už nepotřebuje opakovaný pokus. Pokud se chyba vrátí, znovu otevřete opravu.",
-          "send_failed": "Zprávu se nepodařilo odeslat. Zvolte „Zpráva pro podporu“, zkopírujte zprávu a vložte ji do nového hlášení na {issue_url}."
-        }
-      }
-    },
     "installer_failure_authorization_failed": {
       "title": "Home Assistant could not start the installation on {panel}",
       "fix_flow": {
@@ -1896,7 +1836,6 @@
           "retry_failed": "Opakovaný pokus selhal. Podrobnosti najdete ve zprávě pro podporu.",
           "retry_failed_reason": "{retry_reason} Pokud opakování nemůže pomoci, zvolte Odeslat a poté Vymazat chybu.",
           "retry_panel_busy": "Tento panel je stále zaneprázdněn aktualizací nebo jinou úlohou. Počkejte, až skončí, a zkuste to znovu. Pokud aktualizace uspěje, tato oprava se zavře sama.",
-          "retry_no_longer_needed": "Tato instalace už nepotřebuje opakovaný pokus. Pokud se chyba vrátí, znovu otevřete opravu.",
           "send_failed": "Zprávu se nepodařilo odeslat. Zvolte „Zpráva pro podporu“, zkopírujte zprávu a vložte ji do nového hlášení na {issue_url}."
         }
       }
@@ -1956,7 +1895,6 @@
           "retry_failed": "Opakovaný pokus selhal. Podrobnosti najdete ve zprávě pro podporu.",
           "retry_failed_reason": "{retry_reason} Pokud opakování nemůže pomoci, zvolte Odeslat a poté Vymazat chybu.",
           "retry_panel_busy": "Tento panel je stále zaneprázdněn aktualizací nebo jinou úlohou. Počkejte, až skončí, a zkuste to znovu. Pokud aktualizace uspěje, tato oprava se zavře sama.",
-          "retry_no_longer_needed": "Tato instalace už nepotřebuje opakovaný pokus. Pokud se chyba vrátí, znovu otevřete opravu.",
           "send_failed": "Zprávu se nepodařilo odeslat. Zvolte „Zpráva pro podporu“, zkopírujte zprávu a vložte ji do nového hlášení na {issue_url}."
         }
       }
@@ -2016,7 +1954,6 @@
           "retry_failed": "Opakovaný pokus selhal. Podrobnosti najdete ve zprávě pro podporu.",
           "retry_failed_reason": "{retry_reason} Pokud opakování nemůže pomoci, zvolte Odeslat a poté Vymazat chybu.",
           "retry_panel_busy": "Tento panel je stále zaneprázdněn aktualizací nebo jinou úlohou. Počkejte, až skončí, a zkuste to znovu. Pokud aktualizace uspěje, tato oprava se zavře sama.",
-          "retry_no_longer_needed": "Tato instalace už nepotřebuje opakovaný pokus. Pokud se chyba vrátí, znovu otevřete opravu.",
           "send_failed": "Zprávu se nepodařilo odeslat. Zvolte „Zpráva pro podporu“, zkopírujte zprávu a vložte ji do nového hlášení na {issue_url}."
         }
       }
@@ -2076,7 +2013,6 @@
           "retry_failed": "Opakovaný pokus selhal. Podrobnosti najdete ve zprávě pro podporu.",
           "retry_failed_reason": "{retry_reason} Pokud opakování nemůže pomoci, zvolte Odeslat a poté Vymazat chybu.",
           "retry_panel_busy": "Tento panel je stále zaneprázdněn aktualizací nebo jinou úlohou. Počkejte, až skončí, a zkuste to znovu. Pokud aktualizace uspěje, tato oprava se zavře sama.",
-          "retry_no_longer_needed": "Tato instalace už nepotřebuje opakovaný pokus. Pokud se chyba vrátí, znovu otevřete opravu.",
           "send_failed": "Zprávu se nepodařilo odeslat. Zvolte „Zpráva pro podporu“, zkopírujte zprávu a vložte ji do nového hlášení na {issue_url}."
         }
       }
@@ -2136,7 +2072,6 @@
           "retry_failed": "Opakovaný pokus selhal. Podrobnosti najdete ve zprávě pro podporu.",
           "retry_failed_reason": "{retry_reason} Pokud opakování nemůže pomoci, zvolte Odeslat a poté Vymazat chybu.",
           "retry_panel_busy": "Tento panel je stále zaneprázdněn aktualizací nebo jinou úlohou. Počkejte, až skončí, a zkuste to znovu. Pokud aktualizace uspěje, tato oprava se zavře sama.",
-          "retry_no_longer_needed": "Tato instalace už nepotřebuje opakovaný pokus. Pokud se chyba vrátí, znovu otevřete opravu.",
           "send_failed": "Zprávu se nepodařilo odeslat. Zvolte „Zpráva pro podporu“, zkopírujte zprávu a vložte ji do nového hlášení na {issue_url}."
         }
       }
@@ -2196,67 +2131,6 @@
           "retry_failed": "Opakovaný pokus selhal. Podrobnosti najdete ve zprávě pro podporu.",
           "retry_failed_reason": "{retry_reason} Pokud opakování nemůže pomoci, zvolte Odeslat a poté Vymazat chybu.",
           "retry_panel_busy": "Tento panel je stále zaneprázdněn aktualizací nebo jinou úlohou. Počkejte, až skončí, a zkuste to znovu. Pokud aktualizace uspěje, tato oprava se zavře sama.",
-          "retry_no_longer_needed": "Tato instalace už nepotřebuje opakovaný pokus. Pokud se chyba vrátí, znovu otevřete opravu.",
-          "send_failed": "Zprávu se nepodařilo odeslat. Zvolte „Zpráva pro podporu“, zkopírujte zprávu a vložte ji do nového hlášení na {issue_url}."
-        }
-      }
-    },
-    "installer_failure_health_check_failed": {
-      "title": "Panel Assistant na {panel} neprošel kontrolou funkčnosti",
-      "fix_flow": {
-        "step": {
-          "init": {
-            "title": "Zkontrolujte instalaci na panelu",
-            "description": "Pokud Panel Assistant zobrazuje váš řídicí panel, můžete ho dál používat a kontrolu provést později.\n\nAplikace se spustila, ale Home Assistant nedokázal potvrdit, že je připravená.\n\n1. Ověřte, že je panel zapnutý a připojený ke své obvyklé síti Wi-Fi nebo kabelové síti a otevřete na něm Panel Assistant.\n2. Dokončete případné nastavení zobrazené na panelu a poté zde zvolte možnost zkusit instalaci znovu. Pokud se to opět nepodaří, otevřete zprávu pro podporu a zkontrolujte zaznamenanou chybu.\n\n[Postup obnovy]({repair_url}) · [Další informace]({learn_more_url})",
-            "menu_options": {
-              "retry": "Zkusit znovu",
-              "send_report": "Odeslat vývojáři",
-              "support_report": "Zpráva pro podporu",
-              "clear_error": "Vymazat chybu"
-            }
-          },
-          "send_report": {
-            "title": "Odeslat vývojáři",
-            "description": "Vývojáři integrace Panel Assistant můžete odeslat úplnou zprávu. Obsahuje název, adresu a model panelu, verze Panel Assistant a Home Assistant, podrobnosti o chybě a nedávná varování panelu. Zprávu může číst pouze vývojář integrace Panel Assistant.\n\nPostup opravy:\n1. Přečtěte si, [jak se používají zprávy pro podporu]({guide_url}).\n2. Zvolte **Odeslat** a zpráva se odešle. Pokud si ji raději zkopírujete sami, můžete dál použít volbu **Zpráva pro podporu**.\n\n[Další informace]({learn_more_url})"
-          },
-          "report_sent": {
-            "title": "Zpráva odeslána",
-            "description": "Zpráva byla odeslána. Referenční kód je **{reference}**.\n\nPostup opravy:\n1. [Otevřete na GitHubu hlášení s předvyplněným referenčním kódem]({issue_url}) a popište, při jaké činnosti k problému došlo. Zprávu může číst pouze vývojář. Pokud o problému píšete v diskusi na GitHubu nebo ve zprávě na Discordu, uveďte i tam {reference}.\n2. Zvolte **Odeslat** pro návrat do nabídky. Dokud je tato oprava otevřená, volba **Odeslat vývojáři** znovu zobrazí stejný referenční kód.\n\n[Další informace]({learn_more_url})"
-          },
-          "support_report": {
-            "title": "Zpráva pro podporu",
-            "description": "Tato zpráva obsahuje uložené podrobnosti o neúspěšné instalaci nebo aktualizaci.\n\nPostup opravy:\n1. Přečtěte si, [jak tuto zprávu pro podporu použít]({guide_url}).\n2. Zkontrolujte, zda zpráva neobsahuje soukromé informace, a poté ji zkopírujte do [nového hlášení problému integrace Panel Assistant]({issue_url}).\n\n[Další informace]({learn_more_url}){storage_guidance}",
-            "data": {
-              "report": "Zpráva"
-            },
-            "data_description": {
-              "report": "Klikněte do pole se zprávou, použijte „Vybrat vše“ a potom „Kopírovat“. Zpráva je zkrácená, aby se vešla do jednoho hlášení na GitHubu. Volba „Odeslat vývojáři“ odešle všechny podrobnosti."
-            }
-          },
-          "clear_error": {
-            "title": "Vymazat chybu",
-            "description": "Vymazáním této chyby se odstraní její uložená zpráva, aniž by se panel změnil.\n\nPostup opravy:\n1. Pokud zprávu potřebujete, nejprve si [uložte zprávu pro podporu]({guide_url}).\n2. Zvolte **Odeslat** pro odstranění této chyby a zprávy.\n\n[Další informace]({learn_more_url})"
-          },
-          "retry_error": {
-            "title": "Opakovaný pokus na panelu {panel} nebyl dokončen",
-            "description": "Opakovaný pokus se nemohl dokončit, takže tato chyba a její zpráva zůstávají v Opravách.{retry_guidance}\n\nPostup opravy:\n1. Postupujte podle [pokynů k obnově]({repair_url}).\n2. Zvolte **Odeslat** a poté **Zpráva pro podporu**, abyste před dalším pokusem zjistili příčinu.\n\n[Další informace]({learn_more_url})"
-          }
-        },
-        "progress": {
-          "retrying": "Home Assistant znovu provádí uloženou operaci na panelu {panel}. Po dokončení se zde zobrazí výsledek.\n\nPokud se na panelu {panel} zobrazí výzva služby Google Play Protect „Odeslat aplikaci ke kontrole zabezpečení?“, klepněte přímo na panelu na jedno z tlačítek této výzvy. Teprve potom bude opakovaný pokus pokračovat.\n\nNechte tento dialog otevřený, dokud pokus neskončí. Pokud ho zavřete, Home Assistant může přestat pokus sledovat, zatímco operace na panelu {panel} může pokračovat na pozadí. Než to zkusíte znovu, zkontrolujte Opravy.\n\n[Pokyny k opakování pokusu]({repair_url}) · [Další informace]({learn_more_url})"
-        },
-        "error": {
-          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this is the panel from the earlier installation attempt. Check that the panel is on and connected to your network, then try again. If this message returns, add the panel again in Settings → Devices & services, using its current network address.",
-          "retry_release_changed": "Home Assistant could not get the exact Panel Assistant version that the earlier attempt used. Check that Home Assistant has internet access, then try again. If this message returns, start a new installation or update instead.",
-          "retry_credential_changed": "Home Assistant's key for connecting to panels has changed since the earlier attempt, so this retry cannot continue. Add the panel again in Settings → Devices & services, and allow Home Assistant on the panel if it asks.",
-          "retry_panel_ambiguous": "Home Assistant could not confirm that the Panel Assistant app on the panel is the version from the earlier attempt, so no new installation was started. Open Panel Assistant on the panel, then add the panel again in Settings → Devices & services.",
-          "retry_cannot_prove_safe": "Home Assistant could not check everything it needs for a safe retry. Check that the panel is on and connected to your network, and that Home Assistant has internet access, then try again.",
-          "retry_update_unavailable": "The panel's update control is unavailable. In Settings → Devices & services, open Panel Assistant, reload this panel, then try again.",
-          "retry_finalization": "The app is ready, but Home Assistant could not finish adding the panel. Finish any setup shown on the panel, then try again.",
-          "retry_failed": "Opakovaný pokus selhal. Podrobnosti najdete ve zprávě pro podporu.",
-          "retry_failed_reason": "{retry_reason} Pokud opakování nemůže pomoci, zvolte Odeslat a poté Vymazat chybu.",
-          "retry_panel_busy": "Tento panel je stále zaneprázdněn aktualizací nebo jinou úlohou. Počkejte, až skončí, a zkuste to znovu. Pokud aktualizace uspěje, tato oprava se zavře sama.",
-          "retry_no_longer_needed": "Tato instalace už nepotřebuje opakovaný pokus. Pokud se chyba vrátí, znovu otevřete opravu.",
           "send_failed": "Zprávu se nepodařilo odeslat. Zvolte „Zpráva pro podporu“, zkopírujte zprávu a vložte ji do nového hlášení na {issue_url}."
         }
       }
@@ -2316,7 +2190,6 @@
           "retry_failed": "Opakovaný pokus selhal. Podrobnosti najdete ve zprávě pro podporu.",
           "retry_failed_reason": "{retry_reason} Pokud opakování nemůže pomoci, zvolte Odeslat a poté Vymazat chybu.",
           "retry_panel_busy": "Tento panel je stále zaneprázdněn aktualizací nebo jinou úlohou. Počkejte, až skončí, a zkuste to znovu. Pokud aktualizace uspěje, tato oprava se zavře sama.",
-          "retry_no_longer_needed": "Tato instalace už nepotřebuje opakovaný pokus. Pokud se chyba vrátí, znovu otevřete opravu.",
           "send_failed": "Zprávu se nepodařilo odeslat. Zvolte „Zpráva pro podporu“, zkopírujte zprávu a vložte ji do nového hlášení na {issue_url}."
         }
       }
@@ -2376,7 +2249,6 @@
           "retry_failed": "Opakovaný pokus selhal. Podrobnosti najdete ve zprávě pro podporu.",
           "retry_failed_reason": "{retry_reason} Pokud opakování nemůže pomoci, zvolte Odeslat a poté Vymazat chybu.",
           "retry_panel_busy": "Tento panel je stále zaneprázdněn aktualizací nebo jinou úlohou. Počkejte, až skončí, a zkuste to znovu. Pokud aktualizace uspěje, tato oprava se zavře sama.",
-          "retry_no_longer_needed": "Tato instalace už nepotřebuje opakovaný pokus. Pokud se chyba vrátí, znovu otevřete opravu.",
           "send_failed": "Zprávu se nepodařilo odeslat. Zvolte „Zpráva pro podporu“, zkopírujte zprávu a vložte ji do nového hlášení na {issue_url}."
         }
       }
@@ -2436,7 +2308,6 @@
           "retry_failed": "Opakovaný pokus selhal. Podrobnosti najdete ve zprávě pro podporu.",
           "retry_failed_reason": "{retry_reason} Pokud opakování nemůže pomoci, zvolte Odeslat a poté Vymazat chybu.",
           "retry_panel_busy": "Tento panel je stále zaneprázdněn aktualizací nebo jinou úlohou. Počkejte, až skončí, a zkuste to znovu. Pokud aktualizace uspěje, tato oprava se zavře sama.",
-          "retry_no_longer_needed": "Tato instalace už nepotřebuje opakovaný pokus. Pokud se chyba vrátí, znovu otevřete opravu.",
           "send_failed": "Zprávu se nepodařilo odeslat. Zvolte „Zpráva pro podporu“, zkopírujte zprávu a vložte ji do nového hlášení na {issue_url}."
         }
       }
@@ -2519,7 +2390,6 @@
           "retry_failed": "Opakovaný pokus selhal. Podrobnosti najdete ve zprávě pro podporu.",
           "retry_failed_reason": "{retry_reason} Pokud opakování nemůže pomoci, zvolte Odeslat a poté Vymazat chybu.",
           "retry_panel_busy": "Tento panel je stále zaneprázdněn aktualizací nebo jinou úlohou. Počkejte, až skončí, a zkuste to znovu. Pokud aktualizace uspěje, tato oprava se zavře sama.",
-          "retry_no_longer_needed": "Tato instalace už nepotřebuje opakovaný pokus. Pokud se chyba vrátí, znovu otevřete opravu.",
           "cannot_connect": "Home Assistant could not get an answer from Panel Assistant on the panel. Check that the panel is on, that Panel Assistant is running on it, and that no firewall stops Home Assistant from connecting to it (usually on port 8888), then try again.",
           "invalid_install_address": "Home Assistant cannot use this panel address. Use the panel's IP address, such as 192.168.1.20, or a hostname made only of letters, numbers, hyphens and dots.",
           "install_resolution_failed": "Home Assistant could not find the panel by its name on your network. Check that the panel is on and connected to your network, then try again. If it keeps happening, restart your router and try again.",
@@ -2621,7 +2491,6 @@
           "retry_failed": "Opakovaný pokus selhal. Podrobnosti najdete ve zprávě pro podporu.",
           "retry_failed_reason": "{retry_reason} Pokud opakování nemůže pomoci, zvolte Odeslat a poté Vymazat chybu.",
           "retry_panel_busy": "Tento panel je stále zaneprázdněn aktualizací nebo jinou úlohou. Počkejte, až skončí, a zkuste to znovu. Pokud aktualizace uspěje, tato oprava se zavře sama.",
-          "retry_no_longer_needed": "Tato instalace už nepotřebuje opakovaný pokus. Pokud se chyba vrátí, znovu otevřete opravu.",
           "cannot_connect": "Home Assistant could not get an answer from Panel Assistant on the panel. Check that the panel is on, that Panel Assistant is running on it, and that no firewall stops Home Assistant from connecting to it (usually on port 8888), then try again.",
           "invalid_install_address": "Home Assistant cannot use this panel address. Use the panel's IP address, such as 192.168.1.20, or a hostname made only of letters, numbers, hyphens and dots.",
           "install_resolution_failed": "Home Assistant could not find the panel by its name on your network. Check that the panel is on and connected to your network, then try again. If it keeps happening, restart your router and try again.",
@@ -2723,7 +2592,6 @@
           "retry_failed": "Opakovaný pokus selhal. Podrobnosti najdete ve zprávě pro podporu.",
           "retry_failed_reason": "{retry_reason} Pokud opakování nemůže pomoci, zvolte Odeslat a poté Vymazat chybu.",
           "retry_panel_busy": "Tento panel je stále zaneprázdněn aktualizací nebo jinou úlohou. Počkejte, až skončí, a zkuste to znovu. Pokud aktualizace uspěje, tato oprava se zavře sama.",
-          "retry_no_longer_needed": "Tato instalace už nepotřebuje opakovaný pokus. Pokud se chyba vrátí, znovu otevřete opravu.",
           "cannot_connect": "Home Assistant could not get an answer from Panel Assistant on the panel. Check that the panel is on, that Panel Assistant is running on it, and that no firewall stops Home Assistant from connecting to it (usually on port 8888), then try again.",
           "invalid_install_address": "Home Assistant cannot use this panel address. Use the panel's IP address, such as 192.168.1.20, or a hostname made only of letters, numbers, hyphens and dots.",
           "install_resolution_failed": "Home Assistant could not find the panel by its name on your network. Check that the panel is on and connected to your network, then try again. If it keeps happening, restart your router and try again.",
@@ -2824,7 +2692,6 @@
           "retry_finalization": "The app is ready, but Home Assistant could not finish adding the panel. Finish any setup shown on the panel, then try again.",
           "retry_failed": "Opakovaný pokus selhal. Podrobnosti najdete ve zprávě pro podporu.",
           "retry_failed_reason": "{retry_reason} Pokud opakování nemůže pomoci, zvolte Odeslat a poté Vymazat chybu.",
-          "retry_no_longer_needed": "Tato instalace už nepotřebuje opakovaný pokus. Pokud se chyba vrátí, znovu otevřete opravu.",
           "retry_panel_busy": "Tento panel je stále zaneprázdněn aktualizací nebo jinou úlohou. Počkejte, až skončí, a zkuste to znovu. Pokud aktualizace uspěje, tato oprava se zavře sama.",
           "cannot_connect": "Home Assistant could not get an answer from Panel Assistant on the panel. Check that the panel is on, that Panel Assistant is running on it, and that no firewall stops Home Assistant from connecting to it (usually on port 8888), then try again.",
           "invalid_install_address": "Home Assistant cannot use this panel address. Use the panel's IP address, such as 192.168.1.20, or a hostname made only of letters, numbers, hyphens and dots.",
@@ -2915,7 +2782,6 @@
           "retry_failed": "Opakovaný pokus selhal. Podrobnosti najdete ve zprávě pro podporu.",
           "retry_failed_reason": "{retry_reason} Pokud opakování nemůže pomoci, zvolte Odeslat a poté Vymazat chybu.",
           "retry_panel_busy": "Tento panel je stále zaneprázdněn aktualizací nebo jinou úlohou. Počkejte, až skončí, a zkuste to znovu. Pokud aktualizace uspěje, tato oprava se zavře sama.",
-          "retry_no_longer_needed": "Tato instalace už nepotřebuje opakovaný pokus. Pokud se chyba vrátí, znovu otevřete opravu.",
           "send_failed": "Zprávu se nepodařilo odeslat. Zvolte „Zpráva pro podporu“, zkopírujte zprávu a vložte ji do nového hlášení na {issue_url}."
         },
         "abort": {
@@ -3259,7 +3125,6 @@
           "retry_failed": "Opakovaný pokus selhal. Podrobnosti najdete ve zprávě pro podporu.",
           "retry_failed_reason": "{retry_reason} Pokud opakování nemůže pomoci, zvolte Odeslat a poté Vymazat chybu.",
           "retry_panel_busy": "Tento panel je stále zaneprázdněn aktualizací nebo jinou úlohou. Počkejte, až skončí, a zkuste to znovu. Pokud aktualizace uspěje, tato oprava se zavře sama.",
-          "retry_no_longer_needed": "Tato instalace už nepotřebuje opakovaný pokus. Pokud se chyba vrátí, znovu otevřete opravu.",
           "cannot_connect": "Home Assistant could not get an answer from Panel Assistant on the panel. Check that the panel is on, that Panel Assistant is running on it, and that no firewall stops Home Assistant from connecting to it (usually on port 8888), then try again.",
           "invalid_install_address": "Home Assistant cannot use this panel address. Use the panel's IP address, such as 192.168.1.20, or a hostname made only of letters, numbers, hyphens and dots.",
           "install_resolution_failed": "Home Assistant could not find the panel by its name on your network. Check that the panel is on and connected to your network, then try again. If it keeps happening, restart your router and try again.",
@@ -3560,7 +3425,6 @@
             "description": "If the dashboard on {panel} is working, this can wait until you need one of the remaining setup features.\n\n1. Read [the Repairs help]({learn_more_url}).\n2. Choose the option to finish setup now to retry. To leave the panel as it is, choose to stop setup reminders. If you stop, Panel Assistant may still be unable to act as the home screen (if you chose it during setup) or lock the screen, and setup changes specific to this model may remain unapplied. Setup actions that were already sent may still take effect. Your next install or update runs the setup step again.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "confirm_setup": "Dokončit nastavení nyní",
-              "reopen_update": "Znovu otevřít opravu aktualizace",
               "stop_asking": "Přestat se ptát",
               "send_report": "Odeslat vývojáři",
               "support_report": "Zpráva pro podporu"
@@ -3606,7 +3470,6 @@
           }
         },
         "error": {
-          "panel_not_ready": "Panel {panel} stále není připravený: neodpověděl, jeho vlastní nastavení není dokončené nebo nebyla dokončena žádost o nastavení jako domovské obrazovky. Zkontrolujte, že je panel zapnutý a jeho nastavení je dokončené, a poté znovu vyberte Odeslat.\n\nCo kontrola zjistila: {reason}",
           "panel_busy": "Panel {panel} používá jiná operace. Až skončí, znovu vyberte Odeslat.",
           "panel_not_loaded": "Home Assistant zatím nenačetl panel {panel}. V části Nastavení → Zařízení a služby zkontrolujte, zda je Panel Assistant pro tento panel povolený a zda se už načetl. Poté znovu zvolte Odeslat.",
           "panel_unreachable": "Home Assistant se nemohl spojit s panelem {panel}. Zkontrolujte, zda je panel zapnutý a připojený k síti. Poté znovu zvolte Odeslat.",

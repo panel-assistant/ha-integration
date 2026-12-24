@@ -250,7 +250,7 @@ async def test_a_failure_is_left_to_its_repair_and_not_retried_in_a_loop(
         panel_failure_issue_id("update:b"),
         is_fixable=True,
         severity=ir.IssueSeverity.ERROR,
-        translation_key="installer_failure",
+        translation_key="installer_failure_transport_failed",
     )
     # More state writes do not retry the same target.
     for panel in (porch, attic):
@@ -1411,7 +1411,7 @@ async def test_a_delivery_still_in_flight_is_not_reported_as_a_stop(
             panel_failure_issue_id("update:a"),
             is_fixable=True,
             severity=ir.IssueSeverity.ERROR,
-            translation_key="installer_failure",
+            translation_key="installer_failure_transport_failed",
         )
         # The owner starts the install by hand: the automatic pass skips a
         # panel whose Repair stands.

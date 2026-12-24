@@ -1253,7 +1253,7 @@
       "message": "De app is geïnstalleerd, maar de WebView-update ervan is niet voltooid. Open de reparatie voor dit paneel om de WebView-stap opnieuw te proberen."
     },
     "panel_backup_failed": {
-      "message": "The panel could not be backed up, so nothing was installed. In Panel Assistant, open All panels, choose the Backups tab and select Back up now. When that works, start the update again"
+      "message": "The panel could not be backed up, so nothing was installed. In Panel Assistant, open All panels, choose the Backups tab and select Back up now. When that works, start the update again."
     },
     "build_verification_failed": {
       "message": "The downloaded update did not pass its security check, so nothing was installed. Try again. If it happens again, choose Send to the developer in the Repair for this panel."
@@ -1781,66 +1781,6 @@
         }
       }
     },
-    "installer_failure": {
-      "title": "Installatie of update mislukt op {panel}",
-      "fix_flow": {
-        "step": {
-          "init": {
-            "title": "Controleer de installatie op het paneel",
-            "description": "Als het paneel je dashboard nog toont, kun je het blijven gebruiken en deze installatie- of updatefout oplossen wanneer het uitkomt.\n\nHome Assistant kon niet bevestigen dat de installatie is voltooid.\n\n1. Controleer of het paneel aanstaat en is verbonden met het gebruikelijke wifi- of bekabelde netwerk. Open er daarna Panel Assistant.\n2. Open hier het ondersteuningsrapport om te zien welke fout is vastgelegd. Kies na het controleren van die fout de optie om de installatie opnieuw te proberen.\n\n[Herstelstappen]({repair_url}) · [Meer informatie]({learn_more_url})",
-            "menu_options": {
-              "retry": "Opnieuw proberen",
-              "send_report": "Naar de ontwikkelaar sturen",
-              "support_report": "Ondersteuningsrapport",
-              "clear_error": "Fout wissen"
-            }
-          },
-          "send_report": {
-            "title": "Naar de ontwikkelaar sturen",
-            "description": "Als je het verzenden bevestigt, ontvangt de ontwikkelaar van Panel Assistant het volledige rapport. Het bevat de naam, het adres en het model van het paneel, de versies van Panel Assistant en Home Assistant, details over de fout en recente waarschuwingen van het paneel. Alleen de ontwikkelaar van Panel Assistant kan het rapport lezen.\n\nOm dit op te lossen:\n1. Lees [hoe ondersteuningsrapporten worden gebruikt]({guide_url}).\n2. Gebruik de **verzendknop** om het rapport te versturen. **Ondersteuningsrapport** blijft beschikbaar als je het rapport liever zelf kopieert.\n\n[Meer informatie]({learn_more_url})"
-          },
-          "report_sent": {
-            "title": "Rapport verzonden",
-            "description": "Het rapport is verzonden. Je referentiecode is **{reference}**.\n\nOm dit op te lossen:\n1. [Open een GitHub-melding waarin deze referentiecode al is ingevuld]({issue_url}) en beschrijf wat je aan het doen was. Alleen de ontwikkelaar kan het rapport lezen. Vermeld daarom ook {reference} als je dit probleem op GitHub bespreekt of er op Discord over schrijft.\n2. Gebruik de **verzendknop** om terug te gaan naar het menu. Zolang deze reparatie openstaat, kun je via **Naar de ontwikkelaar sturen** dezelfde referentiecode opnieuw bekijken.\n\n[Meer informatie]({learn_more_url})"
-          },
-          "support_report": {
-            "title": "Ondersteuningsrapport",
-            "description": "Dit rapport bevat de opgeslagen details van de mislukte installatie of update.\n\nOm dit op te lossen:\n1. Lees [hoe je dit ondersteuningsrapport gebruikt]({guide_url}).\n2. Controleer het rapport op privégegevens en kopieer het daarna naar een [nieuwe probleemmelding voor de Panel Assistant-integratie]({issue_url}).\n\n[Meer informatie]({learn_more_url}){storage_guidance}",
-            "data": {
-              "report": "Rapport"
-            },
-            "data_description": {
-              "report": "Klik in het rapport, kies ‘Alles selecteren’ en vervolgens ‘Kopiëren’. Het rapport is ingekort zodat het in één GitHub-melding past. Met ‘Naar de ontwikkelaar sturen’ verstuur je alle details."
-            }
-          },
-          "clear_error": {
-            "title": "Fout wissen",
-            "description": "Als je deze fout wist, wordt het opgeslagen rapport ervan verwijderd zonder het paneel te wijzigen.\n\nOm dit op te lossen:\n1. [Sla eerst een ondersteuningsrapport op]({guide_url}) als je het nodig hebt.\n2. Gebruik de **verzendknop** om deze fout en het rapport te verwijderen.\n\n[Meer informatie]({learn_more_url})"
-          },
-          "retry_error": {
-            "title": "Nieuwe poging op {panel} niet voltooid",
-            "description": "De nieuwe poging kon niet worden voltooid, dus deze fout en het rapport blijven in Reparaties staan.{retry_guidance}\n\nOm dit op te lossen:\n1. Volg de [herstelstappen]({repair_url}).\n2. Klik op de **verzendknop** en kies daarna **Ondersteuningsrapport** om de oorzaak te controleren voordat je het opnieuw probeert.\n\n[Meer informatie]({learn_more_url})"
-          }
-        },
-        "progress": {
-          "retrying": "Home Assistant probeert de opgeslagen bewerking opnieuw op {panel}. Zodra de poging is afgerond, verschijnt het resultaat hier.\n\nAls {panel} de vraag ‘App verzenden voor een beveiligingscontrole?’ van Google Play Protect toont, tik dan op een van de knoppen bij die vraag op het paneel. De nieuwe poging wacht tot je reageert.\n\nLaat dit venster open totdat de poging is afgerond. Als je het sluit, kan Home Assistant stoppen met het volgen van de nieuwe poging, terwijl de werkzaamheden op {panel} op de achtergrond kunnen doorgaan. Controleer Reparaties voordat je het opnieuw probeert.\n\n[Aanwijzingen voor een nieuwe poging]({repair_url}) · [Meer informatie]({learn_more_url})"
-        },
-        "error": {
-          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this is the panel from the earlier installation attempt. Check that the panel is on and connected to your network, then try again. If this message returns, add the panel again in Settings → Devices & services, using its current network address.",
-          "retry_release_changed": "Home Assistant could not get the exact Panel Assistant version that the earlier attempt used. Check that Home Assistant has internet access, then try again. If this message returns, start a new installation or update instead.",
-          "retry_credential_changed": "Home Assistant's key for connecting to panels has changed since the earlier attempt, so this retry cannot continue. Add the panel again in Settings → Devices & services, and allow Home Assistant on the panel if it asks.",
-          "retry_panel_ambiguous": "Home Assistant could not confirm that the Panel Assistant app on the panel is the version from the earlier attempt, so no new installation was started. Open Panel Assistant on the panel, then add the panel again in Settings → Devices & services.",
-          "retry_cannot_prove_safe": "Home Assistant could not check everything it needs for a safe retry. Check that the panel is on and connected to your network, and that Home Assistant has internet access, then try again.",
-          "retry_update_unavailable": "The panel's update control is unavailable. In Settings → Devices & services, open Panel Assistant, reload this panel, then try again.",
-          "retry_finalization": "The app is ready, but Home Assistant could not finish adding the panel. Finish any setup shown on the panel, then try again.",
-          "retry_failed": "Opnieuw proberen is mislukt. Het ondersteuningsrapport bevat details.",
-          "retry_failed_reason": "{retry_reason} Als opnieuw proberen niet kan helpen, gebruik dan de verzendknop en kies vervolgens Fout wissen.",
-          "retry_panel_busy": "Dit paneel is nog bezig met een update of een andere taak. Wacht tot die klaar is en probeer het dan opnieuw. Als een update slaagt, sluit deze reparatie vanzelf.",
-          "retry_no_longer_needed": "Deze installatie hoeft niet meer opnieuw te worden geprobeerd. Open de reparatie opnieuw als de fout terugkomt.",
-          "send_failed": "Het rapport kon niet worden verzonden. Kies ‘Ondersteuningsrapport’ om het te kopiëren en plak het daarna in een nieuwe melding op {issue_url}."
-        }
-      }
-    },
     "installer_failure_authorization_failed": {
       "title": "Home Assistant could not start the installation on {panel}",
       "fix_flow": {
@@ -1896,7 +1836,6 @@
           "retry_failed": "Opnieuw proberen is mislukt. Het ondersteuningsrapport bevat details.",
           "retry_failed_reason": "{retry_reason} Als opnieuw proberen niet kan helpen, gebruik dan de verzendknop en kies vervolgens Fout wissen.",
           "retry_panel_busy": "Dit paneel is nog bezig met een update of een andere taak. Wacht tot die klaar is en probeer het dan opnieuw. Als een update slaagt, sluit deze reparatie vanzelf.",
-          "retry_no_longer_needed": "Deze installatie hoeft niet meer opnieuw te worden geprobeerd. Open de reparatie opnieuw als de fout terugkomt.",
           "send_failed": "Het rapport kon niet worden verzonden. Kies ‘Ondersteuningsrapport’ om het te kopiëren en plak het daarna in een nieuwe melding op {issue_url}."
         }
       }
@@ -1956,7 +1895,6 @@
           "retry_failed": "Opnieuw proberen is mislukt. Het ondersteuningsrapport bevat details.",
           "retry_failed_reason": "{retry_reason} Als opnieuw proberen niet kan helpen, gebruik dan de verzendknop en kies vervolgens Fout wissen.",
           "retry_panel_busy": "Dit paneel is nog bezig met een update of een andere taak. Wacht tot die klaar is en probeer het dan opnieuw. Als een update slaagt, sluit deze reparatie vanzelf.",
-          "retry_no_longer_needed": "Deze installatie hoeft niet meer opnieuw te worden geprobeerd. Open de reparatie opnieuw als de fout terugkomt.",
           "send_failed": "Het rapport kon niet worden verzonden. Kies ‘Ondersteuningsrapport’ om het te kopiëren en plak het daarna in een nieuwe melding op {issue_url}."
         }
       }
@@ -2016,7 +1954,6 @@
           "retry_failed": "Opnieuw proberen is mislukt. Het ondersteuningsrapport bevat details.",
           "retry_failed_reason": "{retry_reason} Als opnieuw proberen niet kan helpen, gebruik dan de verzendknop en kies vervolgens Fout wissen.",
           "retry_panel_busy": "Dit paneel is nog bezig met een update of een andere taak. Wacht tot die klaar is en probeer het dan opnieuw. Als een update slaagt, sluit deze reparatie vanzelf.",
-          "retry_no_longer_needed": "Deze installatie hoeft niet meer opnieuw te worden geprobeerd. Open de reparatie opnieuw als de fout terugkomt.",
           "send_failed": "Het rapport kon niet worden verzonden. Kies ‘Ondersteuningsrapport’ om het te kopiëren en plak het daarna in een nieuwe melding op {issue_url}."
         }
       }
@@ -2076,7 +2013,6 @@
           "retry_failed": "Opnieuw proberen is mislukt. Het ondersteuningsrapport bevat details.",
           "retry_failed_reason": "{retry_reason} Als opnieuw proberen niet kan helpen, gebruik dan de verzendknop en kies vervolgens Fout wissen.",
           "retry_panel_busy": "Dit paneel is nog bezig met een update of een andere taak. Wacht tot die klaar is en probeer het dan opnieuw. Als een update slaagt, sluit deze reparatie vanzelf.",
-          "retry_no_longer_needed": "Deze installatie hoeft niet meer opnieuw te worden geprobeerd. Open de reparatie opnieuw als de fout terugkomt.",
           "send_failed": "Het rapport kon niet worden verzonden. Kies ‘Ondersteuningsrapport’ om het te kopiëren en plak het daarna in een nieuwe melding op {issue_url}."
         }
       }
@@ -2136,7 +2072,6 @@
           "retry_failed": "Opnieuw proberen is mislukt. Het ondersteuningsrapport bevat details.",
           "retry_failed_reason": "{retry_reason} Als opnieuw proberen niet kan helpen, gebruik dan de verzendknop en kies vervolgens Fout wissen.",
           "retry_panel_busy": "Dit paneel is nog bezig met een update of een andere taak. Wacht tot die klaar is en probeer het dan opnieuw. Als een update slaagt, sluit deze reparatie vanzelf.",
-          "retry_no_longer_needed": "Deze installatie hoeft niet meer opnieuw te worden geprobeerd. Open de reparatie opnieuw als de fout terugkomt.",
           "send_failed": "Het rapport kon niet worden verzonden. Kies ‘Ondersteuningsrapport’ om het te kopiëren en plak het daarna in een nieuwe melding op {issue_url}."
         }
       }
@@ -2196,67 +2131,6 @@
           "retry_failed": "Opnieuw proberen is mislukt. Het ondersteuningsrapport bevat details.",
           "retry_failed_reason": "{retry_reason} Als opnieuw proberen niet kan helpen, gebruik dan de verzendknop en kies vervolgens Fout wissen.",
           "retry_panel_busy": "Dit paneel is nog bezig met een update of een andere taak. Wacht tot die klaar is en probeer het dan opnieuw. Als een update slaagt, sluit deze reparatie vanzelf.",
-          "retry_no_longer_needed": "Deze installatie hoeft niet meer opnieuw te worden geprobeerd. Open de reparatie opnieuw als de fout terugkomt.",
-          "send_failed": "Het rapport kon niet worden verzonden. Kies ‘Ondersteuningsrapport’ om het te kopiëren en plak het daarna in een nieuwe melding op {issue_url}."
-        }
-      }
-    },
-    "installer_failure_health_check_failed": {
-      "title": "Panel Assistant op {panel} is niet geslaagd voor de gezondheidscontrole",
-      "fix_flow": {
-        "step": {
-          "init": {
-            "title": "Controleer de installatie op het paneel",
-            "description": "Als Panel Assistant je dashboard toont, kun je het blijven gebruiken en deze controle uitvoeren wanneer het uitkomt.\n\nDe app is gestart, maar Home Assistant kon niet bevestigen dat deze klaar was voor gebruik.\n\n1. Controleer of het paneel aanstaat en is verbonden met het gebruikelijke wifi- of bekabelde netwerk. Open er daarna Panel Assistant.\n2. Rond de configuratie af als die op het paneel wordt getoond en kies hier de optie om het opnieuw te proberen. Mislukt het weer, kijk dan in het ondersteuningsrapport welke fout is vastgelegd.\n\n[Herstelstappen]({repair_url}) · [Meer informatie]({learn_more_url})",
-            "menu_options": {
-              "retry": "Opnieuw proberen",
-              "send_report": "Naar de ontwikkelaar sturen",
-              "support_report": "Ondersteuningsrapport",
-              "clear_error": "Fout wissen"
-            }
-          },
-          "send_report": {
-            "title": "Naar de ontwikkelaar sturen",
-            "description": "Als je het verzenden bevestigt, ontvangt de ontwikkelaar van Panel Assistant het volledige rapport. Het bevat de naam, het adres en het model van het paneel, de versies van Panel Assistant en Home Assistant, details over de fout en recente waarschuwingen van het paneel. Alleen de ontwikkelaar van Panel Assistant kan het rapport lezen.\n\nOm dit op te lossen:\n1. Lees [hoe ondersteuningsrapporten worden gebruikt]({guide_url}).\n2. Gebruik de **verzendknop** om het rapport te versturen. **Ondersteuningsrapport** blijft beschikbaar als je het rapport liever zelf kopieert.\n\n[Meer informatie]({learn_more_url})"
-          },
-          "report_sent": {
-            "title": "Rapport verzonden",
-            "description": "Het rapport is verzonden. Je referentiecode is **{reference}**.\n\nOm dit op te lossen:\n1. [Open een GitHub-melding waarin deze referentiecode al is ingevuld]({issue_url}) en beschrijf wat je aan het doen was. Alleen de ontwikkelaar kan het rapport lezen. Vermeld daarom ook {reference} als je dit probleem op GitHub bespreekt of er op Discord over schrijft.\n2. Gebruik de **verzendknop** om terug te gaan naar het menu. Zolang deze reparatie openstaat, kun je via **Naar de ontwikkelaar sturen** dezelfde referentiecode opnieuw bekijken.\n\n[Meer informatie]({learn_more_url})"
-          },
-          "support_report": {
-            "title": "Ondersteuningsrapport",
-            "description": "Dit rapport bevat de opgeslagen details van de mislukte installatie of update.\n\nOm dit op te lossen:\n1. Lees [hoe je dit ondersteuningsrapport gebruikt]({guide_url}).\n2. Controleer het rapport op privégegevens en kopieer het daarna naar een [nieuwe probleemmelding voor de Panel Assistant-integratie]({issue_url}).\n\n[Meer informatie]({learn_more_url}){storage_guidance}",
-            "data": {
-              "report": "Rapport"
-            },
-            "data_description": {
-              "report": "Klik in het rapport, kies ‘Alles selecteren’ en vervolgens ‘Kopiëren’. Het rapport is ingekort zodat het in één GitHub-melding past. Met ‘Naar de ontwikkelaar sturen’ verstuur je alle details."
-            }
-          },
-          "clear_error": {
-            "title": "Fout wissen",
-            "description": "Als je deze fout wist, wordt het opgeslagen rapport ervan verwijderd zonder het paneel te wijzigen.\n\nOm dit op te lossen:\n1. [Sla eerst een ondersteuningsrapport op]({guide_url}) als je het nodig hebt.\n2. Selecteer **Verzenden** om deze fout en het rapport te verwijderen.\n\n[Meer informatie]({learn_more_url})"
-          },
-          "retry_error": {
-            "title": "Nieuwe poging op {panel} niet voltooid",
-            "description": "De nieuwe poging kon niet worden voltooid, dus deze fout en het rapport blijven in Reparaties staan.{retry_guidance}\n\nOm dit op te lossen:\n1. Volg de [herstelstappen]({repair_url}).\n2. Klik op de **verzendknop** en kies daarna **Ondersteuningsrapport** om de oorzaak te controleren voordat je het opnieuw probeert.\n\n[Meer informatie]({learn_more_url})"
-          }
-        },
-        "progress": {
-          "retrying": "Home Assistant probeert de opgeslagen bewerking opnieuw op {panel}. Zodra de poging is afgerond, verschijnt het resultaat hier.\n\nAls {panel} de vraag ‘App verzenden voor een beveiligingscontrole?’ van Google Play Protect toont, tik dan op een van de knoppen bij die vraag op het paneel. De nieuwe poging wacht tot je reageert.\n\nLaat dit venster open totdat de poging is afgerond. Als je het sluit, kan Home Assistant stoppen met het volgen van de nieuwe poging, terwijl de werkzaamheden op {panel} op de achtergrond kunnen doorgaan. Controleer Reparaties voordat je het opnieuw probeert.\n\n[Aanwijzingen voor een nieuwe poging]({repair_url}) · [Meer informatie]({learn_more_url})"
-        },
-        "error": {
-          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this is the panel from the earlier installation attempt. Check that the panel is on and connected to your network, then try again. If this message returns, add the panel again in Settings → Devices & services, using its current network address.",
-          "retry_release_changed": "Home Assistant could not get the exact Panel Assistant version that the earlier attempt used. Check that Home Assistant has internet access, then try again. If this message returns, start a new installation or update instead.",
-          "retry_credential_changed": "Home Assistant's key for connecting to panels has changed since the earlier attempt, so this retry cannot continue. Add the panel again in Settings → Devices & services, and allow Home Assistant on the panel if it asks.",
-          "retry_panel_ambiguous": "Home Assistant could not confirm that the Panel Assistant app on the panel is the version from the earlier attempt, so no new installation was started. Open Panel Assistant on the panel, then add the panel again in Settings → Devices & services.",
-          "retry_cannot_prove_safe": "Home Assistant could not check everything it needs for a safe retry. Check that the panel is on and connected to your network, and that Home Assistant has internet access, then try again.",
-          "retry_update_unavailable": "The panel's update control is unavailable. In Settings → Devices & services, open Panel Assistant, reload this panel, then try again.",
-          "retry_finalization": "The app is ready, but Home Assistant could not finish adding the panel. Finish any setup shown on the panel, then try again.",
-          "retry_failed": "Opnieuw proberen is mislukt. Het ondersteuningsrapport bevat details.",
-          "retry_failed_reason": "{retry_reason} Als opnieuw proberen niet kan helpen, gebruik dan de verzendknop en kies vervolgens Fout wissen.",
-          "retry_panel_busy": "Dit paneel is nog bezig met een update of een andere taak. Wacht tot die klaar is en probeer het dan opnieuw. Als een update slaagt, sluit deze reparatie vanzelf.",
-          "retry_no_longer_needed": "Deze installatie hoeft niet meer opnieuw te worden geprobeerd. Open de reparatie opnieuw als de fout terugkomt.",
           "send_failed": "Het rapport kon niet worden verzonden. Kies ‘Ondersteuningsrapport’ om het te kopiëren en plak het daarna in een nieuwe melding op {issue_url}."
         }
       }
@@ -2316,7 +2190,6 @@
           "retry_failed": "Opnieuw proberen is mislukt. Het ondersteuningsrapport bevat details.",
           "retry_failed_reason": "{retry_reason} Als opnieuw proberen niet kan helpen, gebruik dan de verzendknop en kies vervolgens Fout wissen.",
           "retry_panel_busy": "Dit paneel is nog bezig met een update of een andere taak. Wacht tot die klaar is en probeer het dan opnieuw. Als een update slaagt, sluit deze reparatie vanzelf.",
-          "retry_no_longer_needed": "Deze installatie hoeft niet meer opnieuw te worden geprobeerd. Open de reparatie opnieuw als de fout terugkomt.",
           "send_failed": "Het rapport kon niet worden verzonden. Kies ‘Ondersteuningsrapport’ om het te kopiëren en plak het daarna in een nieuwe melding op {issue_url}."
         }
       }
@@ -2376,7 +2249,6 @@
           "retry_failed": "Opnieuw proberen is mislukt. Het ondersteuningsrapport bevat details.",
           "retry_failed_reason": "{retry_reason} Als opnieuw proberen niet kan helpen, gebruik dan de verzendknop en kies vervolgens Fout wissen.",
           "retry_panel_busy": "Dit paneel is nog bezig met een update of een andere taak. Wacht tot die klaar is en probeer het dan opnieuw. Als een update slaagt, sluit deze reparatie vanzelf.",
-          "retry_no_longer_needed": "Deze installatie hoeft niet meer opnieuw te worden geprobeerd. Open de reparatie opnieuw als de fout terugkomt.",
           "send_failed": "Het rapport kon niet worden verzonden. Kies ‘Ondersteuningsrapport’ om het te kopiëren en plak het daarna in een nieuwe melding op {issue_url}."
         }
       }
@@ -2436,7 +2308,6 @@
           "retry_failed": "Opnieuw proberen is mislukt. Het ondersteuningsrapport bevat details.",
           "retry_failed_reason": "{retry_reason} Als opnieuw proberen niet kan helpen, gebruik dan de verzendknop en kies vervolgens Fout wissen.",
           "retry_panel_busy": "Dit paneel is nog bezig met een update of een andere taak. Wacht tot die klaar is en probeer het dan opnieuw. Als een update slaagt, sluit deze reparatie vanzelf.",
-          "retry_no_longer_needed": "Deze installatie hoeft niet meer opnieuw te worden geprobeerd. Open de reparatie opnieuw als de fout terugkomt.",
           "send_failed": "Het rapport kon niet worden verzonden. Kies ‘Ondersteuningsrapport’ om het te kopiëren en plak het daarna in een nieuwe melding op {issue_url}."
         }
       }
@@ -2519,7 +2390,6 @@
           "retry_failed": "Opnieuw proberen is mislukt. Het ondersteuningsrapport bevat details.",
           "retry_failed_reason": "{retry_reason} Als opnieuw proberen niet kan helpen, gebruik dan de verzendknop en kies vervolgens Fout wissen.",
           "retry_panel_busy": "Dit paneel is nog bezig met een update of een andere taak. Wacht tot die klaar is en probeer het dan opnieuw. Als een update slaagt, sluit deze reparatie vanzelf.",
-          "retry_no_longer_needed": "Deze installatie hoeft niet meer opnieuw te worden geprobeerd. Open de reparatie opnieuw als de fout terugkomt.",
           "cannot_connect": "Home Assistant could not get an answer from Panel Assistant on the panel. Check that the panel is on, that Panel Assistant is running on it, and that no firewall stops Home Assistant from connecting to it (usually on port 8888), then try again.",
           "invalid_install_address": "Home Assistant cannot use this panel address. Use the panel's IP address, such as 192.168.1.20, or a hostname made only of letters, numbers, hyphens and dots.",
           "install_resolution_failed": "Home Assistant could not find the panel by its name on your network. Check that the panel is on and connected to your network, then try again. If it keeps happening, restart your router and try again.",
@@ -2621,7 +2491,6 @@
           "retry_failed": "Opnieuw proberen is mislukt. Het ondersteuningsrapport bevat details.",
           "retry_failed_reason": "{retry_reason} Als opnieuw proberen niet kan helpen, gebruik dan de verzendknop en kies vervolgens Fout wissen.",
           "retry_panel_busy": "Dit paneel is nog bezig met een update of een andere taak. Wacht tot die klaar is en probeer het dan opnieuw. Als een update slaagt, sluit deze reparatie vanzelf.",
-          "retry_no_longer_needed": "Deze installatie hoeft niet meer opnieuw te worden geprobeerd. Open de reparatie opnieuw als de fout terugkomt.",
           "cannot_connect": "Home Assistant could not get an answer from Panel Assistant on the panel. Check that the panel is on, that Panel Assistant is running on it, and that no firewall stops Home Assistant from connecting to it (usually on port 8888), then try again.",
           "invalid_install_address": "Home Assistant cannot use this panel address. Use the panel's IP address, such as 192.168.1.20, or a hostname made only of letters, numbers, hyphens and dots.",
           "install_resolution_failed": "Home Assistant could not find the panel by its name on your network. Check that the panel is on and connected to your network, then try again. If it keeps happening, restart your router and try again.",
@@ -2723,7 +2592,6 @@
           "retry_failed": "Opnieuw proberen is mislukt. Het ondersteuningsrapport bevat details.",
           "retry_failed_reason": "{retry_reason} Als opnieuw proberen niet kan helpen, gebruik dan de verzendknop en kies vervolgens Fout wissen.",
           "retry_panel_busy": "Dit paneel is nog bezig met een update of een andere taak. Wacht tot die klaar is en probeer het dan opnieuw. Als een update slaagt, sluit deze reparatie vanzelf.",
-          "retry_no_longer_needed": "Deze installatie hoeft niet meer opnieuw te worden geprobeerd. Open de reparatie opnieuw als de fout terugkomt.",
           "cannot_connect": "Home Assistant could not get an answer from Panel Assistant on the panel. Check that the panel is on, that Panel Assistant is running on it, and that no firewall stops Home Assistant from connecting to it (usually on port 8888), then try again.",
           "invalid_install_address": "Home Assistant cannot use this panel address. Use the panel's IP address, such as 192.168.1.20, or a hostname made only of letters, numbers, hyphens and dots.",
           "install_resolution_failed": "Home Assistant could not find the panel by its name on your network. Check that the panel is on and connected to your network, then try again. If it keeps happening, restart your router and try again.",
@@ -2824,7 +2692,6 @@
           "retry_finalization": "The app is ready, but Home Assistant could not finish adding the panel. Finish any setup shown on the panel, then try again.",
           "retry_failed": "Opnieuw proberen is mislukt. Het ondersteuningsrapport bevat details.",
           "retry_failed_reason": "{retry_reason} Als opnieuw proberen niet kan helpen, gebruik dan de verzendknop en kies vervolgens Fout wissen.",
-          "retry_no_longer_needed": "Deze installatie hoeft niet meer opnieuw te worden geprobeerd. Open de reparatie opnieuw als de fout terugkomt.",
           "retry_panel_busy": "Dit paneel is nog bezig met een update of een andere taak. Wacht tot die klaar is en probeer het dan opnieuw. Als een update slaagt, sluit deze reparatie vanzelf.",
           "cannot_connect": "Home Assistant could not get an answer from Panel Assistant on the panel. Check that the panel is on, that Panel Assistant is running on it, and that no firewall stops Home Assistant from connecting to it (usually on port 8888), then try again.",
           "invalid_install_address": "Home Assistant cannot use this panel address. Use the panel's IP address, such as 192.168.1.20, or a hostname made only of letters, numbers, hyphens and dots.",
@@ -2915,7 +2782,6 @@
           "retry_failed": "Opnieuw proberen is mislukt. Het ondersteuningsrapport bevat details.",
           "retry_failed_reason": "{retry_reason} Als opnieuw proberen niet kan helpen, gebruik dan de verzendknop en kies vervolgens Fout wissen.",
           "retry_panel_busy": "Dit paneel is nog bezig met een update of een andere taak. Wacht tot die klaar is en probeer het dan opnieuw. Als een update slaagt, sluit deze reparatie vanzelf.",
-          "retry_no_longer_needed": "Deze installatie hoeft niet meer opnieuw te worden geprobeerd. Open de reparatie opnieuw als de fout terugkomt.",
           "send_failed": "Het rapport kon niet worden verzonden. Kies ‘Ondersteuningsrapport’ om het te kopiëren en plak het daarna in een nieuwe melding op {issue_url}."
         },
         "abort": {
@@ -3259,7 +3125,6 @@
           "retry_failed": "Opnieuw proberen is mislukt. Het ondersteuningsrapport bevat details.",
           "retry_failed_reason": "{retry_reason} Als opnieuw proberen niet kan helpen, gebruik dan de verzendknop en kies vervolgens Fout wissen.",
           "retry_panel_busy": "Dit paneel is nog bezig met een update of een andere taak. Wacht tot die klaar is en probeer het dan opnieuw. Als een update slaagt, sluit deze reparatie vanzelf.",
-          "retry_no_longer_needed": "Deze installatie hoeft niet meer opnieuw te worden geprobeerd. Open de reparatie opnieuw als de fout terugkomt.",
           "cannot_connect": "Home Assistant could not get an answer from Panel Assistant on the panel. Check that the panel is on, that Panel Assistant is running on it, and that no firewall stops Home Assistant from connecting to it (usually on port 8888), then try again.",
           "invalid_install_address": "Home Assistant cannot use this panel address. Use the panel's IP address, such as 192.168.1.20, or a hostname made only of letters, numbers, hyphens and dots.",
           "install_resolution_failed": "Home Assistant could not find the panel by its name on your network. Check that the panel is on and connected to your network, then try again. If it keeps happening, restart your router and try again.",
@@ -3560,7 +3425,6 @@
             "description": "If the dashboard on {panel} is working, this can wait until you need one of the remaining setup features.\n\n1. Read [the Repairs help]({learn_more_url}).\n2. Choose the option to finish setup now to retry. To leave the panel as it is, choose to stop setup reminders. If you stop, Panel Assistant may still be unable to act as the home screen (if you chose it during setup) or lock the screen, and setup changes specific to this model may remain unapplied. Setup actions that were already sent may still take effect. Your next install or update runs the setup step again.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "confirm_setup": "Configuratie nu afronden",
-              "reopen_update": "Reparatie voor de update opnieuw openen",
               "stop_asking": "Niet meer vragen",
               "send_report": "Naar de ontwikkelaar sturen",
               "support_report": "Ondersteuningsrapport"
@@ -3606,7 +3470,6 @@
           }
         },
         "error": {
-          "panel_not_ready": "{panel} is nog niet gereed: het heeft niet geantwoord, de eigen configuratie is niet afgerond of het verzoek om het startscherm te worden is niet afgerond. Controleer of het paneel aanstaat en de configuratie is afgerond en selecteer daarna opnieuw Verzenden.\n\nResultaat van de controle: {reason}",
           "panel_busy": "Een andere bewerking gebruikt {panel}. Bevestig dit formulier opnieuw wanneer die is afgerond.",
           "panel_not_loaded": "Home Assistant heeft {panel} nog niet geladen. Controleer in Instellingen → Apparaten en diensten of Panel Assistant voor dit paneel is ingeschakeld en volledig is geladen. Selecteer daarna opnieuw Verzenden.",
           "panel_unreachable": "Home Assistant kon {panel} niet bereiken. Controleer of het paneel aanstaat en met het netwerk is verbonden. Selecteer daarna opnieuw Verzenden.",

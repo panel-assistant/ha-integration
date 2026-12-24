@@ -1244,7 +1244,7 @@
       "message": "The app is installed, but its WebView update did not finish. Open the Repair for this panel to try the WebView step again."
     },
     "panel_backup_failed": {
-      "message": "The panel could not be backed up, so nothing was installed. In Panel Assistant, open All panels, choose the Backups tab and select Back up now. When that works, start the update again"
+      "message": "The panel could not be backed up, so nothing was installed. In Panel Assistant, open All panels, choose the Backups tab and select Back up now. When that works, start the update again."
     },
     "build_verification_failed": {
       "message": "The downloaded update did not pass its security check, so nothing was installed. Try again. If it happens again, choose Send to the developer in the Repair for this panel."
@@ -1781,66 +1781,6 @@
         }
       }
     },
-    "installer_failure": {
-      "title": "{panel} 的安裝或更新失敗",
-      "fix_flow": {
-        "step": {
-          "init": {
-            "title": "檢查面板上的安裝狀態",
-            "description": "如果面板仍顯示原本的儀表板，可以繼續使用，等方便時再處理這個安裝或更新錯誤。\n\nHome Assistant 無法確認安裝是否已完成。\n\n1. 確認面板已開機，並連上平常使用的 Wi-Fi 或有線網路，然後在面板上開啟 Panel Assistant。\n2. 請先查看此處的支援報告，瞭解記錄的錯誤。 核對錯誤後，選擇重試選項以重新嘗試安裝。\n\n[復原步驟]({repair_url}) · [瞭解詳情]({learn_more_url})",
-            "menu_options": {
-              "retry": "重試",
-              "send_report": "傳送給開發者",
-              "support_report": "支援報告",
-              "clear_error": "清除錯誤"
-            }
-          },
-          "send_report": {
-            "title": "傳送給開發者",
-            "description": "這會向 Panel Assistant 開發者傳送完整報告，內容包括面板的名稱、位址和型號、Panel Assistant 和 Home Assistant 的版本、錯誤詳細資料及面板近期的警告。只有 Panel Assistant 開發者可以閱讀這份報告。\n\n修復方式：\n1. 閱讀[支援報告的用途]({guide_url})。\n2. 選取**傳送**來傳送報告。如果你想自行複製，仍可選取**支援報告**。\n\n[瞭解詳情]({learn_more_url})"
-          },
-          "report_sent": {
-            "title": "已傳送報告",
-            "description": "報告已傳送。你的參考編號是 **{reference}**。\n\n修復方式：\n1. [開啟已填入這個參考編號的 GitHub 問題回報]({issue_url})，並說明你當時正在進行的操作。只有開發者能閱讀這份報告，在 GitHub 討論或 Discord 訊息中提到這個問題時，也請附上 {reference}。\n2. 選取**傳送**返回選單。只要這項修復事項仍未關閉，選取**傳送給開發者**時就會再次顯示同一個參考編號。\n\n[瞭解詳情]({learn_more_url})"
-          },
-          "support_report": {
-            "title": "支援報告",
-            "description": "這份報告包含失敗的安裝或更新所儲存的詳細資料。\n\n修復方式：\n1. 閱讀[如何使用這份支援報告]({guide_url})。\n2. 先檢查報告是否含有私人資訊，然後複製報告並貼到 [Panel Assistant 整合的新問題回報]({issue_url})中。\n\n[瞭解詳情]({learn_more_url}){storage_guidance}",
-            "data": {
-              "report": "報告"
-            },
-            "data_description": {
-              "report": "按一下報告內容，使用「全選」，再使用「複製」。這份報告已縮短，可貼到單一 GitHub 問題回報中。「傳送給開發者」會傳送所有詳細資料。"
-            }
-          },
-          "clear_error": {
-            "title": "清除錯誤",
-            "description": "清除這個錯誤會刪除已儲存的報告，面板本身不會變更。\n\n修復方式：\n1. 如有需要，請先[儲存支援報告]({guide_url})。\n2. 選取**傳送**來移除這個錯誤及報告。\n\n[瞭解詳情]({learn_more_url})"
-          },
-          "retry_error": {
-            "title": "面板 {panel} 上的重試未完成",
-            "description": "重試未能完成，因此這個錯誤及其報告會留在「修復」中。{retry_guidance}\n\n修復方式：\n1. 依照[復原步驟]({repair_url})操作。\n2. 選取**傳送**，再選取**支援報告**查看原因，然後再重試。\n\n[瞭解詳情]({learn_more_url})"
-          }
-        },
-        "progress": {
-          "retrying": "Home Assistant 正在面板 {panel} 上重試先前儲存的作業。重試結束後，結果會顯示在這裡。\n\n如果面板 {panel} 上出現 Google Play Protect 的「要傳送應用程式以進行安全性檢查嗎？」提示，請在面板上點選其中一個按鈕。重試會等你選擇後才繼續。\n\n請讓這個對話框保持開啟，直到重試結束。關閉後，Home Assistant 可能會停止追蹤本次重試，而面板 {panel} 上的操作可能會在背景繼續。再次嘗試前，請先查看「修復」。\n\n[重試說明]({repair_url}) · [瞭解詳情]({learn_more_url})"
-        },
-        "error": {
-          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this is the panel from the earlier installation attempt. Check that the panel is on and connected to your network, then try again. If this message returns, add the panel again in Settings → Devices & services, using its current network address.",
-          "retry_release_changed": "Home Assistant could not get the exact Panel Assistant version that the earlier attempt used. Check that Home Assistant has internet access, then try again. If this message returns, start a new installation or update instead.",
-          "retry_credential_changed": "Home Assistant's key for connecting to panels has changed since the earlier attempt, so this retry cannot continue. Add the panel again in Settings → Devices & services, and allow Home Assistant on the panel if it asks.",
-          "retry_panel_ambiguous": "Home Assistant could not confirm that the Panel Assistant app on the panel is the version from the earlier attempt, so no new installation was started. Open Panel Assistant on the panel, then add the panel again in Settings → Devices & services.",
-          "retry_cannot_prove_safe": "Home Assistant could not check everything it needs for a safe retry. Check that the panel is on and connected to your network, and that Home Assistant has internet access, then try again.",
-          "retry_update_unavailable": "The panel's update control is unavailable. In Settings → Devices & services, open Panel Assistant, reload this panel, then try again.",
-          "retry_finalization": "The app is ready, but Home Assistant could not finish adding the panel. Finish any setup shown on the panel, then try again.",
-          "retry_failed": "重試失敗。請查看支援報告中的詳細資料。",
-          "retry_failed_reason": "{retry_reason} 如果重試無法解決問題，請選取「傳送」，再選取「清除錯誤」。",
-          "retry_panel_busy": "這台面板仍在執行更新或其他工作。請等候工作完成後再試。更新成功後，這項修復事項會自動關閉。",
-          "retry_no_longer_needed": "這次安裝已不需要重試。如果再次發生錯誤，請重新開啟修復事項。",
-          "send_failed": "無法傳送報告。請選取「支援報告」來複製報告，再貼到 {issue_url} 的新問題回報中。"
-        }
-      }
-    },
     "installer_failure_authorization_failed": {
       "title": "Home Assistant could not start the installation on {panel}",
       "fix_flow": {
@@ -1896,7 +1836,6 @@
           "retry_failed": "重試失敗。請查看支援報告中的詳細資料。",
           "retry_failed_reason": "{retry_reason} 如果重試無法解決問題，請選取「傳送」，再選取「清除錯誤」。",
           "retry_panel_busy": "這台面板仍在執行更新或其他工作。請等候工作完成後再試。更新成功後，這項修復事項會自動關閉。",
-          "retry_no_longer_needed": "這次安裝已不需要重試。如果再次發生錯誤，請重新開啟修復事項。",
           "send_failed": "無法傳送報告。請選取「支援報告」來複製報告，再貼到 {issue_url} 的新問題回報中。"
         }
       }
@@ -1956,7 +1895,6 @@
           "retry_failed": "重試失敗。請查看支援報告中的詳細資料。",
           "retry_failed_reason": "{retry_reason} 如果重試無法解決問題，請選取「傳送」，再選取「清除錯誤」。",
           "retry_panel_busy": "這台面板仍在執行更新或其他工作。請等候工作完成後再試。更新成功後，這項修復事項會自動關閉。",
-          "retry_no_longer_needed": "這次安裝已不需要重試。如果再次發生錯誤，請重新開啟修復事項。",
           "send_failed": "無法傳送報告。請選取「支援報告」來複製報告，再貼到 {issue_url} 的新問題回報中。"
         }
       }
@@ -2016,7 +1954,6 @@
           "retry_failed": "重試失敗。請查看支援報告中的詳細資料。",
           "retry_failed_reason": "{retry_reason} 如果重試無法解決問題，請選取「傳送」，再選取「清除錯誤」。",
           "retry_panel_busy": "這台面板仍在執行更新或其他工作。請等候工作完成後再試。更新成功後，這項修復事項會自動關閉。",
-          "retry_no_longer_needed": "這次安裝已不需要重試。如果再次發生錯誤，請重新開啟修復事項。",
           "send_failed": "無法傳送報告。請選取「支援報告」來複製報告，再貼到 {issue_url} 的新問題回報中。"
         }
       }
@@ -2076,7 +2013,6 @@
           "retry_failed": "重試失敗。請查看支援報告中的詳細資料。",
           "retry_failed_reason": "{retry_reason} 如果重試無法解決問題，請選取「傳送」，再選取「清除錯誤」。",
           "retry_panel_busy": "這台面板仍在執行更新或其他工作。請等候工作完成後再試。更新成功後，這項修復事項會自動關閉。",
-          "retry_no_longer_needed": "這次安裝已不需要重試。如果再次發生錯誤，請重新開啟修復事項。",
           "send_failed": "無法傳送報告。請選取「支援報告」來複製報告，再貼到 {issue_url} 的新問題回報中。"
         }
       }
@@ -2136,7 +2072,6 @@
           "retry_failed": "重試失敗。請查看支援報告中的詳細資料。",
           "retry_failed_reason": "{retry_reason} 如果重試無法解決問題，請選取「傳送」，再選取「清除錯誤」。",
           "retry_panel_busy": "這台面板仍在執行更新或其他工作。請等候工作完成後再試。更新成功後，這項修復事項會自動關閉。",
-          "retry_no_longer_needed": "這次安裝已不需要重試。如果再次發生錯誤，請重新開啟修復事項。",
           "send_failed": "無法傳送報告。請選取「支援報告」來複製報告，再貼到 {issue_url} 的新問題回報中。"
         }
       }
@@ -2196,67 +2131,6 @@
           "retry_failed": "重試失敗。請查看支援報告中的詳細資料。",
           "retry_failed_reason": "{retry_reason} 如果重試無法解決問題，請選取「傳送」，再選取「清除錯誤」。",
           "retry_panel_busy": "這台面板仍在執行更新或其他工作。請等候工作完成後再試。更新成功後，這項修復事項會自動關閉。",
-          "retry_no_longer_needed": "這次安裝已不需要重試。如果再次發生錯誤，請重新開啟修復事項。",
-          "send_failed": "無法傳送報告。請選取「支援報告」來複製報告，再貼到 {issue_url} 的新問題回報中。"
-        }
-      }
-    },
-    "installer_failure_health_check_failed": {
-      "title": "{panel} 上的 Panel Assistant 未通過運作檢查",
-      "fix_flow": {
-        "step": {
-          "init": {
-            "title": "檢查面板上的安裝狀態",
-            "description": "如果 Panel Assistant 顯示原本的儀表板，可以繼續使用，等方便時再檢查。\n\n應用已啟動，但 Home Assistant 無法確認它是否已準備就緒。\n\n1. 確認面板已開機，並連上平常使用的 Wi-Fi 或有線網路，然後在面板上開啟 Panel Assistant。\n2. 完成面板上顯示的設定，然後在此選擇重試選項。如果再次失敗，請開啟支援報告，查看記錄的錯誤。\n\n[復原步驟]({repair_url}) · [瞭解詳情]({learn_more_url})",
-            "menu_options": {
-              "retry": "重試",
-              "send_report": "傳送給開發者",
-              "support_report": "支援報告",
-              "clear_error": "清除錯誤"
-            }
-          },
-          "send_report": {
-            "title": "傳送給開發者",
-            "description": "這會向 Panel Assistant 開發者傳送完整報告，內容包括面板的名稱、位址和型號、Panel Assistant 和 Home Assistant 的版本、錯誤詳細資料及面板近期的警告。只有 Panel Assistant 開發者可以閱讀這份報告。\n\n修復方式：\n1. 閱讀[支援報告的用途]({guide_url})。\n2. 選取**傳送**來傳送報告。如果你想自行複製，仍可選取**支援報告**。\n\n[瞭解詳情]({learn_more_url})"
-          },
-          "report_sent": {
-            "title": "已傳送報告",
-            "description": "報告已傳送。你的參考編號是 **{reference}**。\n\n修復方式：\n1. [開啟已填入這個參考編號的 GitHub 問題回報]({issue_url})，並說明你當時正在進行的操作。只有開發者能閱讀這份報告，在 GitHub 討論或 Discord 訊息中提到這個問題時，也請附上 {reference}。\n2. 選取**傳送**返回選單。只要這項修復事項仍未關閉，選取**傳送給開發者**時就會再次顯示同一個參考編號。\n\n[瞭解詳情]({learn_more_url})"
-          },
-          "support_report": {
-            "title": "支援報告",
-            "description": "這份報告包含失敗的安裝或更新所儲存的詳細資料。\n\n修復方式：\n1. 閱讀[如何使用這份支援報告]({guide_url})。\n2. 先檢查報告是否含有私人資訊，然後複製報告並貼到 [Panel Assistant 整合的新問題回報]({issue_url})中。\n\n[瞭解詳情]({learn_more_url}){storage_guidance}",
-            "data": {
-              "report": "報告"
-            },
-            "data_description": {
-              "report": "按一下報告內容，使用「全選」，再使用「複製」。這份報告已縮短，可貼到單一 GitHub 問題回報中。「傳送給開發者」會傳送所有詳細資料。"
-            }
-          },
-          "clear_error": {
-            "title": "清除錯誤",
-            "description": "清除這個錯誤會刪除已儲存的報告，面板本身不會變更。\n\n修復方式：\n1. 如有需要，請先[儲存支援報告]({guide_url})。\n2. 選取**傳送**來移除這個錯誤及報告。\n\n[瞭解詳情]({learn_more_url})"
-          },
-          "retry_error": {
-            "title": "面板 {panel} 上的重試未完成",
-            "description": "重試未能完成，因此這個錯誤及其報告會留在「修復」中。{retry_guidance}\n\n修復方式：\n1. 依照[復原步驟]({repair_url})操作。\n2. 選取**傳送**，再選取**支援報告**查看原因，然後再重試。\n\n[瞭解詳情]({learn_more_url})"
-          }
-        },
-        "progress": {
-          "retrying": "Home Assistant 正在面板 {panel} 上重試先前儲存的作業。重試結束後，結果會顯示在這裡。\n\n如果面板 {panel} 上出現 Google Play Protect 的「要傳送應用程式以進行安全性檢查嗎？」提示，請在面板上點選其中一個按鈕。重試會等你選擇後才繼續。\n\n請讓這個對話框保持開啟，直到重試結束。關閉後，Home Assistant 可能會停止追蹤本次重試，而面板 {panel} 上的操作可能會在背景繼續。再次嘗試前，請先查看「修復」。\n\n[重試說明]({repair_url}) · [瞭解詳情]({learn_more_url})"
-        },
-        "error": {
-          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this is the panel from the earlier installation attempt. Check that the panel is on and connected to your network, then try again. If this message returns, add the panel again in Settings → Devices & services, using its current network address.",
-          "retry_release_changed": "Home Assistant could not get the exact Panel Assistant version that the earlier attempt used. Check that Home Assistant has internet access, then try again. If this message returns, start a new installation or update instead.",
-          "retry_credential_changed": "Home Assistant's key for connecting to panels has changed since the earlier attempt, so this retry cannot continue. Add the panel again in Settings → Devices & services, and allow Home Assistant on the panel if it asks.",
-          "retry_panel_ambiguous": "Home Assistant could not confirm that the Panel Assistant app on the panel is the version from the earlier attempt, so no new installation was started. Open Panel Assistant on the panel, then add the panel again in Settings → Devices & services.",
-          "retry_cannot_prove_safe": "Home Assistant could not check everything it needs for a safe retry. Check that the panel is on and connected to your network, and that Home Assistant has internet access, then try again.",
-          "retry_update_unavailable": "The panel's update control is unavailable. In Settings → Devices & services, open Panel Assistant, reload this panel, then try again.",
-          "retry_finalization": "The app is ready, but Home Assistant could not finish adding the panel. Finish any setup shown on the panel, then try again.",
-          "retry_failed": "重試失敗。請查看支援報告中的詳細資料。",
-          "retry_failed_reason": "{retry_reason} 如果重試無法解決問題，請選取「傳送」，再選取「清除錯誤」。",
-          "retry_panel_busy": "這台面板仍在執行更新或其他工作。請等候工作完成後再試。更新成功後，這項修復事項會自動關閉。",
-          "retry_no_longer_needed": "這次安裝已不需要重試。如果再次發生錯誤，請重新開啟修復事項。",
           "send_failed": "無法傳送報告。請選取「支援報告」來複製報告，再貼到 {issue_url} 的新問題回報中。"
         }
       }
@@ -2316,7 +2190,6 @@
           "retry_failed": "重試失敗。請查看支援報告中的詳細資料。",
           "retry_failed_reason": "{retry_reason} 如果重試無法解決問題，請選取「傳送」，再選取「清除錯誤」。",
           "retry_panel_busy": "這台面板仍在執行更新或其他工作。請等候工作完成後再試。更新成功後，這項修復事項會自動關閉。",
-          "retry_no_longer_needed": "這次安裝已不需要重試。如果再次發生錯誤，請重新開啟修復事項。",
           "send_failed": "無法傳送報告。請選取「支援報告」來複製報告，再貼到 {issue_url} 的新問題回報中。"
         }
       }
@@ -2376,7 +2249,6 @@
           "retry_failed": "重試失敗。請查看支援報告中的詳細資料。",
           "retry_failed_reason": "{retry_reason} 如果重試無法解決問題，請選取「傳送」，再選取「清除錯誤」。",
           "retry_panel_busy": "這台面板仍在執行更新或其他工作。請等候工作完成後再試。更新成功後，這項修復事項會自動關閉。",
-          "retry_no_longer_needed": "這次安裝已不需要重試。如果再次發生錯誤，請重新開啟修復事項。",
           "send_failed": "無法傳送報告。請選取「支援報告」來複製報告，再貼到 {issue_url} 的新問題回報中。"
         }
       }
@@ -2436,7 +2308,6 @@
           "retry_failed": "重試失敗。請查看支援報告中的詳細資料。",
           "retry_failed_reason": "{retry_reason} 如果重試無法解決問題，請選取「傳送」，再選取「清除錯誤」。",
           "retry_panel_busy": "這台面板仍在執行更新或其他工作。請等候工作完成後再試。更新成功後，這項修復事項會自動關閉。",
-          "retry_no_longer_needed": "這次安裝已不需要重試。如果再次發生錯誤，請重新開啟修復事項。",
           "send_failed": "無法傳送報告。請選取「支援報告」來複製報告，再貼到 {issue_url} 的新問題回報中。"
         }
       }
@@ -2519,7 +2390,6 @@
           "retry_failed": "重試失敗。請查看支援報告中的詳細資料。",
           "retry_failed_reason": "{retry_reason} 如果重試無法解決問題，請選取「傳送」，再選取「清除錯誤」。",
           "retry_panel_busy": "這台面板仍在執行更新或其他工作。請等候工作完成後再試。更新成功後，這項修復事項會自動關閉。",
-          "retry_no_longer_needed": "這次安裝已不需要重試。如果再次發生錯誤，請重新開啟修復事項。",
           "cannot_connect": "Home Assistant could not get an answer from Panel Assistant on the panel. Check that the panel is on, that Panel Assistant is running on it, and that no firewall stops Home Assistant from connecting to it (usually on port 8888), then try again.",
           "invalid_install_address": "Home Assistant cannot use this panel address. Use the panel's IP address, such as 192.168.1.20, or a hostname made only of letters, numbers, hyphens and dots.",
           "install_resolution_failed": "Home Assistant could not find the panel by its name on your network. Check that the panel is on and connected to your network, then try again. If it keeps happening, restart your router and try again.",
@@ -2621,7 +2491,6 @@
           "retry_failed": "重試失敗。請查看支援報告中的詳細資料。",
           "retry_failed_reason": "{retry_reason} 如果重試無法解決問題，請選取「傳送」，再選取「清除錯誤」。",
           "retry_panel_busy": "這台面板仍在執行更新或其他工作。請等候工作完成後再試。更新成功後，這項修復事項會自動關閉。",
-          "retry_no_longer_needed": "這次安裝已不需要重試。如果再次發生錯誤，請重新開啟修復事項。",
           "cannot_connect": "Home Assistant could not get an answer from Panel Assistant on the panel. Check that the panel is on, that Panel Assistant is running on it, and that no firewall stops Home Assistant from connecting to it (usually on port 8888), then try again.",
           "invalid_install_address": "Home Assistant cannot use this panel address. Use the panel's IP address, such as 192.168.1.20, or a hostname made only of letters, numbers, hyphens and dots.",
           "install_resolution_failed": "Home Assistant could not find the panel by its name on your network. Check that the panel is on and connected to your network, then try again. If it keeps happening, restart your router and try again.",
@@ -2723,7 +2592,6 @@
           "retry_failed": "重試失敗。請查看支援報告中的詳細資料。",
           "retry_failed_reason": "{retry_reason} 如果重試無法解決問題，請選取「傳送」，再選取「清除錯誤」。",
           "retry_panel_busy": "這台面板仍在執行更新或其他工作。請等候工作完成後再試。更新成功後，這項修復事項會自動關閉。",
-          "retry_no_longer_needed": "這次安裝已不需要重試。如果再次發生錯誤，請重新開啟修復事項。",
           "cannot_connect": "Home Assistant could not get an answer from Panel Assistant on the panel. Check that the panel is on, that Panel Assistant is running on it, and that no firewall stops Home Assistant from connecting to it (usually on port 8888), then try again.",
           "invalid_install_address": "Home Assistant cannot use this panel address. Use the panel's IP address, such as 192.168.1.20, or a hostname made only of letters, numbers, hyphens and dots.",
           "install_resolution_failed": "Home Assistant could not find the panel by its name on your network. Check that the panel is on and connected to your network, then try again. If it keeps happening, restart your router and try again.",
@@ -2824,7 +2692,6 @@
           "retry_finalization": "The app is ready, but Home Assistant could not finish adding the panel. Finish any setup shown on the panel, then try again.",
           "retry_failed": "重試失敗。請查看支援報告中的詳細資料。",
           "retry_failed_reason": "{retry_reason} 如果重試無法解決問題，請選取「傳送」，再選取「清除錯誤」。",
-          "retry_no_longer_needed": "這次安裝已不需要重試。如果再次發生錯誤，請重新開啟修復事項。",
           "retry_panel_busy": "這台面板仍在執行更新或其他工作。請等候工作完成後再試。更新成功後，這項修復事項會自動關閉。",
           "cannot_connect": "Home Assistant could not get an answer from Panel Assistant on the panel. Check that the panel is on, that Panel Assistant is running on it, and that no firewall stops Home Assistant from connecting to it (usually on port 8888), then try again.",
           "invalid_install_address": "Home Assistant cannot use this panel address. Use the panel's IP address, such as 192.168.1.20, or a hostname made only of letters, numbers, hyphens and dots.",
@@ -2915,7 +2782,6 @@
           "retry_failed": "重試失敗。請查看支援報告中的詳細資料。",
           "retry_failed_reason": "{retry_reason} 如果重試無法解決問題，請選取「傳送」，再選取「清除錯誤」。",
           "retry_panel_busy": "這台面板仍在執行更新或其他工作。請等候工作完成後再試。更新成功後，這項修復事項會自動關閉。",
-          "retry_no_longer_needed": "這次安裝已不需要重試。如果再次發生錯誤，請重新開啟修復事項。",
           "send_failed": "無法傳送報告。請選取「支援報告」來複製報告，再貼到 {issue_url} 的新問題回報中。"
         },
         "abort": {
@@ -3259,7 +3125,6 @@
           "retry_failed": "重試失敗。請查看支援報告中的詳細資料。",
           "retry_failed_reason": "{retry_reason} 如果重試無法解決問題，請選取「傳送」，再選取「清除錯誤」。",
           "retry_panel_busy": "這台面板仍在執行更新或其他工作。請等候工作完成後再試。更新成功後，這項修復事項會自動關閉。",
-          "retry_no_longer_needed": "這次安裝已不需要重試。如果再次發生錯誤，請重新開啟修復事項。",
           "cannot_connect": "Home Assistant could not get an answer from Panel Assistant on the panel. Check that the panel is on, that Panel Assistant is running on it, and that no firewall stops Home Assistant from connecting to it (usually on port 8888), then try again.",
           "invalid_install_address": "Home Assistant cannot use this panel address. Use the panel's IP address, such as 192.168.1.20, or a hostname made only of letters, numbers, hyphens and dots.",
           "install_resolution_failed": "Home Assistant could not find the panel by its name on your network. Check that the panel is on and connected to your network, then try again. If it keeps happening, restart your router and try again.",
@@ -3560,7 +3425,6 @@
             "description": "If the dashboard on {panel} is working, this can wait until you need one of the remaining setup features.\n\n1. Read [the Repairs help]({learn_more_url}).\n2. Choose the option to finish setup now to retry. To leave the panel as it is, choose to stop setup reminders. If you stop, Panel Assistant may still be unable to act as the home screen (if you chose it during setup) or lock the screen, and setup changes specific to this model may remain unapplied. Setup actions that were already sent may still take effect. Your next install or update runs the setup step again.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "confirm_setup": "立即完成設定",
-              "reopen_update": "重新開啟更新修復事項",
               "stop_asking": "不再詢問",
               "send_report": "傳送給開發者",
               "support_report": "支援報告"
@@ -3606,7 +3470,6 @@
           }
         },
         "error": {
-          "panel_not_ready": "{panel} 尚未就緒：面板沒有回應、面板本身尚未完成設定，或設定主畫面的要求還沒完成。請確認面板已開機且已完成設定，再次選取「傳送」。\n\n檢查結果：{reason}",
           "panel_busy": "另一項作業正在使用 {panel}。請等它完成後，再次選取「傳送」。",
           "panel_not_loaded": "Home Assistant 尚未載入 {panel}。請在「設定」→「裝置與服務」中確認這台面板的 Panel Assistant 已啟用並完成載入，再次選取「傳送」。",
           "panel_unreachable": "Home Assistant 無法連到 {panel}。請確認面板已開機並連上網路，再次選取「傳送」。",

@@ -1244,7 +1244,7 @@
       "message": "The app is installed, but its WebView update did not finish. Open the Repair for this panel to try the WebView step again."
     },
     "panel_backup_failed": {
-      "message": "The panel could not be backed up, so nothing was installed. In Panel Assistant, open All panels, choose the Backups tab and select Back up now. When that works, start the update again"
+      "message": "The panel could not be backed up, so nothing was installed. In Panel Assistant, open All panels, choose the Backups tab and select Back up now. When that works, start the update again."
     },
     "build_verification_failed": {
       "message": "The downloaded update did not pass its security check, so nothing was installed. Try again. If it happens again, choose Send to the developer in the Repair for this panel."
@@ -1781,66 +1781,6 @@
         }
       }
     },
-    "installer_failure": {
-      "title": "Instalarea sau actualizarea a eșuat pe {panel}",
-      "fix_flow": {
-        "step": {
-          "init": {
-            "title": "Verifică instalarea pe panou",
-            "description": "Dacă panoul afișează încă tabloul de bord, îl poți folosi în continuare și te poți ocupa de eroarea de instalare sau de actualizare când îți convine.\n\nHome Assistant nu a putut confirma că instalarea s-a terminat.\n\n1. Verifică dacă panoul este pornit și conectat la rețeaua obișnuită, prin Wi-Fi sau cablu, apoi deschide Panel Assistant pe panou.\n2. Deschide aici raportul pentru asistență ca să vezi eroarea înregistrată. După ce verifici eroarea, alege opțiunea de a încerca din nou instalarea.\n\n[Pași de recuperare]({repair_url}) · [Află mai multe]({learn_more_url})",
-            "menu_options": {
-              "retry": "Încearcă din nou",
-              "send_report": "Trimite dezvoltatorului",
-              "support_report": "Raport pentru asistență",
-              "clear_error": "Șterge eroarea"
-            }
-          },
-          "send_report": {
-            "title": "Trimite dezvoltatorului",
-            "description": "Această acțiune trimite dezvoltatorului Panel Assistant raportul complet, care include numele, adresa și modelul panoului, versiunile Panel Assistant și Home Assistant, detaliile erorii și avertismentele recente ale panoului. Doar dezvoltatorul Panel Assistant poate citi raportul.\n\nPași de remediere\n1. Citește [cum sunt folosite rapoartele pentru asistență]({guide_url}).\n2. Alege **Trimite** pentru a trimite raportul. Opțiunea **Raport pentru asistență** rămâne disponibilă dacă preferi să îl copiezi chiar tu.\n\n[Află mai multe]({learn_more_url})"
-          },
-          "report_sent": {
-            "title": "Raport trimis",
-            "description": "Raportul a fost trimis. Referința ta este **{reference}**.\n\nPași de remediere\n1. [Deschide o sesizare pe GitHub cu această referință precompletată]({issue_url}) și adaugă ce făceai când a apărut problema. Doar dezvoltatorul poate citi raportul, așa că menționează {reference} și în discuțiile de pe GitHub sau în mesajele de pe Discord despre această problemă.\n2. Alege **Trimite** pentru a reveni la meniu. Cât timp această remediere este deschisă, **Trimite dezvoltatorului** afișează din nou aceeași referință.\n\n[Află mai multe]({learn_more_url})"
-          },
-          "support_report": {
-            "title": "Raport pentru asistență",
-            "description": "Acest raport conține detaliile salvate ale instalării sau actualizării eșuate.\n\nPași de remediere\n1. Citește [cum să folosești acest raport pentru asistență]({guide_url}).\n2. Verifică dacă raportul conține informații private, apoi copiază-l într-o [sesizare nouă pentru integrarea Panel Assistant]({issue_url}).\n\n[Află mai multe]({learn_more_url}){storage_guidance}",
-            "data": {
-              "report": "Raport"
-            },
-            "data_description": {
-              "report": "Dă clic în raport, folosește Selectează tot, apoi Copiază. Raportul este scurtat ca să încapă într-o singură sesizare pe GitHub. Opțiunea Trimite dezvoltatorului trimite toate detaliile."
-            }
-          },
-          "clear_error": {
-            "title": "Șterge eroarea",
-            "description": "Ștergerea acestei erori șterge raportul salvat al erorii fără a modifica panoul.\n\nPași de remediere\n1. Mai întâi, [salvează un raport pentru asistență]({guide_url}) dacă ai nevoie de el.\n2. Alege **Trimite** pentru a șterge eroarea și raportul.\n\n[Află mai multe]({learn_more_url})"
-          },
-          "retry_error": {
-            "title": "Reîncercarea pe {panel} nu s-a finalizat",
-            "description": "Reîncercarea nu s-a finalizat, așa că eroarea și raportul aferent rămân în Reparații sau Remedieri.{retry_guidance}\n\nPași de remediere\n1. Urmează [pașii de recuperare]({repair_url}).\n2. Alege **Trimite**, apoi **Raport pentru asistență** pentru a verifica motivul înainte de a încerca din nou.\n\n[Află mai multe]({learn_more_url})"
-          }
-        },
-        "progress": {
-          "retrying": "Home Assistant reîncearcă pe {panel} operațiunea salvată. Rezultatul apare aici când se încheie reîncercarea.\n\nDacă pe {panel} apare solicitarea „Send app for a security check?” de la Google Play Protect, apasă pe unul dintre butoanele mesajului, direct pe panou. Reîncercarea continuă doar după ce apeși un buton.\n\nLasă această casetă de dialog deschisă până se încheie reîncercarea. Dacă o închizi, Home Assistant poate înceta să urmărească reîncercarea, în timp ce operațiunea pe {panel} poate continua în fundal. Verifică secțiunea Remedieri (Reparații în unele versiuni) înainte de a încerca din nou.\n\n[Instrucțiuni pentru reîncercare]({repair_url}) · [Află mai multe]({learn_more_url})"
-        },
-        "error": {
-          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this is the panel from the earlier installation attempt. Check that the panel is on and connected to your network, then try again. If this message returns, add the panel again in Settings → Devices & services, using its current network address.",
-          "retry_release_changed": "Home Assistant could not get the exact Panel Assistant version that the earlier attempt used. Check that Home Assistant has internet access, then try again. If this message returns, start a new installation or update instead.",
-          "retry_credential_changed": "Home Assistant's key for connecting to panels has changed since the earlier attempt, so this retry cannot continue. Add the panel again in Settings → Devices & services, and allow Home Assistant on the panel if it asks.",
-          "retry_panel_ambiguous": "Home Assistant could not confirm that the Panel Assistant app on the panel is the version from the earlier attempt, so no new installation was started. Open Panel Assistant on the panel, then add the panel again in Settings → Devices & services.",
-          "retry_cannot_prove_safe": "Home Assistant could not check everything it needs for a safe retry. Check that the panel is on and connected to your network, and that Home Assistant has internet access, then try again.",
-          "retry_update_unavailable": "The panel's update control is unavailable. In Settings → Devices & services, open Panel Assistant, reload this panel, then try again.",
-          "retry_finalization": "The app is ready, but Home Assistant could not finish adding the panel. Finish any setup shown on the panel, then try again.",
-          "retry_failed": "Reîncercarea a eșuat. Raportul pentru asistență conține detalii.",
-          "retry_failed_reason": "{retry_reason} Dacă o nouă încercare nu poate ajuta, alege Trimite, apoi Șterge eroarea.",
-          "retry_panel_busy": "Acest panou este încă ocupat cu o actualizare sau cu altă sarcină. Așteaptă să se termine, apoi încearcă din nou. Dacă o actualizare reușește, remedierea se închide automat.",
-          "retry_no_longer_needed": "Nu mai este nevoie să reiei această instalare. Redeschide remedierea dacă eroarea reapare.",
-          "send_failed": "Raportul nu a putut fi trimis. Alege Raport pentru asistență ca să îl copiezi, apoi lipește-l într-o sesizare nouă la {issue_url}."
-        }
-      }
-    },
     "installer_failure_authorization_failed": {
       "title": "Home Assistant could not start the installation on {panel}",
       "fix_flow": {
@@ -1896,7 +1836,6 @@
           "retry_failed": "Reîncercarea a eșuat. Raportul pentru asistență conține detalii.",
           "retry_failed_reason": "{retry_reason} Dacă o nouă încercare nu poate ajuta, alege Trimite, apoi Șterge eroarea.",
           "retry_panel_busy": "Acest panou este încă ocupat cu o actualizare sau cu altă sarcină. Așteaptă să se termine, apoi încearcă din nou. Dacă o actualizare reușește, remedierea se închide automat.",
-          "retry_no_longer_needed": "Nu mai este nevoie să reiei această instalare. Redeschide remedierea dacă eroarea reapare.",
           "send_failed": "Raportul nu a putut fi trimis. Alege Raport pentru asistență ca să îl copiezi, apoi lipește-l într-o sesizare nouă la {issue_url}."
         }
       }
@@ -1956,7 +1895,6 @@
           "retry_failed": "Reîncercarea a eșuat. Raportul pentru asistență conține detalii.",
           "retry_failed_reason": "{retry_reason} Dacă o nouă încercare nu poate ajuta, alege Trimite, apoi Șterge eroarea.",
           "retry_panel_busy": "Acest panou este încă ocupat cu o actualizare sau cu altă sarcină. Așteaptă să se termine, apoi încearcă din nou. Dacă o actualizare reușește, remedierea se închide automat.",
-          "retry_no_longer_needed": "Nu mai este nevoie să reiei această instalare. Redeschide remedierea dacă eroarea reapare.",
           "send_failed": "Raportul nu a putut fi trimis. Alege Raport pentru asistență ca să îl copiezi, apoi lipește-l într-o sesizare nouă la {issue_url}."
         }
       }
@@ -2016,7 +1954,6 @@
           "retry_failed": "Reîncercarea a eșuat. Raportul pentru asistență conține detalii.",
           "retry_failed_reason": "{retry_reason} Dacă o nouă încercare nu poate ajuta, alege Trimite, apoi Șterge eroarea.",
           "retry_panel_busy": "Acest panou este încă ocupat cu o actualizare sau cu altă sarcină. Așteaptă să se termine, apoi încearcă din nou. Dacă o actualizare reușește, remedierea se închide automat.",
-          "retry_no_longer_needed": "Nu mai este nevoie să reiei această instalare. Redeschide remedierea dacă eroarea reapare.",
           "send_failed": "Raportul nu a putut fi trimis. Alege Raport pentru asistență ca să îl copiezi, apoi lipește-l într-o sesizare nouă la {issue_url}."
         }
       }
@@ -2076,7 +2013,6 @@
           "retry_failed": "Reîncercarea a eșuat. Raportul pentru asistență conține detalii.",
           "retry_failed_reason": "{retry_reason} Dacă o nouă încercare nu poate ajuta, alege Trimite, apoi Șterge eroarea.",
           "retry_panel_busy": "Acest panou este încă ocupat cu o actualizare sau cu altă sarcină. Așteaptă să se termine, apoi încearcă din nou. Dacă o actualizare reușește, remedierea se închide automat.",
-          "retry_no_longer_needed": "Nu mai este nevoie să reiei această instalare. Redeschide remedierea dacă eroarea reapare.",
           "send_failed": "Raportul nu a putut fi trimis. Alege Raport pentru asistență ca să îl copiezi, apoi lipește-l într-o sesizare nouă la {issue_url}."
         }
       }
@@ -2136,7 +2072,6 @@
           "retry_failed": "Reîncercarea a eșuat. Raportul pentru asistență conține detalii.",
           "retry_failed_reason": "{retry_reason} Dacă o nouă încercare nu poate ajuta, alege Trimite, apoi Șterge eroarea.",
           "retry_panel_busy": "Acest panou este încă ocupat cu o actualizare sau cu altă sarcină. Așteaptă să se termine, apoi încearcă din nou. Dacă o actualizare reușește, remedierea se închide automat.",
-          "retry_no_longer_needed": "Nu mai este nevoie să reiei această instalare. Redeschide remedierea dacă eroarea reapare.",
           "send_failed": "Raportul nu a putut fi trimis. Alege Raport pentru asistență ca să îl copiezi, apoi lipește-l într-o sesizare nouă la {issue_url}."
         }
       }
@@ -2196,67 +2131,6 @@
           "retry_failed": "Reîncercarea a eșuat. Raportul pentru asistență conține detalii.",
           "retry_failed_reason": "{retry_reason} Dacă o nouă încercare nu poate ajuta, alege Trimite, apoi Șterge eroarea.",
           "retry_panel_busy": "Acest panou este încă ocupat cu o actualizare sau cu altă sarcină. Așteaptă să se termine, apoi încearcă din nou. Dacă o actualizare reușește, remedierea se închide automat.",
-          "retry_no_longer_needed": "Nu mai este nevoie să reiei această instalare. Redeschide remedierea dacă eroarea reapare.",
-          "send_failed": "Raportul nu a putut fi trimis. Alege Raport pentru asistență ca să îl copiezi, apoi lipește-l într-o sesizare nouă la {issue_url}."
-        }
-      }
-    },
-    "installer_failure_health_check_failed": {
-      "title": "Panel Assistant de pe {panel} nu a trecut verificarea de funcționare",
-      "fix_flow": {
-        "step": {
-          "init": {
-            "title": "Verifică instalarea pe panou",
-            "description": "Dacă Panel Assistant afișează tabloul de bord, îl poți folosi în continuare și poți face verificarea când îți convine.\n\nAplicația a pornit, dar Home Assistant nu a putut confirma că era gata de utilizare.\n\n1. Verifică dacă panoul este pornit și conectat la rețeaua obișnuită, prin Wi-Fi sau cablu, apoi deschide Panel Assistant pe panou.\n2. Finalizează pașii de configurare care apar pe panou, apoi alege aici opțiunea de a încerca din nou. Dacă nu reușește nici de data aceasta, deschide raportul pentru asistență ca să vezi eroarea înregistrată.\n\n[Pași de recuperare]({repair_url}) · [Află mai multe]({learn_more_url})",
-            "menu_options": {
-              "retry": "Încearcă din nou",
-              "send_report": "Trimite dezvoltatorului",
-              "support_report": "Raport pentru asistență",
-              "clear_error": "Șterge eroarea"
-            }
-          },
-          "send_report": {
-            "title": "Trimite dezvoltatorului",
-            "description": "Această acțiune trimite dezvoltatorului Panel Assistant raportul complet, care include numele, adresa și modelul panoului, versiunile Panel Assistant și Home Assistant, detaliile erorii și avertismentele recente ale panoului. Doar dezvoltatorul Panel Assistant poate citi raportul.\n\nPași de remediere\n1. Citește [cum sunt folosite rapoartele pentru asistență]({guide_url}).\n2. Alege **Trimite** pentru a trimite raportul. Opțiunea **Raport pentru asistență** rămâne disponibilă dacă preferi să îl copiezi chiar tu.\n\n[Află mai multe]({learn_more_url})"
-          },
-          "report_sent": {
-            "title": "Raport trimis",
-            "description": "Raportul a fost trimis. Referința ta este **{reference}**.\n\nPași de remediere\n1. [Deschide o sesizare pe GitHub cu această referință precompletată]({issue_url}) și adaugă ce făceai când a apărut problema. Doar dezvoltatorul poate citi raportul, așa că menționează {reference} și în discuțiile de pe GitHub sau în mesajele de pe Discord despre această problemă.\n2. Alege **Trimite** pentru a reveni la meniu. Cât timp această remediere este deschisă, **Trimite dezvoltatorului** afișează din nou aceeași referință.\n\n[Află mai multe]({learn_more_url})"
-          },
-          "support_report": {
-            "title": "Raport pentru asistență",
-            "description": "Acest raport conține detaliile salvate ale instalării sau actualizării eșuate.\n\nPași de remediere\n1. Citește [cum să folosești acest raport pentru asistență]({guide_url}).\n2. Verifică dacă raportul conține informații private, apoi copiază-l într-o [sesizare nouă pentru integrarea Panel Assistant]({issue_url}).\n\n[Află mai multe]({learn_more_url}){storage_guidance}",
-            "data": {
-              "report": "Raport"
-            },
-            "data_description": {
-              "report": "Dă clic în raport, folosește Selectează tot, apoi Copiază. Raportul este scurtat ca să încapă într-o singură sesizare pe GitHub. Opțiunea Trimite dezvoltatorului trimite toate detaliile."
-            }
-          },
-          "clear_error": {
-            "title": "Șterge eroarea",
-            "description": "Ștergerea acestei erori șterge raportul salvat al erorii fără a modifica panoul.\n\nPași de remediere\n1. Mai întâi, [salvează un raport pentru asistență]({guide_url}) dacă ai nevoie de el.\n2. Alege **Trimite** pentru a șterge eroarea și raportul.\n\n[Află mai multe]({learn_more_url})"
-          },
-          "retry_error": {
-            "title": "Reîncercarea pe {panel} nu s-a finalizat",
-            "description": "Reîncercarea nu s-a finalizat, așa că eroarea și raportul aferent rămân în Reparații sau Remedieri.{retry_guidance}\n\nPași de remediere\n1. Urmează [pașii de recuperare]({repair_url}).\n2. Alege **Trimite**, apoi **Raport pentru asistență** pentru a verifica motivul înainte de a încerca din nou.\n\n[Află mai multe]({learn_more_url})"
-          }
-        },
-        "progress": {
-          "retrying": "Home Assistant reîncearcă pe {panel} operațiunea salvată. Rezultatul apare aici când se încheie reîncercarea.\n\nDacă pe {panel} apare solicitarea „Send app for a security check?” de la Google Play Protect, apasă pe unul dintre butoanele mesajului, direct pe panou. Reîncercarea continuă doar după ce apeși un buton.\n\nLasă această casetă de dialog deschisă până se încheie reîncercarea. Dacă o închizi, Home Assistant poate înceta să urmărească reîncercarea, în timp ce operațiunea pe {panel} poate continua în fundal. Verifică secțiunea Remedieri (Reparații în unele versiuni) înainte de a încerca din nou.\n\n[Instrucțiuni pentru reîncercare]({repair_url}) · [Află mai multe]({learn_more_url})"
-        },
-        "error": {
-          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this is the panel from the earlier installation attempt. Check that the panel is on and connected to your network, then try again. If this message returns, add the panel again in Settings → Devices & services, using its current network address.",
-          "retry_release_changed": "Home Assistant could not get the exact Panel Assistant version that the earlier attempt used. Check that Home Assistant has internet access, then try again. If this message returns, start a new installation or update instead.",
-          "retry_credential_changed": "Home Assistant's key for connecting to panels has changed since the earlier attempt, so this retry cannot continue. Add the panel again in Settings → Devices & services, and allow Home Assistant on the panel if it asks.",
-          "retry_panel_ambiguous": "Home Assistant could not confirm that the Panel Assistant app on the panel is the version from the earlier attempt, so no new installation was started. Open Panel Assistant on the panel, then add the panel again in Settings → Devices & services.",
-          "retry_cannot_prove_safe": "Home Assistant could not check everything it needs for a safe retry. Check that the panel is on and connected to your network, and that Home Assistant has internet access, then try again.",
-          "retry_update_unavailable": "The panel's update control is unavailable. In Settings → Devices & services, open Panel Assistant, reload this panel, then try again.",
-          "retry_finalization": "The app is ready, but Home Assistant could not finish adding the panel. Finish any setup shown on the panel, then try again.",
-          "retry_failed": "Reîncercarea a eșuat. Raportul pentru asistență conține detalii.",
-          "retry_failed_reason": "{retry_reason} Dacă o nouă încercare nu poate ajuta, alege Trimite, apoi Șterge eroarea.",
-          "retry_panel_busy": "Acest panou este încă ocupat cu o actualizare sau cu altă sarcină. Așteaptă să se termine, apoi încearcă din nou. Dacă o actualizare reușește, remedierea se închide automat.",
-          "retry_no_longer_needed": "Nu mai este nevoie să reiei această instalare. Redeschide remedierea dacă eroarea reapare.",
           "send_failed": "Raportul nu a putut fi trimis. Alege Raport pentru asistență ca să îl copiezi, apoi lipește-l într-o sesizare nouă la {issue_url}."
         }
       }
@@ -2316,7 +2190,6 @@
           "retry_failed": "Reîncercarea a eșuat. Raportul pentru asistență conține detalii.",
           "retry_failed_reason": "{retry_reason} Dacă o nouă încercare nu poate ajuta, alege Trimite, apoi Șterge eroarea.",
           "retry_panel_busy": "Acest panou este încă ocupat cu o actualizare sau cu altă sarcină. Așteaptă să se termine, apoi încearcă din nou. Dacă o actualizare reușește, remedierea se închide automat.",
-          "retry_no_longer_needed": "Nu mai este nevoie să reiei această instalare. Redeschide remedierea dacă eroarea reapare.",
           "send_failed": "Raportul nu a putut fi trimis. Alege Raport pentru asistență ca să îl copiezi, apoi lipește-l într-o sesizare nouă la {issue_url}."
         }
       }
@@ -2376,7 +2249,6 @@
           "retry_failed": "Reîncercarea a eșuat. Raportul pentru asistență conține detalii.",
           "retry_failed_reason": "{retry_reason} Dacă o nouă încercare nu poate ajuta, alege Trimite, apoi Șterge eroarea.",
           "retry_panel_busy": "Acest panou este încă ocupat cu o actualizare sau cu altă sarcină. Așteaptă să se termine, apoi încearcă din nou. Dacă o actualizare reușește, remedierea se închide automat.",
-          "retry_no_longer_needed": "Nu mai este nevoie să reiei această instalare. Redeschide remedierea dacă eroarea reapare.",
           "send_failed": "Raportul nu a putut fi trimis. Alege Raport pentru asistență ca să îl copiezi, apoi lipește-l într-o sesizare nouă la {issue_url}."
         }
       }
@@ -2436,7 +2308,6 @@
           "retry_failed": "Reîncercarea a eșuat. Raportul pentru asistență conține detalii.",
           "retry_failed_reason": "{retry_reason} Dacă o nouă încercare nu poate ajuta, alege Trimite, apoi Șterge eroarea.",
           "retry_panel_busy": "Acest panou este încă ocupat cu o actualizare sau cu altă sarcină. Așteaptă să se termine, apoi încearcă din nou. Dacă o actualizare reușește, remedierea se închide automat.",
-          "retry_no_longer_needed": "Nu mai este nevoie să reiei această instalare. Redeschide remedierea dacă eroarea reapare.",
           "send_failed": "Raportul nu a putut fi trimis. Alege Raport pentru asistență ca să îl copiezi, apoi lipește-l într-o sesizare nouă la {issue_url}."
         }
       }
@@ -2519,7 +2390,6 @@
           "retry_failed": "Reîncercarea a eșuat. Raportul pentru asistență conține detalii.",
           "retry_failed_reason": "{retry_reason} Dacă o nouă încercare nu poate ajuta, alege Trimite, apoi Șterge eroarea.",
           "retry_panel_busy": "Acest panou este încă ocupat cu o actualizare sau cu altă sarcină. Așteaptă să se termine, apoi încearcă din nou. Dacă o actualizare reușește, remedierea se închide automat.",
-          "retry_no_longer_needed": "Nu mai este nevoie să reiei această instalare. Redeschide remedierea dacă eroarea reapare.",
           "cannot_connect": "Home Assistant could not get an answer from Panel Assistant on the panel. Check that the panel is on, that Panel Assistant is running on it, and that no firewall stops Home Assistant from connecting to it (usually on port 8888), then try again.",
           "invalid_install_address": "Home Assistant cannot use this panel address. Use the panel's IP address, such as 192.168.1.20, or a hostname made only of letters, numbers, hyphens and dots.",
           "install_resolution_failed": "Home Assistant could not find the panel by its name on your network. Check that the panel is on and connected to your network, then try again. If it keeps happening, restart your router and try again.",
@@ -2621,7 +2491,6 @@
           "retry_failed": "Reîncercarea a eșuat. Raportul pentru asistență conține detalii.",
           "retry_failed_reason": "{retry_reason} Dacă o nouă încercare nu poate ajuta, alege Trimite, apoi Șterge eroarea.",
           "retry_panel_busy": "Acest panou este încă ocupat cu o actualizare sau cu altă sarcină. Așteaptă să se termine, apoi încearcă din nou. Dacă o actualizare reușește, remedierea se închide automat.",
-          "retry_no_longer_needed": "Nu mai este nevoie să reiei această instalare. Redeschide remedierea dacă eroarea reapare.",
           "cannot_connect": "Home Assistant could not get an answer from Panel Assistant on the panel. Check that the panel is on, that Panel Assistant is running on it, and that no firewall stops Home Assistant from connecting to it (usually on port 8888), then try again.",
           "invalid_install_address": "Home Assistant cannot use this panel address. Use the panel's IP address, such as 192.168.1.20, or a hostname made only of letters, numbers, hyphens and dots.",
           "install_resolution_failed": "Home Assistant could not find the panel by its name on your network. Check that the panel is on and connected to your network, then try again. If it keeps happening, restart your router and try again.",
@@ -2723,7 +2592,6 @@
           "retry_failed": "Reîncercarea a eșuat. Raportul pentru asistență conține detalii.",
           "retry_failed_reason": "{retry_reason} Dacă o nouă încercare nu poate ajuta, alege Trimite, apoi Șterge eroarea.",
           "retry_panel_busy": "Acest panou este încă ocupat cu o actualizare sau cu altă sarcină. Așteaptă să se termine, apoi încearcă din nou. Dacă o actualizare reușește, remedierea se închide automat.",
-          "retry_no_longer_needed": "Nu mai este nevoie să reiei această instalare. Redeschide remedierea dacă eroarea reapare.",
           "cannot_connect": "Home Assistant could not get an answer from Panel Assistant on the panel. Check that the panel is on, that Panel Assistant is running on it, and that no firewall stops Home Assistant from connecting to it (usually on port 8888), then try again.",
           "invalid_install_address": "Home Assistant cannot use this panel address. Use the panel's IP address, such as 192.168.1.20, or a hostname made only of letters, numbers, hyphens and dots.",
           "install_resolution_failed": "Home Assistant could not find the panel by its name on your network. Check that the panel is on and connected to your network, then try again. If it keeps happening, restart your router and try again.",
@@ -2824,7 +2692,6 @@
           "retry_finalization": "The app is ready, but Home Assistant could not finish adding the panel. Finish any setup shown on the panel, then try again.",
           "retry_failed": "Reîncercarea a eșuat. Raportul pentru asistență conține detalii.",
           "retry_failed_reason": "{retry_reason} Dacă o nouă încercare nu poate ajuta, alege Trimite, apoi Șterge eroarea.",
-          "retry_no_longer_needed": "Nu mai este nevoie să reiei această instalare. Redeschide remedierea dacă eroarea reapare.",
           "retry_panel_busy": "Acest panou este încă ocupat cu o actualizare sau cu altă sarcină. Așteaptă să se termine, apoi încearcă din nou. Dacă o actualizare reușește, remedierea se închide automat.",
           "cannot_connect": "Home Assistant could not get an answer from Panel Assistant on the panel. Check that the panel is on, that Panel Assistant is running on it, and that no firewall stops Home Assistant from connecting to it (usually on port 8888), then try again.",
           "invalid_install_address": "Home Assistant cannot use this panel address. Use the panel's IP address, such as 192.168.1.20, or a hostname made only of letters, numbers, hyphens and dots.",
@@ -2915,7 +2782,6 @@
           "retry_failed": "Reîncercarea a eșuat. Raportul pentru asistență conține detalii.",
           "retry_failed_reason": "{retry_reason} Dacă o nouă încercare nu poate ajuta, alege Trimite, apoi Șterge eroarea.",
           "retry_panel_busy": "Acest panou este încă ocupat cu o actualizare sau cu altă sarcină. Așteaptă să se termine, apoi încearcă din nou. Dacă o actualizare reușește, remedierea se închide automat.",
-          "retry_no_longer_needed": "Nu mai este nevoie să reiei această instalare. Redeschide remedierea dacă eroarea reapare.",
           "send_failed": "Raportul nu a putut fi trimis. Alege Raport pentru asistență ca să îl copiezi, apoi lipește-l într-o sesizare nouă la {issue_url}."
         },
         "abort": {
@@ -3259,7 +3125,6 @@
           "retry_failed": "Reîncercarea a eșuat. Raportul pentru asistență conține detalii.",
           "retry_failed_reason": "{retry_reason} Dacă o nouă încercare nu poate ajuta, alege Trimite, apoi Șterge eroarea.",
           "retry_panel_busy": "Acest panou este încă ocupat cu o actualizare sau cu altă sarcină. Așteaptă să se termine, apoi încearcă din nou. Dacă o actualizare reușește, remedierea se închide automat.",
-          "retry_no_longer_needed": "Nu mai este nevoie să reiei această instalare. Redeschide remedierea dacă eroarea reapare.",
           "cannot_connect": "Home Assistant could not get an answer from Panel Assistant on the panel. Check that the panel is on, that Panel Assistant is running on it, and that no firewall stops Home Assistant from connecting to it (usually on port 8888), then try again.",
           "invalid_install_address": "Home Assistant cannot use this panel address. Use the panel's IP address, such as 192.168.1.20, or a hostname made only of letters, numbers, hyphens and dots.",
           "install_resolution_failed": "Home Assistant could not find the panel by its name on your network. Check that the panel is on and connected to your network, then try again. If it keeps happening, restart your router and try again.",
@@ -3560,7 +3425,6 @@
             "description": "If the dashboard on {panel} is working, this can wait until you need one of the remaining setup features.\n\n1. Read [the Repairs help]({learn_more_url}).\n2. Choose the option to finish setup now to retry. To leave the panel as it is, choose to stop setup reminders. If you stop, Panel Assistant may still be unable to act as the home screen (if you chose it during setup) or lock the screen, and setup changes specific to this model may remain unapplied. Setup actions that were already sent may still take effect. Your next install or update runs the setup step again.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "confirm_setup": "Finalizează configurarea acum",
-              "reopen_update": "Redeschide remedierea actualizării",
               "stop_asking": "Nu mai întreba",
               "send_report": "Trimite dezvoltatorului",
               "support_report": "Raport pentru asistență"
@@ -3606,7 +3470,6 @@
           }
         },
         "error": {
-          "panel_not_ready": "{panel} nu este încă pregătit. Nu a răspuns, configurarea lui nu s-a încheiat sau solicitarea de a deveni ecranul de pornire nu s-a finalizat. Verifică dacă panoul este pornit și configurarea lui este finalizată, apoi alege din nou Trimite.\n\nRezultatul verificării: {reason}",
           "panel_busy": "O altă operațiune folosește panoul {panel}. Alege din nou Trimite după ce se termină.",
           "panel_not_loaded": "Home Assistant nu a încărcat încă panoul {panel}. În Configurare → Dispozitive și servicii, verifică dacă Panel Assistant este activat pentru acest panou și s-a încărcat complet, apoi alege din nou Trimite.",
           "panel_unreachable": "Home Assistant nu a putut contacta panoul {panel}. Verifică dacă panoul este pornit și conectat la rețea, apoi alege din nou Trimite.",

@@ -508,11 +508,49 @@ async def test_refused_and_failed_raise_their_code(
     if code == "refused_hardened":
         strings = await async_get_translations(hass, "en", "exceptions", {DOMAIN})
         assert strings[f"component.{DOMAIN}.exceptions.{code}.message"] == (
-            "The panel's Hardened mode does not allow this command"
+            "The panel's Hardened mode does not allow this command. Update the "
+            "panel's app to version 1.1 or later, which no longer has this mode"
         )
     commands = await _commands(hass, native)
     assert commands["recent"][-1]["code"] == code
     assert commands["counts"][outcome] == 1
+
+
+@pytest.mark.parametrize(
+    ("channel", "locked", "code", "key"),
+    [
+        ("reboot", True, "not_commandable", "reboot_screen_locked"),
+        ("reload", True, "not_commandable", "not_commandable"),
+        ("android_settings", True, "hardware_unavailable", "dashboard_locked"),
+        ("launcher", "ON", "hardware_unavailable", "dashboard_locked"),
+        ("recents", True, "hardware_unavailable", "dashboard_locked"),
+        ("launcher", False, "hardware_unavailable", "hardware_unavailable"),
+        ("back", True, "hardware_unavailable", "hardware_unavailable"),
+        ("launcher", True, "failed", "failed"),
+    ],
+)
+async def test_a_lock_that_refuses_a_command_is_named(
+    hass: HomeAssistant,
+    native: MockConfigEntry,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    channel: str,
+    locked: bool | str,
+    code: str,
+    key: str,
+) -> None:
+    """A screen lock or dashboard lock is named only where it is the cause."""
+    panel = await _connect(hass, hass_ws_client, hass_read_only_access_token)
+    lock = {"channel": "kiosk_lock", "state": "known", "value": locked}
+    assert (await _send(panel.client, _report(panel.token, "delta", [lock])))["success"]
+    session = transport_sessions.async_get_sessions(hass).get(native.entry_id)
+    call = asyncio.ensure_future(
+        transport_sessions.async_send_command(hass, session, channel, None)
+    )
+    command = await panel.command()
+    await panel.answer(command["command_id"], "refused", code=code)
+
+    assert (await _raised(call)).translation_key == key
 
 
 async def test_approval_then_final_outcome_within_the_wait_returns(

@@ -1244,7 +1244,7 @@
       "message": "The app is installed, but its WebView update did not finish. Open the Repair for this panel to try the WebView step again."
     },
     "panel_backup_failed": {
-      "message": "The panel could not be backed up, so nothing was installed. In Panel Assistant, open All panels, choose the Backups tab and select Back up now. When that works, start the update again"
+      "message": "The panel could not be backed up, so nothing was installed. In Panel Assistant, open All panels, choose the Backups tab and select Back up now. When that works, start the update again."
     },
     "build_verification_failed": {
       "message": "The downloaded update did not pass its security check, so nothing was installed. Try again. If it happens again, choose Send to the developer in the Repair for this panel."
@@ -1781,66 +1781,6 @@
         }
       }
     },
-    "installer_failure": {
-      "title": "A telepítés vagy frissítés sikertelen ezen a panelen: {panel}",
-      "fix_flow": {
-        "step": {
-          "init": {
-            "title": "Ellenőrizd a telepítést a panelen",
-            "description": "Ha a panel továbbra is az irányítópultodat jeleníti meg, használhatod tovább, és később is foglalkozhatsz ezzel a telepítési vagy frissítési hibával.\n\nA Home Assistant nem tudta ellenőrizni, hogy a telepítés befejeződött-e.\n\n1. Ellenőrizd, hogy a panel be van-e kapcsolva, és a megszokott Wi-Fi- vagy vezetékes hálózatához csatlakozik-e, majd nyisd meg rajta a Panel Assistantot.\n2. Nyisd meg itt a támogatási jelentést, és nézd meg a rögzített hibát. A hiba ellenőrzése után válaszd a telepítés újrapróbálását.\n\n[Helyreállítási lépések]({repair_url}) · [További információ]({learn_more_url})",
-            "menu_options": {
-              "retry": "Próbáld újra",
-              "send_report": "Küldés a fejlesztőnek",
-              "support_report": "Támogatási jelentés",
-              "clear_error": "Hiba törlése"
-            }
-          },
-          "send_report": {
-            "title": "Küldés a fejlesztőnek",
-            "description": "Ezzel a teljes jelentést elküldöd a Panel Assistant fejlesztőjének. A jelentés tartalmazza a panel nevét, címét és modelljét, a Panel Assistant és a Home Assistant verzióit, a hiba részleteit és a panel közelmúltbeli figyelmeztetéseit. Csak a Panel Assistant fejlesztője olvashatja.\n\nA javításhoz:\n1. Olvasd el, [hogyan használjuk a támogatási jelentéseket]({guide_url}).\n2. A jelentés elküldéséhez válaszd a **Mehet** gombot. Ha magad szeretnéd másolni, a **Támogatási jelentés** továbbra is elérhető.\n\n[További információ]({learn_more_url})"
-          },
-          "report_sent": {
-            "title": "Jelentés elküldve",
-            "description": "A jelentés elküldve. A hivatkozási azonosítód: **{reference}**.\n\nA javításhoz:\n1. [Nyiss GitHub-hibajegyet az előre kitöltött azonosítóval]({issue_url}), és írd le, mit csináltál. A jelentést csak a fejlesztő olvashatja, ezért a(z) {reference} azonosítót is add meg, ha erről a problémáról a GitHubon vagy Discordon írsz.\n2. A menübe való visszatéréshez válaszd a **Mehet** gombot. Amíg ez a javítás nyitva van, a **Küldés a fejlesztőnek** lehetőség újra ugyanezt az azonosítót jeleníti meg.\n\n[További információ]({learn_more_url})"
-          },
-          "support_report": {
-            "title": "Támogatási jelentés",
-            "description": "A jelentés a sikertelen telepítés vagy frissítés mentett részleteit tartalmazza.\n\nA javításhoz:\n1. Olvasd el, [hogyan használd ezt a támogatási jelentést]({guide_url}).\n2. Ellenőrizd, tartalmaz-e bizalmas adatokat, majd másold be egy [új hibajegybe a Panel Assistant integrációhoz]({issue_url}).\n\n[További információ]({learn_more_url}){storage_guidance}",
-            "data": {
-              "report": "Jelentés"
-            },
-            "data_description": {
-              "report": "Kattints a jelentésbe, válaszd az Összes kijelölése, majd a Másolás parancsot. A rövidített jelentés elfér egy GitHub-hibajegyben. A Küldés a fejlesztőnek lehetőség minden részletet elküld."
-            }
-          },
-          "clear_error": {
-            "title": "Hiba törlése",
-            "description": "A hiba törlése eltávolítja a mentett jelentést. A panelen semmi sem változik.\n\nA javításhoz:\n1. Először [mentsd a támogatási jelentést]({guide_url}), ha szükséged van rá.\n2. A hiba és a jelentés eltávolításához válaszd a **Mehet** gombot.\n\n[További információ]({learn_more_url})"
-          },
-          "retry_error": {
-            "title": "Az újrapróbálkozás nem fejeződött be ({panel})",
-            "description": "Az újrapróbálkozás nem fejeződött be, ezért a hiba és a jelentése megmarad a Javítások között.{retry_guidance}\n\nA javításhoz:\n1. Kövesd a [helyreállítási lépéseket]({repair_url}).\n2. Az újrapróbálkozás előtt válaszd a **Mehet** gombot, majd a **Támogatási jelentés** lehetőséget az ok ellenőrzéséhez.\n\n[További információ]({learn_more_url})"
-          }
-        },
-        "progress": {
-          "retrying": "A Home Assistant újrapróbálja a mentett műveletet a(z) {panel} panelen. Az eredmény itt jelenik meg, amikor a próbálkozás véget ér.\n\nHa a(z) {panel} panelen a Google Play Protect azt kérdezi, hogy „Elküldi az alkalmazást biztonsági ellenőrzésre?”, koppints a kérdés egyik gombjára a panelen. Az újrapróbálkozás addig vár.\n\nHagyd nyitva ezt a párbeszédablakot a próbálkozás végéig. Ha bezárod, a Home Assistant leállíthatja az újrapróbálkozás követését, miközben a művelet a(z) {panel} panelen a háttérben folytatódhat. Mielőtt újra próbálkoznál, nézd meg a Javítások részt.\n\n[Újrapróbálkozási útmutató]({repair_url}) · [További információ]({learn_more_url})"
-        },
-        "error": {
-          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this is the panel from the earlier installation attempt. Check that the panel is on and connected to your network, then try again. If this message returns, add the panel again in Settings → Devices & services, using its current network address.",
-          "retry_release_changed": "Home Assistant could not get the exact Panel Assistant version that the earlier attempt used. Check that Home Assistant has internet access, then try again. If this message returns, start a new installation or update instead.",
-          "retry_credential_changed": "Home Assistant's key for connecting to panels has changed since the earlier attempt, so this retry cannot continue. Add the panel again in Settings → Devices & services, and allow Home Assistant on the panel if it asks.",
-          "retry_panel_ambiguous": "Home Assistant could not confirm that the Panel Assistant app on the panel is the version from the earlier attempt, so no new installation was started. Open Panel Assistant on the panel, then add the panel again in Settings → Devices & services.",
-          "retry_cannot_prove_safe": "Home Assistant could not check everything it needs for a safe retry. Check that the panel is on and connected to your network, and that Home Assistant has internet access, then try again.",
-          "retry_update_unavailable": "The panel's update control is unavailable. In Settings → Devices & services, open Panel Assistant, reload this panel, then try again.",
-          "retry_finalization": "The app is ready, but Home Assistant could not finish adding the panel. Finish any setup shown on the panel, then try again.",
-          "retry_failed": "Az újrapróbálkozás sikertelen. A részletek a támogatási jelentésben találhatók.",
-          "retry_failed_reason": "{retry_reason} Ha az újrapróbálkozás nem segíthet, válaszd a Mehet gombot, majd a Hiba törlése lehetőséget.",
-          "retry_panel_busy": "A panel még frissítést vagy más műveletet végez. Várd meg, amíg befejezi, majd próbálkozz újra. Sikeres frissítéskor ez a javítás automatikusan bezárul.",
-          "retry_no_longer_needed": "Ezt a telepítést már nem kell újrapróbálni. Ha ismét jelentkezik hiba, nyisd meg újra a javítást.",
-          "send_failed": "A jelentést nem sikerült elküldeni. A másoláshoz válaszd a Támogatási jelentés lehetőséget, majd illeszd be egy új hibajegybe ezen a címen: {issue_url}."
-        }
-      }
-    },
     "installer_failure_authorization_failed": {
       "title": "Home Assistant could not start the installation on {panel}",
       "fix_flow": {
@@ -1896,7 +1836,6 @@
           "retry_failed": "Az újrapróbálkozás sikertelen. A részletek a támogatási jelentésben találhatók.",
           "retry_failed_reason": "{retry_reason} Ha az újrapróbálkozás nem segíthet, válaszd a Mehet gombot, majd a Hiba törlése lehetőséget.",
           "retry_panel_busy": "A panel még frissítést vagy más műveletet végez. Várd meg, amíg befejezi, majd próbálkozz újra. Sikeres frissítéskor ez a javítás automatikusan bezárul.",
-          "retry_no_longer_needed": "Ezt a telepítést már nem kell újrapróbálni. Ha ismét jelentkezik hiba, nyisd meg újra a javítást.",
           "send_failed": "A jelentést nem sikerült elküldeni. A másoláshoz válaszd a Támogatási jelentés lehetőséget, majd illeszd be egy új hibajegybe ezen a címen: {issue_url}."
         }
       }
@@ -1956,7 +1895,6 @@
           "retry_failed": "Az újrapróbálkozás sikertelen. A részletek a támogatási jelentésben találhatók.",
           "retry_failed_reason": "{retry_reason} Ha az újrapróbálkozás nem segíthet, válaszd a Mehet gombot, majd a Hiba törlése lehetőséget.",
           "retry_panel_busy": "A panel még frissítést vagy más műveletet végez. Várd meg, amíg befejezi, majd próbálkozz újra. Sikeres frissítéskor ez a javítás automatikusan bezárul.",
-          "retry_no_longer_needed": "Ezt a telepítést már nem kell újrapróbálni. Ha ismét jelentkezik hiba, nyisd meg újra a javítást.",
           "send_failed": "A jelentést nem sikerült elküldeni. A másoláshoz válaszd a Támogatási jelentés lehetőséget, majd illeszd be egy új hibajegybe ezen a címen: {issue_url}."
         }
       }
@@ -2016,7 +1954,6 @@
           "retry_failed": "Az újrapróbálkozás sikertelen. A részletek a támogatási jelentésben találhatók.",
           "retry_failed_reason": "{retry_reason} Ha az újrapróbálkozás nem segíthet, válaszd a Mehet gombot, majd a Hiba törlése lehetőséget.",
           "retry_panel_busy": "A panel még frissítést vagy más műveletet végez. Várd meg, amíg befejezi, majd próbálkozz újra. Sikeres frissítéskor ez a javítás automatikusan bezárul.",
-          "retry_no_longer_needed": "Ezt a telepítést már nem kell újrapróbálni. Ha ismét jelentkezik hiba, nyisd meg újra a javítást.",
           "send_failed": "A jelentést nem sikerült elküldeni. A másoláshoz válaszd a Támogatási jelentés lehetőséget, majd illeszd be egy új hibajegybe ezen a címen: {issue_url}."
         }
       }
@@ -2076,7 +2013,6 @@
           "retry_failed": "Az újrapróbálkozás sikertelen. A részletek a támogatási jelentésben találhatók.",
           "retry_failed_reason": "{retry_reason} Ha az újrapróbálkozás nem segíthet, válaszd a Mehet gombot, majd a Hiba törlése lehetőséget.",
           "retry_panel_busy": "A panel még frissítést vagy más műveletet végez. Várd meg, amíg befejezi, majd próbálkozz újra. Sikeres frissítéskor ez a javítás automatikusan bezárul.",
-          "retry_no_longer_needed": "Ezt a telepítést már nem kell újrapróbálni. Ha ismét jelentkezik hiba, nyisd meg újra a javítást.",
           "send_failed": "A jelentést nem sikerült elküldeni. A másoláshoz válaszd a Támogatási jelentés lehetőséget, majd illeszd be egy új hibajegybe ezen a címen: {issue_url}."
         }
       }
@@ -2136,7 +2072,6 @@
           "retry_failed": "Az újrapróbálkozás sikertelen. A részletek a támogatási jelentésben találhatók.",
           "retry_failed_reason": "{retry_reason} Ha az újrapróbálkozás nem segíthet, válaszd a Mehet gombot, majd a Hiba törlése lehetőséget.",
           "retry_panel_busy": "A panel még frissítést vagy más műveletet végez. Várd meg, amíg befejezi, majd próbálkozz újra. Sikeres frissítéskor ez a javítás automatikusan bezárul.",
-          "retry_no_longer_needed": "Ezt a telepítést már nem kell újrapróbálni. Ha ismét jelentkezik hiba, nyisd meg újra a javítást.",
           "send_failed": "A jelentést nem sikerült elküldeni. A másoláshoz válaszd a Támogatási jelentés lehetőséget, majd illeszd be egy új hibajegybe ezen a címen: {issue_url}."
         }
       }
@@ -2196,67 +2131,6 @@
           "retry_failed": "Az újrapróbálkozás sikertelen. A részletek a támogatási jelentésben találhatók.",
           "retry_failed_reason": "{retry_reason} Ha az újrapróbálkozás nem segíthet, válaszd a Mehet gombot, majd a Hiba törlése lehetőséget.",
           "retry_panel_busy": "A panel még frissítést vagy más műveletet végez. Várd meg, amíg befejezi, majd próbálkozz újra. Sikeres frissítéskor ez a javítás automatikusan bezárul.",
-          "retry_no_longer_needed": "Ezt a telepítést már nem kell újrapróbálni. Ha ismét jelentkezik hiba, nyisd meg újra a javítást.",
-          "send_failed": "A jelentést nem sikerült elküldeni. A másoláshoz válaszd a Támogatási jelentés lehetőséget, majd illeszd be egy új hibajegybe ezen a címen: {issue_url}."
-        }
-      }
-    },
-    "installer_failure_health_check_failed": {
-      "title": "A Panel Assistant nem ment át az állapotellenőrzésen ezen a panelen: {panel}",
-      "fix_flow": {
-        "step": {
-          "init": {
-            "title": "Ellenőrizd a telepítést a panelen",
-            "description": "Ha a Panel Assistant megjeleníti az irányítópultodat, használhatod tovább, és később is elvégezheted ezt az ellenőrzést.\n\nAz alkalmazás elindult, de a Home Assistant nem tudta ellenőrizni, hogy használatra kész-e.\n\n1. Ellenőrizd, hogy a panel be van-e kapcsolva, és a megszokott Wi-Fi- vagy vezetékes hálózatához csatlakozik-e, majd nyisd meg rajta a Panel Assistantot.\n2. Fejezd be a panelen látható esetleges beállításokat, majd válaszd itt az újrapróbálkozást. Ha ismét sikertelen, nyisd meg a támogatási jelentést a rögzített hiba megtekintéséhez.\n\n[Helyreállítási lépések]({repair_url}) · [További információ]({learn_more_url})",
-            "menu_options": {
-              "retry": "Próbáld újra",
-              "send_report": "Küldés a fejlesztőnek",
-              "support_report": "Támogatási jelentés",
-              "clear_error": "Hiba törlése"
-            }
-          },
-          "send_report": {
-            "title": "Küldés a fejlesztőnek",
-            "description": "Ezzel a teljes jelentést elküldöd a Panel Assistant fejlesztőjének. A jelentés tartalmazza a panel nevét, címét és modelljét, a Panel Assistant és a Home Assistant verzióit, a hiba részleteit és a panel közelmúltbeli figyelmeztetéseit. Csak a Panel Assistant fejlesztője olvashatja.\n\nA javításhoz:\n1. Olvasd el, [hogyan használjuk a támogatási jelentéseket]({guide_url}).\n2. A jelentés elküldéséhez válaszd a **Mehet** gombot. Ha magad szeretnéd másolni, a **Támogatási jelentés** továbbra is elérhető.\n\n[További információ]({learn_more_url})"
-          },
-          "report_sent": {
-            "title": "Jelentés elküldve",
-            "description": "A jelentés elküldve. A hivatkozási azonosítód: **{reference}**.\n\nA javításhoz:\n1. [Nyiss GitHub-hibajegyet az előre kitöltött azonosítóval]({issue_url}), és írd le, mit csináltál. A jelentést csak a fejlesztő olvashatja, ezért a(z) {reference} azonosítót is add meg, ha erről a problémáról a GitHubon vagy Discordon írsz.\n2. A menübe való visszatéréshez válaszd a **Mehet** gombot. Amíg ez a javítás nyitva van, a **Küldés a fejlesztőnek** lehetőség újra ugyanezt az azonosítót jeleníti meg.\n\n[További információ]({learn_more_url})"
-          },
-          "support_report": {
-            "title": "Támogatási jelentés",
-            "description": "A jelentés a sikertelen telepítés vagy frissítés mentett részleteit tartalmazza.\n\nA javításhoz:\n1. Olvasd el, [hogyan használd ezt a támogatási jelentést]({guide_url}).\n2. Ellenőrizd, tartalmaz-e bizalmas adatokat, majd másold be egy [új hibajegybe a Panel Assistant integrációhoz]({issue_url}).\n\n[További információ]({learn_more_url}){storage_guidance}",
-            "data": {
-              "report": "Jelentés"
-            },
-            "data_description": {
-              "report": "Kattints a jelentésbe, válaszd az Összes kijelölése, majd a Másolás parancsot. A rövidített jelentés elfér egy GitHub-hibajegyben. A Küldés a fejlesztőnek lehetőség minden részletet elküld."
-            }
-          },
-          "clear_error": {
-            "title": "Hiba törlése",
-            "description": "A hiba törlése eltávolítja a mentett jelentést. A panelen semmi sem változik.\n\nA javításhoz:\n1. Először [mentsd a támogatási jelentést]({guide_url}), ha szükséged van rá.\n2. A hiba és a jelentés eltávolításához válaszd a **Mehet** gombot.\n\n[További információ]({learn_more_url})"
-          },
-          "retry_error": {
-            "title": "Az újrapróbálkozás nem fejeződött be ({panel})",
-            "description": "Az újrapróbálkozás nem fejeződött be, ezért a hiba és a jelentése megmarad a Javítások között.{retry_guidance}\n\nA javításhoz:\n1. Kövesd a [helyreállítási lépéseket]({repair_url}).\n2. Az újrapróbálkozás előtt válaszd a **Mehet** gombot, majd a **Támogatási jelentés** lehetőséget az ok ellenőrzéséhez.\n\n[További információ]({learn_more_url})"
-          }
-        },
-        "progress": {
-          "retrying": "A Home Assistant újrapróbálja a mentett műveletet a(z) {panel} panelen. Az eredmény itt jelenik meg, amikor a próbálkozás véget ér.\n\nHa a(z) {panel} panelen a Google Play Protect azt kérdezi, hogy „Elküldi az alkalmazást biztonsági ellenőrzésre?”, koppints a kérdés egyik gombjára a panelen. Az újrapróbálkozás addig vár.\n\nHagyd nyitva ezt a párbeszédablakot a próbálkozás végéig. Ha bezárod, a Home Assistant leállíthatja az újrapróbálkozás követését, miközben a művelet a(z) {panel} panelen a háttérben folytatódhat. Mielőtt újra próbálkoznál, nézd meg a Javítások részt.\n\n[Újrapróbálkozási útmutató]({repair_url}) · [További információ]({learn_more_url})"
-        },
-        "error": {
-          "retry_target_changed": "Home Assistant stopped the retry because it could not confirm that this is the panel from the earlier installation attempt. Check that the panel is on and connected to your network, then try again. If this message returns, add the panel again in Settings → Devices & services, using its current network address.",
-          "retry_release_changed": "Home Assistant could not get the exact Panel Assistant version that the earlier attempt used. Check that Home Assistant has internet access, then try again. If this message returns, start a new installation or update instead.",
-          "retry_credential_changed": "Home Assistant's key for connecting to panels has changed since the earlier attempt, so this retry cannot continue. Add the panel again in Settings → Devices & services, and allow Home Assistant on the panel if it asks.",
-          "retry_panel_ambiguous": "Home Assistant could not confirm that the Panel Assistant app on the panel is the version from the earlier attempt, so no new installation was started. Open Panel Assistant on the panel, then add the panel again in Settings → Devices & services.",
-          "retry_cannot_prove_safe": "Home Assistant could not check everything it needs for a safe retry. Check that the panel is on and connected to your network, and that Home Assistant has internet access, then try again.",
-          "retry_update_unavailable": "The panel's update control is unavailable. In Settings → Devices & services, open Panel Assistant, reload this panel, then try again.",
-          "retry_finalization": "The app is ready, but Home Assistant could not finish adding the panel. Finish any setup shown on the panel, then try again.",
-          "retry_failed": "Az újrapróbálkozás sikertelen. A részletek a támogatási jelentésben találhatók.",
-          "retry_failed_reason": "{retry_reason} Ha az újrapróbálkozás nem segíthet, válaszd a Mehet gombot, majd a Hiba törlése lehetőséget.",
-          "retry_panel_busy": "A panel még frissítést vagy más műveletet végez. Várd meg, amíg befejezi, majd próbálkozz újra. Sikeres frissítéskor ez a javítás automatikusan bezárul.",
-          "retry_no_longer_needed": "Ezt a telepítést már nem kell újrapróbálni. Ha ismét jelentkezik hiba, nyisd meg újra a javítást.",
           "send_failed": "A jelentést nem sikerült elküldeni. A másoláshoz válaszd a Támogatási jelentés lehetőséget, majd illeszd be egy új hibajegybe ezen a címen: {issue_url}."
         }
       }
@@ -2316,7 +2190,6 @@
           "retry_failed": "Az újrapróbálkozás sikertelen. A részletek a támogatási jelentésben találhatók.",
           "retry_failed_reason": "{retry_reason} Ha az újrapróbálkozás nem segíthet, válaszd a Mehet gombot, majd a Hiba törlése lehetőséget.",
           "retry_panel_busy": "A panel még frissítést vagy más műveletet végez. Várd meg, amíg befejezi, majd próbálkozz újra. Sikeres frissítéskor ez a javítás automatikusan bezárul.",
-          "retry_no_longer_needed": "Ezt a telepítést már nem kell újrapróbálni. Ha ismét jelentkezik hiba, nyisd meg újra a javítást.",
           "send_failed": "A jelentést nem sikerült elküldeni. A másoláshoz válaszd a Támogatási jelentés lehetőséget, majd illeszd be egy új hibajegybe ezen a címen: {issue_url}."
         }
       }
@@ -2376,7 +2249,6 @@
           "retry_failed": "Az újrapróbálkozás sikertelen. A részletek a támogatási jelentésben találhatók.",
           "retry_failed_reason": "{retry_reason} Ha az újrapróbálkozás nem segíthet, válaszd a Mehet gombot, majd a Hiba törlése lehetőséget.",
           "retry_panel_busy": "A panel még frissítést vagy más műveletet végez. Várd meg, amíg befejezi, majd próbálkozz újra. Sikeres frissítéskor ez a javítás automatikusan bezárul.",
-          "retry_no_longer_needed": "Ezt a telepítést már nem kell újrapróbálni. Ha ismét jelentkezik hiba, nyisd meg újra a javítást.",
           "send_failed": "A jelentést nem sikerült elküldeni. A másoláshoz válaszd a Támogatási jelentés lehetőséget, majd illeszd be egy új hibajegybe ezen a címen: {issue_url}."
         }
       }
@@ -2436,7 +2308,6 @@
           "retry_failed": "Az újrapróbálkozás sikertelen. A részletek a támogatási jelentésben találhatók.",
           "retry_failed_reason": "{retry_reason} Ha az újrapróbálkozás nem segíthet, válaszd a Mehet gombot, majd a Hiba törlése lehetőséget.",
           "retry_panel_busy": "A panel még frissítést vagy más műveletet végez. Várd meg, amíg befejezi, majd próbálkozz újra. Sikeres frissítéskor ez a javítás automatikusan bezárul.",
-          "retry_no_longer_needed": "Ezt a telepítést már nem kell újrapróbálni. Ha ismét jelentkezik hiba, nyisd meg újra a javítást.",
           "send_failed": "A jelentést nem sikerült elküldeni. A másoláshoz válaszd a Támogatási jelentés lehetőséget, majd illeszd be egy új hibajegybe ezen a címen: {issue_url}."
         }
       }
@@ -2519,7 +2390,6 @@
           "retry_failed": "Az újrapróbálkozás sikertelen. A részletek a támogatási jelentésben találhatók.",
           "retry_failed_reason": "{retry_reason} Ha az újrapróbálkozás nem segíthet, válaszd a Mehet gombot, majd a Hiba törlése lehetőséget.",
           "retry_panel_busy": "A panel még frissítést vagy más műveletet végez. Várd meg, amíg befejezi, majd próbálkozz újra. Sikeres frissítéskor ez a javítás automatikusan bezárul.",
-          "retry_no_longer_needed": "Ezt a telepítést már nem kell újrapróbálni. Ha ismét jelentkezik hiba, nyisd meg újra a javítást.",
           "cannot_connect": "Home Assistant could not get an answer from Panel Assistant on the panel. Check that the panel is on, that Panel Assistant is running on it, and that no firewall stops Home Assistant from connecting to it (usually on port 8888), then try again.",
           "invalid_install_address": "Home Assistant cannot use this panel address. Use the panel's IP address, such as 192.168.1.20, or a hostname made only of letters, numbers, hyphens and dots.",
           "install_resolution_failed": "Home Assistant could not find the panel by its name on your network. Check that the panel is on and connected to your network, then try again. If it keeps happening, restart your router and try again.",
@@ -2621,7 +2491,6 @@
           "retry_failed": "Az újrapróbálkozás sikertelen. A részletek a támogatási jelentésben találhatók.",
           "retry_failed_reason": "{retry_reason} Ha az újrapróbálkozás nem segíthet, válaszd a Mehet gombot, majd a Hiba törlése lehetőséget.",
           "retry_panel_busy": "A panel még frissítést vagy más műveletet végez. Várd meg, amíg befejezi, majd próbálkozz újra. Sikeres frissítéskor ez a javítás automatikusan bezárul.",
-          "retry_no_longer_needed": "Ezt a telepítést már nem kell újrapróbálni. Ha ismét jelentkezik hiba, nyisd meg újra a javítást.",
           "cannot_connect": "Home Assistant could not get an answer from Panel Assistant on the panel. Check that the panel is on, that Panel Assistant is running on it, and that no firewall stops Home Assistant from connecting to it (usually on port 8888), then try again.",
           "invalid_install_address": "Home Assistant cannot use this panel address. Use the panel's IP address, such as 192.168.1.20, or a hostname made only of letters, numbers, hyphens and dots.",
           "install_resolution_failed": "Home Assistant could not find the panel by its name on your network. Check that the panel is on and connected to your network, then try again. If it keeps happening, restart your router and try again.",
@@ -2723,7 +2592,6 @@
           "retry_failed": "Az újrapróbálkozás sikertelen. A részletek a támogatási jelentésben találhatók.",
           "retry_failed_reason": "{retry_reason} Ha az újrapróbálkozás nem segíthet, válaszd a Mehet gombot, majd a Hiba törlése lehetőséget.",
           "retry_panel_busy": "A panel még frissítést vagy más műveletet végez. Várd meg, amíg befejezi, majd próbálkozz újra. Sikeres frissítéskor ez a javítás automatikusan bezárul.",
-          "retry_no_longer_needed": "Ezt a telepítést már nem kell újrapróbálni. Ha ismét jelentkezik hiba, nyisd meg újra a javítást.",
           "cannot_connect": "Home Assistant could not get an answer from Panel Assistant on the panel. Check that the panel is on, that Panel Assistant is running on it, and that no firewall stops Home Assistant from connecting to it (usually on port 8888), then try again.",
           "invalid_install_address": "Home Assistant cannot use this panel address. Use the panel's IP address, such as 192.168.1.20, or a hostname made only of letters, numbers, hyphens and dots.",
           "install_resolution_failed": "Home Assistant could not find the panel by its name on your network. Check that the panel is on and connected to your network, then try again. If it keeps happening, restart your router and try again.",
@@ -2824,7 +2692,6 @@
           "retry_finalization": "The app is ready, but Home Assistant could not finish adding the panel. Finish any setup shown on the panel, then try again.",
           "retry_failed": "Az újrapróbálkozás sikertelen. A részletek a támogatási jelentésben találhatók.",
           "retry_failed_reason": "{retry_reason} Ha az újrapróbálkozás nem segíthet, válaszd a Mehet gombot, majd a Hiba törlése lehetőséget.",
-          "retry_no_longer_needed": "Ezt a telepítést már nem kell újrapróbálni. Ha ismét jelentkezik hiba, nyisd meg újra a javítást.",
           "retry_panel_busy": "A panel még frissítést vagy más műveletet végez. Várd meg, amíg befejezi, majd próbálkozz újra. Sikeres frissítéskor ez a javítás automatikusan bezárul.",
           "cannot_connect": "Home Assistant could not get an answer from Panel Assistant on the panel. Check that the panel is on, that Panel Assistant is running on it, and that no firewall stops Home Assistant from connecting to it (usually on port 8888), then try again.",
           "invalid_install_address": "Home Assistant cannot use this panel address. Use the panel's IP address, such as 192.168.1.20, or a hostname made only of letters, numbers, hyphens and dots.",
@@ -2915,7 +2782,6 @@
           "retry_failed": "Az újrapróbálkozás sikertelen. A részletek a támogatási jelentésben találhatók.",
           "retry_failed_reason": "{retry_reason} Ha az újrapróbálkozás nem segíthet, válaszd a Mehet gombot, majd a Hiba törlése lehetőséget.",
           "retry_panel_busy": "A panel még frissítést vagy más műveletet végez. Várd meg, amíg befejezi, majd próbálkozz újra. Sikeres frissítéskor ez a javítás automatikusan bezárul.",
-          "retry_no_longer_needed": "Ezt a telepítést már nem kell újrapróbálni. Ha ismét jelentkezik hiba, nyisd meg újra a javítást.",
           "send_failed": "A jelentést nem sikerült elküldeni. A másoláshoz válaszd a Támogatási jelentés lehetőséget, majd illeszd be egy új hibajegybe ezen a címen: {issue_url}."
         },
         "abort": {
@@ -3259,7 +3125,6 @@
           "retry_failed": "Az újrapróbálkozás sikertelen. A részletek a támogatási jelentésben találhatók.",
           "retry_failed_reason": "{retry_reason} Ha az újrapróbálkozás nem segíthet, válaszd a Mehet gombot, majd a Hiba törlése lehetőséget.",
           "retry_panel_busy": "A panel még frissítést vagy más műveletet végez. Várd meg, amíg befejezi, majd próbálkozz újra. Sikeres frissítéskor ez a javítás automatikusan bezárul.",
-          "retry_no_longer_needed": "Ezt a telepítést már nem kell újrapróbálni. Ha ismét jelentkezik hiba, nyisd meg újra a javítást.",
           "cannot_connect": "Home Assistant could not get an answer from Panel Assistant on the panel. Check that the panel is on, that Panel Assistant is running on it, and that no firewall stops Home Assistant from connecting to it (usually on port 8888), then try again.",
           "invalid_install_address": "Home Assistant cannot use this panel address. Use the panel's IP address, such as 192.168.1.20, or a hostname made only of letters, numbers, hyphens and dots.",
           "install_resolution_failed": "Home Assistant could not find the panel by its name on your network. Check that the panel is on and connected to your network, then try again. If it keeps happening, restart your router and try again.",
@@ -3560,7 +3425,6 @@
             "description": "If the dashboard on {panel} is working, this can wait until you need one of the remaining setup features.\n\n1. Read [the Repairs help]({learn_more_url}).\n2. Choose the option to finish setup now to retry. To leave the panel as it is, choose to stop setup reminders. If you stop, Panel Assistant may still be unable to act as the home screen (if you chose it during setup) or lock the screen, and setup changes specific to this model may remain unapplied. Setup actions that were already sent may still take effect. Your next install or update runs the setup step again.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "confirm_setup": "Beállítás befejezése most",
-              "reopen_update": "A frissítési javítás újbóli megnyitása",
               "stop_asking": "Ne kérdezze újra",
               "send_report": "Küldés a fejlesztőnek",
               "support_report": "Támogatási jelentés"
@@ -3606,7 +3470,6 @@
           }
         },
         "error": {
-          "panel_not_ready": "A(z) {panel} panel még nem áll készen: nem válaszolt, a saját beállítása még nem fejeződött be, vagy még folyamatban van a kérése, hogy az alkalmazás legyen a kezdőképernyő. Ellenőrizd, hogy a panel be van kapcsolva, és befejeződött a beállítása, majd válaszd újra a Mehet gombot.\n\nAz ellenőrzés eredménye: {reason}",
           "panel_busy": "Egy másik művelet használja a(z) {panel} panelt. Ha befejeződött, válaszd újra a Mehet gombot.",
           "panel_not_loaded": "A Home Assistant még nem töltötte be a(z) {panel} panelt. A Beállítások → Eszközök és szolgáltatások oldalon ellenőrizd, hogy a Panel Assistant engedélyezve van-e ehhez a panelhez, és befejeződött-e a betöltése. Utána válaszd újra a Mehet gombot.",
           "panel_unreachable": "A Home Assistant nem érte el a(z) {panel} panelt. Ellenőrizd, hogy be van-e kapcsolva és csatlakozik-e a hálózathoz, majd válaszd újra a Mehet gombot.",
