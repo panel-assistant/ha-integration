@@ -12694,8 +12694,7 @@ var pr = class {
 			let n = U("label", { class: "vw-chip" });
 			return n.append(t, U("span", {}, e.phrase)), n;
 		});
-		let l = t.assist_pipelines.filter((e) => typeof e?.id == "string" && typeof e.name == "string"), u = [{ head: !0 }, ...s];
-		F(this.#u("voice-list"), u, (e) => e.head ? "head" : e.id, (e) => JSON.stringify([
+		let l = t.assist_pipelines.filter((e) => typeof e?.id == "string" && typeof e.name == "string"), u = [{ head: !0 }, ...s], p = F(this.#u("voice-list"), u, (e) => e.head ? "head" : e.id, (e) => JSON.stringify([
 			e,
 			o.has(e.id),
 			t.pipelines[e.id] ?? "",
@@ -12741,36 +12740,40 @@ var pr = class {
 				pipeline: c.value
 			}));
 			let u = U("div", { class: "vw-ctl" });
-			return u.append(c), r.append(i, a, u), r;
+			return u.append(c), r.append(i, a, u), r.pipeline = c, r;
 		});
-		let p = this.#u("voice-add"), m = t.community.filter((e) => typeof e?.id == "string" && typeof e.phrase == "string"), h = JSON.stringify([m, c]);
-		if (p.dataset?.signature !== h) {
-			let t = p.value;
-			if (p.replaceChildren(), m.length) {
+		if (!this.#a) for (let { item: e, pipeline: n } of p) {
+			let r = t.pipelines[e.id] ?? "";
+			n && n.value !== r && (n.value = r);
+		}
+		let m = this.#u("voice-add"), h = t.community.filter((e) => typeof e?.id == "string" && typeof e.phrase == "string"), g = JSON.stringify([h, c]);
+		if (m.dataset?.signature !== g) {
+			let t = m.value;
+			if (m.replaceChildren(), h.length) {
 				let t = U("optgroup", { label: e.voiceCommunity });
-				t.append(...m.map((e) => G(e.id, e.phrase))), p.append(t);
+				t.append(...h.map((e) => G(e.id, e.phrase))), m.append(t);
 			}
 			let n = U("optgroup", { label: e.voiceOwn });
-			n.append(G("import", e.voiceImport)), p.append(n), p.value = t, p.value ||= m[0]?.id ?? "import", p.dataset && (p.dataset.signature = h);
+			n.append(G("import", e.voiceImport)), m.append(n), m.value = t, m.value ||= h[0]?.id ?? "import", m.dataset && (m.dataset.signature = g);
 		}
 		this.#a || (this.#u("voice-stop").checked = t.stop_word === !0);
-		let g = t.differed.filter((e) => typeof e?.panel == "string");
-		N(this.#u("voice-differed"), g.length === 0);
-		let _ = g.map((t) => {
+		let _ = t.differed.filter((e) => typeof e?.panel == "string");
+		N(this.#u("voice-differed"), _.length === 0);
+		let v = _.map((t) => {
 			let n = [];
 			return t.gains?.length && n.push(f(e.voiceDifferedAdds, { words: t.gains.join(", ") })), t.loses?.length && n.push(f(e.voiceDifferedDrops, { words: t.loses.join(", ") })), `${t.panel} (${n.join("; ")})`;
 		});
-		j(this.#u("voice-differed-text"), g.length ? `${e.voiceDiffered} ${_.join(", ")}.` : "");
-		let v = t.status, y = [];
-		t.seeded ? Array.isArray(v.following) && v.following.length && y.push(["ok", d(e, "voiceFollowing", "voiceFollowing", v.following.length, { count: v.following.length })]) : y.push(["", e.voiceUnseeded]);
-		for (let [t, n] of [[v.installing, e.voiceInstalling], [v.no_copy, e.voiceNoCopy]]) for (let e of Array.isArray(t) ? t : []) typeof e?.panel == "string" && Array.isArray(e.words) && y.push(["warn", f(n, {
+		j(this.#u("voice-differed-text"), _.length ? `${e.voiceDiffered} ${v.join(", ")}.` : "");
+		let y = t.status, b = [];
+		t.seeded ? Array.isArray(y.following) && y.following.length && b.push(["ok", d(e, "voiceFollowing", "voiceFollowing", y.following.length, { count: y.following.length })]) : b.push(["", e.voiceUnseeded]);
+		for (let [t, n] of [[y.installing, e.voiceInstalling], [y.no_copy, e.voiceNoCopy]]) for (let e of Array.isArray(t) ? t : []) typeof e?.panel == "string" && Array.isArray(e.words) && b.push(["warn", f(n, {
 			words: e.words.join(", "),
 			panel: e.panel
 		})]);
-		for (let t of Array.isArray(v.cannot_follow) ? v.cannot_follow : []) typeof t == "string" && y.push(["warn", f(e.voiceCannotFollow, { panel: t })]);
-		F(this.#u("voice-status"), y, (e) => e.join("\n"), () => "", ([e, t]) => U("span", e ? { class: e } : {}, t)), N(this.#u("voice-status"), y.length === 0);
-		let b = this.#u("voice-result");
-		j(b, this.#o ? e[this.#o.key] ?? "" : ""), N(this.#u("row-voice-result"), !this.#o), M(b, "data-kind", this.#o ? this.#o.kind : null);
+		for (let t of Array.isArray(y.cannot_follow) ? y.cannot_follow : []) typeof t == "string" && b.push(["warn", f(e.voiceCannotFollow, { panel: t })]);
+		F(this.#u("voice-status"), b, (e) => e.join("\n"), () => "", ([e, t]) => U("span", e ? { class: e } : {}, t)), N(this.#u("voice-status"), b.length === 0);
+		let x = this.#u("voice-result");
+		j(x, this.#o ? e[this.#o.key] ?? "" : ""), N(this.#u("row-voice-result"), !this.#o), M(x, "data-kind", this.#o ? this.#o.kind : null);
 	}
 }, mr = "<section class=\"card\" id=\"search-card\"><h2 id=\"search-card-title\"></h2>\n      <div class=\"frow frow-compact\"><div class=\"flabel\"><span><label for=\"search-on\" id=\"label-search\"></label></span><small id=\"desc-search\" class=\"fsum\"></small></div><label class=\"fctl\"><input id=\"search-on\" type=\"checkbox\"><span class=\"toggle\"></span></label></div>\n      <div id=\"row-search-result\" class=\"frow\" hidden><p id=\"search-result\" class=\"flabel muted\" role=\"status\" aria-live=\"polite\"></p></div>\n    </section>", hr = {
 	"search-card-title": "searchCard",
