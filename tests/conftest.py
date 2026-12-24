@@ -94,9 +94,9 @@ def _stock_profiles_parsed_once(
     pure-Python parser, which was a third of a loaded entry's setup. Each worker
     still runs the real parser over the real files once and hands every test its
     own copy, so a test that mutates what it gets cannot affect another. The
-    start-cost budget measures a real setup, so it parses every time.
+    cost budgets measure the real parses, so they do every one.
     """
-    if request.path.name == "test_startup_cost.py":
+    if request.path.name in ("test_startup_cost.py", "test_steady_state_cost.py"):
         return
     monkeypatch.setattr(profile_library, "_stock", lambda: deepcopy(_stock_profiles()))
     monkeypatch.setattr(profile_discovery_runtime, "_document_rules", _rules_of)
@@ -179,6 +179,7 @@ def _no_stable_release_from_github(
         "test_lan_staged_update.py",
         "test_session_first.py",
         "test_session_update.py",
+        "test_steady_state_cost.py",
     ) and request.node.name != (
         "test_coordinator_routes_by_package_and_ignores_the_old_app"
     ):

@@ -58,9 +58,11 @@ def _index(client: HaPaneldClient) -> int:
     return int(client.address.host.rsplit(".", 1)[1])
 
 
-def _entries(hass: HomeAssistant, count: int = PANELS) -> list[MockConfigEntry]:
+def _entries(
+    hass: HomeAssistant, count: int = PANELS, *, first: int = 1
+) -> list[MockConfigEntry]:
     entries = []
-    for index in range(1, count + 1):
+    for index in range(first, count + 1):
         entry = MockConfigEntry(
             domain=DOMAIN,
             title=f"panel {index}",
