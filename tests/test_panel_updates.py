@@ -47,6 +47,7 @@ from custom_components.panel_assistant.panel_updates import (
 from custom_components.panel_assistant.release import ReleaseArtifact
 from custom_components.panel_assistant.repairs_failure import (
     async_clear_failure,
+    async_clear_update_failure_if_installed,
     async_record_apk_submission,
     async_record_update_failure,
 )
@@ -1238,6 +1239,34 @@ async def test_the_others_continue_once_the_unproven_build_is_dealt_with(
         installed = "1.1.1"
     await hass.async_block_till_done()
     assert (garage.installs, porch.installs) == ([installed], [installed])
+
+
+async def test_a_newer_build_proven_on_the_held_panel_lets_the_others_have_the_older(
+    hass: HomeAssistant, hass_storage: dict[str, Any]
+) -> None:
+    """A decision, not a consequence: no panel has shown it runs the older build."""
+    _, (attic, garage, porch) = await _three(hass, hass_storage, "unproven")
+    assert (garage.installs, porch.installs) == ([], [])
+
+    # The owner installs a newer release there, and the panel comes back on it.
+    attic._attr_installed_version = attic._attr_latest_version = "1.2.0"
+    newer = ReleaseArtifact("v1.2.0", "1.2.0", "a.apk", "https://x.invalid", "2" * 64)
+    await async_record_apk_submission(hass, "a", "1.2.0", newer)
+    await async_clear_update_failure_if_installed(
+        hass,
+        "a",
+        "1.2.0",
+        950,
+        verified_success=True,
+        app_completed=True,
+        webview_completed=True,
+        installed_package=PACKAGE_ID,
+        verified_successor=True,
+        verified_stable_code=950,
+        installed_artifact=newer,
+    )
+    await hass.async_block_till_done()
+    assert (garage.installs, porch.installs) == (["1.1.0"], ["1.1.0"])
 
 
 async def test_a_build_unproven_again_after_the_owner_cleared_it_stops_the_others_again(

@@ -462,10 +462,10 @@ async def async_unproven_app_builds(
     """Take one snapshot of unanswered app builds across the requested panels.
 
     A build is on this list from the moment its install request leaves Home
-    Assistant until the panel reports that build, refuses it, says why the
-    install failed, or the owner clears the update's Repair. A panel that
-    answered is still running its app; one that was offline, or failed
-    before anything was sent, was never asked.
+    Assistant until the panel reports that build, finishes updating to a newer one,
+    refuses it, says why the install failed, or the owner clears the update's
+    Repair. A panel that answered is still running its app; one that was
+    offline, or failed before anything was sent, was never asked.
 
     ``settled_only`` leaves out the receipt of a delivery that is still in
     flight: it holds the others like any other, but nobody has to act on it.

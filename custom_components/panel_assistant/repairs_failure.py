@@ -410,12 +410,6 @@ async def async_clear_update_failure_if_installed(
         event: dict[str, Any], record: dict[str, Any], *, successor: bool
     ) -> bool:
         sha = installed_artifact.sha256 if installed_artifact is not None else None
-        if installed_artifact is not None:
-            target = event.get("target_version")
-            if isinstance(target, str):
-                saved = _saved_app_build(target, event.get("artifact"))
-                if saved.sha256 is not None:
-                    return saved.matches(installed_version, installed_artifact)
         events = record.get("events")
         if sha is None and isinstance(events, list):
             for proof in reversed(events):
@@ -619,9 +613,9 @@ async def async_clear_update_failure_if_installed(
             issue_id,
             cleared,
             reached,
-            retain_apk=lambda event, record: (
-                not matches(event, record, successor=verified_successor)
-            ),
+            # ``reached`` proved the running build, and no older one installs
+            # over it: a delivery of one is settled, for the other panels too.
+            retain_apk=lambda event, record: not matches(event, record, successor=True),
         ),
         "Resolve proved panel update",
     )
