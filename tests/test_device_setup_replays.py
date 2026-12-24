@@ -782,6 +782,26 @@ async def test_an_update_that_fails_after_try_again_keeps_the_setup(
     assert CONF_DEVICE_SETUP_OWED in entry.data
 
 
+async def test_stop_asking_during_the_first_try_leaves_the_panel_alone(
+    hass: HomeAssistant,
+    panel: Any,  # noqa: F811
+) -> None:
+    """An older Repair still stands as an update's pass connects."""
+    await _prepare_repair(panel)
+    entry = panel.entry
+    panel.state.pause_at = "connect"
+    device_setup.async_start(hass, entry)
+    async with asyncio.timeout(20):
+        await panel.state.paused.wait()
+    device_setup.async_stop_asking(hass, entry)
+    panel.state.pause_at = None
+    panel.state.resume.set()
+    await _pass_ended(hass, entry)
+    calls = panel.directory / "calls"
+    assert not calls.exists() or "set-active-admin" not in calls.read_text()
+    _assert_finished(hass, entry)
+
+
 async def test_a_restart_brings_the_repair_back_and_submit_still_works(
     hass: HomeAssistant,
     panel: Any,  # noqa: F811

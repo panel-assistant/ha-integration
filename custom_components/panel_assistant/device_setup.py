@@ -648,6 +648,8 @@ async def _async_run(
     retry: bool = False,
 ) -> None:
     """Try the pass a bounded number of times, then leave the Repair."""
+    # The task starts eagerly: its first try runs before ``async_start`` has it.
+    run.task = asyncio.current_task()
     # Only Try again runs the pass while its update Repair still stands; any
     # other caller that finds the update unconfirmed leaves the pass to it.
     # Judged as the caller starts the pass, before any wait for grants.
