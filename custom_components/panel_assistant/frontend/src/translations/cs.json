@@ -175,6 +175,12 @@
     "doneOpening": "Přesměrování na nastavení panelu…",
     "doneManual": "Dokončete nastavení na obrazovce panelu.",
     "doneNoWifi": "Tento panel ještě není připojen k Wi-Fi. Připojte jej na panelu k Wi-Fi a poté dokončete nastavení.",
+    "wifiHeading": "Připojte panel k Wi-Fi",
+    "wifiOpenedBody": "Váš panel ještě není připojen k Wi-Fi. Na obrazovce panelu jsme otevřeli nastavení Wi-Fi — vyberte svou síť Wi-Fi a připojte se tam.",
+    "wifiManualBody": "Váš panel ještě není připojen k Wi-Fi. Otevřete na obrazovce panelu nastavení Wi-Fi, vyberte svou síť Wi-Fi a připojte se tam.",
+    "wifiWaiting": "Čeká se, až se panel připojí k Wi-Fi. Nechte kabel zapojený — nastavení zde bude automaticky pokračovat.",
+    "wifiOpenAgain": "Znovu otevřít nastavení Wi-Fi",
+    "wifiSkip": "Přeskočit a dokončit na panelu",
     "openSetup": "Otevřít nastavení panelu",
     "errorHeading": "To se nepodařilo",
     "tryAgain": "Zkusit znovu",
@@ -241,6 +247,7 @@
     "setupMissing": "nenalezeno; nastavení pokračuje na panelu",
     "setupNoNetwork": "panel není připojen k Wi-Fi ani k Ethernetu; nastavení pokračuje na panelu",
     "setupProbeFailed": "nepodařilo se přečíst; nastavení pokračuje na panelu",
+    "wifiSettings": "Nastavení Wi-Fi",
     "webview": "WebView"
   },
   "allPanels": {

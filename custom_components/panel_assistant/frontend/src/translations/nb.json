@@ -175,6 +175,12 @@
     "doneOpening": "Åpner oppsettet for panelet …",
     "doneManual": "Fullfør oppsettet på skjermen til panelet.",
     "doneNoWifi": "Dette panelet er ikke koblet til Wi-Fi ennå. Koble det til Wi-Fi på panelet, og fullfør deretter oppsettet.",
+    "wifiHeading": "Koble panelet til Wi-Fi",
+    "wifiOpenedBody": "Panelet er ikke på Wi-Fi ennå. Vi åpnet Wi-Fi-innstillingene på panelets skjerm — velg Wi-Fi-nettverket ditt og koble til der.",
+    "wifiManualBody": "Panelet er ikke på Wi-Fi ennå. Åpne Wi-Fi-innstillingene på panelets skjerm, velg Wi-Fi-nettverket ditt og koble til der.",
+    "wifiWaiting": "Venter på at panelet skal koble til Wi-Fi. La kabelen stå i — oppsettet fortsetter her automatisk.",
+    "wifiOpenAgain": "Åpne Wi-Fi-innstillinger igjen",
+    "wifiSkip": "Hopp over og fullfør på panelet",
     "openSetup": "Åpne paneloppsettet",
     "errorHeading": "Det fungerte ikke",
     "tryAgain": "Prøv igjen",
@@ -241,6 +247,7 @@
     "setupMissing": "ikke funnet. Oppsettet fortsetter på panelet.",
     "setupNoNetwork": "panelet er ikke koblet til Wi-Fi eller Ethernet. Oppsettet fortsetter på panelet.",
     "setupProbeFailed": "kunne ikke leses. Oppsettet fortsetter på panelet.",
+    "wifiSettings": "Wi-Fi-innstillinger",
     "webview": "WebView"
   },
   "allPanels": {

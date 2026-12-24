@@ -522,19 +522,29 @@ class SessionCarrier:
         return data, self.backup_fingerprint
 
     async def async_restore_panel(
-        self, archive: bytes, *, dry_run: bool
+        self,
+        archive: bytes,
+        *,
+        dry_run: bool,
+        session: transport_sessions.PanelSession | None = None,
     ) -> dict[str, Any]:
-        """Have the panel fetch a kept archive and preview or apply it."""
-        self._managing_session()
+        """Have the panel fetch a kept archive and preview or apply it.
+
+        Only ``session``, or else the one current now, is ever sent the request.
+        """
+        session = self._managing_session() if session is None else session
         blobs = async_get_blobs(self._hass)
         token, reference = await blobs.async_download(
             self._entry_id, archive, "application/zip"
         )
         try:
+            if self._managing_session() is not session:
+                raise SessionNotServedError
             outcome = await self._request(
                 OP_RESTORE,
                 BACKUP_TIMEOUT_SECONDS,
                 {"blob": reference, "dry_run": "1" if dry_run else "0"},
+                session=session,
             )
         finally:
             blobs.discard(token)
