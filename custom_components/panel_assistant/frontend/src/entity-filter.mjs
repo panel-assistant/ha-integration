@@ -279,6 +279,8 @@ export class EntityFilter {
     if (!this.#active || this.#host.hass()?.user?.is_admin === false) return;
     const connection = this.#connection;
     if (this.#subscription && this.#subscription.connection === connection) return;
+    // A request made while Home Assistant is away is sent when it is back, beside the one the reconnect makes.
+    if (connection?.connected === false) return;
     const subscription = { connection, epoch: this.#socketEpoch, unsubscribe: null, unavailable: false };
     this.#subscription = subscription;
     // Install custody first: Core may send initial invalidation before subscribeMessage resolves.

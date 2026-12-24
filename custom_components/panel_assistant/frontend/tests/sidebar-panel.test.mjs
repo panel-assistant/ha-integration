@@ -310,6 +310,31 @@ test('the panel picker keeps the served tab, drops its anchor, and follows later
   store.clear();
 });
 
+test('a list, panel or Entity filter asked for while Home Assistant is away is asked for once, when it is back', async () => {
+  const back = async hass => { hass.connection.connected = true; hass.connection.listeners.get('ready')(); await tick(); };
+  // The list's first request goes with the connection, and its retry falls due before Home Assistant is back.
+  const lost = fakeHass();
+  const subscribe = lost.connection.subscribeMessage;
+  lost.connection.subscribeMessage = () => Promise.reject(Error('Connection lost'));
+  await mount(lost); await tick();
+  lost.connection.subscribeMessage = subscribe;
+  lost.connection.connected = false;
+  await retry();
+  await back(lost);
+  assert.equal(lost.lists.filter(list => !list.unsubscribed).length, 1);
+  for (const [path, type] of [['/two', 'panel_assistant/embed_session'], ['/all/entities', 'panel_assistant/entity_filter/document/subscribe']]) {
+    const hass = fakeHass();
+    const { panel, subs } = await mount(hass, false, '/all/settings');
+    const live = () => subs.filter(sub => sub.message.type === type && !sub.unsubscribed).length;
+    hass.connection.connected = false;
+    panel.route = { path }; await tick();
+    await back(hass);
+    assert.equal(live(), 1, type);
+    panel.route = { path: '/all/settings' }; await tick();
+    assert.equal(live(), 0, `${type} is ended with its page`);
+  }
+});
+
 test('the panel picker keeps the tab after the sidebar connection resumes', async () => {
   const hass = fakeHass();
   const { $, subs } = await mount(hass, false, '/one');

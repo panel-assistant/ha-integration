@@ -11002,7 +11002,7 @@ var Qt = 50, $t = "/* Findings: a set's explanation reads like the card's own no
 	#P() {
 		if (!this.#n || this.#t.hass()?.user?.is_admin === !1) return;
 		let e = this.#h;
-		if (this.#m && this.#m.connection === e) return;
+		if (this.#m && this.#m.connection === e || e?.connected === !1) return;
 		let t = {
 			connection: e,
 			epoch: this.#g,
@@ -14728,7 +14728,9 @@ var Gi = 0, Ki = () => `panel-assistant-${++Gi}`, qi = class extends HTMLElement
 			this.#re();
 			return;
 		}
-		let t = this.#t.connection, n = {
+		let t = this.#t.connection;
+		if (t.connected === !1) return;
+		let n = {
 			connection: t,
 			unsubscribe: null
 		};
@@ -14795,7 +14797,7 @@ var Gi = 0, Ki = () => `panel-assistant-${++Gi}`, qi = class extends HTMLElement
 			reopen: !!t,
 			page: t ? this.#p?.page : void 0
 		};
-		this.#p = i;
+		if (this.#p = i, r.connection.connected === !1) return;
 		let a = {
 			type: "panel_assistant/embed_session",
 			entry_id: e,

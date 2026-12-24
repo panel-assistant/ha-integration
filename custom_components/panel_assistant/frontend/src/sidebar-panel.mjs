@@ -519,6 +519,8 @@ export class PanelAssistantSidebar extends HTMLElement {
     this.#update.setIntegrationStatus(null);
     if (!this.#admin()) { this.#render(); return; }
     const connection = this.#hass.connection;
+    // A request made while Home Assistant is away is sent when it is back, beside the one the reconnect makes.
+    if (connection.connected === false) return;
     const list = { connection, unsubscribe: null };
     this.#list = list;
     list.unsubscribe = Promise.resolve()
@@ -629,6 +631,8 @@ export class PanelAssistantSidebar extends HTMLElement {
     // A resumed session follows a closed signal to the page (see #reconnected).
     const session = { entryId, token: resume, url, state: 'opening', code: null, unsubscribe: null, reopen: Boolean(resume), page: resume ? this.#session?.page : undefined };
     this.#session = session;
+    // A request made while Home Assistant is away is sent when it is back, beside the one the reconnect makes.
+    if (hass.connection.connected === false) return;
     const message = {
       type: 'panel_assistant/embed_session', entry_id: entryId, language: hass.language,
       theme: hass.themes?.darkMode ? 'dark' : 'light', ...(resume ? { resume } : {}),
