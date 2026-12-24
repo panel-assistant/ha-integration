@@ -79,7 +79,7 @@ Our [buyer's guide](https://panel-assistant.io/install/find-a-good-panel/) helps
 Panel Assistant is stable and still moving quickly. Bringing every Android wall panel worth mounting in your home onto the supported list takes real hardware in real houses, which is where you come in.
 
 - **Star this repository** to help other Home Assistant users find it.
-- **Report your panel**, with its model and what worked, in the [issues](https://github.com/panel-assistant/ha-integration/issues).
+- **Report your panel**, with its model and what worked, in an [owner hardware report](https://github.com/panel-assistant/ha-integration/issues/new?template=owner_hardware_report.md).
 - **Chat on [Discord](https://panel-assistant.io/go/discord)** about panels, tips and what to build next.
 - **Try new versions first** by choosing **Include pre-releases** from Panel Assistant's menu in the Marketplace.
 
