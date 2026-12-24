@@ -745,15 +745,18 @@ async def async_delete_ended_failures(hass: HomeAssistant) -> None:
     """Delete a Repair that outlived its report through the registry's delayed save.
 
     These Repairs are raised only once their report is saved. An install's
-    first Repair is raised before that, so it is never judged here.
+    first Repair is raised before that, so it is never judged here. Reports
+    that could not be read say nothing about a Repair, so it stays.
     """
     store = _failure_store(hass)
     async with store.lock:
         records = await store.load()
         for (domain, issue_id), issue in list(ir.async_get(hass).issues.items()):
+            record = records.get(issue_id, {})
             if (
                 domain == DOMAIN
-                and not records.get(issue_id, {}).get("events")
+                and not record.get("events")
+                and not record.get("report_lost")
                 and (issue.translation_key or "").startswith(
                     (
                         f"{ISSUE_INSTALLER_FAILURE}_update",
@@ -762,7 +765,11 @@ async def async_delete_ended_failures(hass: HomeAssistant) -> None:
                     )
                 )
             ):
-                ir.async_delete_issue(hass, DOMAIN, issue_id)
+                if store.unread:
+                    # Saved with the next report, so a later start keeps it too.
+                    records[issue_id] = {"report_lost": True}
+                else:
+                    ir.async_delete_issue(hass, DOMAIN, issue_id)
 
 
 async def async_restore_update_failure(hass: HomeAssistant, entry_id: str) -> None:

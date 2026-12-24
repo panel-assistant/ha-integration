@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -309,6 +310,49 @@ async def test_reports_that_cannot_be_read_clear_no_repair(
     with pytest.raises(HomeAssistantError):
         await async_reconcile_issues(hass)
 
+    assert _issue(hass, issue_id) is not None
+
+
+# Replaces the in-memory storage, so the reports are a real file Core reads.
+@pytest.mark.parametrize("hass_storage", [{}])
+async def test_reports_a_power_cut_damaged_clear_no_repair(
+    hass: HomeAssistant, hass_storage: dict[str, Any]
+) -> None:
+    """Core moves the half-written file aside, then answers "nothing saved"."""
+    entry, other = _entry(hass, "Hall"), _entry(hass, "Office")
+    await async_record_update_failure(
+        hass, entry.entry_id, entry.title, "1.0.0", RuntimeError("download failed")
+    )
+    issue_id = panel_failure_issue_id(f"update:{entry.entry_id}")
+    path = Path(hass.config.path(".storage", f"{DOMAIN}.failure_repairs"))
+
+    def cut_short() -> None:
+        path.write_bytes(path.read_bytes()[:60])
+
+    def on_disk() -> list[str]:
+        return [file.name for file in path.parent.glob(f"{path.name}*")]
+
+    await hass.async_add_executor_job(cut_short)
+    del hass.data[f"{DOMAIN}.failure_repair_store"]
+
+    assert await async_setup_component(hass, DOMAIN, {})
+    await hass.async_block_till_done()
+
+    (moved_aside,) = on_disk()
+    assert moved_aside.startswith(f"{path.name}.corrupt.")
+    assert _issue(hass, issue_id) is not None
+
+    # The next start finds no file, and the one after it another panel's report.
+    del hass.data[f"{DOMAIN}.failure_repair_store"]
+    await async_reconcile_issues(hass)
+    assert _issue(hass, issue_id) is not None
+
+    await async_record_update_failure(
+        hass, other.entry_id, other.title, "1.0.0", RuntimeError("download failed")
+    )
+    assert path.name in on_disk()
+    del hass.data[f"{DOMAIN}.failure_repair_store"]
+    await async_reconcile_issues(hass)
     assert _issue(hass, issue_id) is not None
 
 
