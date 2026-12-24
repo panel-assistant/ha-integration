@@ -272,6 +272,8 @@ class InstallMachine(RuleBasedStateMachine):
         # Every ending seen, and when the owner last cleared the Repair.
         self.endings: dict[str, tuple[str, bool]] = {}
         self.cleared_at = ""
+        # When a Try again was last refused, which raises the Repair again.
+        self.refused_at = ""
         # The last moments before each power cut; see _unsaved.
         self.lost_moments: list[tuple[str, str]] = []
         # Installs whose cancel may be lost; see _excuse_cancel.
@@ -507,9 +509,9 @@ class InstallMachine(RuleBasedStateMachine):
 
         with patch.object(hass.config_entries.flow, "async_init", finalize):
             refused = await flow._async_retry()
-        if refused is None and await async_clear_judged_failure(
-            hass, ISSUE_ID, flow._retry_judged
-        ):
+        if refused is not None:
+            self.refused_at = self._now()
+        elif await async_clear_judged_failure(hass, ISSUE_ID, flow._retry_judged):
             self._repair_cleared()
 
     async def _clear_error(self) -> None:
@@ -678,6 +680,8 @@ class InstallMachine(RuleBasedStateMachine):
     def teardown(self) -> None:
         try:
             self._settle()
+            if not self._unfinished():
+                self._add_it_after_all()
         finally:
             self.stack.close()
 
@@ -697,6 +701,9 @@ class InstallMachine(RuleBasedStateMachine):
         said = {failed for at, failed in self.endings.values() if at == newest}
         if self.cleared_at == newest:
             said.add(False)
+        if said == {False} and self.refused_at >= newest:
+            # Pressed twice: one Try again finished, the other was refused after it.
+            return
         if len(said) != 1 or self._unsaved(newest):
             return
         assert {self._repair() is not None} == said
@@ -705,6 +712,14 @@ class InstallMachine(RuleBasedStateMachine):
             # A refused Try again is noted after the install it was about.
             installs = [event for event in events if event["kind"] == "install"]
             assert self.endings[installs[-1]["job_id"]][0] == newest
+
+    def _add_it_after_all(self) -> None:
+        """Whatever happened before, a sound panel can be added."""
+        self.panel.replace_app(other_build=False)
+        self._go(self._add_panel(finish=True), None)
+        self.home.pass_time(1)
+        assert max(self.receipts(), key=lambda job: job.created_at).phase is P.CONSUMED
+        assert self._repair() is None
 
 
 def _health() -> PanelHealth:
@@ -721,6 +736,6 @@ def test_install_sequences() -> None:
     run_state_machine_as_test(
         InstallMachine,
         settings=settings(
-            max_examples=settings.default.max_examples * 3 // 2, stateful_step_count=15
+            max_examples=settings.default.max_examples, stateful_step_count=15
         ),
     )

@@ -257,7 +257,9 @@ class InstallPhaseMachine(RuleBasedStateMachine):
         """Try one change; ``after`` is the store it leaves, None if refused."""
         dropped: set[str] = set()
         outcome = self.home.run(self._outcome(work))
-        trouble, self.trouble = self.trouble, None
+        trouble = self.trouble
+        if trouble and trouble.met:
+            self.trouble = None
         self.home.clock.now += 1
         if outcome == "power cut":
             self.home.crash()
@@ -457,8 +459,8 @@ class InstallPhaseMachine(RuleBasedStateMachine):
             self._move(job_id, job, phase, False)
 
     @precondition(lambda self: self.jobs)
-    @rule(pick=st.integers(0, 6), behind=st.booleans())
-    def ask_to_cancel(self, pick: int, behind: bool) -> None:
+    @rule(pick=st.integers(0, 6), behind=st.booleans(), go_on=st.booleans())
+    def ask_to_cancel(self, pick: int, behind: bool, go_on: bool) -> None:
         job_id, job = self._pick(pick)
         after: Jobs | None = None
         if job.phase in CANCELLABLE and not behind:
@@ -471,6 +473,10 @@ class InstallPhaseMachine(RuleBasedStateMachine):
         self._change(
             self.manager.async_request_cancel(job_id, job.revision - behind), after
         )
+        if go_on and job_id in self.claimed and self.jobs[job_id].cancel:
+            # Its worker has not noticed yet.
+            job = self.jobs[job_id]
+            self._move(job_id, job, PATH[PATH.index(job.phase) + 1], False)
 
     @precondition(lambda self: self.jobs)
     @rule(
@@ -542,7 +548,7 @@ class InstallPhaseMachine(RuleBasedStateMachine):
         lands=st.booleans(),
     )
     def expect_trouble(self, kind: str, save: int, lands: bool) -> None:
-        """Spoil one save of the next change."""
+        """Spoil one of the next saves."""
         self.trouble = Trouble(kind, save, lands)
 
     @rule(cut=st.booleans())
