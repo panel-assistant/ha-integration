@@ -1,6 +1,7 @@
 """Notify callers create native pending records; panel arrival is best effort."""
 
 from dataclasses import replace
+from datetime import date
 from typing import Any
 from unittest.mock import AsyncMock, patch
 
@@ -224,6 +225,19 @@ async def test_unsupported_content_and_invalid_payloads_never_leave_ha(
         payload,
         error,
     )
+
+
+async def test_a_value_that_cannot_be_sent_is_named(
+    hass: HomeAssistant, hass_read_only_user: Any
+) -> None:
+    entry = await _setup(hass, hass_read_only_user.id)
+    payload = {"message": "x", "data": {"when": date(2026, 9, 14)}}
+    raised = await _raised(_call(hass, "notify", _service(entry), payload))
+    assert raised.translation_key == "notification_invalid"
+    assert raised.translation_placeholders == {
+        "reason": "message, title or data contains a value that cannot be sent, "
+        "such as a date"
+    }
 
 
 async def _assert_rejected_payload(

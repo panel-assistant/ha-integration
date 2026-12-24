@@ -597,15 +597,19 @@ class BuildDelivery:
                     )
                 else:
                     message = (
-                        f"Update stopped for {panel} because Panel Assistant could not "
-                        "verify a fresh backup after the panel was busy. "
-                        "Try the update again when the panel can make a backup."
+                        f"Update stopped for {panel}, and nothing was installed. The "
+                        "panel was busy, and Panel Assistant then could not save a "
+                        "fresh backup of it. In Panel Assistant, open **All panels**, "
+                        "choose the **Backups** tab and select **Back up now** for "
+                        f"{panel}. When that works, start the update again."
                     )
             else:
                 message = (
-                    f"Panel Assistant could not save a pre-update backup for {panel}. "
-                    "If the update fails, recovery will be limited without a fresh "
-                    "backup."
+                    f"Panel Assistant could not save a fresh backup of {panel}, so "
+                    "this update is going ahead without one. If the update fails, "
+                    "recovery may be limited. Afterwards, open **All panels** in Panel "
+                    "Assistant, choose the **Backups** tab and select **Back up now** "
+                    f"for {panel}."
                 )
             _LOGGER.warning("%s (%s: %s)", message, type(err).__name__, err)
             persistent_notification.async_create(
@@ -614,10 +618,13 @@ class BuildDelivery:
                 title="Pre-update backup failed",
                 notification_id=notification_id,
             )
-            if session_required:
+            if session_required or (retrying and isinstance(err, UpdateBusyError)):
                 raise
             if retrying:
-                raise UpdateBusyError("pre-update backup still unavailable") from err
+                raise _update_error(
+                    "panel_backup_failed",
+                    "The panel could not be backed up, so nothing was installed",
+                ) from err
             return None
 
         persistent_notification.async_dismiss(hass, notification_id)

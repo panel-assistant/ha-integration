@@ -87,10 +87,12 @@ def profile_problems(document: dict[str, Any]) -> list[str]:
             if name in _BLOCKS:
                 walk(child, name, at)
             elif (row := f"{name}[]") in _BLOCKS:
-                entries = child if isinstance(child, list) else [child]
-                if len(entries) > FIELDS.get(row, {}).get("maximum_items", MANY):
+                if not isinstance(child, list):
+                    problems.append(f"{at}: expected a list")
+                    continue
+                if len(child) > FIELDS.get(row, {}).get("maximum_items", MANY):
                     problems.append(f"{at}: too many entries")
-                for index, item in enumerate(entries):
+                for index, item in enumerate(child):
                     walk(item, row, f"{at}[{index}]")
             elif name in FIELDS:
                 problems.extend(_value_problems(at, child, FIELDS[name]))
@@ -125,7 +127,7 @@ _AppLoader.yaml_implicit_resolvers = {
     for first, rules in yaml.SafeLoader.yaml_implicit_resolvers.items()
 }
 _AppLoader.add_implicit_resolver(
-    "tag:yaml.org,2002:bool", re.compile("true|false"), list("tf")
+    "tag:yaml.org,2002:bool", re.compile(r"^(?:true|false)$"), list("tf")
 )
 
 
@@ -134,6 +136,20 @@ def _supplied(name: str) -> dict[str, Any]:
         (PROFILES / f"{name}.yaml").read_text(encoding="utf-8"), Loader=_AppLoader
     )
     return document
+
+
+@pytest.mark.parametrize(
+    ("text", "value"),
+    [
+        ("true", True),
+        ("false", False),
+        ("false triggers in bright light", "false triggers in bright light"),
+        ("trueish", "trueish"),
+        ("off", "off"),
+    ],
+)
+def test_only_a_whole_true_or_false_is_a_boolean(text: str, value: Any) -> None:
+    assert yaml.load(text, Loader=_AppLoader) == value
 
 
 def test_schema_file_is_the_generated_one() -> None:
@@ -165,6 +181,7 @@ def test_supplied_profile_fits_the_schema(name: str) -> None:
         (("hardware", "camera"), "yes", "$.hardware.camera: expected boolean"),
         (("platform", "vendor_mdns"), ["Vendor"], "'Vendor' has the wrong form"),
         (("platform", "vendor_mdns"), ["a._b._tcp"] * 9, "too many entries"),
+        (("match", "any"), {"priority": 1, "all": []}, "$.match.any: expected a list"),
         (("match", "any"), [{"all": []}], "$.match.any[0].priority: missing"),
         (("platform",), {}, "$.platform.su_form: missing"),
         (("soc",), {}, "$.soc.model: missing"),

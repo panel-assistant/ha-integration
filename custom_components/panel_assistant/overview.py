@@ -45,6 +45,7 @@ from .panel_status import panel_status
 from .renderer_order import resolve_renderers
 from .renderer_preference import AUTOMATIC, renderer_preference, set_renderer_preference
 from .runtime import async_get_panel_updates
+from .subscription_end import send_ended
 from .transport_protocol import (
     CAPABILITY_COMMANDS,
     CAPABILITY_UI_BUNDLE,
@@ -391,7 +392,7 @@ def ws_overview(
     def flush() -> None:
         nonlocal handle, sent, last_push
         handle = None
-        if connection.subscriptions.get(msg_id) is not close:
+        if connection.subscriptions.get(msg_id) is not ended:
             close()
             return
         user = connection.user
@@ -436,7 +437,13 @@ def ws_overview(
         ir.EVENT_REPAIRS_ISSUE_REGISTRY_UPDATED,
     ):
         unsubscribers.append(hass.bus.async_listen(event_type, any_event))
-    connection.subscriptions[msg_id] = close
+
+    @callback
+    def ended() -> None:
+        close()
+        send_ended(connection, msg_id)
+
+    connection.subscriptions[msg_id] = ended
     connection.send_result(msg_id)
     hero_images(hass).refresh()
     follow_entries()

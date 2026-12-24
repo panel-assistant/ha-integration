@@ -542,7 +542,7 @@ export class PanelAssistantSidebar extends HTMLElement {
       // A subscription lost in transit (a WebSocket outage) keeps the last list and its session,
       // so the reconnect can still resume the frame; with no list yet, the sidebar says it failed.
       if (!this.#panels) {
-        this.#listState = 'failed';
+        this.#listState = 'listFailed';
         this.#endSession();
         this.#render();
       }
@@ -559,6 +559,8 @@ export class PanelAssistantSidebar extends HTMLElement {
 
   #onList(list, event) {
     if (this.#list !== list || !event) return;
+    // Something else on the page ended it by its number (see subscription_end.py); the new one starts with the whole list.
+    if (event.kind === 'ended') { this.#endList(false); this.#subscribeList(); return; }
     if (event.kind === 'changed') {
       if (this.#selected === ALL) this.#allPanels.changed(event.topic);
       return;
@@ -570,9 +572,11 @@ export class PanelAssistantSidebar extends HTMLElement {
       panels = parsePanels(event);
     } catch {
       this.#panels = null;
-      this.#listState = 'failed';
+      this.#listState = 'listFailed';
+      this.#endList(true);
       this.#endSession();
       this.#render();
+      this.#retryLater();
       return;
     }
     this.#panels = panels;
@@ -644,9 +648,15 @@ export class PanelAssistantSidebar extends HTMLElement {
     this.#session = session;
     // A request made while Home Assistant is away is sent when it is back, beside the one the reconnect makes.
     if (hass.connection.connected === false) return;
+    this.#ask(session);
+  }
+
+  // Asks Home Assistant for the session, resuming the one its token names.
+  #ask(session) {
+    const hass = this.#hass;
     const message = {
-      type: 'panel_assistant/embed_session', entry_id: entryId, language: hass.language,
-      theme: hass.themes?.darkMode ? 'dark' : 'light', ...(resume ? { resume } : {}),
+      type: 'panel_assistant/embed_session', entry_id: session.entryId, language: hass.language,
+      theme: hass.themes?.darkMode ? 'dark' : 'light', ...(session.token ? { resume: session.token } : {}),
     };
     session.unsubscribe = Promise.resolve()
       .then(() => hass.connection.subscribeMessage(event => this.#onEvent(session, event), message, { resubscribe: false }));
@@ -663,6 +673,8 @@ export class PanelAssistantSidebar extends HTMLElement {
 
   #onEvent(session, event) {
     if (this.#session !== session || !event) return;
+    // Ended by its number, as the list can be: it is resumed while its page goes on, for the connection is up.
+    if (event.kind === 'ended') { this.#ask(session); return; }
     if (event.kind === 'opened') {
       const token = embedToken(event.url);
       if (!token) {
@@ -902,7 +914,7 @@ export class PanelAssistantSidebar extends HTMLElement {
     root.querySelector('#empty-backups').hidden = key !== 'empty';
     const status = root.querySelector('#status');
     status.textContent = key === 'restarting' ? formatFrontendMessage(this.#messages.restarting, { reason: frontendMessages('sidebarReason', language)[panel.reason] }) : key ? this.#messages[key] : '';
-    const failure = ['unreachableBody', 'notLoadedBody', 'failed', 'closed'].includes(key);
+    const failure = ['unreachableBody', 'notLoadedBody', 'listFailed', 'failed', 'closed'].includes(key);
     root.querySelector('#failure').hidden = !failure;
     const showEvidence = key === 'unreachableBody' || key === 'closed' ||
       (key === 'failed' && session?.code === 'panel_unavailable');
@@ -911,8 +923,8 @@ export class PanelAssistantSidebar extends HTMLElement {
     this.#report.render(panel?.entry_id);
 
     root.querySelector('#failure-status').textContent = failure ? status.textContent : '';
-    root.querySelector('#next-step').textContent = failure ? this.#messages[{ unreachableBody: 'unreachableNext', notLoadedBody: 'notLoadedNext', failed: 'failedNext', closed: 'closedNext' }[key]] : '';
-    root.querySelector('#failure-pill').textContent = failure ? this.#messages[{ unreachableBody: 'pillUnreachable', notLoadedBody: 'pillNotLoaded', failed: 'pillRetrying', closed: 'pillClosed' }[key]] : '';
+    root.querySelector('#next-step').textContent = failure ? this.#messages[{ unreachableBody: 'unreachableNext', notLoadedBody: 'notLoadedNext', listFailed: 'listFailedNext', failed: 'failedNext', closed: 'closedNext' }[key]] : '';
+    root.querySelector('#failure-pill').textContent = failure ? this.#messages[{ unreachableBody: 'pillUnreachable', notLoadedBody: 'pillNotLoaded', listFailed: 'pillNotLoaded', failed: 'pillRetrying', closed: 'pillClosed' }[key]] : '';
     status.hidden = !key || failure || key === 'restarting';
     const loading = root.querySelector('#loading');
     const restarting = key === 'restarting';

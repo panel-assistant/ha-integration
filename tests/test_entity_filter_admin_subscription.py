@@ -130,6 +130,11 @@ async def test_unsubscribe_and_late_callback_do_not_deliver_again(
     await admin.send_json_auto_id(
         {"type": "unsubscribe_events", "subscription": subscription}
     )
+    assert await admin.receive_json() == {
+        "id": subscription,
+        "type": "event",
+        "event": {"kind": "ended"},
+    }
     assert (await admin.receive_json())["success"]
     assert removed == [True]
     changes[0]()

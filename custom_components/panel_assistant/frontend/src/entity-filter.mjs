@@ -288,7 +288,10 @@ export class EntityFilter {
       if (this.#subscription !== subscription) return null;
       if (!connection?.subscribeMessage) throw Error('subscription unavailable');
       return connection.subscribeMessage(event => {
-        if (this.#subscription !== subscription || !this.#current(this.#generation) || event?.type !== 'invalidate') return;
+        if (this.#subscription !== subscription || !this.#current(this.#generation)) return;
+        // Something else on the page ended it by its number (see subscription_end.py); the new feed starts with a hint.
+        if (event?.kind === 'ended') { this.#endSubscription(false); this.#syncSubscription(); return; }
+        if (event?.type !== 'invalidate') return;
         this.#dirty = true;
         this.#drain();
       }, { type: PREFIX + 'subscribe' }, { resubscribe: false });
@@ -523,7 +526,7 @@ export class EntityFilter {
     const doc = this.#doc.document;
     const items = [...this.#selected.values()];
     const refuse = (key, values) => { this.#result = { kind: 'error', key, values }; this.render(); };
-    if (!items.length) { refuse('bulkSelectFirst'); return; }
+    if (!items.length) return;
     const confirmations = {};
     if (mode === 'excluded') {
       const waiting = items.filter(item => item.inactive_exclusion !== undefined && !item.excluded).length;

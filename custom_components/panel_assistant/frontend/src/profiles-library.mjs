@@ -154,8 +154,9 @@ const TEXT = { title:'editSection', 'library-label':'profileMenu', new:'new', fo
 const PANELS_OPEN_KEY = 'panel_assistant.profiles.panels_open';
 const PANEL_RECOVERY = {select_auto:'selectAutoConfirm', rollback:'rollbackConfirm'};
 const refKey = ref => JSON.stringify(ref);
-// What went wrong, in the words of whoever refused it, else the page's own.
-const failure = e => e.message ? { text: e.message } : 'failed';
+// What went wrong, in Panel Assistant's own words where it refused; any other error is a code or browser text.
+const refusalText = e => ['profile_invalid', 'profile_unavailable'].includes(e.code) && e.message || '';
+const failure = e => refusalText(e) ? { text: refusalText(e) } : 'failed';
 const operationDetails = view => {
   const r=view.result??{};
   const summary=r.summary;
@@ -335,12 +336,15 @@ export class ProfilesLibrary {
     this.#statusFor = target;
     this.#checkedKey = this.#observations.session(target);
     this.#error = false;
+    this.#detail = '';
     this.render();
     try {
       const view = await this.#ws('validate', { entry_id: target, yaml });
       if (run !== this.#validating || this.#checkedKey !== this.#observations.session(target)) return;
       if (view.outcome !== 'applied') {
-        this.#editor.report([{ severity: 'error', message: view.code, key: 'refused' }]);
+        this.#editor.report([{ severity: 'error', key: 'refused' }]);
+        this.#detail = operationDetails(view);
+        this.#inspected = false;
         this.#status = 'refused';
         this.#error = true;
         return;
@@ -357,7 +361,7 @@ export class ProfilesLibrary {
       this.#status = this.#error ? 'incompatible' : 'valid';
     } catch (e) {
       if (run !== this.#validating) return;
-      this.#editor.report([{ severity: 'error', message: e.message, key: 'failed' }]);
+      this.#editor.report([{ severity: 'error', message: refusalText(e), key: 'failed' }]);
       this.#status = failure(e);
       this.#error = true;
     } finally {
@@ -586,7 +590,7 @@ export class ProfilesLibrary {
         if(mine()){
           this.#inspected=false;this.#detail=m=>results.map(r=>`${this.#library.panelName(r.entry_id)}: ${stateName(r.state,m)}${r.ref?` · ${r.ref.id} @ ${r.ref.revision}`:''}${r.reason?` · ${r.reason}`:''}${r.assignment_changed?` · ${m.assignmentChanged}`:''}`).join('\n')+`\n\n${JSON.stringify(results,null,2)}`;
           const changed=results.some(r=>r.assignment_changed||r.reason==='assignment_changed');
-          this.#error=results.some(r=>r.state!=='delivered')||changed;this.#status=changed?'assignmentChanged':'reconcileResult';
+          this.#error=results.some(r=>r.state!=='delivered')||changed;this.#status=changed?'assignmentChanged':results.some(r=>r.result?.compatible===false)?'stateRejected':this.#error?'sendAgainFailed':'reconcileResult';
         }
         await this.load();
       } else if(action==='save'||action==='capture') {
@@ -721,7 +725,7 @@ export class ProfilesLibrary {
     const rules=fresh&&evidence?.at===this.#observations.session(this.#target)&&Number.isInteger(evidence.revision)
       &&evidence.revision===catalog.catalog_revision?evidence.rules:null;
     const items=panel?installedFacts(catalog,{library:this.#library,fresh,rules,messages:m}):[];
-    const empty=!panel?m.choosePanel:!panel.online?formatFrontendMessage(m.installedOffline,{panel:panel.title}):!catalog?formatFrontendMessage(m.installedReading,{panel:panel.title}):m.installedNone;
+    const empty=!panel?m.choosePanel:!panel.online?formatFrontendMessage(m.installedOffline,{panel:panel.title}):!catalog?formatFrontendMessage(observation.failed?m.installedNotRead:m.installedReading,{panel:panel.title}):m.installedNone;
     const installed=keyedRows(this.#$('installed'),items.length?items:[{empty}],item=>item.empty??refKey(item.ref),item=>JSON.stringify(item),item=>installedRow(item,m));
     for(const button of installed.map(row=>row.button).filter(Boolean))setDisabled(button,blocked||!this.#library.writable||!fresh||this.#dirty&&button.dataset.action==='capture');
     // Facts belong to the session they were read in; a newer session shows none until it answers.
@@ -736,7 +740,7 @@ export class ProfilesLibrary {
     if(this.#statusFor&&this.#statusFor===this.#target&&this.#statusAt&&this.#statusAt!==this.#observations.session(this.#target)&&!this.#busy){this.#status='';this.#error=false;this.#detail='';this.#statusFor='';this.#statusAt='';}
     if(!this.#checkedKey||this.#checkedKey===this.#observations.session(this.#target))return;
     this.#checkedKey='';this.#validating++;this.#editor.report(null);
-    if(this.#statusFor===this.#target){this.#status='';this.#error=false;this.#statusFor='';}
+    if(this.#statusFor===this.#target){this.#status='';this.#error=false;this.#detail='';this.#statusFor='';}
   }
   render() {
     this.#dropStaleCheck();
@@ -747,7 +751,7 @@ export class ProfilesLibrary {
     for(const [id,key] of Object.entries(TEXT))setText(this.#$(id),m[key]);
     const blocked=this.#busy||this.#loadingKey!==null;
     // Storage: a line only when something is wrong, since saving is then off.
-    const storage=!this.#library.loaded?'':this.#library.storage==='unreadable'?m.storageUnreadable:this.#library.writable?'':m.storageReadOnly;
+    const storage=this.#library.loaded&&!this.#library.writable?m.storageUnreadable:'';
     setText(this.#$('storage'),storage);setHidden(this.#$('storage'),!storage);
     this.#renderPanels(blocked);
     // Edit: the profiles your panels use, earlier versions of the chosen one, then the rest.
@@ -793,7 +797,7 @@ export class ProfilesLibrary {
     const holds=this.#holds(this.#key);
     const history=selected?.is_head===false||!!this.#key&&this.#loadedKey===this.#key&&!this.#loadedLatest;
     const canTry=holds&&!this.#dirty&&selected?.is_head!==false&&!!this.#target;
-    setText(this.#$('assign-panel-help'),!this.#target?m.choosePanel:history?m.revisionHistory:this.#key&&!holds&&!this.#dirty?m.openProfileFirst:this.#dirty||!this.#key?m.tryNeedsSave:`${formatFrontendMessage(m.tryOnHelp,{panel:targetName})}${online?'':` ${m.updatesOnReconnect}.`}`);
+    setText(this.#$('assign-panel-help'),!this.#target?m.choosePanel:history?m.revisionHistory:this.#key&&!holds&&!this.#dirty?m.openProfileFirst:!this.#key&&!this.#dirty?m.chooseProfile:this.#dirty?m.tryNeedsSave:`${formatFrontendMessage(m.tryOnHelp,{panel:targetName})}${online?'':` ${m.updatesOnReconnect}.`}`);
     const types=[...new Map(this.#library.profiles.filter(p=>p.source==='stock'&&p.is_head!==false).map(p=>[p.ref.id,p.display_name])).entries()];
     this.#menu(this.#$('type'),[{rows:[['',m.chooseType],...types]}],this.#sendType());
     // A custom profile always picks; a supplied one shows the menu only while it is also another type's default.

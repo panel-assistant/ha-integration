@@ -38,7 +38,7 @@ export const LOGS_MARKUP = `<div id="all-logs" hidden>
 export const LOGS_TEXT = {
   'logs-title': 'tabLogs', 'logs-note-link': 'openSettings',
   'label-filter-panel': 'filterPanel', 'label-filter-source': 'filterSource', 'label-filter-priority': 'filterPriority',
-  'logs-hint': 'logsHint', 'logs-empty': 'logsEmpty', 'log-clear': 'clear', 'label-follow': 'follow',
+  'logs-hint': 'logsHint', 'log-clear': 'clear', 'label-follow': 'follow',
 };
 
 export const levelOptions = messages => LEVELS.map(level => [String(level), messages[LEVEL_KEYS[level]]]);
@@ -94,7 +94,7 @@ function firstInView(list) {
 
 export class LogsView {
   #root; #host;
-  #records = []; #subscription = null; #filters = { panel: '', source: '', priority: 2, text: '' };
+  #records = []; #subscription = null; #failed = false; #filters = { panel: '', source: '', priority: 2, text: '' };
   // Pause and Clear belong to this view only. The router assigns receipt sequences so Clear
   // covers even records outside the display cap, without comparing different panels' clocks.
   // Follow keeps the newest line in view; scrolling away turns it off and holds the line being read.
@@ -174,8 +174,11 @@ export class LogsView {
     this.#subscription = subscription;
     subscription.unsubscribe = Promise.resolve().then(() => hass.connection.subscribeMessage(event => {
       if (this.#subscription !== subscription || !event) return;
+      // Something else on the page ended it by its number (see subscription_end.py).
+      if (event.kind === 'ended') { this.#end(false); this.sync(true); return; }
       if (event.kind !== 'backlog' && event.kind !== 'records') return;
       // A router reload starts a new receipt sequence; the old Clear boundary no longer applies.
+      this.#failed = false;
       const epoch = typeof event.epoch === 'string' ? event.epoch : null;
       if (epoch !== this.#epoch) {
         this.#epoch = epoch;
@@ -193,7 +196,12 @@ export class LogsView {
       else return;
       this.#host.render();
     }, { type: 'panel_assistant/fleet_logs' }, { resubscribe: false }));
-    subscription.unsubscribe.catch(() => { if (this.#subscription === subscription) this.#subscription = null; });
+    subscription.unsubscribe.catch(() => {
+      if (this.#subscription !== subscription) return;
+      this.#subscription = null;
+      this.#failed = true;
+      this.#host.render();
+    });
   }
 
   // The old socket took its subscription with it.
@@ -269,6 +277,7 @@ export class LogsView {
     });
     setHidden(list, shown.length === 0);
     setHidden(this.#$('logs-empty'), shown.length !== 0);
+    setText(this.#$('logs-empty'), this.#failed ? messages.logsFailed : messages.logsEmpty);
     if (this.#following) this.#place(0);
     else if (anchor && Array.from(list.children).includes(anchor.row)) this.#place(anchor.row.offsetTop - anchor.offset);
   }

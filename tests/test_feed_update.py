@@ -1109,7 +1109,8 @@ async def test_upload_disabled_is_reported(
         (
             None,
             (409, b'{"error":"ignored","status":"stale-or-missing"}'),
-            "stale-or-missing",
+            "it no longer has the downloaded update, so start the update again "
+            "(stale-or-missing)",
         ),
     ],
 )
