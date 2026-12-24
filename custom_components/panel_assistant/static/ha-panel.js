@@ -14859,7 +14859,7 @@ var qi = 0, Ji = () => `panel-assistant-${++qi}`, Yi = class extends HTMLElement
 				let r = this.shadowRoot.querySelector("#frame");
 				if (this.#f !== t.url) {
 					let t = this.#d?.entryId === e.entryId ? this.#d.suffix : "";
-					t && (this.#d = null), this.#f && (this.#ne(), e.frameHistory = !1), this.#te(e, t);
+					t && (this.#d = null), this.#f && this.#ne(), this.#te(e, t);
 				} else e.reopen && this.#v.opened(), r.dataset.ready !== "true" && this.#ee();
 				e.reopen = !1, this.#ae();
 			} else t.kind === "closed" && (this.#v.closed(), this.#Z(), this.#p = {
@@ -14898,7 +14898,7 @@ var qi = 0, Ji = () => `panel-assistant-${++qi}`, Yi = class extends HTMLElement
 		let n = this.shadowRoot.querySelector("#frame");
 		delete n.dataset.ready, this.#f = e.url, this.#ee();
 		let [r, i = ""] = t.split("#");
-		e.page = r, e.anchor = Ti.test(i) ? i : "", n.setAttribute("src", e.url + t);
+		e.page = r, e.frameHistory = !1, e.anchor = Ti.test(i) ? i : "", n.setAttribute("src", e.url + t);
 	}
 	#ne() {
 		let e = this.shadowRoot.querySelector("#frame");

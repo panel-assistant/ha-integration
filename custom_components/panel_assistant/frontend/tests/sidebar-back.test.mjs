@@ -202,12 +202,15 @@ test('after a reconnect Back still knows the card and the entries of the page th
   click($('#device'));
   assert.deepEqual(entries(before), ['/panel-assistant/one/entities', '/config/devices/device/one-device']);
 
-  // A session that comes back at a new address opens a fresh frame, which has no entries of its own.
-  await reconnect(TOKEN2);
-  served($('#frame'), '');
-  before = pushed.length;
-  click($('#device'));
-  assert.deepEqual(entries(before), ['/config/devices/device/one-device']);
+  // A fresh frame has no entries of its own, whether Back or a session at a new address opens it.
+  for (const [open, page] of [[async () => { panel.route = { path: '/one/configure' }; await tick(); }, 'configure'], [() => reconnect(TOKEN2), '']]) {
+    served($('#frame'), 'entities');
+    await open();
+    served($('#frame'), page);
+    before = pushed.length;
+    click($('#device'));
+    assert.deepEqual(entries(before), ['/config/devices/device/one-device']);
+  }
 });
 
 test('a page opened in a fresh frame of the same session is not failed by the earlier frame\'s deadline', async t => {

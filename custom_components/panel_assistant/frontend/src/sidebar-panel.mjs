@@ -696,7 +696,7 @@ export class PanelAssistantSidebar extends HTMLElement {
         if (suffix) this.#deepLink = null;
         // A frame already holding a page (a session resumed under a new URL) would add a history entry for the
         // new one: a fresh frame does not.
-        if (this.#frameUrl) { this.#clearFrame(); session.frameHistory = false; }
+        if (this.#frameUrl) this.#clearFrame();
         this.#load(session, suffix);
       }
       else {
@@ -788,6 +788,7 @@ export class PanelAssistantSidebar extends HTMLElement {
     this.#failSilentOpen();
     const [page, anchor = ''] = suffix.split('#');
     session.page = page;
+    session.frameHistory = false;
     // The card a route named stays in the address, so a reload or a later Back returns to it.
     session.anchor = ANCHOR.test(anchor) ? anchor : '';
     frame.setAttribute('src', session.url + suffix);

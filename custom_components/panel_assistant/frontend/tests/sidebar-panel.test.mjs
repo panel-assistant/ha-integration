@@ -656,6 +656,16 @@ test('on a phone the menu button carries Home Assistant\'s notification dot', as
   hass.lists.at(-1).callback({ kind: 'ended' }); await tick();
   assert.equal($('#dot').hidden, true);
 
+  // One raised just before the subscription stands: no notice will name it.
+  const { subscribeMessage } = hass.connection;
+  hass.connection.subscribeMessage = (...args) => {
+    hass.connection.subscribeMessage = subscribeMessage;
+    held = [{ notification_id: 'c' }];
+    return subscribeMessage.apply(hass.connection, args);
+  };
+  hass.connection.listeners.get('ready')(); await tick();
+  assert.equal($('#dot').hidden, false);
+
   // Only the latest answer counts, and a failed one changes nothing.
   const answers = [];
   hass.handlers['persistent_notification/get'] = () => new Promise((resolve, reject) => answers.push({ resolve, reject }));
@@ -676,6 +686,13 @@ test('on a phone the menu button carries Home Assistant\'s notification dot', as
   assert.equal(answers.length, 4, 'nor does it ask');
   panel.narrow = true; await tick();
   answers[4].resolve([{ notification_id: 'c' }]); await tick();
+  assert.equal($('#dot').hidden, false);
+  const next = fakeHass();
+  next.handlers['persistent_notification/get'] = async () => [];
+  panel.hass = next; await tick();
+  assert.equal($('#dot').hidden, true, 'a new connection is asked');
+  next.handlers['persistent_notification/get'] = async () => [{ notification_id: 'd' }];
+  await next.notice('notifications');
   assert.equal($('#dot').hidden, false);
   panel.isConnected = false; panel.disconnectedCallback(); await tick();
   assert.equal($('#dot').hidden, true);
