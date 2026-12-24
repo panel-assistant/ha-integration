@@ -1095,6 +1095,9 @@
       "relay": {
         "name": "Relæ {index}"
       },
+      "output": {
+        "name": "Udgang {index}"
+      },
       "self_update": {
         "name": "Automatisk opdatering af Panel Assistant"
       },
