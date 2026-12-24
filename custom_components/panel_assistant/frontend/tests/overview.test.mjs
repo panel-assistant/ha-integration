@@ -420,6 +420,8 @@ test('the dialog of a view-only panel never sends a tap, and offers the panel co
   byControl(cardFor($, 'two'), 'view').fire('click');
   await tick();
   assert.equal($('#ov-shot-status').textContent, M.viewOnlyHint);
+  assert.equal($('#ov-shot').disabled, true, 'a picture that takes no tap is not offered as a button to press');
+  assert.equal($('#ov-shot').getAttribute('aria-label'), M.viewOnly);
   const image = $('#ov-shot-img');
   Object.assign(image, { naturalWidth: 100, naturalHeight: 100, getBoundingClientRect: () => ({ left: 0, top: 0, width: 100, height: 100 }) });
   $('#ov-shot').fire('click', { clientX: 10, clientY: 10 });

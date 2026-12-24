@@ -469,7 +469,7 @@
     "rendererOn": "Увімкнено",
     "rendererOff": "Вимкнено",
     "rendererDiffersLine": "{panel}: {value}.",
-    "rendererResetLabel": "Повернути для «{setting}» на панелі {panel} значення з розділу «Усі панелі»",
+    "rendererResetLabel": "Скинути налаштування «{setting}» на панелі {panel} до значення в розділі «Усі панелі»",
     "rendererSaved": "Збережено. Підключені панелі застосують це налаштування одразу, решта — коли підключаться знову.",
     "rendererResetDone": "Скинуто. Ця панель знову використовує налаштування з розділу «Усі панелі».",
     "rendererErrorPanel": "Panel Assistant could not reach that panel, so its own value was not reset. Check that the panel is on and connected to your network, then select Reset again.",

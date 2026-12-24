@@ -469,7 +469,7 @@
     "rendererOn": "Ativado",
     "rendererOff": "Desativado",
     "rendererDiffersLine": "{panel}: {value}.",
-    "rendererResetLabel": "Restaurar “{setting}” em {panel} para o valor de “Todos os painéis”",
+    "rendererResetLabel": "Redefinir “{setting}” em {panel} para o valor de “Todos os painéis”",
     "rendererSaved": "Salvo. Os painéis conectados aplicam o ajuste agora e os demais na próxima conexão.",
     "rendererResetDone": "Redefinido. O painel voltou a usar o ajuste de “Todos os painéis”.",
     "rendererErrorPanel": "Panel Assistant could not reach that panel, so its own value was not reset. Check that the panel is on and connected to your network, then select Reset again.",

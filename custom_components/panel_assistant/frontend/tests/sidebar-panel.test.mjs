@@ -38,7 +38,7 @@ test('copy is keyed, markup carries no text and the frame is a titled iframe san
   assert.equal($('#github').getAttribute('aria-label'), SIDEBAR_MESSAGES.community);
   assert.equal($('#github').getAttribute('title'), SIDEBAR_MESSAGES.community);
   assert.equal($('#github').getAttribute('href'), null);
-  assert.equal($('#device').getAttribute('aria-label'), SIDEBAR_MESSAGES.device);
+  assert.equal($('#device').getAttribute('aria-label'), SIDEBAR_MESSAGES.showDevice);
   assert.equal($('#device').getAttribute('title'), SIDEBAR_MESSAGES.device);
   assert.equal($('#frame').getAttribute('title'), SIDEBAR_MESSAGES.frameTitle);
   assert.deepEqual($('#frame').getAttribute('sandbox').split(' ').sort(), ['allow-downloads', 'allow-forms', 'allow-modals', 'allow-popups', 'allow-popups-to-escape-sandbox', 'allow-scripts']);
@@ -87,9 +87,11 @@ test('panel titles render as text and the first panel opens a session', async ()
 
 test('an opened event with a foreign URL never loads the frame', async () => {
   const { $, subs } = await mount(fakeHass());
+  assert.equal($('#announce').textContent, openingText('one'));
   subs[0].callback({ kind: 'opened', url: 'https://evil.example/' });
   assert.equal($('#frame').getAttribute('src'), null);
   assert.equal($('#status').textContent, SIDEBAR_MESSAGES.failed);
+  assert.equal($('#announce').textContent, SIDEBAR_MESSAGES.failed);
   assert.equal($('#failure').hidden, false);
   assert.equal($('#failure-status').textContent, SIDEBAR_MESSAGES.failed);
   assert.equal($('#next-step').textContent, SIDEBAR_MESSAGES.failedNext);
@@ -625,7 +627,7 @@ test('on a phone the ellipsis opens the links as a menu that any choice, outside
 });
 
 test('on a phone the menu button carries Home Assistant\'s notification dot', async () => {
-  const hass = fakeHass();
+  const hass = { ...fakeHass(), localize: key => key === 'ui.notification_drawer.title' ? 'Notifications' : '' };
   const { panel, $, subs } = await mount(hass, true);
   const alerts = () => subs.filter(sub => sub.message.type === 'persistent_notification/subscribe');
   assert.equal(alerts().length, 1);
@@ -638,12 +640,17 @@ test('on a phone the menu button carries Home Assistant\'s notification dot', as
   assert.equal($('#dot').hidden, true);
   sub.callback({ type: 'added', notifications: { a: { message: 'x' }, b: { message: 'y' } } });
   assert.equal($('#dot').hidden, false);
+  assert.equal($('#menu').getAttribute('aria-label'), `${SIDEBAR_MESSAGES.menu}, Notifications`, 'the name says what the dot shows');
+  panel.hass = { ...hass, language: 'de' }; await tick();
+  assert.equal($('#menu').getAttribute('aria-label'), 'Navigation öffnen, Notifications', 'a redraw keeps it');
+  panel.hass = { ...hass }; await tick();
   sub.callback({ type: 'removed', notifications: { a: {} } });
   assert.equal($('#dot').hidden, false, 'one notification is left');
   for (const junk of [{ kind: 'opened', url: url(TOKEN) }, { type: 'removed' }, { type: 'bogus', notifications: { b: {} } }, null]) sub.callback(junk);
   assert.equal($('#dot').hidden, false, 'other events never change the dot');
   sub.callback({ type: 'removed', notifications: { b: {} } });
   assert.equal($('#dot').hidden, true);
+  assert.equal($('#menu').getAttribute('aria-label'), SIDEBAR_MESSAGES.menu);
   sub.callback({ type: 'updated', notifications: { c: {} } });
   assert.equal($('#dot').hidden, false);
   sub.callback({ type: 'current', notifications: {} });
@@ -789,7 +796,7 @@ test('every SIDEBAR_MESSAGES key renders through the real component; nothing is 
   }
   seen(bare.shadowRoot.querySelector('#settings').getAttribute('aria-label'));
   seen(bare.shadowRoot.querySelector('#github').getAttribute('aria-label'));
-  seen(bare.shadowRoot.querySelector('#device').getAttribute('aria-label'));
+  seen(bare.shadowRoot.querySelector('#device').getAttribute('title'));
   seen(bare.shadowRoot.querySelector('#frame').getAttribute('title'));
   bare.narrow = true;
   seen(bare.shadowRoot.querySelector('#add-label').textContent);
@@ -1103,7 +1110,8 @@ test('sidebar language switching redraws navigation, accessibility, restart reas
       assert.equal($('#menu').getAttribute('aria-label'), messages.menu);
       assert.equal($('#frame').getAttribute('title'), messages.frameTitle);
       assert.equal($('#settings').getAttribute('title'), messages.integrationSettings);
-      assert.equal($('#device').getAttribute('aria-label'), messages.device);
+      assert.equal($('#device').getAttribute('aria-label'), messages.showDevice);
+      assert.equal($('#device').getAttribute('title'), messages.device);
       const status = state === 'restarting' ? formatFrontendMessage(messages.restarting, { reason: frontendMessages('sidebarReason', language).settings }) : messages[state];
       assert.equal($('#panels').children[1].children[1].textContent, state === 'restarting' ? `Panel <b>$&</b> · ${status}` : `Panel <b>$&</b> (${status})`);
       if (state === 'restarting') assert.equal($('#status').textContent, status);
