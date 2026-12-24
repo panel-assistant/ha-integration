@@ -1031,7 +1031,10 @@ async def test_a_start_that_cannot_read_its_installs_ends_them_later(
     freezer: FrozenDateTimeFactory,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """One failed read at a start does not leave an install unfinished for good."""
+    """One failed read while resuming does not leave an install unfinished.
+
+    A start that cannot set the installer up at all still arranges no check.
+    """
     receipt, _manager = await seed_phase(hass, InstallPhase.INSTALLING)
     await async_get_install_executor(hass)
     with monkeypatch.context() as unreadable:
