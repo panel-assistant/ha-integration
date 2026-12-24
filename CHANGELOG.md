@@ -6,6 +6,7 @@ Each section is what Home Assistant shows in its update dialog: a short, friendl
 
 ## 1.1.0-rc2
 
+- **Broadcast to your panels from a phone or browser.** A new Broadcast card for your dashboards: choose the rooms, hold the button and speak, and the chosen panels play a short chime and then your voice while you are still speaking. When you let go, the card says how it went in each room. The device you speak from must open Home Assistant over HTTPS, because browsers only allow the microphone there. This is the first part: a panel plays at its current volume, so a muted panel stays silent, and speaking from a panel itself comes later. Find it in the card picker as Broadcast, or add `type: custom:panel-assistant-broadcast`.
 - **Panels add far less to Home Assistant's history.** CPU, memory, temperature, humidity, Wi-Fi signal and proximity readings are stored when they really move, and light level whenever it changes; otherwise the stored value is repeated once every five minutes, instead of up to twice a minute. "Unknown" is stored once. Panel available storage moves in steps of 50 MB, and keeps its figure through a short connection drop. This works with every installed version of the app. Graphs of these sensors are a little coarser, and an automation that relies on a panel sensor reporting the same value again every minute now runs about every five minutes.
 
 ## 1.1.0-rc1
