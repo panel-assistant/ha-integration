@@ -53,7 +53,6 @@ from .discovery import (
     configured_entries_for_host,
     migration_lookup_seconds,
 )
-from .store_save import async_save_or_log
 from .transport_sessions import async_sidebar_changed
 
 _LOGGER = logging.getLogger(__name__)
@@ -131,9 +130,12 @@ class KnownPanelSearch:
         async_at_started(self._hass, self._async_started)
 
     async def async_set_enabled(self, enabled: bool) -> None:
-        """Save the owner's choice; turning it off stops a search under way."""
+        """Save the owner's choice; turning it off stops a search under way.
+
+        A save that raises (Core 2027.1 on) changes nothing: the owner sees it.
+        """
+        await self._store.async_save({"enabled": enabled})
         self._chosen = enabled
-        await async_save_or_log(self._store, {"enabled": enabled})
         if enabled:
             self.arm()
         else:

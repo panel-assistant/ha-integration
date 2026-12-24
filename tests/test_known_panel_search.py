@@ -393,7 +393,6 @@ async def test_owner_turns_the_search_on_and_off(
     assert set(_discovered(hass)) == {"Wall screen", "Stairs tablet"}
 
 
-@pytest.mark.parametrize("full_disk", [False, True])
 async def test_turning_the_search_off_cancels_its_wait(
     hass: HomeAssistant,
     hass_ws_client,
@@ -401,16 +400,12 @@ async def test_turning_the_search_off_cancels_its_wait(
     adb_open: SimpleNamespace,
     lag,
     clock,
-    fill_disk: Callable[[str], None],
-    full_disk: bool,
 ) -> None:
     _owner_chose(hass_storage, True)
     _known_panels(hass, adb_open)
     await _start(hass)
     client = await hass_ws_client(hass)
 
-    if full_disk:
-        fill_disk(STORAGE_KEY)
     await client.send_json_auto_id(
         {"type": f"{DOMAIN}/known_panel_search/set", "enabled": False}
     )
@@ -419,6 +414,31 @@ async def test_turning_the_search_off_cancels_its_wait(
 
     lag.assert_not_called()
     assert adb_open.asked == []
+
+
+async def test_a_choice_that_cannot_be_saved_is_refused_and_changes_nothing(
+    hass: HomeAssistant,
+    hass_ws_client,
+    hass_storage,
+    adb_open: SimpleNamespace,
+    lag,
+    clock,
+    fill_disk: Callable[[str], None],
+) -> None:
+    _owner_chose(hass_storage, True)
+    _known_panels(hass, adb_open)
+    await _start(hass)
+    client = await hass_ws_client(hass)
+    fill_disk(STORAGE_KEY)
+
+    await client.send_json_auto_id(
+        {"type": f"{DOMAIN}/known_panel_search/set", "enabled": False}
+    )
+    assert (await client.receive_json())["success"] is False
+    await client.send_json_auto_id({"type": f"{DOMAIN}/known_panel_search"})
+    assert (await client.receive_json())["result"]["enabled"] is True
+    await clock.advance(START_DELAY)
+    assert set(_discovered(hass)) == {"Wall screen", "Stairs tablet"}
 
 
 def _probe_held(lag: AsyncMock, result: float) -> tuple[asyncio.Event, asyncio.Event]:

@@ -455,26 +455,27 @@ class SharedWakeWords:
         return True
 
     async def _async_save(self, words: dict[str, SharedWakeWord]) -> None:
-        await async_save_or_log(
-            self._store,
-            {
-                "words": [
-                    {
-                        "id": word.id,
-                        "phrase": word.phrase,
-                        "manifest": word.manifest,
-                        "sha256": word.sha256,
-                        "earlier": list(word.earlier),
-                        "source": word.source,
-                    }
-                    for word in words.values()
-                ],
-                "removed": {key: list(shas) for key, shas in self._removed.items()},
-            },
-        )
-        await self._hass.async_add_executor_job(
-            _remove_unnamed, self._models, {word.sha256 for word in words.values()}
-        )
+        data = {
+            "words": [
+                {
+                    "id": word.id,
+                    "phrase": word.phrase,
+                    "manifest": word.manifest,
+                    "sha256": word.sha256,
+                    "earlier": list(word.earlier),
+                    "source": word.source,
+                }
+                for word in words.values()
+            ],
+            "removed": {key: list(shas) for key, shas in self._removed.items()},
+        }
+        await async_save_or_log(self._store, data)
+        # Before 2027.1 Core only logs a failed write, so ask the disk: a model
+        # the saved index still names stays until a later save replaces it.
+        if await self._store.async_load() == data:
+            await self._hass.async_add_executor_job(
+                _remove_unnamed, self._models, {word.sha256 for word in words.values()}
+            )
 
     async def async_words(self) -> list[SharedWakeWord]:
         """Every model kept, in the order they were added."""
