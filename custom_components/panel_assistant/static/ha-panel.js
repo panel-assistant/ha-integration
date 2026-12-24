@@ -11202,8 +11202,7 @@ var Un = class {
 			this.#m(!0);
 			return;
 		}
-		if (this.#r?.connection === e.connection) return;
-		this.#m(!0);
+		if (this.#r?.connection === e.connection || (this.#m(!0), e.connection.connected === !1)) return;
 		let t = {
 			connection: e.connection,
 			unsubscribe: null
@@ -12662,8 +12661,7 @@ var Mr = class {
 			this.#m(!0);
 			return;
 		}
-		if (this.#r?.connection === t.connection) return;
-		this.#m(!0);
+		if (this.#r?.connection === t.connection || (this.#m(!0), t.connection.connected === !1)) return;
 		let n = {
 			connection: t.connection,
 			unsubscribe: null

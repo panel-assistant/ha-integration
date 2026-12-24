@@ -248,6 +248,8 @@ export class PanelOverview {
     if (!this.#active || !hass?.connection?.subscribeMessage) { this.#end(true); return; }
     if (this.#subscription?.connection === hass.connection) return;
     this.#end(true);
+    // A request made while Home Assistant is away is sent when it is back, beside the one the reconnect makes.
+    if (hass.connection.connected === false) return;
     const subscription = { connection: hass.connection, unsubscribe: null };
     this.#subscription = subscription;
     subscription.unsubscribe = Promise.resolve().then(() => hass.connection.subscribeMessage(event => {

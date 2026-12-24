@@ -212,6 +212,22 @@ test('a reconnect reopens the Logs subscription without ending the one the socke
   assert.equal(second.unsubscribed, 1);
 });
 
+test('a Logs or Overview tab opened while Home Assistant is away subscribes once, when it is back', async () => {
+  for (const [tab, type] of [['logs', 'panel_assistant/fleet_logs'], ['overview', 'panel_assistant/overview']]) {
+    const hass = withPolicy(fakeHass());
+    const { $, subs } = await mount(hass, false, '/all/settings');
+    const asked = () => subs.filter(sub => sub.message.type === type);
+    // Home Assistant's connection holds a request made now and sends it once it is back.
+    hass.connection.connected = false;
+    click($(`#tab-${tab}`)); await tick();
+    hass.connection.connected = true;
+    hass.connection.listeners.get('ready')(); await tick();
+    assert.equal(asked().filter(sub => !sub.unsubscribed).length, 1, `${tab} is received once`);
+    click($('#tab-settings')); await tick();
+    assert.equal(asked().filter(sub => !sub.unsubscribed).length, 0, `${tab} is ended with its tab`);
+  }
+});
+
 test('lines still arriving on the subscription a reconnect replaced are ignored, and a refused one is asked for again', async () => {
   const hass = withPolicy(fakeHass());
   const { $, subs } = await mount(hass, false, '/all/logs');
