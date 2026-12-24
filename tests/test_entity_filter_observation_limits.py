@@ -361,3 +361,38 @@ async def test_reloading_panel_does_not_rewrite_unchanged_evidence(
     await render("sensor.named", "sensor.new")
     assert filter_writes == [key]
     assert "sensor.new" in (await stored())["raw_observations"]["ids"]
+
+
+@pytest.mark.parametrize("pattern", ["app", "views", "streams"])
+async def test_reports_that_only_describe_the_same_ids_differently_are_not_written(
+    core: Core, filter_writes: list[str], pattern: str
+) -> None:
+    """One load can report the same ids in several shapes; none is new evidence."""
+    key = documents.storage_key("lovelace")
+    core.hass.states.async_set("sensor.named", "1")
+
+    async def load() -> None:
+        bound = _binding(await _begin(core.admin))
+        # The app's unfiltered load: one frame with its context, then one without.
+        reports: list[dict[str, Any]] = [bound, {}]
+        if pattern == "views":
+            reports = [{"view": "room"}, {"view": "0"}]
+        elif pattern == "streams":
+            reports = [bound | {"stream": "held"}, bound | {"stream": "filtered"}]
+        for report in reports:
+            await _report(core.admin, read=["sensor.named"], **report)
+            await _settle(core.hass)
+
+    await load()
+    filter_writes.clear()
+    for _ in range(3):
+        await load()
+    assert filter_writes == []
+
+    # An id that is now missing is a finding, so it is saved at once.
+    await _report(core.admin, missing=["sensor.named"])
+    await _settle(core.hass)
+    assert filter_writes == [key]
+    saved = await Store[dict[str, Any]](core.hass, 1, key).async_load()
+    assert saved is not None
+    assert saved["raw_observations"]["ids"]["sensor.named"]["missing"] is True

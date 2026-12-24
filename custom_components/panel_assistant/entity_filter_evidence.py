@@ -221,10 +221,14 @@ async def async_restore_evidence(documents: EntityFilterDocuments) -> None:
                 diagnostic_count += 1
 
 
-def _seen_rows(raw: dict[str, Any] | None) -> dict[str, Any]:
-    """Return what each id was seen as, without when it was seen."""
+def _findings(raw: dict[str, Any] | None) -> dict[str, bool]:
+    """Return which ids were reported, and whether each was missing.
+
+    The rest of a row describes its latest report: the view, stream, context and
+    time. One page load can send several shapes of report for the same ids.
+    """
     return {
-        entity_id: {k: v for k, v in row.items() if k != "last_seen"}
+        entity_id: row["missing"]
         for entity_id, row in (raw or {}).get("ids", {}).items()
     }
 
@@ -234,9 +238,9 @@ def mark_activity(
 ) -> None:
     """Save new evidence at once, and only repeated activity times at intervals.
 
-    A panel that keeps reloading repeats the same rows every few minutes. The
-    times and drop counts stay current in memory and join any other save. Losing
-    up to one interval of them only moves the 30-day expiry that much earlier.
+    A panel that keeps reloading reports the same ids every few minutes. How and
+    when they were last reported stays current in memory and joins any other save.
+    Losing up to one interval only moves the 30-day expiry that much earlier.
     """
     now = dt_util.utcnow()
     saved = documents.activity_saved.get(dashboard)
@@ -403,7 +407,7 @@ async def async_record_observation(
         mark_activity(
             documents,
             dashboard,
-            changed=previous is None or _seen_rows(raw) != _seen_rows(previous),
+            changed=previous is None or _findings(raw) != _findings(previous),
         )
         documents.schedule("raw_observation")
         if admitted is not None:
