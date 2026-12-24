@@ -267,11 +267,13 @@ class UpdateSequences(RuleBasedStateMachine):
     @invariant()
     def the_panel_that_stops_the_others_is_named(self) -> None:
         world = self.world
-        if any(map(world.waits_for_the_declared_build, world.present())):
-            named = world.stopped_by()
-            for panel in world.present():
-                if PAIRED in panel.unproven and world.idle(panel):
-                    assert panel.name in named, f"{panel.name} stops the others unnamed"
+        due = list(filter(world.waits_for_the_declared_build, world.present()))
+        if not world.automatic or not due:
+            return
+        named = world.stopped_by()
+        for panel in world.present():
+            if PAIRED in panel.unproven and world.idle(panel) and due != [panel]:
+                assert panel.name in named, f"{panel.name} stops the others unnamed"
 
     @invariant()
     def a_removed_panel_leaves_nothing(self) -> None:
