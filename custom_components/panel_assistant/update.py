@@ -94,6 +94,7 @@ from .transport_sessions import async_get_sessions, session_manages
 from .update_coordinator import PanelUpdateCoordinator
 from .update_errors import (
     _update_error,
+    no_space_refusal,
     panel_session_error,
     refusal_error,
     route_unavailable_reason,
@@ -210,6 +211,7 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
         self._recovery_started = False
         self._attr_extra_state_attributes = {}
         self._delivered_route: str = ""
+        self._waits_for_space = False
         self._adb_ready_key: tuple[object, ...] | None = None
         self._route_checked_key: tuple[object, ...] | None = None
         self._route_refresh_stopped = False
@@ -294,6 +296,10 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
         artifact = self._offer.paired_release()
         if artifact is None:
             return None
+        # Not a failure: it is offered again once the panel reports room.
+        self._waits_for_space = not self._offer.fits(artifact)
+        if self._waits_for_space:
+            return None
         return self._offer.label(artifact), artifact
 
     def _handle_coordinator_update(self) -> None:
@@ -302,6 +308,13 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
         self._refresh_installed_code()
         self._schedule_route_refresh()
         super()._handle_coordinator_update()
+        if (
+            self._waits_for_space
+            and self.auto_install_offer() is not None
+            and (updates := async_get_panel_updates(self.hass)) is not None
+        ):
+            # Free space alone changes nothing in this entity's state.
+            updates.poke()
 
     def _handle_offer_refresh(self) -> None:
         self._route_checked_key = None
@@ -1018,6 +1031,9 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
             repair_artifact = release
         if pinned_artifact is not None and repair_artifact != pinned_artifact:
             raise RetrySafetyHold("retry_release_changed")
+        if repair_artifact is not None and not self._offer.fits(repair_artifact):
+            # Before the backup and the transfer, and with no failure to clear.
+            raise no_space_refusal(self._panel_name())
         descriptor = repair_artifact.descriptor if repair_artifact else None
         failure_artifact = (
             artifact_record(repair_artifact) if repair_artifact and descriptor else None

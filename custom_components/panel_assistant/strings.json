@@ -13,7 +13,7 @@
     "webview_recovery_retry": "The WebView operation was interrupted or could not finish its preparation. Check the panel's connection and available storage, then select Try again. Save a Support report if it repeats.",
     "webview_recovery_download": "The panel could not download its WebView update from panel-assistant.io, so it was not installed. Allow Home Assistant to reach {webview_site}, so it can download the update and hand it to the panel, or allow the panel to reach it, then select Try again. The Home Assistant log names what stopped the download.",
     "panel_install_recovery_daemon_busy": "The root helper is busy with package maintenance. Wait for it to finish, then select Try again. Save a Support report if it keeps failing.",
-    "panel_install_recovery_no_space": "Android ran out of room to install the update. Free some internal storage on the panel, then select Try again. Keep Panel Assistant and its data on the panel.",
+    "panel_install_recovery_no_space": "The panel does not have enough free storage for this update. Restart the panel, unlock it if it asks, then select Try again. If there is still not enough room, remove apps you do not use in the panel’s Android settings. Keep Panel Assistant and its data on the panel.",
     "panel_install_recovery_staging_failed": "The panel could not prepare the update file. Check the panel’s internal storage, then select Try again. Save a Support report if it keeps failing.",
     "panel_install_recovery_upload_failed": "The update file did not reach the panel’s installer intact. Keep the panel connected, then select Try again. Save a Support report if it keeps failing.",
     "panel_install_recovery_signature_mismatch": "Android rejected the update’s signature. Check the recovery guide for an update with the same signature as the installed package. Keep the installed package and its data.",
@@ -1233,6 +1233,9 @@
     "update_refused_by_panel": {
       "message": "{panel} refused the update: {reason}"
     },
+    "update_no_space": {
+      "message": "{panel} does not have enough free storage for this update. Restart the panel, unlock it if it asks, then try again."
+    },
     "panel_changed_during_update": {
       "message": "The panel changed during the update. Refresh and try again."
     },
@@ -1343,6 +1346,10 @@
     "panel_backup_reclaim_attention": {
       "title": "Old panel backup could not be removed",
       "description": "This warning can wait if {panel} is working as expected, since the cleanup only removes an old backup that still takes up space.\n\nHome Assistant has a verified recovery copy. The old backup remains on {panel} because the panel reported that its storage is read-only.\n\nTo fix:\n1. Open [Backups]({backups_url}) in Home Assistant to find the recovery copy.\n2. Follow the panel manufacturer's instructions to make its storage writable.\n3. Reconnect {panel} to Home Assistant. Panel Assistant will retry automatically."
+    },
+    "panel_storage_low": {
+      "title": "{panel} is running out of storage",
+      "description": "{panel} keeps working, but its next app update may not fit.\n\nTo fix:\n1. Restart the panel, and unlock it if it asks. A restart can give back space that earlier versions of the app still take up.\n2. If this warning is still here ten minutes later, remove apps you do not use in the panel’s Android settings. Keep Panel Assistant and its data on the panel.\n\nThis warning clears by itself once there is enough room."
     },
     "permissions_turned_off": {
       "title": "Some app permissions are turned off on {panel}.",

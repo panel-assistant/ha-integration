@@ -31,6 +31,7 @@ from .client_errors import (
     InvalidResponseError,
     NoAnswerError,
     PanelSessionRequiredError,
+    PanelStorageFullError,
     RequestRefusedError,
     StagingUnavailableError,
     UpdateApprovalRequiredError,
@@ -751,7 +752,10 @@ def staging_refusal(code: str | None) -> UpdateRejectedError:
     if code is None:
         return UpdateRejectedError()
     words = _STAGING_REFUSALS.get(code)
-    return UpdateRejectedError(f"{words} ({code})" if words else code)
+    refusal = (
+        PanelStorageFullError if code == "insufficient-storage" else UpdateRejectedError
+    )
+    return refusal(f"{words} ({code})" if words else code)
 
 
 def _body_code(body: bytes, key: str) -> str | None:

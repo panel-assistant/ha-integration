@@ -13,7 +13,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 
 from .client import LEGACY_HELPER_FAILURE
-from .client_errors import UpdateRejectedError
+from .client_errors import PanelStorageFullError, UpdateRejectedError
 from .const import DOMAIN
 from .failure_issues import async_request_adb_authorization
 from .release import ReleaseArtifact, is_feed_build_tag
@@ -48,6 +48,8 @@ class _UpdateRefusalError(ServiceValidationError, HTTPBadRequest):
 
 def refusal_error(panel: str, refusal: UpdateRejectedError) -> _UpdateRefusalError:
     """The panel's own reason, when its install result gave one."""
+    if isinstance(refusal, PanelStorageFullError):
+        return _PanelNoSpaceError(panel)
     reason = str(refusal)
     if reason.startswith("refused ("):
         reason = reason.removeprefix("refused (").removesuffix(")")
@@ -78,6 +80,16 @@ def older_panel_approval_refusal() -> _KeyedUpdateRefusalError:
     )
 
 
+def no_space_refusal(panel: str) -> _KeyedUpdateRefusalError:
+    """The panel has no room for the update, and nothing was sent to it."""
+    return _KeyedUpdateRefusalError(
+        "update_no_space",
+        f"{panel} does not have enough free storage for this update. "
+        "Restart the panel, unlock it if it asks, then try again.",
+        {"panel": panel},
+    )
+
+
 class PanelInstallFailureError(_KeyedUpdateRefusalError):
     """A terminal APK failure reported by the panel's committed install."""
 
@@ -101,6 +113,17 @@ class PanelInstallFailureError(_KeyedUpdateRefusalError):
             and self.install_message == LEGACY_HELPER_FAILURE
             and installed_version in {"1.0.10", "1.0.11"}
         )
+
+
+class _PanelNoSpaceError(PanelInstallFailureError):
+    """The panel itself refused the file for lack of room."""
+
+    def __init__(self, panel: str) -> None:
+        refusal = no_space_refusal(panel)
+        super().__init__(panel, "no_space", str(refusal))
+        self._message = str(refusal)
+        self.translation_key = refusal.translation_key
+        self.translation_placeholders = refusal.translation_placeholders
 
 
 class PanelInstallOutcomeUnknownError(PanelInstallFailureError):
