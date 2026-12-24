@@ -10,7 +10,7 @@ import copy
 import json
 import re
 from collections.abc import Callable
-from datetime import timedelta
+from datetime import datetime, timedelta
 from typing import TYPE_CHECKING, Any, cast
 
 from homeassistant.auth.permissions.const import POLICY_READ
@@ -233,24 +233,48 @@ def _findings(raw: dict[str, Any] | None) -> dict[str, bool]:
     }
 
 
+def _activity(doc: dict[str, Any]) -> dict[str, str]:
+    """Return each time that decides when evidence expires, by id.
+
+    The empty id stands for the dashboard. Its renders count only while it holds
+    no reports, because retained reports keep it whatever its last render was.
+    """
+    raw = doc.get("raw_observations")
+    if raw is None:
+        return {"": doc["diagnostic_activity"]}
+    rows = {entity_id: row["last_seen"] for entity_id, row in raw["ids"].items()}
+    return {"": raw["last_activity"], **rows}
+
+
 def mark_activity(
     documents: EntityFilterDocuments, dashboard: str, *, changed: bool
 ) -> None:
-    """Save new evidence at once, and only repeated activity times at intervals.
+    """Save new evidence at once, and a repeated time once its saved one is old.
 
     A panel that keeps reloading reports the same ids every few minutes. How and
     when they were last reported stays current in memory and joins any other save.
-    Losing up to one interval only moves the 30-day expiry that much earlier.
+    No saved time falls a whole interval behind, so a restart moves the 30-day
+    expiry of any id forward by less than that, however long it was idle before.
     """
-    now = dt_util.utcnow()
+    live = _activity(documents.documents[dashboard])
     saved = documents.activity_saved.get(dashboard)
-    if (
-        changed
-        or saved is None
-        or not timedelta(0) <= now - saved < ACTIVITY_SAVE_INTERVAL
-    ):
-        documents.activity_saved[dashboard] = now
+    if changed or saved is None or _behind(saved, live):
+        documents.activity_saved[dashboard] = live
         documents._raw_dirty.add(dashboard)
+
+
+def _behind(saved: dict[str, str], live: dict[str, str]) -> bool:
+    """Return whether a saved time is an interval old, or ahead of a clock set back."""
+    # One report gives all its ids the same time, so few pairs differ.
+    moved = {(saved.get(key), time) for key, time in live.items()}
+    return any(
+        before is None
+        or not timedelta(0)
+        <= datetime.fromisoformat(time) - datetime.fromisoformat(before)
+        < ACTIVITY_SAVE_INTERVAL
+        for before, time in moved
+        if before != time
+    )
 
 
 async def async_record_observation(

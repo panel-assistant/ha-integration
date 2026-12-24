@@ -12,7 +12,7 @@ import logging
 import uuid
 from collections.abc import Callable, Iterable
 from dataclasses import asdict, dataclass
-from datetime import datetime, timedelta
+from datetime import timedelta
 from pathlib import Path
 from typing import Any, cast
 
@@ -170,8 +170,8 @@ class EntityFilterDocuments:
         self._published_analyses: dict[str, tuple[Any, ...]] = {}
         self._pending_analyses: set[str] = set()
         self._raw_dirty: set[str] = set()
-        # When repeated activity was last queued for saving, by dashboard.
-        self.activity_saved: dict[str, datetime] = {}
+        # The evidence times last queued for saving, by dashboard and entity id.
+        self.activity_saved: dict[str, dict[str, str]] = {}
         self._consumption_write_done: asyncio.Event | None = None
         self._raw_expiry_at: Any = None
         self.observation_drops = {"capacity": 0, "invalid_stored": 0}

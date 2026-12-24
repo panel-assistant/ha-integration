@@ -396,3 +396,60 @@ async def test_reports_that_only_describe_the_same_ids_differently_are_not_writt
     saved = await Store[dict[str, Any]](core.hass, 1, key).async_load()
     assert saved is not None
     assert saved["raw_observations"]["ids"]["sensor.named"]["missing"] is True
+
+
+@pytest.mark.parametrize("before", ["render", "other-report", "restart"])
+async def test_an_id_seen_again_after_weeks_survives_a_restart(
+    core: Core,
+    filter_writes: list[str],
+    monkeypatch: pytest.MonkeyPatch,
+    before: str,
+) -> None:
+    """No other activity may use up the save that an idle id's new time needs."""
+    for name in ("sensor.idle", "sensor.busy"):
+        core.hass.states.async_set(name, "1")
+    start, now = documents.dt_util.utcnow(), timedelta(0)
+    monkeypatch.setattr(documents.dt_util, "utcnow", lambda: start + now)
+
+    async def load(*reads: str) -> None:
+        context = await _begin(core.admin)
+        # Whatever the render itself saves is on disk before any report arrives.
+        await _settle(core.hass)
+        if reads:
+            await _report(core.admin, read=list(reads), **_binding(context))
+            await _settle(core.hass)
+
+    await load("sensor.idle", "sensor.busy")
+    now = timedelta(days=29, hours=22)
+    if before == "restart":
+        await core.reload()
+    await load(*(["sensor.busy"] if before == "other-report" else []))
+
+    now = timedelta(days=29, hours=23)
+    filter_writes.clear()
+    await load("sensor.idle")
+    assert filter_writes == [documents.storage_key("lovelace")]
+    await load("sensor.idle")
+    assert len(filter_writes) == 1
+
+    now = timedelta(days=30, hours=1)
+    await core.reload()
+    kept = await core.service.async_get_document("lovelace")
+    assert "sensor.idle" in kept["raw_observations"]["ids"]
+
+
+async def test_renders_without_reports_are_saved_at_intervals(
+    core: Core, filter_writes: list[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A dashboard known only from its renders is kept as long as they go on."""
+    start, now = documents.dt_util.utcnow(), timedelta(0)
+    monkeypatch.setattr(documents.dt_util, "utcnow", lambda: start + now)
+    key = documents.storage_key("lovelace")
+    await _begin(core.admin)
+    await _settle(core.hass)
+    for passed, writes in ((timedelta(hours=5), []), (timedelta(hours=7), [key])):
+        now = passed
+        filter_writes.clear()
+        await _begin(core.admin)
+        await _settle(core.hass)
+        assert filter_writes == writes
