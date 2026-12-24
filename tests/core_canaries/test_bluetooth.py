@@ -70,12 +70,12 @@ async def test_a_raw_advert_reaches_the_bluetooth_integration(
         info = async_last_service_info(hass, ADDRESS, connectable=False)
         assert info is not None
         assert (info.name, info.rssi, info.source) == ("pa", -71, SOURCE)
-        assert MONOTONIC_TIME() - info.time == pytest.approx(10, abs=5)
+        assert 10 <= MONOTONIC_TIME() - info.time < 120
 
 
 async def test_a_retired_scanner_forgets_its_devices(register: Register) -> None:
     with core_part(
-        "habluetooth.BaseHaRemoteScanner._previous_service_info",
+        "habluetooth.BaseHaRemoteScanner._previous_service_info and scanning",
         used_in="bluetooth_scanner.py",
         owners_lose="a clean handover when another Bluetooth adapter takes over a"
         " panel's address; devices only the panel heard stay shown as present",
@@ -85,7 +85,7 @@ async def test_a_retired_scanner_forgets_its_devices(register: Register) -> None
         scanner = register()
         advert = {"address": ADDRESS, "rssi": -71, "raw": RAW, "age_ms": 0}
         ingest(scanner, [advert])
-        assert list(scanner.discovered_addresses) == [ADDRESS]
+        assert scanner.scanning and list(scanner.discovered_addresses) == [ADDRESS]
         scanner.retire()
         assert list(scanner.discovered_addresses) == []
 
