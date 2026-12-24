@@ -360,11 +360,14 @@ def async_reconcile(hass: HomeAssistant, entry: ConfigEntry) -> None:
         pending.discard(entry.unique_id)
         async_request(hass, entry, OWED_INSTALL)
         return
-    if (
-        CONF_DEVICE_SETUP_OWED in entry.data
-        and not _running(hass, entry.entry_id)
-        and not async_observe_completion(hass, entry)
-    ):
+    if CONF_DEVICE_SETUP_OWED not in entry.data or _running(hass, entry.entry_id):
+        return
+    if panel_operation_active(hass, entry.entry_id):
+        # Reloaded during an update: nobody can finish the setup until it ends.
+        async_when_released(
+            hass, entry.entry_id, lambda: _async_settle(hass, entry.entry_id)
+        )
+    elif not async_observe_completion(hass, entry):
         async_raise_issue(hass, entry)
 
 

@@ -39,6 +39,10 @@ from custom_components.panel_assistant.const import (
     DEVICE_SETUP_ADOPT,
     DOMAIN,
 )
+from custom_components.panel_assistant.panel_operations import (
+    claim_panel_operation,
+    release_panel_operation,
+)
 from custom_components.panel_assistant.repairs import async_create_fix_flow
 
 from .install_adb_fakes import (
@@ -211,6 +215,30 @@ async def test_a_pass_a_restart_interrupted_becomes_a_repair_not_a_command(
     )
     assert issue is not None and issue.is_fixable
     assert issue.translation_key == "device_setup_unfinished"
+    await hass.config_entries.async_unload(panel.entry.entry_id)
+
+
+async def test_a_reload_during_an_update_asks_for_setup_only_once_it_ends(
+    hass: HomeAssistant,
+    panel: Any,  # noqa: F811
+    sent: list[str],
+) -> None:
+    """Nobody can finish the setup of a panel that is still being updated."""
+    _prepare(panel, "no_record")
+    hass.config_entries.async_update_entry(
+        panel.entry,
+        data={**panel.entry.data, CONF_DEVICE_SETUP_OWED: device_setup.OWED_UPDATE},
+    )
+    assert claim_panel_operation(hass, panel.entry.entry_id)
+    await _set_up(hass, panel.entry)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert _issue(hass, panel.entry) is None
+
+    release_panel_operation(hass, panel.entry.entry_id)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    issue = _issue(hass, panel.entry)
+    assert issue is not None and issue.is_fixable
+    assert sent == []
     await hass.config_entries.async_unload(panel.entry.entry_id)
 
 
