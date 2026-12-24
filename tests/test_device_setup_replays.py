@@ -574,6 +574,32 @@ async def test_a_pass_that_meets_another_operation_finishes_on_a_later_try(
     assert panel.state.connections == 1
 
 
+async def test_an_update_that_ends_as_a_pass_gives_up_gets_its_own_pass(
+    hass: HomeAssistant,
+    panel: Any,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The update held the panel through every try of the earlier pass."""
+    await _prepare_repair(panel)
+    entry = panel.entry
+    refresh = panel.coordinator.async_refresh
+    assert claim_panel_operation(hass, entry.entry_id)
+
+    async def update_ends_meanwhile() -> None:
+        monkeypatch.setattr(panel.coordinator, "async_refresh", refresh)
+        release_panel_operation(hass, entry.entry_id)
+        device_setup.async_request(hass, entry, device_setup.OWED_UPDATE)
+        await refresh()
+
+    monkeypatch.setattr(panel.coordinator, "async_refresh", update_ends_meanwhile)
+    await _operation(hass, entry)
+    assert panel.state.connections == 0
+    await asyncio.sleep(0)
+    await _pass_ended(hass, entry)
+    _assert_finished(hass, entry)
+    assert panel.state.connections == 1
+
+
 async def test_a_restart_brings_the_repair_back_and_submit_still_works(
     hass: HomeAssistant,
     panel: Any,  # noqa: F811

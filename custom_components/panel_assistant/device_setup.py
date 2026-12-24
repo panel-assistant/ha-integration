@@ -724,11 +724,16 @@ async def _async_run(
             # whether it is complete before the owner is asked to finish it.
             generation = run.generation
             await coordinator.async_refresh()
-            if run.generation == generation and async_observe_completion(
+            entry = hass.config_entries.async_get_entry(entry_id)
+            if entry is not None and run.generation != generation:
+                # Another operation asked meanwhile: it gets a pass of its own
+                # once this run ends.
+                hass.loop.call_soon(async_start, hass, entry)
+                return
+            if entry is not None and async_observe_completion(
                 hass, entry, submitting=run
             ):
                 return
-            entry = hass.config_entries.async_get_entry(entry_id)
         if entry is not None and CONF_DEVICE_SETUP_OWED in entry.data:
             _LOGGER.info(
                 "The panel %s was not ready to finish its setup; a Repair asks "
