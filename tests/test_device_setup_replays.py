@@ -281,10 +281,11 @@ async def test_no_helper_and_no_network_debugging_waits_for_a_fixed_app(
 @pytest.mark.parametrize(
     ("complete", "finishes"),
     [
+        ({"admin_active": False, "admin_required": False}, True),
         ({"admin_active": False, "admin_required": True}, False),
         (None, False),
     ],
-    ids=["needs-admin", "older-app"],
+    ids=["needs-nothing", "needs-admin", "older-app"],
 )
 async def test_a_rootless_panel_without_debugging_after_an_update(
     hass: HomeAssistant,
