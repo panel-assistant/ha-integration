@@ -1600,22 +1600,19 @@ class InstallExecutor:
         self, receipt: InstallJobReceipt, execution: _FrozenExecution
     ) -> tuple[AdbCredential, InstallJobReceipt]:
         await _require_pin(self._hass, execution.pinned)
-        current = await self._manager.async_get(receipt.job_id)
-        if (
-            current.revision != receipt.revision
-            or current.phase is not receipt.phase
-            or current.executor_generation != receipt.executor_generation
-        ):
+        try:
+            current = await self._manager.async_verify_mutation_barrier(
+                receipt.job_id, receipt.revision, receipt.phase
+            )
+        except InstallJobRevisionError:
+            current = await self._manager.async_get(receipt.job_id)
             if (
                 current.phase is receipt.phase
                 and current.executor_generation == receipt.executor_generation
                 and current.cancel_requested
             ):
-                raise _CancellationObserved(current)
-            raise InstallJobRevisionError
-        current = await self._manager.async_verify_mutation_barrier(
-            current.job_id, current.revision, current.phase
-        )
+                raise _CancellationObserved(current) from None
+            raise
         credential = await self._async_current_credential(current)
         if current.phase in {InstallPhase.STAGING, InstallPhase.INSTALLING}:
             _require_build_admission(current.artifact)
@@ -2029,16 +2026,35 @@ class InstallExecutor:
     async def _async_fail(
         self, receipt: InstallJobReceipt, result: InstallResultCode, subcode: str
     ) -> InstallJobReceipt:
-        current = await self._manager.async_get(receipt.job_id)
-        if current.is_terminal:
-            return current
-        return await self._manager.async_transition(
-            current.job_id,
-            current.revision,
-            InstallPhase.FAILED,
-            result_code=result,
-            result_subcode=subcode,
-        )
+        return await self._async_finish(receipt, InstallPhase.FAILED, result, subcode)
+
+    async def _async_finish(
+        self,
+        receipt: InstallJobReceipt,
+        phase: InstallPhase,
+        result: InstallResultCode,
+        subcode: str,
+    ) -> InstallJobReceipt:
+        """Store how the job ended, also when its owner's cancel gets in first.
+
+        The cancel came after the fact and does not change it. It is stored
+        only once, so a write refused after it was read is a real loss.
+        """
+        while True:
+            current = await self._manager.async_get(receipt.job_id)
+            if current.is_terminal:
+                return current
+            try:
+                return await self._manager.async_transition(
+                    current.job_id,
+                    current.revision,
+                    phase,
+                    result_code=result,
+                    result_subcode=subcode,
+                )
+            except InstallJobRevisionError:
+                if current.cancel_requested:
+                    raise
 
     async def _async_recovery(
         self,
@@ -2059,15 +2075,8 @@ class InstallExecutor:
             # process will remove local custody before it claims an ambiguous
             # phase, so a cleanup failure can never enable same-process replay.
             raise _PauseJob(nonrestartable=True) from None
-        current = await self._manager.async_get(receipt.job_id)
-        if current.is_terminal:
-            return current
-        return await self._manager.async_transition(
-            current.job_id,
-            current.revision,
-            InstallPhase.RECOVERY_REQUIRED,
-            result_code=result,
-            result_subcode=subcode,
+        return await self._async_finish(
+            receipt, InstallPhase.RECOVERY_REQUIRED, result, subcode
         )
 
 

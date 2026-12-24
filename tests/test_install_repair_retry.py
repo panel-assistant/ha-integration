@@ -2,15 +2,22 @@
 
 from __future__ import annotations
 
-from dataclasses import replace
+from collections.abc import Awaitable, Callable
+from dataclasses import fields, replace
+from typing import Any
 from unittest.mock import AsyncMock
 
 import pytest
 from homeassistant.core import HomeAssistant
+from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import issue_registry as ir
 from yarl import URL
 
-from custom_components.panel_assistant import update_policy
+from custom_components.panel_assistant import install_retry, update_policy
+from custom_components.panel_assistant.adb_protocol import (
+    InstallAdbError,
+    InstallAdbErrorCode,
+)
 from custom_components.panel_assistant.app_identity import LAUNCH_COMPONENTS
 from custom_components.panel_assistant.build_feed import (
     FeedBuild,
@@ -18,12 +25,20 @@ from custom_components.panel_assistant.build_feed import (
 )
 from custom_components.panel_assistant.client import normalize_address
 from custom_components.panel_assistant.const import DOMAIN
-from custom_components.panel_assistant.install_executor import InstallExecutor
+from custom_components.panel_assistant.install_artifacts import (
+    ArtifactCustodyError,
+    ArtifactErrorCode,
+)
+from custom_components.panel_assistant.install_executor import (
+    InstallExecutor,
+    async_get_install_executor,
+)
 from custom_components.panel_assistant.install_jobs import (
     InstallArtifact,
     InstallJobManager,
     InstallPhase,
     InstallResultCode,
+    async_get_install_job_manager,
 )
 from custom_components.panel_assistant.install_network import PinnedPanelTarget
 from custom_components.panel_assistant.install_plan import (
@@ -36,9 +51,14 @@ from custom_components.panel_assistant.install_retry import (
 )
 from custom_components.panel_assistant.issue_ids import panel_failure_issue_id
 from custom_components.panel_assistant.provisioning import InstallTargetState
+from custom_components.panel_assistant.release import InstallDescriptor
+from custom_components.panel_assistant.repairs import InstallerFailureFlow
 from custom_components.panel_assistant.repairs_failure import async_failure_events
 from tests import test_install_jobs as job_fixtures
-from tests.install_executor_harness import Harness
+from tests.install_executor_harness import Harness, create_job
+from tests.install_executor_harness import artifact as harness_artifact
+from tests.install_executor_harness import target as harness_target
+from tests.repair_flow_helpers import bind_issue
 from tests.test_config_flow import ARTIFACT as FLOW_ARTIFACT
 from tests.test_config_flow import CANDIDATE, CREDENTIAL, TARGET
 from tests.test_config_flow import RELEASE as FLOW_RELEASE
@@ -466,3 +486,103 @@ async def test_retry_holds_when_the_panel_now_holds_only_the_old_app(
 
     resolver.assert_not_awaited()
     assert [receipt.job_id for receipt in await manager.async_list()] == [old.job_id]
+
+
+async def _failed_install(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+) -> tuple[Harness, Callable[[], Awaitable[Any]]]:
+    """An install that failed before it sent anything, and a press of its Retry."""
+    panel, build = harness_target(), harness_artifact()
+    contract = {
+        item.name: getattr(build, item.name)
+        for item in fields(InstallDescriptor)
+        if item.name != "schema"
+    }
+    release = replace(
+        RELEASE,
+        tag=build.release_tag,
+        version=build.version_name,
+        apk_name=build.apk_name,
+        sha256=build.apk_sha256,
+        descriptor=InstallDescriptor(schema=build.descriptor_schema, **contract),
+    )
+    pin = PinnedPanelTarget(
+        original=normalize_address(panel.address),
+        pinned=normalize_address(panel.pinned_address),
+    )
+    probe = replace(
+        CANDIDATE,
+        model=panel.model,
+        serial=panel.adb_serial,
+        primary_abi=panel.primary_abi,
+        android_sdk=panel.android_sdk,
+    )
+    harness = Harness(monkeypatch)
+    for name, answer in (
+        ("async_pin_install_target", pin),
+        ("async_revalidate_install_target", pin),
+        ("async_get_durable_adb_credential", CREDENTIAL),
+        ("async_probe_install_target", probe),
+        ("async_resolve_install_choice", release),
+    ):
+        monkeypatch.setattr(install_retry, name, AsyncMock(return_value=answer))
+    monkeypatch.setattr(
+        hass.config_entries.flow,
+        "async_init",
+        AsyncMock(return_value={"type": FlowResultType.CREATE_ENTRY}),
+    )
+    manager = await async_get_install_job_manager(hass)
+    harness.preflight_error = InstallAdbError(InstallAdbErrorCode.TARGET_UNREACHABLE)
+    first = await create_job(manager)
+    await (await async_get_install_executor(hass)).async_wait(first.job_id)
+    await hass.async_block_till_done()
+    flow = InstallerFailureFlow()
+    flow.hass = hass
+    bind_issue(flow, panel_failure_issue_id(f"install:{panel.adb_serial}"))
+
+    async def press_retry() -> Any:
+        await flow.async_step_retry()
+        await hass.async_block_till_done()
+        return await flow.async_step_retry_result()
+
+    harness.preflight_error = None
+    return harness, press_retry
+
+
+async def test_retry_replaces_an_install_whose_worker_stopped(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A Retry that broke part way does not make the next one fail as well."""
+    harness, press_retry = await _failed_install(hass, monkeypatch)
+    harness.preflight_error = OSError("the worker broke")  # type: ignore[assignment]
+    assert (await press_retry())["step_id"] == "retry_error"
+    assert "install" not in harness.events
+    harness.preflight_error = None
+
+    assert (await press_retry())["type"] is FlowResultType.CREATE_ENTRY
+
+    assert harness.events.count("install") == 1
+    manager = await async_get_install_job_manager(hass)
+    phases = [job.phase for job in await manager.async_list()]
+    assert sorted(phases) == ["failed", "failed", "healthy_unclaimed"]
+
+
+async def test_retry_first_says_the_panel_may_still_be_installing(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The worker stopped during the install itself, whose answer never came."""
+    harness, press_retry = await _failed_install(hass, monkeypatch)
+    harness.install_error = InstallAdbError(InstallAdbErrorCode.INSTALL_AMBIGUOUS)
+    harness.local_cleanup_error = ArtifactCustodyError(ArtifactErrorCode.IO_FAILED)
+    assert (await press_retry())["step_id"] == "retry_error"
+    assert harness.events.count("install") == 1
+    harness.install_error = harness.local_cleanup_error = None
+
+    assert (await press_retry())["step_id"] == "retry_error"
+    assert harness.events.count("install") == 1
+    manager = await async_get_install_job_manager(hass)
+    phases = [job.phase for job in await manager.async_list()]
+    assert sorted(phases) == ["failed", "recovery_required"]
+
+    assert (await press_retry())["type"] is FlowResultType.CREATE_ENTRY
+    assert harness.events.count("install") == 2
