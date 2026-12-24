@@ -51,6 +51,7 @@ from .blob import BLOB_PATH, async_get_blobs
 from .const import DOMAIN
 from .profile_catalog import ProfileConflict, _ref
 from .runtime import async_get_filter_runtime, async_get_profile_library
+from .subscription_end import send_ended
 from .transport_protocol import (
     CAPABILITY_UI_SUBSCRIBE,
     ERR_INVALID_VALUE,
@@ -1130,7 +1131,13 @@ async def _async_subscribe(
         origin,
         command_id,
     )
-    connection.subscriptions[msg_id] = subscription.browser_ended
+
+    @callback
+    def ended() -> None:
+        subscription.browser_ended()
+        send_ended(connection, msg_id)
+
+    connection.subscriptions[msg_id] = ended
     connection.send_result(msg_id)
     try:
         outcome, _ = await async_manage(

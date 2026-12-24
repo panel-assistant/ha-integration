@@ -27,6 +27,7 @@ from aiohttp import (
     ConnectionTimeoutError,
 )
 from aiohttp.client_reqrep import ConnectionKey
+from homeassistant.components import persistent_notification
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import device_registry as dr
@@ -405,6 +406,20 @@ async def test_tab_settings_send_a_notice_naming_the_tab(
     )
     assert (await other.receive_json())["success"]
     assert await _events(hass, client) == [{"kind": "changed", "topic": "search"}]
+
+
+async def test_a_notification_raised_or_dismissed_sends_its_notice(
+    hass: HomeAssistant, hass_ws_client: WsClientFactory, entry: MockConfigEntry
+) -> None:
+    client = await _subscribe(hass, hass_ws_client)
+    await _events(hass, client)
+    notice = [{"kind": "changed", "topic": "notifications"}]
+
+    persistent_notification.async_create(hass, "Hello", notification_id="one")
+    persistent_notification.async_create(hass, "Hello again", notification_id="one")
+    assert await _events(hass, client) == notice, "a burst is one event"
+    persistent_notification.async_dismiss(hass, "one")
+    assert await _events(hass, client) == notice
 
 
 async def test_a_profile_library_change_sends_the_profiles_notice(
