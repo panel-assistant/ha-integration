@@ -68,7 +68,7 @@ Our [buyer's guide](https://panel-assistant.io/install/find-a-good-panel/) helps
 
 ## Add a panel
 
-**Over the network.** Switch on network debugging in the panel's own Settings ([how](https://panel-assistant.io/go/panel-access)) and enter its address. A panel that already runs ha-paneld is connected, not reinstalled.
+**Over the network.** Switch on network debugging in the panel's own Settings ([how](https://panel-assistant.io/go/panel-access)) and enter its address. A panel that already runs ha-paneld is connected, not reinstalled. If Panel Assistant says the panel still runs the old app, [replace that first](https://panel-assistant.io/home-assistant/repairs/#old-app-needs-090).
 
 **Over USB.** Choose **Add panel** on the Panel Assistant sidebar page, pick **Install using USB on this computer**, and follow the wizard in Chrome or Edge with the panel plugged into that computer.
 

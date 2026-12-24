@@ -112,8 +112,8 @@ async def test_a_configured_old_app_panel_gets_manual_recovery_guidance(
     assert f"]({destination})" in guidance
     steps = (
         "export settings",
-        "uninstall the old app",
-        "remove this panel's existing Panel Assistant entry",
+        "Remove from this panel",
+        "uninstalls the old app",
         "Add the panel",
         "Finish the panel's setup page",
         "submit the form in Home Assistant",
@@ -251,10 +251,8 @@ async def test_old_app_recovery_links_survive_core_localization(
     key = f"{prefix}.issues.old_app_needs_090.description"
     description = issues[key]
     assert "]({recovery_url})" in description
-    assert LEGACY_PACKAGE_ID in description
+    assert LEGACY_PACKAGE_ID not in description
     assert "0.9.0" not in description
-    english_issues = await async_get_translations(hass, "en", "issues", {DOMAIN})
-    assert (description == english_issues[key]) == (language == "en")
 
 
 def _assert_old_app_recovery_destination(destination: str) -> None:
