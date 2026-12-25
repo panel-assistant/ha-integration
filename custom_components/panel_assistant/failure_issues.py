@@ -74,6 +74,20 @@ def async_clear_adb_authorization(hass: HomeAssistant, entry_id: str) -> None:
         _issue(hass, issue_id, panel_display_name(hass, entry), "update", "")
 
 
+def failure_help_topic(translation_key: str) -> str:
+    """The help section one failure Repair opens.
+
+    The update explanations share the update Repair's, and an unreachable panel
+    shares the health check's.
+    """
+    return (
+        translation_key.removesuffix("_webview")
+        .removesuffix("_slow_transfer")
+        .removesuffix("_panel")
+        .replace("_health_unreachable", "_health_check_failed")
+    )
+
+
 def _issue(
     hass: HomeAssistant,
     issue_id: str,
@@ -99,14 +113,7 @@ def _issue(
         translation_key = f"{ISSUE_INSTALLER_FAILURE}_update"
     else:
         translation_key = f"{ISSUE_INSTALLER_FAILURE}_retry_hold"
-    # These update explanations share the update Repair's help page, and an
-    # unreachable panel shares the health check's.
-    anchor = (
-        translation_key.removesuffix("_webview")
-        .removesuffix("_slow_transfer")
-        .removesuffix("_panel")
-        .replace("_health_unreachable", "_health_check_failed")
-    )
+    anchor = failure_help_topic(translation_key)
     if translation_key == "installer_failure_adb_authorization" and entry_id:
         ir.async_delete_issue(hass, DOMAIN, adb_authorization_issue_id(entry_id))
     ir.async_create_issue(

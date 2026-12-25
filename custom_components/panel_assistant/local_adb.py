@@ -51,6 +51,7 @@ from .transport_sessions import (
     PanelSession,
     async_get_sessions,
     async_manage_outcome,
+    no_answer,
     session_manages,
 )
 
@@ -661,8 +662,9 @@ async def _async_recovery_answers(
 ) -> bool:
     """Whether the launched build answers ready.
 
-    With ``why``, one that never does is a reason and False: its caller goes on
-    over the connection that launched it. Without, it is an error.
+    With ``why``, one that never does, or an app still connected that does not
+    answer, is a reason and False: its caller goes on over the connection that
+    launched it. Without, it is an error.
     """
     build = prepared.build_id
     legacy_build = build if legacy and prepared.lease is None else None
@@ -682,6 +684,15 @@ async def _async_recovery_answers(
             return False
         raise _failure("recovery readiness", reason)
     except adb.InstallAdbError as err:
+        if (
+            why is not None
+            and err.__cause__ is not None
+            and no_answer(err.__cause__)
+            and session_for(hass, entry) is session
+        ):
+            # Not asked again: each silent question costs its whole wait.
+            why.append("recovery readiness: no answer after the network bootstrap")
+            return False
         # Network ADB already launched recovery: callers must not open it again.
         err.network_opened = True  # type: ignore[attr-defined]
         raise
@@ -767,8 +778,9 @@ async def async_target(
     ``approval`` applies to every shell the returned target carries.
     ``before_write`` can retire the attempt before recovery or any local command.
     A bootstrap whose recovery helper cannot serve this panel (rootless, no
-    root from su, refused, or never ready) returns None; ``keep_route`` then
-    receives its open network connection, which the caller must close.
+    root from su, refused, never ready, or the app never says) returns None;
+    ``keep_route`` then receives its open network connection, which the caller
+    must close.
     When the local route is not used, ``note["local_route"]`` says why, for
     the setup Repair's report: the step, the panel's readiness answer and the
     error.

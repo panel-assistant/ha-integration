@@ -501,7 +501,7 @@ export class EntityFilter {
     }
     const saved = await this.#store('set_mode', {
       entity_id: id, mode, ...(confirmation ? { exclusion_confirmation: confirmation } : {}),
-    }, 'saved');
+    }, 'saved', Boolean(row));
     if (saved) this.#$('ef-add-id').value = '';
   }
 

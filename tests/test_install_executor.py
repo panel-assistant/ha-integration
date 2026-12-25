@@ -1513,6 +1513,37 @@ async def test_artifact_mismatch_is_rejected_without_staging(
 
 
 @pytest.mark.parametrize(
+    "phase", [InstallPhase.ARTIFACT_READY, InstallPhase.REVALIDATING]
+)
+async def test_resumed_executor_rejects_recovered_artifact_with_wrong_digest(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch, phase: InstallPhase
+) -> None:
+    """An APK fetched again after a restart must still be the approved one."""
+    receipt, restarted = await seed_phase(hass, phase)
+    harness = Harness(monkeypatch)
+    harness.download_mutation = "sha256"
+
+    await InstallExecutor(hass, restarted).async_wait(receipt.job_id)
+    refused = await InstallJobManager(hass).async_get(receipt.job_id)
+
+    assert "stage" not in harness.events
+    assert refused.phase is InstallPhase.FAILED
+    assert refused.failure_stage is phase
+    assert refused.result_code is InstallResultCode.ARTIFACT_REJECTED
+    assert refused.result_subcode == "artifact:artifact_ready_invalid"
+    [(_release, execution_id)] = harness.download_arguments
+    assert harness.local_cleanup_job_ids == [execution_id]
+
+    # The approved APK, fetched again at the same point, still installs.
+    harness.download_mutation = None
+    receipt, restarted = await seed_phase(hass, phase)
+    completed = await InstallExecutor(hass, restarted).async_wait(receipt.job_id)
+
+    assert completed.phase is InstallPhase.HEALTHY_UNCLAIMED
+    assert harness.events.count("stage") == 1
+
+
+@pytest.mark.parametrize(
     "phase",
     [
         InstallPhase.DOWNLOADING,

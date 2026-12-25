@@ -2,7 +2,7 @@ import { rendererPanel } from './shell-session.mjs';
 import { verifyApkBundle } from './apk-verifier.mjs';
 import { displaySizing } from './display-provisioning.mjs';
 import { MAX_FEED_BYTES, MAX_TAG_LENGTH, isBuildTag, isGithubTag } from './release-identity.mjs';
-import { exactKeys, newNonce } from './shared.mjs';
+import { exactKeys, newNonce, parseSavedWifi } from './shared.mjs';
 
 // How long a Home Assistant page that answers may take to do so.
 const ANSWER_MS = 10000;
@@ -330,6 +330,61 @@ export function requestWebViewAdmission({ windowObject = window, options, observ
       source.postMessage({ type: 'ha-paneld/usb-webview-admit', nonce: options.nonce,
         requestId, observation, identity }, options.origin);
     } catch { done({ admitted: false, reason: 'policy_unavailable' }); }
+  });
+}
+
+// Remembered Wi-Fi credentials relayed from the admin's Home Assistant tab.
+// Never rejects: an older Home Assistant ignores the message and times out quietly.
+function wifiRequest({ windowObject = window, options, type, payload = {}, parseReply, fallback, timeoutMs }) {
+  return new Promise(resolve => {
+    const source = windowObject.opener;
+    if (!options || !source || source.closed) { resolve(fallback); return; }
+    const requestId = newNonce(windowObject.crypto);
+    let timer;
+    const done = value => {
+      clearTimeout(timer);
+      windowObject.removeEventListener('message', receive);
+      resolve(value);
+    };
+    function receive(event) {
+      if (event.source !== source || event.origin !== options.origin ||
+          event.data?.nonce !== options.nonce ||
+          event.data?.type !== `${type}-result` ||
+          event.data?.requestId !== requestId) return;
+      done(parseReply(event.data));
+    }
+    windowObject.addEventListener('message', receive);
+    timer = setTimeout(() => done(fallback), timeoutMs);
+    try {
+      source.postMessage({ type, nonce: options.nonce, requestId, ...payload }, options.origin);
+    } catch { done(fallback); }
+  });
+}
+
+export function requestSavedWifi({ windowObject = window, options, timeoutMs = 4000 } = {}) {
+  const fallback = { supported: false, saved: null };
+  return wifiRequest({
+    windowObject, options, type: 'ha-paneld/usb-wifi-get', fallback, timeoutMs,
+    parseReply: data => (exactKeys(data, ['type', 'nonce', 'requestId', 'supported', 'saved']) &&
+      typeof data.supported === 'boolean'
+      ? { supported: data.supported, saved: data.saved ? parseSavedWifi(data.saved) : null }
+      : fallback),
+  });
+}
+
+export function saveSavedWifi({ windowObject = window, options, ssid, security, password, timeoutMs = 5000 } = {}) {
+  const valid = parseSavedWifi({ ssid, security, password });
+  if (!valid) return Promise.resolve(false);
+  return wifiRequest({
+    windowObject, options, type: 'ha-paneld/usb-wifi-save', payload: valid, fallback: false, timeoutMs,
+    parseReply: data => exactKeys(data, ['type', 'nonce', 'requestId', 'ok']) && data.ok === true,
+  });
+}
+
+export function clearSavedWifi({ windowObject = window, options, timeoutMs = 5000 } = {}) {
+  return wifiRequest({
+    windowObject, options, type: 'ha-paneld/usb-wifi-clear', fallback: false, timeoutMs,
+    parseReply: data => exactKeys(data, ['type', 'nonce', 'requestId', 'ok']) && data.ok === true,
   });
 }
 

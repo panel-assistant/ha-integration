@@ -167,6 +167,10 @@ const operationDetails = view => {
 };
 const freshYaml = 'schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Paste or adapt a complete hardware profile here.\n';
 
+// Home Assistant drops the whole page when its browser tab has been hidden for five minutes or another of its
+// pages opens, and builds a new one on return. Unsaved text waits here, for as long as its connection lives.
+const drafts = new WeakMap();
+
 export class ProfilesLibrary {
   #root; #host; #shown=false; #key=''; #target='';
   #dirty=false; #busy=false; #loadingKey=null; #edits=0; #status=''; #error=false; #detail=''; #request=0;
@@ -273,10 +277,27 @@ export class ProfilesLibrary {
   show() {
     if (!this.#shown) {
       this.#shown = true;
+      this.#restoreDraft();
       this.#editor.start();
       this.load();
     }
     this.render();
+  }
+
+  // The draft a page Home Assistant has since dropped left behind, with the identity its Save needs.
+  #restoreDraft() {
+    const draft=drafts.get(this.#host.hass()?.connection);
+    if(!draft||draft.owner===this)return;
+    this.#key=draft.key;this.#editKey=draft.editKey;this.#copy=draft.copy;this.#loadedLatest=draft.loadedLatest;
+    this.#setText(draft.text,true,draft.loadedKey);
+    this.#dirty=true;this.#edits++;this.#status='unsaved';
+  }
+  // Only the page being shown, or the last one that was, may change what is kept: an older one can still draw late.
+  #keepDraft(text) {
+    const connection=this.#host.hass()?.connection;
+    if(!connection||!this.#shown&&drafts.get(connection)?.owner!==this)return;
+    if(this.#dirty)drafts.set(connection,{owner:this,text,key:this.#key,editKey:this.#editKey,copy:this.#copy,loadedKey:this.#loadedKey,loadedLatest:this.#loadedLatest});
+    else drafts.delete(connection);
   }
 
   // Text arriving from the library, a save or a capture. Supplied profiles stay read-only until
@@ -774,7 +795,8 @@ export class ProfilesLibrary {
     const editingShared=!!this.#editKey;
     const help=this.#copy?(selected?m.copyHelp:m.saveNew):selected?.is_head===false&&!editingShared?m.revisionHistory:this.#dirty?m.unsaved:selected?.source==='stock'?m.stockHelp:selected?m.customHelp:'';
     setText(this.#$('source'),[users.length?formatFrontendMessage(m.usedBy,{panels:users.join(', ')}):'',help].filter(Boolean).join(' '));
-    const lines=this.#editor.text.split('\n').length;
+    const text=this.#editor.text,lines=text.split('\n').length;
+    this.#keepDraft(text);
     setText(this.#$('yaml-label'),formatFrontendMessage(m.yamlLines,{count:lines}));
     setHidden(this.#$('library-size'),this.#library.storedYamlBytes===null);
     if(this.#library.storedYamlBytes!==null)setText(this.#$('library-size'),formatFrontendMessage(m.librarySize,{size:backupSize(this.#library.storedYamlBytes,this.#host.hass()?.language)}));
