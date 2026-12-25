@@ -665,6 +665,22 @@
       "attributes": []
     },
     {
+      "channel": "current_route",
+      "family": null,
+      "platform": "sensor",
+      "translation_key": "current_route",
+      "unique_suffix": "current_route",
+      "attributes": []
+    },
+    {
+      "channel": "screenshot",
+      "family": null,
+      "platform": "camera",
+      "translation_key": "screenshot",
+      "unique_suffix": "screenshot",
+      "attributes": []
+    },
+    {
       "channel": "update_companion",
       "family": null,
       "platform": "update",

@@ -52,7 +52,7 @@ VOICE_SCHEMAS = {
 }
 
 _HA_VECTOR_REVISION = "c95e969c8baede53fa2202d64880910d323902df"
-_ANDROID_PRODUCER_REVISION = "38886a9514e3a9f9a1b141afd26890845dcb906d"
+_ANDROID_PRODUCER_REVISION = "51999c1ff86b93d724729207ec03c1a52c841fed"
 
 
 def test_shared_vectors_name_the_ha_source_revision_vendored_by_android() -> None:
@@ -82,7 +82,7 @@ def test_android_producer_fixture_names_its_exact_source_revision() -> None:
                 Path(__file__).parent / "fixtures" / "android_producer_v1.json"
             ).read_bytes()
         ).hexdigest()
-        == "4f4c569f565c726aaa44db2522de901f301784ab74e62cea9845a1d58fe89e9c"
+        == "fba5d5b0c2e47e5df4fd945dc34b715276d6a3ce905367f0dcb92d82884d67f0"
     )
 
 
@@ -281,6 +281,7 @@ _SENSOR_KINDS = {
     "diag_app_start": "timestamp",
     "diag_boot": "timestamp",
     "diag_ip": "text",
+    "current_route": "text",
     "diag_wifi_ssid": "text",
     "storage_health": "option",
     "zigbee_gateway_health": "option",
