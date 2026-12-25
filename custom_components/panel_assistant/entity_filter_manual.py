@@ -254,6 +254,62 @@ class EntityFilterManual:
             "count": len(document["observed"]),
         }
 
+    async def async_set_add_only(
+        self,
+        dashboard: str,
+        add_only: bool,
+        *,
+        incarnation: str,
+        edit_revision: int,
+        authorize: Callable[[], Awaitable[bool]],
+    ) -> dict[str, Any]:
+        """Store whether this dashboard's set only grows; its entities stay as they are.
+
+        Turned off, the ordinary rules apply again: an entity unread for the
+        retention period leaves at the next report-day.
+        """
+        async with self.documents.lock:
+            current = self.documents.documents.get(dashboard)
+            if current is None:
+                raise ManualEditError("not_found")
+
+            def still_current() -> bool:
+                try:
+                    metadata = dashboard_registry(self.hass).get(dashboard)
+                except AnalysisUnavailable:
+                    return False
+                return (
+                    self.documents.documents.get(dashboard) is current
+                    and metadata is not None
+                    and metadata["identity"] == current["identity"]
+                    and dashboard not in self.documents.retirement._retired_contexts
+                )
+
+            if incarnation != current["incarnation"] or not still_current():
+                raise ManualEditError("stale_incarnation")
+            if edit_revision != current.get("edit_revision", 0):
+                raise ManualEditError("conflict")
+            candidate = copy.deepcopy(current)
+            candidate.pop("add_only", None)
+            if add_only:
+                candidate["add_only"] = True
+            if await authorize() is not True:
+                raise ManualEditError("unauthorized")
+            changed = candidate != current
+            if not await self.documents._async_commit_observed(
+                dashboard, current, candidate, "add_only", still_current
+            ):
+                raise ManualEditError("storage_error")
+            stored = self.documents.documents[dashboard]
+            return {
+                "dashboard": dashboard,
+                "incarnation": incarnation,
+                "edit_revision": stored.get("edit_revision", 0),
+                "revision": stored["revision"],
+                "add_only": add_only,
+                "changed": changed,
+            }
+
     async def async_clear_observed(
         self,
         dashboard: str,

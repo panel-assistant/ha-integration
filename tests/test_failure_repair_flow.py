@@ -117,8 +117,7 @@ async def test_failed_install_opens_one_repair_with_retry_report_and_clear(
     assert flow["type"] == "menu"
     assert flow["menu_options"] == [
         "retry",
-        "send_report",
-        "support_report",
+        "support",
         "clear_error",
     ]
 
@@ -159,9 +158,13 @@ async def test_support_report_keeps_unredacted_receipt_details_in_admin_flow(
         json={"handler": DOMAIN, "issue_id": issue.issue_id},
     )
     menu = await response.json()
+    await admin.post(
+        f"/api/repairs/issues/fix/{menu['flow_id']}",
+        json={"next_step_id": "support"},
+    )
     response = await admin.post(
         f"/api/repairs/issues/fix/{menu['flow_id']}",
-        json={"next_step_id": "support_report"},
+        json={"how_to_report": "manual"},
     )
     assert response.status == 200
     form = await response.json()
@@ -487,8 +490,7 @@ async def test_superseded_update_repair_retries_current_offer(
     menu = await response.json()
     assert menu["menu_options"] == [
         "retry",
-        "send_report",
-        "support_report",
+        "support",
         "clear_error",
     ]
     response = await admin.post(
@@ -631,6 +633,6 @@ async def test_every_localized_failure_opens_a_labeled_repair_flow(
         assert "]({issue_url})" in description
         assert "{report}" not in description
         assert strings[f"{prefix}.fix_flow.step.support_report.data.report"]
-        assert strings[f"{prefix}.fix_flow.step.init.menu_options.send_report"]
+        assert strings[f"{prefix}.fix_flow.step.init.menu_options.support"]
         assert strings[f"{prefix}.fix_flow.error.send_failed"]
         assert strings[f"{prefix}.fix_flow.error.retry_target_changed"]

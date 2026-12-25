@@ -175,6 +175,7 @@ from .transport_sessions import (
     PanelSession,
     PendingCommand,
     async_get_sessions,
+    async_sidebar_changed,
     signal_event,
     signal_gesture,
     signal_native_removed,
@@ -781,6 +782,11 @@ def _accept_hello(
             and type(msg.get("system_central")) is int
             and msg["system_central"] == 1
         ),
+        bluetooth_central=(
+            CAPABILITY_MANAGEMENT in capabilities
+            and type(msg.get("bluetooth_central")) is int
+            and msg["bluetooth_central"] == 1
+        ),
     )
     if (bluetooth := msg.get("bluetooth")) is not None and (
         grant := hello_grant(hass, entry.entry_id, bluetooth, did)
@@ -1089,8 +1095,11 @@ def ws_report_state(
             received_at=now,
             reason=observation.get("reason"),
         )
-    if "bluetooth_proxy" in accepted and switch_off(session):
-        async_get_bluetooth_proxies(hass).remove(session.entry_id)
+    if "bluetooth_proxy" in accepted:
+        if switch_off(session):
+            async_get_bluetooth_proxies(hass).remove(session.entry_id)
+        # The All panels card names the panels that are on but not listening.
+        async_sidebar_changed(hass, "bluetooth")
     if "home_dashboard" in accepted:
         async_panel_scope_changed(hass, session)
     session.rejected_observations += len(rejected)

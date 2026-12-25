@@ -209,6 +209,56 @@ def _shelly_setup() -> str:
     )
 
 
+def shelly_overlay_read_command(nonce: str) -> str:
+    """Read Shelly's launcher overlay mode and any restore record without writing."""
+    path = SHELLY_RESTORE_RECORD
+    return "; ".join(
+        (
+            f"echo HAPANELD_SHELLY_OVERLAY_BEGIN:{nonce}",
+            _SHELLY_OVERLAY_FUNCTION,
+            "echo vendor:shelly",
+            f"if [ -f {path} ]; then "
+            'while IFS= read -r hp_line; do echo "record:$hp_line"; done '
+            f"< {path}; fi",
+            'echo "stargate_overlay=$(hp_shelly_overlay)"',
+            f"echo HAPANELD_SHELLY_OVERLAY_END:{nonce}:0",
+        )
+    )
+
+
+def shelly_overlay_set_command(nonce: str, *, show: bool) -> str:
+    """Hide or show Shelly's launcher overlay while preserving the undo record."""
+    if not show:
+        return "; ".join(
+            (
+                f"echo HAPANELD_SHELLY_OVERLAY_BEGIN:{nonce}",
+                _shelly_setup(),
+                f"echo HAPANELD_SHELLY_OVERLAY_END:{nonce}:0",
+            )
+        )
+    path = SHELLY_RESTORE_RECORD
+    return "; ".join(
+        (
+            f"echo HAPANELD_SHELLY_OVERLAY_BEGIN:{nonce}",
+            _SHELLY_OVERLAY_FUNCTION,
+            "echo vendor:shelly",
+            'hp_now=$(hp_shelly_overlay); case "$hp_now" in absent|allow) ;; '
+            "ignore|deny|default|foreground) "
+            f"if [ ! -f {path} ]; then "
+            f"printf 'stargate_overlay=%s\\n' \"$hp_now\" > {path}.part && "
+            f"mv {path}.part {path}; rm -f {path}.part; fi; "
+            f"if [ -f {path} ]; then "
+            f"appops set {SHELLY_LAUNCHER} SYSTEM_ALERT_WINDOW allow {_QUIET}; "
+            "fi ;; esac",
+            f"if [ -f {path} ]; then "
+            'while IFS= read -r hp_line; do echo "record:$hp_line"; done '
+            f"< {path}; fi",
+            'echo "stargate_overlay=$(hp_shelly_overlay)"',
+            f"echo HAPANELD_SHELLY_OVERLAY_END:{nonce}:0",
+        )
+    )
+
+
 def vendor_setup_command(nonce: str) -> str:
     """Record Meta's values once, then blank the dreams and deny the bar.
 
@@ -443,6 +493,13 @@ def _parse_shelly_setup(lines: list[str]) -> ShellySetup:
         if record == records[0] or record not in _OVERLAY_MODES:
             raise VendorResponseError
     return ShellySetup(record, overlay)
+
+
+def parse_shelly_overlay(lines: list[str]) -> ShellySetup:
+    """Parse ``shelly_overlay_read_command`` or ``shelly_overlay_set_command``."""
+    if lines[:1] != ["vendor:shelly"]:
+        raise VendorResponseError
+    return _parse_shelly_setup(lines[1:])
 
 
 def parse_vendor_setup(lines: list[str]) -> VendorSetup | ShellySetup | None:

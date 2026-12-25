@@ -76,6 +76,7 @@ export const ENTITY_FILTER_MARKUP = `<div id="all-entities" hidden data-card-siz
   <details class="card" id="ef-discovery"><summary><span id="ef-discovery-title" role="heading" aria-level="2"></span></summary>
     <p class="note note-measure" id="ef-discovery-help"></p>
     <p class="note" id="ef-discovery-server"></p><p class="note" id="ef-discovery-panel"></p><p class="note" id="ef-discovery-browser"></p>
+    <div class="frow frow-compact" id="ef-add-only-row"><div class="flabel"><span><label for="ef-add-only" id="ef-add-only-label"></label></span><small id="ef-add-only-help" class="fsum"></small></div><label class="fctl"><input id="ef-add-only" type="checkbox" aria-describedby="ef-add-only-help"><span class="toggle"></span></label></div>
   </details>
   ${FINDINGS_MARKUP}
   <details class="card" id="ef-retired-card"><summary><span id="ef-retired-title" role="heading" aria-level="2"></span></summary>
@@ -113,7 +114,7 @@ const TEXT = {
   'ef-add-label': 'entityId', 'ef-add': 'addPin', 'ef-entities-help': 'entitiesHelp',
   'ef-no-entities': 'noEntities', 'ef-previous': 'previous', 'ef-next': 'next', 'ef-about-label': 'about',
   'ef-detail-title': 'details',
-  'ef-discovery-title': 'discoveryTitle', 'ef-discovery-help': 'discoveryHelp',
+  'ef-discovery-title': 'discoveryTitle', 'ef-discovery-help': 'discoveryHelp', 'ef-add-only-label': 'addOnly', 'ef-add-only-help': 'addOnlyHelp',
   'ef-retired-title': 'retiredTitle', 'ef-retired-help': 'retiredHelp', 'ef-retired-load': 'retiredLoad',
   'ef-retired-empty': 'retiredEmpty', 'ef-retired-previous': 'previous', 'ef-retired-next': 'next',
   'ef-retired-pins-previous': 'previous', 'ef-retired-pins-next': 'next', 'ef-retired-no-pins': 'retiredNoPins',
@@ -186,6 +187,7 @@ export class EntityFilter {
     for (const sort of SORTS) this.#$('ef-sort-' + sort).addEventListener('click', () => this.#sortBy(sort));
     const clearObserved = this.#$('ef-clear-observed');
     clearObserved.addEventListener('click', () => this.#clearObserved(clearObserved));
+    this.#$('ef-add-only').addEventListener('change', event => this.#setAddOnly(event.target.checked));
     this.#$('ef-add-id').addEventListener('keydown', event => {
       if (event.key === 'Enter') { event.preventDefault(); this.#addPin(); }
     });
@@ -566,6 +568,12 @@ export class EntityFilter {
     }, 'inactiveSaved', true);
   }
 
+  async #setAddOnly(on) {
+    if (this.#active && !this.#busy && !this.#writeRequest && !this.#needsReload && this.#doc) {
+      await this.#store('set_add_only', { add_only: on }, 'addOnlySaved', true);
+    } else this.render();
+  }
+
   async #clearObserved(button) {
     const generation = this.#generation;
     const dashboard = this.#dashboard;
@@ -944,9 +952,15 @@ export class EntityFilter {
     setDisabled(this.#$('ef-reload'), this.#busy);
     for (const id of ['ef-add', 'ef-add-id', 'ef-search']) setDisabled(this.#$(id), this.#busy || this.#needsReload || !this.#doc);
     setDisabled(this.#$('ef-clear-observed'), this.#busy || Boolean(this.#writeRequest) || this.#needsReload || !canClearObserved(this.#doc));
+    const addOnly = this.#doc?.document.add_only;
+    // A server not yet restarted on this version has no such choice.
+    setHidden(this.#$('ef-add-only-row'), typeof addOnly !== 'boolean');
+    setDisabled(this.#$('ef-add-only'), this.#busy || Boolean(this.#writeRequest) || this.#needsReload);
+    // The switch keeps the choice being saved, then shows what is stored.
+    if (this.#doc && !this.#busy) this.#$('ef-add-only').checked = addOnly === true;
     // The entity card is there before the data: a dashboard has at least zero entities.
     for (const id of ['ef-discovery', 'ef-findings-card', 'ef-detail']) setHidden(this.#$(id), !this.#doc);
-    const result = this.#result?.kind === 'ok' && !['findingSaved', 'retiredSaved', 'inactiveSaved', 'observedCleared'].includes(this.#result.key) && this.#doc && !this.#doc.document.analysis_available
+    const result = this.#result?.kind === 'ok' && !['findingSaved', 'retiredSaved', 'inactiveSaved', 'observedCleared', 'addOnlySaved'].includes(this.#result.key) && this.#doc && !this.#doc.document.analysis_available
       ? { kind: 'error', key: 'unavailable' } : this.#result ?? (this.#doc && !this.#doc.document.analysis_available ? { kind: 'error', key: 'unavailable' } : null);
     const status = result?.key === 'bulkSavedSkippedOther'
       ? formatFrontendPlural(messages, 'bulkSavedSkipped', result.key, result.values.skipped, result.values)

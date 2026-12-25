@@ -119,6 +119,10 @@ CONF_SESSION_WRITES = "session_writes"
 CONF_AUTHORITY = "authority"
 # Off: a voice turn leaves the other media players in the panel's area alone.
 CONF_DUCK_PLAYERS = "duck_players"
+# Owner choice for Shelly's floating launcher buttons ("hidden" default or "shown").
+CONF_SHELLY_OVERLAY = "shelly_overlay"
+# Last observed appops mode for cloud.shelly.stargate SYSTEM_ALERT_WINDOW on this panel.
+CONF_SHELLY_OVERLAY_STATE = "shelly_overlay_state"
 # The entry data key holding the record Panel Assistant 0.9.0 and earlier wrote
 # when they moved a panel's entities off MQTT: which entities moved, and whether
 # the move completed. Only read now.

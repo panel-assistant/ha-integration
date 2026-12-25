@@ -628,3 +628,52 @@ for (const retry of [false, true]) {
     }
   });
 }
+
+test('Shelly buttons control appears only on Shelly panels and asks for ADB approval only when needed', async () => {
+  const { $, hass, sub } = await open();
+  sub.callback({
+    panels: [
+      card('shelly', { shelly_overlay: { preference: 'hidden', showing: true } }),
+      card('sonoff', { shelly_overlay: null }),
+    ],
+  });
+  const sonoffCard = cardFor($, 'sonoff');
+  assert.ok(!text(sonoffCard).includes(M.shellyButtons));
+
+  const shellyCard = cardFor($, 'shelly');
+  assert.ok(text(shellyCard).includes(M.shellyButtons));
+  assert.ok(text(shellyCard).includes(M.shellyStillShowing));
+  const hideBtn = all(shellyCard).find(node => node.tagName === 'button' && node.textContent === M.shellyHideNow);
+  assert.ok(hideBtn && !hideBtn.hidden);
+
+  const sent = [];
+  let calls = 0;
+  hass.handlers['panel_assistant/overview/command'] = message => {
+    sent.push(message);
+    if (++calls === 1) throw Object.assign(new Error('auth'), { code: 'adb_authorization_required' });
+    if (calls === 2) return { preference: 'hidden', showing: false };
+    return { preference: 'shown', showing: true };
+  };
+
+  hideBtn.fire('click');
+  await tick();
+  assert.equal(hideBtn.textContent, M.shellyAllowOnPanel);
+  assert.ok(text(shellyCard).includes(M.shellyAuthorizeNeeded));
+
+  hideBtn.fire('click');
+  await tick();
+  assert.equal(hideBtn.hidden, true);
+  assert.ok(!text(shellyCard).includes(M.shellyStillShowing));
+
+  const shellyMenu = all(shellyCard).find(node => node.tagName === 'select' && node.getAttribute('aria-label') === M.shellyButtons);
+  assert.ok(shellyMenu);
+  shellyMenu.value = 'shown';
+  shellyMenu.fire('change');
+  await tick();
+  assert.equal(shellyMenu.value, 'shown');
+  assert.deepEqual(sent, [
+    { type: 'panel_assistant/overview/command', entry_id: 'shelly', channel: 'shelly_overlay', value: 'hidden' },
+    { type: 'panel_assistant/overview/command', entry_id: 'shelly', channel: 'shelly_overlay', value: { value: 'hidden', authorize: true } },
+    { type: 'panel_assistant/overview/command', entry_id: 'shelly', channel: 'shelly_overlay', value: 'shown' },
+  ]);
+});

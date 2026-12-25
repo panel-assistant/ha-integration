@@ -266,7 +266,7 @@ def test_confirmed_report_is_not_sent_for_a_recreated_issue(seconds):
 
         flow.async_step_init = init
         flow._confirmed = ("body", base.isoformat(), "digest")
-        result = await flow.async_step_send_report({})
+        result = await flow.async_step_support({})
         return result, init_calls
 
     with MonkeyPatch.context() as mp:

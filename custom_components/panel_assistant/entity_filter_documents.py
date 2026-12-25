@@ -130,6 +130,24 @@ class _Rename:
     intent: tuple[dict[str, Any] | None, bool, bool, dict[str, Any] | None]
 
 
+def _keep_dropped(doc: dict[str, Any], referenced_before: set[str]) -> None:
+    """Keep references the dashboard dropped as learned rows, which Clear empties.
+
+    A document with no room for them all follows the dashboard instead, since one
+    over the limit could not be saved at all.
+    """
+    dropped = referenced_before - set(doc["static"])
+    listed = dropped.union(doc["static"], doc["observed"], doc["pins"])
+    if len(listed) > MAX_ENTITY_IDS:
+        return
+    for entity_id in dropped:
+        doc["observed"][entity_id] = {
+            "last_day": doc["report_day"],
+            **doc["observed"].get(entity_id, {}),
+            "kept": True,
+        }
+
+
 class EntityFilterDocuments:
     """Own persistent documents; event callbacks only queue bounded background work."""
 
@@ -498,7 +516,8 @@ class EntityFilterDocuments:
         reads) advances the dashboard's report-day; every id it names refreshes
         its observed row; a row unused for more than RETENTION_REPORT_DAYS
         report-days leaves.
-        Static entities and pins are separate lists and never age.
+        Static entities and pins are separate lists and never age, and nothing
+        ages while the dashboard is add-only.
         """
         current = self.documents[dashboard]
         candidate = copy.deepcopy(current)
@@ -516,6 +535,7 @@ class EntityFilterDocuments:
             entity_id
             for entity_id, row in observed.items()
             if day - row["last_day"] > RETENTION_REPORT_DAYS
+            and "add_only" not in candidate
         ]:
             del observed[entity_id]
         return await self._async_commit_observed(
@@ -1553,7 +1573,10 @@ class EntityFilterDocuments:
                         for fid, approval in doc["finding_acceptances"].items():
                             if _active_acceptance(doc, approval):
                                 approval["entities"] = broad_expansions.get(fid, [])
+                        referenced_before = set(doc["static"]) - aliases.keys()
                         doc["static"] = _finding_static(doc)
+                        if "add_only" in doc:
+                            _keep_dropped(doc, referenced_before)
                         doc.update(
                             static=doc["static"],
                             candidates=sorted(candidates),

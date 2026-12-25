@@ -172,6 +172,7 @@ def _metadata(
     result["coverage"] = {"status": "unqualified"}
     result["panel_status"] = {"status": "unavailable"}
     result["edit_revision"] = document.get("edit_revision", 0)
+    result["add_only"] = "add_only" in document
     result["analysis_available"] = bool(
         document["analysis_available"] and unavailable is None
     )
@@ -850,6 +851,37 @@ async def _manual_edit(
 @require_admin
 @websocket_command(
     {
+        vol.Required("type"): _PREFIX + "set_add_only",
+        vol.Required("dashboard"): vol.All(str, vol.Match(r"^[a-z0-9_-]{1,256}\Z")),
+        vol.Required("incarnation"): vol.All(str, vol.Length(min=1, max=128)),
+        vol.Required("edit_revision"): vol.All(
+            _integer, vol.Range(min=0, max=2**53 - 1)
+        ),
+        vol.Required("add_only"): bool,
+    }
+)
+@async_response
+async def ws_set_add_only(
+    hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Store whether one dashboard's set only grows."""
+    await _manual_edit(
+        hass,
+        connection,
+        msg,
+        lambda service, authorized: service.manual.async_set_add_only(
+            msg["dashboard"],
+            msg["add_only"],
+            incarnation=msg["incarnation"],
+            edit_revision=msg["edit_revision"],
+            authorize=authorized,
+        ),
+    )
+
+
+@require_admin
+@websocket_command(
+    {
         vol.Required("type"): _PREFIX + "clear_observed",
         vol.Required("dashboard"): vol.All(str, vol.Match(r"^[a-z0-9_-]{1,256}\Z")),
         vol.Required("incarnation"): vol.All(str, vol.Length(min=1, max=128)),
@@ -1081,6 +1113,7 @@ async def async_setup_filter_admin(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_set_modes)
     websocket_api.async_register_command(hass, ws_activate_exclusion)
     websocket_api.async_register_command(hass, ws_clear_observed)
+    websocket_api.async_register_command(hass, ws_set_add_only)
     websocket_api.async_register_command(hass, ws_set_finding)
     websocket_api.async_register_command(hass, ws_set_finding_set)
     websocket_api.async_register_command(hass, ws_subscribe)

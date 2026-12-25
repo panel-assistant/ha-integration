@@ -274,9 +274,13 @@ async def test_terminal_webview_repair_explains_the_next_action_and_keeps_retry_
         assert operations.count("webview.install") == (1 if route == "eligible" else 0)
 
         if observed_reason is not None:
+            await client.post(
+                f"/api/repairs/issues/fix/{menu['flow_id']}",
+                json={"next_step_id": "support"},
+            )
             response = await client.post(
                 f"/api/repairs/issues/fix/{menu['flow_id']}",
-                json={"next_step_id": "support_report"},
+                json={"how_to_report": "manual"},
             )
             assert response.status == 200
             report = report_field(await response.json())
@@ -333,9 +337,13 @@ async def test_terminal_webview_repair_explains_the_next_action_and_keeps_retry_
             result["description_placeholders"]["webview_guidance"]
             == reopened["description_placeholders"]["webview_guidance"]
         )
+        await client.post(
+            f"/api/repairs/issues/fix/{reopened['flow_id']}",
+            json={"next_step_id": "support"},
+        )
         response = await client.post(
             f"/api/repairs/issues/fix/{reopened['flow_id']}",
-            json={"next_step_id": "support_report"},
+            json={"how_to_report": "manual"},
         )
         report = report_field(await response.json())
         latest = f"events[{len(events) - 1}]"

@@ -14,8 +14,9 @@ from homeassistant.helpers import issue_registry as ir
 from .const import DOMAIN, help_url
 from .panel_names import panel_display_name
 from .panel_operations import claim_panel_operation, release_panel_operation
-from .repairs_send import SEND_STEPS, RepairReportFlow
+from .repairs_send import RepairReportFlow
 from .status import PanelStatus
+from .support_page import SUPPORT_STEP
 from .transport_protocol import CAPABILITY_COMMANDS
 from .transport_sessions import async_get_sessions, async_send_command
 
@@ -74,7 +75,7 @@ class PanelRootLostFlow(RepairReportFlow):
             return await self.async_step_confirm_restart()
         return self.async_show_menu(
             step_id="init",
-            menu_options=["confirm_restart", *SEND_STEPS],
+            menu_options=["confirm_restart", SUPPORT_STEP],
             description_placeholders=self.menu_placeholders(),
         )
 

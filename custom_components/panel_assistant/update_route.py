@@ -48,6 +48,7 @@ from .provisioning import InstallTargetState, async_probe_install_target
 from .release import ReleaseArtifact
 from .repairs_permission import turned_off_reporter
 from .rest_api_fallback import paired_session_required
+from .shelly_overlay import async_record_shelly_overlay, shelly_overlay_shown
 from .transport_sessions import async_get_sessions, session_manages
 from .update_errors import UPDATE_LOGGER as _LOGGER
 from .update_errors import adb_authorization_error, panel_session_error
@@ -271,6 +272,10 @@ async def async_relaunch_stopped_app(
             report_denials=None
             if entry is None
             else turned_off_reporter(hass, entry.entry_id),
+            keep_shelly_overlay=shelly_overlay_shown(entry),
+            on_shelly_overlay=None
+            if entry is None
+            else lambda mode: async_record_shelly_overlay(hass, entry, mode),
         )
     except (InstallAdbError, AdbCredentialError, InstallNetworkError, OSError) as err:
         _LOGGER.debug("Could not start the app on %s over ADB: %r", panel_name(), err)

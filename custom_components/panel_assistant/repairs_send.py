@@ -1,4 +1,4 @@
-"""Send to the developer and Support report for a Repair that states a failure.
+"""Support for a Repair that states a failure: send its report, or copy it.
 
 The installer-failure Repair has its own saved report; every other failing
 Repair builds one when the owner asks, from what Home Assistant already holds:
@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import json
 from hashlib import sha256
-from typing import Any
+from typing import Any, Protocol
 
 import voluptuous as vol
 from homeassistant.components.repairs import RepairsFlow, RepairsFlowResult
@@ -32,13 +32,13 @@ from homeassistant.util import dt as dt_util
 from .const import DOMAIN, help_url
 from .diagnostics import hide_panel_identifiers, panel_report_section
 from .support_links import REPORT_ISSUE_URL, SUPPORT_REPORT_GUIDE_URL, report_issue_url
+from .support_page import SUPPORT_STEP, chose_manual, support_page_schema
 from .support_report import (
     async_send_support_report,
     compact_support_report,
     render_support_report,
 )
 
-SEND_STEPS = ("send_report", "support_report")
 # The choice a form gains once its Submit has failed; the default tries again.
 AFTER_FAILURE = "after_failure"
 TRY_AGAIN = "try_again"
@@ -87,9 +87,9 @@ def after_failure_schema() -> vol.Schema:
         {
             vol.Required(AFTER_FAILURE, default=TRY_AGAIN): SelectSelector(
                 SelectSelectorConfig(
-                    options=[TRY_AGAIN, *SEND_STEPS],
+                    options=[TRY_AGAIN, SUPPORT_STEP],
                     translation_key=AFTER_FAILURE,
-                    # A list keeps both report steps in view beside the retry.
+                    # A list keeps Support in view beside the retry.
                     mode=SelectSelectorMode.LIST,
                 )
             )
@@ -97,15 +97,19 @@ def after_failure_schema() -> vol.Schema:
     )
 
 
+class _SupportFlow(Protocol):
+    """A flow with the Support page: the installer's, or a RepairReportFlow."""
+
+    async def async_step_support(self) -> RepairsFlowResult: ...
+
+
 async def async_report_choice(
-    flow: RepairsFlow, user_input: dict[str, Any] | None
+    flow: _SupportFlow, user_input: dict[str, Any] | None
 ) -> RepairsFlowResult | None:
-    """Open the report step chosen on a failed form; None when it tries again."""
-    choice = (user_input or {}).get(AFTER_FAILURE)
-    if choice not in SEND_STEPS:
+    """Open Support when a failed form chose it; None when it tries again."""
+    if (user_input or {}).get(AFTER_FAILURE) != SUPPORT_STEP:
         return None
-    step: RepairsFlowResult = await getattr(flow, f"async_step_{choice}")()
-    return step
+    return await flow.async_step_support()
 
 
 def _sent(hass: HomeAssistant) -> dict[tuple[str, str, str], str]:
@@ -114,7 +118,7 @@ def _sent(hass: HomeAssistant) -> dict[tuple[str, str, str], str]:
 
 
 class RepairReportFlow(RepairsFlow):
-    """A Repair flow whose menu offers Send to the developer and Support report.
+    """A Repair flow whose menu offers Support.
 
     Subclasses name the panel entry and may add their own events and details;
     the menu step they return to is ``init``.
@@ -287,15 +291,17 @@ class RepairReportFlow(RepairsFlow):
             description_placeholders=self._report_placeholders(),
         )
 
-    async def async_step_send_report(
+    async def async_step_support(
         self, user_input: dict[str, Any] | None = None
     ) -> RepairsFlowResult:
-        """Upload the report this confirmation was opened for."""
+        """Ask how to report; Automatic uploads the report this page was opened for."""
         errors: dict[str, str] = {}
         issue = ir.async_get(self.hass).async_get_issue(DOMAIN, self.issue_id)
         if issue is None:
             # The problem cleared while the dialog was open: nothing to send.
             return self._cleared()
+        if chose_manual(user_input):
+            return await self.async_step_support_report()
         if user_input is None or self._confirmed is None:
             events = self.report_events()
             problem = json.dumps(
@@ -324,8 +330,8 @@ class RepairReportFlow(RepairsFlow):
                 return await self.async_step_report_sent()
             errors["base"] = "send_failed"
         return self.async_show_form(
-            step_id="send_report",
-            data_schema=vol.Schema({}),
+            step_id=SUPPORT_STEP,
+            data_schema=support_page_schema(),
             errors=errors,
             description_placeholders=self._report_placeholders(),
         )
@@ -363,14 +369,14 @@ class RepairReportFlow(RepairsFlow):
 
 
 class ReportOnlyFlow(RepairReportFlow):
-    """Repeat a failure Repair's guidance, with Send, the copy and Ignore."""
+    """Repeat a failure Repair's guidance, with Support and Ignore."""
 
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
     ) -> RepairsFlowResult:
         return self.async_show_menu(
             step_id="init",
-            menu_options=[*SEND_STEPS, "ignore"],
+            menu_options=[SUPPORT_STEP, "ignore"],
             description_placeholders=self.menu_placeholders(),
         )
 

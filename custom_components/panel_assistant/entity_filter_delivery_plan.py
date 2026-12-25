@@ -71,6 +71,12 @@ def _panel_members(
     selected = set(_ids(document["pins"]))
     if policy["auto_static"]:
         selected.update(_ids(document["static"]))
+        # References the dashboard dropped while add-only was on.
+        selected.update(
+            entity_id
+            for entity_id, row in document["observed"].items()
+            if row.get("kept") is True
+        )
     if policy["auto_runtime"]:
         if first:
             selected.update(consumed)

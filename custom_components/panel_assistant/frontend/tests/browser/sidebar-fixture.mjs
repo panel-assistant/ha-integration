@@ -74,6 +74,11 @@ defaults:{ui_language:'auto',notifications_enabled:false,dashboard_network_warni
 differs:{notifications_enabled:[{entry_id:panels[0].entry_id,panel:panels[0].title,value:false}],adb_keep_off:[{entry_id:panels[1].entry_id,panel:panels[1].title,value:false,network_adb:true}]},
 following:2,pending:[],read:2,older:[panels[2].title],panels:3,adb_capable:2,
 options:{ui_language:['auto','en','de','fr','it','es','zh-Hans','nl','pl','uk','cs','pt-BR']}};
+// The Bluetooth card: on for every panel, one that keeps its own Off, and two that are on but not listening.
+const bluetooth={seeded:true,keys:['bluetooth_proxy'],values:{bluetooth_proxy:true},defaults:{bluetooth_proxy:false},
+differs:{bluetooth_proxy:[{entry_id:panels[0].entry_id,panel:panels[0].title,value:false}]},
+following:2,pending:[],read:3,older:[],panels:3,capable:3,
+waiting:[{panel:panels[1].title,status:'permission_needed'},{panel:panels[2].title,status:'not_granted'}]};
 localStorage.setItem('ha-paneld.configure.view.v1',JSON.stringify({advanced:q.get('view')!=='basic',descriptions:true,revealed:[],filter:''}));
 window.hass={user:{id:'u',is_admin:true},language:'en',themes:{darkMode:q.get('dark')==='1'},states,
 callWS:async m=>{
@@ -87,6 +92,7 @@ if(m.type==='panel_assistant/gestures')return gestures;
 if(m.type==='panel_assistant/voice')return voice;
 if(m.type==='panel_assistant/renderer')return renderer;
 if(m.type==='panel_assistant/system')return system;
+if(m.type==='panel_assistant/bluetooth')return bluetooth;
 if(m.type==='persistent_notification/get')return [];
 throw Object.assign(Error('Unexpected command '+m.type),{code:'unknown_command'});},
 connection:{addEventListener(){},removeEventListener(){},subscribeMessage:async(cb,m)=>{
@@ -110,8 +116,8 @@ const sr = 'document.querySelector("panel-assistant-sidebar")?.shadowRoot';
 export const TABS = [
   ['overview', `!!${sr}?.querySelector('#tab-overview[aria-current]')`, false],
   // Settings: the log destination and the gestures card, with an assigned gesture's menu and the Add menu shown.
-  // the voice card with its word chips, the renderer card and the System card.
-  ['settings', `${sr}?.querySelector('#log-destination')?.value === 'udp' && !!${sr}.querySelector('#gesture-select-edge_top')?.checkVisibility() && !!${sr}.querySelector('#gesture-add-select')?.checkVisibility() && !!${sr}.querySelector('#renderer-nav')?.closest('.frow')?.checkVisibility() && !!${sr}.querySelector('#system-adb')?.closest('.frow')?.checkVisibility() && ${sr}.querySelectorAll('#voice-chips > *').length === 6`, true],
+  // the voice card with its word chips, the renderer card, the System card and the Bluetooth card.
+  ['settings', `${sr}?.querySelector('#log-destination')?.value === 'udp' && !!${sr}.querySelector('#gesture-select-edge_top')?.checkVisibility() && !!${sr}.querySelector('#gesture-add-select')?.checkVisibility() && !!${sr}.querySelector('#renderer-nav')?.closest('.frow')?.checkVisibility() && !!${sr}.querySelector('#system-adb')?.closest('.frow')?.checkVisibility() && !!${sr}.querySelector('#bluetooth-proxy')?.closest('.frow')?.checkVisibility() && ${sr}.querySelectorAll('#voice-chips > *').length === 6`, true],
   // Settings in the Basic view: the renderer card's advanced rows hidden behind its reveal.
   ['settings', `${sr}?.querySelector('#log-destination')?.value === 'udp' && !!${sr}.querySelector('#renderer-more')?.checkVisibility() && !${sr}.querySelector('#renderer-nav')?.closest('.frow')?.checkVisibility() && !!${sr}.querySelector('#system-more')?.checkVisibility() && !${sr}.querySelector('#system-adb')?.closest('.frow')?.checkVisibility()`, true, '&view=basic'],
   ['entities', `${sr}?.querySelectorAll('#ef-entities tr').length >= 6`, true],
