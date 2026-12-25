@@ -27,7 +27,7 @@ from homeassistant.components.notify.legacy import BaseNotificationService
 from homeassistant.components.websocket_api.connection import ActiveConnection
 from homeassistant.components.websocket_api.decorators import websocket_command
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import HomeAssistant, callback, valid_entity_id
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import device_registry as dr
 from homeassistant.util import slugify
@@ -53,6 +53,8 @@ MAX_REQUEST_BYTES: Final = 16 * 1024
 MAX_IMAGE_PATH_BYTES: Final = 2048
 MAX_TTS_TEXT_BYTES: Final = 2048
 _COMPANION_SOUND = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_. -]{0,127}")
+# The app's own rule for a camera: anything else would cost the panel the whole card.
+_CAMERA = re.compile(r"camera\.[a-z0-9_]{1,248}")
 _TTS_PROXY_PATH = re.compile(r"/api/tts_proxy/[A-Za-z0-9_-]{1,128}\.mp3")
 MAX_ACTIONS: Final = 3
 MAX_TIMEOUT_S: Final = 86400
@@ -254,7 +256,7 @@ def _request(message: Any, title: Any, data: Any) -> _Request:
     camera = data.get("entity_id")
     if not isinstance(camera, str) or not camera.startswith("camera."):
         camera = None
-    elif len(camera) > 255 or not valid_entity_id(camera):
+    elif _CAMERA.fullmatch(camera) is None:
         raise _error("invalid", reason="data.entity_id must name a camera entity")
     actions = _actions(data["actions"]) if "actions" in data else None
     tag = _tag(data)

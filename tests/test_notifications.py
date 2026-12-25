@@ -210,6 +210,8 @@ async def test_native_queue_subscription_and_panel_arrival_share_identity(
         ({"message": "x", "data": {"entity_id": "camera."}}, "invalid"),
         ({"message": "x", "data": {"entity_id": "camera.Front Door"}}, "invalid"),
         ({"message": "x", "data": {"entity_id": "camera." + "a" * 249}}, "invalid"),
+        ({"message": "x", "data": {"entity_id": "camera.porch\n"}}, "invalid"),
+        ({"message": "x", "data": {"entity_id": "camera.porch\u0661"}}, "invalid"),
     ],
 )
 async def test_unsupported_content_and_invalid_payloads_never_leave_ha(
