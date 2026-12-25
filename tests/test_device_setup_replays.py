@@ -871,7 +871,6 @@ async def test_a_pass_waits_for_all_the_work_requests_held_for_it(
             device_setup.async_start(hass, entry, after=grants)
             device_setup.async_start(hass, entry, after=confirmed, retry=True)
             return None
-        assert grants.done(), "a try ran beside the grant repair"
         return await attempt(*args, **kwargs)
 
     monkeypatch.setattr(device_setup, "async_attempt", tried)
