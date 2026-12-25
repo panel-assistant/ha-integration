@@ -857,6 +857,9 @@
           }
         }
       },
+      "panel_storage_writes": {
+        "name": "每日儲存空間寫入量"
+      },
       "storage_health": {
         "name": "儲存狀況",
         "state": {
@@ -3645,6 +3648,47 @@
     "panel_storage_low": {
       "title": "{panel} 的儲存空間即將用盡",
       "description": "{panel} 仍可正常運作，但剩餘空間可能不足以安裝下一次應用程式更新。\n\n處理方式：\n1. 請重新啟動面板，如有提示請解鎖。重新啟動可能會釋出舊版應用程式仍佔用的空間。\n2. 若十分鐘後仍顯示此警告，請在面板的 Android 設定中移除不使用的應用程式。請保留面板上的 Panel Assistant 及其資料。\n\n空間足夠時，此警告會自動消失。\n\n[瞭解詳情]({learn_more_url})"
+    },
+    "panel_storage_writes": {
+      "title": "{panel} 寫入儲存空間過多",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "解決面板錯誤",
+            "description": "{panel} 運作正常，但最近每天寫入儲存空間約 {written} MiB。每天超過 {limit} MiB 可能使儲存空間過早耗損。\n\n1. 安裝 Home Assistant 為此面板提供的所有應用程式更新。\n2. 在面板的 Android 設定中移除不使用的應用程式。請在面板上保留 Panel Assistant 及其資料。\n3. 如果一週後仍有此警告，請選取 **傳送給開發者**。\n\n面板寫入量減少後，此警告會自動消失。\n\n[Learn more]({learn_more_url})",
+            "menu_options": {
+              "send_report": "傳送給開發者",
+              "support_report": "支援報告",
+              "ignore": "忽略"
+            }
+          },
+          "send_report": {
+            "title": "傳送給開發者",
+            "description": "這會向 Panel Assistant 開發者傳送報告，內容包括這項修復事項、面板的名稱、位址、型號和識別資訊、面板最近一次已知的狀態、Panel Assistant 與 Home Assistant 的版本，以及問題的詳細資料。只有 Panel Assistant 開發者可以閱讀這份報告。\n\n修復方式：\n1. 閱讀[支援報告的用途]({guide_url})。\n2. 選取**傳送**來傳送報告。如果你想自行複製，仍可選取**支援報告**。\n\n[瞭解詳情]({learn_more_url})"
+          },
+          "report_sent": {
+            "title": "已傳送報告",
+            "description": "報告已傳送。你的參考編號是 **{reference}**。\n\n修復方式：\n1. [開啟已填入這個參考編號的 GitHub 問題回報]({issue_url})，並說明你當時正在進行的操作。只有開發者能閱讀這份報告，在 GitHub 討論或 Discord 訊息中提到這個問題時，也請附上 {reference}。\n2. 選取**傳送**返回選單。\n\n[瞭解詳情]({learn_more_url})"
+          },
+          "support_report": {
+            "title": "支援報告",
+            "description": "這份報告說明這項修復事項，以及 Home Assistant 最近一次掌握的面板狀態。報告省略了序號、硬體的網路位址和面板識別資訊。\n\n修復方式：\n1. 閱讀[如何使用這份支援報告]({guide_url})。\n2. 先檢查報告是否含有私人資訊，然後複製報告並貼到 [Panel Assistant 整合的新問題回報]({issue_url})中。\n\n[瞭解詳情]({learn_more_url})",
+            "data": {
+              "report": "報告"
+            },
+            "data_description": {
+              "report": "按一下報告內容，使用「全選」，再使用「複製」。「傳送給開發者」會傳送所有詳細資料。"
+            }
+          }
+        },
+        "error": {
+          "send_failed": "無法傳送報告。請選取「支援報告」來複製報告，再貼到 {issue_url} 的新問題回報中。"
+        },
+        "abort": {
+          "report_cleared": "這個問題已解除，目前沒有需要傳送的內容。\n\n修復方式：\n1. 閱讀[支援報告的用途]({guide_url})。\n2. 如果問題再次發生，請重新開啟「修復」。\n\n[瞭解詳情]({learn_more_url})",
+          "ignored": "這項修復事項已隱藏。它會保留在已忽略的修復事項中，問題再次發生時會重新出現。\n\n修復方式：\n1. 閱讀[修復說明]({learn_more_url})。\n2. 選取「顯示已忽略修復」即可再次查看。\n\n[瞭解詳情]({learn_more_url})"
+        }
+      }
     }
   },
   "options": {

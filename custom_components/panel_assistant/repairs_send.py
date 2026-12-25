@@ -57,6 +57,7 @@ REPORT_ONLY_ISSUES = frozenset(
         "panel_identity_mismatch",
         "panel_link_shared",
         "panel_restore_interrupted",
+        "panel_storage_writes",
         "voice_microphone_no_audio",
         "voice_microphone_no_audio_detail",
         "voice_microphone_silent",

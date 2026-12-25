@@ -857,6 +857,9 @@
           }
         }
       },
+      "panel_storage_writes": {
+        "name": "Scris în spațiul de stocare pe zi"
+      },
       "storage_health": {
         "name": "Starea stocării",
         "state": {
@@ -3645,6 +3648,47 @@
     "panel_storage_low": {
       "title": "Spațiul de stocare de pe {panel} este pe terminate",
       "description": "{panel} funcționează în continuare, dar este posibil să nu fie suficient spațiu pentru următoarea actualizare a aplicației.\n\nCum rezolvi problema:\n1. Repornește panoul și deblochează-l dacă ți se cere. O repornire poate elibera spațiu pe care versiunile anterioare ale aplicației încă îl ocupă.\n2. Dacă acest avertisment apare și după zece minute, dezinstalează aplicațiile pe care nu le folosești din setările Android ale panoului. Păstrează Panel Assistant și datele sale pe panou.\n\nAvertismentul dispare automat imediat ce există suficient spațiu.\n\n[Află mai multe]({learn_more_url})"
+    },
+    "panel_storage_writes": {
+      "title": "{panel} scrie prea mult în spațiul de stocare",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Remediază eroarea panoului",
+            "description": "{panel} funcționează normal, dar în ultima vreme a scris aproximativ {written} MiB pe zi în spațiul de stocare. Mai mult de {limit} MiB pe zi îl pot uza prematur.\n\n1. Instalați orice actualizare a aplicației pe care Home Assistant o oferă pentru acest panou.\n2. În setările Android ale panoului, eliminați aplicațiile pe care nu le folosiți. Păstrați Panel Assistant și datele sale pe panou.\n3. Dacă acest avertisment este tot aici după o săptămână, selectați **Trimite dezvoltatorului**.\n\nAcest avertisment dispare de la sine când panoul scrie mai puțin.\n\n[Learn more]({learn_more_url})",
+            "menu_options": {
+              "send_report": "Trimite dezvoltatorului",
+              "support_report": "Raport pentru asistență",
+              "ignore": "Ignoră"
+            }
+          },
+          "send_report": {
+            "title": "Trimite dezvoltatorului",
+            "description": "Această acțiune trimite dezvoltatorului Panel Assistant un raport cu această remediere, numele, adresa, modelul și identificatorii panoului, ultima stare cunoscută, versiunile Panel Assistant și Home Assistant și detaliile problemei. Doar dezvoltatorul Panel Assistant poate citi raportul.\n\nPași de remediere\n1. Citește [cum sunt folosite rapoartele pentru asistență]({guide_url}).\n2. Alege **Trimite** pentru a trimite raportul. Opțiunea **Raport pentru asistență** rămâne disponibilă dacă preferi să îl copiezi chiar tu.\n\n[Află mai multe]({learn_more_url})"
+          },
+          "report_sent": {
+            "title": "Raport trimis",
+            "description": "Raportul a fost trimis. Referința ta este **{reference}**.\n\nPași de remediere\n1. [Deschide o sesizare pe GitHub cu această referință precompletată]({issue_url}) și adaugă ce făceai când a apărut problema. Doar dezvoltatorul poate citi raportul, așa că menționează {reference} și în discuțiile de pe GitHub sau în mesajele de pe Discord despre această problemă.\n2. Alege **Trimite** pentru a reveni la meniu.\n\n[Află mai multe]({learn_more_url})"
+          },
+          "support_report": {
+            "title": "Raport pentru asistență",
+            "description": "Raportul descrie această remediere și ultimele informații pe care Home Assistant le are despre panou. Raportul nu include numere de serie, adrese de rețea ale dispozitivelor sau identificatori ai panoului.\n\nPași de remediere\n1. Citește [cum să folosești acest raport pentru asistență]({guide_url}).\n2. Verifică dacă raportul conține informații private, apoi copiază-l într-o [sesizare nouă pentru integrarea Panel Assistant]({issue_url}).\n\n[Află mai multe]({learn_more_url})",
+            "data": {
+              "report": "Raport"
+            },
+            "data_description": {
+              "report": "Dă clic în raport, folosește Selectează tot, apoi Copiază. Opțiunea Trimite dezvoltatorului trimite toate detaliile."
+            }
+          }
+        },
+        "error": {
+          "send_failed": "Raportul nu a putut fi trimis. Alege Raport pentru asistență ca să îl copiezi, apoi lipește-l într-o sesizare nouă la {issue_url}."
+        },
+        "abort": {
+          "report_cleared": "Problema s-a rezolvat, așa că nu a mai rămas nimic de trimis.\n\nPași de remediere\n1. Citește [cum sunt folosite rapoartele pentru asistență]({guide_url}).\n2. Deschide din nou Reparații sau Remedieri dacă problema revine.\n\n[Află mai multe]({learn_more_url})",
+          "ignored": "Această remediere este ascunsă. Rămâne în lista de remedieri ignorate și reapare dacă problema revine.\n\nPași de remediere\n1. Citește [ajutorul pentru remedieri]({learn_more_url}).\n2. Alege „Afișează reparațiile ignorate” pentru a vedea din nou remedierea.\n\n[Află mai multe]({learn_more_url})"
+        }
+      }
     }
   },
   "options": {

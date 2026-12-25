@@ -600,6 +600,9 @@
           }
         }
       },
+      "panel_storage_writes": {
+        "name": "Pro Tag auf den Speicher geschrieben"
+      },
       "storage_health": {
         "name": "Speicherzustand",
         "state": {
@@ -3645,6 +3648,47 @@
     "panel_storage_low": {
       "title": "Auf {panel} wird der Speicherplatz knapp",
       "description": "{panel} funktioniert weiterhin, aber für das nächste App-Update reicht der Platz möglicherweise nicht aus.\n\nSo behebst du das Problem:\n1. Starte das Panel neu und entsperre es, falls du dazu aufgefordert wirst. Ein Neustart kann Speicherplatz freigeben, den frühere App-Versionen noch belegen.\n2. Wenn diese Warnung nach zehn Minuten noch angezeigt wird, entferne in den Android-Einstellungen des Panels die Apps, die du nicht nutzt. Behalte Panel Assistant und seine Daten auf dem Panel.\n\nDie Warnung verschwindet von selbst, sobald wieder genug Platz frei ist.\n\n[Mehr erfahren]({learn_more_url})"
+    },
+    "panel_storage_writes": {
+      "title": "{panel} schreibt zu viel auf seinen Speicher",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Panel-Fehler beheben",
+            "description": "{panel} funktioniert normal, hat zuletzt aber etwa {written} MiB pro Tag auf seinen Speicher geschrieben. Mehr als {limit} MiB pro Tag können den Speicher vorzeitig abnutzen.\n\n1. Installiere jedes App-Update, das Home Assistant für dieses Panel anbietet.\n2. Entferne in den Android-Einstellungen des Panels Apps, die du nicht verwendest. Lass Panel Assistant und seine Daten auf dem Panel.\n3. Wenn diese Warnung nach einer Woche noch da ist, wähle **An den Entwickler senden**.\n\nDiese Warnung verschwindet von selbst, sobald das Panel weniger schreibt.\n\n[Learn more]({learn_more_url})",
+            "menu_options": {
+              "send_report": "An den Entwickler senden",
+              "support_report": "Supportbericht",
+              "ignore": "Ignorieren"
+            }
+          },
+          "send_report": {
+            "title": "An den Entwickler senden",
+            "description": "Damit sendest du einen Bericht an den Entwickler von Panel Assistant. Er enthält diese Reparatur, den Namen, die Adresse, das Modell und die Kennungen des Panels, seinen zuletzt bekannten Status, die Versionen von Panel Assistant und Home Assistant sowie die Details dieses Problems. Nur der Entwickler von Panel Assistant kann den Bericht lesen.\n\nSo behebst du das Problem:\n1. Lies, [wie Supportberichte verwendet werden]({guide_url}).\n2. Wähle **OK**, um den Bericht zu senden. Wenn du ihn lieber selbst kopieren möchtest, steht **Supportbericht** weiterhin zur Verfügung.\n\n[Mehr erfahren]({learn_more_url})"
+          },
+          "report_sent": {
+            "title": "Bericht gesendet",
+            "description": "Der Bericht wurde gesendet. Deine Referenz lautet **{reference}**.\n\nSo behebst du das Problem:\n1. [Öffne ein GitHub-Issue, in dem diese Referenz bereits eingetragen ist]({issue_url}), und beschreibe, was du gerade gemacht hast. Nur der Entwickler kann den Bericht lesen. Gib deshalb {reference} auch in jeder GitHub-Diskussion oder Discord-Nachricht zu diesem Problem an.\n2. Wähle **OK**, um zum Menü zurückzukehren.\n\n[Mehr erfahren]({learn_more_url})"
+          },
+          "support_report": {
+            "title": "Supportbericht",
+            "description": "Dieser Bericht beschreibt diese Reparatur und hält fest, was Home Assistant zuletzt über das Panel wusste. Seriennummern, Netzwerkadressen der Hardware und Kennungen des Panels sind nicht enthalten.\n\nSo behebst du das Problem:\n1. Lies, [wie du diesen Supportbericht verwendest]({guide_url}).\n2. Prüfe den Bericht auf private Informationen und kopiere ihn dann in ein [neues Issue zur Panel Assistant-Integration]({issue_url}).\n\n[Mehr erfahren]({learn_more_url})",
+            "data": {
+              "report": "Bericht"
+            },
+            "data_description": {
+              "report": "Klicke in den Bericht und wähle zuerst „Alles auswählen“ und dann „Kopieren“. Mit „An den Entwickler senden“ übermittelst du alle Details."
+            }
+          }
+        },
+        "error": {
+          "send_failed": "Der Bericht konnte nicht gesendet werden. Wähle „Supportbericht“, um ihn zu kopieren, und füge ihn dann unter {issue_url} in ein neues Issue ein."
+        },
+        "abort": {
+          "report_cleared": "Das Problem besteht nicht mehr. Es gibt daher nichts mehr zu senden.\n\nSo behebst du das Problem:\n1. Lies, [wie Supportberichte verwendet werden]({guide_url}).\n2. Öffne die Reparaturen erneut, falls das Problem wieder auftritt.\n\n[Mehr erfahren]({learn_more_url})",
+          "ignored": "Diese Reparatur ist ausgeblendet. Sie bleibt unter den ignorierten Reparaturen und erscheint wieder, wenn das Problem erneut auftritt.\n\nSo behebst du das Problem:\n1. Lies die [Hilfe zu Reparaturen]({learn_more_url}).\n2. Wähle „Ignorierte Reparaturen einblenden“, um sie wieder zu sehen.\n\n[Mehr erfahren]({learn_more_url})"
+        }
+      }
     }
   },
   "options": {

@@ -75,11 +75,17 @@ def _usages(draw, measured=None):
         available_bytes=available,
         total_bytes=total,
         categories={key: draw(_MAYBE_COUNTER) for key in STORAGE_CATEGORIES},
+        written_kbytes=draw(_MAYBE_COUNTER),
     )
 
 
 def _all_counters(sample: StorageUsage):
-    return [sample.available_bytes, sample.total_bytes, *sample.categories.values()]
+    return [
+        sample.available_bytes,
+        sample.total_bytes,
+        sample.written_kbytes,
+        *sample.categories.values(),
+    ]
 
 
 @given(_DOCUMENTS)

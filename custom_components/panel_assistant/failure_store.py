@@ -416,6 +416,15 @@ class _FailureStore:
                                     or event in owed
                                 )
                             ]
+                            if owed:
+                                # The running build's own attempt only tells its
+                                # files apart now. What is still owed goes after
+                                # it, as the newest: the next reading judges that.
+                                kept.sort(
+                                    key=lambda event: (
+                                        event in owed or event in unresolved
+                                    )
+                                )
                             cleared = not keep_repair and _only_cleared_left(unresolved)
                             keep_repair = keep_repair or (
                                 not cleared
