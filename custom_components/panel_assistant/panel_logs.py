@@ -588,7 +588,13 @@ class PanelLogRouter:
             if not reliable and self._current(session):
                 self.remember(session.entry_id, session.did, delivery_records)
             async with asyncio.timeout(10):
-                if not self._current(session) or (reliable and destination is None):
+                if not self._current(session):
+                    return
+                if reliable and destination is None:
+                    # Sent before the panel took its emptied grant.
+                    session.connection.send_error(
+                        msg["id"], "logs_not_granted", "No log destination is set."
+                    )
                     return
                 if delivery_records and destination is not None:
                     if destination["protocol"] == "home_assistant" or policy.get(

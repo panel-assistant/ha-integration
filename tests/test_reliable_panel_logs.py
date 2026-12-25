@@ -1,5 +1,6 @@
 """Coalesced log receipts exercised through the authenticated WebSocket handlers."""
 
+import asyncio
 import json
 from typing import Any
 
@@ -528,3 +529,42 @@ async def test_reload_prunes_orphaned_log_receipts(
     hass.bus.async_fire(EVENT_HOMEASSISTANT_FINAL_WRITE)
     await hass.async_block_till_done()
     assert await store.async_load() == {DID: receipt}
+
+
+async def test_batch_sent_as_the_destination_is_unset_is_refused(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+) -> None:
+    """The panel hears at once, rather than waiting out its answer deadline."""
+    from custom_components.panel_assistant.runtime import async_get_log_router
+
+    client = await hass_ws_client(hass, hass_read_only_access_token)
+    result = await _send(
+        client,
+        _hello(
+            capabilities=["logs", "management"],
+            logs={"reliable": 1, "stream": STREAM},
+            shared_settings={},
+        ),
+    )
+    assert result["success"], result
+    router = async_get_log_router(hass)
+    await router.async_configure({"destination": None, "sources": {"app": 5}})
+
+    # The panel has not yet taken its new grant, so its next batch still comes.
+    await client.send_json_auto_id(_report(result["result"]["session"]))
+    events = []
+    async with asyncio.timeout(3):
+        while (reply := await client.receive_json())["type"] != "result":
+            events.append(reply["event"])
+    # The change that empties the grant is already on its way.
+    assert any(
+        event.get("op") == "shared_settings.apply"
+        and event["args"]["settings"]["logs"] == {"sources": {}}
+        for event in events
+    ), events
+    assert reply["error"]["code"] == "logs_not_granted"
+    assert router.receipts == {}
+    assert router.backlog() == []
