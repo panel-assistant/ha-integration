@@ -631,8 +631,9 @@ async def test_a_panel_that_stops_saying_which_it_is_is_not_added(
     assert home.place(entry_id) == was
 
 
+@pytest.mark.parametrize("installed", [False, True], ids=["found", "installed"])
 async def test_a_panel_without_an_identity_is_not_given_the_last_ones(
-    home: Home,
+    home: Home, installed: bool, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Another panel was looked at first, in the same window."""
     entry_id, _, _ = await _broken(home)
@@ -641,20 +642,31 @@ async def test_a_panel_without_an_identity_is_not_given_the_last_ones(
     home.switch_off(NEXT)
     form = await _send(home, question, replaces=NONE)
     assert form.get("errors") == {"base": "cannot_connect"}
-    _hide_identity(home, THIRD)
-
-    menu = await _send(home, form, **{CONF_ADDRESS: THIRD.address})
-    end = await _send(home, menu, next_step_id="connect_found")
+    if installed:
+        install = await _typed_install(home, monkeypatch, THIRD)
+        install.health = _without_identity(install.health)
+        install.switch_on()
+        with install.proven():
+            end = await _send(home, form, **{CONF_ADDRESS: install.panel.address})
+    else:
+        home.switch_on(THIRD)
+        _hide_identity(home, THIRD)
+        menu = await _send(home, form, **{CONF_ADDRESS: THIRD.address})
+        end = await _send(home, menu, next_step_id="connect_found")
 
     assert end["type"] == "create_entry"
     assert end["result"].unique_id is None
 
 
 def _hide_identity(home: Home, panel: Any) -> None:
-    """Have an app answer there that is too old to say which panel it is."""
-    home.switch_on(panel)
-    home.network.answers[panel.address] = replace(
-        home.network.answers[panel.address],
+    """Have the app there no longer say which panel it is."""
+    answers = home.network.answers
+    answers[panel.address] = _without_identity(answers[panel.address])
+
+
+def _without_identity(health: PanelHealth) -> PanelHealth:
+    return replace(
+        health,
         discovery_id=None,
         legacy_discovery_id=None,
         installation_identity=False,
@@ -824,6 +836,18 @@ class Install:
     def is_held(self) -> bool:
         """Whether a window still holds the finished install."""
         return self.executor.is_finalizer_active(self.receipt.job_id)
+
+
+async def _typed_install(
+    home: Home, monkeypatch: pytest.MonkeyPatch, panel: Any
+) -> Install:
+    """A finished install that typing its panel's address leads to."""
+    install = Install(home, monkeypatch, panel)
+    jobs = await config_flow.async_get_install_job_manager(home.hass)
+    jobs.async_find_active.return_value = install.receipt
+    jobs.async_get = AsyncMock(return_value=install.receipt)
+    install.manager.async_find_active = AsyncMock(return_value=install.receipt)
+    return install
 
 
 async def _at(home: Home, entry_id: str, address: str) -> None:
@@ -1043,11 +1067,7 @@ async def test_an_answer_is_not_kept_for_another_address(
     home.switch_off(THIRD)
     form = await _send(home, consent)
     assert form.get("errors") == {"base": "cannot_connect"}
-    install = Install(home, monkeypatch, BROKEN)
-    jobs = await config_flow.async_get_install_job_manager(home.hass)
-    jobs.async_find_active.return_value = install.receipt
-    jobs.async_get = AsyncMock(return_value=install.receipt)
-    install.manager.async_find_active = AsyncMock(return_value=install.receipt)
+    install = await _typed_install(home, monkeypatch, BROKEN)
 
     with install.proven():
         end = await _send(home, form, **{CONF_ADDRESS: install.panel.address})

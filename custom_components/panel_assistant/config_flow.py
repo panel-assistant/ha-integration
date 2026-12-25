@@ -2217,6 +2217,9 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
             known = await self.async_set_unique_id(did, raise_on_progress=False)
             if health.installation_identity:
                 data[CONF_INSTALL_IDENTITY] = True
+        elif self.unique_id is not None:
+            # An earlier look in this window left another panel's.
+            await self.async_set_unique_id(None)
         if known is not None:
             if known.source == SOURCE_IGNORE:
                 executor.release_finalizer(receipt.job_id, self.flow_id)
@@ -2465,8 +2468,8 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
                 self._abort_if_unique_id_configured(
                     updates={CONF_ADDRESS: address.stored_value}, reload_on_update=False
                 )
-        else:
-            # An earlier look in this window may have left another panel's.
+        elif self.unique_id is not None:
+            # An earlier look in this window left another panel's.
             await self.async_set_unique_id(None)
         if runs_old_app(health):
             return self.async_abort(
