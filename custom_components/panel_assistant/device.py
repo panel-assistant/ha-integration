@@ -42,7 +42,6 @@ _LOGGER = logging.getLogger(__name__)
 def panel_device_info(
     entry_id: str,
     snapshot: PanelSnapshot | None,
-    fallback_name: str | None = None,
     app_build: tuple[str, int] | None = None,
     panel_url: str | None = None,
 ) -> DeviceInfo:
@@ -52,28 +51,20 @@ def panel_device_info(
     because the sidebar cannot show the panel now, the panel's own page, so
     its owner can still reach the settings that would reconnect it.
 
-    With no snapshot yet, because the stored address has not answered since
-    the entry loaded, the card carries the entry's own name. A fact nobody has
-    stated is left out rather than cleared, so the registry keeps the last one
-    the panel reported; the session's own version and build fill the firmware
-    line whether or not the address answers.
+    A fact nobody has stated is left out rather than cleared, so the registry
+    keeps the last one the panel reported; the session's own version and build
+    fill the firmware line whether or not the address answers. The name is left
+    out until the panel's status answers, and Home Assistant then names a new
+    card after its entry. A status without a name gives the panel id.
     """
     health = snapshot.health if snapshot is not None else None
     status = snapshot.status if snapshot is not None else None
     device = status.panel_assistant_device if status is not None else None
 
-    name: str | None
-    if device is not None and device.name:
-        name = device.name
-    elif health is not None:
-        name = health.panel_id
-    else:
-        name = fallback_name
     # Build only stated fields, then construct either Core's dataclass or its
     # older TypedDict without using the dataclass's mapping compatibility layer.
     info: dict[str, Any] = {
         "identifiers": {(DOMAIN, entry_id)},
-        "name": name,
         # Home Assistant turns this scheme into a same-window, same-origin link.
         "configuration_url": panel_url or f"homeassistant:/{sidebar_url(entry_id)}",
     }
@@ -100,6 +91,10 @@ def panel_device_info(
         macs = hardware.get("network_macs")
         if isinstance(macs, list):
             info["connections"] = {(dr.CONNECTION_NETWORK_MAC, mac) for mac in macs}
+    if device is not None and device.name:
+        info["name"] = device.name
+    elif health is not None and status is not None:
+        info["name"] = health.panel_id
     if device is not None:
         if device.manufacturer:
             info["manufacturer"] = device.manufacturer
@@ -153,8 +148,7 @@ def async_refresh_panel_device(
     card would keep whatever the first answer said. That includes the name: a
     panel renamed on its own page (its friendly name) renames its card, while
     a rename made in Home Assistant, kept as ``name_by_user``, still wins. Only
-    a name the panel reported replaces it, never the panel id or entry title
-    the card falls back to before the panel has answered.
+    a name the panel reported replaces it, never the panel id.
     """
     registry = dr.async_get(hass)
     device = registry.async_get_device_by_identifier((DOMAIN, entry_id), entry_id)

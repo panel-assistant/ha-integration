@@ -612,7 +612,6 @@ async def _async_setup_entry(hass: HomeAssistant, entry: HaPaneldConfigEntry) ->
         return panel_device_info(
             entry.entry_id,
             coordinator.data,
-            entry.title,
             coordinator.app_build,
             f"{coordinator.client.address.base_url}/" if unreachable else None,
         )
