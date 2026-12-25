@@ -322,7 +322,17 @@ def update_target_reached(
     target_code = parse_build_request(target)
     if target_code is not None:
         return installed_code is not None and installed_code >= target_code
-    return is_version_at_least(installed_version, target.removeprefix("v")) is True
+    version = target.removeprefix("v")
+    if is_version_at_least(installed_version, version) is not True:
+        return False
+    # A release can be built again under its name: its descriptor says which build.
+    code = _saved_target_code(target, event.get("artifact"))
+    return (
+        installed_version != version
+        or code is None
+        or installed_code is None
+        or installed_code >= code
+    )
 
 
 def names_app_build(event: dict[str, Any]) -> bool:
