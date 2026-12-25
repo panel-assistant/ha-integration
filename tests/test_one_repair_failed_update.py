@@ -76,6 +76,8 @@ from custom_components.panel_assistant.repairs_failure import (
 from custom_components.panel_assistant.status import PanelStatus
 from custom_components.panel_assistant.update_errors import PanelInstallFailureError
 
+from .config_flow_helpers import DESCRIPTOR
+
 RECORD = {"did": "d" * 64, "package": "p", "version_code": 1500, "root": False}
 INSTALLED = "1.0.6 build 1400"
 TARGET = "1.0.7 build 1500"
@@ -1713,17 +1715,22 @@ async def test_only_the_apk_sent_after_clear_error_counts(
 
 
 @pytest.mark.parametrize("proof", ["poll", "refresh"])
-@pytest.mark.parametrize("version", ["1.0.8", "1.0.7"])
+@pytest.mark.parametrize("label", ["1.0.8 build 1600", "1.0.7 build 1600", "1.0.7"])
 async def test_a_cleared_build_proved_later_leaves_a_newer_failure(
-    panel: Panel, monkeypatch: pytest.MonkeyPatch, proof: str, version: str
+    panel: Panel, monkeypatch: pytest.MonkeyPatch, proof: str, label: str
 ) -> None:
     """The panel shows the build whose error was cleared, not the one that failed."""
     hass, entry_id = panel.hass, panel.entry.entry_id
+    version, _, code = label.partition(" build ")
     newer = replace(APK, tag="build-1600", version=version, sha256="1" * 64)
+    if not code:
+        # A release's label has no build number: only its descriptor says it.
+        signed = replace(DESCRIPTOR, version_name=version, version_code=1600)
+        newer = replace(newer, tag="v1.0.7", descriptor=signed)
     await panel.restart_with_unverified_apk()
     await panel.clear_error()
     # The next update fails before it sends anything.
-    label, artifact = f"{version} build 1600", artifact_record(newer)
+    artifact = artifact_record(newer)
     await async_record_update_bundle(hass, entry_id, label, artifact)
     await async_record_update_failure(
         hass,
@@ -1752,7 +1759,7 @@ async def test_a_cleared_build_proved_later_leaves_a_newer_failure(
     monkeypatch.setattr(panel_repairs, "async_resolve_install_choice", resolve)
     panel.show_update(installed=TARGET, offered=label)
     await panel.try_again()
-    assert [call.args[1] for call in resolve.await_args_list] == ["build-1600"]
+    assert [call.args[1] for call in resolve.await_args_list] == [newer.tag]
 
 
 @pytest.mark.parametrize("failed_since", [None, "same-build", "webview"])
