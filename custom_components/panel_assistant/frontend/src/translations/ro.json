@@ -141,7 +141,7 @@
     "preparing": "Se pregătește aplicația…",
     "preparingSlow": "Aplicația încă se pregătește. Lasă deschisă fila Home Assistant.",
     "handoffStopped": "Instalarea a fost oprită în fila Home Assistant. Deschide Home Assistant, pornește din nou instalarea și ține fila respectivă deschisă până la finalizarea instalării.",
-    "handoffNotReady": "Home Assistant nu a putut pregăti aplicația. Verifică dacă Home Assistant rulează și este conectat la internet, apoi pornește din nou instalarea în Home Assistant.",
+    "handoffNotReady": "Home Assistant nu a putut pregăti aplicația. Verifică dacă Home Assistant rulează și este conectat la internet, apoi pornește din nou instalarea de acolo.",
     "connectHeading": "Conectează panoul",
     "connectBody": "Conectează panoul la acest computer cu un cablu USB, apoi apasă pe Găsește panoul.",
     "usbDebugging": "Depanarea USB trebuie să fie activată în opțiunile pentru dezvoltatori ale panoului.",

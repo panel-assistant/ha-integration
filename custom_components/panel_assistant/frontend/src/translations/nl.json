@@ -141,7 +141,7 @@
     "preparing": "App voorbereiden…",
     "preparingSlow": "De app wordt nog voorbereid. Houd het Home Assistant-tabblad open.",
     "handoffStopped": "De installatie is gestopt op het tabblad van Home Assistant. Open Home Assistant, start de installatie opnieuw en houd dat tabblad open tot de installatie klaar is.",
-    "handoffNotReady": "Home Assistant kon de app niet gereedmaken. Controleer of Home Assistant draait en verbinding heeft met internet en start de installatie daarna opnieuw in Home Assistant.",
+    "handoffNotReady": "Home Assistant kon de app niet gereedmaken. Controleer of Home Assistant draait en verbinding heeft met internet en start de installatie daar dan opnieuw.",
     "connectHeading": "Je paneel verbinden",
     "connectBody": "Sluit het paneel met een USB-kabel aan op deze computer en druk op Mijn paneel zoeken.",
     "usbDebugging": "USB-foutopsporing moet aan staan in de ontwikkelaarsopties van het paneel.",

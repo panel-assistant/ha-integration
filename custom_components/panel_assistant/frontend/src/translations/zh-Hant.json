@@ -141,7 +141,7 @@
     "preparing": "正在準備應用程式…",
     "preparingSlow": "仍在準備應用程式。請讓 Home Assistant 分頁保持開啟。",
     "handoffStopped": "安裝作業已在 Home Assistant 分頁中停止。請開啟 Home Assistant，重新開始安裝，並保持該分頁開啟，直到安裝完成。",
-    "handoffNotReady": "Home Assistant 未能備妥應用程式。請確認 Home Assistant 正在執行且已連上網際網路，然後在 Home Assistant 中重新開始安裝。",
+    "handoffNotReady": "Home Assistant 未能備妥應用程式。請確認 Home Assistant 正在執行且已連上網際網路，然後在那裡重新開始安裝。",
     "connectHeading": "連接面板",
     "connectBody": "用 USB 傳輸線將面板連接到這部電腦，然後按「尋找我的面板」。",
     "usbDebugging": "請務必在面板的開發人員選項中開啟 USB 偵錯。",

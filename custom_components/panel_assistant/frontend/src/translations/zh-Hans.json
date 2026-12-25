@@ -141,7 +141,7 @@
     "preparing": "正在准备应用…",
     "preparingSlow": "仍在准备应用。请保持 Home Assistant 标签页打开。",
     "handoffStopped": "安装已在 Home Assistant 标签页中停止。请打开 Home Assistant，重新开始安装，并保持该标签页打开，直到安装完成。",
-    "handoffNotReady": "Home Assistant 未能准备好应用。请确认 Home Assistant 正在运行且已连接到互联网，然后在 Home Assistant 中重新开始安装。",
+    "handoffNotReady": "Home Assistant 未能准备好应用。请确认 Home Assistant 正在运行且已连接到互联网，然后在那里重新开始安装。",
     "connectHeading": "连接您的面板",
     "connectBody": "用 USB 数据线将面板连接到此电脑，然后点击“查找我的面板”。",
     "usbDebugging": "必须在面板的开发者选项中开启 USB 调试。",

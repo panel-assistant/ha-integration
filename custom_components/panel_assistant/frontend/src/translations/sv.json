@@ -141,7 +141,7 @@
     "preparing": "Förbereder appen…",
     "preparingSlow": "Appen förbereds fortfarande. Låt fliken Home Assistant vara öppen.",
     "handoffStopped": "Installationen stoppades i fliken med Home Assistant. Öppna Home Assistant, starta installationen igen och låt fliken vara öppen tills installationen är klar.",
-    "handoffNotReady": "Home Assistant kunde inte förbereda appen. Kontrollera att Home Assistant körs och är anslutet till internet och starta sedan installationen igen i Home Assistant.",
+    "handoffNotReady": "Home Assistant kunde inte förbereda appen. Kontrollera att Home Assistant körs och är anslutet till internet och starta sedan installationen där igen.",
     "connectHeading": "Anslut panelen",
     "connectBody": "Anslut panelen till datorn med en USB-kabel och klicka sedan på Hitta min panel.",
     "usbDebugging": "USB-felsökning måste vara aktiverad i panelens utvecklaralternativ.",

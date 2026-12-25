@@ -141,7 +141,7 @@
     "preparing": "Preparando la aplicación…",
     "preparingSlow": "La aplicación aún se está preparando. Mantén abierta la pestaña de Home Assistant.",
     "handoffStopped": "La instalación se ha detenido en la pestaña de Home Assistant. Abre Home Assistant, vuelve a iniciar la instalación y mantén esa pestaña abierta hasta que termine.",
-    "handoffNotReady": "Home Assistant no ha podido preparar la aplicación. Comprueba que Home Assistant esté en ejecución y conectado a Internet y luego vuelve a iniciar la instalación desde Home Assistant.",
+    "handoffNotReady": "Home Assistant no ha podido preparar la aplicación. Comprueba que Home Assistant esté en ejecución y conectado a Internet y luego vuelve a iniciar la instalación desde allí.",
     "connectHeading": "Conecta tu panel",
     "connectBody": "Conecta el panel a este ordenador con un cable USB y pulsa Buscar mi panel.",
     "usbDebugging": "La depuración por USB debe estar activada en los ajustes de desarrollador del panel.",

@@ -141,7 +141,7 @@
     "preparing": "Valmistellaan sovellusta…",
     "preparingSlow": "Sovellusta valmistellaan edelleen. Pidä Home Assistantin välilehti auki.",
     "handoffStopped": "Asennus pysäytettiin Home Assistantin välilehdellä. Avaa Home Assistant, aloita asennus uudelleen ja pidä välilehti auki, kunnes asennus on valmis.",
-    "handoffNotReady": "Home Assistant ei saanut sovellusta valmiiksi asennusta varten. Tarkista, että Home Assistant on käynnissä ja yhteydessä internetiin, ja aloita asennus sitten uudelleen Home Assistantissa.",
+    "handoffNotReady": "Home Assistant ei saanut sovellusta valmiiksi asennusta varten. Tarkista, että Home Assistant on käynnissä ja yhteydessä internetiin, ja aloita asennus sitten uudelleen siellä.",
     "connectHeading": "Kytke paneeli",
     "connectBody": "Kytke paneeli tähän tietokoneeseen USB-kaapelilla ja paina sitten Etsi paneelini.",
     "usbDebugging": "USB-virheenkorjauksen on oltava käytössä paneelin kehittäjäasetuksissa.",

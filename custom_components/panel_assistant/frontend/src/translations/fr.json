@@ -141,7 +141,7 @@
     "preparing": "Préparation de l’application…",
     "preparingSlow": "La préparation de l’application se poursuit. Gardez l’onglet Home Assistant ouvert.",
     "handoffStopped": "L’installation a été arrêtée dans l’onglet de Home Assistant. Ouvrez Home Assistant, relancez l’installation et gardez cet onglet ouvert jusqu’à la fin de l’installation.",
-    "handoffNotReady": "Home Assistant n’a pas pu préparer l’application. Vérifiez que Home Assistant est en cours d’exécution et connecté à Internet, puis relancez l’installation dans Home Assistant.",
+    "handoffNotReady": "Home Assistant n’a pas pu préparer l’application. Vérifiez que Home Assistant est en cours d’exécution et connecté à Internet, puis relancez-y l’installation.",
     "connectHeading": "Connecter votre panneau",
     "connectBody": "Branchez le panneau à cet ordinateur avec un câble USB, puis appuyez sur « Trouver mon panneau ».",
     "usbDebugging": "Le débogage USB doit être activé dans les paramètres pour les développeurs du panneau.",

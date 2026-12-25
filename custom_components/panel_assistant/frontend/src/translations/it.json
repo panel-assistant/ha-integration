@@ -141,7 +141,7 @@
     "preparing": "Preparazione dell’app…",
     "preparingSlow": "La preparazione dell’app è ancora in corso. Tieni aperta la scheda di Home Assistant.",
     "handoffStopped": "L’installazione è stata interrotta nella scheda di Home Assistant. Apri Home Assistant, avvia di nuovo l’installazione e tieni aperta quella scheda fino al termine dell’installazione.",
-    "handoffNotReady": "Home Assistant non è riuscito a preparare l’app. Verifica che Home Assistant sia in esecuzione e connesso a Internet, poi avvia di nuovo l’installazione da Home Assistant.",
+    "handoffNotReady": "Home Assistant non è riuscito a preparare l’app. Verifica che Home Assistant sia in esecuzione e connesso a Internet, poi avvia di nuovo l’installazione da lì.",
     "connectHeading": "Collega il tuo pannello",
     "connectBody": "Collega il pannello a questo computer con un cavo USB, poi premi Trova il mio pannello.",
     "usbDebugging": "Il debug USB deve essere attivo nelle impostazioni sviluppatore del pannello.",

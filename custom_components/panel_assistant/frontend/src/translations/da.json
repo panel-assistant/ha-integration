@@ -141,7 +141,7 @@
     "preparing": "Gør appen klar…",
     "preparingSlow": "Appen er stadig ved at blive gjort klar. Hold fanen med Home Assistant åben.",
     "handoffStopped": "Installationen blev stoppet i fanen med Home Assistant. Åbn Home Assistant, start installationen igen, og lad fanen være åben, indtil installationen er færdig.",
-    "handoffNotReady": "Home Assistant kunne ikke gøre appen klar. Kontrollér, at Home Assistant kører og har forbindelse til internettet, og start derefter installationen igen i Home Assistant.",
+    "handoffNotReady": "Home Assistant kunne ikke gøre appen klar. Kontrollér, at Home Assistant kører og har forbindelse til internettet, og start derefter installationen igen der.",
     "connectHeading": "Tilslut dit panel",
     "connectBody": "Slut panelet til denne computer med et USB-kabel, og tryk på Find mit panel.",
     "usbDebugging": "USB-fejlfinding skal være slået til i udviklerindstillingerne på panelet.",

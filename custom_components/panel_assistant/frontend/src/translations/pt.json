@@ -141,7 +141,7 @@
     "preparing": "A preparar a aplicação…",
     "preparingSlow": "A aplicação ainda está a ser preparada. Mantenha aberto o separador do Home Assistant.",
     "handoffStopped": "A instalação foi interrompida no separador do Home Assistant. Abra o Home Assistant, volte a iniciar a instalação e mantenha esse separador aberto até a instalação terminar.",
-    "handoffNotReady": "O Home Assistant não conseguiu preparar a aplicação. Verifique se o Home Assistant está em execução e tem ligação à Internet. Depois, volte a iniciar a instalação no Home Assistant.",
+    "handoffNotReady": "O Home Assistant não conseguiu preparar a aplicação. Verifique se o Home Assistant está em execução e tem ligação à Internet. Depois, volte a iniciar a instalação a partir daí.",
     "connectHeading": "Ligue o painel",
     "connectBody": "Ligue o painel a este computador com um cabo USB e selecione Encontrar o meu painel.",
     "usbDebugging": "A depuração USB tem de estar ativada nas opções de programador do painel.",

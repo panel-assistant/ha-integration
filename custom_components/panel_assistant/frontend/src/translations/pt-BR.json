@@ -141,7 +141,7 @@
     "preparing": "Preparando o aplicativo…",
     "preparingSlow": "Ainda estamos preparando o aplicativo. Mantenha a aba do Home Assistant aberta.",
     "handoffStopped": "A instalação foi interrompida na aba do Home Assistant. Abra o Home Assistant, inicie a instalação novamente e mantenha essa aba aberta até a instalação terminar.",
-    "handoffNotReady": "O Home Assistant não conseguiu preparar o aplicativo. Verifique se o Home Assistant está em execução e conectado à internet. Depois, inicie a instalação novamente no Home Assistant.",
+    "handoffNotReady": "O Home Assistant não conseguiu preparar o aplicativo. Verifique se o Home Assistant está em execução e conectado à internet. Depois, inicie a instalação novamente por lá.",
     "connectHeading": "Conecte seu painel",
     "connectBody": "Conecte o painel a este computador com um cabo USB e pressione Encontrar meu painel.",
     "usbDebugging": "A depuração USB deve estar ativada nas configurações de desenvolvedor do painel.",
