@@ -3711,6 +3711,55 @@
           "ignored": "Ez a javítás el van rejtve. A mellőzött javítások között marad, és újra megjelenik, ha a probléma megismétlődik.\n\nA javításhoz:\n1. Olvasd el a [Javítások súgóját]({learn_more_url}).\n2. A javítás újbóli megtekintéséhez válaszd a „Mellőzött javítások megjelenítése” lehetőséget.\n\n[További információ]({learn_more_url})"
         }
       }
+    },
+    "shelly_overlay_showing": {
+      "title": "A Shelly gombjai még mindig látszanak ezen: {panel}",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "A Shelly gombjai még mindig látszanak",
+            "description": "A Shelly lebegő gombjai még mindig megjelennek az irányítópult felett ezen: {panel}. Most elrejtheti őket, és a Shelly alkalmazást továbbra is megnyithatja a felfelé húzható indítógombbal.\n\n1. **Shelly gombok elrejtése**\n2. **Maradjanak láthatók**\n\n[További információ]({learn_more_url})",
+            "menu_options": {
+              "hide_buttons": "Shelly gombok elrejtése",
+              "keep_shown": "Maradjanak láthatók"
+            }
+          },
+          "hide_buttons": {
+            "title": "Shelly gombok elrejtése ezen: {panel}",
+            "description": "1. Ellenőrizze, hogy a(z) {panel} be van-e kapcsolva és elérhető-e, majd próbálja újra a Küldés választásával.\n\n[További információ]({learn_more_url})"
+          },
+          "authorize_adb": {
+            "title": "Home Assistant engedélyezése a panelen",
+            "description": "1. Válassza a Küldés gombot, majd nézzen a(z) {panel} képernyőjére: jelölje be a **Mindig engedélyezze erről a számítógépről** lehetőséget, majd koppintson az **Engedélyezés** gombra. Az Android a Home Assistantot számítógépnek nevezheti.\n\nEz a jóváhagyás lehetővé teszi, hogy a Home Assistant elrejtse a Shelly gombjait és frissítse a panel alkalmazását, és a panel megjegyzi. Későbbi visszavonásához a legtöbb panelen nyissa meg a **Fejlesztői beállítások** menüt, és válassza az **USB-hibakeresési engedélyek visszavonása** lehetőséget.\n\n[További információ]({learn_more_url})"
+          }
+        },
+        "error": {
+          "cannot_connect": "A Home Assistant nem kapott választ a panelen futó Panel Assistant alkalmazástól. Ellenőrizd, hogy a panel be van-e kapcsolva, fut-e rajta a Panel Assistant, és nem akadályozza-e tűzfal a Home Assistant csatlakozását az alkalmazáshoz (általában a 8888-as porton). Ezután próbáld újra.",
+          "invalid_install_address": "A Home Assistant nem tudja használni a panelhez megadott címet. Add meg a panel IP-címét (például 192.168.1.20), vagy egy olyan gépnevet, amely csak betűket, számjegyeket, kötőjeleket és pontokat tartalmaz.",
+          "install_resolution_failed": "A Home Assistant nem találta meg a panelt a neve alapján a hálózatodon. Ellenőrizd, hogy a panel be van-e kapcsolva, és csatlakozik-e a hálózatodhoz, majd próbáld újra. Ha a hiba ismétlődik, indítsd újra a routert, és próbáld újra.",
+          "install_resolution_timeout": "Túl sokáig tartott a panel nevének feloldása a hálózatodon. Próbáld újra. Ha a hiba ismétlődik, indítsd újra a routert, és próbáld újra.",
+          "install_too_many_addresses": "Ehhez a névhez túl sok cím tartozik, így a Home Assistant nem tudja megállapítani, melyik a panelé. A routeren ellenőrizd, hogy csak a panel használja-e ezt a nevet, majd próbáld újra.",
+          "unsafe_install_target": "A Home Assistant csak olyan panelhez használja az Android Debug Bridge-et, amelynek privát címe van az otthoni hálózaton, például 192.168.1.20. A panel címe vagy a nevéhez tartozó címek egyike nem privát cím. Ellenőrizd, hogy a panel az otthoni hálózatodhoz csatlakozik-e, és nem VPN-en keresztül, majd próbáld újra.",
+          "install_target_changed": "A panel nevéhez most más cím tartozik, mint néhány pillanattal ezelőtt, ezért a Home Assistant leállította a műveletet. Próbáld újra. Ha a hiba ismétlődik, indítsd újra a routert, és próbáld újra.",
+          "adb_unreachable": "A Home Assistant nem érte el a panelt az Android Debug Bridge-en keresztül (5555-ös port). Ellenőrizd, hogy a panel be van-e kapcsolva, csatlakozik-e a hálózatodhoz, valamint hogy az Android Debug Bridge be van-e kapcsolva a panelen, és engedélyezve van-e a hálózati elérése. Ezután próbáld újra. Ha a panelt csatlakoztatni tudod ahhoz a számítógéphez, amelyen éppen böngészel, inkább USB-n keresztül telepítsd az alkalmazást.",
+          "adb_lease": "A panelalkalmazás válaszolt, de a panel nem éri el a Home Assistant rendszert, és az Android Debug Bridge ki van kapcsolva. Indítsd újra a panelt. Ha van rajta képernyőzár, oldd fel. Várd meg, amíg a panel elindul, majd próbáld újra. Ha ez az üzenet ismét megjelenik, és a panel Hardened módban van, közvetlenül a panelen válts vissza Relaxed módra, kapcsold be a Hálózati ADB beállítást a panel saját beállítási oldalán (8888-as port), majd próbáld újra.",
+          "adb_lease_switch_now": "A panelalkalmazás válaszolt, de az Android Debug Bridge ki van kapcsolva ezen a panelen, és a panel nem éri el a Home Assistant rendszert. A visszaállításhoz kapcsold be a „Network ADB” (hálózati ADB) beállítást a panel saját beállítási oldalán (8888-as port), a „System” (Rendszer) szakasz speciális beállításai között. A panel ezt most engedélyezi. Ha ott aktív a „Keep ADB off” (ADB kikapcsolva tartása) beállítás, ezzel kikapcsolod azt. Vagy engedélyezd, hogy a panel újra elérje a Home Assistant rendszert a Home Assistant saját portján.",
+          "adb_lease_switch": "A panelalkalmazás válaszolt, de a panel nem éri el a Home Assistant rendszert, és az Android Debug Bridge ki van kapcsolva. Indítsd újra a panelt. Ha van rajta képernyőzár, oldd fel. Várd meg, amíg a panel elindul, majd próbáld újra. Ha inkább nem indítanád újra a panelt, várj néhány percet (kb. {minutes} percet), majd a panel saját beállítási oldalán (8888-as port), a Rendszer szakasz speciális beállításai között kapcsold be a Hálózati ADB beállítást, és próbáld újra.",
+          "adb_still_unauthorized": "A panel még nem adott engedélyt a Home Assistant rendszernek, vagy nem jegyezte meg az engedélyt. Próbálja újra. Amikor a panel engedélyt kér, jelölje be a „Mindig engedélyezze erről a számítógépről” lehetőséget, mielőtt az „Engedélyezés” gombra koppint.",
+          "adb_credential_error": "A Home Assistant nem tudta beolvasni vagy menteni a panelhez való csatlakozáshoz használt kulcsot. A hiba a Home Assistant rendszerben van, nem a panelen. Próbáld újra. Ha továbbra sem sikerül, ellenőrizd, hogy van-e szabad tárhely a Home Assistant számára, indítsd újra a Home Assistantot, majd próbáld újra.",
+          "retained_or_ambiguous": "A Home Assistant nem tudta ellenőrizni a Panel Assistant alkalmazást ezen a panelen. Előfordulhat, hogy egy korábbi telepítésből adatok maradtak a panelen, vagy a panel válasza nem volt egyértelmű. A panelen semmi sem változott. Próbálja meg még egyszer. Ha újra megjelenik ez az üzenet, kövesse az itt leírt lépéseket: {recovery_address}. Ne távolítsa el a Panel Assistant alkalmazást, és ne állítsa vissza a panel gyári beállításait.",
+          "panel_identity_changed": "A Home Assistant nem tudta ellenőrizni, hogy ezen a címen még mindig ez a panel érhető-e el. A routerhez csatlakozó eszközök listájában ellenőrizd, hogy a panel címe még mindig megegyezik-e a Panel Assistantban látható címmel. Ha a cím megváltozott, add hozzá újra a panelt a jelenlegi címével, majd próbáld újra. Ha a cím ugyanaz, küldj jelentést a fejlesztőnek.",
+          "unknown": "Váratlan hiba történt. Próbáld újra. Ha a hiba ismétlődik, nézd meg a Home Assistant naplóját.",
+          "panel_busy": "Egy másik művelet már módosítja ezt a panelt. Próbálja újra, amikor befejeződött.",
+          "shelly_overlay_failed": "A Home Assistant nem tudta módosítani a Shelly gombjait ezen a panelen. Ellenőrizze, hogy a panel be van-e kapcsolva, majd próbálja újra."
+        },
+        "abort": {
+          "entry_removed": "1. Ez a panel már nincs beállítva a Home Assistantban.\n\n[További információ]({learn_more_url})"
+        },
+        "progress": {
+          "authorize_adb": "1. Nézzen a(z) {panel} képernyőjére: jelölje be a **Mindig engedélyezze erről a számítógépről** lehetőséget, majd koppintson az **Engedélyezés** gombra. Az Android a Home Assistantot számítógépnek nevezheti.\n\nEz automatikusan folytatódik, amint a panel engedélyezi.\n\n[További információ]({learn_more_url})"
+        }
+      }
     }
   },
   "options": {
@@ -3727,11 +3776,13 @@
           "voice": "Hang",
           "send_report": "Jelentés küldése erről a panelről",
           "support_report": "Támogatási jelentés",
-          "undo_replacement": "Undo the replacement"
+          "undo_replacement": "Undo the replacement",
+          "shelly_buttons": "Shelly gombok"
         },
         "menu_option_descriptions": {
           "remove_app": "Visszaadja a kezdőképernyőt a panel saját indítójának, majd eltávolítja az alkalmazást.",
-          "undo_replacement": "Gives this panel's name, area and entities back to the panel it replaced."
+          "undo_replacement": "Gives this panel's name, area and entities back to the panel it replaced.",
+          "shelly_buttons": "A Shelly lebegő gombjainak elrejtése vagy megjelenítése az irányítópulton."
         }
       },
       "onboarding": {
@@ -3788,6 +3839,13 @@
       "undo_replacement": {
         "title": "Undo the replacement",
         "description": "The panel that is {panel} now took over from another one. Undoing gives the name, area, entities, history and automations back to the old panel.\n\n- The old panel shows as unavailable until it is on and connected. It may ask you to sign in on its screen.\n- The panel that is {panel} now leaves Home Assistant. Its app and settings stay on it, and you can add it again as an extra panel."
+      },
+      "shelly_buttons": {
+        "title": "Shelly gombok ezen: {panel}",
+        "description": "A Shelly indítója lebegő gombokat jelenít meg más alkalmazások felett. Elrejtésükkel az irányítópult tiszta marad — a Shelly alkalmazást továbbra is megnyithatja a felfelé húzható indítógombbal.",
+        "data": {
+          "shelly_overlay": "Shelly gombok az irányítópulton"
+        }
       }
     },
     "error": {
@@ -3829,7 +3887,9 @@
       "removal_remove_failed": "The panel already has its home screen back, but Panel Assistant could not be removed completely. Try again: a retry finishes what is left.",
       "panel_not_connected": "A panel még nem csatlakozott. Fejezd be a lépéseket a panel beállítóoldalán, majd válaszd újra a Kész gombot.",
       "send_failed": "A jelentést nem sikerült elküldeni. Válaszd a Támogatási jelentés lehetőséget a jelentés másolásához, majd illeszd be egy új hibajegybe ezen a címen: {issue_url}.",
-      "replacement_busy": "Home Assistant is still saving the last change to this panel, or the panel is being updated. Wait a minute, then try again."
+      "replacement_busy": "Home Assistant is still saving the last change to this panel, or the panel is being updated. Wait a minute, then try again.",
+      "panel_busy": "Egy másik művelet már módosítja ezt a panelt. Próbálja újra, amikor befejeződött.",
+      "shelly_overlay_failed": "A Home Assistant nem tudta módosítani a Shelly gombjait ezen a panelen. Ellenőrizze, hogy a panel be van-e kapcsolva, majd próbálja újra."
     },
     "abort": {
       "store_prerelease_on": "A tárban engedélyezve vannak az előzetes kiadások.\n\n[A Panel Assistant megnyitása a tárban]({store_url})",
@@ -3853,6 +3913,12 @@
         "try_again": "Próbáld újra",
         "send_report": "Küldés a fejlesztőnek",
         "support_report": "Támogatási jelentés"
+      }
+    },
+    "shelly_overlay": {
+      "options": {
+        "hidden": "Rejtett",
+        "shown": "Látható"
       }
     }
   }

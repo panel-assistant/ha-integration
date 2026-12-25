@@ -3711,6 +3711,55 @@
           "ignored": "Denne reparasjonen er skjult. Den ligger fortsatt under ignorerte reparasjoner og vises på nytt hvis problemet oppstår igjen.\n\nSlik går du videre:\n1. Les [hjelpen for reparasjoner]({learn_more_url}).\n2. Vis ignorerte reparasjoner for å se den igjen.\n\n[Les mer]({learn_more_url})"
         }
       }
+    },
+    "shelly_overlay_showing": {
+      "title": "Shellys knapper vises fortsatt på {panel}",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Shellys knapper vises fortsatt",
+            "description": "Shellys flytende knapper vises fortsatt over dashbordet på {panel}. Du kan skjule dem nå og fortsatt åpne Shelly-appen fra launcher-knappen når du sveiper opp.\n\n1. **Skjul Shellys knapper**\n2. **Behold dem synlige**\n\n[Les mer]({learn_more_url})",
+            "menu_options": {
+              "hide_buttons": "Skjul Shellys knapper",
+              "keep_shown": "Behold dem synlige"
+            }
+          },
+          "hide_buttons": {
+            "title": "Skjul Shellys knapper på {panel}",
+            "description": "1. Kontroller at {panel} er på og kan nås, og velg deretter Send inn for å prøve igjen.\n\n[Les mer]({learn_more_url})"
+          },
+          "authorize_adb": {
+            "title": "Tillat Home Assistant på panelet",
+            "description": "1. Velg Send inn, og se på skjermen på {panel}: kryss av for **Tillat alltid fra denne datamaskinen**, og trykk deretter på **Tillat**. Android kan kalle Home Assistant en datamaskin.\n\nDenne godkjenningen lar Home Assistant skjule Shellys knapper og oppdatere panelets app, og panelet husker den. For å trekke den tilbake senere, åpne **Utvikleralternativer** på de fleste paneler og velg **Tilbakekall USB-feilsøkingsgodkjenninger**.\n\n[Les mer]({learn_more_url})"
+          }
+        },
+        "error": {
+          "cannot_connect": "Home Assistant fikk ikke svar fra Panel Assistant på panelet. Sjekk at panelet er slått på, at Panel Assistant kjører på det, og at ingen brannmur hindrer Home Assistant i å koble seg til det (vanligvis på port 8888). Prøv deretter på nytt.",
+          "invalid_install_address": "Home Assistant kan ikke bruke denne paneladressen. Bruk panelets IP-adresse, for eksempel 192.168.1.20, eller et vertsnavn som bare inneholder bokstaver, tall, bindestreker og punktum.",
+          "install_resolution_failed": "Home Assistant fant ikke panelet på nettverket ditt ved å søke etter panelets navn. Sjekk at panelet er slått på og koblet til nettverket ditt, og prøv på nytt. Hvis det fortsetter å skje, starter du ruteren på nytt og prøver igjen.",
+          "install_resolution_timeout": "Det tok for lang tid å slå opp panelets navn på nettverket ditt. Prøv på nytt. Hvis det fortsetter å skje, starter du ruteren på nytt og prøver igjen.",
+          "install_too_many_addresses": "Dette navnet peker til så mange adresser at Home Assistant ikke kan avgjøre hvilken som tilhører panelet. Sjekk i ruteren at bare panelet bruker dette navnet, og prøv på nytt.",
+          "unsafe_install_target": "Home Assistant bruker Android Debug Bridge bare med paneler som har en privat adresse på hjemmenettverket, for eksempel 192.168.1.20. Adressen til dette panelet eller en av adressene som navnet peker til, er ikke privat. Sjekk at panelet er koblet til hjemmenettverket ditt og ikke via et VPN, og prøv på nytt.",
+          "install_target_changed": "Panelets navn peker nå til en annen adresse enn for et øyeblikk siden. Derfor avbrøt Home Assistant forsøket. Prøv på nytt. Hvis det fortsetter å skje, starter du ruteren på nytt og prøver igjen.",
+          "adb_unreachable": "Home Assistant fikk ikke kontakt med panelet via Android Debug Bridge (port 5555). Sjekk at panelet er slått på og koblet til nettverket ditt, og at Android Debug Bridge er slått på og tillatt over nettverket på panelet. Prøv deretter på nytt. Hvis du kan koble panelet til datamaskinen du bruker nettleseren på, installerer du via USB i stedet.",
+          "adb_lease": "Panelappen svarte, men panelet får ikke kontakt med Home Assistant, og Android Debug Bridge er slått av. Start panelet på nytt, lås det opp hvis det har skjermlås, vent til det har startet, og prøv på nytt. Hvis meldingen vises igjen og panelet er i modusen Hardened, bytter du tilbake til modusen Relaxed på selve panelet. Slå deretter på «ADB over nettverket» (Network ADB) på panelets egen innstillingsside (port 8888), og prøv på nytt.",
+          "adb_lease_switch_now": "Panelappen svarte, men Android Debug Bridge er slått av på panelet, og panelet får ikke kontakt med Home Assistant. Slå på «ADB over nettverket» (Network ADB) under System på panelets egen innstillingsside (port 8888). Dette er en avansert innstilling. Panelet tillater det nå. Hvis «Hold ADB av» (Keep ADB off) er slått på der, slår dette den innstillingen av. Du kan også gjenopprette tilkoblingen fra panelet til porten Home Assistant selv bruker.",
+          "adb_lease_switch": "Panelappen svarte, men panelet får ikke kontakt med Home Assistant, og Android Debug Bridge er slått av. Start panelet på nytt, lås det opp hvis det har skjermlås, vent til det har startet, og prøv på nytt. Hvis du helst vil unngå å starte panelet på nytt, venter du noen minutter (omtrent {minutes}). Slå deretter på den avanserte innstillingen «ADB over nettverket» (Network ADB) under System på panelets egen innstillingsside (port 8888), og prøv på nytt.",
+          "adb_still_unauthorized": "Panelet har ikke gitt Home Assistant tilgang ennå, eller det har ikke lagret tillatelsen. Prøv igjen. Når panelet spør, merker du av for «Tillat alltid fra denne datamaskinen» før du trykker på Tillat.",
+          "adb_credential_error": "Home Assistant kunne ikke lese eller lagre nøkkelen som brukes til å koble til panelet. Problemet ligger i Home Assistant, ikke på panelet. Prøv på nytt. Hvis det fortsatt mislykkes, sjekker du at Home Assistant har ledig lagringsplass. Start deretter Home Assistant på nytt og prøv igjen.",
+          "retained_or_ambiguous": "Home Assistant kunne ikke kontrollere Panel Assistant på dette panelet. Det kan ligge igjen data fra en tidligere installasjon, eller svaret fra panelet var uklart. Ingenting ble endret på panelet. Prøv én gang til. Hvis denne meldingen vises igjen, følger du trinnene på {recovery_address}. Ikke avinstaller Panel Assistant eller tilbakestill panelet.",
+          "panel_identity_changed": "Home Assistant kunne ikke bekrefte at enheten på denne adressen fortsatt er dette panelet. Sjekk i ruterens liste over tilkoblede enheter at panelet fortsatt har adressen som vises i Panel Assistant. Hvis adressen er endret, legger du til panelet på nytt med adressen det har nå, og prøver igjen. Hvis adressen er den samme, sender du en rapport til utvikleren.",
+          "unknown": "Det oppstod en uventet feil. Prøv på nytt. Hvis det fortsetter å skje, sjekker du loggen i Home Assistant.",
+          "panel_busy": "En annen operasjon endrer allerede dette panelet. Prøv igjen når den er ferdig.",
+          "shelly_overlay_failed": "Home Assistant kunne ikke endre Shellys knapper på dette panelet. Kontroller at panelet er på, og prøv igjen."
+        },
+        "abort": {
+          "entry_removed": "1. Dette panelet er ikke lenger konfigurert i Home Assistant.\n\n[Les mer]({learn_more_url})"
+        },
+        "progress": {
+          "authorize_adb": "1. Se på skjermen på {panel}: kryss av for **Tillat alltid fra denne datamaskinen**, og trykk deretter på **Tillat**. Android kan kalle Home Assistant en datamaskin.\n\nDette fortsetter av seg selv så snart panelet gir tillatelse.\n\n[Les mer]({learn_more_url})"
+        }
+      }
     }
   },
   "options": {
@@ -3727,11 +3776,13 @@
           "voice": "Stemme",
           "send_report": "Send en rapport om dette panelet",
           "support_report": "Støtterapport",
-          "undo_replacement": "Undo the replacement"
+          "undo_replacement": "Undo the replacement",
+          "shelly_buttons": "Shellys knapper"
         },
         "menu_option_descriptions": {
           "remove_app": "Gir startskjermen tilbake til panelets egen appstarter og avinstallerer deretter appen.",
-          "undo_replacement": "Gives this panel's name, area and entities back to the panel it replaced."
+          "undo_replacement": "Gives this panel's name, area and entities back to the panel it replaced.",
+          "shelly_buttons": "Skjul eller vis Shellys flytende knapper over dashbordet."
         }
       },
       "onboarding": {
@@ -3788,6 +3839,13 @@
       "undo_replacement": {
         "title": "Undo the replacement",
         "description": "The panel that is {panel} now took over from another one. Undoing gives the name, area, entities, history and automations back to the old panel.\n\n- The old panel shows as unavailable until it is on and connected. It may ask you to sign in on its screen.\n- The panel that is {panel} now leaves Home Assistant. Its app and settings stay on it, and you can add it again as an extra panel."
+      },
+      "shelly_buttons": {
+        "title": "Shellys knapper på {panel}",
+        "description": "Shellys launcher tegner flytende knapper over andre apper. Å skjule dem holder dashbordet ryddig — du kan fortsatt åpne Shelly-appen fra launcher-knappen når du sveiper opp.",
+        "data": {
+          "shelly_overlay": "Shellys knapper på dashbordet"
+        }
       }
     },
     "error": {
@@ -3829,7 +3887,9 @@
       "removal_remove_failed": "The panel already has its home screen back, but Panel Assistant could not be removed completely. Try again: a retry finishes what is left.",
       "panel_not_connected": "Panelet har ikke koblet seg til ennå. Fullfør trinnene på panelets oppsettsside, og velg «Ferdig» på nytt.",
       "send_failed": "Kunne ikke sende rapporten. Velg «Støtterapport» for å kopiere den, og lim den inn i en ny sak på {issue_url}.",
-      "replacement_busy": "Home Assistant is still saving the last change to this panel, or the panel is being updated. Wait a minute, then try again."
+      "replacement_busy": "Home Assistant is still saving the last change to this panel, or the panel is being updated. Wait a minute, then try again.",
+      "panel_busy": "En annen operasjon endrer allerede dette panelet. Prøv igjen når den er ferdig.",
+      "shelly_overlay_failed": "Home Assistant kunne ikke endre Shellys knapper på dette panelet. Kontroller at panelet er på, og prøv igjen."
     },
     "abort": {
       "store_prerelease_on": "Forhåndsutgivelser er aktivert i butikken.\n\n[Åpne Panel Assistant i butikken]({store_url})",
@@ -3853,6 +3913,12 @@
         "try_again": "Prøv på nytt",
         "send_report": "Send til utvikleren",
         "support_report": "Støtterapport"
+      }
+    },
+    "shelly_overlay": {
+      "options": {
+        "hidden": "Skjult",
+        "shown": "Vist"
       }
     }
   }

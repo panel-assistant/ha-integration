@@ -3711,6 +3711,55 @@
           "ignored": "Diese Reparatur ist ausgeblendet. Sie bleibt unter den ignorierten Reparaturen und erscheint wieder, wenn das Problem erneut auftritt.\n\nSo behebst du das Problem:\n1. Lies die [Hilfe zu Reparaturen]({learn_more_url}).\n2. Wähle „Ignorierte Reparaturen einblenden“, um sie wieder zu sehen.\n\n[Mehr erfahren]({learn_more_url})"
         }
       }
+    },
+    "shelly_overlay_showing": {
+      "title": "Shelly-Schaltflächen werden auf {panel} noch angezeigt",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Shelly-Schaltflächen werden noch angezeigt",
+            "description": "Die schwebenden Shelly-Schaltflächen erscheinen noch über dem Dashboard auf {panel}. Du kannst sie jetzt ausblenden und die Shelly-App weiterhin über die Launcher-Schaltfläche beim Hochwischen öffnen.\n\n1. **Shelly-Schaltflächen ausblenden**\n2. **Weiterhin anzeigen**\n\n[Mehr erfahren]({learn_more_url})",
+            "menu_options": {
+              "hide_buttons": "Shelly-Schaltflächen ausblenden",
+              "keep_shown": "Weiterhin anzeigen"
+            }
+          },
+          "hide_buttons": {
+            "title": "Shelly-Schaltflächen auf {panel} ausblenden",
+            "description": "1. Prüfe, dass {panel} eingeschaltet und erreichbar ist, und wähle dann Absenden, um es erneut zu versuchen.\n\n[Mehr erfahren]({learn_more_url})"
+          },
+          "authorize_adb": {
+            "title": "Home Assistant auf dem Panel zulassen",
+            "description": "1. Wähle Absenden und schau auf den Bildschirm von {panel}: Aktiviere **Von diesem Computer immer zulassen** und tippe auf **Zulassen**. Android bezeichnet Home Assistant möglicherweise als Computer.\n\nDiese Freigabe erlaubt Home Assistant, die Shelly-Schaltflächen auszublenden und die Panel-App zu aktualisieren, und das Panel merkt sie sich. Um sie später zu widerrufen, öffne auf den meisten Panels **Entwickleroptionen** und wähle **USB-Debugging-Autorisierungen aufheben**.\n\n[Mehr erfahren]({learn_more_url})"
+          }
+        },
+        "error": {
+          "cannot_connect": "Home Assistant hat von Panel Assistant auf dem Panel keine Antwort erhalten. Prüfe, ob das Panel eingeschaltet ist, Panel Assistant darauf läuft und keine Firewall die Verbindung von Home Assistant zu Panel Assistant blockiert (normalerweise über Port 8888). Versuche es dann erneut.",
+          "invalid_install_address": "Home Assistant kann diese Paneladresse nicht verwenden. Gib die IP-Adresse des Panels ein, zum Beispiel 192.168.1.20, oder einen Hostnamen, der nur aus Buchstaben, Ziffern, Bindestrichen und Punkten besteht.",
+          "install_resolution_failed": "Home Assistant konnte das Panel in deinem Netzwerk nicht anhand seines Namens finden. Prüfe, ob das Panel eingeschaltet und mit deinem Netzwerk verbunden ist, und versuche es dann erneut. Falls das Problem weiterhin auftritt, starte deinen Router neu und versuche es noch einmal.",
+          "install_resolution_timeout": "Die Suche nach dem Namen des Panels in deinem Netzwerk hat zu lange gedauert. Versuche es erneut. Falls das Problem weiterhin auftritt, starte deinen Router neu und versuche es noch einmal.",
+          "install_too_many_addresses": "Diesem Namen sind so viele Adressen zugeordnet, dass Home Assistant nicht erkennen kann, welche zum Panel gehört. Prüfe in deinem Router, ob nur das Panel diesen Namen verwendet, und versuche es dann erneut.",
+          "unsafe_install_target": "Home Assistant verwendet die Android Debug Bridge nur für Panels mit einer privaten Adresse im Heimnetzwerk, zum Beispiel 192.168.1.20. Die Adresse dieses Panels oder eine der Adressen, auf die sein Name verweist, ist keine private Adresse. Prüfe, ob das Panel mit deinem Heimnetzwerk verbunden ist und dabei kein VPN verwendet, und versuche es dann erneut.",
+          "install_target_changed": "Der Name des Panels verweist jetzt auf eine andere Adresse als noch vor einem Moment. Deshalb hat Home Assistant den Vorgang abgebrochen. Versuche es erneut. Falls das Problem weiterhin auftritt, starte deinen Router neu und versuche es noch einmal.",
+          "adb_unreachable": "Home Assistant konnte das Panel über die Android Debug Bridge (Port 5555) nicht erreichen. Prüfe, ob das Panel eingeschaltet und mit deinem Netzwerk verbunden ist und ob die Android Debug Bridge auf dem Panel aktiviert und für den Zugriff über das Netzwerk freigegeben ist. Versuche es dann erneut. Wenn du das Panel an den Computer anschließen kannst, auf dem du gerade den Browser verwendest, führe die Installation stattdessen über USB durch.",
+          "adb_lease": "Die Panel-App hat geantwortet, aber das Panel kann Home Assistant nicht erreichen und die Android Debug Bridge ist ausgeschaltet. Starte das Panel neu, entsperre es bei aktivierter Bildschirmsperre, warte, bis es hochgefahren ist, und versuche es dann erneut. Wenn diese Meldung wieder erscheint und das Panel im Modus „Hardened“ ist, wechsle direkt am Panel zurück in den „Relaxed-Modus“, aktiviere dann auf der Einstellungsseite des Panels (Port 8888) „Netzwerk-ADB“ und versuche es erneut.",
+          "adb_lease_switch_now": "Die Panel-App hat geantwortet, aber Android Debug Bridge ist auf dem Panel ausgeschaltet und das Panel kann Home Assistant nicht erreichen. Aktiviere auf der Einstellungsseite des Panels (Port 8888) unter System die erweiterte Einstellung Netzwerk-ADB (Network ADB), um den Zugriff wiederherzustellen. Das Panel erlaubt dies jetzt. Wenn Keep ADB off dort aktiv ist, wird diese Einstellung dadurch ausgeschaltet. Alternativ kannst du dem Panel wieder Zugriff auf Home Assistant über dessen eigenen Port ermöglichen.",
+          "adb_lease_switch": "Die Panel-App hat geantwortet, aber das Panel kann Home Assistant nicht erreichen und die Android Debug Bridge ist ausgeschaltet. Starte das Panel neu, entsperre es bei aktivierter Bildschirmsperre, warte, bis es hochgefahren ist, und versuche es dann erneut. Wenn du das Panel lieber nicht neu starten möchtest, warte einige Minuten (etwa {minutes}), aktiviere dann auf der Einstellungsseite des Panels (Port 8888) unter „System“ die erweiterte Einstellung „Netzwerk-ADB“ und versuche es erneut.",
+          "adb_still_unauthorized": "Das Panel hat Home Assistant noch keinen Zugriff erlaubt oder sich die Erlaubnis nicht gemerkt. Versuche es erneut. Wenn das Panel nachfragt, setze das Häkchen bei „Immer von diesem Computer aus zulassen“, bevor du auf „Zulassen“ tippst.",
+          "adb_credential_error": "Home Assistant konnte den Schlüssel für die Verbindung zum Panel nicht lesen oder speichern. Die Ursache liegt bei Home Assistant und nicht beim Panel. Versuche es erneut. Falls es weiterhin nicht klappt, prüfe, ob Home Assistant freien Speicherplatz hat, starte Home Assistant neu und versuche es dann noch einmal.",
+          "retained_or_ambiguous": "Home Assistant konnte Panel Assistant auf diesem Panel nicht überprüfen. Möglicherweise sind noch Daten einer früheren Installation vorhanden oder die Antwort des Panels war unklar. Am Panel wurde nichts geändert. Versuche es noch einmal. Wenn diese Meldung erneut erscheint, folge den Schritten unter {recovery_address}. Deinstalliere Panel Assistant nicht und setze das Panel nicht zurück.",
+          "panel_identity_changed": "Home Assistant konnte nicht bestätigen, dass das Gerät unter dieser Adresse noch immer dieses Panel ist. Prüfe in der Liste der verbundenen Geräte deines Routers, ob das Panel noch die in Panel Assistant angezeigte Adresse hat. Wenn sich die Adresse geändert hat, füge das Panel mit seiner aktuellen Adresse erneut hinzu und versuche es dann noch einmal. Wenn die Adresse gleich geblieben ist, sende einen Bericht an den Entwickler.",
+          "unknown": "Ein unerwarteter Fehler ist aufgetreten. Versuche es erneut. Falls der Fehler immer wieder auftritt, sieh im Protokoll von Home Assistant nach.",
+          "panel_busy": "Ein anderer Vorgang ändert dieses Panel bereits. Versuche es erneut, wenn er abgeschlossen ist.",
+          "shelly_overlay_failed": "Home Assistant konnte die Shelly-Schaltflächen auf diesem Panel nicht ändern. Prüfe, ob das Panel eingeschaltet ist, und versuche es erneut."
+        },
+        "abort": {
+          "entry_removed": "1. Dieses Panel ist in Home Assistant nicht mehr eingerichtet.\n\n[Mehr erfahren]({learn_more_url})"
+        },
+        "progress": {
+          "authorize_adb": "1. Schau auf den Bildschirm von {panel}: Aktiviere **Von diesem Computer immer zulassen** und tippe auf **Zulassen**. Android bezeichnet Home Assistant möglicherweise als Computer.\n\nDies läuft automatisch weiter, sobald das Panel es zulässt.\n\n[Mehr erfahren]({learn_more_url})"
+        }
+      }
     }
   },
   "options": {
@@ -3727,11 +3776,13 @@
           "voice": "Sprachsteuerung",
           "send_report": "Bericht zu diesem Panel senden",
           "support_report": "Supportbericht",
-          "undo_replacement": "Undo the replacement"
+          "undo_replacement": "Undo the replacement",
+          "shelly_buttons": "Shelly-Schaltflächen"
         },
         "menu_option_descriptions": {
           "remove_app": "Gibt den Startbildschirm an den eigenen Launcher des Panels zurück und deinstalliert dann die App.",
-          "undo_replacement": "Gives this panel's name, area and entities back to the panel it replaced."
+          "undo_replacement": "Gives this panel's name, area and entities back to the panel it replaced.",
+          "shelly_buttons": "Schwebende Shelly-Schaltflächen über dem Dashboard aus- oder einblenden."
         }
       },
       "onboarding": {
@@ -3788,6 +3839,13 @@
       "undo_replacement": {
         "title": "Undo the replacement",
         "description": "The panel that is {panel} now took over from another one. Undoing gives the name, area, entities, history and automations back to the old panel.\n\n- The old panel shows as unavailable until it is on and connected. It may ask you to sign in on its screen.\n- The panel that is {panel} now leaves Home Assistant. Its app and settings stay on it, and you can add it again as an extra panel."
+      },
+      "shelly_buttons": {
+        "title": "Shelly-Schaltflächen auf {panel}",
+        "description": "Der Shelly-Launcher blendet schwebende Schaltflächen über anderen Apps ein. Wenn du sie ausblendest, bleibt das Dashboard frei — die Shelly-App lässt sich weiterhin über die Launcher-Schaltfläche beim Hochwischen öffnen.",
+        "data": {
+          "shelly_overlay": "Shelly-Schaltflächen auf dem Dashboard"
+        }
       }
     },
     "error": {
@@ -3829,7 +3887,9 @@
       "removal_remove_failed": "Das Panel hat seinen Startbildschirm bereits zurück, aber Panel Assistant konnte nicht vollständig entfernt werden. Versuche es erneut: Ein neuer Versuch erledigt den Rest.",
       "panel_not_connected": "Das Panel hat sich noch nicht verbunden. Schließe die Schritte auf seiner Einrichtungsseite ab und wähle dann erneut „Fertig“.",
       "send_failed": "Der Bericht konnte nicht gesendet werden. Wähle „Supportbericht“, um ihn zu kopieren, und füge ihn dann unter {issue_url} in ein neues Issue ein.",
-      "replacement_busy": "Home Assistant is still saving the last change to this panel, or the panel is being updated. Wait a minute, then try again."
+      "replacement_busy": "Home Assistant is still saving the last change to this panel, or the panel is being updated. Wait a minute, then try again.",
+      "panel_busy": "Ein anderer Vorgang ändert dieses Panel bereits. Versuche es erneut, wenn er abgeschlossen ist.",
+      "shelly_overlay_failed": "Home Assistant konnte die Shelly-Schaltflächen auf diesem Panel nicht ändern. Prüfe, ob das Panel eingeschaltet ist, und versuche es erneut."
     },
     "abort": {
       "store_prerelease_on": "Vorabversionen sind im Store aktiviert.\n\n[Panel Assistant im Store öffnen]({store_url})",
@@ -3853,6 +3913,12 @@
         "try_again": "Erneut versuchen",
         "send_report": "An den Entwickler senden",
         "support_report": "Supportbericht"
+      }
+    },
+    "shelly_overlay": {
+      "options": {
+        "hidden": "Ausgeblendet",
+        "shown": "Angezeigt"
       }
     }
   }

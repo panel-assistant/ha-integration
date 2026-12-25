@@ -1041,6 +1041,17 @@
     "sentShort": "Odesláno.",
     "sent": "Odesláno. Pořizuje se snímek obrazovky…",
     "sentDone": "Odesláno. Snímek obrazovky byl aktualizován.",
-    "commandFailed": "Home Assistant did not confirm this choice. Check the menu before trying again."
+    "commandFailed": "Home Assistant did not confirm this choice. Check the menu before trying again.",
+    "shellyButtons": "Tlačítka Shelly na přehledu",
+    "shellyHidden": "Skrytá",
+    "shellyShown": "Zobrazená",
+    "shellyHideNow": "Skrýt teď",
+    "shellyStillShowing": "Stále se zobrazují na přehledu.",
+    "shellyAllowOnPanel": "Povolit na panelu",
+    "shellyAuthorizeNeeded": "Pro tuto změnu schvalte Home Assistant na panelu.",
+    "shellyAuthorizeWaiting": "Podívejte se na obrazovku panelu: zaškrtněte „Vždy povolit z tohoto počítače“ a klepněte na Povolit.",
+    "shellyAuthorizeStillNeeded": "Panel zatím Home Assistant nepovolil. Zkuste to znovu a před klepnutím na Povolit zaškrtněte „Vždy povolit z tohoto počítače“.",
+    "shellyAdbUnavailable": "Home Assistant se na tomto panelu nemohl připojit k Android Debug Bridge.",
+    "shellyBusy": "Tento panel právě mění jiná operace."
   }
 }

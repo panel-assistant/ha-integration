@@ -3711,6 +3711,55 @@
           "ignored": "Tämä korjaus on piilotettu. Se pysyy sivutettujen korjausten luettelossa ja palaa näkyviin, jos ongelma ilmenee uudelleen.\n\nToimi näin:\n1. Lue [Korjausten ohje]({learn_more_url}).\n2. Valitse Näytä sivutetut korjaukset, niin näet tämän korjauksen uudelleen.\n\n[Lisätietoja]({learn_more_url})"
         }
       }
+    },
+    "shelly_overlay_showing": {
+      "title": "Shellyn painikkeet näkyvät yhä paneelissa {panel}",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Shellyn painikkeet näkyvät yhä",
+            "description": "Shellyn kelluvat painikkeet näkyvät yhä hallintapaneelin päällä paneelissa {panel}. Voit piilottaa ne nyt ja avata Shellyn sovelluksen silti ylöspyyhkäisyn käynnistyspainikkeesta.\n\n1. **Piilota Shellyn painikkeet**\n2. **Pidä näkyvissä**\n\n[Lue lisää]({learn_more_url})",
+            "menu_options": {
+              "hide_buttons": "Piilota Shellyn painikkeet",
+              "keep_shown": "Pidä näkyvissä"
+            }
+          },
+          "hide_buttons": {
+            "title": "Piilota Shellyn painikkeet paneelissa {panel}",
+            "description": "1. Tarkista, että {panel} on päällä ja tavoitettavissa, ja yritä uudelleen valitsemalla Lähetä.\n\n[Lue lisää]({learn_more_url})"
+          },
+          "authorize_adb": {
+            "title": "Salli Home Assistant paneelissa",
+            "description": "1. Valitse Lähetä ja katso paneelin {panel} näyttöä: valitse **Salli aina tältä tietokoneelta** ja napauta **Salli**. Android voi kutsua Home Assistantia tietokoneeksi.\n\nTämä hyväksyntä antaa Home Assistantille luvan piilottaa Shellyn painikkeet ja päivittää paneelin sovelluksen, ja paneeli muistaa sen. Jos haluat perua sen myöhemmin, avaa useimmilla paneeleilla **Kehittäjäasetukset** ja valitse **Peruuta USB-virheenkorjauksen valtuutukset**.\n\n[Lue lisää]({learn_more_url})"
+          }
+        },
+        "error": {
+          "cannot_connect": "Home Assistant ei saanut vastausta paneelin Panel Assistant -sovellukselta. Tarkista, että paneeli on päällä, että Panel Assistant on käynnissä paneelissa ja ettei mikään palomuuri estä Home Assistantia muodostamasta siihen yhteyttä (yleensä porttiin 8888). Yritä sitten uudelleen.",
+          "invalid_install_address": "Home Assistant ei voi käyttää tätä paneelin osoitetta. Käytä paneelin IP-osoitetta, esimerkiksi 192.168.1.20, tai laitenimeä, jossa on vain kirjaimia, numeroita, yhdysmerkkejä ja pisteitä.",
+          "install_resolution_failed": "Home Assistant ei löytänyt paneelia verkostasi sen nimen perusteella. Tarkista, että paneeli on päällä ja yhdistetty verkkoosi, ja yritä sitten uudelleen. Jos ongelma toistuu, käynnistä reititin uudelleen ja yritä uudestaan.",
+          "install_resolution_timeout": "Paneelin nimen hakeminen verkostasi kesti liian kauan. Yritä uudelleen. Jos ongelma toistuu, käynnistä reititin uudelleen ja yritä uudestaan.",
+          "install_too_many_addresses": "Tämä nimi viittaa niin moneen osoitteeseen, ettei Home Assistant pysty selvittämään, mikä niistä kuuluu paneelille. Tarkista reitittimestä, että vain paneeli käyttää tätä nimeä, ja yritä sitten uudelleen.",
+          "unsafe_install_target": "Home Assistant käyttää Android Debug Bridgeä vain, jos paneelilla on kotiverkossa yksityinen osoite, esimerkiksi 192.168.1.20. Tämän paneelin osoite tai jokin osoitteista, joihin sen nimi viittaa, ei ole yksityinen. Tarkista, että paneeli on yhdistetty kotiverkkoosi ilman VPN-yhteyttä, ja yritä sitten uudelleen.",
+          "install_target_changed": "Paneelin nimi viittaa nyt eri osoitteeseen kuin hetki sitten, joten Home Assistant keskeytti toiminnon. Yritä uudelleen. Jos ongelma toistuu, käynnistä reititin uudelleen ja yritä uudestaan.",
+          "adb_unreachable": "Home Assistant ei saanut yhteyttä paneeliin Android Debug Bridgen kautta (portti 5555). Tarkista, että paneeli on päällä ja yhdistetty verkkoosi ja että Android Debug Bridge on otettu paneelissa käyttöön ja sen käyttö verkon kautta on sallittu. Yritä sitten uudelleen. Jos voit kytkeä paneelin tietokoneeseen, jolla käytät selainta, asenna sovellus sen sijaan USB-yhteydellä.",
+          "adb_lease": "Paneelin sovellus vastasi, mutta paneeli ei tavoita Home Assistantia ja Android Debug Bridge on pois käytöstä. Käynnistä paneeli uudelleen ja avaa näytön lukitus, jos se on käytössä. Odota, että paneeli käynnistyy, ja yritä sitten uudelleen. Jos tämä ilmoitus näkyy uudelleen ja paneeli on Hardened-tilassa, vaihda paneeli takaisin Relaxed-tilaan itse paneelissa. Ota sitten paneelin omalla asetussivulla (portti 8888) käyttöön Verkkovirheenkorjaus (Network ADB) ja yritä uudelleen.",
+          "adb_lease_switch_now": "Paneelin sovellus vastasi, mutta Android Debug Bridge on paneelissa pois käytöstä eikä paneeli tavoita Home Assistantia. Ota se uudelleen käyttöön valitsemalla paneelin omalla asetussivulla (portti 8888) Järjestelmä (System) -kohdan lisäasetus Verkkovirheenkorjaus (Network ADB). Paneeli sallii sen nyt. Jos Estä virheenkorjaus (Keep ADB off) on siellä käytössä, se kytkeytyy samalla pois päältä. Vaihtoehtoisesti voit palauttaa paneelin yhteyden Home Assistantiin (Home Assistantin omaan porttiin).",
+          "adb_lease_switch": "Paneelin sovellus vastasi, mutta paneeli ei tavoita Home Assistantia ja Android Debug Bridge on pois käytöstä. Käynnistä paneeli uudelleen ja avaa näytön lukitus, jos se on käytössä. Odota, että paneeli käynnistyy, ja yritä sitten uudelleen. Jos et halua käynnistää paneelia uudelleen, odota muutama minuutti (noin {minutes}). Ota sitten paneelin omalla asetussivulla (portti 8888) käyttöön Järjestelmä (System) -kohdan lisäasetus Verkkovirheenkorjaus (Network ADB) ja yritä uudelleen.",
+          "adb_still_unauthorized": "Paneeli ei ole vielä antanut Home Assistantille lupaa tai ei ole tallentanut lupaa. Yritä uudelleen. Kun paneeli kysyy lupaa, valitse ”Salli aina tältä tietokoneelta” ennen kuin napautat Salli.",
+          "adb_credential_error": "Home Assistant ei voinut lukea tai tallentaa avainta, jolla se muodostaa yhteyden paneeliin. Ongelma on Home Assistantissa, ei paneelissa. Yritä uudelleen. Jos yritys epäonnistuu edelleen, tarkista, että Home Assistantilla on vapaata tallennustilaa. Käynnistä sitten Home Assistant uudelleen ja yritä uudestaan.",
+          "retained_or_ambiguous": "Home Assistant ei voinut tarkistaa Panel Assistant ‑sovellusta tässä paneelissa. Paneeliin on saattanut jäädä tietoja aiemmasta asennuksesta tai paneelin vastaus oli epäselvä. Paneeliin ei tehty muutoksia. Yritä vielä kerran. Jos tämä ilmoitus tulee uudelleen näkyviin, noudata osoitteessa {recovery_address} olevia ohjeita. Älä poista Panel Assistant ‑sovellusta äläkä nollaa paneelia.",
+          "panel_identity_changed": "Home Assistant ei voinut varmistaa, että tässä osoitteessa oleva laite on edelleen tämä paneeli. Tarkista reitittimen yhdistettyjen laitteiden luettelosta, että paneelilla on edelleen Panel Assistantissa näkyvä osoite. Jos osoite on muuttunut, lisää paneeli uudelleen sen nykyisellä osoitteella ja yritä sitten uudelleen. Jos osoite on sama, lähetä raportti kehittäjälle.",
+          "unknown": "Tapahtui odottamaton virhe. Yritä uudelleen. Jos ongelma toistuu, tarkista Home Assistantin loki.",
+          "panel_busy": "Toinen toiminto muuttaa jo tätä paneelia. Yritä uudelleen, kun se on valmis.",
+          "shelly_overlay_failed": "Home Assistant ei voinut muuttaa Shellyn painikkeita tässä paneelissa. Tarkista, että paneeli on päällä, ja yritä uudelleen."
+        },
+        "abort": {
+          "entry_removed": "1. Tätä paneelia ei ole enää määritetty Home Assistantissa.\n\n[Lue lisää]({learn_more_url})"
+        },
+        "progress": {
+          "authorize_adb": "1. Katso paneelin {panel} näyttöä: valitse **Salli aina tältä tietokoneelta** ja napauta **Salli**. Android voi kutsua Home Assistantia tietokoneeksi.\n\nTämä jatkuu automaattisesti, kun paneeli hyväksyy sen.\n\n[Lue lisää]({learn_more_url})"
+        }
+      }
     }
   },
   "options": {
@@ -3727,11 +3776,13 @@
           "voice": "Puhe",
           "send_report": "Lähetä raportti tästä paneelista",
           "support_report": "Tukiraportti",
-          "undo_replacement": "Undo the replacement"
+          "undo_replacement": "Undo the replacement",
+          "shelly_buttons": "Shellyn painikkeet"
         },
         "menu_option_descriptions": {
           "remove_app": "Palauttaa aloitusnäytön paneelin omaan käynnistyssovellukseen ja poistaa sitten tämän sovelluksen.",
-          "undo_replacement": "Gives this panel's name, area and entities back to the panel it replaced."
+          "undo_replacement": "Gives this panel's name, area and entities back to the panel it replaced.",
+          "shelly_buttons": "Piilota tai näytä Shellyn kelluvat painikkeet hallintapaneelin päällä."
         }
       },
       "onboarding": {
@@ -3788,6 +3839,13 @@
       "undo_replacement": {
         "title": "Undo the replacement",
         "description": "The panel that is {panel} now took over from another one. Undoing gives the name, area, entities, history and automations back to the old panel.\n\n- The old panel shows as unavailable until it is on and connected. It may ask you to sign in on its screen.\n- The panel that is {panel} now leaves Home Assistant. Its app and settings stay on it, and you can add it again as an extra panel."
+      },
+      "shelly_buttons": {
+        "title": "Shellyn painikkeet paneelissa {panel}",
+        "description": "Shellyn käynnistysohjelma piirtää kelluvia painikkeita muiden sovellusten päälle. Niiden piilottaminen pitää hallintapaneelin selkeänä — voit silti avata Shellyn sovelluksen ylöspyyhkäisyn käynnistyspainikkeesta.",
+        "data": {
+          "shelly_overlay": "Shellyn painikkeet hallintapaneelissa"
+        }
       }
     },
     "error": {
@@ -3829,7 +3887,9 @@
       "removal_remove_failed": "The panel already has its home screen back, but Panel Assistant could not be removed completely. Try again: a retry finishes what is left.",
       "panel_not_connected": "Paneeli ei ole vielä muodostanut yhteyttä. Viimeistele vaiheet sen käyttöönottosivulla ja valitse sitten Valmis uudelleen.",
       "send_failed": "Raporttia ei voitu lähettää. Kopioi raportti valitsemalla Tukiraportti ja liitä se uuteen ongelmailmoitukseen osoitteessa {issue_url}.",
-      "replacement_busy": "Home Assistant is still saving the last change to this panel, or the panel is being updated. Wait a minute, then try again."
+      "replacement_busy": "Home Assistant is still saving the last change to this panel, or the panel is being updated. Wait a minute, then try again.",
+      "panel_busy": "Toinen toiminto muuttaa jo tätä paneelia. Yritä uudelleen, kun se on valmis.",
+      "shelly_overlay_failed": "Home Assistant ei voinut muuttaa Shellyn painikkeita tässä paneelissa. Tarkista, että paneeli on päällä, ja yritä uudelleen."
     },
     "abort": {
       "store_prerelease_on": "Esijulkaisut ovat käytössä kaupassa.\n\n[Avaa Panel Assistant kaupassa]({store_url})",
@@ -3853,6 +3913,12 @@
         "try_again": "Yritä uudelleen",
         "send_report": "Lähetä kehittäjälle",
         "support_report": "Tukiraportti"
+      }
+    },
+    "shelly_overlay": {
+      "options": {
+        "hidden": "Piilotettu",
+        "shown": "Näkyvissä"
       }
     }
   }

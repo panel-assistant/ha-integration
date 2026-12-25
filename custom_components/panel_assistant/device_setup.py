@@ -103,6 +103,12 @@ from .repairs_permission import turned_off_reporter
 from .repairs_send import SEND_STEPS, RepairReportFlow, async_report_choice
 from .runtime import async_get_profile_library
 from .saved_updates import updates_reached
+from .shelly_overlay import (
+    async_reconcile_shelly_overlay_issue,
+    async_record_shelly_overlay,
+    has_shelly_launcher,
+    shelly_overlay_shown,
+)
 from .transport_sessions import async_get_sessions
 
 # How long an operation's pass waits for the panel to be ready: the same
@@ -114,6 +120,7 @@ from .update_panel_install import (
 from .update_panel_install import (
     _PERMISSION_REPAIR_RETRY_SECONDS as SETUP_RETRY_SECONDS,
 )
+from .vendor_provisioning import ShellySetup
 from .webview import supplied_profile_yaml
 
 _LOGGER = logging.getLogger(__name__)
@@ -280,6 +287,8 @@ def async_withdraw_owed(hass: HomeAssistant, entry: ConfigEntry, reason: str) ->
     hass.config_entries.async_update_entry(entry, data=_without_debt(entry.data))
     _debt_settled(entry.entry_id)
     _forget_tries(entry.entry_id)
+    if (refreshed := hass.config_entries.async_get_entry(entry.entry_id)) is not None:
+        async_reconcile_shelly_overlay_issue(hass, refreshed)
 
 
 @callback
@@ -298,6 +307,8 @@ def async_stop_asking(hass: HomeAssistant, entry: ConfigEntry) -> None:
     ir.async_delete_issue(hass, DOMAIN, device_setup_issue_id(entry.entry_id))
     _debt_settled(entry.entry_id)
     _forget_tries(entry.entry_id)
+    if (refreshed := hass.config_entries.async_get_entry(entry.entry_id)) is not None:
+        async_reconcile_shelly_overlay_issue(hass, refreshed)
 
 
 @callback
@@ -1516,6 +1527,10 @@ async def async_attempt(
                     deferred_setup=True,
                     report_denials=turned_off_reporter(hass, entry.entry_id),
                     before_write=require_current_attempt,
+                    keep_shelly_overlay=shelly_overlay_shown(entry),
+                    on_shelly_overlay=lambda mode: async_record_shelly_overlay(
+                        hass, entry, mode
+                    ),
                 )
                 require_current_attempt()
             current_snapshot = coordinator.data
@@ -1572,12 +1587,22 @@ async def async_attempt(
                 for launch in LAUNCH_COMPONENTS[package]
                 for home in EQUIVALENT_HOME_COMPONENTS[launch]
             }
-            if admin and vendor and not health.home_pending and home in own_homes:
+            if (
+                admin
+                and vendor
+                and not health.home_pending
+                and home in own_homes
+                and not (
+                    shelly_overlay_shown(entry) and has_shelly_launcher(hass, entry)
+                )
+            ):
                 # Native completion can finish HOME before this pass. Finish
                 # vendor commissioning only while the app still owns HOME;
                 # a deliberate handback is never undone.
                 require_current_attempt()
-                await _async_vendor_setup(device, target)
+                observed = await _async_vendor_setup(device, target)
+                if isinstance(observed, ShellySetup):
+                    async_record_shelly_overlay(hass, entry, observed.launcher_overlay)
         closing, device = device, None
         await adb._async_close(closing)
         if not admin:

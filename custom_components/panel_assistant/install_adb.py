@@ -1236,6 +1236,8 @@ async def _async_repair_app_permissions(
     deferred_setup: bool = False,
     report_denials: DenialReporter | None = None,
     before_write: Callable[[], None] | None = None,
+    keep_shelly_overlay: bool = False,
+    on_shelly_overlay: Callable[[str], None] | None = None,
 ) -> str | None:
     """Repair grants, retaining the caller's authority for HOME acquisition.
 
@@ -1252,6 +1254,8 @@ async def _async_repair_app_permissions(
             deferred_setup,
             report_denials,
             before_write,
+            keep_shelly_overlay=keep_shelly_overlay,
+            on_shelly_overlay=on_shelly_overlay,
         )
     nonce = token_hex(16)
     _parse_package_present(
@@ -1304,6 +1308,8 @@ async def _async_repair_app_permissions(
         notifications=notifications,
         report_denials=report_denials,
         before_write=before_write,
+        keep_shelly_overlay=keep_shelly_overlay,
+        on_shelly_overlay=on_shelly_overlay,
     )
 
 
@@ -1324,6 +1330,9 @@ async def _async_repair_typed(
     deferred_setup: bool,
     report_denials: DenialReporter | None,
     before_write: Callable[[], None] | None,
+    *,
+    keep_shelly_overlay: bool = False,
+    on_shelly_overlay: Callable[[str], None] | None = None,
 ) -> str | None:
     """REPAIR then HOME, read back as the one grant the shell program prints."""
     launch = typed.launch_index(package_id, launch_component)
@@ -1358,6 +1367,8 @@ async def _async_repair_typed(
         notifications=notifications,
         report_denials=report_denials,
         before_write=before_write,
+        keep_shelly_overlay=keep_shelly_overlay,
+        on_shelly_overlay=on_shelly_overlay,
     )
 
 
@@ -1371,6 +1382,8 @@ async def _async_finish_grant(
     notifications: str,
     report_denials: DenialReporter | None,
     before_write: Callable[[], None] | None,
+    keep_shelly_overlay: bool = False,
+    on_shelly_overlay: Callable[[str], None] | None = None,
 ) -> str | None:
     """Report a grant readback and finish vendor setup, on either route.
 
@@ -1384,13 +1397,22 @@ async def _async_finish_grant(
             package_id,
             grant.chooser or "unread",
         )
-    if grant.vendor_setup and (
-        (not deferred_setup and (grant.chooser != "deferred" or grant.vendor_shelly))
-        or (deferred_setup and grant.chooser != "deferred" and grant.home)
+    if (
+        grant.vendor_setup
+        and not (keep_shelly_overlay and grant.vendor_shelly)
+        and (
+            (
+                not deferred_setup
+                and (grant.chooser != "deferred" or grant.vendor_shelly)
+            )
+            or (deferred_setup and grant.chooser != "deferred" and grant.home)
+        )
     ):
         if before_write is not None:
             before_write()
-        await _async_vendor_setup(device, target)
+        observed = await _async_vendor_setup(device, target)
+        if on_shelly_overlay is not None and isinstance(observed, ShellySetup):
+            on_shelly_overlay(observed.launcher_overlay)
     if not grant.granted:
         _LOGGER.warning(
             "The panel did not grant %s every permission it needs "
@@ -1615,6 +1637,8 @@ async def async_repair_installed_app_permissions(
     *,
     expected_root_mode: AdbRootMode,
     report_denials: DenialReporter | None = None,
+    keep_shelly_overlay: bool = False,
+    on_shelly_overlay: Callable[[str], None] | None = None,
 ) -> None:
     """Repair an installed app's grants without relaunching or replacing it."""
     _validate_request(target, descriptor)
@@ -1630,6 +1654,8 @@ async def async_repair_installed_app_permissions(
                 descriptor.package_id,
                 descriptor.launch_component,
                 report_denials=report_denials,
+                keep_shelly_overlay=keep_shelly_overlay,
+                on_shelly_overlay=on_shelly_overlay,
             )
     except InstallAdbError:
         raise
@@ -1652,6 +1678,8 @@ async def async_launch_installed_app(
     expected_root_mode: AdbRootMode,
     previous_home_job_id: str | None = None,
     report_denials: DenialReporter | None = None,
+    keep_shelly_overlay: bool = False,
+    on_shelly_overlay: Callable[[str], None] | None = None,
 ) -> LaunchOutcome:
     """Launch the descriptor's one fixed package component exactly once."""
     launch = await async_start_installed_app(
@@ -1661,6 +1689,8 @@ async def async_launch_installed_app(
         expected_root_mode=expected_root_mode,
         previous_home_job_id=previous_home_job_id,
         report_denials=report_denials,
+        keep_shelly_overlay=keep_shelly_overlay,
+        on_shelly_overlay=on_shelly_overlay,
     )
     return launch.outcome
 
@@ -1694,6 +1724,8 @@ async def async_start_installed_app(
     expected_root_mode: AdbRootMode,
     previous_home_job_id: str | None = None,
     report_denials: DenialReporter | None = None,
+    keep_shelly_overlay: bool = False,
+    on_shelly_overlay: Callable[[str], None] | None = None,
 ) -> AppLaunch:
     """Launch once, reporting what the HOME claim before the start did."""
     _validate_request(target, descriptor)
@@ -1724,6 +1756,8 @@ async def async_start_installed_app(
                 descriptor.package_id,
                 descriptor.launch_component,
                 report_denials=report_denials,
+                keep_shelly_overlay=keep_shelly_overlay,
+                on_shelly_overlay=on_shelly_overlay,
             )
             # The app's own session runs its helper, which keeps this itself.
             if (

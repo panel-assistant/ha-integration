@@ -45,6 +45,14 @@ from .panel_status import panel_status
 from .renderer_order import resolve_renderers
 from .renderer_preference import AUTOMATIC, renderer_preference, set_renderer_preference
 from .runtime import async_get_panel_updates
+from .shelly_overlay import (
+    SHELLY_OVERLAY_CHOICES,
+    SHELLY_OVERLAY_SHOWN,
+    async_apply_shelly_overlay,
+    has_shelly_launcher,
+    shelly_overlay_is_showing,
+    shelly_overlay_preference,
+)
 from .subscription_end import send_ended
 from .transport_protocol import (
     CAPABILITY_COMMANDS,
@@ -205,6 +213,18 @@ def _renderer_menu(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, Any] | 
     }
 
 
+def _shelly_overlay_menu(
+    hass: HomeAssistant, entry: ConfigEntry
+) -> dict[str, Any] | None:
+    """Return Shelly overlay control state for panels with Shelly's launcher."""
+    if not has_shelly_launcher(hass, entry):
+        return None
+    return {
+        "preference": shelly_overlay_preference(entry),
+        "showing": shelly_overlay_is_showing(entry),
+    }
+
+
 def _card(
     hass: HomeAssistant,
     entry: ConfigEntry,
@@ -268,6 +288,7 @@ def _card(
         "version_code": getattr(health, "version_code", None),
         "update": _update(hass, entry.entry_id),
         "renderer": _renderer_menu(hass, entry),
+        "shelly_overlay": _shelly_overlay_menu(hass, entry),
         "address": getattr(address, "host", None),
         "readings": {channel: _reading(shown, channel) for channel in READINGS},
         "screen": {
@@ -469,7 +490,9 @@ def _screen_value(value: Any) -> dict[str, Any]:
     {
         vol.Required("type"): f"{DOMAIN}/overview/command",
         vol.Required("entry_id"): str,
-        vol.Required("channel"): vol.In((*CONTROLS, DASHBOARD_OR_RELOAD, "renderer")),
+        vol.Required("channel"): vol.In(
+            (*CONTROLS, DASHBOARD_OR_RELOAD, "renderer", "shelly_overlay")
+        ),
         vol.Optional("value"): object,
     }
 )
@@ -496,6 +519,50 @@ async def ws_overview_command(
             return
         async_sidebar_changed(hass, "renderer")
         connection.send_result(msg["id"], _renderer_menu(hass, entry))
+        return
+    if channel == "shelly_overlay":
+        if not has_shelly_launcher(hass, entry):
+            connection.send_error(
+                msg["id"], "not_supported", "This panel has no such control."
+            )
+            return
+        raw = msg.get("value")
+        authorize = False
+        if isinstance(raw, dict):
+            choice = raw.get("value")
+            authorize = raw.get("authorize") is True
+        else:
+            choice = raw
+        if not isinstance(choice, str) or choice not in SHELLY_OVERLAY_CHOICES:
+            connection.send_error(
+                msg["id"], "invalid_format", "Expected hidden or shown."
+            )
+            return
+        result = await async_apply_shelly_overlay(
+            hass,
+            entry,
+            show=(choice == SHELLY_OVERLAY_SHOWN),
+            authorize=authorize,
+        )
+        if result.needs_adb_authorization:
+            connection.send_error(
+                msg["id"],
+                "adb_authorization_required",
+                "Approve Home Assistant on the panel first.",
+            )
+            return
+        if not result.applied:
+            connection.send_error(
+                msg["id"],
+                result.error or "shelly_overlay_failed",
+                "Could not update Shelly's buttons on this panel.",
+            )
+            return
+        current = hass.config_entries.async_get_entry(entry.entry_id)
+        connection.send_result(
+            msg["id"],
+            None if current is None else _shelly_overlay_menu(hass, current),
+        )
         return
     session = async_get_sessions(hass).get(entry.entry_id)
     if channel == DASHBOARD_OR_RELOAD and session is not None:

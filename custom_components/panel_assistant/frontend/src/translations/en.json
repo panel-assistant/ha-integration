@@ -1072,7 +1072,18 @@
     "sentShort": "Sent.",
     "sent": "Sent; capturing the screen…",
     "sentDone": "Sent. Screenshot updated.",
-    "commandFailed": "Home Assistant did not confirm this choice. Check the menu before trying again."
+    "commandFailed": "Home Assistant did not confirm this choice. Check the menu before trying again.",
+    "shellyButtons": "Shelly's buttons on the dashboard",
+    "shellyHidden": "Hidden",
+    "shellyShown": "Shown",
+    "shellyHideNow": "Hide now",
+    "shellyStillShowing": "Still showing on the dashboard.",
+    "shellyAllowOnPanel": "Allow on panel",
+    "shellyAuthorizeNeeded": "Approve Home Assistant on the panel to change this.",
+    "shellyAuthorizeWaiting": "Look at the panel’s screen: tick “Always allow from this computer”, then tap Allow.",
+    "shellyAuthorizeStillNeeded": "The panel has not allowed Home Assistant yet. Try again and tick “Always allow from this computer” before tapping Allow.",
+    "shellyAdbUnavailable": "Home Assistant could not reach Android Debug Bridge on this panel.",
+    "shellyBusy": "Another operation is already changing this panel."
   },
   "broadcast": {
     "heading": "Broadcast",

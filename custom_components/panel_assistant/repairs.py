@@ -122,6 +122,11 @@ from .saved_updates import (
     update_failure_entry_id,
     updates_reached,
 )
+from .shelly_overlay import (
+    ISSUE_SHELLY_OVERLAY,
+    ShellyOverlayFlow,
+    shelly_overlay_issue_id,
+)
 from .support_links import REPORT_ISSUE_URL, SUPPORT_REPORT_GUIDE_URL, report_issue_url
 from .support_report import async_send_support_report
 from .transport_binding import (
@@ -1419,6 +1424,13 @@ async def async_create_fix_flow(
         if not isinstance(entry_id, str) or issue_id != device_setup_issue_id(entry_id):
             raise UnknownStep
         return DeviceSetupFlow(entry_id)
+    if issue_id.startswith(f"{ISSUE_SHELLY_OVERLAY}_"):
+        entry_id = values.get("entry_id")
+        if not isinstance(entry_id, str) or issue_id != shelly_overlay_issue_id(
+            entry_id
+        ):
+            raise UnknownStep
+        return ShellyOverlayFlow(entry_id)
     if issue_id.startswith(f"{ISSUE_PANEL_PERMISSIONS}_"):
         entry_id = values.get("entry_id")
         if not isinstance(entry_id, str) or issue_id != permission_issue_id(entry_id):

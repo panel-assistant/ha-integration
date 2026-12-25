@@ -3711,6 +3711,55 @@
           "ignored": "Esta Reparação fica oculta. Continua na lista de Reparações ignoradas e volta a aparecer se o problema voltar a ocorrer.\n\nPara resolver:\n1. Leia a [ajuda das Reparações]({learn_more_url}).\n2. Selecione Mostrar reparações ignoradas para voltar a vê-la.\n\n[Saber mais]({learn_more_url})"
         }
       }
+    },
+    "shelly_overlay_showing": {
+      "title": "Os botões da Shelly continuam visíveis em {panel}",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Os botões da Shelly continuam visíveis",
+            "description": "Os botões flutuantes da Shelly continuam a aparecer sobre o painel em {panel}. Pode ocultá-los agora e continuar a abrir a aplicação Shelly através do botão do lançador ao deslizar para cima.\n\n1. **Ocultar botões da Shelly**\n2. **Manter visíveis**\n\n[Saber mais]({learn_more_url})",
+            "menu_options": {
+              "hide_buttons": "Ocultar botões da Shelly",
+              "keep_shown": "Manter visíveis"
+            }
+          },
+          "hide_buttons": {
+            "title": "Ocultar botões da Shelly em {panel}",
+            "description": "1. Verifique se {panel} está ligado e acessível e selecione Submeter para tentar novamente.\n\n[Saber mais]({learn_more_url})"
+          },
+          "authorize_adb": {
+            "title": "Permitir o Home Assistant no painel",
+            "description": "1. Selecione Submeter e olhe para o ecrã de {panel}: marque **Permitir sempre a partir deste computador** e toque em **Permitir**. O Android pode chamar computador ao Home Assistant.\n\nEsta aprovação permite ao Home Assistant ocultar os botões da Shelly e atualizar a aplicação do painel, e o painel memoriza-a. Para a retirar mais tarde, na maioria dos painéis abra **Opções de programador** e selecione **Revogar autorizações de depuração USB**.\n\n[Saber mais]({learn_more_url})"
+          }
+        },
+        "error": {
+          "cannot_connect": "O Home Assistant não obteve resposta do Panel Assistant no painel. Verifique se o painel está ligado, se o Panel Assistant está em execução no painel e se nenhuma firewall impede o Home Assistant de se ligar ao painel (normalmente pela porta 8888). Depois, tente novamente.",
+          "invalid_install_address": "O Home Assistant não pode usar este endereço do painel. Use o endereço IP do painel, por exemplo 192.168.1.20, ou um nome de anfitrião composto apenas por letras, algarismos, hífenes e pontos.",
+          "install_resolution_failed": "O Home Assistant não conseguiu encontrar o painel pelo nome na sua rede. Verifique se o painel está ligado e tem ligação à sua rede e tente novamente. Se o problema persistir, reinicie o router e tente novamente.",
+          "install_resolution_timeout": "A pesquisa do nome do painel na sua rede demorou demasiado tempo. Tente novamente. Se o problema persistir, reinicie o router e tente novamente.",
+          "install_too_many_addresses": "Este nome corresponde a demasiados endereços para que o Home Assistant consiga identificar o do painel. No router, verifique se só o painel usa este nome e tente novamente.",
+          "unsafe_install_target": "O Home Assistant só usa o Android Debug Bridge com painéis que tenham um endereço privado na rede doméstica, como 192.168.1.20. O endereço deste painel ou um dos endereços a que o nome do painel corresponde não é privado. Verifique se o painel está ligado à sua rede doméstica sem passar por uma VPN e tente novamente.",
+          "install_target_changed": "O nome do painel corresponde agora a um endereço diferente do que tinha há instantes, pelo que o Home Assistant interrompeu a operação. Tente novamente. Se o problema persistir, reinicie o router e tente novamente.",
+          "adb_unreachable": "O Home Assistant não conseguiu comunicar com o painel através do Android Debug Bridge (porta 5555). Verifique se o painel está ligado e tem ligação à sua rede e se o Android Debug Bridge está ativado no painel e permite ligações pela rede. Depois, tente novamente. Se puder ligar o painel ao computador onde está a usar o navegador, faça a instalação por USB em alternativa.",
+          "adb_lease": "A aplicação do painel respondeu, mas o painel não consegue ligar-se ao Home Assistant e o Android Debug Bridge está desligado. Para resolver o problema, reinicie o painel, desbloqueie-o se tiver bloqueio de ecrã, aguarde que arranque e tente novamente. Se esta mensagem voltar a aparecer e o painel estiver no modo Hardened, volte a colocá-lo no modo Relaxed no próprio painel, ative «ADB pela rede» na página de definições do próprio painel (porta 8888) e tente novamente.",
+          "adb_lease_switch_now": "A aplicação do painel respondeu, mas o Android Debug Bridge está desligado neste painel e o painel não consegue ligar-se ao Home Assistant. Para recuperar o acesso, ative ADB pela rede na página de definições do próprio painel (porta 8888), na secção Sistema, onde é uma definição avançada. O painel já permite esta alteração. Se a opção Manter o ADB desligado (Keep ADB off) estiver ativa, esta alteração desativa essa opção. Em alternativa, restabeleça a ligação do painel à porta do próprio Home Assistant.",
+          "adb_lease_switch": "A aplicação do painel respondeu, mas o painel não consegue ligar-se ao Home Assistant e o Android Debug Bridge está desligado. Para resolver o problema, reinicie o painel, desbloqueie-o se tiver bloqueio de ecrã, aguarde que arranque e tente novamente. Se preferir não o reiniciar, aguarde alguns minutos (cerca de {minutes}), ative «ADB pela rede» na página de definições do próprio painel (porta 8888), na secção Sistema (definição avançada), e tente novamente.",
+          "adb_still_unauthorized": "O painel ainda não autorizou o Home Assistant ou não guardou a autorização. Tente novamente e, quando o painel lhe pedir autorização, assinale «Permitir sempre a partir deste computador» antes de tocar em «Permitir».",
+          "adb_credential_error": "O Home Assistant não conseguiu ler ou guardar a chave que usa para se ligar ao painel. O problema está no Home Assistant e não no painel. Tente novamente. Se continuar a falhar, verifique se o Home Assistant tem espaço de armazenamento livre, reinicie o Home Assistant e tente novamente.",
+          "retained_or_ambiguous": "O Home Assistant não conseguiu verificar o estado do Panel Assistant neste painel. Podem ter ficado dados de uma instalação anterior ou a resposta do painel pode não ter sido clara. Não foi feita nenhuma alteração no painel. Tente mais uma vez. Se esta mensagem voltar a aparecer, siga os passos em {recovery_address}. Não desinstale o Panel Assistant nem faça a reposição do painel.",
+          "panel_identity_changed": "O Home Assistant não conseguiu confirmar se o dispositivo neste endereço continua a ser este painel. Na lista de dispositivos ligados ao router, verifique se o painel continua a ter o endereço indicado no Panel Assistant. Se o endereço mudou, volte a adicionar o painel com o endereço atual e tente novamente. Se o endereço for o mesmo, envie um relatório ao programador.",
+          "unknown": "Ocorreu um erro inesperado. Tente novamente. Se o problema persistir, consulte o registo do Home Assistant.",
+          "panel_busy": "Outra operação já está a alterar este painel. Tente novamente quando terminar.",
+          "shelly_overlay_failed": "O Home Assistant não conseguiu alterar os botões da Shelly neste painel. Verifique se o painel está ligado e tente novamente."
+        },
+        "abort": {
+          "entry_removed": "1. Este painel já não está configurado no Home Assistant.\n\n[Saber mais]({learn_more_url})"
+        },
+        "progress": {
+          "authorize_adb": "1. Olhe para o ecrã de {panel}: marque **Permitir sempre a partir deste computador** e toque em **Permitir**. O Android pode chamar computador ao Home Assistant.\n\nIsto continua automaticamente assim que o painel o permitir.\n\n[Saber mais]({learn_more_url})"
+        }
+      }
     }
   },
   "options": {
@@ -3727,11 +3776,13 @@
           "voice": "Voz",
           "send_report": "Enviar um relatório sobre este painel",
           "support_report": "Relatório de suporte",
-          "undo_replacement": "Undo the replacement"
+          "undo_replacement": "Undo the replacement",
+          "shelly_buttons": "Botões da Shelly"
         },
         "menu_option_descriptions": {
           "remove_app": "Devolve o ecrã inicial à aplicação de ecrã inicial do próprio painel e, depois, desinstala a aplicação Panel Assistant.",
-          "undo_replacement": "Gives this panel's name, area and entities back to the panel it replaced."
+          "undo_replacement": "Gives this panel's name, area and entities back to the panel it replaced.",
+          "shelly_buttons": "Oculte ou mostre os botões flutuantes da Shelly sobre o painel."
         }
       },
       "onboarding": {
@@ -3788,6 +3839,13 @@
       "undo_replacement": {
         "title": "Undo the replacement",
         "description": "The panel that is {panel} now took over from another one. Undoing gives the name, area, entities, history and automations back to the old panel.\n\n- The old panel shows as unavailable until it is on and connected. It may ask you to sign in on its screen.\n- The panel that is {panel} now leaves Home Assistant. Its app and settings stay on it, and you can add it again as an extra panel."
+      },
+      "shelly_buttons": {
+        "title": "Botões da Shelly em {panel}",
+        "description": "O lançador da Shelly apresenta botões flutuantes sobre outras aplicações. Ocultá-los mantém o painel limpo — pode continuar a abrir a aplicação Shelly através do botão do lançador ao deslizar para cima.",
+        "data": {
+          "shelly_overlay": "Botões da Shelly no painel"
+        }
       }
     },
     "error": {
@@ -3829,7 +3887,9 @@
       "removal_remove_failed": "The panel already has its home screen back, but Panel Assistant could not be removed completely. Try again: a retry finishes what is left.",
       "panel_not_connected": "O painel ainda não se ligou. Conclua os passos na página de configuração do painel e selecione novamente Concluir.",
       "send_failed": "Não foi possível enviar o relatório. Selecione Relatório de suporte para o copiar e, depois, cole-o num novo pedido em {issue_url}.",
-      "replacement_busy": "Home Assistant is still saving the last change to this panel, or the panel is being updated. Wait a minute, then try again."
+      "replacement_busy": "Home Assistant is still saving the last change to this panel, or the panel is being updated. Wait a minute, then try again.",
+      "panel_busy": "Outra operação já está a alterar este painel. Tente novamente quando terminar.",
+      "shelly_overlay_failed": "O Home Assistant não conseguiu alterar os botões da Shelly neste painel. Verifique se o painel está ligado e tente novamente."
     },
     "abort": {
       "store_prerelease_on": "Os pré-lançamentos estão ativados na loja.\n\n[Abrir o Panel Assistant na loja]({store_url})",
@@ -3853,6 +3913,12 @@
         "try_again": "Tentar novamente",
         "send_report": "Enviar ao programador",
         "support_report": "Relatório de suporte"
+      }
+    },
+    "shelly_overlay": {
+      "options": {
+        "hidden": "Ocultos",
+        "shown": "Visíveis"
       }
     }
   }
