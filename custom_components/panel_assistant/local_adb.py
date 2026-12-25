@@ -28,6 +28,7 @@ from .client import HaPaneldClient, PanelAddress, handed_back_launcher
 from .client_errors import (
     HandBackRefusedError,
     HaPaneldError,
+    NoAnswerError,
     UpdateApprovalRequiredError,
 )
 from .const import DOMAIN
@@ -490,6 +491,30 @@ async def _release(
         _LOGGER.debug("The panel did not acknowledge the local ADB asset release")
 
 
+class _RecoveryStart(StrEnum):
+    """Result of attempting recovery bootstrap over network ADB."""
+
+    READY = "ready"
+    UNREACHABLE = "unreachable"
+    FAILED = "failed"
+
+
+def _identity_mismatch(entry: ConfigEntry) -> bool:
+    """Whether the coordinator has flagged a panel identity mismatch."""
+    coordinator = getattr(getattr(entry, "runtime_data", None), "coordinator", None)
+    return bool(getattr(coordinator, "identity_mismatch", False))
+
+
+def _adb_protected(entry: ConfigEntry, ready: dict[str, Any]) -> bool:
+    """Whether Keep ADB off or an armed helper lease holds network ADB closed."""
+    if ready["managed"] is True:
+        return True
+    coordinator = getattr(getattr(entry, "runtime_data", None), "coordinator", None)
+    snapshot = getattr(coordinator, "data", None)
+    status = getattr(snapshot, "status", None)
+    return getattr(status, "network_adb_managed", None) is True
+
+
 async def _bootstrap(
     hass: HomeAssistant,
     entry: ConfigEntry,
@@ -499,7 +524,7 @@ async def _bootstrap(
     before_write: Callable[[], None] | None,
     keep_route: Callable[[BootstrapRoute], None] | None = None,
     why: list[str] | None = None,
-) -> local_adb_bootstrap.PreparedAsset | None:
+) -> local_adb_bootstrap.PreparedAsset | _RecoveryStart:
     """Keep the original admitted network route until independent recovery works.
 
     When it does not launch recovery, ``why`` receives the reason in the
@@ -508,14 +533,13 @@ async def _bootstrap(
     why = [] if why is None else why
 
     coordinator = getattr(getattr(entry, "runtime_data", None), "coordinator", None)
+    if _identity_mismatch(entry):
+        why.append("network bootstrap: not run (the identity differs)")
+        return _RecoveryStart.FAILED
     snapshot = getattr(coordinator, "data", None)
-    if snapshot is None or getattr(coordinator, "identity_mismatch", False):
-        why.append(
-            "network bootstrap: not run ("
-            + ("no panel health" if snapshot is None else "the identity differs")
-            + ")"
-        )
-        return None
+    if snapshot is None:
+        why.append("network bootstrap: not run (no panel health)")
+        return _RecoveryStart.UNREACHABLE
 
     def before_mutation() -> bool:
         if before_write is not None:
@@ -529,7 +553,7 @@ async def _bootstrap(
         )
         if pinned is None:
             why.append("network bootstrap: not run (no proved address)")
-            return None
+            return _RecoveryStart.FAILED
         # The probe's connection is the bootstrap's: one network dial.
         held: list[AdbDeviceAsync] = []
         try:
@@ -542,7 +566,7 @@ async def _bootstrap(
                     "network bootstrap: not run "
                     f"(network ADB answered {probe.state.value})"
                 )
-                return None
+                return _RecoveryStart.UNREACHABLE
             try:
                 require_recovery_identity(hass, entry, target)
             except adb.InstallAdbError as err:
@@ -572,12 +596,12 @@ async def _bootstrap(
                     # panel. The panel's own root is not the shell's.
                     why.append(f"network bootstrap: not run ({err.probe})")
                     _record_su_refused(hass, entry, session)
-                    return None
+                    return _RecoveryStart.FAILED
                 if keep_route is not None and getattr(err, "recovery_refused", False):
                     # Root over network ADB works; only the helper stopped.
                     _record_su_refused(hass, entry, None)
                     why.append(err.local_step)  # type: ignore[attr-defined]
-                    return None
+                    return _RecoveryStart.FAILED
                 if not getattr(err, "local_step", None):
                     err.local_step = "network bootstrap: failed"  # type: ignore[attr-defined]
                 raise
@@ -593,15 +617,15 @@ async def _bootstrap(
             if launched
             else "network bootstrap: not run (the panel is rootless)"
         )
-        return prepared if launched else None
-    except (AdbCredentialError, InstallNetworkError) as err:
+        return prepared if launched else _RecoveryStart.FAILED
+    except (AdbCredentialError, InstallNetworkError, NoAnswerError) as err:
         code = getattr(err, "code", None)
         why.append(
             f"network bootstrap: not run ({type(err).__name__}"
             + (f" {code.value}" if isinstance(code, StrEnum) else "")
             + ")"
         )
-        return None
+        return _RecoveryStart.UNREACHABLE
 
 
 @dataclass(frozen=True, slots=True)
@@ -622,15 +646,17 @@ async def _async_start_recovery(
     before_write: Callable[[], None] | None = None,
     keep_route: Callable[[BootstrapRoute], None] | None = None,
     why: list[str] | None = None,
-) -> bool:
+) -> _RecoveryStart:
     """Bootstrap over network ADB, then require the launched build to answer.
 
-    False when recovery does not serve this panel. ``keep_route`` then has
-    the bootstrap's connection, if it opened one that still works.
+    Distinguishes an unreachable network ADB route (closed port or missing
+    durable credentials) from an attempted bootstrap that did not launch or
+    never answered ready. ``keep_route`` receives any open connection that
+    still works.
     """
     opened: list[BootstrapRoute] = []
     try:
-        prepared = await _bootstrap(
+        result = await _bootstrap(
             hass,
             entry,
             session,
@@ -640,13 +666,17 @@ async def _async_start_recovery(
             None if keep_route is None else opened.append,
             why,
         )
-        if prepared is not None and await _async_recovery_answers(
-            hass, entry, session, prepared, legacy, why if opened else None
-        ):
-            return True
+        if isinstance(result, local_adb_bootstrap.PreparedAsset):
+            if await _async_recovery_answers(
+                hass, entry, session, result, legacy, why if opened else None
+            ):
+                return _RecoveryStart.READY
+            if opened and keep_route is not None:
+                keep_route(opened.pop())
+            return _RecoveryStart.FAILED
         if opened and keep_route is not None:
             keep_route(opened.pop())
-        return False
+        return result
     finally:
         for route in opened:
             await adb._async_close(route.device)
@@ -760,7 +790,10 @@ async def async_start_recovery(
     """
     if session_for(hass, entry) is not session:
         return False
-    return await _async_start_recovery(hass, entry, session, address, None, legacy)
+    return (
+        await _async_start_recovery(hass, entry, session, address, None, legacy)
+        is _RecoveryStart.READY
+    )
 
 
 async def async_target(
@@ -819,31 +852,57 @@ async def _async_target(
     answer.append(f"adb.ready: {_ready_note(ready)}")
     legacy = "build_id" not in ready
     prepared = None
+    bootstrapped = not is_ready
     if is_ready and not legacy:
         prepared = await _prepare(hass, entry, session, before_write)
         answer[-1] = f"adb.ready: {_ready_note(ready, prepared.build_id)}"
         if ready["build_id"] == prepared.build_id:
             await _release(hass, entry, session, prepared)
+        elif _identity_mismatch(entry):
+            answer.append("network bootstrap: not run (the identity differs)")
+            return None
+        elif _adb_protected(entry, ready):
+            await _release(hass, entry, session, prepared)
         else:
-            # Explicitly reopen the original route before replacing its recovery
-            # owner. The root bootstrap still pins and revalidates this panel.
-            if before_write is not None and session_for(hass, entry) is not session:
-                raise _failure("adb.recover", "the session changed")
-            await async_recover(
-                hass, entry, approval=approval, before_write=before_write
+            # Never call adb.recover here: RECOVER opens port 5555 and leaves
+            # it open on panels without an armed lease. Upgrade over network
+            # ADB only when port 5555 is already open; otherwise keep the
+            # already-ready helper without opening ADB.
+            if before_write is not None:
+                before_write()
+                if session_for(hass, entry) is not session:
+                    raise _failure("adb.prepare", "the session changed")
+            upgrade = await _async_start_recovery(
+                hass,
+                entry,
+                session,
+                address,
+                prepared,
+                legacy,
+                before_write,
+                keep_route,
+                answer,
             )
-            is_ready = False
-    bootstrapped = not is_ready
-    if bootstrapped and not await _async_start_recovery(
-        hass,
-        entry,
-        session,
-        address,
-        prepared,
-        legacy,
-        before_write,
-        keep_route,
-        answer,
+            if upgrade is _RecoveryStart.READY:
+                bootstrapped = True
+            elif upgrade is _RecoveryStart.UNREACHABLE:
+                await _release(hass, entry, session, prepared)
+            else:
+                return None
+    elif (
+        bootstrapped
+        and await _async_start_recovery(
+            hass,
+            entry,
+            session,
+            address,
+            prepared,
+            legacy,
+            before_write,
+            keep_route,
+            answer,
+        )
+        is not _RecoveryStart.READY
     ):
         return None
     try:
