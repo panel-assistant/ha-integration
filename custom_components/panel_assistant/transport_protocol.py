@@ -605,6 +605,8 @@ HELLO_SCHEMA: Final = vol.Schema(
         vol.Optional("renderer_central"): object,
         # The same for the central System settings.
         vol.Optional("system_central"): object,
+        # The same for the household Bluetooth proxy switch.
+        vol.Optional("bluetooth_central"): object,
         # Opt in to the audio extension when rich notifications are granted.
         vol.Optional("notification_audio"): _strict_bool,
         # The panel's Auto sleep inputs; its presence asks for a presence

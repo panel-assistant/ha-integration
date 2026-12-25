@@ -12,7 +12,7 @@ import { VoiceCard, VOICE_CSS, VOICE_MARKUP, VOICE_TEXT } from './voice-card.mjs
 import { SearchCard, SEARCH_MARKUP, SEARCH_TEXT } from './search-card.mjs';
 import { LogsView, LOGS_CSS, LOGS_MARKUP, LOGS_TEXT } from './logs-view.mjs';
 import { LoggingCard, LOGGING_HELP_MARKUP, LOGGING_MARKUP, LOGGING_TEXT } from './logging-card.mjs';
-import { CentralCard, RENDERER_GROUP, SYSTEM_GROUP } from './central-card.mjs';
+import { BLUETOOTH_GROUP, CentralCard, RENDERER_GROUP, SYSTEM_GROUP } from './central-card.mjs';
 import { PanelUpdatesRow } from './panel-updates-row.mjs';
 import { PROFILE_PARTS_CSS } from './profile-styles.mjs';
 // "All panels" in the sidebar's panel picker: Panel Assistant's own page for what applies to every
@@ -96,6 +96,12 @@ export const ALL_PANELS_MARKUP = `<section id="all" class="all" hidden>
       <p id="renderer-status" class="vw-status" role="status" aria-live="polite"><span id="renderer-following" class="ok"></span><span id="renderer-pending"></span><span id="renderer-older"></span></p>
       <button class="cfg-more" id="renderer-more" type="button" aria-expanded="false"></button>
     </section>
+    <section class="card vcard rc" id="bluetooth-card" hidden><h2 id="bluetooth-card-title"></h2>
+      <div class="frow frow-compact" id="bluetooth-row-bluetooth_proxy"><div class="flabel"><span><label for="bluetooth-proxy" id="label-bluetooth-proxy"></label></span><small id="desc-bluetooth-proxy" class="fsum"></small><small id="bluetooth-capable-note" class="rc-note"></small><div id="bluetooth-waiting" class="rc-differs"></div><div id="bluetooth-differs-bluetooth_proxy" class="rc-differs"></div></div><label class="fctl"><input id="bluetooth-proxy" type="checkbox"><span class="toggle"></span></label></div>
+      <div id="row-bluetooth-result" class="frow" hidden><p id="bluetooth-result" class="flabel muted" role="status" aria-live="polite"></p></div>
+      <p id="bluetooth-status" class="vw-status" role="status" aria-live="polite"><span id="bluetooth-following" class="ok"></span><span id="bluetooth-pending"></span><span id="bluetooth-older"></span></p>
+      <button class="cfg-more" id="bluetooth-more" type="button" aria-expanded="false" hidden></button>
+    </section>
     ${LOGGING_MARKUP}
     </div>
     ${LOGGING_HELP_MARKUP}
@@ -118,6 +124,7 @@ const TEXT = {
   'system-language-note': 'systemLanguageNote', 'desc-system-notifications': 'systemNotificationsDesc',
   'desc-system-warning': 'systemWarningDesc', 'desc-system-adb': 'systemAdbDesc',
   'label-system-updates': 'systemUpdates', 'desc-system-updates': 'systemUpdatesDesc',
+  'bluetooth-card-title': 'bluetoothCard', 'label-bluetooth-proxy': 'bluetoothProxy', 'desc-bluetooth-proxy': 'bluetoothProxyDesc',
 };
 
 export class AllPanels {
@@ -129,8 +136,8 @@ export class AllPanels {
   // The Settings cards with a module each, and the panel list that last asked which panels differ from the
   // central settings.
   #gestures; #voice; #search; #logging; #settingsRoster = null;
-  // The central settings cards: System and Built-in renderer.
-  #system; #renderer; #updates;
+  // The central settings cards: System, Built-in renderer and Bluetooth.
+  #system; #renderer; #bluetooth; #updates;
   #$ = id => this.#root.querySelector(`#${id}`);
 
   // host: hass(), choose(tab), the sidebar's route change for a tab, and openPanel(entryId), which opens
@@ -163,6 +170,7 @@ export class AllPanels {
     this.#gestures = new GesturesCard(root, central);
     this.#system = new CentralCard(root, central, SYSTEM_GROUP);
     this.#renderer = new CentralCard(root, central, RENDERER_GROUP);
+    this.#bluetooth = new CentralCard(root, central, BLUETOOTH_GROUP);
     this.#updates = new PanelUpdatesRow(root, central);
     this.#logging = new LoggingCard(root, central);
     this.#logs = new LogsView(root, central);
@@ -240,6 +248,7 @@ export class AllPanels {
       this.#system.load();
       this.#updates.load();
       this.#renderer.load();
+      this.#bluetooth.load();
       await this.#search.load();
     }
     await this.#loadPolicy();
@@ -261,7 +270,7 @@ export class AllPanels {
     // The first list only seeds the comparison: opening the tab has just read the backups.
     if (roster !== this.#roster) { const first = this.#roster === null; this.#roster = roster; if (!first && this.#tab === 'backups') this.#backups.load(); }
     if (this.#tab === 'settings' || this.#tab === 'logs') this.#loadPolicy();
-    if (this.#tab === 'settings' && moved) { this.#gestures.load(); this.#voice.load(); this.#system.load(); this.#updates.load(); this.#renderer.load(); }
+    if (this.#tab === 'settings' && moved) { this.#gestures.load(); this.#voice.load(); this.#system.load(); this.#updates.load(); this.#renderer.load(); this.#bluetooth.load(); }
   }
 
   // Home Assistant says what one tab shows has changed: `logs` (the fleet log policy), `search`
@@ -273,6 +282,7 @@ export class AllPanels {
     else if (topic === 'gestures' && this.#tab === 'settings') this.#gestures.load();
     else if (topic === 'voice' && this.#tab === 'settings') this.#voice.load();
     else if (topic === 'renderer' && this.#tab === 'settings') this.#renderer.load();
+    else if (topic === 'bluetooth' && this.#tab === 'settings') this.#bluetooth.load();
     else if (topic === 'system' && this.#tab === 'settings') { this.#system.load(); this.#updates.load(); }
     else if (topic === 'profiles' && this.#tab === 'profiles') this.#profiles.changed();
     else if (topic === 'backups' && this.#tab === 'backups') this.#backups.load();
@@ -312,6 +322,7 @@ export class AllPanels {
     this.#system.render(messages);
     this.#updates.render(messages);
     this.#renderer.render(messages);
+    this.#bluetooth.render(messages);
     this.#search.render(messages);
     this.#logs.render(messages, this.#logging.view);
   }

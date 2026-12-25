@@ -1,6 +1,7 @@
 // An All panels Settings card for one group of central settings (central_settings.py): its values for every
 // panel, the panels that keep their own value with a Reset each, and who uses them. The Built-in renderer and
-// System cards are two declarations of this one card (the approved designs, draft 1 of each).
+// System cards are two declarations of this one card (the approved designs, draft 1 of each); the Bluetooth card is a
+// third, with one switch and nothing behind the reveal.
 import { formatFrontendMessage, formatFrontendPlural } from './frontend-localization.mjs';
 import { element, option } from './dom-build.mjs';
 import { keyedRows, setAttr, setHidden, setText } from './dom-update.mjs';
@@ -134,7 +135,7 @@ export class CentralCard {
     const open = advanced || this.#revealed;
     setAttr(card, 'class', open ? 'card vcard rc show-adv' : 'card vcard rc');
     const more = this.#$(`${name}-more`);
-    setHidden(more, advanced);
+    setHidden(more, advanced || group.advanced.length === 0);
     setAttr(more, 'aria-expanded', String(open));
     setText(more, open ? messages.rendererHideAdvanced : formatFrontendMessage(messages.rendererShowAdvanced, { count: group.advanced.length }));
     // An advanced setting's label keeps its last word and the advanced mark together.
@@ -299,4 +300,38 @@ export const SYSTEM_GROUP = Object.freeze({
     return formatFrontendMessage(line, { panel: row.panel, value });
   },
   own: true,
+});
+
+// Why a panel is on but hears nothing (bluetooth_settings.py WAITING), and what its owner does about it.
+const BLUETOOTH_WAITING = {
+  permission_needed: 'bluetoothPermission', location_off: 'bluetoothLocationOff', bluetooth_off: 'bluetoothOff',
+  not_granted: 'bluetoothNotAllowed', failed: 'bluetoothFailed',
+};
+
+// The Bluetooth card (bluetooth_settings.py).
+export const BLUETOOTH_GROUP = Object.freeze({
+  name: 'bluetooth',
+  keys: ['bluetooth_proxy'],
+  controls: { bluetooth_proxy: { id: 'bluetooth-proxy', kind: 'switch' } },
+  labels: { bluetooth_proxy: 'bluetoothProxy' },
+  advanced: [],
+  errors: { panel_unavailable: 'rendererErrorPanel', bluetooth_reset_refused: 'rendererErrorRefused' },
+  valid: view => Number.isInteger(view.capable) && Array.isArray(view.waiting),
+  menu: {},
+  notes(view, _value, messages, $) {
+    const capable = $('bluetooth-capable-note');
+    setHidden(capable, view.read === 0);
+    setText(capable, formatFrontendPlural(messages, 'bluetoothCapable', 'bluetoothCapableMany', view.capable, { count: view.capable }));
+    // One line for each reason, naming every panel it holds back.
+    const lines = Object.entries(BLUETOOTH_WAITING).flatMap(([status, key]) => {
+      const panels = names(view.waiting.filter(row => row?.status === status).map(row => row.panel));
+      return panels ? [[status, formatFrontendMessage(messages[key], { panels })]] : [];
+    });
+    keyedRows($('bluetooth-waiting'), lines, ([status]) => status, ([, text]) => text,
+      ([, text]) => element('small', { class: 'rc-note' }, text));
+  },
+  differs(_key, row, messages) {
+    return formatFrontendMessage(messages.rendererDiffersLine, { panel: row.panel, value: onOff(row.value, messages) });
+  },
+  own: false,
 });
