@@ -61,7 +61,11 @@ from .entity_filter_admin import async_setup_filter_admin
 from .entity_filter_documents import async_setup_filter_documents
 from .entity_filter_runtime import async_setup_filter_runtime
 from .entity_filter_store import DATA_DOCUMENTS
-from .entry_issues import async_delete_entry_issues, async_reconcile_issues
+from .entry_issues import (
+    async_delete_entry_issues,
+    async_follow_disabled_entries,
+    async_reconcile_issues,
+)
 from .feed_coordinator import CONF_BUILD_FEED, BuildFeedCoordinator
 from .frontend_floor import async_load_modern_floor
 from .gesture_actions import async_follow_gestures, async_setup_gestures
@@ -331,6 +335,7 @@ async def _async_setup_shared(
     # the setup Repair of the same panel.
     async_follow_update_repairs(hass)
     await times.wait("repairs", async_reconcile_issues(hass))
+    async_follow_disabled_entries(hass)
     # Before the commands exist, so no hello is answered without them.
     await times.wait("removed panels", async_load_removed_panels(hass))
     await times.wait("panel storage", async_setup_panel_storage(hass))

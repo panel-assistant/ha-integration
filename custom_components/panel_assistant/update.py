@@ -447,7 +447,7 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
     def _async_reconcile_route_issue(self, *, has_route: bool) -> None:
         """Keep the repair in step with the route from every path that decides one."""
         entry = self.hass.config_entries.async_get_entry(self._entry_id)
-        if entry is None:
+        if entry is None or entry.disabled_by is not None:
             return
         snapshot: PanelSnapshot | None = self.coordinator.data
         if snapshot is not None and runs_old_app(snapshot.health):

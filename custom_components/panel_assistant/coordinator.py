@@ -622,6 +622,10 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
             return None
         return self.hass.config_entries.async_get_entry(self._entry_id)
 
+    def _still_serves(self, entry: ConfigEntry | None) -> bool:
+        """Whether the entry a read began for was neither removed nor disabled."""
+        return self._entry() is entry and (entry is None or entry.disabled_by is None)
+
     @callback
     def async_follow_session(self) -> Callable[[], None]:
         """Re-answer availability when the panel's session opens or closes.
@@ -1180,9 +1184,9 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
                     and self._session() is session
                 ),
             )
-        # An entry removed during the awaits above has no owner left to clear
-        # a Repair raised from this observation.
-        if self._entry() is not entry:
+        # An entry removed or disabled during the awaits above has no owner left
+        # to clear a Repair raised from this observation.
+        if not self._still_serves(entry):
             raise UpdateFailed(
                 translation_domain=DOMAIN, translation_key="health_address_retired"
             )
@@ -1381,7 +1385,7 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
 
         def status_current() -> bool:
             return (
-                self._entry() is entry
+                self._still_serves(entry)
                 and self._address_revision == status_revision
                 and self.client.address == status_client_address
                 and (
@@ -1425,7 +1429,8 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
             return PanelSnapshot(
                 health=health, status=None, status_error="invalid_response"
             )
-        # An entry removal, move or identity change retires the observation.
+        # Removing, disabling, moving or re-identifying the entry retires the
+        # observation.
         if not status_current():
             raise UpdateFailed(
                 translation_domain=DOMAIN, translation_key="health_address_retired"
