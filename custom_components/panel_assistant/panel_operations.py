@@ -1,9 +1,9 @@
 """One app-changing operation at a time per panel.
 
-An update, a removal, the adoption of a reinstalled panel and a Shelly vendor
-recovery each change or prove which app the panel runs, and two at once would
-each judge the panel from a state the other is changing. Each claims the
-entry first and gives up when another holds it.
+An update, a removal, the adoption of a reinstalled panel, a replacement by
+another panel and a Shelly vendor recovery each change or prove which app the
+panel runs, and two at once would each judge the panel from a state the other is
+changing. Each claims the entry first and gives up when another holds it.
 """
 
 from __future__ import annotations

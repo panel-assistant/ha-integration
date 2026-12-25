@@ -151,10 +151,10 @@ async def _asked(client: Any, op: str) -> dict[str, Any]:
     return message["event"]
 
 
-class EntryFile:
-    """Core's file of entries, on a disk that can be full or slow."""
+class CoreFile:
+    """One of Core's files, on a disk that can be full or slow."""
 
-    def __init__(self, monkeypatch: pytest.MonkeyPatch) -> None:
+    def __init__(self, monkeypatch: pytest.MonkeyPatch, name: str = ENTRIES) -> None:
         """Stand between Core and the disk for this one file."""
         self.full = False
         self.writable = asyncio.Event()
@@ -162,7 +162,7 @@ class EntryFile:
         write = Store._async_write_data
 
         async def _async_write_data(store: Store[Any], data: Any) -> None:
-            if store.key == ENTRIES:
+            if store.key == name:
                 await self.writable.wait()
                 if self.full:
                     raise WriteError("No space left on device")

@@ -261,6 +261,11 @@ class RemovedPanels:
                 record = _Removal(previous.at, True, place)
             else:
                 record = _Removal(dt_util.utcnow().isoformat(), managed, place)
+            if place is not None:
+                # What an earlier panel left there has moved on with the entry.
+                for other, item in self._removed.items():
+                    if item.place and item.place.entry_id == place.entry_id:
+                        self._removed[other] = item._replace(place=None)
             self._removed[did] = record
             self._trim()
             await self._async_save()

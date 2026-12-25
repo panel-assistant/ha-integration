@@ -30,6 +30,7 @@ from homeassistant.helpers import issue_registry as ir
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.panel_assistant import replacement
+from custom_components.panel_assistant.client import HaPaneldClient
 from custom_components.panel_assistant.config_flow import HaPaneldConfigFlow
 from custom_components.panel_assistant.const import (
     CONF_DEVICE_SETUP,
@@ -48,6 +49,7 @@ from custom_components.panel_assistant.panel_backup import (
 from custom_components.panel_assistant.panel_backup import (
     async_store_panel_backup,
 )
+from custom_components.panel_assistant.panel_names import panel_display_name
 from custom_components.panel_assistant.panel_operations import (
     claim_panel_operation,
     panel_operation_active,
@@ -65,6 +67,7 @@ from custom_components.panel_assistant.runtime import (
     async_get_panel_backups,
     async_get_profile_library,
 )
+from custom_components.panel_assistant.status import PanelDevice, PanelStatus
 
 from .config_flow_helpers import _zeroconf_info
 from .replaced_panel_helpers import (
@@ -79,8 +82,9 @@ from .replaced_panel_helpers import (
     SIGN_INS,
     SMALLER,
     THIRD,
-    EntryFile,
+    CoreFile,
     Home,
+    Panel,
     Place,
     added_data,
     changes,
@@ -96,6 +100,8 @@ from .test_transport import WsClientFactory
 from .test_transport import forced_socket_cleanup as forced_socket_cleanup
 
 pytestmark = pytest.mark.usefixtures("hass_storage", "forced_socket_cleanup")
+
+FOURTH = replace(FRESH, did="d" * 64, address="192.0.2.44")
 
 LISTED_OR_DELETED = pytest.mark.parametrize(
     "deleted", [False, True], ids=["listed", "deleted"]
@@ -125,7 +131,7 @@ async def home(
     monkeypatch.setattr(config_entries, "SAVE_DELAY", 0.02)
     monkeypatch.setattr(replacement, "_ENTRY_SAVE_POLL", 0.01)
     monkeypatch.setattr(replacement, "_ENTRY_SAVE_POLLS", 1500)
-    monkeypatch.setattr(replacement, "_ENTITY_SAVE_POLL", 0.02)
+    monkeypatch.setattr(replacement, "_SAVE_POLL", 0.02)
     household = Home(tmp_path, network, hass_ws_client, aiohttp_client)
     await household.start()
     yield household
@@ -316,24 +322,75 @@ async def test_the_old_panels_repairs_go_with_it(home: Home) -> None:
     assert registry.async_get_issue(DOMAIN, issues[1]) is not None
 
 
-async def test_the_former_panels_own_hardware_profile_stays_behind(home: Home) -> None:
-    """Chosen by hand for one model, it would drive another one's hardware."""
+async def test_the_former_panels_own_hardware_profile_stays_behind(
+    home: Home, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """It would drive another model's hardware. One chosen for that model stays."""
+    monkeypatch.setattr(replacement, "_SAVE_POLL", 60)
     entry_id, _, _ = await _broken(home)
     library = async_get_profile_library(home.hass)
     assert library is not None
-    profiles = library.view()
-    chosen = next(item for item in profiles["profiles"] if item["source"] == "stock")
-    await library.async_assign("panel", entry_id, chosen["key"], profiles["generation"])
-    assert library.view()["assignments"]
+
+    async def choose() -> None:
+        now = library.view()
+        stock = next(item for item in now["profiles"] if item["source"] == "stock")
+        await library.async_assign("panel", entry_id, stock["key"], now["generation"])
+        assert library.view()["assignments"]
+
+    await choose()
 
     await home.give(entry_id, FRESH)
 
     assert not library.view()["assignments"]
+    await choose()
+    await home.hass.config_entries.async_reload(entry_id)  # the change is not saved yet
+    assert library.view()["assignments"]
 
 
-async def test_reports_do_not_name_the_other_panel(home: Home) -> None:
+@LISTED_OR_DELETED
+async def test_a_panel_nobody_renamed_is_still_called_the_same(
+    home: Home, deleted: bool, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Its name came from the panel itself, and the new one has another."""
+    names = {BROKEN.address: "Kitchen wall", FRESH.address: "Factory name"}
+
+    async def status(client: HaPaneldClient, **_: Any) -> PanelStatus:
+        name = names.get(client.address.host)
+        return PanelStatus(0, 0, panel_assistant_device=PanelDevice(name=name))
+
+    monkeypatch.setattr(HaPaneldClient, "async_get_status", status)
+    entry_id, _ = await home.add(BROKEN)
+
+    def shown() -> str:
+        return panel_display_name(home.hass, home.entry(entry_id))
+
+    assert shown() == "Kitchen wall"
+    home.switch_off(BROKEN)
+    if deleted:
+        await home.remove(entry_id)
+    slow = CoreFile(monkeypatch, DEVICES)
+    slow.full = True
+
+    await home.give(entry_id, FRESH)
+    await home.sign_in(FRESH, managed=False)
+    await home.poll(entry_id)
+
+    assert shown() == "Kitchen wall"
+    await home.flush()
+    await asyncio.sleep(0.1)  # the change must not end while its name is not saved
+    slow.full = False
+    await home.start(home.files())
+    await _loaded(home, entry_id)
+    assert shown() == "Kitchen wall"
+    await home.saved(entry_id)
+    await home.undo(entry_id)
+    assert shown() == "Kitchen wall"
+
+
+@LISTED_OR_DELETED
+async def test_reports_do_not_name_the_other_panel(home: Home, deleted: bool) -> None:
     """The owner posts them in public, with their own panel's identity hidden."""
-    entry_id, _, _ = await _broken(home)
+    entry_id, _, _ = await _broken(home, deleted=deleted)
     await home.give(entry_id, FRESH)
     for other in (BROKEN, FRESH):
         entry = home.entry(entry_id)
@@ -459,7 +516,7 @@ async def test_nothing_else_is_written_before_the_entry(
         await home.saved(entry_id)
     assert revoked is not None
     before = await home.stored()
-    disk = EntryFile(monkeypatch)
+    disk = CoreFile(monkeypatch)
     disk.full = True
     monkeypatch.setattr(replacement, "_ENTRY_SAVE_POLLS", 3)
 
@@ -488,16 +545,18 @@ async def test_nothing_else_is_written_before_the_entry(
     assert changes(was, home.place(entry_id, without=() if undo else EXTRA)) == {}
 
 
-async def test_a_place_deleted_before_its_last_change_was_saved_is_whole(
-    home: Home, monkeypatch: pytest.MonkeyPatch
+@pytest.mark.parametrize("before", [(FRESH,), (FRESH, FOURTH)], ids=["1", "2"])
+async def test_a_place_deleted_before_its_last_changes_were_saved_is_whole(
+    home: Home, before: tuple[Panel, ...], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Its entities still carry the identity from before that change."""
+    """Its entities still carry the identity from before those changes."""
     entry_id, was, _ = await _broken(home)
-    disk = EntryFile(monkeypatch)
+    disk = CoreFile(monkeypatch)
     disk.full = True
     monkeypatch.setattr(replacement, "_ENTRY_SAVE_POLLS", 3)
-    await home.give(entry_id, FRESH)
-    await home.remove(entry_id)
+    for panel in before:
+        await home.give(entry_id, panel)
+        await home.remove(entry_id)
     disk.full = False
     monkeypatch.setattr(replacement, "_ENTRY_SAVE_POLLS", 1500)
 
@@ -534,12 +593,13 @@ async def test_the_change_ends_when_an_entity_leaves_before_it_is_saved(
     assert await home.offers_undo(entry_id)
 
 
+@SIGN_IN
 @pytest.mark.parametrize("version", [1, 2], ids=["unreadable", "newer"])
 async def test_a_broken_sign_in_file_does_not_hold_the_new_panel_up(
-    home: Home, version: int
+    home: Home, version: int, managed: bool
 ) -> None:
-    """The old panel worked without it, and so does the new one."""
-    entry_id, was, _ = await _broken(home)
+    """The new one works without it. The old one can no longer sign in."""
+    entry_id, was, old_grant = await _broken(home, managed=managed)
     await home.flush()
     key = SIGN_INS[1]
     broken = {"version": version, "minor_version": 1, "key": key, "data": {}}
@@ -549,6 +609,8 @@ async def test_a_broken_sign_in_file_does_not_hold_the_new_panel_up(
 
     assert await home.call(FRESH) == "accepted"
     assert changes(was, home.place(entry_id, without=EXTRA)) == {}
+    if old_grant is not None:
+        assert await home.access(old_grant) is None
 
 
 @pytest.mark.parametrize("given_up_at", [None, "2026-12-20T00:00:00"])
@@ -578,7 +640,9 @@ async def test_a_place_that_cannot_be_read_is_not_offered(
         ("old panel connected", "alive"),
         ("given away meanwhile", "changed"),
         ("given away meanwhile, deleted", "changed"),
+        ("given away and deleted meanwhile", "changed"),
         ("no lasting identity", "changed"),
+        ("the new panel has no lasting identity", "changed"),
         ("operation running", "busy"),
         ("last change not saved", "busy"),
         ("disabled", "changed"),
@@ -607,6 +671,8 @@ async def test_a_refused_replacement_changes_nothing(
         # Another window showed the same panel and was quicker.
         await home.give(entry_id, FRESH)
         await home.saved(entry_id)
+        if why == "given away and deleted meanwhile":
+            await home.remove(entry_id)
     elif why == "no lasting identity":
         entry = home.entry(entry_id)
         data = {**entry.data, "installation_identity": False}
@@ -615,7 +681,7 @@ async def test_a_refused_replacement_changes_nothing(
         assert claim_panel_operation(home.hass, entry_id)
     elif why == "last change not saved":
         # Longer than this test runs, so that writing the files does not end it.
-        monkeypatch.setattr(replacement, "_ENTITY_SAVE_POLL", 60)
+        monkeypatch.setattr(replacement, "_SAVE_POLL", 60)
         await home.give(entry_id, FRESH)
     elif why == "entities held":
         # Another entry whose own change of identity is not finished.
@@ -630,10 +696,13 @@ async def test_a_refused_replacement_changes_nothing(
     if why == "last change not saved":
         place = await home.holder(entry_id)
     before = await home.stored()
+    data = added_data(THIRD, False)
+    if why == "the new panel has no lasting identity":
+        data["installation_identity"] = False
 
     home.switch_on(THIRD)
     with pytest.raises(ReplaceRefusedError) as refused:
-        await async_replace(home.hass, place, THIRD.did, added_data(THIRD, False))
+        await async_replace(home.hass, place, THIRD.did, data)
 
     assert refused.value.reason == reason
     assert await home.stored() == before
@@ -646,6 +715,7 @@ async def test_a_refused_replacement_changes_nothing(
         ("last change not saved", "replacement_busy"),
         ("identity held", "replacement_changed"),
         ("older replacement", "replacement_changed"),
+        ("older replacement, newest not saved", "replacement_changed"),
         ("thirty days ago", "replacement_changed"),
     ],
 )
@@ -654,7 +724,7 @@ async def test_a_refused_undo_changes_nothing(
 ) -> None:
     """The owner is told, and the place stays as it was when they pressed."""
     if why == "last change not saved":
-        monkeypatch.setattr(replacement, "_ENTITY_SAVE_POLL", 60)
+        monkeypatch.setattr(replacement, "_SAVE_POLL", 60)
     entry_id, _, _ = await _broken(home)
     await home.give(entry_id, FRESH)
     if why != "last change not saved":
@@ -664,14 +734,57 @@ async def test_a_refused_undo_changes_nothing(
         assert claim_panel_operation(home.hass, entry_id)
     elif why == "identity held":
         await home.add(BROKEN)
-    elif why == "older replacement":
+    elif why.startswith("older replacement"):
+        if why.endswith("not saved"):
+            monkeypatch.setattr(replacement, "_SAVE_POLL", 60)
         await home.give(entry_id, THIRD)
-        await home.saved(entry_id)
+        if why == "older replacement":
+            await home.saved(entry_id)
 
     with later(timedelta(days=31)) if why == "thirty days ago" else nullcontext():
         before = await home.stored()
         assert await home.press_undo(form) == answer
         assert await home.stored() == before
+
+
+async def test_a_place_is_given_away_only_once_core_has_deleted_the_entry(
+    home: Home,
+) -> None:
+    """Core forgets the entry first and its entities last, which can take a while."""
+    entry_id, was, _ = await _broken(home)
+    backups = async_get_panel_backups(home.hass)
+    assert backups is not None
+    assert await backups.async_hold(5, 3600)  # and the deletion waits for it
+    entries = home.hass.config_entries
+    deletion = asyncio.ensure_future(entries.async_remove(entry_id))
+    removed = await async_load_removed_panels(home.hass)
+    await until(removed.places, "the place is offered")
+
+    with pytest.raises(ReplaceRefusedError) as refused:
+        await home.give(entry_id, FRESH)
+
+    assert refused.value.reason == "busy"
+    backups.release()
+    await deletion
+    await home.give(entry_id, FRESH)
+    await home.sign_in(FRESH, managed=False)
+    assert changes(was, home.place(entry_id, without=EXTRA)) == {}
+
+
+async def test_undo_returns_what_the_panel_had_last(home: Home) -> None:
+    """Not what it had when the owner was first shown its place."""
+    entry_id, _, _ = await _broken(home)
+    shown = await home.holder(entry_id)
+    entry = home.entry(entry_id)
+    moved_house = {**entry.data, CONF_ADDRESS: "192.0.2.99"}
+    home.hass.config_entries.async_update_entry(entry, data=moved_house)
+    home.switch_on(FRESH)
+
+    await async_replace(home.hass, shown, FRESH.did, added_data(FRESH, False))
+    await home.saved(entry_id)
+    await home.undo(entry_id)
+
+    assert home.entry(entry_id).data[CONF_ADDRESS] == "192.0.2.99"
 
 
 async def test_an_ignored_panel_can_take_a_place(home: Home) -> None:
@@ -766,13 +879,14 @@ async def test_closing_the_window_does_not_stop_the_change(
         await home.give(entry_id, SMALLER)
         await home.sign_in(SMALLER, managed=False)
         await home.saved(entry_id)
-    disk = EntryFile(monkeypatch)
+    disk = CoreFile(monkeypatch)
     disk.writable.clear()
     comes = BROKEN if undo else FRESH
     followed_up = asyncio.Event()
 
     async def follow_up(entry: ConfigEntry) -> None:
         assert entry.state is ConfigEntryState.LOADED
+        assert not panel_operation_active(home.hass, entry_id)  # it may claim one
         followed_up.set()
 
     home.switch_on(comes)
@@ -844,6 +958,21 @@ async def test_the_panel_that_gave_the_place_up_never_takes_it_back(
     await home.poll(entry_id)
     assert await home.call(stays) == "accepted"
     assert changes(was, home.place(entry_id, without=() if undo else EXTRA)) == {}
+
+
+async def test_no_earlier_panel_takes_the_place_back(home: Home) -> None:
+    """All three have the same factory link, and the first comes back."""
+    second, third = (replace(panel, link=BROKEN.link) for panel in (FRESH, THIRD))
+    entry_id, _, _ = await _broken(home)
+    for panel in (second, third):
+        await home.give(entry_id, panel)
+        await home.saved(entry_id)
+        home.switch_off(panel)
+    home.switch_on(replace(BROKEN, address=third.address))
+
+    await home.poll(entry_id)
+
+    assert home.entry(entry_id).unique_id == third.did
 
 
 async def test_a_reinstall_of_the_new_panel_rejoins_once_the_change_is_saved(
@@ -939,6 +1068,10 @@ async def test_one_place_is_offered_for_each_panel_and_each_entry(home: Home) ->
     (place,) = await home.places()
     assert (place.entry_id, place.unique_id) == (second, FRESH.did)
 
+    # Added again, it takes what it had along; what the first panel had is gone.
+    await home.add(FRESH)
+    assert await home.places() == []
+
 
 async def test_a_managed_removal_is_still_recorded_after_the_place_is_given_away(
     home: Home,
@@ -981,7 +1114,7 @@ async def test_a_returned_panel_keeps_its_backups(home: Home) -> None:
     assert {kept.id for kept in backups.snapshots(entry_id)} == {first.id, second.id}
 
 
-async def test_backups_that_could_not_be_kept_are_kept_at_the_next_load(
+async def test_backups_that_could_not_be_kept_are_kept_once_the_disk_allows(
     home: Home, caplog: pytest.LogCaptureFixture
 ) -> None:
     """The disk refused the write while the deleted panel came back."""
@@ -995,7 +1128,6 @@ async def test_backups_that_could_not_be_kept_are_kept_at_the_next_load(
     await until(lambda: "not marked as kept" in caplog.text, "the write failed")
 
     allow()
-    await home.hass.config_entries.async_reload(entry_id)
     await home.saved(entry_id)
 
     backups = async_get_panel_backups(home.hass)
