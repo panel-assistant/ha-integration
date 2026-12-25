@@ -30,6 +30,7 @@ from homeassistant.components.intent import (
     TimerInfo,
     async_register_timer_handler,
 )
+from homeassistant.components.intent.const import TIMER_DATA
 from homeassistant.components.media_player.browse_media import (
     async_process_play_media_url,
 )
@@ -43,12 +44,22 @@ from yarl import URL
 
 from .browser_panel import STATIC_URL
 from .client_errors import HaPaneldError, PanelSessionRequiredError
-from .const import CONF_FOLLOW_UP, DOMAIN
+from .const import (
+    CONF_FOLLOW_UP,
+    CONF_TIMER_RING_MINUTES,
+    DEFAULT_TIMER_RING_MINUTES,
+    DOMAIN,
+)
 from .duck import RoomDuck
 from .rest_api_fallback import paired_session_required
 from .runtime import HaPaneldConfigEntry
 from .shared_settings import async_shared_settings
-from .transport_protocol import CAPABILITY_VOICE, ERR_PANEL_UNAVAILABLE, MANAGE_SETTINGS
+from .transport_protocol import (
+    CAPABILITY_VOICE,
+    ERR_PANEL_UNAVAILABLE,
+    FEATURE_VOICE_TIMERS,
+    MANAGE_SETTINGS,
+)
 from .transport_sessions import (
     PanelSession,
     async_get_sessions,
@@ -59,6 +70,7 @@ from .transport_sessions import (
 from .voice import (
     EVENT_VOICE_ANNOUNCE,
     EVENT_VOICE_COLORS,
+    EVENT_VOICE_TIMERS,
     EVENT_VOICE_VERIFICATION,
     OUTCOME_STOPPED,
     PREFERRED_PIPELINE,
@@ -89,9 +101,8 @@ ANNOUNCE_TIMEOUT: Final = 5 * 60.0
 
 # The Voice Preview Edition's timer sound (see static/THIRD_PARTY.md).
 TIMER_FINISHED_URL: Final = f"{STATIC_URL}/timer_finished.flac"
-# A finished timer rings until the panel says the owner stopped it, or for about
-# as long as the Voice Preview Edition rings, with a pause between rings.
-RING_FOR: Final = 15 * 60.0
+# A finished timer rings until the panel says the owner stopped it, or for as long
+# as the panel's options say, with a pause between rings.
 RING_PAUSE: Final = 2.0
 
 
@@ -184,6 +195,8 @@ class PanelAssistSatellite(AssistSatelliteEntity):
         self._verification_sent: tuple[str, dict[str, str]] | None = None
         self._colors_sent: tuple[str, dict[str, str]] | None = None
         self._unregister_timers: Callable[[], None] | None = None
+        # The session last told of a running timer: it is told when none is left.
+        self._timers_shown: str | None = None
         # Set when the owner stops the timer ringing now, and the task ringing it.
         self._ring_stopped: asyncio.Event | None = None
         self._ring_task: asyncio.Task[None] | None = None
@@ -297,6 +310,33 @@ class PanelAssistSatellite(AssistSatelliteEntity):
             self._unregister_timers = async_register_timer_handler(
                 self.hass, self.registry_entry.device_id, self._timer_event
             )
+        self._send_timers()
+
+    @callback
+    def _send_timers(self) -> None:
+        """Tell the panel which of its timers run, for the countdown it shows."""
+        session = self._session
+        if session is None or FEATURE_VOICE_TIMERS not in session.features:
+            return
+        timers = [
+            {"name": timer.name, "seconds_left": timer.seconds_left}
+            for timer in self.hass.data[TIMER_DATA].timers.values()
+            if self.available
+            and self.registry_entry is not None
+            and timer.device_id == self.registry_entry.device_id
+            and timer.is_active
+            and not timer.conversation_command
+            and timer.seconds_left > 0
+        ]
+        if not timers and self._timers_shown != session.token:
+            return
+        self._timers_shown = session.token if timers else None
+        session.connection.send_message(
+            event_message(
+                session.subscription_id,
+                {"kind": EVENT_VOICE_TIMERS, "timers": timers},
+            )
+        )
 
     @callback
     def _stop_timers(self) -> None:
@@ -308,7 +348,8 @@ class PanelAssistSatellite(AssistSatelliteEntity):
 
     @callback
     def _timer_event(self, event_type: TimerEventType, timer: TimerInfo) -> None:
-        """Ring when a timer finishes; Home Assistant keeps the countdown."""
+        """Show what runs and ring when one finishes; Home Assistant keeps the time."""
+        self._send_timers()
         if event_type is TimerEventType.FINISHED:
             # A later timer takes over the ring.
             if self._ring_task is not None:
@@ -321,7 +362,11 @@ class PanelAssistSatellite(AssistSatelliteEntity):
             )
 
     async def _async_ring(self, timer: TimerInfo, stopped: asyncio.Event) -> None:
-        until = self.hass.loop.time() + RING_FOR
+        entry = self.hass.config_entries.async_get_entry(self._entry_id)
+        minutes = (entry.options if entry else {}).get(
+            CONF_TIMER_RING_MINUTES, DEFAULT_TIMER_RING_MINUTES
+        )
+        until = self.hass.loop.time() + minutes * 60.0
         try:
             while True:
                 try:

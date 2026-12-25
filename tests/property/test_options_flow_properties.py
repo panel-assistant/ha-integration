@@ -19,6 +19,7 @@ from custom_components.panel_assistant.client import PanelHealth
 from custom_components.panel_assistant.const import (
     CONF_DUCK_PLAYERS,
     CONF_FOLLOW_UP,
+    CONF_TIMER_RING_MINUTES,
     CONF_TRANSPORT_USER_ID,
 )
 from custom_components.panel_assistant.options_flow import HaPaneldOptionsFlow
@@ -28,7 +29,9 @@ VOICE_OPTIONS = (CONF_DUCK_PLAYERS, CONF_FOLLOW_UP)
 
 option_values = st.one_of(st.none(), st.booleans(), st.integers(), st.text(max_size=8))
 extra_options = st.dictionaries(
-    st.text(min_size=1, max_size=8).filter(lambda k: k not in VOICE_OPTIONS),
+    st.text(min_size=1, max_size=8).filter(
+        lambda k: k not in (*VOICE_OPTIONS, CONF_TIMER_RING_MINUTES)
+    ),
     option_values,
     max_size=5,
 )
@@ -89,9 +92,10 @@ def test_menu_composition(onboarded, health, user_input):
     options=extra_options,
     key=st.sampled_from(VOICE_OPTIONS),
     chosen=st.fixed_dictionaries(dict.fromkeys(VOICE_OPTIONS, st.booleans())),
+    minutes=st.integers(1, 60),
     initial=st.one_of(st.none(), st.booleans()),
 )
-def test_voice_step_merges_without_mutating(options, key, chosen, initial):
+def test_voice_step_merges_without_mutating(options, key, chosen, minutes, initial):
     """Submitting the voice step stores the chosen voice settings beside every
     other option and leaves the entry's own options untouched
     (options_flow.async_step_voice)."""
@@ -99,6 +103,8 @@ def test_voice_step_merges_without_mutating(options, key, chosen, initial):
     if initial is not None:
         options[key] = initial
     before = dict(options)
+    # The number field answers with a float; the option keeps whole minutes.
+    chosen = {**chosen, CONF_TIMER_RING_MINUTES: float(minutes)}
     flow = make_flow(options=options)
     kind, kw = run(STEPS.async_step_voice(flow, chosen))
     assert kind == "entry"
@@ -122,6 +128,7 @@ def test_voice_form_default_follows_saved_option(options, saved, initial):
     assert kind == "form"
     assert {key.schema: key.default() for key in kw["data_schema"].schema} == {
         **dict.fromkeys(VOICE_OPTIONS, True),
+        CONF_TIMER_RING_MINUTES: 15,
         **({} if initial is None else {saved: initial}),
     }
 

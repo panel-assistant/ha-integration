@@ -3904,11 +3904,13 @@
         "description": "設定此面板在聆聽和回應時的行為。",
         "data": {
           "duck_players": "面板聆聽時，降低此區域其他播放器的音量",
-          "assist_follow_up": "Keep listening when Assist asks a question"
+          "assist_follow_up": "Keep listening when Assist asks a question",
+          "timer_ring_minutes": "Stop a finished timer after"
         },
         "data_description": {
           "duck_players": "進行語音互動時，面板所在區域內正在播放的媒體播放器會降低音量或靜音，互動結束後會恢復。這適用於任何整合的媒體播放器。",
-          "assist_follow_up": "After a reply that asks something back, the panel listens for your answer without the wake word. Turn this off to say the wake word every time."
+          "assist_follow_up": "After a reply that asks something back, the panel listens for your answer without the wake word. Turn this off to say the wake word every time.",
+          "timer_ring_minutes": "A timer set by voice rings on the panel until someone stops it, or for this many minutes."
         }
       },
       "onboarding_check": {

@@ -8,7 +8,10 @@ from typing import Any
 from unittest.mock import patch
 
 import pytest
-from homeassistant.components.intent.timers import TimersNotSupportedError
+from homeassistant.components.intent.timers import (
+    TimersNotSupportedError,
+    async_register_timer_handler,
+)
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import intent
@@ -18,14 +21,16 @@ from pytest_homeassistant_custom_component.common import (
     async_fire_time_changed,
 )
 
-from .test_transport import WsClientFactory
+from .test_transport import WsClientFactory, _receive
 from .test_voice import (  # noqa: F401  (fixtures)
     FakePipeline,
     Panel,
     _configuration,
     _connect,
+    _hello,
     _ready,
     _run,
+    _satellite,
     entry,
     pipeline,
 )
@@ -285,9 +290,26 @@ async def test_a_ring_stops_after_its_time_is_up(
     panel, entity_id = await _ready(
         hass, hass_ws_client, hass_read_only_access_token, entry
     )
-    with patch("custom_components.panel_assistant.assist_satellite.RING_FOR", 0):
-        await _timer(hass, _device(hass, entity_id))
-        await _played(panel, await _announcement(panel))
+    flow = await hass.config_entries.options.async_init(entry.entry_id)
+    flow = await hass.config_entries.options.async_configure(
+        flow["flow_id"], {"next_step_id": "voice"}
+    )
+    (ring,) = (key for key in flow["data_schema"].schema if key == "timer_ring_minutes")
+    assert ring.default() == 15
+    done = await hass.config_entries.options.async_configure(
+        flow["flow_id"], {"timer_ring_minutes": 2.0}
+    )
+    assert done["data"]["timer_ring_minutes"] == 2
+
+    await _timer(hass, _device(hass, entity_id))
+    first = await _announcement(panel)
+    clock = hass.loop.time
+    # The second ring ends just before the two minutes, the third just after.
+    with patch.object(hass.loop, "time", lambda: clock() + 118):
+        await _played(panel, first)
+        second = await _announcement(panel)
+    with patch.object(hass.loop, "time", lambda: clock() + 121):
+        await _played(panel, second)
         await asyncio.sleep(0.3)
     await _nothing_announced(panel)
 
@@ -377,3 +399,99 @@ async def test_speaking_to_the_panel_answers_a_ringing_timer(
         await asyncio.sleep(1.3)
         events = await _nothing_announced(panel)
     assert all(event.get("kind") != "voice_announce" for event in events), events
+
+
+async def _countdown(panel: Panel) -> list[tuple[str | None, int]]:
+    """The timers the panel is told to show next, past anything else it is sent."""
+    async with asyncio.timeout(5):
+        while True:
+            event = (await panel.receive()).get("event") or {}
+            if event.get("kind") == "voice_timers":
+                assert set(event) == {"kind", "timers"}
+                return [(t["name"], t["seconds_left"]) for t in event["timers"]]
+
+
+async def test_the_panel_is_told_which_of_its_timers_run(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    entry: MockConfigEntry,  # noqa: F811
+) -> None:
+    async def connect() -> Panel:
+        client = await hass_ws_client(hass, hass_read_only_access_token)
+        hello = _hello(["state", "events", "voice"]) | {"features": ["voice_timers_v1"]}
+        await client.send_json_auto_id(hello)
+        panel = Panel(client, await _receive(client))
+        await client.send_json_auto_id(_configuration(panel.token))
+        return panel
+
+    async def say(intent_type: str, **slots: Any) -> None:
+        await intent.async_handle(
+            hass,
+            "test",
+            intent_type,
+            {key: {"value": value} for key, value in slots.items()},
+            device_id=device_id,
+        )
+
+    panel = await connect()
+    await hass.async_block_till_done()
+    device_id = _device(hass, _satellite(hass, entry))
+    # Neither rings this panel: another device's timer, and one that runs a command.
+    async_register_timer_handler(hass, "elsewhere", lambda *_: None)
+    await _timer(hass, "elsewhere", "laundry", 60)
+    later = {"seconds": 60, "conversation_command": "turn off the light"}
+    await say(intent.INTENT_START_TIMER, **later)
+    await _timer(hass, device_id, "pasta", 600)
+    assert await _countdown(panel) == [("pasta", 600)]
+    await _timer(hass, device_id, seconds=90)
+    [pasta, unnamed] = await _countdown(panel)
+    assert pasta[0] == "pasta" and 595 <= pasta[1] <= 600
+    assert unnamed == (None, 90)
+
+    await say(intent.INTENT_PAUSE_TIMER, name="pasta")
+    assert [name for name, _ in await _countdown(panel)] == [None]
+    await say(intent.INTENT_UNPAUSE_TIMER, name="pasta")
+    assert [name for name, _ in await _countdown(panel)] == ["pasta", None]
+
+    # A panel that comes back is told again; Home Assistant kept the time.
+    panel = await connect()
+    assert [name for name, _ in await _countdown(panel)] == ["pasta", None]
+    await say(intent.INTENT_CANCEL_TIMER, name="pasta")
+    assert [name for name, _ in await _countdown(panel)] == [None]
+
+    # With voice off no change can reach the panel, so it stops counting.
+    await panel.client.send_json_auto_id(_configuration(panel.token, enabled=False))
+    assert await _countdown(panel) == []
+
+
+async def test_a_finished_timer_leaves_the_countdown_as_it_rings(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    entry: MockConfigEntry,  # noqa: F811
+) -> None:
+    client = await hass_ws_client(hass, hass_read_only_access_token)
+    hello = _hello(["state", "events", "voice"]) | {"features": ["voice_timers_v1"]}
+    await client.send_json_auto_id(hello)
+    panel = Panel(client, await _receive(client))
+    await client.send_json_auto_id(_configuration(panel.token))
+    await hass.async_block_till_done()
+    await _timer(hass, _device(hass, _satellite(hass, entry)))
+    assert await _countdown(panel) == [(None, 1)]
+    assert await _countdown(panel) == []
+    await _played(panel, await _announcement(panel), outcome="stopped")
+
+
+async def test_an_older_app_is_sent_no_countdown(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    entry: MockConfigEntry,  # noqa: F811
+) -> None:
+    panel, entity_id = await _ready(
+        hass, hass_ws_client, hass_read_only_access_token, entry
+    )
+    await _timer(hass, _device(hass, entity_id), seconds=60)
+    events = await _nothing_announced(panel)
+    assert all(event.get("kind") != "voice_timers" for event in events), events

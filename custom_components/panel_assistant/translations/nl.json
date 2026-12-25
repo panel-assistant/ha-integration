@@ -3904,11 +3904,13 @@
         "description": "Kies hoe dit paneel zich gedraagt tijdens het luisteren en antwoorden.",
         "data": {
           "duck_players": "Verlaag het volume van andere spelers in deze ruimte terwijl het paneel luistert",
-          "assist_follow_up": "Keep listening when Assist asks a question"
+          "assist_follow_up": "Keep listening when Assist asks a question",
+          "timer_ring_minutes": "Stop a finished timer after"
         },
         "data_description": {
           "duck_players": "Mediaspelers van elke integratie die in de ruimte van het paneel afspelen, worden tijdens de spraakinteractie zachter of gedempt en daarna hersteld.",
-          "assist_follow_up": "After a reply that asks something back, the panel listens for your answer without the wake word. Turn this off to say the wake word every time."
+          "assist_follow_up": "After a reply that asks something back, the panel listens for your answer without the wake word. Turn this off to say the wake word every time.",
+          "timer_ring_minutes": "A timer set by voice rings on the panel until someone stops it, or for this many minutes."
         }
       },
       "onboarding_check": {

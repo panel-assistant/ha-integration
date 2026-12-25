@@ -100,6 +100,9 @@ FEATURE_HA_FACTS_PANELS: Final = "ha_facts_panels_v1"
 # A panel stating this plays the camera a notification names as ``camera`` on its
 # card. An older app refuses the unknown field, so it is sent the rest without it.
 FEATURE_NOTIFICATION_CAMERA: Final = "notification_camera_v1"
+# A panel stating this counts down its running Assist timers over the dashboard,
+# from the ``voice_timers`` events on its hello subscription (see ``voice.py``).
+FEATURE_VOICE_TIMERS: Final = "voice_timers_v1"
 # The one managed-profiles version this integration implements. A panel that
 # offers it is granted it in the hello result as ``managed_profiles``.
 MANAGED_PROFILES_VERSION: Final = 1

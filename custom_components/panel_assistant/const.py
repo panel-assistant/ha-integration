@@ -125,6 +125,10 @@ CONF_FOLLOW_UP = "assist_follow_up"
 CONF_SHELLY_OVERLAY = "shelly_overlay"
 # Last observed appops mode for cloud.shelly.stargate SYSTEM_ALERT_WINDOW on this panel.
 CONF_SHELLY_OVERLAY_STATE = "shelly_overlay_state"
+# How many minutes a finished timer rings when nobody stops it: by default about
+# as long as the Voice Preview Edition.
+CONF_TIMER_RING_MINUTES = "timer_ring_minutes"
+DEFAULT_TIMER_RING_MINUTES = 15
 # The entry data key holding the record Panel Assistant 0.9.0 and earlier wrote
 # when they moved a panel's entities off MQTT: which entities moved, and whether
 # the move completed. Only read now.

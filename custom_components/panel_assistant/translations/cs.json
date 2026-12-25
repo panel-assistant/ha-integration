@@ -3904,11 +3904,13 @@
         "description": "Zvolte, jak se má tento panel chovat při naslouchání a odpovídání.",
         "data": {
           "duck_players": "Ztlumit ostatní přehrávače v této oblasti, když panel naslouchá",
-          "assist_follow_up": "Keep listening when Assist asks a question"
+          "assist_follow_up": "Keep listening when Assist asks a question",
+          "timer_ring_minutes": "Stop a finished timer after"
         },
         "data_description": {
           "duck_players": "Přehrávače médií z libovolné integrace, které přehrávají v oblasti panelu, se po dobu hlasové interakce ztlumí nebo zcela umlčí a poté se jejich hlasitost obnoví.",
-          "assist_follow_up": "After a reply that asks something back, the panel listens for your answer without the wake word. Turn this off to say the wake word every time."
+          "assist_follow_up": "After a reply that asks something back, the panel listens for your answer without the wake word. Turn this off to say the wake word every time.",
+          "timer_ring_minutes": "A timer set by voice rings on the panel until someone stops it, or for this many minutes."
         }
       },
       "onboarding_check": {

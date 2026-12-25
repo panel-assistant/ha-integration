@@ -34,6 +34,11 @@ These requests and events carry it, all on the panel's session:
   wake word's pipeline, which the panel's listening overlay takes. Home
   Assistant hands every pipeline one colour, kept for all panels, so a
   pipeline looks the same wherever it answers.
+- ``voice_timers`` events on the hello subscription list the Assist timers
+  running for the panel, each a ``name`` or null and whole ``seconds_left``.
+  Every change sends the whole list, and only a panel that states
+  ``voice_timers_v1`` is sent it. Home Assistant keeps the time; the panel only
+  counts down to show it.
 - ``voice_stream_frame`` carries one Sendspin message from a panel granted
   ``voice_stream_session``. ``voice_stream_ready`` admits audio after the
   panel has reserved its speaker, and ``voice_stream_stop`` takes it off the
@@ -104,6 +109,7 @@ COMMAND_VOICE_STREAM_STOP: Final = f"{DOMAIN}/voice_stream_stop"
 EVENT_VOICE_ANNOUNCE: Final = "voice_announce"
 EVENT_VOICE_VERIFICATION: Final = "voice_verification"
 EVENT_VOICE_COLORS: Final = "voice_colors"
+EVENT_VOICE_TIMERS: Final = "voice_timers"
 
 ERR_VOICE_UNAVAILABLE: Final = "voice_unavailable"
 ERR_VOICE_STREAM_UNAVAILABLE: Final = "voice_stream_unavailable"

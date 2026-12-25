@@ -4,6 +4,7 @@ A turn here runs through Home Assistant's real voice pipeline; only the speech
 engines and the conversation agent, which owners install, are made up.
 """
 
+import time
 from collections.abc import AsyncIterable, AsyncIterator, Awaitable, Callable
 from functools import partial
 from types import SimpleNamespace
@@ -299,6 +300,32 @@ async def test_a_ringing_timer(connect: Connect) -> None:
         assert (event["kind"], event["message"]) == ("voice_announce", "pasta")
         assert event["url"].startswith("/api/tts_proxy/")
         assert "timer_finished.flac" in event["preannounce_url"]
+
+
+async def test_a_running_timer(hass: HomeAssistant, connect: Connect) -> None:
+    await connect()
+    with voice_part(
+        "TimerManager.timers and TimerInfo",
+        owners_lose="the countdown of a voice timer on the panel",
+    ):
+        from homeassistant.components.intent import TimerInfo
+        from homeassistant.components.intent.const import TIMER_DATA
+
+        assert hass.data[TIMER_DATA].timers == {}
+        timer = TimerInfo(
+            id="1",
+            name="pasta",
+            seconds=60,
+            device_id="device",
+            start_hours=None,
+            start_minutes=1,
+            start_seconds=None,
+            created_at=time.monotonic_ns(),
+            updated_at=time.monotonic_ns(),
+            language="en",
+        )
+        assert timer.is_active and not timer.conversation_command
+        assert timer.seconds_left == 60
 
 
 async def test_one_announcement_to_several_panels(

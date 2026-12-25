@@ -1423,7 +1423,7 @@ async def test_a_question_back_opens_the_microphone_only_while_follow_up_is_on(
         done = await hass.config_entries.options.async_configure(
             flow["flow_id"], {"assist_follow_up": False}
         )
-        assert done["data"] == {"duck_players": True, "assist_follow_up": False}
+        assert done["data"]["assist_follow_up"] is False
 
     run_id, handler = await _run(panel, "hey_jarvis")
     await panel.client.send_bytes(bytes([handler]))

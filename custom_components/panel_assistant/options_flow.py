@@ -14,6 +14,9 @@ from homeassistant.const import CONF_ADDRESS
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.selector import (
     BooleanSelector,
+    NumberSelector,
+    NumberSelectorConfig,
+    NumberSelectorMode,
     SelectSelector,
     SelectSelectorConfig,
     SelectSelectorMode,
@@ -33,7 +36,9 @@ from .const import (
     CONF_DUCK_PLAYERS,
     CONF_FOLLOW_UP,
     CONF_SHELLY_OVERLAY,
+    CONF_TIMER_RING_MINUTES,
     CONF_TRANSPORT_USER_ID,
+    DEFAULT_TIMER_RING_MINUTES,
     DOMAIN,
     help_url,
 )
@@ -220,23 +225,40 @@ class HaPaneldOptionsFlow(OptionsFlow):
     async def async_step_voice(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Choose what a voice turn does to other players and after a question."""
+        """Choose how the panel behaves around a voice turn and a finished timer."""
         if user_input is not None:
             return self.async_create_entry(
                 data={
                     **self.config_entry.options,
                     CONF_DUCK_PLAYERS: user_input[CONF_DUCK_PLAYERS],
                     CONF_FOLLOW_UP: user_input[CONF_FOLLOW_UP],
+                    CONF_TIMER_RING_MINUTES: int(user_input[CONF_TIMER_RING_MINUTES]),
                 }
             )
         return self.async_show_form(
             step_id="voice",
             data_schema=vol.Schema(
                 {
+                    **{
+                        vol.Required(
+                            key, default=self.config_entry.options.get(key, True)
+                        ): BooleanSelector()
+                        for key in (CONF_DUCK_PLAYERS, CONF_FOLLOW_UP)
+                    },
                     vol.Required(
-                        key, default=self.config_entry.options.get(key, True)
-                    ): BooleanSelector()
-                    for key in (CONF_DUCK_PLAYERS, CONF_FOLLOW_UP)
+                        CONF_TIMER_RING_MINUTES,
+                        default=self.config_entry.options.get(
+                            CONF_TIMER_RING_MINUTES, DEFAULT_TIMER_RING_MINUTES
+                        ),
+                    ): NumberSelector(
+                        NumberSelectorConfig(
+                            min=1,
+                            max=60,
+                            step=1,
+                            unit_of_measurement="min",
+                            mode=NumberSelectorMode.BOX,
+                        )
+                    ),
                 }
             ),
         )

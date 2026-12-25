@@ -3904,11 +3904,13 @@
         "description": "Choose how this panel behaves while it listens and answers.",
         "data": {
           "duck_players": "Lower other players in this area while the panel listens",
-          "assist_follow_up": "Keep listening when Assist asks a question"
+          "assist_follow_up": "Keep listening when Assist asks a question",
+          "timer_ring_minutes": "Stop a finished timer after"
         },
         "data_description": {
           "duck_players": "Media players from any integration that are playing in the panel's area are turned down or muted for the voice turn, then put back.",
-          "assist_follow_up": "After a reply that asks something back, the panel listens for your answer without the wake word. Turn this off to say the wake word every time."
+          "assist_follow_up": "After a reply that asks something back, the panel listens for your answer without the wake word. Turn this off to say the wake word every time.",
+          "timer_ring_minutes": "A timer set by voice rings on the panel until someone stops it, or for this many minutes."
         }
       },
       "onboarding_check": {
