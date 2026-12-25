@@ -241,6 +241,25 @@ test('individual profile and desired reads cannot advance the CAS token beyond t
 
 // A row's small note: what the panel reports it runs, kept apart from the saved choice in its menu.
 const noteOf=($,title)=>all(rowOf($,title)).find(n=>n.className==='pr-pstate')?.children.flatMap(all).find(n=>n.tagName==='small')?.textContent??'';
+test('the row menu offers supplied profiles for other hardware apart from the matching ones, only where the panel would take them',async()=>{
+  const supplied=(id,letter,more={})=>({...profile,key:`stock:${id}`,ref:{id,revision:letter.repeat(64)},display_name:id,...more});
+  const fits=supplied('fits','1'),other=supplied('other','2'),relays=supplied('relays','3',{own_board_only:true}),newer=supplied('newer','4'),old=supplied('old','5');
+  const row=(p,more={})=>({ref:p.ref,origin:'bundled',compatible:true,matches_this_device:false,...more});
+  const f=fixture({profiles:[fits,other,relays,newer,old],panels:[{entry_id:'one',title:'Kitchen',online:true}]});
+  const catalog={...native,profiles:[row(fits,{matches_this_device:true}),row(other),row(relays),
+    row({ref:{...newer.ref,revision:'9'.repeat(64)}}),row(old,{compatible:false})]};
+  f.results.panel=()=>({catalog});
+  f.results.desired=()=>({generation:f.state.generation,state:'unassigned',candidates:[],catalog});
+  const {$}=await open(f);
+  const menu=menuOf($,'Kitchen'),group=all(menu).find(n=>n.tagName==='optgroup');
+  assert.deepEqual(menu.children.filter(n=>n.tagName==='option').map(n=>n.value),['',fits.key]);
+  assert.equal(group.label,M.groupOtherHardware);
+  assert.deepEqual(group.children.map(n=>n.value),[other.key],'not one that fixes its relays, one the panel holds only in another version, or one its app cannot run');
+  await pick($,'Kitchen',other.key);
+  assert.deepEqual(calls(f.hass).filter(m=>m.action==='assign').map(m=>[m.scope,m.target,m.key]),[['panel','one',other.key]]);
+  assert.equal(menuOf($,'Kitchen').value,other.key);
+});
+
 const automaticOf=($,title)=>all(menuOf($,title)).find(n=>n.tagName==='option'&&n.value==='')?.textContent;
 const running={ref,display_name:'Assigned hardware'};
 

@@ -84,7 +84,13 @@ export function panelRowFacts(panel, {library, observations, observed, messages:
   const fallback=resolved?library.profile(resolved.key):null;
   const automatic=fallback&&resolved.scope==='type'?formatFrontendMessage(m.everyType,{profile:fallback.display_name,type:library.typeName(resolved.target)}):fallback?formatFrontendMessage(m.automaticNamed,{profile:fallback.display_name}):m.automatic;
   const matching=new Set((catalog?.profiles??[]).filter(p=>p.matches_this_device===true).map(p=>p.ref.id));
-  const choices=library.profiles.filter(p=>p.is_head!==false&&(p.source==='custom'||matching.has(p.ref.id)||p.key===stored?.key));
+  const heads=library.profiles.filter(p=>p.is_head!==false);
+  const choices=heads.filter(p=>p.source==='custom'||matching.has(p.ref.id)||p.key===stored?.key);
+  // For a panel matched to the wrong hardware. Only supplied profiles this panel's app holds itself: it takes
+  // those on any hardware unless they fix the relays, and refuses a copy sent to it whose rules do not match.
+  const held=new Set((catalog?.profiles??[]).filter(p=>p.origin==='bundled'&&p.compatible===true).map(p=>matchRefKey(p.ref)));
+  const others=heads.filter(p=>!choices.includes(p)&&!p.own_board_only&&held.has(matchRefKey(p.ref)))
+    .sort((a,b)=>a.display_name.localeCompare(b.display_name));
   const offline=!panel.online;
   const tone=offline?'wait':healthy?'ok':ATTENTION.has(state)?'bad':enrolled?'wait':'';
   const chip=offline?m.offlineShort:healthy?m.stateUpToDate:ATTENTION.has(state)?stateName(state,m):!enrolled&&observation?.fresh&&catalog?.active?m.stateRunning:stateName(state,m);
@@ -96,7 +102,7 @@ export function panelRowFacts(panel, {library, observations, observed, messages:
   // A profile the panel rejected or rolled back is not sent again when it reconnects.
   const note=[!offline?'':['rejected','rolled_back'].includes(state)?stateName(state,m):m.updatesOnReconnect,reason,runs].filter(Boolean).join(' · ');
   return {entry:panel.entry_id,title:panel.title,hardware:hardwareName(catalog),automatic,value:stored?.key??'',
-    choices:choices.map(p=>[p.key,`${p.display_name}${p.source==='stock'?` · ${m.stock}`:''}`]),tone,chip,note,again:SEND_AGAIN.has(state)&&!offline&&(SEND_AGAIN.has(status.state)||observations.of(panel.entry_id).fresh)};
+    choices:choices.map(p=>[p.key,`${p.display_name}${p.source==='stock'?` · ${m.stock}`:''}`]),others:others.map(p=>[p.key,p.display_name]),tone,chip,note,again:SEND_AGAIN.has(state)&&!offline&&(SEND_AGAIN.has(status.state)||observations.of(panel.entry_id).fresh)};
 }
 export function panelRow(row, m) {
   // frow lends the row the shared field-row menu style; .pr-prow sets its grid.

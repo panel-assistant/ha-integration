@@ -103,12 +103,18 @@ def _profile(
         if not isinstance(value, str) or not value.strip() or len(value) > 256:
             raise ValueError(messages.missing_field(field))
     revision = hashlib.sha256(data).hexdigest()
+    hardware = metadata.get("hardware")
+    hardware = hardware if isinstance(hardware, dict) else {}
     return {
         "key": f"{source}:{profile_id}:{revision}",
         "ref": {"id": profile_id, "revision": revision},
         "display_name": metadata["display_name"],
         "content_version": metadata["version"],
         "source": source,
+        # The panel refuses a supplied profile that fixes its relays on any other
+        # board (RuntimeProfileRegistry.stockRelayIdentityIssue).
+        "own_board_only": hardware.get("relay_count") is not None
+        or bool(hardware.get("relay_gpio_control")),
         "yaml": document,
     }
 

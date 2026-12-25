@@ -723,7 +723,7 @@ export class ProfilesLibrary {
     // Menus are filled after keyedRows, so a row whose text did not change keeps its open menu and value.
     for(const [index,row] of rows.entries()){
       const menu=built[index].menu;
-      this.#menu(menu,[{rows:[['',row.automatic],...row.choices]}],row.value);
+      this.#menu(menu,[{rows:[['',row.automatic],...row.choices]},{label:m.groupOtherHardware,rows:row.others}],row.value);
       setDisabled(menu,blocked||!this.#library.writable);
       if(built[index].again)setDisabled(built[index].again,blocked||!this.#library.writable);
     }
