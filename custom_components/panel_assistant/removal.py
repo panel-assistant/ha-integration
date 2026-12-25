@@ -39,7 +39,12 @@ from .client_errors import (
     PanelSessionRequiredError,
     UpdateApprovalRequiredError,
 )
-from .install_adb import MoveObservation, MoveStep, async_move_step
+from .install_adb import (
+    MoveObservation,
+    MoveStep,
+    async_move_step,
+    firmware_number,
+)
 from .install_network import InstallNetworkError, async_pin_install_target
 from .panel_operations import claim_panel_operation, release_panel_operation
 from .provisioning import InstallTargetState, async_probe_install_target
@@ -114,7 +119,7 @@ async def async_read_firmware(hass: HomeAssistant, entry: ConfigEntry) -> str | 
     coordinator = getattr(getattr(entry, "runtime_data", None), "coordinator", None)
     status = getattr(getattr(coordinator, "data", None), "status", None)
     hardware = getattr(status, "panel_assistant_hardware", None) or {}
-    reported = hardware.get("firmware")
+    reported = firmware_number(hardware.get("firmware") or "")
     return reported if reported != observed.firmware else None
 
 

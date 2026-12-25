@@ -580,17 +580,22 @@ async def test_the_risks_link_names_the_panel_make_model_and_firmware(
     assert fake.installed == [PACKAGE_ID]
 
 
+@pytest.mark.parametrize("version", ["2.8.4", None], ids=["readable", "unreadable"])
 async def test_the_risks_link_names_a_shellys_own_firmware(
-    hass: HomeAssistant, panel: tuple[FakePanel, TestServer]
+    hass: HomeAssistant, panel: tuple[FakePanel, TestServer], version: str | None
 ) -> None:
     """Android's build ID never changes on a Shelly; its app's version does."""
     fake, server = panel
-    fake.set(firmware="RD2A.211001.002", shelly_version="2.8.4")
+    fake.set(
+        installed=[PACKAGE_ID, "cloud.shelly.stargate"], firmware="RD2A.211001.002"
+    )
+    if version is not None:
+        fake.set(shelly_version=version)
 
     form = await _open_form(hass, _entry(hass, server))
 
     link = URL(form["description_placeholders"]["risks_url"])
-    assert link.query.get("fw") == "2.8.4"
+    assert link.query.get("fw") == version
 
 
 @pytest.mark.parametrize(
@@ -599,9 +604,10 @@ async def test_the_risks_link_names_a_shellys_own_firmware(
         (True, "2.8.4", "2.8.4"),
         (True, "RD2A.211001.002", None),
         (True, None, None),
+        (True, "2" * 81, None),
         (False, "2.8.4", "RD2A.211001.002"),
     ],
-    ids=["shelly", "older-app", "no-status", "other-panel"],
+    ids=["shelly", "older-app", "no-status", "too-long", "other-panel"],
 )
 async def test_the_risks_link_over_the_session_names_no_android_build(
     hass: HomeAssistant,
