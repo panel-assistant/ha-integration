@@ -682,6 +682,7 @@ async def _async_run(
     # other caller that finds the update unconfirmed leaves the pass to it.
     # Judged as the caller starts the pass, before any wait for grants.
     run.held = retry and update_unconfirmed(hass, entry_id)
+    next_pass: Callable[[], None] | None = None
 
     def left_to_update() -> bool:
         if run.held or not update_unconfirmed(hass, entry_id):
@@ -693,21 +694,20 @@ async def _async_run(
         return True
 
     def handed_over() -> bool:
+        nonlocal next_pass
         entry = hass.config_entries.async_get_entry(entry_id)
         if entry is None or run.asked is None:
             return False
         # An operation ended while this pass ran: it gets a pass of its own,
-        # with its own tries, once this run ends.
+        # with its own tries, as this run ends.
         after, retry = run.asked
-        hass.loop.call_soon(
-            partial(
-                async_start,
-                hass,
-                entry,
-                after=after,
-                unfinished=run.unfinished,
-                retry=retry,
-            )
+        next_pass = partial(
+            async_start,
+            hass,
+            entry,
+            after=after,
+            unfinished=run.unfinished,
+            retry=retry,
         )
         return True
 
@@ -807,6 +807,10 @@ async def _async_run(
     finally:
         if _runs(hass).get(entry_id) is run:
             del _runs(hass)[entry_id]
+        if next_pass is not None:
+            # At once: a request in between would start a pass that does not
+            # wait for the work this one's requests brought.
+            next_pass()
 
 
 @dataclass(frozen=True, slots=True)

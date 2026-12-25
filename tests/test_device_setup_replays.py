@@ -886,6 +886,48 @@ async def test_a_pass_waits_for_all_the_work_requests_held_for_it(
     _assert_finished(hass, entry)
 
 
+async def test_an_install_as_a_pass_hands_over_still_waits_for_the_grants(
+    hass: HomeAssistant,
+    panel: Any,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The install asks right after the final read, before the next pass runs."""
+    await _prepare_repair(panel)
+    entry = panel.entry
+    attempt = device_setup.async_attempt
+    refresh = panel.coordinator.async_refresh
+    granted = asyncio.Event()
+    grants = hass.async_create_task(granted.wait())
+    tries = 0
+
+    async def tried(*args: Any, **kwargs: Any) -> Any:
+        nonlocal tries
+        tries += 1
+        return await attempt(*args, **kwargs) if tries > TRIES else None
+
+    async def final_read() -> None:
+        monkeypatch.setattr(panel.coordinator, "async_refresh", refresh)
+        await refresh()
+        device_setup.async_start(hass, entry, after=grants)
+        hass.loop.call_soon(
+            device_setup.async_request, hass, entry, device_setup.OWED_INSTALL
+        )
+
+    monkeypatch.setattr(device_setup, "async_attempt", tried)
+    monkeypatch.setattr(panel.coordinator, "async_refresh", final_read)
+    device_setup.async_start(hass, entry)
+    await _pass_ended(hass, entry)
+    for _ in range(20):
+        await asyncio.sleep(0)
+    before_the_grants = tries
+    granted.set()
+    await _pass_ended(hass, entry)
+    await _pass_ended(hass, entry)
+    assert before_the_grants == TRIES
+    assert tries == TRIES + 1
+    _assert_finished(hass, entry)
+
+
 async def test_an_update_that_fails_after_try_again_keeps_the_setup(
     hass: HomeAssistant,
     panel: Any,  # noqa: F811
