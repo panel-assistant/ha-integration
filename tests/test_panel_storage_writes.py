@@ -12,7 +12,13 @@ from custom_components.panel_assistant.const import DOMAIN
 from custom_components.panel_assistant.panel_storage import async_setup_panel_storage
 
 from .test_availability import _load
-from .test_panel_storage import FIRST, _http_refresh, _status, _usage
+from .test_panel_storage import (
+    FIRST,
+    _http_refresh,
+    _status,
+    _unknown_usage,
+    _usage,
+)
 
 HOUR = 3_600_000
 DAY = 24 * HOUR
@@ -26,11 +32,15 @@ class _Panel:
         self.hass, self.entry, self.total_bytes = hass, entry, total_bytes
         self.now, self.written_kb = FIRST, START_KB
 
-    async def report(self, *, hours: float = 0, mib: int = 0) -> None:
+    async def report(
+        self, *, hours: float = 0, mib: int = 0, count_only: bool = False
+    ) -> None:
         self.now += int(hours * HOUR)
         self.written_kb += mib * 1024
         usage = _usage(self.now, 400_000_000)
         usage["total_bytes"] = self.total_bytes
+        if count_only:
+            usage = _unknown_usage(self.now)
         usage["emmc"] = {"ext4_lifetime_write_kbytes": self.written_kb}
         await _http_refresh(self.hass, self.entry, _status(usage))
         await self.hass.async_block_till_done()
@@ -131,6 +141,33 @@ async def test_larger_storage_takes_more_writing(
     assert panel.warning is not None
 
 
+async def test_a_report_with_only_the_count_still_counts(
+    hass: HomeAssistant, hass_read_only_user: Any
+) -> None:
+    """The panel sends no other figure while its own storage cannot be read."""
+    entry = await _load(hass, hass_read_only_user.id)
+    panel = _Panel(hass, entry, 3_606_081_536)
+    await panel.report(count_only=True)
+    await panel.report(hours=24, mib=240, count_only=True)
+
+    assert panel.shown == "240"
+
+
+async def test_a_report_without_the_size_keeps_the_limit_of_larger_storage(
+    hass: HomeAssistant, hass_read_only_user: Any
+) -> None:
+    entry = await _load(hass, hass_read_only_user.id)
+    panel = _Panel(hass, entry, 48 * 1024**3)
+    await panel.report()
+    for _ in range(3):
+        await panel.day(4000)
+
+    await panel.report(hours=6, mib=1000, count_only=True)
+
+    assert panel.shown == "4000"
+    assert panel.warning is None
+
+
 async def test_the_days_are_kept_over_a_home_assistant_restart(panel: _Panel) -> None:
     for _ in range(2):
         await panel.day(4000)
@@ -152,10 +189,13 @@ async def test_the_days_are_kept_over_a_home_assistant_restart(panel: _Panel) ->
 async def test_a_count_that_starts_over_starts_the_days_over(panel: _Panel) -> None:
     for _ in range(3):
         await panel.day(4000)
+    assert panel.warning is not None
     panel.written_kb = 500_000
 
     await panel.report(hours=6)
     assert panel.shown == "unknown"
+    # Nothing is known any more that the warning could rest on.
+    assert panel.warning is None
     await panel.day(300)
     assert panel.shown == "300"
     for _ in range(2):

@@ -65,13 +65,11 @@ def async_reconcile_storage_issue(
 def async_reconcile_storage_writes_issue(
     hass: HomeAssistant, entry: ConfigEntry, history: StorageHistory
 ) -> None:
-    """Follow the panel's average over days; too short a history judges nothing."""
+    """Follow the panel's average over days; without one there is nothing to warn of."""
     average = history.written_daily_average
-    if average is None:
-        return
     issue_id = f"{ISSUE_PANEL_STORAGE_WRITES}_{entry.entry_id}"
-    limit = max(_WRITES_A_DAY_MIB, (history.latest.total_bytes or 0) // 4 // _MIB)
-    if average <= limit:
+    limit = max(_WRITES_A_DAY_MIB, (history.capacity_bytes or 0) // 4 // _MIB)
+    if average is None or average <= limit:
         ir.async_delete_issue(hass, DOMAIN, issue_id)
         return
     url = help_url("repair", issue=ISSUE_PANEL_STORAGE_WRITES)

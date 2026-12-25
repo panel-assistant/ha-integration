@@ -50,6 +50,7 @@ class StorageUsage:
         return (
             self.available_bytes is not None
             or self.total_bytes is not None
+            or self.written_kbytes is not None
             or any(value is not None for value in self.categories.values())
         )
 
@@ -243,6 +244,12 @@ class StorageHistory:
     latest: StorageUsage
     counter_baselines: dict[str, CounterBaseline]
     write_points: tuple[CounterBaseline, ...] = ()
+
+    @property
+    def capacity_bytes(self) -> int | None:
+        """The data volume's size, also while the latest report leaves it out."""
+        start = self.counter_baselines.get("available")
+        return self.latest.total_bytes or (start.total_bytes if start else None)
 
     @property
     def written_last_day(self) -> int | None:
