@@ -120,7 +120,8 @@ async def async_read_firmware(hass: HomeAssistant, entry: ConfigEntry) -> str | 
     status = getattr(getattr(coordinator, "data", None), "status", None)
     hardware = getattr(status, "panel_assistant_hardware", None) or {}
     reported = firmware_number(hardware.get("firmware") or "")
-    return reported if reported != observed.firmware else None
+    # Without the build ID to compare with, the two cannot be told apart.
+    return reported if observed.firmware not in (None, reported) else None
 
 
 async def async_remove_app(hass: HomeAssistant, entry: ConfigEntry) -> None:

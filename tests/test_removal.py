@@ -599,21 +599,23 @@ async def test_the_risks_link_names_a_shellys_own_firmware(
 
 
 @pytest.mark.parametrize(
-    ("shelly", "reported", "named"),
+    ("shelly", "build", "reported", "named"),
     [
-        (True, "2.8.4", "2.8.4"),
-        (True, "RD2A.211001.002", None),
-        (True, None, None),
-        (True, "2" * 81, None),
-        (False, "2.8.4", "RD2A.211001.002"),
+        (True, "RD2A.211001.002", "2.8.4", "2.8.4"),
+        (True, "RD2A.211001.002", "RD2A.211001.002", None),
+        (True, None, "RD2A.211001.002", None),
+        (True, "RD2A.211001.002", None, None),
+        (True, "RD2A.211001.002", "2" * 81, None),
+        (False, "RD2A.211001.002", "2.8.4", "RD2A.211001.002"),
     ],
-    ids=["shelly", "older-app", "no-status", "too-long", "other-panel"],
+    ids=["shelly", "older-app", "build-unread", "no-status", "too-long", "other-panel"],
 )
 async def test_the_risks_link_over_the_session_names_no_android_build(
     hass: HomeAssistant,
     panel: tuple[FakePanel, TestServer],
     monkeypatch: pytest.MonkeyPatch,
     shelly: bool,
+    build: str | None,
     reported: str | None,
     named: str | None,
 ) -> None:
@@ -636,7 +638,7 @@ async def test_the_risks_link_over_the_session_names_no_android_build(
                 legacy_installed=False,
                 successor_installed=True,
                 home=PACKAGE_ID,
-                firmware="RD2A.211001.002",
+                firmware=build,
                 shelly_installed=shelly,
             )
         ),
