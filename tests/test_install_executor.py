@@ -13,6 +13,7 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import issue_registry as ir
 
 from custom_components.panel_assistant import (
     install_adb,
@@ -2357,6 +2358,85 @@ async def test_cancel_cleanup_failure_keeps_safe_request_retryable(
 
     assert completed.phase is InstallPhase.CANCELLED
     assert completed.result_code is InstallResultCode.CANCELLED_BY_USER
+
+
+def cancel_just_before(
+    monkeypatch: pytest.MonkeyPatch,
+    manager: InstallJobManager,
+    write: str,
+    phase: InstallPhase,
+) -> None:
+    """Store the owner's cancel after the worker's read, before this one write."""
+    real = getattr(manager, write)
+
+    async def overtaken(
+        job_id: str, revision: int, wanted: InstallPhase, **fields: Any
+    ) -> InstallJobReceipt:
+        if wanted is phase:
+            current = await manager.async_get(job_id)
+            await manager.async_request_cancel(job_id, current.revision)
+        return await real(job_id, revision, wanted, **fields)
+
+    monkeypatch.setattr(manager, write, overtaken)
+
+
+async def test_cancel_just_before_the_copy_ends_as_cancelled(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Nothing was sent to the panel, so the owner's cancel is all that happened."""
+    manager = InstallJobManager(hass)
+    receipt = await create_job(manager)
+    harness = Harness(monkeypatch)
+    cancel_just_before(
+        monkeypatch, manager, "async_verify_mutation_barrier", InstallPhase.STAGING
+    )
+
+    completed = await InstallExecutor(hass, manager).async_wait(receipt.job_id)
+    await hass.async_block_till_done()
+
+    assert "stage" not in harness.events
+    assert harness.local_cleanup_job_ids == [harness.download_arguments[0][1]]
+    assert completed.phase is InstallPhase.CANCELLED
+    assert not ir.async_get(hass).issues
+
+
+@pytest.mark.parametrize(
+    ("broken", "error", "phase", "subcode"),
+    [
+        (
+            "preflight_error",
+            InstallAdbErrorCode.TARGET_INCOMPATIBLE,
+            InstallPhase.FAILED,
+            "adb:target_incompatible",
+        ),
+        (
+            "stage_error",
+            InstallAdbErrorCode.STAGE_AMBIGUOUS,
+            InstallPhase.RECOVERY_REQUIRED,
+            "adb:stage_ambiguous",
+        ),
+    ],
+)
+async def test_cancel_just_before_a_failure_is_stored_keeps_what_happened(
+    hass: HomeAssistant,
+    monkeypatch: pytest.MonkeyPatch,
+    broken: str,
+    error: InstallAdbErrorCode,
+    phase: InstallPhase,
+    subcode: str,
+) -> None:
+    """The late cancel neither stops the worker nor hides an uncertain copy."""
+    manager = InstallJobManager(hass)
+    receipt = await create_job(manager)
+    harness = Harness(monkeypatch)
+    setattr(harness, broken, InstallAdbError(error))
+    cancel_just_before(monkeypatch, manager, "async_transition", phase)
+
+    completed = await InstallExecutor(hass, manager).async_wait(receipt.job_id)
+
+    assert completed.phase is phase
+    assert completed.result_subcode == subcode
+    assert completed.cancel_requested
 
 
 async def test_resume_hook_is_explicit_and_getter_is_process_wide(
