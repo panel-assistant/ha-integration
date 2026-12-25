@@ -60,6 +60,8 @@ INFORMATIONAL = {
     "permissions_turned_off",
     "remove_previous_apps",
     "restart_required",
+    # Home Assistant refused the sign-in; the owner signs in again.
+    "sign_in_refused",
     "volume_number_removed",
     "wake_word_kept",
 }

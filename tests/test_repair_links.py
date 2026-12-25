@@ -196,6 +196,7 @@ async def test_every_issue_has_a_repair_map_entry(hass: HomeAssistant) -> None:
         "panel_storage_writes",
         "panel_offline",
         "not_signed_in",
+        "sign_in_refused",
         "managed_user_deleted",
         "cannot_reach_home_assistant",
         "permissions_turned_off",

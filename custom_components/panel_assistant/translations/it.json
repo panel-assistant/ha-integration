@@ -3555,6 +3555,10 @@
       "title": "È necessario accedere di nuovo su {panel}",
       "description": "L’utente condiviso di Panel Assistant è stato eliminato da Home Assistant. Il pannello conserva le sue impostazioni.\n\n1. Sul pannello, apri «Configura» e accedi con l’account Home Assistant che vuoi usare sul pannello.\n2. Chiedi a un amministratore di Home Assistant di verificare il cambio di account in «Riparazioni» e di approvarlo se il pannello e l’account sono quelli previsti.\n\n[Scopri di più]({learn_more_url})"
     },
+    "sign_in_refused": {
+      "title": "Home Assistant refused {panel}’s sign-in",
+      "description": "The dashboard on {panel} cannot sign in, so sign the panel in again before you need it.\n\nHome Assistant no longer accepts the sign-in this panel holds. This happens when that sign-in was removed from the account, or when older settings were restored on the panel.\n\n1. Sign the panel in with the Home Assistant account you want it to use: follow the steps on the panel’s own screen, or [open the panel’s setup page]({panel_page}) in your browser.\n2. This Repair goes away once Home Assistant accepts the new sign-in.\n\n[Learn more]({learn_more_url})"
+    },
     "not_signed_in": {
       "title": "{panel} non si è connesso a Home Assistant",
       "fix_flow": {

@@ -555,9 +555,28 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
     @property
     def unreached_ha_url(self) -> str | None:
         """Return the address a signed-in panel that never connected is trying."""
-        if self.certificate_untrusted or not self._awaiting_session(True):
+        if (
+            self.certificate_untrusted
+            or self.sign_in_refused
+            or not self._awaiting_session(True)
+        ):
             return None
         return self._saved_account.trying
+
+    @property
+    def sign_in_refused(self) -> bool:
+        """Return whether Home Assistant refused the sign-in the panel holds now.
+
+        The panel's own report. An open session can outlive it, so a connected
+        panel can say so too: its dashboard then has no way to sign in.
+        """
+        return (
+            self.data is not None
+            and self.last_update_success
+            and not self.identity_mismatch
+            and self.data.health.sign_in_refused
+            and (self.connected or self._awaiting_session(True))
+        )
 
     def _awaiting_session(self, asked: bool = False) -> bool:
         """Return whether the panel answers polls but has not connected for a while.

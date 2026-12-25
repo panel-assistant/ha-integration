@@ -113,6 +113,7 @@ _KNOWN_HEALTH_FIELDS = frozenset(
         "vc",
         "proto",
         "ha",
+        "ha_signin",
         "ha_net",
         "ha_resp",
         "ha_net_p95",
@@ -220,6 +221,9 @@ class PanelHealth:
     http_peer: tuple[str, str] | None = field(default=None, compare=False, repr=False)
     # Passive completion needs a valid HOME report even when no claim is pending.
     home_pending_known: bool = False
+    # Home Assistant refused the sign-in the panel holds now. The app says so
+    # only while it is true, and an older app never does.
+    sign_in_refused: bool = False
 
     @property
     def app_build(self) -> tuple[str, str, int | None]:
@@ -427,6 +431,7 @@ def parse_health_response(body: str) -> PanelHealth:
         setup_complete=fields.get("setup_complete") == "1",
         home_pending=home_pending == "1",
         home_pending_known=home_pending in ("0", "1"),
+        sign_in_refused=fields.get("ha_signin") == "rejected",
         protocol=protocol,
         restart=restart,
         # Discovery only, so an unusable value is dropped like `vc`.

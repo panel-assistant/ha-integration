@@ -3555,6 +3555,10 @@
       "title": "{panel} skal logges ind igen",
       "description": "Den fælles Panel Assistant-bruger er blevet slettet fra Home Assistant. Panelet beholder sine indstillinger.\n\n1. Åbn “Konfigurér” på panelet, og log ind med den Home Assistant-konto, panelet skal bruge.\n2. Bed en Home Assistant-administrator om at gennemgå kontoskiftet under “Reparationer” og godkende det, hvis både panelet og kontoen stemmer.\n\n[Læs mere]({learn_more_url})"
     },
+    "sign_in_refused": {
+      "title": "Home Assistant refused {panel}’s sign-in",
+      "description": "The dashboard on {panel} cannot sign in, so sign the panel in again before you need it.\n\nHome Assistant no longer accepts the sign-in this panel holds. This happens when that sign-in was removed from the account, or when older settings were restored on the panel.\n\n1. Sign the panel in with the Home Assistant account you want it to use: follow the steps on the panel’s own screen, or [open the panel’s setup page]({panel_page}) in your browser.\n2. This Repair goes away once Home Assistant accepts the new sign-in.\n\n[Learn more]({learn_more_url})"
+    },
     "not_signed_in": {
       "title": "{panel} har ikke oprettet forbindelse til Home Assistant",
       "fix_flow": {
