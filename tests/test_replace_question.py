@@ -611,6 +611,56 @@ async def test_the_new_panel_is_looked_at_again_after_the_answer(
     assert home.place(entry_id) == was
 
 
+@pytest.mark.parametrize("answer", ["extra", "replaces"])
+async def test_a_panel_that_stops_saying_which_it_is_is_not_added(
+    home: Home, answer: str
+) -> None:
+    """The entry would hold the identity the panel had, which may be another's."""
+    entry_id, was, _ = await _broken(home)
+    await _silent(home, entry_id)
+    step = await _add_by_address(home, NEXT)
+    given: dict[str, str] = {"replaces": NONE}
+    if answer == "replaces":
+        step, given = await _send(home, step, replaces=entry_id), {}
+    _hide_identity(home, NEXT)
+
+    end = await _send(home, step, **given)
+
+    assert end.get("reason") == "replacement_changed"
+    assert _listed(home) == [entry_id]
+    assert home.place(entry_id) == was
+
+
+async def test_a_panel_without_an_identity_is_not_given_the_last_ones(
+    home: Home,
+) -> None:
+    """Another panel was looked at first, in the same window."""
+    entry_id, _, _ = await _broken(home)
+    await _silent(home, entry_id)
+    question = await _add_by_address(home, NEXT)
+    home.switch_off(NEXT)
+    form = await _send(home, question, replaces=NONE)
+    assert form.get("errors") == {"base": "cannot_connect"}
+    _hide_identity(home, THIRD)
+
+    menu = await _send(home, form, **{CONF_ADDRESS: THIRD.address})
+    end = await _send(home, menu, next_step_id="connect_found")
+
+    assert end["type"] == "create_entry"
+    assert end["result"].unique_id is None
+
+
+def _hide_identity(home: Home, panel: Any) -> None:
+    """Have an app answer there that is too old to say which panel it is."""
+    home.switch_on(panel)
+    home.network.answers[panel.address] = replace(
+        home.network.answers[panel.address],
+        discovery_id=None,
+        legacy_discovery_id=None,
+        installation_identity=False,
+    )
+
+
 @SIGN_IN
 async def test_a_listed_panel_that_still_calls_keeps_its_place(
     home: Home, managed: bool
@@ -652,14 +702,20 @@ async def test_the_wait_the_window_asks_for_is_long_enough(home: Home) -> None:
 
 
 @pytest.mark.parametrize(
-    "where", ["its card", "installed again", "installed again, its card"]
+    "where",
+    [
+        "its card",
+        "the other address of its card",
+        "installed again",
+        "installed again, its card",
+    ],
 )
 async def test_a_deleted_panel_is_looked_for_where_it_may_be(
     home: Home, where: str
 ) -> None:
     """A waiting card says where; a new identity is still the same device."""
     entry_id, _, _ = await _broken(home, deleted=True)
-    alive = BROKEN
+    alive, other = BROKEN, "fd00::99"
     if where.startswith("installed again"):
         alive = replace(alive, did="e" * 64)
     if where.endswith("its card"):
@@ -669,10 +725,17 @@ async def test_a_deleted_panel_is_looked_for_where_it_may_be(
         card = await home.hass.config_entries.flow.async_init(
             DOMAIN,
             context={"source": "zeroconf"},
-            data=_zeroconf_info(discovery_id=alive.did, host=alive.address),
+            data=_zeroconf_info(
+                discovery_id=alive.did,
+                host=alive.address,
+                ip_addresses=[alive.address, other],
+            ),
         )
         assert card.get("step_id") == "confirm_discovery"
     consent = await _send(home, await _add_by_address(home, NEXT), replaces=entry_id)
+    if where == "the other address of its card":
+        home.switch_off(alive)
+        home.switch_on(replace(alive, address=other))
 
     refused = await _send(home, consent)
 

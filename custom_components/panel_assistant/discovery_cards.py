@@ -6,7 +6,7 @@ from typing import Any
 
 from homeassistant.core import HomeAssistant, callback
 
-from .client import normalize_address
+from .client import PanelAddress, normalize_address
 from .client_errors import InvalidAddressError
 from .const import DOMAIN
 
@@ -108,12 +108,13 @@ def _card_hosts(hass: HomeAssistant, flow: Any) -> frozenset[str]:
     )
 
 
-def announced_addresses(hass: HomeAssistant) -> set[str]:
-    """Where the panels on waiting cards were found."""
+def announced_addresses(hass: HomeAssistant) -> set[PanelAddress]:
+    """Where the panels on waiting cards may be: each host, at the shown port."""
     return {
-        address
+        PanelAddress(host, normalize_address(shown).port)
         for flow in hass.config_entries.flow.async_progress_by_handler(DOMAIN)
-        if (address := flow["context"].get("title_placeholders", {}).get("address"))
+        if (shown := flow["context"].get("title_placeholders", {}).get("address"))
+        for host in _card_hosts(hass, flow)
     }
 
 

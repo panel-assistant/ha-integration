@@ -2465,6 +2465,9 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
                 self._abort_if_unique_id_configured(
                     updates={CONF_ADDRESS: address.stored_value}, reload_on_update=False
                 )
+        else:
+            # An earlier look in this window may have left another panel's.
+            await self.async_set_unique_id(None)
         if runs_old_app(health):
             return self.async_abort(
                 reason="old_app_installed",
@@ -2548,12 +2551,15 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
         self, address: PanelAddress, health: PanelHealth
     ) -> ConfigFlowResult | None:
         """The question, or why the chosen place cannot be taken; None to go on."""
+        if self._asked is not None and health.discovery_id is None:
+            # The panel that was asked about no longer says which one it is.
+            return self.async_abort(reason="replacement_changed")
         if self._asked is None or self._asked.did != health.discovery_id:
             self._replaces = None
         if self._replaces is None:
             places = await self._async_places_for(health)
             # Once asked, only an answer goes on, also with nothing left to replace.
-            if places or (self._asked is not None and health.discovery_id is not None):
+            if places or self._asked is not None:
                 return await self._async_ask_replaces(address, health, places)
         if self._asked is None or not self._takes_place:
             return None

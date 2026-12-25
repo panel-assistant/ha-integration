@@ -81,10 +81,8 @@ async def async_sign_of_life(
 ) -> str | None:
     """The error that says the old panel is alive. Silence proves nothing."""
     did = place.unique_id
-    addresses = {place.data[CONF_ADDRESS], *announced_addresses(hass)}
-    answers = await async_probe_addresses(
-        hass, tuple(normalize_address(address) for address in sorted(addresses))
-    )
+    own = normalize_address(place.data[CONF_ADDRESS])
+    answers = await async_probe_addresses(hass, (own, *announced_addresses(hass)))
     # One that calls is refused, and must stop for longer than one that answers.
     # Calls from before the same device was installed again do not count.
     call = None if same_device(place, joining) else async_last_refused_call(hass, did)
