@@ -114,6 +114,8 @@ PREPARATION_TIMEOUT: Final = 15.0
 # A reply plays as Home Assistant speaks it, so nothing is retained whole: its
 # first audio, and each later piece of its download, must come within this.
 REPLY_IDLE_TIMEOUT: Final = PREPARATION_TIMEOUT
+# How long live speech may go quiet before it has ended.
+LIVE_IDLE_TIMEOUT: Final = 3.0
 # A small probe lets the decoder start on the first frames of a reply.
 _REPLY_PROBE: Final = 4096
 
@@ -305,7 +307,42 @@ class _ReplyAudio:
             await self._decoder
 
 
-async def _async_slices(pcm: bytes | _ReplyAudio, step: int) -> AsyncIterator[bytes]:
+class LiveAudio:
+    """PCM that arrives while it is spoken; ``feed(None)`` is where it ends.
+
+    Whoever plays it sets ``taken`` and closes it, as with ``_ReplyAudio``. A
+    sender that goes quiet for ``LIVE_IDLE_TIMEOUT`` has ended it too.
+    """
+
+    def __init__(self, rate: int) -> None:
+        self.rate = rate
+        self.taken = False
+        self._pcm: asyncio.Queue[bytes | None] = asyncio.Queue()
+        self._ended = False
+
+    def feed(self, pcm: bytes | None) -> None:
+        """Add speech, or end it; nothing is added after the end."""
+        if not self._ended:
+            self._ended = not pcm
+            self._pcm.put_nowait(pcm or None)
+
+    async def __aiter__(self) -> AsyncIterator[bytes]:
+        with suppress(TimeoutError):
+            while True:
+                async with asyncio.timeout(LIVE_IDLE_TIMEOUT):
+                    pcm = await self._pcm.get()
+                if pcm is None:
+                    return
+                yield pcm
+
+    async def aclose(self) -> None:
+        self.feed(None)
+
+
+type _Audio = bytes | _ReplyAudio | LiveAudio
+
+
+async def _async_slices(pcm: _Audio, step: int) -> AsyncIterator[bytes]:
     """Cut PCM into slices of ``step`` bytes, the last one partial."""
     if isinstance(pcm, bytes):
         for offset in range(0, len(pcm), step):
@@ -858,6 +895,17 @@ class VoiceStream:
                 await audio.aclose()
         return listener.client_id in streamed
 
+    async def async_play_live(
+        self, listeners: list[Listener], audio: LiveAudio
+    ) -> set[str]:
+        """Play speech to panels in step while it is spoken; return who got it."""
+        try:
+            return await self._async_start(listeners, audio, audio.rate)
+        finally:
+            # Until a stream task takes it, ending it is ours.
+            if not audio.taken:
+                await audio.aclose()
+
     async def _async_prepare(self, urls: Iterable[str]) -> tuple[bytes, int]:
         """Fetch and decode, chime and speech back to back in one run."""
         session = async_get_clientsession(self._hass)
@@ -882,7 +930,7 @@ class VoiceStream:
             )
 
     async def _async_start(
-        self, listeners: list[Listener], pcm: bytes | _ReplyAudio, rate: int
+        self, listeners: list[Listener], pcm: _Audio, rate: int
     ) -> set[str]:
         """Dispatch one stream and wait for its first PCM commit.
 
@@ -970,12 +1018,12 @@ class VoiceStream:
     async def _async_stream(
         self,
         stream: _Stream,
-        pcm: bytes | _ReplyAudio,
+        pcm: _Audio,
         rate: int,
         started: asyncio.Future[None],
     ) -> None:
         """Play ``pcm`` to the stream's panels, then tell each how it ended."""
-        if isinstance(pcm, _ReplyAudio):
+        if not isinstance(pcm, bytes):
             pcm.taken = True
         outcome = OUTCOME_PLAYED
         group: SendspinGroup | None = None
@@ -1004,7 +1052,7 @@ class VoiceStream:
                 push.prepare_audio(part, fmt)
                 at = await push.commit_audio(
                     play_start_us=push.now_us() + REPLY_START_LEAD_US
-                    if offset == 0 and isinstance(pcm, _ReplyAudio)
+                    if offset == 0 and not isinstance(pcm, bytes)
                     else None
                 )
                 if offset >= next_progress_offset:
@@ -1041,7 +1089,7 @@ class VoiceStream:
         finally:
             if group is not None:
                 await group.stop()  # stream/end, at once when cut off
-            if isinstance(pcm, _ReplyAudio):
+            if not isinstance(pcm, bytes):
                 await pcm.aclose()
             for cid in list(stream.members):
                 await self._async_end(stream, cid, outcome)

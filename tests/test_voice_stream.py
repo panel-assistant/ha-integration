@@ -1813,12 +1813,13 @@ async def _native_voice_panel(
     *,
     speaker: Speaker | None = None,
     offer: dict[str, Any] | None = None,
+    did: str = DID,
 ) -> tuple[NativePanel, Wire, Speaker]:
     speaker = speaker or Speaker()
     client = await hass_ws_client(hass, token)
     await client.send_json_auto_id(
         _native_hello(["state", "events", "commands", "approval", CAPABILITY])
-        | {CAPABILITY: {"client_id": speaker.client_id} | (offer or {})}
+        | {"did": did, CAPABILITY: {"client_id": speaker.client_id} | (offer or {})}
     )
     hello = await _receive(client)
     assert hello["success"], hello
