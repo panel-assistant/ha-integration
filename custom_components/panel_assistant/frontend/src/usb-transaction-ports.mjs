@@ -271,7 +271,7 @@ export function createUsbTransactionPorts({ adb, usbDevice, authenticate,
       // its screensaver and verifier deferred until first setup completes,
       // while a Shelly's corner overlay is denied immediately without touching
       // HOME and with its prior mode recorded for removal.
-      if (homeChooser === 'deferred' && META_PORTAL_DEVICES.includes(result.device)) return result;
+      if (homeChooser === 'deferred' && (!result.device || META_PORTAL_DEVICES.includes(result.device))) return result;
       n = newNonce();
       const body = await readShell(adb, buildVendorSetup(n), {timeoutMs: 30000, maximum: 16384});
       binding(receipt, release);

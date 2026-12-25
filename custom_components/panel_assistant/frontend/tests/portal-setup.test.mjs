@@ -83,7 +83,7 @@ cmd() {
     [ -f "$STATE/refuse.home" ] || echo "$3" > "$STATE/home"
   fi
 }
-getprop() { if [ -f "$STATE/prop.$1" ]; then cat "$STATE/prop.$1"; else echo generic; fi; }
+getprop() { if [ -f "$STATE/prop.fail.once.$1" ]; then rm -f "$STATE/prop.fail.once.$1"; echo ""; elif [ -f "$STATE/prop.$1" ]; then cat "$STATE/prop.$1"; else echo generic; fi; }
 sleep() { :; }
 input() {
   echo "input $*" >> "$STATE/calls"
@@ -363,6 +363,22 @@ test('deferred first USB setup on a Shelly Wall Display still denies its overlay
       {vendor: 'shelly', record: 'allow', launcherOverlay: 'deny', converged: true});
     assert.equal(p.read(`appop.${SHELLY_LAUNCHER}.SYSTEM_ALERT_WINDOW`), 'deny');
     assert.equal(p.read('shelly-record'), 'stargate_overlay=allow');
+  } finally { p.cleanup(); }
+});
+
+test('deferred first USB setup skips vendor setup when device codename is unreadable', async () => {
+  const p = panel({portal: true});
+  try {
+    writeFileSync(join(p.state, 'home'), 'com.vendor.launcher/.Home\n');
+    writeFileSync(join(p.state, 'incomplete.setup'), '');
+    writeFileSync(join(p.state, 'prop.fail.once.ro.product.device'), '');
+    const result = await p.commission();
+    assert.equal(result.permissionsVerified, true);
+    assert.equal(result.homeChooser, 'deferred');
+    assert.equal(result.device, null);
+    assert.equal(result.vendor, undefined);
+    assert.equal(p.read('screensaver_components'), META_SCREENSAVER_COMPONENTS);
+    assert.equal(p.read('restore-record'), null);
   } finally { p.cleanup(); }
 });
 
