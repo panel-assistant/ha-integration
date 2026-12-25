@@ -111,8 +111,16 @@ class _UnverifiedBackupError(InvalidResponseError):
     """The session applied the backup request but its archive could not be confirmed."""
 
 
+# Restore refusal codes in plain words; any other reason is shown as sent.
+_RESTORE_REFUSALS: Final = {
+    "blob-unavailable": "it could not download the backup from Home Assistant. "
+    "Try again in a few minutes.",
+    "blob-mismatch": "the backup did not arrive complete. Try again.",
+}
+
+
 class PanelRestoreRefusedError(HaPaneldError):
-    """The panel refused the archive; its reason, as the panel gave it."""
+    """The panel refused the archive; its reason, or empty when it gave none."""
 
 
 class SessionUnknownCommandError(SessionNotServedError):
@@ -514,19 +522,29 @@ class SessionCarrier:
         return data, self.backup_fingerprint
 
     async def async_restore_panel(
-        self, archive: bytes, *, dry_run: bool
+        self,
+        archive: bytes,
+        *,
+        dry_run: bool,
+        session: transport_sessions.PanelSession | None = None,
     ) -> dict[str, Any]:
-        """Have the panel fetch a kept archive and preview or apply it."""
-        self._managing_session()
+        """Have the panel fetch a kept archive and preview or apply it.
+
+        Only ``session``, or else the one current now, is ever sent the request.
+        """
+        session = self._managing_session() if session is None else session
         blobs = async_get_blobs(self._hass)
         token, reference = await blobs.async_download(
             self._entry_id, archive, "application/zip"
         )
         try:
+            if self._managing_session() is not session:
+                raise SessionNotServedError
             outcome = await self._request(
                 OP_RESTORE,
                 BACKUP_TIMEOUT_SECONDS,
                 {"blob": reference, "dry_run": "1" if dry_run else "0"},
+                session=session,
             )
         finally:
             blobs.discard(token)
@@ -538,7 +556,9 @@ class SessionCarrier:
             # Another operation holds the panel; nothing was fetched or changed.
             raise UpdateBusyError
         error = _refusal(outcome.result, "error")
-        raise PanelRestoreRefusedError(error if isinstance(error, str) else "refused")
+        raise PanelRestoreRefusedError(
+            _RESTORE_REFUSALS.get(error, error) if isinstance(error, str) else ""
+        )
 
     async def async_stage_apk(
         self, apk: bytes, *, before_dispatch: Callable[[], None] | None = None

@@ -8,6 +8,7 @@ import { feedbackCss, feedbackMarkup, setupFeedback } from './feedback.mjs';
 import { panelPath } from './overview.mjs';
 import { ConfigView, parseConfigView } from './config-view.mjs';
 import { ConnectionDetails } from './connection-details.mjs';
+import { setText } from './dom-update.mjs';
 import { FrameRelay } from './frame-relay.mjs';
 import { NotificationDot } from './notification-dot.mjs';
 import { parsePanels, REPO_URL } from './panel-list.mjs';
@@ -156,14 +157,14 @@ export class PanelAssistantSidebar extends HTMLElement {
       /* The alert dot is Home Assistant's own menu-button dot. */
       #dot{pointer-events:none;position:absolute;top:9px;inset-inline-end:7px;width:12px;height:12px;box-sizing:content-box;background:var(--accent-color,#ff9800);border-radius:50%;border:2px solid var(--app-header-background-color,var(--primary-color,#03a9f4))}
       label{display:flex;align-items:center;gap:8px;flex:0 0 auto;max-width:100%;min-width:0}
-      select{flex:1 1 auto;width:auto;min-width:0;max-width:100%;text-overflow:ellipsis;padding:0 8px;color-scheme:light;color:#212121;background:#fff;border:1px solid rgba(0,0,0,.15)}
+      select{flex:1 1 auto;width:auto;min-width:0;max-width:100%;text-overflow:ellipsis;padding:0 8px;color-scheme:light;color:#212121;background:#fff;border:1px solid var(--border2)}
       #spacer{flex:1 1 auto}
       header a{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 12px;color:inherit;text-decoration:none}
       header a svg{width:20px;height:20px;fill:currentColor}
       #github,#add,#settings,#device{min-height:36px}
       #github{min-width:36px;padding:0;justify-content:center}
       #github svg{width:20px;height:20px}
-      #add{background:#fff;color:#0288d1;padding:0 14px}
+      #add{background:#fff;color:var(--primary);padding:0 14px}
       #add svg{width:18px;height:18px}
       #settings{min-width:36px;padding:0;justify-content:center}
       #settings svg{width:22px;height:22px}
@@ -187,7 +188,9 @@ export class PanelAssistantSidebar extends HTMLElement {
       #connection-details ul{margin:0;padding-inline-start:1.35em;line-height:1.5}
       #pickles{width:180px;max-width:100%;height:180px;object-fit:contain;flex-shrink:0;align-self:center}
       #status{margin:0;padding:16px;color:var(--secondary-text-color,#727272)}
-      #empty-backups{align-self:flex-start;margin:0 16px;color:var(--link-text-color,var(--primary-color,#0288d1))}
+      #empty-backups{align-self:flex-start;margin:0 16px;color:var(--accent)}
+      /* Focus scrolls a control clear of the tab bar that stays at the top of All panels. */
+      .all>:not(.topbar) :is(a,button,input,select,textarea,summary,[tabindex]){scroll-margin-top:48px}
       iframe{flex:1;min-height:0;border:0;width:100%;display:block;background:var(--bg);color-scheme:light}
       :host([theme="dark"]) iframe{color-scheme:dark}
       /* On a phone the header is one row like Home Assistant's own panels: menu button, picker, and a
@@ -195,7 +198,7 @@ export class PanelAssistantSidebar extends HTMLElement {
       [data-narrow] header{flex-wrap:nowrap;gap:4px;padding:3px 4px}
       [data-narrow] #icon,[data-narrow] #spacer{display:none}
       [data-narrow] #picker{flex:1 1 auto;min-width:0}
-      [data-narrow] #picker>span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
+      #announce,[data-narrow] #picker>span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
       [data-narrow] select{flex:1 1 auto;width:100%;min-width:0;text-overflow:ellipsis}
       [data-narrow] #more,#community{display:none}
       #more[data-open],#community[data-open]{max-height:calc(100dvh - 60px);overflow:auto;display:flex;flex-direction:column;position:absolute;z-index:2;top:calc(100% - 4px);inset-inline-end:4px;min-width:200px;max-width:calc(100% - 8px);padding:8px 0;box-sizing:border-box;background:var(--card-background-color,#fff);color:var(--primary-text-color,#212121);border-radius:4px;box-shadow:0 2px 4px -1px rgba(0,0,0,.2),0 4px 5px rgba(0,0,0,.14),0 1px 10px rgba(0,0,0,.12)}
@@ -243,7 +246,8 @@ export class PanelAssistantSidebar extends HTMLElement {
       <a id="setup-report" class="linkbtn" target="_blank" rel="noopener noreferrer" data-message="setupReport"></a>
       <button id="setup-dismiss" type="button" class="linkbtn" data-message="setupDismiss"></button>
     </section>
-    <div id="failure" class="state" hidden><section class="card"><span id="failure-pill" class="pill dot"></span><img id="pickles" src="/panel_assistant/usb/pickles.svg" alt=""><p id="failure-status" class="title" role="status" aria-live="polite"></p><p id="pickles-story" data-message="picklesStory"></p><section id="connection-details" hidden><h2 data-message="connectionDetails"></h2><ul><li id="connection-poll"></li><li id="connection-session"></li><li id="connection-attempt"></li></ul></section><p id="next-step" class="dim"></p><button id="open-report" type="button" class="report-button" data-message="reportOpen" aria-haspopup="dialog" hidden></button></section></div><p id="status" role="status" aria-live="polite"></p><a id="empty-backups" href="${allTabPath('backups')}" hidden></a><div id="loading" class="state" hidden><section class="card"><span id="loading-pill" class="pill dot" data-message="pillOpening"></span><p id="loading-text" class="title" role="status" aria-live="polite"></p><p id="loading-hint" class="wiz-status dim" data-message="loadingHint"></p></section></div>${ALL_PANELS_MARKUP}<iframe id="frame" sandbox="${FRAME_SANDBOX}"></iframe></div>
+    <p id="announce" role="status"></p>
+    <div id="failure" class="state" hidden><section class="card"><span id="failure-pill" class="pill dot"></span><img id="pickles" src="/panel_assistant/usb/pickles.svg" alt=""><p id="failure-status" class="title"></p><p id="pickles-story" data-message="picklesStory"></p><section id="connection-details" hidden><h2 data-message="connectionDetails"></h2><ul><li id="connection-poll"></li><li id="connection-session"></li><li id="connection-attempt"></li></ul></section><p id="next-step" class="dim"></p><button id="open-report" type="button" class="report-button" data-message="reportOpen" aria-haspopup="dialog" hidden></button></section></div><p id="status"></p><a id="empty-backups" href="${allTabPath('backups')}" hidden></a><div id="loading" class="state" hidden><section class="card"><span id="loading-pill" class="pill dot" data-message="pillOpening"></span><p id="loading-text" class="title"></p><p id="loading-hint" class="wiz-status dim" data-message="loadingHint"></p></section></div>${ALL_PANELS_MARKUP}<iframe id="frame" sandbox="${FRAME_SANDBOX}"></iframe></div>
       ${REPORT_MARKUP}`;
     // Pickles art: https://github.com/maxlyth/pickles. Refresh static/pickles.svg with: node sync-widgets.mjs <android checkout> <commit>
     const root = this.shadowRoot;
@@ -270,7 +274,7 @@ export class PanelAssistantSidebar extends HTMLElement {
       action.addEventListener('auxclick', event => { if (event.button === 1) this.#dismissFeedback(); });
     }
     this.#connectionDetails = new ConnectionDetails(root, () => this.isConnected);
-    this.#dot = new NotificationDot(root.querySelector('#dot'));
+    this.#dot = new NotificationDot(root.querySelector('#dot'), () => this.#nameMenu());
     this.#relay = new FrameRelay(root, {
       hass: () => this.#hass, entry: () => this.#session?.state === 'open' ? this.#session.entryId : null,
     });
@@ -278,7 +282,6 @@ export class PanelAssistantSidebar extends HTMLElement {
       hass: () => this.#hass, messages: () => this.#messages, entry: () => this.isConnected ? this.#selected : null,
     });
     const menu = root.querySelector('#menu');
-    menu.setAttribute('aria-label', this.#messages.menu);
     menu.hidden = true;
     menu.addEventListener('click', () => this.dispatchEvent(new CustomEvent('hass-toggle-menu', { bubbles: true, composed: true })));
     const overflow = root.querySelector('#overflow');
@@ -287,6 +290,7 @@ export class PanelAssistantSidebar extends HTMLElement {
     overflow.hidden = true;
     root.querySelector('#backdrop').hidden = true;
     root.querySelector('#dot').hidden = true;
+    this.#nameMenu();
     overflow.addEventListener('click', () => this.#showMenu(this.#narrow && !this.#menuOpen() ? 'more' : null));
     // The backdrop covers the frame too, so a tap anywhere outside the menu closes it.
     root.querySelector('#backdrop').addEventListener('click', () => this.#showMenu());
@@ -314,7 +318,7 @@ export class PanelAssistantSidebar extends HTMLElement {
     });
     root.querySelector('#community').addEventListener('click', () => this.#showMenu());
     const device = root.querySelector('#device');
-    device.setAttribute('aria-label', this.#messages.device);
+    device.setAttribute('aria-label', this.#messages.showDevice);
     device.setAttribute('title', this.#messages.device);
     device.addEventListener('click', event => {
       const path = device.getAttribute('href');
@@ -363,7 +367,6 @@ export class PanelAssistantSidebar extends HTMLElement {
     if (typeof dark === 'boolean') this.setAttribute?.('theme', dark ? 'dark' : 'light');
     if (!this.isConnected) return;
     this.#update.refresh();
-    this.#syncAlerts();
     // Home Assistant's translations arrive in a later hass; the Overview reads Repairs titles from them,
     // and picks each card's picture for the light or dark theme.
     if (previous?.localize !== value?.localize || Boolean(previous?.themes?.darkMode) !== Boolean(dark)) this.#allPanels.localized();
@@ -455,14 +458,20 @@ export class PanelAssistantSidebar extends HTMLElement {
     root.querySelector('#backdrop').hidden = !active;
   }
 
+  // The menu button's name says what its dot shows.
+  #nameMenu() {
+    const root = this.shadowRoot;
+    const waiting = root.querySelector('#dot').hidden ? '' : this.#hass?.localize?.('ui.notification_drawer.title');
+    root.querySelector('#menu').setAttribute('aria-label', [this.#messages.menu, waiting].filter(Boolean).join(', '));
+  }
+
   // Home Assistant's menu button shows a dot while persistent notifications exist; on a phone this
-  // header replaces it, so it keeps the dot from the same subscription.
-  #syncAlerts() { this.#dot.follow(this.isConnected && this.#narrow ? this.#hass?.connection : undefined); }
+  // header replaces it, so it keeps the dot.
+  #syncAlerts() { this.#dot.read(this.isConnected && this.#narrow ? this.#hass : null); }
 
   connectedCallback() {
     window.addEventListener('message', this.#onMessage);
     this.#restart();
-    this.#syncAlerts();
   }
   disconnectedCallback() {
     window.removeEventListener('message', this.#onMessage);
@@ -525,13 +534,14 @@ export class PanelAssistantSidebar extends HTMLElement {
     this.#list = list;
     list.unsubscribe = Promise.resolve()
       .then(() => connection.subscribeMessage(event => this.#onList(list, event), { type: UPDATES_TYPE }, { resubscribe: false }));
-    list.unsubscribe.catch(() => {
+    // Asked once the subscription stands, so no change falls between the two.
+    list.unsubscribe.then(() => { if (this.#list === list) this.#syncAlerts(); }, () => {
       if (this.#list !== list || generation !== this.#listGeneration) return;
       this.#list = null;
       // A subscription lost in transit (a WebSocket outage) keeps the last list and its session,
       // so the reconnect can still resume the frame; with no list yet, the sidebar says it failed.
       if (!this.#panels) {
-        this.#listState = 'failed';
+        this.#listState = 'listFailed';
         this.#endSession();
         this.#render();
       }
@@ -548,8 +558,11 @@ export class PanelAssistantSidebar extends HTMLElement {
 
   #onList(list, event) {
     if (this.#list !== list || !event) return;
+    // Something else on the page ended it by its number (see subscription_end.py); the new one starts with the whole list.
+    if (event.kind === 'ended') { this.#endList(false); this.#subscribeList(); return; }
     if (event.kind === 'changed') {
-      if (this.#selected === ALL) this.#allPanels.changed(event.topic);
+      if (event.topic === 'notifications') this.#syncAlerts();
+      else if (this.#selected === ALL) this.#allPanels.changed(event.topic);
       return;
     }
     if (event.kind === 'integration') { this.#update.setIntegrationStatus(event); return; }
@@ -559,9 +572,11 @@ export class PanelAssistantSidebar extends HTMLElement {
       panels = parsePanels(event);
     } catch {
       this.#panels = null;
-      this.#listState = 'failed';
+      this.#listState = 'listFailed';
+      this.#endList(true);
       this.#endSession();
       this.#render();
+      this.#retryLater();
       return;
     }
     this.#panels = panels;
@@ -628,14 +643,21 @@ export class PanelAssistantSidebar extends HTMLElement {
 
   #subscribe(entryId, resume, url) {
     const hass = this.#hass;
-    // A resumed session follows a closed signal to the page (see #reconnected).
-    const session = { entryId, token: resume, url, state: 'opening', code: null, unsubscribe: null, reopen: Boolean(resume), page: resume ? this.#session?.page : undefined };
+    // A resumed session follows a closed signal to the page (see #reconnected), which stays where it was.
+    const { page, anchor, frameHistory } = resume ? this.#session : {};
+    const session = { entryId, token: resume, url, state: 'opening', code: null, unsubscribe: null, reopen: Boolean(resume), page, anchor, frameHistory };
     this.#session = session;
     // A request made while Home Assistant is away is sent when it is back, beside the one the reconnect makes.
     if (hass.connection.connected === false) return;
+    this.#ask(session);
+  }
+
+  // Asks Home Assistant for the session, resuming the one its token names.
+  #ask(session) {
+    const hass = this.#hass;
     const message = {
-      type: 'panel_assistant/embed_session', entry_id: entryId, language: hass.language,
-      theme: hass.themes?.darkMode ? 'dark' : 'light', ...(resume ? { resume } : {}),
+      type: 'panel_assistant/embed_session', entry_id: session.entryId, language: hass.language,
+      theme: hass.themes?.darkMode ? 'dark' : 'light', ...(session.token ? { resume: session.token } : {}),
     };
     session.unsubscribe = Promise.resolve()
       .then(() => hass.connection.subscribeMessage(event => this.#onEvent(session, event), message, { resubscribe: false }));
@@ -652,6 +674,8 @@ export class PanelAssistantSidebar extends HTMLElement {
 
   #onEvent(session, event) {
     if (this.#session !== session || !event) return;
+    // Ended by its number, as the list can be: it is resumed while its page goes on, for the connection is up.
+    if (event.kind === 'ended') { this.#ask(session); return; }
     if (event.kind === 'opened') {
       const token = embedToken(event.url);
       if (!token) {
@@ -764,6 +788,7 @@ export class PanelAssistantSidebar extends HTMLElement {
     this.#failSilentOpen();
     const [page, anchor = ''] = suffix.split('#');
     session.page = page;
+    session.frameHistory = false;
     // The card a route named stays in the address, so a reload or a later Back returns to it.
     session.anchor = ANCHOR.test(anchor) ? anchor : '';
     frame.setAttribute('src', session.url + suffix);
@@ -825,10 +850,12 @@ export class PanelAssistantSidebar extends HTMLElement {
     if (this.isConnected) this.setAttribute?.('lang', frontendLocale(language));
     const messages = this.#messages;
     for (const node of root.querySelectorAll('[data-message]')) node.textContent = messages[node.dataset.message];
-    for (const [id, key] of [['menu', 'menu'], ['overflow', 'more'], ['settings', 'integrationSettings'], ['github', 'community'], ['feedback', 'feedback'], ['device', 'device'], ['add', 'addPanel']]) {
+    for (const [id, key] of [['menu', 'menu'], ['overflow', 'more'], ['settings', 'integrationSettings'], ['github', 'community'], ['feedback', 'feedback'], ['device', 'showDevice'], ['add', 'addPanel']]) {
       root.querySelector(`#${id}`).setAttribute('aria-label', messages[key]);
       root.querySelector(`#${id}`).setAttribute('title', messages[key]);
     }
+    root.querySelector('#device').setAttribute('title', messages.device);
+    this.#nameMenu();
     root.querySelector('#frame').setAttribute('title', messages.frameTitle);
     root.querySelector('#version').textContent = versionText(this.#panel?.config, language);
     const select = root.querySelector('#panels');
@@ -889,7 +916,7 @@ export class PanelAssistantSidebar extends HTMLElement {
     root.querySelector('#empty-backups').hidden = key !== 'empty';
     const status = root.querySelector('#status');
     status.textContent = key === 'restarting' ? formatFrontendMessage(this.#messages.restarting, { reason: frontendMessages('sidebarReason', language)[panel.reason] }) : key ? this.#messages[key] : '';
-    const failure = ['unreachableBody', 'notLoadedBody', 'failed', 'closed'].includes(key);
+    const failure = ['unreachableBody', 'notLoadedBody', 'listFailed', 'failed', 'closed'].includes(key);
     root.querySelector('#failure').hidden = !failure;
     const showEvidence = key === 'unreachableBody' || key === 'closed' ||
       (key === 'failed' && session?.code === 'panel_unavailable');
@@ -898,8 +925,8 @@ export class PanelAssistantSidebar extends HTMLElement {
     this.#report.render(panel?.entry_id);
 
     root.querySelector('#failure-status').textContent = failure ? status.textContent : '';
-    root.querySelector('#next-step').textContent = failure ? this.#messages[{ unreachableBody: 'unreachableNext', notLoadedBody: 'notLoadedNext', failed: 'failedNext', closed: 'closedNext' }[key]] : '';
-    root.querySelector('#failure-pill').textContent = failure ? this.#messages[{ unreachableBody: 'pillUnreachable', notLoadedBody: 'pillNotLoaded', failed: 'pillRetrying', closed: 'pillClosed' }[key]] : '';
+    root.querySelector('#next-step').textContent = failure ? this.#messages[{ unreachableBody: 'unreachableNext', notLoadedBody: 'notLoadedNext', listFailed: 'listFailedNext', failed: 'failedNext', closed: 'closedNext' }[key]] : '';
+    root.querySelector('#failure-pill').textContent = failure ? this.#messages[{ unreachableBody: 'pillUnreachable', notLoadedBody: 'pillNotLoaded', listFailed: 'pillNotLoaded', failed: 'pillRetrying', closed: 'pillClosed' }[key]] : '';
     status.hidden = !key || failure || key === 'restarting';
     const loading = root.querySelector('#loading');
     const restarting = key === 'restarting';
@@ -907,6 +934,8 @@ export class PanelAssistantSidebar extends HTMLElement {
     const loadingText = root.querySelector('#loading-text');
     loadingText.hidden = !panel;
     if (opening || restarting) loadingText.textContent = restarting ? status.textContent : panel ? openingText(panel.title, language) : '';
+    // The visible lines appear together with their text, which a screen reader may miss; this one is always there.
+    setText(root.querySelector('#announce'), opening ? loadingText.textContent : status.textContent);
     root.querySelector('#loading-hint').textContent = panel && (opening || restarting) ? messages.restartingNext : messages.loadingHint;
     root.querySelector('#loading-pill').textContent = restarting ? frontendMessages('sidebarReason', language)[panel.reason] : messages.pillOpening;
     frame.hidden = showAll || Boolean(key) || opening || frame.dataset.ready !== 'true';

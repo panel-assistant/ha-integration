@@ -46,10 +46,12 @@ class RendererChoice:
     blocked_reason: str | None = None
 
 
+@functools.lru_cache(maxsize=64)
 def parse_profile_renderers(document: str) -> tuple[str, ...]:
     """Read ``provisioning.software.renderers`` from one profile YAML.
 
-    An absent, empty or malformed list is the system WebView alone.
+    An absent, empty or malformed list is the system WebView alone. Entity
+    writes ask many times over, and the answer depends on the text alone.
     """
     try:
         parsed = yaml.safe_load(document)
@@ -68,12 +70,6 @@ def parse_profile_renderers(document: str) -> tuple[str, ...]:
     return tuple(raw)
 
 
-@functools.lru_cache(maxsize=64)
-def _supplied_renderers(profile_id: str | None) -> tuple[str, ...]:
-    document = supplied_profile_yaml(profile_id)
-    return parse_profile_renderers(document) if document is not None else DEFAULT_ORDER
-
-
 def resolve_renderers(
     hass: HomeAssistant | None,
     entry_id: str | None,
@@ -81,9 +77,9 @@ def resolve_renderers(
 ) -> tuple[str, ...]:
     """Resolve a panel's renderer order from the profile library or stock YAML."""
     document = stored_profile_yaml(hass, entry_id, profile_id)
-    if document is not None:
-        return parse_profile_renderers(document)
-    return _supplied_renderers(profile_id)
+    if document is None:
+        document = supplied_profile_yaml(profile_id)
+    return DEFAULT_ORDER if document is None else parse_profile_renderers(document)
 
 
 def _passed_over(
@@ -137,6 +133,7 @@ def select_renderer_build[T: (FeedBuild, ReleaseArtifact)](
     abis: tuple[str, ...] = (),
     sdk: int | None = None,
     available_bytes: int | None = None,
+    max_update_bytes: int | None = None,
     staged_sha256: str | None = None,
     reserve_bytes: int = 0,
 ) -> tuple[T | None, RendererChoice]:
@@ -150,7 +147,8 @@ def select_renderer_build[T: (FeedBuild, ReleaseArtifact)](
             continue
         metadata = variant if isinstance(variant, FeedBuild) else variant.descriptor
         # Only the exact bytes already on the panel need one remaining copy.
-        copies = 1 if metadata and metadata.apk_sha256 == staged_sha256 else 2
+        staged = metadata is not None and metadata.apk_sha256 == staged_sha256
+        copies = 1 if staged else 2
         if metadata is None or sdk is None or sdk < metadata.min_sdk:
             reason = "unsupported_sdk"
         elif (
@@ -161,7 +159,12 @@ def select_renderer_build[T: (FeedBuild, ReleaseArtifact)](
             reason = "unsupported_protocol"
         elif available_bytes is None:
             reason = "unknown_storage"
-        elif available_bytes < copies * metadata.apk_size + reserve_bytes:
+        elif (
+            # The panel's own limit, when its app reports one.
+            metadata.apk_size > max_update_bytes
+            if max_update_bytes is not None and not staged
+            else available_bytes < copies * metadata.apk_size + reserve_bytes
+        ):
             reason = "insufficient_storage"
         else:
             gecko = variant

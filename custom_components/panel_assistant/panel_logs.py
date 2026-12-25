@@ -36,6 +36,7 @@ from .log_policy import _LEVELS, _http_url
 from .panel_names import panel_display_name
 from .runtime import DATA_PANEL_LOGS, async_get_log_router, async_get_shared_settings
 from .shared_settings import async_setup_shared_settings
+from .subscription_end import send_ended
 from .transport_protocol import CAPABILITY_UI_SUBSCRIBE, OUTCOME_APPLIED
 from .transport_sessions import (
     SIDEBAR_SESSION,
@@ -931,6 +932,7 @@ def ws_fleet_logs(
     def unsubscribe() -> None:
         stop_listening()
         stop_viewing()
+        send_ended(connection, msg["id"])
 
     connection.subscriptions[msg["id"]] = unsubscribe
     connection.send_result(msg["id"])

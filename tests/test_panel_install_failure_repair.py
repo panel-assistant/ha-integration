@@ -57,6 +57,7 @@ from custom_components.panel_assistant.panel_operations import (
     claim_panel_operation,
     release_panel_operation,
 )
+from custom_components.panel_assistant.panel_storage import StorageUsage
 from custom_components.panel_assistant.release import ReleaseArtifact, artifact_record
 from custom_components.panel_assistant.repairs_failure import (
     async_clear_failure,
@@ -71,7 +72,10 @@ from custom_components.panel_assistant.status import PanelStatus
 from custom_components.panel_assistant.transport_sessions import async_get_sessions
 from custom_components.panel_assistant.update import HaPaneldUpdateEntity
 from custom_components.panel_assistant.update_coordinator import PanelUpdateSnapshot
-from custom_components.panel_assistant.update_errors import PanelInstallFailureError
+from custom_components.panel_assistant.update_errors import (
+    PanelInstallFailureError,
+    PanelNoSpaceError,
+)
 from tests.test_support_report_send import report_field
 
 from .panel_client_double import PanelClientDouble
@@ -82,6 +86,7 @@ from .test_feed_update import (  # noqa: F401
     _authorized_adb,
     _build,
     _entity,
+    _feed_data,
     _restart_into,
     delivery,
 )
@@ -202,7 +207,7 @@ async def test_storage_failure_reaches_repair_report_and_verified_retry(
     description = strings[f"{prefix}.fix_flow.step.init.description"].format(
         **placeholders
     )
-    assert "Free some internal storage" in description
+    assert "does not have enough free storage" in description
 
     url = f"/api/repairs/issues/fix/{flow['flow_id']}"
     response = await admin.post(url, json={"next_step_id": "support_report"})
@@ -216,7 +221,7 @@ async def test_storage_failure_reaches_repair_report_and_verified_retry(
     assert retry["step_id"] == "retry_error"
     assert retry["errors"] == {"base": "retry_failed"}
     assert (
-        "Free some internal storage"
+        "does not have enough free storage"
         in retry["description_placeholders"]["panel_install_guidance"]
     )
     still_open = issues.async_get_issue(DOMAIN, issue_id)
@@ -243,6 +248,51 @@ async def test_storage_failure_reaches_repair_report_and_verified_retry(
     assert issues.async_get_issue(DOMAIN, issue_id) is None
     assert message not in await async_support_report(hass, issue_id)
     assert client.async_commit_apk.await_count == 3
+
+
+@pytest.mark.usefixtures("delivery", "repairs_ready")
+async def test_a_retry_without_room_keeps_the_storage_advice(
+    hass: HomeAssistant,
+    hass_client: Callable[..., Awaitable[Any]],
+    added: list[Any],  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    build = _build(772)
+    artifact = feed_release_artifact(build)
+    entity, client = _entity(hass, feed=replace(_feed_data(772), builds=(build,)))
+    entity._offer.feed._verified_apks[build.apk_sha256] = APK
+    monkeypatch.setattr(
+        HaPaneldDataUpdateCoordinator,
+        "reported_storage_usage",
+        StorageUsage(1, None, None, {}, 1),
+    )
+    monkeypatch.setattr(
+        repairs, "async_resolve_install_choice", AsyncMock(return_value=artifact)
+    )
+    await _register_update(hass, entity, added)
+    issue_id = panel_failure_issue_id("update:entry-id")
+    await async_record_update_failure(
+        hass,
+        "entry-id",
+        "Test panel",
+        build.label,
+        PanelNoSpaceError("Test panel"),
+        artifact=artifact_record(artifact),
+    )
+    before = await async_failure_events(hass, issue_id)
+
+    admin = await hass_client()
+    response = await admin.post(
+        "/api/repairs/issues/fix", json={"handler": DOMAIN, "issue_id": issue_id}
+    )
+    retry = await _retry(hass, admin, await response.json())
+
+    assert "free storage" in retry["description_placeholders"]["retry_reason"]
+    client.async_stage_apk.assert_not_awaited()
+    issue = ir.async_get(hass).async_get_issue(DOMAIN, issue_id)
+    assert issue is not None
+    assert issue.translation_key == "installer_failure_update_panel"
+    assert await async_failure_events(hass, issue_id) == before
 
 
 @pytest.mark.usefixtures("delivery", "repairs_ready")
@@ -729,6 +779,7 @@ async def test_typed_failure_native_retry_requires_fresh_home_proof(
         ("installer_failure_update_panel", "retry_panel_busy"),
         ("installer_failure_update_webview", "retry_failed"),
         ("installer_failure_update_webview", "retry_update_unavailable"),
+        ("installer_failure_update_webview", "retry_panel_busy"),
     ],
     ids=[
         "generic-to-typed",
@@ -737,6 +788,7 @@ async def test_typed_failure_native_retry_requires_fresh_home_proof(
         "typed-to-busy",
         "webview-to-typed",
         "webview-to-safety",
+        "webview-to-busy",
     ],
 )
 async def test_open_repair_renders_current_retry_result(
@@ -822,6 +874,8 @@ async def test_open_repair_renders_current_retry_result(
     assert updated.translation_key == (
         "installer_failure_retry_hold"
         if result == "retry_update_unavailable"
+        else origin
+        if result == "retry_panel_busy"
         else "installer_failure_update_panel"
     )
 
@@ -837,7 +891,7 @@ async def test_open_repair_renders_current_retry_result(
     )
     error_text = strings[f"{prefix}.error.{retry['errors']['base']}"]
     assert "{retry" not in description
-    storage_advice = "Free some internal storage"
+    storage_advice = "does not have enough free storage"
     assert "model-specific WebView update guide" not in description
     updated_links = updated.translation_placeholders or {}
     assert f"({updated_links['repair_url']})" in description

@@ -250,9 +250,9 @@ export class AllPanels {
   panels(rows) {
     this.#profiles.panels(rows);
     // A panel connecting, leaving or renamed changes which panels can say they differ, and the names they
-    // are listed by. The list is remembered while the tab is closed too: the list that opens the tab
-    // arrives first, and opening the tab has just asked, so only a later change reads again.
-    const connected = JSON.stringify((Array.isArray(rows) ? rows : []).map(row => [row?.entry_id, row?.state, row?.title]));
+    // are listed by. A panel that answers polls is reachable before its session opens, and only the session says.
+    // The list is remembered while the tab is closed too: the list that opens the tab arrives first, and opening the tab has just asked, so only a later change reads again.
+    const connected = JSON.stringify((Array.isArray(rows) ? rows : []).map(row => [row?.entry_id, row?.state, row?.title, row?.connection?.live_session]));
     const moved = this.#settingsRoster !== null && connected !== this.#settingsRoster;
     this.#settingsRoster = connected;
     if (!this.#active) return;

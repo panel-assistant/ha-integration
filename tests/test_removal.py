@@ -2189,7 +2189,7 @@ async def test_vendor_brightness_failure_preserves_app_and_retry_restores(
     }
     entry = _entry(hass, server)
     result = await _remove(hass, entry)
-    assert result.get("errors") == {"base": "removal_home_not_handed"}
+    assert result.get("errors") == {"base": "removal_brightness_not_restored"}
     assert fake.installed == [PACKAGE_ID]
     assert not any(event.startswith("uninstall") for event in fake.read()["events"])
     fake.vendor_brightness = "restored"

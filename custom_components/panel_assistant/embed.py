@@ -36,7 +36,7 @@ from typing import Any, Final
 import voluptuous as vol
 from aiohttp import web
 from homeassistant.auth import EVENT_USER_REMOVED
-from homeassistant.components import websocket_api
+from homeassistant.components import persistent_notification, websocket_api
 from homeassistant.components.websocket_api.connection import ActiveConnection
 from homeassistant.components.websocket_api.decorators import (
     require_admin,
@@ -62,6 +62,7 @@ from .owner_report import setup_feedback
 from .panel_names import panel_display_name
 from .repairs_restart import SIGNAL_RESTART_PENDING, restart_pending
 from .store_prerelease import STORE_DOMAINS, store_prerelease
+from .subscription_end import send_ended
 from .transport_protocol import ERR_PANEL_UNAVAILABLE, OUTCOME_APPLIED
 from .transport_sessions import (
     SIDEBAR_SESSION,
@@ -287,12 +288,14 @@ class EmbedSessions:
         session.connection = connection
         session.subscription_id = subscription_id
         session.detached_at = None
-        connection.subscriptions[subscription_id] = self._detach_callback(session)
+        connection.subscriptions[subscription_id] = self._detach_callback(
+            session, connection, subscription_id
+        )
         return session
 
-    def _detach_callback(self, session: EmbedSession) -> Callable[[], None]:
-        subscription_id = session.subscription_id
-
+    def _detach_callback(
+        self, session: EmbedSession, connection: ActiveConnection, subscription_id: int
+    ) -> Callable[[], None]:
         @callback
         def _detach() -> None:
             # Core runs this when the sidebar unsubscribes or its connection
@@ -302,6 +305,7 @@ class EmbedSessions:
                 or session.subscription_id != subscription_id
             ):
                 return
+            send_ended(connection, subscription_id)
             session.connection = None
             session.subscription_id = None
             session.detached_at = time.monotonic()
@@ -576,7 +580,7 @@ def ws_sidebar_updates(
     def flush() -> None:
         nonlocal handle, sent, force
         handle = None
-        if connection.subscriptions.get(msg_id) is not close:
+        if connection.subscriptions.get(msg_id) is not ended:
             close()
             return
         user = connection.user
@@ -614,6 +618,12 @@ def ws_sidebar_updates(
         schedule(topic == SIDEBAR_SESSION)
 
     @callback
+    def notifications_changed(*_change: Any) -> None:
+        # The dot on a phone's menu button; the sidebar reads what is held itself.
+        notices.add("notifications")
+        schedule()
+
+    @callback
     def entry_changed(_change: Any, entry: ConfigEntry) -> None:
         if entry.domain == DOMAIN or entry.domain in STORE_DOMAINS:
             schedule()
@@ -633,6 +643,9 @@ def ws_sidebar_updates(
 
     unsubscribers.append(async_dispatcher_connect(hass, SIGNAL_SIDEBAR, changed))
     unsubscribers.append(
+        persistent_notification.async_register_callback(hass, notifications_changed)
+    )
+    unsubscribers.append(
         async_dispatcher_connect(hass, SIGNAL_CONFIG_ENTRY_CHANGED, entry_changed)
     )
     unsubscribers.append(
@@ -644,7 +657,13 @@ def ws_sidebar_updates(
     unsubscribers.append(
         hass.bus.async_listen(er.EVENT_ENTITY_REGISTRY_UPDATED, registry_changed)
     )
-    connection.subscriptions[msg_id] = close
+
+    @callback
+    def ended() -> None:
+        close()
+        send_ended(connection, msg_id)
+
+    connection.subscriptions[msg_id] = ended
     connection.send_result(msg_id)
     sent = panel_rows(hass)
     connection.send_message(event_message(msg_id, {"kind": "panels", "panels": sent}))

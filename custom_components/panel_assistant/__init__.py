@@ -16,6 +16,7 @@ from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
 from homeassistant.exceptions import ConfigEntryNotReady
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.start import async_at_started
 from homeassistant.helpers.typing import ConfigType
@@ -74,7 +75,11 @@ from .install_executor import (
     async_get_install_executor,
     async_resume_loaded_install_jobs,
 )
-from .issue_ids import async_clear_foreign_ha_issue, async_dismiss_removal_notification
+from .issue_ids import (
+    async_clear_foreign_ha_issue,
+    async_dismiss_removal_notification,
+    foreign_ha_issue_id,
+)
 from .known_panel_search import (
     async_get_known_panel_search,
     async_setup_known_panel_search,
@@ -94,6 +99,7 @@ from .panel_backup_reclaim import async_follow_reclaim
 from .panel_backup_sweep import PanelBackupChangeWatch, async_setup_panel_backup_sweep
 from .panel_backup_ws import async_setup_panel_backup_ws
 from .panel_logs import async_setup_panel_logs
+from .panel_names import panel_display_name
 from .panel_storage import async_get_panel_storage, async_setup_panel_storage
 from .panel_updates import async_setup_panel_updates
 from .presence_sources import (
@@ -641,7 +647,12 @@ async def _async_setup_entry(hass: HomeAssistant, entry: HaPaneldConfigEntry) ->
     entry.async_on_unload(async_get_ha_certificates(hass).attach(entry.entry_id))
 
     def clear_foreign_ha_warning() -> None:
-        if coordinator.connected:
+        issue = ir.async_get(hass).async_get_issue(
+            DOMAIN, foreign_ha_issue_id(entry.entry_id)
+        )
+        # A restart keeps the record of the warning but not the warning, which
+        # would then hide every other reason the panel is not connected.
+        if issue is not None and (coordinator.connected or not issue.active):
             async_clear_foreign_ha_issue(hass, entry.entry_id)
 
     clear_foreign_ha_warning()
@@ -673,7 +684,9 @@ async def _async_setup_entry(hass: HomeAssistant, entry: HaPaneldConfigEntry) ->
         )
     )
     entry.async_on_unload(
-        lambda: async_delete_not_signed_in_issue(hass, entry.entry_id)
+        lambda: async_delete_not_signed_in_issue(
+            hass, entry.entry_id, keep_ignored=True
+        )
     )
     # After the old-app refusal, which stands in for this when both apply.
     async_evaluate_app_too_old(hass, entry)
@@ -805,7 +818,9 @@ async def async_remove_entry(hass: HomeAssistant, entry: HaPaneldConfigEntry) ->
     # Its backups stay a while, so they can be restored onto its replacement.
     if (backups := async_get_panel_backups(hass)) is not None:
         try:
-            await backups.async_mark_removed(entry.entry_id, entry.title)
+            await backups.async_mark_removed(
+                entry.entry_id, panel_display_name(hass, entry)
+            )
         except Exception:
             _LOGGER.warning(
                 "The removed panel's backups could not be marked", exc_info=True

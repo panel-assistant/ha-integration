@@ -21,10 +21,12 @@ from custom_components.panel_assistant.app_identity import (
     LAUNCH_COMPONENTS,
     PACKAGE_ID,
 )
+from custom_components.panel_assistant.client import normalize_address
 from custom_components.panel_assistant.feed_coordinator import BuildFeedCoordinator
 
 from . import test_build_feed as feed_http
 from . import test_lan_staged_update as lan
+from .panel_client_double import PanelClientDouble
 
 key = lan.key
 trust = lan.trust
@@ -163,6 +165,20 @@ def _add_feed(
     ):
         github._responses[str(url)] = lan._Response(200, payload, url)
     return apks
+
+
+def answering(entity: Any, address: str = "panel.local") -> Any:
+    """Let the panel answer a new read with what the last one found."""
+    coordinator = entity.coordinator
+    coordinator.client = client = PanelClientDouble(
+        **vars(coordinator.client) | {"address": normalize_address(address)}
+    )
+    home_ui = client.async_get_status.return_value.home_ui
+    client.async_get_health = AsyncMock(side_effect=lambda **_: coordinator.data.health)
+    client.async_get_status = AsyncMock(
+        side_effect=lambda **_: replace(coordinator.data.status, home_ui=home_ui)
+    )
+    return client
 
 
 async def _panel(

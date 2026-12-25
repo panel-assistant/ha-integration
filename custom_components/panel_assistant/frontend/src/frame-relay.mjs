@@ -73,7 +73,15 @@ export class FrameRelay {
       failed();
     } else if (request.op === 'subscribe') {
       const relay = Promise.resolve().then(() => connection.subscribeMessage(update => {
-        if (update?.closed === true) {
+        if (update?.kind === 'ended') {
+          // The last word on every end (see subscription_end.py). One not ended here was ended by its number: the
+          // page can only close and open them all.
+          if (this.#relays.get(request.command_id) !== relay) return;
+          this.#relays.delete(request.command_id);
+          this.end(true);
+          this.closed();
+          this.opened();
+        } else if (update?.closed === true) {
           this.#relays.delete(request.command_id);
           if (generation !== this.#generation) return;
           this.#closed = true;

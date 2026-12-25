@@ -104,6 +104,7 @@ def parse_chromium_major(version: str | None) -> int | None:
     return major if major > 0 else None
 
 
+@functools.lru_cache(maxsize=64)
 def parse_profile_webview_policy(document: str) -> WebViewPolicy:
     """Read ``provisioning.software.webview`` constraints from one profile YAML."""
     try:
@@ -152,7 +153,6 @@ def supplied_profile_yaml(profile_id: str | None) -> str | None:
         return None
 
 
-@functools.lru_cache(maxsize=64)
 def supplied_webview_policy(profile_id: str | None) -> WebViewPolicy:
     """Read WebView constraints from Panel Assistant's supplied device profile."""
     document = supplied_profile_yaml(profile_id)

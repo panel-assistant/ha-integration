@@ -224,13 +224,13 @@ class _Client:
 @settings(max_examples=30)
 @given(error=st.sampled_from([HaPaneldError, TimeoutError]) | st.none())
 def test_connected_check_is_unknown_without_evidence(error):
-    """No saved address, or a failing or timed-out read, means False.
+    """No saved address, or a failing or timed-out read, means None.
 
     Promised by the ``async_connected_to_other_ha`` docstring: "unavailable
     evidence is unknown".
     """
     client = _Client(url=None, error=error() if error else None)
-    assert asyncio.run(async_connected_to_other_ha(SimpleNamespace(), client)) is False
+    assert asyncio.run(async_connected_to_other_ha(SimpleNamespace(), client)) is None
 
 
 @settings(max_examples=50)

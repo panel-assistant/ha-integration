@@ -74,20 +74,18 @@ def async_clear_adb_authorization(hass: HomeAssistant, entry_id: str) -> None:
         _issue(hass, issue_id, panel_display_name(hass, entry), "update", "")
 
 
-_INSTALL_CAUSES = frozenset(
-    {
-        "authorization_failed",
-        "preflight_rejected",
-        "artifact_rejected",
-        "transport_failed",
-        "install_failed",
-        "launch_failed",
-        "health_check_failed",
-        "ambiguous_mutation",
-        "verification_required",
-        "health_unreachable",
-    }
-)
+def failure_help_topic(translation_key: str) -> str:
+    """The help section one failure Repair opens.
+
+    The update explanations share the update Repair's, and an unreachable panel
+    shares the health check's.
+    """
+    return (
+        translation_key.removesuffix("_webview")
+        .removesuffix("_slow_transfer")
+        .removesuffix("_panel")
+        .replace("_health_unreachable", "_health_check_failed")
+    )
 
 
 def _issue(
@@ -101,7 +99,7 @@ def _issue(
     transfer_rate: str | None = None,
     install_reason: str | None = None,
 ) -> None:
-    if kind == "install" and reason in _INSTALL_CAUSES:
+    if kind == "install":
         translation_key = f"{ISSUE_INSTALLER_FAILURE}_{reason}"
     elif kind == "update" and reason == "adb_authorization_required":
         translation_key = "installer_failure_adb_authorization"
@@ -113,18 +111,9 @@ def _issue(
         translation_key = ISSUE_UPDATE_PANEL_FAILURE
     elif kind == "update":
         translation_key = f"{ISSUE_INSTALLER_FAILURE}_update"
-    elif kind == "retry_hold":
-        translation_key = f"{ISSUE_INSTALLER_FAILURE}_retry_hold"
     else:
-        translation_key = ISSUE_INSTALLER_FAILURE
-    # These update explanations share the update Repair's help page, and an
-    # unreachable panel shares the health check's.
-    anchor = (
-        translation_key.removesuffix("_webview")
-        .removesuffix("_slow_transfer")
-        .removesuffix("_panel")
-        .replace("_health_unreachable", "_health_check_failed")
-    )
+        translation_key = f"{ISSUE_INSTALLER_FAILURE}_retry_hold"
+    anchor = failure_help_topic(translation_key)
     if translation_key == "installer_failure_adb_authorization" and entry_id:
         ir.async_delete_issue(hass, DOMAIN, adb_authorization_issue_id(entry_id))
     ir.async_create_issue(

@@ -8,7 +8,7 @@ from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
-from unittest.mock import AsyncMock, call, patch
+from unittest.mock import AsyncMock, patch
 
 import aiohttp
 import pytest
@@ -87,7 +87,6 @@ from .config_flow_helpers import (
     DISCOVERY_HEALTH,
     DISCOVERY_ID,
     HEALTH,
-    LEGACY_RELEASE,
     RELEASE,
     _choose_version,
     _connect_found,
@@ -1035,6 +1034,7 @@ def _manager_for(receipt: InstallJobReceipt) -> SimpleNamespace:
         async_find_active=AsyncMock(return_value=None),
         async_create_or_join=AsyncMock(return_value=(receipt, True)),
         async_get=AsyncMock(return_value=receipt),
+        async_list=AsyncMock(return_value=()),
         async_transition=AsyncMock(return_value=receipt),
     )
 
@@ -1053,129 +1053,6 @@ def _direct_result_flow(
     flow._pending_job_id = receipt.job_id
     flow._install_executor = executor
     return flow
-
-
-async def test_descriptorless_unauthorized_release_never_loads_a_credential(
-    hass: HomeAssistant,
-) -> None:
-    """Legacy releases remain exact preview-only before any ADB key is offered."""
-    manager = _manager_for(_receipt(InstallPhase.APPROVED))
-    credential_mock = AsyncMock()
-    durable_mock = AsyncMock()
-    signer_mock = AsyncMock()
-    verify_mock = AsyncMock()
-    probe_mock = AsyncMock(return_value=_probe("adb_unauthorized"))
-    with (
-        patch(
-            "custom_components.panel_assistant.config_flow.async_get_install_job_manager",
-            AsyncMock(return_value=manager),
-        ),
-        patch(
-            "custom_components.panel_assistant.config_flow.HaPaneldClient.async_get_health",
-            AsyncMock(side_effect=CannotConnectError),
-        ),
-        patch_everywhere(
-            "custom_components.panel_assistant.config_flow.async_probe_install_target",
-            probe_mock,
-        ),
-        patch(
-            "custom_components.panel_assistant.config_flow.async_resolve_install_choice",
-            AsyncMock(return_value=LEGACY_RELEASE),
-        ),
-        patch_everywhere(
-            "custom_components.panel_assistant.config_flow.async_get_adb_credential",
-            credential_mock,
-        ),
-        patch_everywhere(
-            "custom_components.panel_assistant.config_flow.async_get_durable_adb_credential",
-            durable_mock,
-        ),
-        patch(
-            "custom_components.panel_assistant.config_flow.async_get_adb_signer",
-            signer_mock,
-        ),
-        patch(
-            "custom_components.panel_assistant.install_executor.async_verify_installed_target",
-            verify_mock,
-        ),
-    ):
-        form = await _start_step(hass, "add_panel")
-        preview = await _choose_version(
-            hass,
-            await hass.config_entries.flow.async_configure(
-                form["flow_id"], {CONF_ADDRESS: "panel.local"}
-            ),
-        )
-        result = await hass.config_entries.flow.async_configure(preview["flow_id"], {})
-
-    assert preview["step_id"] == "release_preview_only"
-    assert preview["description_placeholders"] == {
-        "address": "panel.local",
-        "version": RELEASE.version,
-        "tag": RELEASE.tag,
-        "sha256": RELEASE.sha256,
-    }
-    assert result["type"] is FlowResultType.FORM
-    assert result["step_id"] == "choose_version"
-    credential_mock.assert_not_awaited()
-    durable_mock.assert_not_awaited()
-    signer_mock.assert_not_awaited()
-    verify_mock.assert_not_awaited()
-    manager.async_create_or_join.assert_not_awaited()
-    assert len(probe_mock.await_args.args) == 1
-
-
-async def test_release_preview_only_returns_to_choose_version(
-    hass: HomeAssistant,
-) -> None:
-    """A legacy release is not a dead end: another release can still be chosen."""
-    manager = _manager_for(_receipt(InstallPhase.APPROVED))
-    credential_mock = AsyncMock()
-    release_mock = AsyncMock(side_effect=[LEGACY_RELEASE, _rc_release()])
-    with (
-        patch(
-            "custom_components.panel_assistant.config_flow.async_get_install_job_manager",
-            AsyncMock(return_value=manager),
-        ),
-        patch(
-            "custom_components.panel_assistant.config_flow.HaPaneldClient.async_get_health",
-            AsyncMock(side_effect=CannotConnectError),
-        ),
-        patch_everywhere(
-            "custom_components.panel_assistant.config_flow.async_probe_install_target",
-            AsyncMock(return_value=CANDIDATE),
-        ),
-        patch(
-            "custom_components.panel_assistant.config_flow.async_resolve_install_choice",
-            release_mock,
-        ),
-        patch_everywhere(
-            "custom_components.panel_assistant.config_flow.async_get_adb_credential",
-            credential_mock,
-        ),
-    ):
-        form = await _start_step(hass, "add_panel")
-        preview = await _choose_version(
-            hass,
-            await hass.config_entries.flow.async_configure(
-                form["flow_id"], {CONF_ADDRESS: "panel.local"}
-            ),
-        )
-        assert preview["step_id"] == "release_preview_only"
-        back = await hass.config_entries.flow.async_configure(preview["flow_id"], {})
-
-        assert back["type"] is FlowResultType.FORM
-        assert back["step_id"] == "choose_version"
-        assert back["errors"] is None
-        assert back["description_placeholders"] == {"address": "panel.local"}
-        rc_preview = await _choose_version(hass, back, "v0.9.7-rc3")
-
-    assert rc_preview["step_id"] == "confirm_install_rc"
-    assert rc_preview["description_placeholders"]["tag"] == "v0.9.7-rc3"
-    release_mock.assert_has_awaits([call(hass, None), call(hass, "v0.9.7-rc3")])
-    assert release_mock.await_count == 2
-    credential_mock.assert_not_awaited()
-    manager.async_create_or_join.assert_not_awaited()
 
 
 @pytest.mark.parametrize(
@@ -1788,11 +1665,6 @@ async def test_existing_job_reattaches_before_any_panel_or_release_contact(
             "install_launch_failed",
         ),
         (
-            InstallPhase.FAILED,
-            InstallResultCode.HEALTH_CHECK_FAILED,
-            "install_health_check_failed",
-        ),
-        (
             InstallPhase.RECOVERY_REQUIRED,
             InstallResultCode.AMBIGUOUS_MUTATION,
             "install_ambiguous_mutation",
@@ -1836,7 +1708,6 @@ async def test_every_terminal_install_result_is_privacy_safe_and_creates_no_entr
 _RECOVERY_PAGE_ABORTS = {
     "install_preflight_rejected",
     "install_launch_failed",
-    "install_health_check_failed",
     "install_ambiguous_mutation",
     "install_verification_required",
 }

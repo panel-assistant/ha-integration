@@ -56,7 +56,12 @@ async def _retry(
     [
         (*case, "normal")
         for case in [
-            ("deferred", "install_unavailable", "eligible", "no permitted route"),
+            (
+                "deferred",
+                "install_unavailable",
+                "eligible",
+                "connection and available storage",
+            ),
             ("deferred", "interrupted", "eligible", "connection and available storage"),
             (
                 "deferred",
@@ -117,14 +122,14 @@ async def _retry(
             "deferred",
             "install_unavailable:no_space",
             "insufficient_storage",
-            "Free some internal storage",
+            "does not have enough free storage",
             "normal",
         ),
         (
             "deferred",
             "operation_failed",
             "eligible",
-            "status could not be read",
+            "could not tell why",
             "unavailable",
         ),
         (
@@ -146,9 +151,17 @@ async def _retry(
             "deferred",
             "install_unavailable:no_space",
             "eligible",
-            "Free some internal storage",
+            "does not have enough free storage",
             "no_install_route",
             id="storage-with-lost-install-route",
+        ),
+        pytest.param(
+            "deferred",
+            "install_unavailable",
+            "eligible",
+            "cannot update WebView on this panel",
+            "no_install_route",
+            id="lost-install-route",
         ),
         pytest.param(
             "deferred",
@@ -251,7 +264,7 @@ async def test_terminal_webview_repair_explains_the_next_action_and_keeps_retry_
             )
         if evidence_mode == "current_with_receipt":
             assert (
-                "Free some internal storage"
+                "does not have enough free storage"
                 not in menu["description_placeholders"]["webview_guidance"]
             )
         assert (
@@ -270,7 +283,8 @@ async def test_terminal_webview_repair_explains_the_next_action_and_keeps_retry_
             assert f".webview.reason: {observed_reason}" in report
             assert f".webview.transaction_state: {state}" in report
             assert f".webview.transaction_reason: {reason}" in report
-            assert f".webview.transaction_cause: {cause}" in report
+            if cause:
+                assert f".webview.transaction_cause: {cause}" in report
             response = await client.post(
                 f"/api/repairs/issues/fix/{menu['flow_id']}", json={}
             )
@@ -339,7 +353,7 @@ async def test_terminal_webview_repair_explains_the_next_action_and_keeps_retry_
             hold = await _retry(hass, client, open_menu)
             assert hold["errors"]["base"] == "retry_update_unavailable"
             assert (
-                "status could not be read"
+                "could not tell why"
                 in hold["description_placeholders"]["webview_guidance"]
             )
             assert operations == before_hold

@@ -56,7 +56,9 @@ def _document_rules(
                 raise ValueError("Expected a schema 2 profile.")
             platform = parsed.get("platform", {})
             if not isinstance(platform, dict):
-                raise ValueError("Expected a platform mapping.")
+                raise ValueError(
+                    "The platform line must have its settings indented below it."
+                )
             declarations = platform.get("vendor_mdns", [])
             limit = _VENDOR_MDNS["maximum_items"]
             if not isinstance(declarations, list) or len(declarations) > limit:
@@ -69,7 +71,10 @@ def _document_rules(
                     not isinstance(declaration, str)
                     or _PATTERN.fullmatch(declaration) is None
                 ):
-                    raise ValueError("Expected an instance glob and service name.")
+                    raise ValueError(
+                        "Each vendor_mdns entry must look like "
+                        "ShellyWallDisplay-*._shelly._tcp."
+                    )
                 instance, _, service = declaration.lower().partition(".")
                 service_type = f"{service}.local."
                 name = (
@@ -235,8 +240,11 @@ class ProfileDiscoveryRuntime:
                 self._retry.cancel()
                 self._retry = None
         except Exception as err:  # An unavailable shared network is retryable.
-            self._subscription_error = f"Profile discovery subscription failed: {err}"
-            _LOGGER.warning("%s", self._subscription_error)
+            self._subscription_error = (
+                "Panel Assistant could not use these rules to look for panels. "
+                f"It tries again every {_RETRY_SECONDS} seconds."
+            )
+            _LOGGER.warning("Profile discovery subscription failed: %s", err)
             self._schedule_retry()
 
     @callback

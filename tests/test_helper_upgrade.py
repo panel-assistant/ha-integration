@@ -70,6 +70,7 @@ def _upgrade(
     if paired:
         entity.coordinator._entry_id = entry.entry_id
         session = SimpleNamespace(
+            token="session",
             capabilities={"management"},
             did=entry.unique_id,
             app_version=version,

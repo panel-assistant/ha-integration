@@ -13,7 +13,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 
 from .client import LEGACY_HELPER_FAILURE
-from .client_errors import UpdateRejectedError
+from .client_errors import PanelStorageFullError, UpdateRejectedError
 from .const import DOMAIN
 from .failure_issues import async_request_adb_authorization
 from .release import ReleaseArtifact, is_feed_build_tag
@@ -48,6 +48,8 @@ class _UpdateRefusalError(ServiceValidationError, HTTPBadRequest):
 
 def refusal_error(panel: str, refusal: UpdateRejectedError) -> _UpdateRefusalError:
     """The panel's own reason, when its install result gave one."""
+    if isinstance(refusal, PanelStorageFullError):
+        return PanelNoSpaceError(panel)
     reason = str(refusal)
     if reason.startswith("refused ("):
         reason = reason.removeprefix("refused (").removesuffix(")")
@@ -103,6 +105,22 @@ class PanelInstallFailureError(_KeyedUpdateRefusalError):
         )
 
 
+class PanelNoSpaceError(PanelInstallFailureError):
+    """The panel has no room for the update, by its report or its own refusal."""
+
+    def __init__(self, panel: str) -> None:
+        message = (
+            f"{panel} does not have enough free storage for this update. "
+            "Restart the panel, unlock it if it asks, then try again. If there is "
+            "still not enough room, remove apps you do not use in the panel's "
+            "Android settings."
+        )
+        super().__init__(panel, "no_space", message)
+        self._message = message
+        self.translation_key = "update_no_space"
+        self.translation_placeholders = {"panel": panel}
+
+
 class PanelInstallOutcomeUnknownError(PanelInstallFailureError):
     """Completion timed out after the panel reported an ambiguous APK result."""
 
@@ -146,9 +164,9 @@ def adb_authorization_error(
     """Raise the authorization Repair and say what the owner must approve."""
     async_request_adb_authorization(hass, entry_id)
     return HomeAssistantError(
-        f"ADB authorization is missing for {panel}. "
-        "Open its Home Assistant Repair to authorize updates, then approve "
-        "Allow debugging on that panel when asked.",
+        f"Updates are not allowed on {panel} yet. Open Home Assistant Repairs and "
+        f"select Allow updates on {panel}, then tap Allow on the panel's "
+        '"Allow debugging?" prompt.',
         translation_domain=DOMAIN,
         translation_key="adb_authorization_required",
         translation_placeholders={"panel": panel},
@@ -160,8 +178,9 @@ def route_unavailable_reason(error: Exception | None, *, has_adb_artifact: bool)
     return (
         str(error)
         if isinstance(error, HomeAssistantError)
-        else "Panel Assistant has no verified signed build for this ADB update."
+        else "Home Assistant has no app update it can send to this panel at the moment."
         if not has_adb_artifact
-        else "The panel cannot install this update itself, and Panel "
-        "Assistant has no usable authorized ADB route."
+        else "Home Assistant cannot send app updates to this panel at the moment. "
+        "Check that the panel is on and connected to your network. If Home "
+        "Assistant Repairs lists a problem for this panel, follow it."
     )

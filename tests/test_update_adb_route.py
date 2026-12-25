@@ -336,8 +336,8 @@ async def test_adb_update_result_fences_only_unresolved_builds_in_finish_setup(
             hass, entry.entry_id, f"{health.version} build {prior_build}", prior
         )
 
-    async def complete_adb_attempt(*args, before_install, before_stage=None):
-        assert before_stage is None
+    async def complete_adb_attempt(*args, before_install, before_stage):
+        before_stage()
         await before_install()
         assert await async_setup_update_pending(hass, entry.entry_id, health)
         if refused:
@@ -397,8 +397,8 @@ async def test_adb_refusal_preserves_earlier_same_build_after_concurrent_dismiss
     entry = route.entry
     health = _adb_update_with_owed_setup(hass, route)
 
-    async def lost_result(*args, before_install, before_stage=None):
-        assert before_stage is None
+    async def lost_result(*args, before_install, before_stage):
+        before_stage()
         await before_install()
         raise InstallAdbError(InstallAdbErrorCode.INSTALL_AMBIGUOUS)
 
@@ -410,8 +410,8 @@ async def test_adb_refusal_preserves_earlier_same_build_after_concurrent_dismiss
 
     admitted, resume = asyncio.Event(), asyncio.Event()
 
-    async def refused_attempt(*args, before_install, before_stage=None):
-        assert before_stage is None
+    async def refused_attempt(*args, before_install, before_stage):
+        before_stage()
         await before_install()
         admitted.set()
         await resume.wait()
@@ -736,7 +736,7 @@ async def test_existing_protected_panel_requires_explicit_authorization(
     assert_repair_links(issue)
     assert issue.data == {"entry_id": entry.entry_id}
     # A missing ADB authorization is a problem for the owner, never a bridge waiting.
-    assert "ADB authorization" in (
+    assert "Allow updates on Kitchen display" in (
         route.entity.extra_state_attributes.get("update_unavailable_reason") or ""
     )
     with pytest.raises(HomeAssistantError) as caught:
@@ -1227,7 +1227,9 @@ async def test_adb_update_defers_on_explicit_backup_busy(
     with pytest.raises(HomeAssistantError) as caught:
         await route.entity.async_install(None, False)
 
-    assert caught.value.translation_key == "update_busy"
+    assert caught.value.translation_key == (
+        "update_busy" if retry == "busy" else "panel_backup_failed"
+    )
     assert route.client.async_backup_panel.await_count == 2
     status.assert_not_awaited()
     route.client.async_stage_apk.assert_not_awaited()

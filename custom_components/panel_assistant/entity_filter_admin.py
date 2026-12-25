@@ -43,6 +43,7 @@ from .entity_filter_seed_schema import ManualEditError
 from .entity_filter_store import DATA_DOCUMENTS
 from .entity_filter_volume import async_entity_volume
 from .lovelace_adapter import AnalysisUnavailable, dashboard_registry
+from .subscription_end import send_ended
 
 _DATA_REGISTERED = "entity_filter_admin_registered"
 _DATA_SUBSCRIPTIONS = "entity_filter_admin_subscriptions"
@@ -519,6 +520,8 @@ class _DocumentSubscription:
     def _disconnected(self) -> None:
         # Core8 iterates the live mapping; Core11 deletes this key after calling
         # us. Only deliberate owner termination may remove its mapping entry.
+        if not self.closed:
+            send_ended(self.connection, self.msg_id)
         self.close(remove_subscription=False)
 
     @callback

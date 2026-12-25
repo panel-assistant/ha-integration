@@ -27,6 +27,7 @@ from aiohttp import (
     ConnectionTimeoutError,
 )
 from aiohttp.client_reqrep import ConnectionKey
+from homeassistant.components import persistent_notification
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import device_registry as dr
@@ -407,6 +408,20 @@ async def test_tab_settings_send_a_notice_naming_the_tab(
     assert await _events(hass, client) == [{"kind": "changed", "topic": "search"}]
 
 
+async def test_a_notification_raised_or_dismissed_sends_its_notice(
+    hass: HomeAssistant, hass_ws_client: WsClientFactory, entry: MockConfigEntry
+) -> None:
+    client = await _subscribe(hass, hass_ws_client)
+    await _events(hass, client)
+    notice = [{"kind": "changed", "topic": "notifications"}]
+
+    persistent_notification.async_create(hass, "Hello", notification_id="one")
+    persistent_notification.async_create(hass, "Hello again", notification_id="one")
+    assert await _events(hass, client) == notice, "a burst is one event"
+    persistent_notification.async_dismiss(hass, "one")
+    assert await _events(hass, client) == notice
+
+
 async def test_a_profile_library_change_sends_the_profiles_notice(
     hass: HomeAssistant, hass_ws_client: WsClientFactory, entry: MockConfigEntry
 ) -> None:
@@ -542,14 +557,21 @@ async def test_sidebar_follows_the_repository_switch_when_it_is_enabled_or_remov
     assert await _events(hass, client) == [snapshot("unknown", repository)]
 
 
-async def test_unsubscribing_ends_the_pushes(
+async def test_unsubscribing_ends_the_pushes_and_says_so_first(
     hass: HomeAssistant, hass_ws_client: WsClientFactory, entry: MockConfigEntry
 ) -> None:
+    """After a reconnect another part of the page can end the list by its number.
+
+    The frontend's connection forgets a subscription on the answer to its end, so
+    the sidebar hears only what comes before that answer.
+    """
     client = await _subscribe(hass, hass_ws_client)
     await _events(hass, client)
     await client.send_json_auto_id(
         {"type": "unsubscribe_events", "subscription": client.subscription}
     )
+    last = await client.receive_json()
+    assert (last["id"], last["event"]) == (client.subscription, {"kind": "ended"})
     assert (await client.receive_json())["success"]
     await _poll(hass, entry, {STORED: CannotConnectError()})
     assert await _events(hass, client) == []

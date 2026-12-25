@@ -5,7 +5,7 @@ import { element, option, showHelp } from './dom-build.mjs';
 import { keyedRows, setAttr, setHidden, setText } from './dom-update.mjs';
 import { formatFrontendMessage, frontendMessages } from './frontend-localization.mjs';
 
-const ERRORS = { panel_unavailable: 'gestureErrorPanel', gesture_reset_refused: 'gestureErrorRefused' };
+const ERRORS = { panel_unavailable: 'gestureErrorPanel', gesture_reset_refused: 'gestureErrorRefused', gesture_unavailable: 'gestureErrorOldApp' };
 // A chosen action whose text is longer than this is also shown in full under the label, since the menu
 // cuts it short (the approved Gestures card design, version 6).
 const FULL_NAME_AFTER = 20;

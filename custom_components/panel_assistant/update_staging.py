@@ -73,6 +73,7 @@ from .update_errors import UPDATE_LOGGER as _LOGGER
 from .update_errors import (
     PanelInstallFailureError,
     PanelInstallOutcomeUnknownError,
+    PanelNoSpaceError,
     _update_error,
     _UpdateRefusalError,
     _verification_error,
@@ -226,6 +227,23 @@ class BuildDelivery:
         """The session for paired panels, with HTTP available to legacy panels."""
         return SessionFirst(hass, self._entry_id, lambda: self._coordinator.client)
 
+    def _require_room(self, artifact: ReleaseArtifact) -> None:
+        """Check again: a backup or download before this can take minutes."""
+        if self._offer.fits(artifact) is False:
+            raise PanelNoSpaceError(self._panel_name())
+
+    def _before_transfer(
+        self, artifact: ReleaseArtifact, retry_guard: Callable[[], None] | None
+    ) -> Callable[[], None]:
+        """The last check on every route, run as the transfer is asked for."""
+
+        def check() -> None:
+            if retry_guard is not None:
+                retry_guard()
+            self._require_room(artifact)
+
+        return check
+
     async def async_deliver_build(
         self,
         hass: HomeAssistant,
@@ -280,8 +298,12 @@ class BuildDelivery:
                 )
             if retry_guard is not None:
                 retry_guard()
+            # First, because a renderer that lost its room is no longer allowed.
+            self._require_room(artifact)
             await self._offer.async_admit(artifact)
-            staged = await carrier.async_stage_apk(apk, before_dispatch=retry_guard)
+            staged = await carrier.async_stage_apk(
+                apk, before_dispatch=self._before_transfer(artifact, retry_guard)
+            )
             if retry_guard is not None:
                 retry_guard()
 
@@ -597,15 +619,19 @@ class BuildDelivery:
                     )
                 else:
                     message = (
-                        f"Update stopped for {panel} because Panel Assistant could not "
-                        "verify a fresh backup after the panel was busy. "
-                        "Try the update again when the panel can make a backup."
+                        f"Update stopped for {panel}, and nothing was installed. The "
+                        "panel was busy, and Panel Assistant then could not save a "
+                        "fresh backup of it. In Panel Assistant, open **All panels**, "
+                        "choose the **Backups** tab and select **Back up now** for "
+                        f"{panel}. When that works, start the update again."
                     )
             else:
                 message = (
-                    f"Panel Assistant could not save a pre-update backup for {panel}. "
-                    "If the update fails, recovery will be limited without a fresh "
-                    "backup."
+                    f"Panel Assistant could not save a fresh backup of {panel}, so "
+                    "this update is going ahead without one. If the update fails, "
+                    "recovery may be limited. Afterwards, open **All panels** in Panel "
+                    "Assistant, choose the **Backups** tab and select **Back up now** "
+                    f"for {panel}."
                 )
             _LOGGER.warning("%s (%s: %s)", message, type(err).__name__, err)
             persistent_notification.async_create(
@@ -614,10 +640,13 @@ class BuildDelivery:
                 title="Pre-update backup failed",
                 notification_id=notification_id,
             )
-            if session_required:
+            if session_required or (retrying and isinstance(err, UpdateBusyError)):
                 raise
             if retrying:
-                raise UpdateBusyError("pre-update backup still unavailable") from err
+                raise _update_error(
+                    "panel_backup_failed",
+                    "The panel could not be backed up, so nothing was installed",
+                ) from err
             return None
 
         persistent_notification.async_dismiss(hass, notification_id)
@@ -707,6 +736,7 @@ class BuildDelivery:
             expected_build=expected_build,
         )
         fresh_target, fresh_credential = fresh if fresh else (None, None)
+        self._require_room(artifact)
         if (
             rechecked_entry is not entry
             or rechecked_did != did
@@ -767,7 +797,7 @@ class BuildDelivery:
                     credential.signer,
                     descriptor,
                     apk_path,
-                    before_stage=retry_guard,
+                    before_stage=self._before_transfer(artifact, retry_guard),
                     before_install=admit_install,
                 )
         except InstallAdbError as err:

@@ -3,6 +3,7 @@ import { createProfileEditor, loadProfileEditor } from './profile-editor-loader.
 
 // The editor's height when nobody has dragged it: about 34 lines of the shared editor's type.
 const EDITOR_LINES = 34;
+const SEVERITY = { error: 'levelError', warning: 'levelWarning', info: 'levelInfo' };
 
 // Where an issue sits in the YAML. The panel reports a dotted path such as display.width_px, and
 // sometimes an offset; without one, each key of the path is looked for below the previous one.
@@ -32,7 +33,7 @@ function issueRange(yaml, issue) {
 // Check, its height and its full window. It knows nothing of which profile the text belongs to.
 export class ProfilesEditor {
   #root; #host; #changedByHand; #moved;
-  #editor; #editable=false; #quiet=false; #started=false; #theme=''; #language;
+  #editor; #plain; #codeEditor=null; #editable=false; #quiet=false; #started=false; #theme=''; #language;
   #schema=null; #issues=null; #diff=null;
   #$ = id => this.#root.querySelector(`#pr-${id}`);
   get #m() { return frontendMessages('profiles',this.#host.hass()?.language); }
@@ -44,7 +45,7 @@ export class ProfilesEditor {
     this.#root=root; this.#host=host; this.#changedByHand=changed; this.#moved=moved;
     // The page's textarea is the editor until the app's coloured editor loads, and stays if it never
     // does. Everything reads and writes the text through this object.
-    this.#editor = createProfileEditor(this.#$('editor'), {
+    this.#editor = this.#plain = createProfileEditor(this.#$('editor'), {
       textarea: this.#$('yaml'),
       codeEditor: null,
       readOnly: true,
@@ -69,14 +70,22 @@ export class ProfilesEditor {
 
   get text() { return this.#editor.getValue(); }
 
-  // Text the page puts in, which is not an edit; old issues and changes do not describe it.
-  setText(value,editable) {
+  // Text the page puts in, which is not an edit; old issues and changes do not describe it. same: it is still the
+  // profile that was open, so the owner's own undo steps stay.
+  setText(value,editable,same=false) {
     this.#editable=editable;this.#issues=null;this.#diff=null;
-    this.#quiet=true;
-    try{this.#editor.setValue(value);this.#editor.setReadOnly(!editable);}finally{this.#quiet=false;}
+    // Undo must not reach another profile's text, so each profile gets a coloured editor of its own.
+    if(this.#codeEditor&&!(same&&value===this.text))this.#create(value);
+    else{if(value!==this.text)this.#editor.setValue(value);this.#editor.setReadOnly(!editable);}
     this.#render();
   }
-  unlock() { this.#editable=true;this.#editor.setReadOnly(false); }
+  // The open text becomes a copy's own: it can be edited, and Undo stops at it, as for any other profile. A Check of it still holds.
+  startCopy() {
+    this.#editable=true;
+    if(this.#codeEditor)this.#create(this.text);
+    else this.#editor.setReadOnly(false);
+    this.#render();
+  }
   setSchema(fields) { this.#schema=fields;this.#editor.setSchema(fields??[]); }
   // What a Check found (null before one; an issue without words of its own names a page text by `key`), and the panel's comparison with its active profile when it sent one.
   report(issues,diff=null) { this.#issues=issues;this.#diff=diff;this.#render(); }
@@ -122,8 +131,11 @@ export class ProfilesEditor {
   // Dragging the bar under the editor, or its arrow keys, sets the editor's height.
   #grip() {
     const grip=this.#$('grip'),frame=this.#$('editor-frame');
+    // The bar's value is the editor's height in pixels. There is no greatest height, so the maximum gives way.
+    const say=height=>{grip.setAttribute('aria-valuenow',String(height));grip.setAttribute('aria-valuemax',String(Math.max(2000,height)));};
     if(frame.style)frame.style.height=`calc(${EDITOR_LINES} * 1.45 * 13px + 8px)`;
-    const set=height=>{frame.style.height=`${Math.max(160,Math.round(height))}px`;};
+    say(Math.round(EDITOR_LINES*1.45*13+8));
+    const set=height=>{const px=Math.max(160,Math.round(height));frame.style.height=`${px}px`;say(px);};
     let start=0,from=0;
     grip.addEventListener('pointerdown',event=>{start=event.clientY;from=frame.getBoundingClientRect().height;grip.setPointerCapture?.(event.pointerId);});
     grip.addEventListener('pointermove',event=>{if(grip.hasPointerCapture?.(event.pointerId))set(from+event.clientY-start);});
@@ -143,35 +155,46 @@ export class ProfilesEditor {
       this.#started = false;
       return;
     }
+    this.#codeEditor = codeEditor;
+    this.#create(this.text);
+    this.#render();
+  }
+  // Puts a new coloured editor holding value in place of the current one, or the plain field when it cannot be made.
+  #create(value) {
     const host = this.#$('editor');
-    let editor;
+    const previous = this.#editor;
+    host.hidden = false;
     this.#quiet = true;
     try {
-      host.hidden = false;
-      editor = codeEditor.create(host, {
-        value: this.text,
+      this.#editor = this.#codeEditor.create(host, {
+        value,
         readOnly: !this.#editable,
         theme: this.#wantedTheme ?? undefined,
         invalidDiagnostic: this.#m.invalidProfile,
         onChange: () => this.#changed(),
       });
     } catch {
-      host.hidden = true;
-      return;
+      this.#codeEditor = null;
+      this.#editor = this.#plain;
+      this.#plain.setValue(value);
+      this.#plain.setReadOnly(!this.#editable);
     } finally {
       this.#quiet = false;
     }
-    this.#$('yaml').hidden = true;
-    this.#editor = editor;
+    previous.destroy?.();
+    host.hidden = !this.#codeEditor;
+    this.#$('yaml').hidden = !!this.#codeEditor;
+    // The visible label names the hidden textarea, so the coloured editor takes its name from it here.
+    host.querySelector?.('.cm-content')?.setAttribute('aria-labelledby', 'pr-yaml-label');
     this.#theme = this.#wantedTheme ?? '';
-    if (this.#schema) editor.setSchema(this.#schema);
-    this.#render();
+    if (this.#schema) this.#editor.setSchema(this.#schema);
   }
 
   // One row per issue, by severity, and the same issues marked in the editor where they can be placed.
   #render() {
     this.#language = this.#host.hass()?.language;
     const m = this.#m;
+    const levels = frontendMessages('allPanels', this.#language);
     const root = this.#$('issues');
     root.replaceChildren();
     const yaml = this.text;
@@ -187,12 +210,12 @@ export class ProfilesEditor {
       const severity = ['info', 'warning', 'error'].includes(raw) ? raw : 'error';
       const row = document.createElement('div');
       row.className = `profile-issue ${severity}`;
-      const at = [];
+      const at = [levels[SEVERITY[severity]]];
       if (issue.path) at.push(String(issue.path));
       if (issue.line) at.push(issue.column ? formatFrontendMessage(m.lineColumn, { line: issue.line, column: issue.column }) : `line ${issue.line}`);
       const loc = document.createElement('span');
       loc.className = 'profile-issue-loc';
-      loc.textContent = at.join(' · ') || severity;
+      loc.textContent = at.join(' · ');
       const message = document.createElement('span');
       message.textContent = String(issue.message || issue.code || m[issue.key] || m.invalidProfile);
       row.append(loc, message);
@@ -214,7 +237,7 @@ export class ProfilesEditor {
     if (!this.#diff.length) {
       const empty = document.createElement('p');
       empty.className = 'profile-empty';
-      empty.textContent = this.#diff ? m.compareNoChanges : m.comparePending;
+      empty.textContent = m.compareNoChanges;
       root.append(empty);
       return;
     }

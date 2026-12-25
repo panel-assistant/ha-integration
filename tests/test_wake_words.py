@@ -893,6 +893,13 @@ def test_parse_manifest_accepts_step_and_window_at_max_bounds() -> None:
     assert parsed["micro"]["sliding_window_size"] == 1000
 
 
+def _warned(caplog: pytest.LogCaptureFixture, reason: str) -> bool:
+    return any(
+        record.levelname == "WARNING" and reason in record.getMessage()
+        for record in caplog.records
+    )
+
+
 def _removals(peer: SessionPanel) -> list[dict[str, Any]]:
     return [e for e in peer.events if e.get("op") == "voice.wake_words.remove"]
 
@@ -946,13 +953,25 @@ async def test_a_wake_word_imported_on_the_card_reaches_every_panel_and_is_chose
 
 
 @pytest.mark.parametrize(
-    ("name", "manifest", "model", "reason"),
+    ("name", "manifest", "model", "code", "reason"),
     [
-        ("okay_nabu.json", MANIFEST, MODEL, "bundled"),
-        ("!!.json", MANIFEST, MODEL, "name"),
-        ("hey_pickle.json", '{"type":"micro"}', MODEL, "micro section"),
-        ("hey_pickle.json", MANIFEST.replace("0.9", "1.9"), MODEL, "cutoff"),
-        ("hey_pickle.json", MANIFEST, b"", "empty"),
+        ("okay_nabu.json", MANIFEST, MODEL, "wake_word_name", "bundled"),
+        ("!!.json", MANIFEST, MODEL, "wake_word_name", "name"),
+        (
+            "hey_pickle.json",
+            '{"type":"micro"}',
+            MODEL,
+            "wake_word_refused",
+            "micro section",
+        ),
+        (
+            "hey_pickle.json",
+            MANIFEST.replace("0.9", "1.9"),
+            MODEL,
+            "wake_word_refused",
+            "cutoff",
+        ),
+        ("hey_pickle.json", MANIFEST, b"", "wake_word_refused", "empty"),
     ],
 )
 async def test_a_card_import_the_app_would_refuse_is_not_kept(
@@ -963,7 +982,9 @@ async def test_a_card_import_the_app_would_refuse_is_not_kept(
     name: str,
     manifest: str,
     model: bytes,
+    code: str,
     reason: str,
+    caplog: pytest.LogCaptureFixture,
 ) -> None:
     kitchen, hall, _ = panels
     reply = await _card(
@@ -974,8 +995,8 @@ async def test_a_card_import_the_app_would_refuse_is_not_kept(
         manifest=manifest,
         model=base64.b64encode(model).decode() or "AA",
     )
-    assert reply["error"]["code"] == "wake_word_refused", reply
-    assert reason in reply["error"]["message"]
+    assert reply["error"]["code"] == code, reply
+    assert _warned(caplog, reason)
     assert await wake_words.async_get_shared_wake_words(hass).async_words() == []
     assert _imports(kitchen) == _imports(hall) == []
 
@@ -1033,14 +1054,129 @@ async def test_a_card_import_never_replaces_a_kept_word_of_the_same_name(
         model=base64.b64encode(MODEL + b"untested").decode(),
     )
 
-    assert reply["error"]["code"] == "wake_word_refused", reply
-    assert "remove it" in reply["error"]["message"]
+    assert reply["error"]["code"] == "wake_word_name", reply
     # The model the panels use stays kept, and no panel is sent the new bytes.
     assert await shared.async_words() == kept
     model_dir = Path(hass.config.path(".storage", f"{DOMAIN}.wake_word_models"))
     model = model_dir / f"{kept[0].sha256}.tflite"
     assert await hass.async_add_executor_job(model.read_bytes) == MODEL
     assert len(_imports(kitchen)) == len(_imports(hall)) == 1
+
+
+@pytest.mark.parametrize("held", [None, b"the owner's own model"])
+async def test_removing_a_word_ends_its_repair_and_a_corrected_import_is_sent(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    entry: MockConfigEntry,  # noqa: F811
+    panels: tuple[SessionPanel, SessionPanel, MockConfigEntry],
+    held: bytes | None,
+) -> None:
+    """The panel refused the word, or kept its own model of that name."""
+    kitchen, hall, hall_entry = panels
+
+    async def refused(event: dict[str, Any]) -> dict[str, Any]:
+        return {
+            "outcome": "refused",
+            "code": "invalid_value",
+            "result": {"error": "the model was not accepted by the wake-word engine"},
+        }
+
+    kitchen.answers["voice.wake_words.import"] = _installed
+    hall.answers["voice.wake_words.import"] = refused
+    if held is not None:
+        await _report(hall, _word(held))
+
+    async def upload(manifest: str) -> None:
+        reply = await _card(
+            hass,
+            hass_ws_client,
+            type="panel_assistant/voice/import",
+            name="hey_pickle.json",
+            manifest=manifest,
+            model=base64.b64encode(MODEL).decode(),
+        )
+        assert reply["success"], reply
+        await hass.async_block_till_done(wait_background_tasks=True)
+
+    await _card(
+        hass,
+        hass_ws_client,
+        type="panel_assistant/voice/set",
+        wake_words=["okay_nabu"],
+    )
+    await upload(MANIFEST)
+    repair = f"wake_word_{hall_entry.entry_id}_hey_pickle"
+    assert ir.async_get(hass).async_get_issue(DOMAIN, repair) is not None
+    sent = len(_imports(hall))
+
+    reply = await _card(
+        hass,
+        hass_ws_client,
+        type="panel_assistant/voice/remove",
+        wake_word="hey_pickle",
+    )
+    assert reply["success"], reply
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert ir.async_get(hass).async_get_issue(DOMAIN, repair) is None
+
+    # The panel no longer holds a model of its own, and the .json is corrected.
+    await _report(hall)
+    hall.answers["voice.wake_words.import"] = _installed
+    corrected = json.dumps(json.loads(MANIFEST) | {"author": "Corrected"})
+    await upload(corrected)
+    assert len(_imports(hall)) == sent + 1
+    assert _imports(hall)[-1]["args"]["manifest"] == corrected
+    assert ir.async_get(hass).async_get_issue(DOMAIN, repair) is None
+
+
+async def test_a_refusal_that_arrives_after_the_word_is_removed_raises_no_repair(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    panels: tuple[SessionPanel, SessionPanel, MockConfigEntry],
+) -> None:
+    kitchen, hall, hall_entry = panels
+    asked, answer = asyncio.Event(), asyncio.Event()
+
+    async def refused(event: dict[str, Any]) -> dict[str, Any]:
+        asked.set()
+        await answer.wait()
+        return {
+            "outcome": "refused",
+            "code": "invalid_value",
+            "result": {"error": "the model was not accepted by the wake-word engine"},
+        }
+
+    kitchen.answers["voice.wake_words.import"] = _installed
+    hall.answers["voice.wake_words.import"] = refused
+    await _card(
+        hass,
+        hass_ws_client,
+        type="panel_assistant/voice/set",
+        wake_words=["okay_nabu"],
+    )
+    admin = await hass_ws_client(hass)
+
+    async def send(**message: Any) -> None:
+        # Not _card: it waits for the install that is still held here.
+        await admin.send_json_auto_id(message)
+        async with asyncio.timeout(10):
+            reply = await admin.receive_json()
+        assert reply["success"], reply
+
+    await send(
+        type="panel_assistant/voice/import",
+        name="hey_pickle.json",
+        manifest=MANIFEST,
+        model=base64.b64encode(MODEL).decode(),
+    )
+    async with asyncio.timeout(5):
+        await asked.wait()
+    await send(type="panel_assistant/voice/remove", wake_word="hey_pickle")
+    answer.set()
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+    repair = f"wake_word_{hall_entry.entry_id}_hey_pickle"
+    assert ir.async_get(hass).async_get_issue(DOMAIN, repair) is None
 
 
 async def test_removing_a_word_deletes_the_sent_copies_and_reaches_a_panel_later(
@@ -1098,7 +1234,7 @@ async def test_removing_a_word_deletes_the_sent_copies_and_reaches_a_panel_later
     refused = await _card(
         hass, hass_ws_client, type="panel_assistant/voice/remove", wake_word="okay_nabu"
     )
-    assert refused["error"]["code"] == "wake_word_refused"
+    assert refused["error"]["code"] == "wake_word_unavailable"
 
 
 COMMUNITY_MANIFEST = (
@@ -1154,6 +1290,7 @@ async def test_a_community_word_is_downloaded_once_checked_against_its_pins(
     panels: tuple[SessionPanel, SessionPanel, MockConfigEntry],
     pin: dict[str, Any],
     reason: str | None,
+    caplog: pytest.LogCaptureFixture,
 ) -> None:
     kitchen, hall, _ = panels
     for peer in (kitchen, hall):
@@ -1171,8 +1308,8 @@ async def test_a_community_word_is_downloaded_once_checked_against_its_pins(
         )
     kept = await wake_words.async_get_shared_wake_words(hass).async_words()
     if reason is not None:
-        assert reply["error"]["code"] == "wake_word_refused", reply
-        assert reason in reply["error"]["message"]
+        assert reply["error"]["code"] == "wake_word_download_failed", reply
+        assert _warned(caplog, reason)
         assert kept == []
         assert _imports(kitchen) == _imports(hall) == []
         return

@@ -813,6 +813,24 @@ async def test_resume_keeps_the_token_only_briefly_and_for_the_same_sign_in(
     assert fresh != url
 
 
+async def test_a_session_ended_by_its_number_says_so_and_can_be_resumed(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    entry: MockConfigEntry,
+    live: SessionPanel,
+) -> None:
+    ws = await hass_ws_client(hass)
+    subscription, url = await _open_session(ws, entry.entry_id)
+    await ws.send_json_auto_id(
+        {"type": "unsubscribe_events", "subscription": subscription}
+    )
+    last = await _receive(ws)
+    assert (last["id"], last["event"]) == (subscription, {"kind": "ended"})
+    assert (await _receive(ws))["success"]
+    _, resumed = await _open_session(ws, entry.entry_id, resume=url.split("/")[4])
+    assert resumed == url
+
+
 async def test_resume_from_another_sign_in_gets_a_new_token(
     hass: HomeAssistant,
     hass_ws_client: WsClientFactory,
@@ -2032,7 +2050,7 @@ async def test_without_a_session_that_serves_the_sidebar_the_request_rejects(
     ] == "panel_unavailable"
 
 
-async def _subscribe(ws: Any, entry_id: str, command_id: str) -> None:
+async def _send_subscribe(ws: Any, entry_id: str, command_id: str) -> None:
     await ws.send_json_auto_id(
         {
             "type": "panel_assistant/ui",
@@ -2045,6 +2063,10 @@ async def _subscribe(ws: Any, entry_id: str, command_id: str) -> None:
             },
         }
     )
+
+
+async def _subscribe(ws: Any, entry_id: str, command_id: str) -> None:
+    await _send_subscribe(ws, entry_id, command_id)
     assert (await _receive(ws))["success"]
     applied = await _receive(ws)
     # The applied answer is the first event, under the page's own ID.
@@ -2090,6 +2112,40 @@ async def test_an_update_reaches_only_its_subscriber_until_the_browser_leaves(
     ended = await live.event("unsubscribe")
     assert ended["args"]["subscription"] == request["command_id"]
     assert ended["origin"] == request["origin"]
+
+
+@pytest.mark.parametrize("answered", [True, False])
+async def test_a_subscription_ended_by_its_number_says_so_and_leaves_the_panel(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    entry: MockConfigEntry,
+    live: SessionPanel,
+    answered: bool,
+) -> None:
+    """Home Assistant's own page can end it by a number of the old connection."""
+    answer = asyncio.Event()
+
+    async def subscribed(event: dict[str, Any]) -> dict[str, Any]:
+        await answer.wait()
+        return await _subscribed(event)
+
+    live.answers.update({"subscribe": subscribed, "unsubscribe": _applied})
+    browser = await hass_ws_client(hass)
+    await _send_subscribe(browser, entry.entry_id, "s1")
+    number = (await _receive(browser))["id"]
+    request = await live.event("subscribe")
+    if answered:
+        answer.set()
+        assert (await _receive(browser))["event"]["outcome"] == "applied"
+    await browser.send_json_auto_id(
+        {"type": "unsubscribe_events", "subscription": number}
+    )
+    last = await _receive(browser)
+    assert (last["id"], last["event"]) == (number, {"kind": "ended"})
+    assert (await _receive(browser))["success"]
+    answer.set()
+    left = await live.event("unsubscribe")
+    assert left["args"]["subscription"] == request["command_id"]
 
 
 async def test_a_subscription_ends_with_the_panel_session(

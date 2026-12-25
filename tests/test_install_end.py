@@ -191,6 +191,24 @@ async def test_a_job_whose_download_cannot_be_removed_stays_and_is_tried_again(
     assert (await _stored(hass, receipt.job_id)).phase is InstallPhase.FAILED
 
 
+@pytest.mark.parametrize("phase", [*PANEL_UNTOUCHED, InstallPhase.STAGING])
+async def test_a_stalled_install_its_owner_had_cancelled_ends_as_cancelled(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, phase: InstallPhase
+) -> None:
+    """Only once a copy may have begun does the cancel still end as a failure."""
+    receipt, manager = await seed_phase(hass, phase)
+    await manager.async_request_cancel(receipt.job_id, receipt.revision)
+    executor = await async_get_install_executor(hass)
+    freezer.tick(timedelta(minutes=16))
+
+    (ended,) = await executor.async_end_stalled_jobs()
+    await hass.async_block_till_done()
+
+    copying = phase is InstallPhase.STAGING
+    assert ended.phase is (InstallPhase.FAILED if copying else InstallPhase.CANCELLED)
+    assert bool(ir.async_get(hass).issues) is copying
+
+
 async def test_a_live_install_is_never_ended_under_its_worker(
     hass: HomeAssistant, harness: Harness, freezer: FrozenDateTimeFactory
 ) -> None:
@@ -204,7 +222,10 @@ async def test_a_live_install_is_never_ended_under_its_worker(
     await harness.stage_entered.wait()
     freezer.tick(timedelta(hours=2))
 
-    assert await executor.async_end_stalled_jobs(stopped_now=True) == ()
+    assert (
+        await executor.async_end_stalled_jobs(stopped_serial=receipt.target.adb_serial)
+        == ()
+    )
     live = await _stored(hass, receipt.job_id)
     assert live.phase is InstallPhase.STAGING
     assert executor.can_cancel(live)
@@ -224,7 +245,10 @@ async def test_an_install_another_dialog_is_completing_is_left_to_it(
     assert await executor._async_acquire_finalizer(receipt.job_id, "dialog_one")
     freezer.tick(timedelta(hours=25))
 
-    assert await executor.async_end_stalled_jobs(stopped_now=True) == ()
+    assert (
+        await executor.async_end_stalled_jobs(stopped_serial=receipt.target.adb_serial)
+        == ()
+    )
     held = await _stored(hass, receipt.job_id)
     assert held.phase is InstallPhase.HEALTHY_UNCLAIMED
     assert not executor.can_cancel(held)

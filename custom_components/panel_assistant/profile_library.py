@@ -23,6 +23,7 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.storage import Store
 from homeassistant.util.file import WriteError
 
+from . import profile_messages as messages
 from .const import CONF_TRANSPORT_USER_ID, DOMAIN
 from .identity_records import _panel_did
 from .panel_names import panel_display_name
@@ -43,7 +44,6 @@ _LOGGER = logging.getLogger(__name__)
 MAX_DOCUMENT_BYTES = 128 * 1024
 _ID = re.compile(r"[a-z0-9](?:[a-z0-9.-]{0,126}[a-z0-9])?")
 _INTENT_RECEIPT_FIELDS = ("intent_id", "sequence", "ref")
-_RETAINED_REVISION = "This revision is retained by profile history or panel recovery."
 
 
 def _profile(
@@ -52,7 +52,7 @@ def _profile(
     """Check storage bounds and YAML structure; panels validate compatibility."""
     data = document.encode("utf-8")
     if not data or len(data) > MAX_DOCUMENT_BYTES:
-        raise ValueError("A profile must contain at most 128 KiB of UTF-8 YAML.")
+        raise ValueError(messages.EMPTY_OR_TOO_LARGE)
     depth = 0
     for event in yaml.parse(document, Loader=loader):
         if isinstance(event, yaml.AliasEvent) or getattr(event, "anchor", None):
@@ -83,12 +83,12 @@ def _profile(
                 check(child)
 
     if not isinstance(node, yaml.MappingNode):
-        raise ValueError("A profile must be one YAML mapping.")
+        raise ValueError(messages.NOT_A_PROFILE)
     check(node)
     metadata = yaml.load(document, Loader=loader)
     profile_id = metadata.get("id")
     if type(metadata.get("schema")) is not int or metadata["schema"] != 2:
-        raise ValueError("This library accepts schema 2 profiles.")
+        raise ValueError(messages.OLD_FORMAT)
     if not isinstance(profile_id, str) or _ID.fullmatch(profile_id) is None:
         raise ValueError(
             "Use a lowercase profile id with letters, digits, dots or dashes."
@@ -96,9 +96,7 @@ def _profile(
     for field in ("version", "display_name"):
         value = metadata.get(field)
         if not isinstance(value, str) or not value.strip() or len(value) > 256:
-            raise ValueError(
-                f"The profile needs a {field} string of at most 256 characters."
-            )
+            raise ValueError(messages.missing_field(field))
     revision = hashlib.sha256(data).hexdigest()
     return {
         "key": f"{source}:{profile_id}:{revision}",
@@ -570,13 +568,13 @@ class ProfileLibrary:
     ) -> None:
         # Core can expose its queued data on readback before writing it to disk.
         if durable and store.hass.is_stopping:
-            raise HomeAssistantError("The profile library is shutting down.")
+            raise HomeAssistantError(messages.SHUTTING_DOWN)
         # Core 2027.1 raises a failed write, possibly after the rename: the
         # readback, not the error, decides whether the profiles were saved.
         with suppress(WriteError):
             await store.async_save(saved)
         if await store.async_load() != saved:
-            raise HomeAssistantError("The profile library could not be saved.")
+            raise HomeAssistantError(messages.LIBRARY_NOT_SAVED)
 
     @staticmethod
     def _validate_state(
@@ -1220,7 +1218,7 @@ class ProfileLibrary:
         for profile in (*self._stock, *self._custom, *self._retained):
             if profile["key"] == key:
                 return self._describe(profile, self._delete_protected_keys())
-        raise ValueError("No such profile revision.")
+        raise ValueError(messages.VERSION_GONE)
 
     def _catalog_custody_panels(self) -> dict[str, ConfigEntry | None]:
         """Find configured panels and removed entries with retained snapshots."""
@@ -1406,9 +1404,7 @@ class ProfileLibrary:
                         "This profile was edited. Refresh before saving."
                     )
                 if profile["key"] in members and members[profile["key"]] != logical:
-                    raise ValueError(
-                        "This revision already belongs to another custom profile."
-                    )
+                    raise ValueError(messages.IN_ANOTHER_PROFILE)
                 for assignment in assignments:
                     if (
                         assignment.get(
@@ -1960,9 +1956,7 @@ class ProfileLibrary:
                     self._catalog_evidence_store, evidence, durable=True
                 )
             except (HomeAssistantError, OSError) as err:
-                raise HomeAssistantError(
-                    "The profile recovery evidence could not be saved."
-                ) from err
+                raise HomeAssistantError(messages.RECORDS_NOT_SAVED) from err
             self._catalog_evidence = evidence
 
     async def async_prepare_catalog_read(self, session: PanelSession) -> int:
@@ -1974,9 +1968,7 @@ class ProfileLibrary:
                 or self._catalog_evidence_load_error
                 or self.hass.is_stopping
             ):
-                raise HomeAssistantError(
-                    "The profile recovery evidence is unavailable."
-                )
+                raise HomeAssistantError(messages.RECORDS_UNAVAILABLE)
             if async_get_sessions(self.hass).get(entry_id) is not session:
                 raise HomeAssistantError(
                     "The panel catalogue changed. Refresh and retry."
@@ -2151,7 +2143,7 @@ class ProfileLibrary:
                     "The panel catalogue changed. Refresh and retry."
                 )
             if self.hass.is_stopping:
-                raise HomeAssistantError("The profile library is shutting down.")
+                raise HomeAssistantError(messages.SHUTTING_DOWN)
             previous_revision, _, _ = self._observation_base(
                 session.did,
                 self._catalog_observations.get(entry_id),
@@ -2438,9 +2430,7 @@ class ProfileLibrary:
                         await self._async_settle_catalog_read(
                             session, read_preparation, positive=exact
                         )
-                    raise HomeAssistantError(
-                        "The profile recovery evidence could not be saved."
-                    ) from err
+                    raise HomeAssistantError(messages.RECORDS_NOT_SAVED) from err
             if retired is not None and unchanged_mutation is not None:
                 del retired.prepared[unchanged_mutation.epoch]
             if complete and read_preparation is not None:
@@ -2450,14 +2440,24 @@ class ProfileLibrary:
             return live
 
     async def async_remove_panel(self, entry: ConfigEntry) -> None:
-        """Discard the inventory and receipt, preserving snapshot dependencies."""
+        """Discard what is kept for a panel, preserving snapshot dependencies."""
 
         async with self._lock:
             entry_id = entry.entry_id
+            assignments = [
+                a
+                for a in self._assignments
+                if (a["scope"], a["target"]) != ("panel", entry_id)
+            ]
             if self._load_error or (
-                entry_id not in self._catalogs and entry_id not in self._migrations
+                entry_id not in self._catalogs
+                and entry_id not in self._migrations
+                and entry_id not in self._intents
+                and assignments == self._assignments
             ):
                 return
+            intents = self._intents.copy()
+            intent = intents.pop(entry_id, {})
             catalogs = self._catalogs.copy()
             migrations = self._migrations.copy()
             catalog = catalogs.pop(entry_id, {})
@@ -2467,7 +2467,9 @@ class ProfileLibrary:
             if backups is not None and backups.snapshots(entry_id):
                 # Older libraries have no separate observation. Carry only
                 # exact revision references until the last snapshot expires.
-                keys = _custom_ref_keys(migration, self._deferred_clears.get(entry_id))
+                keys = _custom_ref_keys(
+                    migration, intent, self._deferred_clears.get(entry_id)
+                )
                 if entry_id not in observations:
                     keys.update(_custom_ref_keys(catalog))
                 keys.update(migration.get("keys", ()))
@@ -2488,8 +2490,9 @@ class ProfileLibrary:
                 self._custom,
                 self._retained,
                 self._recovery,
-                self._assignments,
+                assignments,
                 migrations,
+                intents=intents,
                 catalogs=catalogs,
                 catalog_observations=observations,
             )
@@ -2834,7 +2837,7 @@ class ProfileLibrary:
                 if profile["source"] != "custom":
                     raise ValueError("Supplied profiles are read-only.")
                 if not profile["can_delete"]:
-                    raise ValueError(_RETAINED_REVISION)
+                    raise ValueError(messages.VERSION_KEPT)
                 custom = [p for p in self._custom if p["key"] != key]
                 members = {k: group for k, group in self._members.items() if k != key}
                 heads = {

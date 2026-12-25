@@ -134,7 +134,7 @@ from .transport_binding import (
     binding_issue_id,
 )
 from .transport_sessions import async_get_sessions
-from .update_errors import PanelInstallFailureError
+from .update_errors import PanelInstallFailureError, PanelNoSpaceError
 from .update_offer import stable_retry_artifact
 from .webview import WEBVIEW_HOST
 from .wire_values import is_valid_discovery_id
@@ -528,10 +528,7 @@ class InstallerFailureFlow(RepairsFlow):
             action = "current"
         elif reply_uncertain:
             action = "uncertain"
-        elif (
-            webview.get("reason") == "no_install_route"
-            or reason == "install_unavailable"
-        ):
+        elif webview.get("reason") == "no_install_route":
             action = "installer"
         elif reason in {"install_refused", "package_manager_rejected"}:
             action = "refused"
@@ -551,6 +548,7 @@ class InstallerFailureFlow(RepairsFlow):
             "staging_failed",
             "operation_failed",
             "download_failed",
+            "install_unavailable",
         }:
             action = "retry"
         strings = await async_get_translations(
@@ -598,7 +596,7 @@ class InstallerFailureFlow(RepairsFlow):
                 webview_guide_url=webview_guide_url
             )
             retry_guidance = f"{webview_guidance}\n\n{guide}"
-        elif show_current_issue and issue_key == "installer_failure_retry_hold":
+        elif retry_result is None and issue_key == "installer_failure_retry_hold":
             errors = await async_get_translations(
                 self.hass, self.hass.config.language, "issues", [DOMAIN]
             )
@@ -922,8 +920,21 @@ class InstallerFailureFlow(RepairsFlow):
             if previous["kind"] == "install":
                 manager = await async_get_install_job_manager(self.hass)
                 receipt = await manager.async_get(previous["job_id"])
-                fresh = await async_retry_install_job(self.hass, receipt)
                 executor = await async_get_install_executor(self.hass)
+                # This panel's install whose worker stopped is ended; the new
+                # one would only join it and never run.
+                ended = await executor.async_end_stalled_jobs(
+                    stopped_serial=receipt.target.adb_serial
+                )
+                if any(
+                    job.phase is InstallPhase.RECOVERY_REQUIRED
+                    and job.target.adb_serial == receipt.target.adb_serial
+                    for job in ended
+                ):
+                    # The panel may still be installing: its owner is told to
+                    # look first, and the next Retry starts.
+                    return "retry_panel_ambiguous"
+                fresh = await async_retry_install_job(self.hass, receipt)
                 finished = await executor.async_wait(fresh.job_id)
                 if finished.phase is not InstallPhase.HEALTHY_UNCLAIMED:
                     return "retry_failed"
@@ -1153,6 +1164,10 @@ class InstallerFailureFlow(RepairsFlow):
         except UpdateReportStorageError:
             # The failed Store cannot record a more recent Retry report.
             raise
+        except PanelNoSpaceError as err:
+            # The panel is well, so no check of its state is owed.
+            self._retry_reason = await _async_error_message(self.hass, err)
+            return "retry_failed_reason"
         except PanelInstallFailureError:
             # The update entity recorded the new terminal result and owner action.
             return "retry_failed"

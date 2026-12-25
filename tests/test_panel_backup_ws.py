@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import asyncio
 import sqlite3
+from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import closing
 from datetime import datetime, timedelta
 from hashlib import sha256
@@ -26,9 +27,11 @@ from homeassistant.setup import async_setup_component
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.panel_assistant import panel_backup_ws
+from custom_components.panel_assistant.blob import async_get_blobs
 from custom_components.panel_assistant.client import HaPaneldClient
 from custom_components.panel_assistant.client_errors import CannotConnectError
 from custom_components.panel_assistant.const import CONF_SESSION_WRITES, DOMAIN
+from custom_components.panel_assistant.identity import adopt_moved_identity
 from custom_components.panel_assistant.panel_backup import (
     REMOVED_PANEL_DAYS,
     TRIGGER_BEFORE_RESTORE,
@@ -44,6 +47,8 @@ from custom_components.panel_assistant.runtime import (
     DATA_PANEL_BACKUPS,
     async_get_panel_backups,
 )
+from custom_components.panel_assistant.session_carrier import PanelRestoreRefusedError
+from custom_components.panel_assistant.transport_sessions import async_get_sessions
 from tests.backup_helpers import archive_entries
 
 from .test_panel_backup_store import _archive, _legacy
@@ -599,6 +604,166 @@ async def test_a_restore_onto_a_replacement_waits_then_uses_the_native_session(
     assert store.log(entry.entry_id)[0]["event"] == "restored"
 
 
+@pytest.fixture
+async def restorable(
+    hass: HomeAssistant,
+    hass_ws_client: Any,
+    hass_client: Any,
+    hass_read_only_user: Any,
+    hass_read_only_access_token: str,
+) -> AsyncIterator[SimpleNamespace]:
+    """A connected panel, a kept snapshot, and the owner's command to restore it."""
+    from .test_management import _http_blocked
+    from .test_session_update import NEW, FakePanel
+    from .test_upgrade_repairs import CURRENT, _entry, _set_up
+
+    entry = _entry(hass, hass_read_only_user.id, data={CONF_SESSION_WRITES: True})
+    await _set_up(hass, entry, CURRENT)
+    store = async_get_panel_backups(hass)
+    assert store is not None
+    source = await store.async_add("old", _archive("1"), trigger=TRIGGER_SCHEDULED)
+    client = await hass_ws_client(hass)
+    panels: list[Any] = []
+
+    async def connect() -> Any:
+        panel = FakePanel(
+            hass, hass_ws_client, hass_client, hass_read_only_access_token
+        )
+        await panel.connect(NEW)
+        panels.append(panel)
+        return panel
+
+    async def restore(*, dry_run: bool = False) -> dict[str, Any]:
+        return await _call(
+            client,
+            type="panel_assistant/panel_backups/restore",
+            entry_id=entry.entry_id,
+            source_entry_id="old",
+            snapshot_id=source.id,
+            dry_run=dry_run,
+        )
+
+    with _http_blocked():
+        yield SimpleNamespace(
+            entry=entry,
+            store=store,
+            panel=await connect(),
+            connect=connect,
+            restore=restore,
+        )
+        for panel in panels:
+            await panel.close()
+
+
+def _then(
+    call: Callable[..., Awaitable[Any]], act: Callable[[], Awaitable[Any]]
+) -> Callable[..., Awaitable[Any]]:
+    """Do the real call, then ``act`` before its caller goes on."""
+
+    async def wrapped(*args: Any, **kwargs: Any) -> Any:
+        result = await call(*args, **kwargs)
+        await act()
+        return result
+
+    return wrapped
+
+
+async def test_a_restore_never_lands_on_a_panel_that_took_over_after_the_snapshot(
+    hass: HomeAssistant, restorable: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The kept snapshot is the old panel's, so the new one must not be changed."""
+    from .test_transport import HELLO, OTHER_DID
+
+    entry, store = restorable.entry, restorable.store
+    replacements: list[Any] = []
+
+    async def take_over() -> None:
+        assert adopt_moved_identity(hass, entry, OTHER_DID, reload=False)
+        monkeypatch.setitem(HELLO, "did", OTHER_DID)
+        replacements.append(await restorable.connect())
+        session = async_get_sessions(hass).get(entry.entry_id)
+        assert session is not None and session.did == OTHER_DID
+
+    with patch.object(store, "async_add", _then(store.async_add, take_over)):
+        reply = await restorable.restore()
+
+    (replacement,) = replacements
+    assert "restore" not in restorable.panel.ops + replacement.ops
+    assert reply["error"]["code"] == "panel_not_connected"
+    assert [s.trigger for s in store.snapshots(entry.entry_id)] == [
+        TRIGGER_BEFORE_RESTORE
+    ]
+    assert "restored" not in [row["event"] for row in store.log(entry.entry_id)]
+
+
+async def test_a_reconnect_after_the_snapshot_needs_the_restore_asked_for_again(
+    restorable: Any,
+) -> None:
+    store = restorable.store
+    reconnected: list[Any] = []
+
+    async def reconnect() -> None:
+        reconnected.append(await restorable.connect())
+
+    with patch.object(store, "async_add", _then(store.async_add, reconnect)):
+        refused = await restorable.restore()
+
+    (panel,) = reconnected
+    assert "restore" not in restorable.panel.ops + panel.ops
+    assert refused["error"]["code"] == "panel_not_connected"
+
+    again = await restorable.restore()
+    assert again["success"], again
+    assert panel.ops.count("restore") == 1
+
+
+@pytest.mark.parametrize("dry_run", [False, True])
+async def test_a_reconnect_while_the_archive_is_prepared_sends_nothing(
+    hass: HomeAssistant, restorable: Any, dry_run: bool
+) -> None:
+    blobs = async_get_blobs(hass)
+    reconnected: list[Any] = []
+
+    async def reconnect() -> None:
+        reconnected.append(await restorable.connect())
+
+    with patch.object(blobs, "async_download", _then(blobs.async_download, reconnect)):
+        reply = await restorable.restore(dry_run=dry_run)
+
+    (panel,) = reconnected
+    assert "restore" not in restorable.panel.ops + panel.ops
+    assert reply["error"]["code"] == "panel_not_connected"
+
+
+async def test_a_restore_with_no_session_keeps_no_snapshot(
+    hass: HomeAssistant, hass_ws_client: Any, hass_read_only_user: Any
+) -> None:
+    """An older panel still backs up over HTTP, but nothing could be restored."""
+    from .test_upgrade_repairs import CURRENT, _entry, _set_up
+
+    entry = _entry(hass, hass_read_only_user.id)
+    await _set_up(hass, entry, CURRENT)
+    store = async_get_panel_backups(hass)
+    assert store is not None
+    source = await store.async_add("old", _archive("1"), trigger=TRIGGER_SCHEDULED)
+    client = await hass_ws_client(hass)
+
+    with patch.object(
+        HaPaneldClient, "async_backup_panel", AsyncMock(return_value=_archive("2"))
+    ):
+        reply = await _call(
+            client,
+            type="panel_assistant/panel_backups/restore",
+            entry_id=entry.entry_id,
+            source_entry_id="old",
+            snapshot_id=source.id,
+            dry_run=False,
+        )
+
+    assert reply["error"]["code"] == "panel_not_connected"
+    assert store.snapshots(entry.entry_id) == []
+
+
 async def test_a_restore_is_refused_when_the_target_cannot_be_backed_up_first(
     hass: HomeAssistant, hass_ws_client: Any
 ) -> None:
@@ -625,6 +790,33 @@ async def test_a_restore_is_refused_when_the_target_cannot_be_backed_up_first(
 
     assert reply["error"]["code"] == "panel_backup_failed"
     restore.assert_not_awaited()
+
+
+@pytest.mark.parametrize(
+    "refusal,code",
+    [
+        ("insufficient-storage", "panel_storage_full"),
+        ("restore failed", "panel_restore_failed"),
+    ],
+)
+async def test_a_panel_without_room_for_a_restore_is_told_apart(
+    hass: HomeAssistant, hass_ws_client: Any, refusal: str, code: str
+) -> None:
+    store, client = await _client(hass, hass_ws_client)
+    source = await store.async_add("one", _archive("1"), trigger=TRIGGER_SCHEDULED)
+    restore = AsyncMock(side_effect=PanelRestoreRefusedError(refusal))
+
+    with patch.object(panel_backup_ws, "_restore_of", return_value=restore):
+        reply = await _call(
+            client,
+            type="panel_assistant/panel_backups/restore",
+            entry_id="one",
+            source_entry_id="one",
+            snapshot_id=source.id,
+            dry_run=True,
+        )
+
+    assert reply["error"]["code"] == code
 
 
 async def test_a_restore_onto_a_panel_with_no_session_says_so(

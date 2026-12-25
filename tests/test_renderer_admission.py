@@ -62,7 +62,7 @@ async def test_staged_space_only_counts_for_selected_abi(
             coord.data.status, webview=webview, install_capability=capability
         ),
     )
-    storage = SimpleNamespace(available_bytes=410)
+    storage = SimpleNamespace(available_bytes=410, max_app_update_bytes=None)
     monkeypatch.setattr(
         HaPaneldDataUpdateCoordinator,
         "reported_storage_usage",

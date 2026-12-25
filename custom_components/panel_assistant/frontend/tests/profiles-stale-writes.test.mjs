@@ -115,6 +115,13 @@ test('while a copy is being written, the Send type row waits for the save and ca
   assert.deepEqual(writes(f.hass),[]);
 });
 
+test('Try on asks for a profile when none is open, and for a save once there is something to save',async()=>{
+  const f=fixture();f.hold.get=()=>{throw Error('connection lost');};const {$}=await open(f);
+  assert.equal($('#pr-assign-panel-help').textContent,M.chooseProfile);
+  click($,'new');await settle();
+  assert.equal($('#pr-assign-panel-help').textContent,M.tryNeedsSave);
+});
+
 test('Use this one on a supplied row assigns the supplied profile, never a custom twin with the same bytes',async()=>{
   const f=fixture();
   const twin={key:'custom:twin',profile_id:'twin',is_head:true,source:'custom',ref:stock.ref,display_name:'Twin',yaml:stock.yaml};
@@ -204,7 +211,7 @@ test('a Refresh for a panel that left the list reports nothing on the panel Chec
 
 test('Send again on another panel\'s row never shows that panel\'s result in the Check card, not even while the list reloads',async()=>{
   const f=fixture();
-  f.state.panels[0].convergence={state:'rejected',desired_ref:stock.ref,applied_ref:stock.ref,error:'bad'};
+  f.state.panels[0].convergence={state:'refused',desired_ref:stock.ref,applied_ref:stock.ref,error:'bad'};
   const base=f.hass.handlers['panel_assistant/profiles'];const seen=[];let $;
   f.hass.handlers['panel_assistant/profiles']=async m=>{
     if(m.action==='reconcile')return {generation:f.state.generation,results:[{entry_id:'one',state:'rejected',reason:'Alpha rejected it'}]};
@@ -301,7 +308,7 @@ test('schema hints are read for the Check panel when it comes online, and droppe
 
 test('Send again on another panel\'s row shows no Working in the Check card while its reply is on the way',async()=>{
   const f=fixture();
-  f.state.panels[1].convergence={state:'rejected',desired_ref:stock.ref,applied_ref:stock.ref,error:'bad'};
+  f.state.panels[1].convergence={state:'refused',desired_ref:stock.ref,applied_ref:stock.ref,error:'bad'};
   f.hold.reconcile=()=>new Promise(()=>{});
   const {$}=await open(f);
   const again=all($('#pr-panels')).find(n=>n.tagName==='button'&&n.textContent===M.sendAgain);
@@ -382,13 +389,38 @@ test('a Check result still shown follows the language',async()=>{
   assert.equal($('#pr-status').getAttribute('data-kind'),'ok');
   assert.equal(text($('#pr-issues')),DE.noIssues);
   assert.equal(text($('#pr-diff')),DE.compareNoChanges);
-  $=await check(async()=>({outcome:'refused'}));
+  $=await check(async()=>({outcome:'refused',code:'panel-busy'}));
   assert.equal($('#pr-status').textContent,DE.refused);
   assert.match(text($('#pr-issues')),new RegExp(DE.refused));
+  assert.doesNotMatch(text($('#pr-issues')),/panel-busy/);
+  assert.match($('#pr-detail').textContent,/panel-busy/);
   // What Home Assistant or the panel says in its own words is shown as it came.
-  $=await check(async()=>{throw Error('panel said no');});
+  $=await check(async()=>{throw Object.assign(Error('panel said no'),{code:'profile_unavailable'});});
   assert.equal($('#pr-status').textContent,'panel said no');
   assert.match(text($('#pr-issues')),/panel said no/);
+  // An error that is not a refusal carries a code or browser text, so the page's own words are used.
+  $=await check(async()=>{throw Error('Connection lost');});
+  assert.equal($('#pr-status').textContent,DE.failed);
+  assert.doesNotMatch(text($('#pr-issues')),/Connection lost/);
+});
+
+test('a panel refusal goes from the last panel reply when the next Check runs',async()=>{
+  const f=fixture();const {$}=await open(f);
+  await pick($,stock.key);f.hold.validate=async()=>({outcome:'refused',code:'panel-busy'});
+  click($,'validate');await settle();
+  assert.match($('#pr-detail').textContent,/panel-busy/);
+  f.hold.validate=async()=>({outcome:'applied',result:{compatible:true,issues:[],diff_from_active:[]}});
+  click($,'validate');await settle();
+  assert.equal($('#pr-status').textContent,M.valid);
+  assert.doesNotMatch($('#pr-detail').textContent,/panel-busy/);
+});
+
+test('Send again asks for another profile when the panel says this one does not fit it',async()=>{
+  const f=fixture();f.state.panels[0].convergence={state:'error',desired_ref:stock.ref};
+  const {$}=await open(f);
+  f.hold.reconcile=async()=>({results:[{entry_id:'one',state:'refused',code:'profile_invalid',result:{compatible:false},ref:stock.ref}]});
+  $('#pr-panels').fire('click',{target:{closest:()=>({dataset:{entry:'one'}})}});await settle();
+  assert.equal($('#pr-status').textContent,M.stateRejected);
 });
 
 test('an edit notice and a Send again report still shown follow the language',async()=>{
@@ -398,7 +430,7 @@ test('an edit notice and a Send again report still shown follow the language',as
   f.hold.reconcile=async()=>({results:[{entry_id:'one',state:'refused',ref:stock.ref}]});
   $('#pr-panels').fire('click',{target:{closest:()=>({dataset:{entry:'one'}})}});await settle();
   panel.hass={...f.hass,language:'de'};await settle();
-  assert.equal($('#pr-status').textContent,DE.reconcileResult);
+  assert.equal($('#pr-status').textContent,DE.sendAgainFailed);
   assert.match($('#pr-detail').textContent,new RegExp(DE.stateRefused));
   await pick($,stock.key);click($,'fork');type($,'schema: 2\nid: other\n');await settle();
   assert.equal($('#pr-status').textContent,DE.yamlChanged);
@@ -756,7 +788,7 @@ test('a clean latest revision that another save replaced turns read-only',async(
 });
 
 test('Send again is locked while Profile storage is read-only',async()=>{
-  const f=fixture();f.state.panels[0].convergence={state:'rolled_back',desired_ref:stock.ref,applied_ref:stock.ref,error:'x'};f.state.writable=false;
+  const f=fixture();f.state.panels[0].convergence={state:'refused',desired_ref:stock.ref,applied_ref:stock.ref,error:'x'};f.state.writable=false;
   const {$}=await open(f);
   const again=all($('#pr-panels')).find(n=>n.tagName==='button'&&n.textContent===M.sendAgain);
   assert.ok(again,'the row offers Send again');
@@ -784,13 +816,81 @@ test('a list with an older library still brings the panels it carries up to date
   assert.ok(all($('#pr-library')).some(n=>n.tagName==='option'&&n.value===stock.key),'the newer library stays');
 });
 
+// Home Assistant drops the page element when its tab has been hidden for five minutes or another of its pages
+// opens, and builds a new one on return.
+const leave=async page=>{page.panel.isConnected=false;page.panel.disconnectedCallback();await settle();};
+
+test('an edit of a shared profile that comes back with the page still saves over that profile, and says so when it was replaced meanwhile',async()=>{
+  for(const replaced of [false,true]){
+    const f=fixture();
+    const head={key:'custom:head',profile_id:'shared',is_head:true,source:'custom',ref:ref('panel','h'),display_name:'Shared',yaml:'schema: 2\nid: panel\n'};
+    f.state.profiles.push(head);const first=await open(f);
+    await pick(first.$,head.key);type(first.$,'schema: 2\nid: panel\n# mine\n');
+    await leave(first);
+    if(replaced){head.is_head=false;f.state.profiles.push({...head,key:'custom:newer',is_head:true,ref:ref('panel','n')});f.state.generation++;f.hold.save=()=>{throw Object.assign(Error('conflict'),{code:'profile_conflict'});};}
+    const {$}=await open(f);
+    assert.equal($('#pr-yaml').value,'schema: 2\nid: panel\n# mine\n');
+    assert.equal($('#pr-yaml').readOnly,false);
+    assert.equal($('#pr-library').value,head.key,'the menu names the profile being edited');
+    assert.equal($('#pr-status').textContent,M.unsaved);
+    click($,'save');await settle();
+    assert.deepEqual(writes(f.hass).filter(m=>m.action==='save').map(m=>[m.edit_key,m.yaml]),[[head.key,'schema: 2\nid: panel\n# mine\n']]);
+    assert.equal($('#pr-status').textContent,replaced?M.sharedReplaced:M.savedFollowing);
+  }
+});
+
+test('a draft that comes back with the page offers the same actions as before',async()=>{
+  const offered=$=>{$('#pr-type').value='panel';$('#pr-type').fire('change');return Object.fromEntries(['source','save-impact','assign-panel-help','assign-type','assign-type-help','save','fork','new','delete'].map(id=>[id,[$(`#pr-${id}`).textContent,$(`#pr-${id}`).disabled]]));};
+  for(const start of ['edit','fork','new']){
+    const f=fixture();
+    const head={key:'custom:head',profile_id:'shared',is_head:true,source:'custom',ref:ref('panel','h'),display_name:'Shared',yaml:'schema: 2\nid: panel\n'};
+    f.state.profiles.push(head);f.state.assignments=[{scope:'type',target:'panel',key:head.key}];
+    const first=await open(f);
+    if(start!=='new')await pick(first.$,head.key);
+    if(start!=='edit')click(first.$,start);
+    type(first.$,'schema: 2\nid: panel\n# mine\n');
+    const before=offered(first.$);
+    await leave(first);
+    assert.deepEqual(offered((await open(f)).$),before,start);
+  }
+});
+
+test('text that was saved or discarded does not come back with the page, even when the Save ends after the page is gone',async()=>{
+  for(const end of ['save','discard','save after leaving']){
+    const f=fixture();const first=await open(f);
+    click(first.$,'new');type(first.$,'schema: 2\nid: mine\n');
+    let release;
+    if(end==='save after leaving')f.hold.save=m=>{delete f.hold.save;return new Promise(resolve=>{release=()=>resolve(f.hass.handlers['panel_assistant/profiles'](m));});};
+    click(first.$,end==='discard'?'discard':'save');await settle();
+    await leave(first);release?.();await settle();
+    const {$}=await open(f);
+    assert.equal($('#pr-discard').disabled,true,`${end}: nothing is unsaved`);
+    assert.notEqual($('#pr-yaml').value,'schema: 2\nid: mine\n',`${end}: the text is not back`);
+  }
+});
+
+test('a page that is gone cannot bring back a draft the new page has saved',async()=>{
+  const f=fixture();const first=await open(f);
+  click(first.$,'new');type(first.$,'schema: 2\nid: mine\n');
+  await leave(first);
+  const second=await open(f);
+  click(second.$,'save');await settle();
+  first.$('#pr-recovery').fire('change'); // the old page draws once more
+  await leave(second);
+  const {$}=await open(f);
+  assert.equal($('#pr-discard').disabled,true);
+});
+
 // The app's coloured editor as the page sees it: like the real one, it reports every text change, its own included.
+// `made` holds the ones on the page.
 function colouredEditor(made) {
   return {create(host,options){
     const editor={options,value:options.value,readOnly:options.readOnly,schemas:[],getValue:()=>editor.value,
       setValue:v=>{editor.value=v;options.onChange(v);},setReadOnly:v=>{editor.readOnly=v;},setSchema:v=>{editor.schemas.push(v);},
-      setDiagnostics(){},setTheme(){},focus(){}};
-    made.push(editor);return editor;
+      setDiagnostics(){},setTheme(){},focus(){},destroy(){made.splice(made.indexOf(editor),1);}};
+    made.push(editor);
+    host.querySelector=()=>({setAttribute(name,value){made[0][name]=value;}}); // the first editor in the page, as a browser finds it
+    return editor;
   }};
 }
 
@@ -799,9 +899,14 @@ test('text the page puts in the coloured editor is not an edit, and schema hints
   const head={key:'custom:head',profile_id:'shared',is_head:true,source:'custom',ref:ref('panel','h'),display_name:'Shared',yaml:'schema: 2\nid: panel\n'};
   f.state.profiles.push(head);globalThis.ProfileCodeEditor=colouredEditor(made);
   try {
-    const {$}=await open(f);const [editor]=made;
-    assert.deepEqual(editor.schemas.at(-1),fields);
-    await pick($,head.key);
+    const {$}=await open(f);
+    assert.deepEqual(made[0].schemas.at(-1),fields);
+    await pick($,stock.key);await pick($,head.key);
+    assert.equal(made.length,1,'the editor of the text before is gone');
+    const [editor]=made;
+    assert.equal(editor.readOnly,false);
+    assert.deepEqual(editor.schemas.at(-1),fields,'the editor for this text has the hints too');
+    assert.equal(editor['aria-labelledby'],'pr-yaml-label','and its name for a screen reader');
     head.is_head=false;f.state.profiles.push({...head,key:'custom:newer',is_head:true,ref:ref('panel','n')});f.state.generation++;
     await f.hass.notice('profiles');await settle();
     assert.equal(editor.readOnly,true);

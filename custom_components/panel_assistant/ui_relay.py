@@ -51,6 +51,7 @@ from .blob import BLOB_PATH, async_get_blobs
 from .const import DOMAIN
 from .profile_catalog import ProfileConflict, _ref
 from .runtime import async_get_filter_runtime, async_get_profile_library
+from .subscription_end import send_ended
 from .transport_protocol import (
     CAPABILITY_UI_SUBSCRIBE,
     ERR_INVALID_VALUE,
@@ -498,7 +499,8 @@ async def _async_record_profile_reply(
         except (ValueError, RecursionError) as err:
             if op == "profiles":
                 raise HomeAssistantError(
-                    "The panel returned an invalid profile response."
+                    "Home Assistant could not read the panel's answer. Try again. "
+                    "If it keeps happening, check whether the panel has an app update."
                 ) from err
             return
     if not isinstance(result, dict):
@@ -859,7 +861,10 @@ async def async_browser_manage(
         raise HomeAssistantError("The panel is not loaded.")
     session = live_ui_session(hass, entry_id)
     if session is None:
-        raise HomeAssistantError("The panel cannot be reached now.")
+        raise HomeAssistantError(
+            "The panel is not connected to Home Assistant. Check that it is "
+            "powered on and connected to your network, then try again."
+        )
     relay = _connection_relay(connection)
     task = asyncio.current_task()
     assert task is not None
@@ -1126,7 +1131,13 @@ async def _async_subscribe(
         origin,
         command_id,
     )
-    connection.subscriptions[msg_id] = subscription.browser_ended
+
+    @callback
+    def ended() -> None:
+        subscription.browser_ended()
+        send_ended(connection, msg_id)
+
+    connection.subscriptions[msg_id] = ended
     connection.send_result(msg_id)
     try:
         outcome, _ = await async_manage(

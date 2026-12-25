@@ -15,7 +15,7 @@ import threading
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import AsyncMock, MagicMock, PropertyMock, patch
 
 import pytest
 from homeassistant.components import persistent_notification
@@ -45,6 +45,7 @@ from custom_components.panel_assistant.client_errors import (
     UpdateBusyError,
 )
 from custom_components.panel_assistant.const import BACKUP_PATH, DOMAIN
+from custom_components.panel_assistant.coordinator import HaPaneldDataUpdateCoordinator
 from custom_components.panel_assistant.failure_reports import async_support_report
 from custom_components.panel_assistant.feed_coordinator import StableReleaseCoordinator
 from custom_components.panel_assistant.issue_ids import panel_failure_issue_id
@@ -57,11 +58,15 @@ from custom_components.panel_assistant.panel_backup import (
 from custom_components.panel_assistant.panel_backup_sweep import (
     async_sweep_panel_backups,
 )
+from custom_components.panel_assistant.panel_storage import StorageUsage
 from custom_components.panel_assistant.repairs_update_route import (
     no_update_route_issue_id,
 )
 from custom_components.panel_assistant.rest_api_fallback import paired_session_required
-from custom_components.panel_assistant.session_carrier import SessionCarrier
+from custom_components.panel_assistant.session_carrier import (
+    PanelRestoreRefusedError,
+    SessionCarrier,
+)
 from custom_components.panel_assistant.transport_sessions import async_get_sessions
 from custom_components.panel_assistant.update import HaPaneldUpdateEntity
 from custom_components.panel_assistant.update_coordinator import (
@@ -827,7 +832,9 @@ async def test_legacy_busy_backup_retry_gates_update(
         assert notice_id not in notices
     else:
         error = await _refused(entity)
-        assert error.translation_key == "update_busy"
+        assert error.translation_key == (
+            "update_busy" if result == "busy" else "panel_backup_failed"
+        )
         assert "install.apk" not in panel.ops
         assert "install.apk.commit" not in panel.ops
         assert panel.fetched is None
@@ -1102,6 +1109,30 @@ async def test_a_busy_upload_slot_reads_as_busy(
     assert not async_get_blobs(hass)._transfers
 
 
+async def test_room_lost_while_the_update_is_prepared_asks_the_panel_for_nothing(
+    hass: HomeAssistant, offline: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Even a refused request makes the panel drop the upload it already holds."""
+    entity, panel = offline
+    room = PropertyMock(return_value=StorageUsage(1, None, None, {}, len(APK)))
+    monkeypatch.setattr(HaPaneldDataUpdateCoordinator, "reported_storage_usage", room)
+    blobs = async_get_blobs(hass)
+    register = blobs.async_download
+
+    async def lose_room(*args: Any) -> Any:
+        registered = await register(*args)
+        room.return_value = StorageUsage(2, None, None, {}, len(APK) - 1)
+        return registered
+
+    monkeypatch.setattr(blobs, "async_download", lose_room)
+
+    error = await _refused(entity)
+
+    assert error.translation_key == "update_no_space"
+    assert "install.apk" not in panel.ops
+    assert not blobs._transfers
+
+
 @pytest.mark.parametrize(
     ("error", "expected"),
     [
@@ -1140,8 +1171,22 @@ async def test_a_refused_stage_maps_like_its_http_status(
             {"ok": False, "error": "blob-unavailable"},
             "it could not download the update from Home Assistant (blob-unavailable)",
         ),
-        ("install.apk", {"ok": False, "error": "a-future-code"}, "a-future-code"),
-        ("install.apk.commit", {"status": "stale-or-missing"}, "stale-or-missing"),
+        (
+            "install.apk",
+            {"ok": False, "error": "a-future-code"},
+            'it answered "a-future-code"',
+        ),
+        (
+            "install.apk",
+            {"ok": False, "error": "not-an-apk"},
+            "it could not read the update file it received (not-an-apk)",
+        ),
+        (
+            "install.apk.commit",
+            {"status": "stale-or-missing"},
+            "it no longer has the downloaded update, so start the update again "
+            "(stale-or-missing)",
+        ),
     ],
 )
 async def test_a_staging_refusal_names_the_panels_reason(
@@ -1209,7 +1254,7 @@ async def test_a_commit_refusal_keeps_its_receipt_unless_not_dispatched(
 
     assert error.translation_key == expected
     if expected == "update_refused_by_panel":
-        assert error.translation_placeholders["reason"] == "stale-or-missing"
+        assert "(stale-or-missing)" in error.translation_placeholders["reason"]
     report = await async_support_report(
         hass, panel_failure_issue_id(f"update:{entity._entry_id}")
     )
@@ -1647,6 +1692,35 @@ async def test_a_streamed_upload_past_the_cap_is_refused(
 
     assert answer.status == 413
     assert isinstance(received.exception(), BlobTransferError)
+
+
+@pytest.mark.parametrize(
+    ("body", "reason"),
+    [
+        (
+            {"error": "blob-unavailable"},
+            "it could not download the backup from Home Assistant. "
+            "Try again in a few minutes.",
+        ),
+        (
+            {"error": "blob-mismatch"},
+            "the backup did not arrive complete. Try again.",
+        ),
+        ({"error": "a reason in words"}, "a reason in words"),
+        # Empty, so the sender's own fallback sentence is shown.
+        ({}, ""),
+    ],
+)
+async def test_a_refused_restore_says_why_in_words(
+    hass: HomeAssistant, offline: Any, body: dict[str, Any], reason: str
+) -> None:
+    entity, panel = offline
+    panel.restore_answer = ("refused", "failed", body)
+    with pytest.raises(PanelRestoreRefusedError) as refused:
+        await SessionCarrier(hass, entity._entry_id).async_restore_panel(
+            panel.backup, dry_run=False
+        )
+    assert str(refused.value) == reason
 
 
 async def test_a_busy_panel_refuses_a_restore_as_busy(

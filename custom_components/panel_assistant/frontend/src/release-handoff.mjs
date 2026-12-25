@@ -2,7 +2,10 @@ import { rendererPanel } from './shell-session.mjs';
 import { verifyApkBundle } from './apk-verifier.mjs';
 import { displaySizing } from './display-provisioning.mjs';
 import { MAX_FEED_BYTES, MAX_TAG_LENGTH, isBuildTag, isGithubTag } from './release-identity.mjs';
-import { exactKeys, newNonce } from './shared.mjs';
+import { exactKeys, newNonce, parseSavedWifi } from './shared.mjs';
+
+// How long a Home Assistant page that answers may take to do so.
+const ANSWER_MS = 10000;
 
 const fail = () => { throw new Error('handoff_invalid'); };
 
@@ -47,30 +50,46 @@ function snapshot(message) {
 // `verificationKey` replaces the embedded release key in tests only.
 export function receiveReleaseHandoff({ windowObject = window,
   options = handoffOptions(windowObject.location.hash), timeoutMs = 300000,
-  verificationKey = undefined } = {}) {
+  verificationKey = undefined, onStop = () => {} } = {}) {
   if (!options || !windowObject.opener || !windowObject.isSecureContext ||
       !Number.isSafeInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 300000) fail();
   // An older opener has only the default APK and rejects unknown ready fields.
-  const rendererAware = new URLSearchParams(windowObject.location.search).get('renderer') === '1';
+  const query = new URLSearchParams(windowObject.location.search);
+  const rendererAware = query.get('renderer') === '1';
   const source = windowObject.opener;
-  let stopped = false, received = false, timer, rejectCompletion, pending;
-  const cleanup = () => { clearTimeout(timer); windowObject.removeEventListener('message', receive); };
+  let stopped = false, received = false, timer, watch, unanswered, rejectCompletion, pending;
+  // Listening goes on: a stop still matters after an ordinary error, while Try again is on screen.
+  const cleanup = () => { clearTimeout(timer); clearTimeout(unanswered); clearInterval(watch); };
   const reply = type => source.postMessage({ type, nonce: options.nonce }, options.origin);
-  const cancel = () => {
+  const stop = error => {
     stopped = true;
     cleanup();
-    pending?.reject(new Error('handoff_cancelled'));
+    pending?.reject(error);
     pending = undefined;
-    rejectCompletion(new Error('handoff_cancelled'));
+    rejectCompletion(error);
   };
+  const cancel = () => stop(new Error('handoff_cancelled'));
+  // Home Assistant's window gave up: say why before anything waiting on it fails.
+  const stopFor = code => { onStop(code); stop(new Error('handoff_invalid')); };
   let resolveCompletion;
   const completion = new Promise((resolve, reject) => {
     resolveCompletion = resolve; rejectCompletion = reject;
   });
   void completion.catch(() => {});
   async function receive(event) {
-    if (stopped || event.source !== source || event.origin !== options.origin ||
-        event.data?.nonce !== options.nonce) return;
+    if (event.origin !== options.origin || event.data?.nonce !== options.nonce) return;
+    const stopping = event.data.type === 'ha-paneld/usb-stopped';
+    // A page that reloads or closes is gone before its last message arrives, which then has no source.
+    if (event.source !== source && !(stopping && event.source === null)) return;
+    if (stopping) {
+      // Home Assistant's window gave up, so nothing asked of it now or later gets an answer.
+      if (!exactKeys(event.data, ['type', 'nonce', 'code']) || typeof event.data.code !== 'string' ||
+          !/^[a-z_]{1,48}$/.test(event.data.code)) return;
+      stopFor(event.data.code);
+      return;
+    }
+    clearTimeout(unanswered);
+    if (stopped) return;
     if (pending?.choosing) {
       if (event.data?.type !== 'ha-paneld/usb-renderer-result' || event.data.requestId !== pending.requestId) return;
       clearTimeout(timer);
@@ -105,6 +124,7 @@ export function receiveReleaseHandoff({ windowObject = window,
       const chooseRenderer = async (adb, target, identity) => {
         if (source.closed || pending || stopped) fail();
         const panel = await rendererPanel(adb, target, identity);
+        if (source.closed || stopped) fail();
         const requestId = newNonce(windowObject.crypto);
         const variant = await new Promise((resolve, reject) => {
           pending = { requestId, resolve, reject, choosing: true };
@@ -162,6 +182,11 @@ export function receiveReleaseHandoff({ windowObject = window,
   }
   windowObject.addEventListener('message', receive);
   timer = setTimeout(cancel, timeoutMs);
+  // A page that reloaded before this one was listening left no message behind, and the new one
+  // never answers. An older Home Assistant page does not say that it answers, so it gets the full wait.
+  if (query.get('answers') === '1') unanswered = setTimeout(() => stopFor('no_answer'), Math.min(timeoutMs, ANSWER_MS));
+  // A closed tab sends no last message.
+  watch = setInterval(() => { if (source.closed) stopFor('cancelled'); }, 1000);
   // Announce WebView policy admission capability so Home Assistant never hands
   // a bundle to an older installer copy that bypasses profile WebView caps.
   try {
@@ -305,6 +330,61 @@ export function requestWebViewAdmission({ windowObject = window, options, observ
       source.postMessage({ type: 'ha-paneld/usb-webview-admit', nonce: options.nonce,
         requestId, observation, identity }, options.origin);
     } catch { done({ admitted: false, reason: 'policy_unavailable' }); }
+  });
+}
+
+// Remembered Wi-Fi credentials relayed from the admin's Home Assistant tab.
+// Never rejects: an older Home Assistant ignores the message and times out quietly.
+function wifiRequest({ windowObject = window, options, type, payload = {}, parseReply, fallback, timeoutMs }) {
+  return new Promise(resolve => {
+    const source = windowObject.opener;
+    if (!options || !source || source.closed) { resolve(fallback); return; }
+    const requestId = newNonce(windowObject.crypto);
+    let timer;
+    const done = value => {
+      clearTimeout(timer);
+      windowObject.removeEventListener('message', receive);
+      resolve(value);
+    };
+    function receive(event) {
+      if (event.source !== source || event.origin !== options.origin ||
+          event.data?.nonce !== options.nonce ||
+          event.data?.type !== `${type}-result` ||
+          event.data?.requestId !== requestId) return;
+      done(parseReply(event.data));
+    }
+    windowObject.addEventListener('message', receive);
+    timer = setTimeout(() => done(fallback), timeoutMs);
+    try {
+      source.postMessage({ type, nonce: options.nonce, requestId, ...payload }, options.origin);
+    } catch { done(fallback); }
+  });
+}
+
+export function requestSavedWifi({ windowObject = window, options, timeoutMs = 4000 } = {}) {
+  const fallback = { supported: false, saved: null };
+  return wifiRequest({
+    windowObject, options, type: 'ha-paneld/usb-wifi-get', fallback, timeoutMs,
+    parseReply: data => (exactKeys(data, ['type', 'nonce', 'requestId', 'supported', 'saved']) &&
+      typeof data.supported === 'boolean'
+      ? { supported: data.supported, saved: data.saved ? parseSavedWifi(data.saved) : null }
+      : fallback),
+  });
+}
+
+export function saveSavedWifi({ windowObject = window, options, ssid, security, password, timeoutMs = 5000 } = {}) {
+  const valid = parseSavedWifi({ ssid, security, password });
+  if (!valid) return Promise.resolve(false);
+  return wifiRequest({
+    windowObject, options, type: 'ha-paneld/usb-wifi-save', payload: valid, fallback: false, timeoutMs,
+    parseReply: data => exactKeys(data, ['type', 'nonce', 'requestId', 'ok']) && data.ok === true,
+  });
+}
+
+export function clearSavedWifi({ windowObject = window, options, timeoutMs = 5000 } = {}) {
+  return wifiRequest({
+    windowObject, options, type: 'ha-paneld/usb-wifi-clear', fallback: false, timeoutMs,
+    parseReply: data => exactKeys(data, ['type', 'nonce', 'requestId', 'ok']) && data.ok === true,
   });
 }
 
