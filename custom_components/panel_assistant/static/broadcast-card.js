@@ -171,7 +171,7 @@ var E = class extends HTMLElement {
 		super(), this.attachShadow({ mode: "open" }), this.shadowRoot.innerHTML = S;
 		let e = this.#d("talk");
 		e.addEventListener("pointerdown", (t) => {
-			t.button === 0 && (t.preventDefault(), e.setPointerCapture(t.pointerId), this.#v());
+			t.button === 0 && (t.preventDefault(), e.setPointerCapture(t.pointerId), this.#v(t.pointerId));
 		});
 		for (let t of [
 			"pointerup",
@@ -182,7 +182,7 @@ var E = class extends HTMLElement {
 		e.addEventListener("keydown", (e) => {
 			(e.key === " " || e.key === "Enter") && (e.preventDefault(), e.repeat || this.#v());
 		}), e.addEventListener("pointermove", (e) => {
-			e.pointerType !== "touch" && !(e.buttons & 1) && this.#w();
+			e.pointerType !== "touch" && !(e.buttons & 1) && this.#s && e.pointerId === this.#s.pointer && this.#w();
 		}), e.addEventListener("keyup", this.#w), e.addEventListener("contextmenu", (e) => e.preventDefault());
 	}
 	setConfig(e) {
@@ -226,17 +226,18 @@ var E = class extends HTMLElement {
 	#_(e) {
 		return e.available && !this.#o.has(e.id);
 	}
-	#v() {
+	#v(e = null) {
 		if (this.#s || !this.#e || C() || !w()) return;
 		if (!this.#i?.length) {
 			this.#g();
 			return;
 		}
-		let e = this.#i.filter((e) => this.#_(e)), { connection: t } = this.#e;
-		this.#l = [], this.#c = e.length ? t.connected === !1 ? ["connectionLost"] : null : ["pickRoom"], this.#c ? e.length || this.#g() : (this.#s = {
+		let t = this.#i.filter((e) => this.#_(e)), { connection: n } = this.#e;
+		this.#l = [], this.#c = t.length ? n.connected === !1 ? ["connectionLost"] : null : ["pickRoom"], this.#c ? t.length || this.#g() : (this.#s = {
 			phase: "starting",
-			rooms: e,
-			connection: t,
+			pointer: e,
+			rooms: t,
+			connection: n,
 			pending: [],
 			framer: h(),
 			frames: 0,

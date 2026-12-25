@@ -191,7 +191,12 @@ test('a let-go before any sound starts nothing in the rooms', async () => {
 const LET_GO = {
   pointercancel: page => page.letGo('pointercancel'),
   // With a second mouse button down, letting go of the first arrives as a move alone.
-  'the main button let go while another is held': page => page.talk.fire('pointermove', { pointerType: 'mouse', button: 0, buttons: 2 }),
+  'the main button let go while another is held': page => page.talk.fire('pointermove', { pointerType: 'mouse', pointerId: 1, button: 0, buttons: 2 }),
+  // A second pointer pressing Talk mid-hold starts nothing, so the hold stays the first one's to let go.
+  'the main button let go after a finger pressed Talk too': page => {
+    page.talk.fire('pointerdown', { pointerType: 'touch', pointerId: 2, button: 0, preventDefault() {} });
+    page.talk.fire('pointermove', { pointerType: 'mouse', pointerId: 1, button: 0, buttons: 2 });
+  },
   // A key let go while Command is held never reports itself; the next key up is the first news of it.
   'another key coming up': page => page.talk.fire('keyup', { key: 'Meta' }),
   'a lost focus': page => page.letGo('blur'),
@@ -330,9 +335,37 @@ test('Space and Enter hold to talk, and a repeating key starts nothing', async (
     await tick();
     page.speak();
     assert.equal(page.connection.subs.length, index + 1);
+    // A mouse passing over the button holds nothing down, so it lets nothing go.
+    for (const pointerId of [1, undefined]) page.talk.fire('pointermove', { pointerType: 'mouse', pointerId, button: -1, buttons: 0 });
+    assert.ok(!contexts.at(-1).closed, 'the key is still down');
     key('keyup', value);
     await page.end({});
     assert.equal(page.connection.subs[index].removed, 1);
+  }
+});
+
+test('a pointer that has let go no longer ends a later keyboard hold by moving', async () => {
+  const page = await mount();
+  const key = name => page.talk.fire(name, { key: ' ', repeat: false, preventDefault() {} });
+  const lets = [
+    () => page.letGo(),
+    async () => { page.talk.fire('pointermove', { pointerType: 'mouse', pointerId: 1, button: 0, buttons: 2 }); await tick(); },
+  ];
+  for (const [index, letGo] of lets.entries()) {
+    await page.press();
+    page.speak();
+    await letGo();
+    await page.end({});
+    key('keydown');
+    await tick();
+    page.speak();
+    // The same mouse, still over the button, with nothing or only its other button down.
+    for (const buttons of [0, 2]) page.talk.fire('pointermove', { pointerType: 'mouse', pointerId: 1, button: -1, buttons });
+    assert.ok(!contexts.at(-1).closed, 'the key is still down');
+    key('keyup');
+    await page.end({});
+    assert.equal(contexts.length, 2 * index + 2);
+    assert.ok(contexts.every(context => context.closed));
   }
 });
 
