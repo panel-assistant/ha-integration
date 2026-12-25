@@ -758,6 +758,7 @@
     "validating": "YAML valideren…",
     "validationNeedsPanel": "Checking needs a connected panel. Check that this one is powered on and connected to your network, or choose another under Check on.",
     "valid": "Geldig profiel.",
+    "validOtherHardware": "Valid profile, but its match rules do not fit the panel you checked it on. You can save it, but that panel refuses a custom profile that does not match it.",
     "incompatible": "Het profiel is niet compatibel; verhelp de gemelde problemen.",
     "invalidProfile": "Ongeldig profiel",
     "noIssues": "Geen validatieproblemen.",

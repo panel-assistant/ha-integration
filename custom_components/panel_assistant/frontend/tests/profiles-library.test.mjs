@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mount, fakeHass, tick, markup } from './fixtures/sidebar-harness.mjs';
+import { ENGLISH_MESSAGES } from '../src/frontend-localization.mjs';
 
+const M=ENGLISH_MESSAGES.profiles;
 const ref={id:'panel',revision:'a'.repeat(64)};
 const profile={key:'stock:panel:a',ref,display_name:'<b>Panel</b>',content_version:'1.0',source:'stock',yaml:'schema: 2\nid: panel\n'};
 const panelProfile={ref,display_name:'Panel',origin:'bundled',compatible:true,matches_this_device:true};
@@ -472,6 +474,15 @@ test('after validation the changes against the active profile list each path wit
   assert.deepEqual(diffRows($),[['display_name','Electron WF1589T → Unknown panel'],['hardware.camera','true → (unset)'],['<b>x</b>','(unset) → 0']]);
   assert.deepEqual(issueRows($).map(row=>row.children[0].textContent),['Error · match.fallback']);
   assert.ok(!markup.some(html=>html.includes('<b>x</b>')),'changed paths are text, never markup');
+});
+
+test('a valid profile for different hardware says so instead of passing as valid',async()=>{
+  const reply=matches=>({outcome:'applied',result:{summary:{matches_this_device:matches,compatible:true,issues:[]},issues:[],diff_from_active:[],compatible:true}});
+  const status=async matches=>{const $=await validateWith(reply(matches));return [$('#pr-status').textContent,$('#pr-status').getAttribute('data-kind')];};
+  assert.deepEqual(await status(true),[M.valid,'ok']);
+  assert.deepEqual(await status(undefined),[M.valid,'ok'],'a panel that does not say is not accused');
+  assert.deepEqual(await status(false),[M.validOtherHardware,'info']);
+  assert.match(M.validOtherHardware,/do not fit the panel you checked it on/);
 });
 
 test('a validation with no differences says so, and before any validation the comparison shows nothing',async()=>{

@@ -758,6 +758,7 @@
     "validating": "Sprawdzanie YAML…",
     "validationNeedsPanel": "Checking needs a connected panel. Check that this one is powered on and connected to your network, or choose another under Check on.",
     "valid": "Profil jest prawidłowy.",
+    "validOtherHardware": "Valid profile, but its match rules do not fit the panel you checked it on. You can save it, but that panel refuses a custom profile that does not match it.",
     "incompatible": "Profil jest niezgodny; rozwiąż zgłoszone problemy.",
     "invalidProfile": "Nieprawidłowy profil",
     "noIssues": "Sprawdzenie nie wykazało problemów.",
