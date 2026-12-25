@@ -341,3 +341,121 @@ async def test_failed_profile_is_applied_on_request_after_the_app_is_fixed(
     # A panel that runs the profile is not made to apply it again.
     await send_again()
     assert len(native.applies) == 2
+
+
+async def _refuse_then_restore(
+    hass: HomeAssistant,
+    admin: Any,
+    entry: MockConfigEntry,
+    native: FailingApp,
+    running: dict[str, str],
+) -> None:
+    """Restore Home Assistant to a refusal from before the try that succeeded."""
+    native.apply_error = "profile-incompatible"
+    saved = await _save(admin, BODY)
+    await _assign(admin, "panel", entry.entry_id, saved["profile"]["key"])
+    await drain(hass)
+    assert (await _row(admin, entry))["state"] == "rejected"
+    first = native.applies[0]
+    native.receipt = {
+        **{key: first[key] for key in ("assignment_id", "intent_id")},
+        "sequence": first["sequence"] + 1,
+        "ref": REF,
+        "state": "applied",
+    }
+    native.status["active"] = {"ref": running}
+    native.apply_error = None
+    native.updated = True
+
+
+async def _send_again(admin: Any, *entries: MockConfigEntry) -> list[dict[str, Any]]:
+    """Press the row's Send again button."""
+    reply = await _ok(
+        admin,
+        "reconcile",
+        entry_ids=[entry.entry_id for entry in entries],
+        expected_generation=(await _ok(admin, "list"))["generation"],
+    )
+    results: list[dict[str, Any]] = reply["results"]
+    return results
+
+
+@pytest.mark.parametrize(
+    ("running", "applies"), [(REF, 1), ({"id": "generic", "revision": "0" * 64}, 2)]
+)
+async def test_send_again_takes_a_later_result_only_while_the_profile_runs(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    entry: MockConfigEntry,
+    live: SessionPanel,
+    running: dict[str, str],
+    applies: int,
+) -> None:
+    """After a restore, a panel already running the profile applies nothing."""
+    admin = await hass_ws_client(hass)
+    native = FailingApp()
+    native.serve(live)
+    await _refuse_then_restore(hass, admin, entry, native, running)
+
+    assert [row["state"] for row in await _send_again(admin, entry)] == ["delivered"]
+    await drain(hass)
+
+    row = await _row(admin, entry)
+    assert (row["state"], row["applied_ref"], len(native.applies)) == (
+        "applied",
+        REF,
+        applies,
+    )
+
+
+async def test_a_panel_lost_during_send_again_can_be_sent_again(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_client: Any,
+    hass_read_only_user: Any,
+    hass_read_only_access_token: str,
+    session_panels: list[SessionPanel],
+    entry: MockConfigEntry,
+    live: SessionPanel,
+) -> None:
+    """The lost panel reports its own result; the next panel still gets one."""
+    admin = await hass_ws_client(hass)
+    native = FailingApp()
+    native.serve(live)
+    await _refuse_then_restore(hass, admin, entry, native, REF)
+    offline = MockConfigEntry(domain=DOMAIN, title="Hallway")
+    offline.add_to_hass(hass)
+
+    native.status_entered.clear()
+    native.status_gate = asyncio.Event()
+
+    async def lose_panel() -> None:
+        await native.status_entered.wait()
+        await live.ws.close()
+
+    lost = asyncio.create_task(lose_panel())
+    results = await _send_again(admin, entry, offline)
+    await lost
+    assert [(r["entry_id"], r["state"]) for r in results] == [
+        (entry.entry_id, "pending"),
+        (offline.entry_id, "pending"),
+    ]
+    native.status_gate.set()
+    await drain(hass)
+
+    native.serve(
+        await _connect_panel(
+            hass,
+            hass_ws_client,
+            hass_client,
+            session_panels,
+            entry,
+            hass_read_only_user.id,
+            hass_read_only_access_token,
+            {**HELLO, "managed_profiles": {"version": 1}},
+        )
+    )
+    await drain(hass)
+    assert [row["state"] for row in await _send_again(admin, entry)] == ["delivered"]
+    await drain(hass)
+    assert ((await _row(admin, entry))["state"], len(native.applies)) == ("applied", 1)

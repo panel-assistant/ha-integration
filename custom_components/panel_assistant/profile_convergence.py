@@ -263,16 +263,25 @@ class ProfileConvergence:
             return
         # The panel keeps the result of the last sequence it saw. That can be later
         # than the one stored here, after Home Assistant is restored from a backup.
-        seen = intent["sequence"]
+        sequence = intent["sequence"] + 1
         session = async_get_sessions(self._hass).get(entry_id)
         if session is not None and session.managed_profiles_offer == {
             "version": MANAGED_PROFILES_VERSION
         }:
             data = await self._json(session, "profiles.managed_status", {})
-            if (receipt := _receipt(data.get("receipt"))) is not None:
-                seen = max(seen, receipt["sequence"])
+            receipt = _receipt(data.get("receipt"))
+            if receipt is not None and receipt["sequence"] >= sequence:
+                # A later try that already runs this profile is taken as it is.
+                running = (
+                    receipt["state"] == "applied"
+                    and receipt["assignment_id"] == intent["assignment_id"]
+                    and receipt["intent_id"] == intent["intent_id"]
+                    and receipt.get("ref") == intent["ref"]
+                    and _healthy_ref(data) == intent["ref"]
+                )
+                sequence = receipt["sequence"] + (0 if running else 1)
         await self._library.async_follow_sequence(
-            entry_id, intent["intent_id"], min(seen + 1, MAX_SEQUENCE)
+            entry_id, intent["intent_id"], min(sequence, MAX_SEQUENCE)
         )
         self.changed(entry_id)
 
