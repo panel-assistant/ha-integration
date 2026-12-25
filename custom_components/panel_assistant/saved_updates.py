@@ -84,12 +84,20 @@ def saved_apk_update(events: object) -> dict[str, Any] | None:
     """
     if not isinstance(events, list):
         return None
-    latest = _latest_update(events) or {}
-    label = latest.get("target_version")
     # A failure that names no build, such as a WebView step's, replaces none.
+    latest = next(
+        (
+            event
+            for event in reversed(events)
+            if isinstance(event, dict)
+            and event.get("kind") == "update"
+            and isinstance(event.get("target_version"), str)
+        ),
+        None,
+    )
     newest = (
-        _saved_app_build(label, latest.get("artifact"))
-        if isinstance(label, str) and not latest.get("owner_cleared")
+        _saved_app_build(latest["target_version"], latest.get("artifact"))
+        if latest is not None and not latest.get("owner_cleared")
         else None
     )
 
@@ -97,8 +105,9 @@ def saved_apk_update(events: object) -> dict[str, Any] | None:
         if newest is None or event.get("owner_cleared") is not True:
             return False
         build = _saved_app_build(event["target_version"], event.get("artifact"))
-        return build.version != newest.version or (
-            None not in (build.code, newest.code) and build.code != newest.code
+        return build.version != newest.version or any(
+            None not in known and known[0] != known[1]
+            for known in ((build.code, newest.code), (build.sha256, newest.sha256))
         )
 
     return next(
@@ -295,10 +304,10 @@ def update_target_reached(
     verified_current_code: int | None = None,
 ) -> bool:
     """Whether the panel's app reached the build a saved update event names."""
-    target = event.get("target_version") if event is not None else None
+    if event is None:
+        return verified_success
+    target = event.get("target_version")
     if not isinstance(target, str):
-        if event is None:
-            return verified_success
         before = event.get("observed_before")
         if "observed_before" in event:
             if isinstance(before, list) and len(before) == 2:
