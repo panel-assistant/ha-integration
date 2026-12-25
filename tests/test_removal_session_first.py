@@ -452,5 +452,5 @@ async def test_removal_first_gives_back_the_timeout_and_volumes_the_app_replaced
     # Asked while the app was still installed, or nothing could do it.
     assert asked == [
         (channel, False, [PACKAGE_ID]) for channel, value in reported.items() if value
-    ]
+    ] + [("screen", {"on": True}, [PACKAGE_ID])]
     assert fake.installed == []

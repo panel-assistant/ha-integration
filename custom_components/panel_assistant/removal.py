@@ -420,21 +420,27 @@ async def _async_restore_android_settings(
     """Turn off the app settings that hold an Android value of the owner's.
 
     Only the app knows the screen timeout and the volumes it replaced, and it
-    puts them back when these settings go off. Never a reason to keep the app.
+    puts them back when these settings go off. A sleeping screen can be held off
+    by a one-second timeout, and the owner's is then written on waking, so the
+    screen is woken last. Never a reason to keep the app.
     """
     session = async_get_sessions(hass).get(entry.entry_id)
     if session is None:
         return
-    for channel in ("prevent_idle_dim", "silence_boot_chime"):
-        reported = session.observations.get(channel)
-        if reported is None or reported.value is not True:
-            continue
+    commands: list[tuple[str, Any]] = [
+        (channel, False)
+        for channel in ("prevent_idle_dim", "silence_boot_chime")
+        if (reported := session.observations.get(channel)) and reported.value is True
+    ]
+    # Always asked: the app does nothing for a screen that is already on.
+    commands.append(("screen", {"on": True}))
+    for channel, value in commands:
         try:
-            await async_send_command(hass, session, channel, False)
+            await async_send_command(hass, session, channel, value)
         except HomeAssistantError as err:
             _LOGGER.warning(
-                "Could not turn off %s before removing the app (%s); the panel "
-                "keeps the screen timeout or volume the app set",
+                "Could not set %s before removing the app (%s); the panel may "
+                "keep the screen timeout or volume the app set",
                 channel,
                 err,
             )
