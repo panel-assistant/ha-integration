@@ -6,6 +6,7 @@ Each section is what Home Assistant shows in its update dialog: a short, friendl
 
 ## 1.1.0-rc2
 
+- **A panel that can no longer sign in says so.** When Home Assistant refuses a panel's sign-in, Repairs now names the panel and tells you to sign it in again. Before, the panel could look fine in Panel Assistant.
 - **An update that won't fit is stopped before it starts.** Panel Assistant checks a panel's free storage first, says what to do when there isn't enough, and warns you in Repairs before a panel gets that full. Panels need the 1.1.0-rc2 app to report how much they can take.
 
 - **A new panel can take over from a broken one.** When a panel no longer answers, or you deleted it in the last 30 days, adding a new panel over the network asks whether it replaces the old one. Say yes, and the old panel's name, area, entities, history and automations carry on with the new one. You can undo it for 30 days, under Configure on the new panel. Panels deleted before this version are not offered.
