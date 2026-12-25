@@ -374,16 +374,27 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
         When an unfinished install of the same panel stands in the way, it is
         ended if its worker cannot run again, as is every install whose time is
         up, and the question is asked once more. One still being advanced is raised to
-        the caller, which offers to carry on with it or cancel it.
+        the caller, which offers to carry on with it or cancel it; one ended here
+        that may have changed the panel is raised too, to show how it ended.
         """
         try:
             return await attempt()
         except InstallJobConflictError as err:
             executor = await async_get_install_executor(self.hass)
-            if not await executor.async_end_stalled_jobs(
+            ended = await executor.async_end_stalled_jobs(
                 stopped_serial=err.receipt.target.adb_serial if err.receipt else None
-            ):
+            )
+            if not ended:
                 raise
+            for job in ended:
+                if (
+                    err.receipt is not None
+                    and job.job_id == err.receipt.job_id
+                    and _may_have_changed_the_panel(job)
+                ):
+                    # The panel may still be installing: its owner is told to
+                    # look first, and the next attempt starts.
+                    raise InstallJobConflictError(job) from err
             return await attempt()
 
     async def _async_show_unfinished_install(
@@ -406,6 +417,9 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
         if receipt is None:
             self._refusal_cause = "unfinished install unknown"
             return self._show_add_panel_form(typed, {"base": "install_receipt_error"})
+        if receipt.is_terminal:
+            self._pending_job_id = receipt.job_id
+            return await self.async_step_install_result()
         self._unfinished_job_id = receipt.job_id
         self._unfinished_input = typed
         try:
@@ -491,7 +505,7 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
             return self.async_abort(reason="install_receipt_error")
         if receipt is None or self._unfinished_input is None:
             return self.async_abort(reason="unknown")
-        if receipt.is_terminal:
+        if receipt.is_terminal and not _may_have_changed_the_panel(receipt):
             # It ended while the menu was open; nothing owns the panel now.
             return await self.async_step_add_panel(self._unfinished_input)
         return await self._async_show_unfinished_install(
@@ -516,7 +530,7 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
         if receipt is None or self._unfinished_input is None:
             return self.async_abort(reason="unknown")
         if receipt.is_terminal:
-            return await self.async_step_add_panel(self._unfinished_input)
+            return await self.async_step_install_unfinished()
         self._reset_pending_panel()
         self._pending_address = normalize_address(receipt.target.address)
         self._pending_install_target = PinnedPanelTarget(
@@ -2627,6 +2641,14 @@ async def _async_host_answers(address: PanelAddress) -> bool:
     with contextlib.suppress(OSError, TimeoutError, asyncio.CancelledError):
         await writer.wait_closed()
     return True
+
+
+def _may_have_changed_the_panel(receipt: InstallJobReceipt) -> bool:
+    """Whether an install ended without knowing what it did to the panel."""
+    return (
+        receipt.phase is InstallPhase.RECOVERY_REQUIRED
+        and receipt.failure_stage is not InstallPhase.HEALTHY_UNCLAIMED
+    )
 
 
 def _install_terminal_abort_reason(receipt: InstallJobReceipt) -> str:
