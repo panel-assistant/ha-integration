@@ -80,21 +80,29 @@ def saved_typed_update(events: object) -> dict[str, Any] | None:
 def saved_apk_update(events: object) -> dict[str, Any] | None:
     """Find the APK whose submission or saved terminal result requires proof.
 
-    What the owner cleared asks for none once a newer update follows it.
+    What the owner cleared asks for none once an update to another build follows.
     """
     if not isinstance(events, list):
         return None
-    updates = [
-        event
-        for event in events
-        if isinstance(event, dict) and event.get("kind") == "update"
-    ]
-    uncleared = [event for event in updates if event.get("owner_cleared") is not True]
+    latest = _latest_update(events) or {}
+    newest = _saved_app_build(str(latest.get("target_version")), latest.get("artifact"))
+
+    def dismissed(event: dict[str, Any]) -> bool:
+        if event.get("owner_cleared") is not True or latest.get("owner_cleared"):
+            return False
+        build = _saved_app_build(event["target_version"], event.get("artifact"))
+        return build.version != newest.version or (
+            None not in (build.code, newest.code) and build.code != newest.code
+        )
+
     return next(
         (
             event
-            for event in reversed(uncleared or updates)
-            if isinstance(event.get("target_version"), str)
+            for event in reversed(events)
+            if isinstance(event, dict)
+            and event.get("kind") == "update"
+            and isinstance(event.get("target_version"), str)
+            and not dismissed(event)
             and (
                 event.get("apk_submission") is True
                 or _verified_app_bundle(event)

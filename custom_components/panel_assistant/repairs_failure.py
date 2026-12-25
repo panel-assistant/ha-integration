@@ -541,6 +541,7 @@ async def async_clear_update_failure_if_installed(
                 proved = matches(previous, record, successor=verified_successor)
             if not proved:
                 return False
+            apk_delivered = previous.get("replaces_awaited") is True
             # The APK's proof is its own build's alone: every update recorded
             # before it still needs its build, and so does a later one that
             # sent no APK. A later APK attempt is the saved APK's to govern.
@@ -548,13 +549,6 @@ async def async_clear_update_failure_if_installed(
             updates = updates[:at] + [
                 event for event in updates[at + 1 :] if "artifact" not in event
             ]
-        # A delivery the owner cleared counts too, once the panel runs it.
-        apk_delivered = any(
-            isinstance(event, dict)
-            and event.get("replaces_awaited") is True
-            and matches(event, record, successor=verified_successor)
-            for event in events
-        )
         # Every build the report's updates named, not the newest alone.
         return updates_reached(
             updates,
