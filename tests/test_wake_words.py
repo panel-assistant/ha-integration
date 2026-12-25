@@ -12,8 +12,8 @@ from typing import Any
 from unittest.mock import AsyncMock, patch
 
 import pytest
-from homeassistant.const import CONF_ADDRESS
-from homeassistant.core import HomeAssistant
+from homeassistant.const import CONF_ADDRESS, EVENT_HOMEASSISTANT_FINAL_WRITE
+from homeassistant.core import CoreState, HomeAssistant
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.storage import Store
 from homeassistant.setup import async_setup_component
@@ -277,14 +277,19 @@ async def test_a_panel_that_connects_later_gets_the_wake_word_after_a_restart(
     assert request["blob"]["sha256"] == hashlib.sha256(MODEL).hexdigest()
 
 
+@pytest.mark.parametrize("stopping", [False, True])
 async def test_a_change_that_was_not_saved_leaves_the_saved_model_after_a_restart(
     hass: HomeAssistant,
     hass_ws_client: WsClientFactory,
     entry: MockConfigEntry,  # noqa: F811
     panels: tuple[SessionPanel, SessionPanel, MockConfigEntry],
     monkeypatch: pytest.MonkeyPatch,
+    stopping: bool,
 ) -> None:
-    """The write itself fails here: older Cores log it, Core 2027.1 raises it."""
+    """The write itself fails here: older Cores log it, Core 2027.1 raises it.
+
+    A stopping Core only queues the save, and writes it as the last thing it does.
+    """
     kitchen, _, _ = panels
     await _import_in_sidebar(hass, hass_ws_client, kitchen, entry.entry_id)
     shared = wake_words.async_get_shared_wake_words(hass)
@@ -312,7 +317,14 @@ async def test_a_change_that_was_not_saved_leaves_the_saved_model_after_a_restar
     installed = {"id": "hey_pickle", "wake_word": "Hey Pickle"}
     with monkeypatch.context() as fault:
         fault.setattr(Store, "_async_write_data", full)
+        if stopping:
+            hass.set_state(CoreState.stopping)
         await shared.async_record(entry.entry_id, replacement, installed)
+        if stopping:
+            hass.set_state(CoreState.final_write)
+            hass.bus.async_fire_internal(EVENT_HOMEASSISTANT_FINAL_WRITE)
+            await hass.async_block_till_done()
+            hass.set_state(CoreState.running)
 
     # What a restart reads back names a model that is still there.
     restarted = wake_words.SharedWakeWords(hass)

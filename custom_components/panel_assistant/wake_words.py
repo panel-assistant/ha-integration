@@ -41,7 +41,7 @@ from typing import TYPE_CHECKING, Any, Final
 
 import aiohttp
 import yarl
-from homeassistant.core import HomeAssistant, callback
+from homeassistant.core import CoreState, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
@@ -471,8 +471,12 @@ class SharedWakeWords:
         }
         await async_save_or_log(self._store, data)
         # Before 2027.1 Core only logs a failed write, so ask the disk: a model
-        # the saved index still names stays until a later save replaces it.
-        if await self._store.async_load() == data:
+        # the saved index still names stays until a later save replaces it. While
+        # Core stops, the save is only queued, and reading it back proves nothing.
+        if (
+            self._hass.state is not CoreState.stopping
+            and await self._store.async_load() == data
+        ):
             await self._hass.async_add_executor_job(
                 _remove_unnamed, self._models, {word.sha256 for word in words.values()}
             )
