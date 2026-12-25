@@ -182,6 +182,7 @@ async def test_any_panel_is_given_the_app_as_home_and_no_meta_setup(
     assert "am start" in fake.commands[-1]
 
 
+@pytest.mark.parametrize("codename", ["omni", "aloha", "cipher", "terry"])
 async def test_a_portal_gets_the_four_steps_read_back_and_recorded(
     monkeypatch: pytest.MonkeyPatch,
     signer: PythonRSASigner,  # noqa: F811
@@ -189,8 +190,10 @@ async def test_a_portal_gets_the_four_steps_read_back_and_recorded(
     descriptor: InstallDescriptor,  # noqa: F811
     caplog: pytest.LogCaptureFixture,
     tmp_path: Path,
+    codename: str,
 ) -> None:
     _portal(tmp_path)
+    (tmp_path / "prop.ro.product.device").write_text(f"{codename}\n")
     (tmp_path / "feature.android.hardware.microphone").write_text("true\n")
 
     fake = await _launch(monkeypatch, signer, target, descriptor, tmp_path)
