@@ -373,21 +373,20 @@ class _FailureStore:
                             }
                         else:
                             # A verified APK can disambiguate later health reads
-                            # that report only version, build code and package.
+                            # that report only version, build code and package,
+                            # while a delivery is outstanding. A Repair that stays
+                            # keeps what the running build did not settle: later
+                            # reads judge it by that alone.
                             assert isinstance(events, list)
+                            assert retain_apk is not None
                             kept = [
                                 event
                                 for event in events
                                 if isinstance(event, dict)
                                 and (
                                     event in unresolved
-                                    or _verified_app_bundle(event)
-                                    # A Repair that stays keeps its history, but
-                                    # no delivery the running build settled.
-                                    or (
-                                        keep_repair
-                                        and not _unresolved_apk_updates([event])
-                                    )
+                                    or (unresolved and _verified_app_bundle(event))
+                                    or (keep_repair and retain_apk(event, previous))
                                 )
                             ]
                             keep_repair = keep_repair or any(

@@ -49,7 +49,7 @@ from custom_components.panel_assistant.panel_updates import (
     PanelUpdates,
     async_setup_panel_updates,
 )
-from custom_components.panel_assistant.release import ReleaseArtifact
+from custom_components.panel_assistant.release import ReleaseArtifact, artifact_record
 from custom_components.panel_assistant.repairs_failure import (
     async_clear_failure,
     async_clear_update_failure_if_installed,
@@ -57,6 +57,7 @@ from custom_components.panel_assistant.repairs_failure import (
     async_record_update_failure,
 )
 from custom_components.panel_assistant.runtime import DATA_PANEL_UPDATES
+from custom_components.panel_assistant.update_errors import PanelInstallFailureError
 from custom_components.panel_assistant.update_offer import stable_retry_artifact
 
 from .test_update_candidate_selection import (
@@ -1298,6 +1299,56 @@ async def test_a_newer_update_still_failed_keeps_its_repair_but_not_the_older_ho
     assert "1.3.0" in await async_support_report(hass, issue_id)
     held = (await async_unproven_app_builds(hass, ["a"])).get("a", set())
     assert {build.version for build in held} == ({"1.3.0"} if sent else set())
+
+
+@pytest.mark.parametrize("earlier", ["refused", "webview-unfinished"])
+async def test_a_repair_kept_for_a_newer_update_stays_at_every_later_reading(
+    hass: HomeAssistant, hass_storage: dict[str, Any], earlier: str
+) -> None:
+    """What the running build settled cannot end the newer update's Repair later."""
+    await _three(hass, hass_storage, "unproven")
+    sent, newest = (
+        ReleaseArtifact(f"v{name}", name, "a.apk", "https://x", digit * 64)
+        for name, digit in (("1.2.0", "2"), ("1.3.0", "3"))
+    )
+    if earlier == "refused":
+        error: Exception = PanelInstallFailureError("Attic", "no_space", "No space")
+    else:
+        error = HomeAssistantError("The WebView update is unfinished")
+    for name, artifact, failure, app_verified in (
+        ("1.2.0", sent, error, earlier != "refused"),
+        ("1.3.0", newest, HomeAssistantError("The download failed"), False),
+    ):
+        await async_record_update_failure(
+            hass,
+            "a",
+            "Attic",
+            name,
+            failure,
+            artifact=artifact_record(artifact),
+            app_verified=app_verified,
+        )
+    await async_record_apk_submission(hass, "a", "1.2.0", sent)
+
+    issue_id = panel_failure_issue_id("update:a")
+    saved = []
+    for _ in range(3):
+        await async_clear_update_failure_if_installed(
+            hass,
+            "a",
+            "1.2.0",
+            950,
+            installed_package=PACKAGE_ID,
+            verified_stable_code=950,
+            app_completed=True,
+            webview_completed=True,
+        )
+        assert ir.async_get(hass).async_get_issue(DOMAIN, issue_id) is not None
+        assert "1.3.0" in await async_support_report(hass, issue_id)
+        assert not await async_unproven_app_builds(hass, ["a"])
+        saved.append((await _failure_store(hass).load())[issue_id])
+    # Only the first reading had anything to settle, so only it was saved.
+    assert saved[0] is saved[1] is saved[2]
 
 
 async def test_a_build_unproven_again_after_the_owner_cleared_it_stops_the_others_again(
