@@ -44,6 +44,7 @@ async def async_setup_device_profiles(hass: HomeAssistant) -> None:
     if DATA_PROFILES not in domain:
         library = ProfileLibrary(hass)
         await library.async_load()
+        await library.async_drop_removed_panels()
         domain[DATA_PROFILES] = library
     websocket_api.async_register_command(hass, ws_profiles)
 

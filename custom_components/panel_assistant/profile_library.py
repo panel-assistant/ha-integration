@@ -2487,11 +2487,21 @@ class ProfileLibrary:
                 )
             return live
 
-    async def async_remove_panel(self, entry: ConfigEntry) -> None:
+    async def async_drop_removed_panels(self) -> None:
+        """Discard the choices of panels removed before removal dropped them."""
+        kept = {a["target"] for a in self._assignments if a["scope"] == "panel"}
+        current = {e.entry_id for e in self.hass.config_entries.async_entries(DOMAIN)}
+        for entry_id in (kept | self._intents.keys()) - current:
+            try:
+                await self.async_remove_panel(entry_id)
+            except HomeAssistantError, OSError:
+                # Still stored, so the next start tries again.
+                _LOGGER.exception("Could not drop a removed panel's profile choice")
+
+    async def async_remove_panel(self, entry_id: str, did: str | None = None) -> None:
         """Discard what is kept for a panel, preserving snapshot dependencies."""
 
         async with self._lock:
-            entry_id = entry.entry_id
             assignments = [
                 a
                 for a in self._assignments
@@ -2523,7 +2533,7 @@ class ProfileLibrary:
                 keys.update(migration.get("keys", ()))
                 if keys:
                     observation = observations.get(
-                        entry_id, {"did": _panel_did(entry) or "", "revision": 0}
+                        entry_id, {"did": did or "", "revision": 0}
                     )
                     observations[entry_id] = {
                         **observation,

@@ -811,7 +811,7 @@ async def async_remove_entry(hass: HomeAssistant, entry: HaPaneldConfigEntry) ->
         logs.prune_receipts()
     if (library := domain.get(DATA_PROFILES)) is not None:
         try:
-            await library.async_remove_panel(entry)
+            await library.async_remove_panel(entry.entry_id, _panel_did(entry))
         except Exception:
             _LOGGER.exception("Could not prune the removed panel's profile data")
 
