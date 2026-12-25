@@ -31,6 +31,7 @@ from .const import (
     _SETUP_POLL_SECONDS,
     _SETUP_WATCH_SECONDS,
     CONF_DUCK_PLAYERS,
+    CONF_FOLLOW_UP,
     CONF_SHELLY_OVERLAY,
     CONF_TRANSPORT_USER_ID,
     DOMAIN,
@@ -219,12 +220,13 @@ class HaPaneldOptionsFlow(OptionsFlow):
     async def async_step_voice(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Choose whether a voice turn lowers the other players in the area."""
+        """Choose what a voice turn does to other players and after a question."""
         if user_input is not None:
             return self.async_create_entry(
                 data={
                     **self.config_entry.options,
                     CONF_DUCK_PLAYERS: user_input[CONF_DUCK_PLAYERS],
+                    CONF_FOLLOW_UP: user_input[CONF_FOLLOW_UP],
                 }
             )
         return self.async_show_form(
@@ -232,9 +234,9 @@ class HaPaneldOptionsFlow(OptionsFlow):
             data_schema=vol.Schema(
                 {
                     vol.Required(
-                        CONF_DUCK_PLAYERS,
-                        default=self.config_entry.options.get(CONF_DUCK_PLAYERS, True),
+                        key, default=self.config_entry.options.get(key, True)
                     ): BooleanSelector()
+                    for key in (CONF_DUCK_PLAYERS, CONF_FOLLOW_UP)
                 }
             ),
         )

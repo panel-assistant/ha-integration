@@ -3876,10 +3876,12 @@
         "title": "Puhe",
         "description": "Valitse, miten tämä paneeli toimii kuunnellessaan ja vastatessaan.",
         "data": {
-          "duck_players": "Hiljennä tämän alueen muut soittimet paneelin kuunnellessa"
+          "duck_players": "Hiljennä tämän alueen muut soittimet paneelin kuunnellessa",
+          "assist_follow_up": "Keep listening when Assist asks a question"
         },
         "data_description": {
-          "duck_players": "Paneelin alueella toistavien mediasoittimien äänenvoimakkuutta lasketaan tai soittimet mykistetään puhevuoron ajaksi integraatiosta riippumatta. Sen jälkeen aiempi äänenvoimakkuus palautetaan."
+          "duck_players": "Paneelin alueella toistavien mediasoittimien äänenvoimakkuutta lasketaan tai soittimet mykistetään puhevuoron ajaksi integraatiosta riippumatta. Sen jälkeen aiempi äänenvoimakkuus palautetaan.",
+          "assist_follow_up": "After a reply that asks something back, the panel listens for your answer without the wake word. Turn this off to say the wake word every time."
         }
       },
       "onboarding_check": {

@@ -3876,10 +3876,12 @@
         "title": "Voce",
         "description": "Alege cum se comportă acest panou în timp ce ascultă și răspunde.",
         "data": {
-          "duck_players": "Redu volumul celorlalte playere din acest spațiu cât timp ascultă panoul"
+          "duck_players": "Redu volumul celorlalte playere din acest spațiu cât timp ascultă panoul",
+          "assist_follow_up": "Keep listening when Assist asks a question"
         },
         "data_description": {
-          "duck_players": "Volumul playerelor media de la orice integrare care redau în spațiul panoului este redus sau dezactivat pe durata interacțiunii vocale, apoi este readus la nivelul anterior."
+          "duck_players": "Volumul playerelor media de la orice integrare care redau în spațiul panoului este redus sau dezactivat pe durata interacțiunii vocale, apoi este readus la nivelul anterior.",
+          "assist_follow_up": "After a reply that asks something back, the panel listens for your answer without the wake word. Turn this off to say the wake word every time."
         }
       },
       "onboarding_check": {

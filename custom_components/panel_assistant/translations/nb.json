@@ -3876,10 +3876,12 @@
         "title": "Stemme",
         "description": "Velg hvordan panelet skal oppføre seg mens det lytter og svarer.",
         "data": {
-          "duck_players": "Senk lyden på andre mediespillere i området mens panelet lytter"
+          "duck_players": "Senk lyden på andre mediespillere i området mens panelet lytter",
+          "assist_follow_up": "Keep listening when Assist asks a question"
         },
         "data_description": {
-          "duck_players": "Mediespillere fra alle integrasjoner som spiller av i panelets område, får lyden senket eller dempet mens stemmeassistenten lytter og svarer. Deretter gjenopprettes lyden."
+          "duck_players": "Mediespillere fra alle integrasjoner som spiller av i panelets område, får lyden senket eller dempet mens stemmeassistenten lytter og svarer. Deretter gjenopprettes lyden.",
+          "assist_follow_up": "After a reply that asks something back, the panel listens for your answer without the wake word. Turn this off to say the wake word every time."
         }
       },
       "onboarding_check": {

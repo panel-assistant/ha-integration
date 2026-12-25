@@ -3876,10 +3876,12 @@
         "title": "Hlas",
         "description": "Zvolte, jak se má tento panel chovat při naslouchání a odpovídání.",
         "data": {
-          "duck_players": "Ztlumit ostatní přehrávače v této oblasti, když panel naslouchá"
+          "duck_players": "Ztlumit ostatní přehrávače v této oblasti, když panel naslouchá",
+          "assist_follow_up": "Keep listening when Assist asks a question"
         },
         "data_description": {
-          "duck_players": "Přehrávače médií z libovolné integrace, které přehrávají v oblasti panelu, se po dobu hlasové interakce ztlumí nebo zcela umlčí a poté se jejich hlasitost obnoví."
+          "duck_players": "Přehrávače médií z libovolné integrace, které přehrávají v oblasti panelu, se po dobu hlasové interakce ztlumí nebo zcela umlčí a poté se jejich hlasitost obnoví.",
+          "assist_follow_up": "After a reply that asks something back, the panel listens for your answer without the wake word. Turn this off to say the wake word every time."
         }
       },
       "onboarding_check": {

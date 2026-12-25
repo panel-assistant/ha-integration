@@ -3876,10 +3876,12 @@
         "title": "Hang",
         "description": "Válaszd ki, hogyan működjön ez a panel, amikor figyel és válaszol.",
         "data": {
-          "duck_players": "A területen lévő többi lejátszó halkítása, amíg a panel figyel"
+          "duck_players": "A területen lévő többi lejátszó halkítása, amíg a panel figyel",
+          "assist_follow_up": "Keep listening when Assist asks a question"
         },
         "data_description": {
-          "duck_players": "A hangos párbeszéd idejére a rendszer lehalkítja vagy elnémítja a panel területén éppen lejátszó médialejátszókat, függetlenül attól, melyik integrációhoz tartoznak. Ezután visszaállítja a lejátszók korábbi hangerejét vagy némítási állapotát."
+          "duck_players": "A hangos párbeszéd idejére a rendszer lehalkítja vagy elnémítja a panel területén éppen lejátszó médialejátszókat, függetlenül attól, melyik integrációhoz tartoznak. Ezután visszaállítja a lejátszók korábbi hangerejét vagy némítási állapotát.",
+          "assist_follow_up": "After a reply that asks something back, the panel listens for your answer without the wake word. Turn this off to say the wake word every time."
         }
       },
       "onboarding_check": {

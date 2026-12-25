@@ -3876,10 +3876,12 @@
         "title": "Voz",
         "description": "Elige cómo se comporta este panel mientras escucha y responde.",
         "data": {
-          "duck_players": "Bajar el volumen de otros reproductores de esta área mientras el panel escucha"
+          "duck_players": "Bajar el volumen de otros reproductores de esta área mientras el panel escucha",
+          "assist_follow_up": "Keep listening when Assist asks a question"
         },
         "data_description": {
-          "duck_players": "Se baja o silencia el volumen de los reproductores multimedia de cualquier integración que estén reproduciendo en el área del panel durante la interacción de voz y, después, se restaura."
+          "duck_players": "Se baja o silencia el volumen de los reproductores multimedia de cualquier integración que estén reproduciendo en el área del panel durante la interacción de voz y, después, se restaura.",
+          "assist_follow_up": "After a reply that asks something back, the panel listens for your answer without the wake word. Turn this off to say the wake word every time."
         }
       },
       "onboarding_check": {

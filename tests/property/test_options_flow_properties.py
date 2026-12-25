@@ -18,15 +18,17 @@ from hypothesis import strategies as st
 from custom_components.panel_assistant.client import PanelHealth
 from custom_components.panel_assistant.const import (
     CONF_DUCK_PLAYERS,
+    CONF_FOLLOW_UP,
     CONF_TRANSPORT_USER_ID,
 )
 from custom_components.panel_assistant.options_flow import HaPaneldOptionsFlow
 
 STEPS = HaPaneldOptionsFlow
+VOICE_OPTIONS = (CONF_DUCK_PLAYERS, CONF_FOLLOW_UP)
 
 option_values = st.one_of(st.none(), st.booleans(), st.integers(), st.text(max_size=8))
 extra_options = st.dictionaries(
-    st.text(min_size=1, max_size=8).filter(lambda k: k != CONF_DUCK_PLAYERS),
+    st.text(min_size=1, max_size=8).filter(lambda k: k not in VOICE_OPTIONS),
     option_values,
     max_size=5,
 )
@@ -85,37 +87,43 @@ def test_menu_composition(onboarded, health, user_input):
 
 @given(
     options=extra_options,
-    value=st.booleans(),
+    key=st.sampled_from(VOICE_OPTIONS),
+    chosen=st.fixed_dictionaries(dict.fromkeys(VOICE_OPTIONS, st.booleans())),
     initial=st.one_of(st.none(), st.booleans()),
 )
-def test_voice_step_merges_without_mutating(options, value, initial):
-    """Submitting the voice step stores the chosen duck setting beside every
+def test_voice_step_merges_without_mutating(options, key, chosen, initial):
+    """Submitting the voice step stores the chosen voice settings beside every
     other option and leaves the entry's own options untouched
     (options_flow.async_step_voice)."""
     options = dict(options)
     if initial is not None:
-        options[CONF_DUCK_PLAYERS] = initial
+        options[key] = initial
     before = dict(options)
     flow = make_flow(options=options)
-    kind, kw = run(STEPS.async_step_voice(flow, {CONF_DUCK_PLAYERS: value}))
+    kind, kw = run(STEPS.async_step_voice(flow, chosen))
     assert kind == "entry"
-    assert kw["data"] == {**before, CONF_DUCK_PLAYERS: value}
+    assert kw["data"] == {**before, **chosen}
     assert options == before
 
 
-@given(options=extra_options, initial=st.one_of(st.none(), st.booleans()))
-def test_voice_form_default_follows_saved_option(options, initial):
+@given(
+    options=extra_options,
+    saved=st.sampled_from(VOICE_OPTIONS),
+    initial=st.one_of(st.none(), st.booleans()),
+)
+def test_voice_form_default_follows_saved_option(options, saved, initial):
     """The voice form defaults to the saved setting and to on when none was
     saved (options_flow.async_step_voice)."""
     options = dict(options)
     if initial is not None:
-        options[CONF_DUCK_PLAYERS] = initial
+        options[saved] = initial
     flow = make_flow(options=options)
     kind, kw = run(STEPS.async_step_voice(flow, None))
     assert kind == "form"
-    (key,) = kw["data_schema"].schema
-    assert key.schema == CONF_DUCK_PLAYERS
-    assert key.default() == (True if initial is None else initial)
+    assert {key.schema: key.default() for key in kw["data_schema"].schema} == {
+        **dict.fromkeys(VOICE_OPTIONS, True),
+        **({} if initial is None else {saved: initial}),
+    }
 
 
 @given(options=extra_options)

@@ -3876,10 +3876,12 @@
         "title": "Röst",
         "description": "Välj hur panelen fungerar medan den lyssnar och svarar.",
         "data": {
-          "duck_players": "Sänk volymen för andra spelare i området medan panelen lyssnar"
+          "duck_players": "Sänk volymen för andra spelare i området medan panelen lyssnar",
+          "assist_follow_up": "Keep listening when Assist asks a question"
         },
         "data_description": {
-          "duck_players": "Mediaspelare från alla integreringar som spelar i panelens område får sänkt volym eller tystas under röstsamtalet. Sedan återställs deras tidigare läge."
+          "duck_players": "Mediaspelare från alla integreringar som spelar i panelens område får sänkt volym eller tystas under röstsamtalet. Sedan återställs deras tidigare läge.",
+          "assist_follow_up": "After a reply that asks something back, the panel listens for your answer without the wake word. Turn this off to say the wake word every time."
         }
       },
       "onboarding_check": {

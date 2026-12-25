@@ -1380,3 +1380,62 @@ async def test_an_owner_who_turns_ducking_off_keeps_the_rooms_players_as_they_ar
 
     assert speaker.level == LEVEL
     assert speaker.changes == []
+
+
+@pytest.mark.parametrize("early", [False, True])
+@pytest.mark.parametrize("follow_up", [True, False])
+async def test_a_question_back_opens_the_microphone_only_while_follow_up_is_on(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    entry: MockConfigEntry,  # noqa: F811
+    pipeline: FakePipeline,  # noqa: F811
+    follow_up: bool,
+    early: bool,
+) -> None:
+    """Off, the panel is told to stop, and the room's players come back at once.
+
+    The reply may start before the agent says that it asks something back; then
+    the turn's end, not the play, tells the panel.
+    """
+    panel, satellite = await _ready(
+        hass, hass_ws_client, hass_read_only_access_token, entry
+    )
+    speaker = Player("speaker")
+    await _room(hass, satellite, speaker)
+    _reply(pipeline, follow_up=True)
+    if early:
+        url = pipeline.events[-2].data["tts_output"]["url"]
+        tts_output = {"url": url, "stream_response": True}
+        started = PipelineEvent(
+            PipelineEventType.INTENT_PROGRESS, {"tts_start_streaming": True}
+        )
+        ends = [e.type for e in pipeline.events].index(PipelineEventType.INTENT_END)
+        pipeline.events.insert(ends, started)
+        pipeline.events.insert(
+            0, PipelineEvent(PipelineEventType.RUN_START, {"tts_output": tts_output})
+        )
+    if not follow_up:
+        flow = await hass.config_entries.options.async_init(entry.entry_id)
+        flow = await hass.config_entries.options.async_configure(
+            flow["flow_id"], {"next_step_id": "voice"}
+        )
+        done = await hass.config_entries.options.async_configure(
+            flow["flow_id"], {"assist_follow_up": False}
+        )
+        assert done["data"] == {"duck_players": True, "assist_follow_up": False}
+
+    run_id, handler = await _run(panel, "hey_jarvis")
+    await panel.client.send_bytes(bytes([handler]))
+    events = await _turn_events(panel, run_id)
+
+    # The first turn is heard and answered either way.
+    play, end = events[-2:]
+    assert [play["kind"], end["kind"]] == ["play", "end"]
+    assert play["continue_conversation"] is (follow_up and not early)
+    if early:
+        assert end["continue_conversation"] is follow_up
+    await hass.async_block_till_done()
+    assert speaker.level < LEVEL
+    await _played(hass, panel)
+    assert (speaker.level == LEVEL) is not follow_up
