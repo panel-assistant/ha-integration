@@ -832,7 +832,11 @@ async def _async_discovered_app(
         ):
             return await flow._async_create_panel_entry(address, health)
         if existing.data.get(CONF_ADDRESS) == address.stored_value:
-            accept_health(flow.hass, existing, health)
+            if not accept_health(
+                flow.hass, existing, health
+            ) and await flow.async_is_silent(existing, health):
+                # Another panel where a silent one was: perhaps its replacement.
+                continue
             return flow.async_abort(reason="already_configured")
     known = flow.hass.config_entries.async_entry_for_domain_unique_id(
         DOMAIN, discovery_id

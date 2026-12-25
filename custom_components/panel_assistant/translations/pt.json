@@ -23,7 +23,11 @@
     "panel_install_recovery_unknown_reply": "The panel could not say whether the update was installed. Keep it connected, then select Try again: Home Assistant checks the installed version before it tries the update again. If it keeps failing, select Send to the developer.",
     "panel_install_recovery_helper_failure": "The panel’s installer reported a failure without a reason. Check how much internal storage is free on the panel, then select Try again. If it keeps failing, select Send to the developer.",
     "install_portal_verifier": "On a Meta Portal, Panel Assistant turns off Android's package verifier so that its app can update itself: the Portal then stops checking that new apps were signed by Meta before installing them. Choosing Remove from this panel in Panel Assistant's options for the panel turns the verifier back on.",
-    "panel_updates_held": "As atualizações automáticas para esta compilação estão em pausa nos outros painéis. Selecione «Tentar novamente» para verificar este painel ou «Limpar erro» para retomar as atualizações."
+    "panel_updates_held": "As atualizações automáticas para esta compilação estão em pausa nos outros painéis. Selecione «Tentar novamente» para verificar este painel ou «Limpar erro» para retomar as atualizações.",
+    "replace_none": "No, it is an extra panel",
+    "replace_silent": "Yes, it replaces {panel}, which does not answer",
+    "replace_deleted": "Yes, it replaces {panel}, deleted on {date}",
+    "replace_taken": "Something else in Home Assistant now uses these entity IDs, so these entities get a new one:"
   },
   "config": {
     "flow_title": "{name}",
@@ -143,6 +147,17 @@
       "panel_setup_check": {
         "title": "Concluir a configuração do painel",
         "description": "A página de configuração está no ecrã do painel. Também pode abrir aqui a [página de configuração]({setup_url}) a partir de um dispositivo na mesma rede que o painel. Selecione Enviar para voltar a verificar. O assistente prossegue automaticamente assim que a configuração terminar."
+      },
+      "replaces": {
+        "title": "Is this panel replacing another one?",
+        "description": "The panel at {address} can take over from a panel that is broken or gone. It then keeps that panel's name, area, entities, history and automations in Home Assistant.",
+        "data": {
+          "replaces": "This panel"
+        }
+      },
+      "replace_confirm": {
+        "title": "Let this panel take over",
+        "description": "The new panel takes over from **{old_panel}**: its name, area, entities, history and automations stay as they are.\n\n- Only do this if the old panel is broken or gone. Home Assistant cannot tell a broken panel from one that is switched off. Look at its screen if you can.\n- The old panel can no longer connect. If you repair it, you can add it as an extra panel.\n- Settings on the old panel itself, such as brightness and wake words, are not copied. Restore them from its backup afterwards. A profile you chose for it by hand is not copied either.\n- You can undo this for 30 days: open the panel in Panel Assistant's device list, select **Configure**, then **Undo the replacement**.{taken}"
       }
     },
     "progress": {
@@ -188,7 +203,10 @@
       "install_finalization_retry": "Panel Assistant is installed, but Home Assistant could not finish setting up the panel. Check that the panel is switched on, on your network and still allows Android Debug Bridge over the network, then select Submit.",
       "unknown": "Ocorreu um erro inesperado. Tente novamente. Se o problema persistir, consulte o registo do Home Assistant.",
       "release_catalog_unavailable": "O Home Assistant não conseguiu carregar a lista de versões. Verifique o acesso do Home Assistant à Internet e selecione Enviar para tentar novamente.",
-      "release_catalog_empty": "Home Assistant found no version it can install. If an update for Panel Assistant is waiting in Home Assistant, install it first. Otherwise, select Submit to check again."
+      "release_catalog_empty": "Home Assistant found no version it can install. If an update for Panel Assistant is waiting in Home Assistant, install it first. Otherwise, select Submit to check again.",
+      "old_panel_answers": "The old panel is still on and connected to your network, so nothing was changed. If this panel really replaces it, switch the old one off, wait a minute, then select Submit.",
+      "old_panel_called": "The old panel tried to connect in the last few minutes, so nothing was changed. If this panel really replaces it, switch the old one off, wait 20 minutes, then select Submit.",
+      "replacement_busy": "Home Assistant is still saving the last change to the old panel, or an update of it is running. Wait a minute, then select Submit."
     },
     "abort": {
       "old_app_installed": "This panel still runs the old ha-paneld app. Follow the [safe recovery steps]({old_app_help_url}): export its settings, uninstall the old app, remove its existing Panel Assistant entry if present, then add it with the current Panel Assistant. Finish the panel's setup and select Submit in Home Assistant, import the settings, then sign in to Home Assistant again. Check the import preview; MQTT settings do not carry across.",
@@ -214,7 +232,9 @@
       "install_worker_stopped": "The installation stopped before it finished. Restart Home Assistant, then add the Panel Assistant integration and enter the same panel address to carry on or see what went wrong.",
       "install_recovery_required": "Panel Assistant was installed, but Home Assistant's final check of the panel did not pass. Do not uninstall or reset anything on the panel. Open Panel Assistant on the panel and finish any setup shown, then add the panel again with the same address to connect it. If that does not work, follow the steps at [{recovery_address}]({recovery_url}).",
       "install_receipt_error": "Home Assistant could not read or save its record of this installation, so this setup cannot continue. Add the Panel Assistant integration again and enter the same panel address. If this happens again, restart Home Assistant and try once more.",
-      "unknown": "Home Assistant lost track of which panel this setup was for. Add the Panel Assistant integration again and enter the panel's address."
+      "unknown": "Home Assistant lost track of which panel this setup was for. Add the Panel Assistant integration again and enter the panel's address.",
+      "replacement_successful": "The new panel has taken over, with the old panel's name, area, entities, history and automations. If it asks you to sign in on its screen, do that once.",
+      "replacement_changed": "The old panel connected again, or something else changed while this window was open. Nothing was changed. Add the panel again to see what it can replace now."
     },
     "create_entry": {
       "another_home_assistant": "This panel is signed in to another Home Assistant. It has been added here, but its settings and sign-in have not changed. To use it here, open settings on the panel, select Home Assistant connection, enter and save the address of this Home Assistant, then use Browser sign-in. Otherwise, leave the panel as it is."

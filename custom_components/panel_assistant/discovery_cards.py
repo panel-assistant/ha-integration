@@ -108,6 +108,16 @@ def _card_hosts(hass: HomeAssistant, flow: Any) -> frozenset[str]:
     )
 
 
+def announced_addresses(hass: HomeAssistant, discovery_id: str) -> set[str]:
+    """Where the waiting cards for the panel known by this identity found it."""
+    return {
+        address
+        for flow in hass.config_entries.flow.async_progress_by_handler(DOMAIN)
+        if flow["context"].get("unique_id") == discovery_id
+        and (address := flow["context"].get("title_placeholders", {}).get("address"))
+    }
+
+
 def _wanted(address: str, hosts: frozenset[str]) -> frozenset[str]:
     own = _host_of(address)
     return hosts | {own} if own is not None else hosts
