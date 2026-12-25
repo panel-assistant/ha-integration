@@ -433,13 +433,24 @@ async def test_removal_first_gives_back_the_timeout_and_volumes_the_app_replaced
             "home_handed_to": VENDOR_HOME.split("/")[0],
         },
     )
-    for channel in (name for name, value in reported.items() if value):
-        command = await session.command()
-        assert (command["channel"], command["value"]) == (channel, False)
-        assert fake.installed == [PACKAGE_ID], "the app must still be there to do it"
-        code = {} if outcome == "applied" else {"code": "hardware_unavailable"}
-        await session.answer(command["command_id"], outcome, **code)
-    async with asyncio.timeout(10):
-        await removing
+    asked = []
 
+    async def _answer_commands() -> None:
+        code = {} if outcome == "applied" else {"code": "hardware_unavailable"}
+        while True:
+            command = await session.command()
+            asked.append((command["channel"], command["value"], fake.installed))
+            await session.answer(command["command_id"], outcome, **code)
+
+    answering = asyncio.create_task(_answer_commands())
+    try:
+        async with asyncio.timeout(10):
+            await removing
+    finally:
+        answering.cancel()
+
+    # Asked while the app was still installed, or nothing could do it.
+    assert asked == [
+        (channel, False, [PACKAGE_ID]) for channel, value in reported.items() if value
+    ]
     assert fake.installed == []
