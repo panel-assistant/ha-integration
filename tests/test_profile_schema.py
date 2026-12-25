@@ -185,6 +185,21 @@ def test_supplied_profile_fits_the_schema(name: str) -> None:
         (("match", "any"), [{"all": []}], "$.match.any[0].priority: missing"),
         (("platform",), {}, "$.platform.su_form: missing"),
         (("soc",), {}, "$.soc.model: missing"),
+        (
+            ("provisioning", "software", "webview", "launch_options"),
+            {"flags": "--disable-web-security"},
+            "$.provisioning.software.webview.launch_options.flags: unknown field",
+        ),
+        (
+            ("provisioning", "software", "webview", "launch_options"),
+            {"gpu_memory_mb": 512},
+            "512 is out of range",
+        ),
+        (
+            ("provisioning", "software", "webview", "launch_options"),
+            {"raster_mode": "vulkan"},
+            "unknown value 'vulkan'",
+        ),
     ],
 )
 def test_a_profile_outside_the_schema_is_named(
