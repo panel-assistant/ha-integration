@@ -256,6 +256,26 @@ class ProfileConvergence:
                 )
             self.converge(target)
 
+    async def async_send_again(self, entry_id: str) -> None:
+        """Apply a finally refused profile once more because the owner asked."""
+        intent = await self._library.async_follow_intent(entry_id, None)
+        if intent is None or intent["state"] not in TERMINAL_STATES:
+            return
+        # The panel keeps the result of the last sequence it saw. That can be later
+        # than the one stored here, after Home Assistant is restored from a backup.
+        seen = intent["sequence"]
+        session = async_get_sessions(self._hass).get(entry_id)
+        if session is not None and session.managed_profiles_offer == {
+            "version": MANAGED_PROFILES_VERSION
+        }:
+            data = await self._json(session, "profiles.managed_status", {})
+            if (receipt := _receipt(data.get("receipt"))) is not None:
+                seen = max(seen, receipt["sequence"])
+        await self._library.async_follow_sequence(
+            entry_id, intent["intent_id"], min(seen + 1, MAX_SEQUENCE)
+        )
+        self.changed(entry_id)
+
     @callback
     def converge(self, entry_id: str) -> None:
         """Coalesce repeated changes; never run two mutations for one panel."""
