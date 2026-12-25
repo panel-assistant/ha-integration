@@ -5,10 +5,6 @@
     "src/card-size-memory.mjs": "503205ac7df46b9d06c895eb8fc6dad8058fd8291d44a1592f1637f880de98cf",
     "src/gesture-animation.mjs": "67960d71d9ecb41a58e1c14a5d672619775e50cd050acec5604ea0b11b6d8b28",
     "../static/pickles.svg": "0ea9aec79092d104dee06f66f2896a5607b673cfe26d4fcbcead0adf7c9b0591",
-    "../static/profile-editor/codemirror.js": "f872a68ad6a860b90b1a2240da04e817299dbde99d6083461d8bd1e3381a8064",
-    "../static/profile-editor/LICENSE.txt": "b397b483bd014c66b49328713f652f4be9247af965b20812549502d9a6215f11",
-    "../static/profile-editor/NOTICE.txt": "45f2abc44b80b005c0a4349fce32701814de04018579f9fd7b5ec4fa5d7e88c2",
-    "pickles/upstream.json": "47ef624bda7f60840626e6136e0a24d4186809d9c0ed11cad2630d74a29103ff",
-    "src/profile-editor-source.mjs": "9f00484c7bf048b9571063e6080f87d957d8db626131848af7fcde3da979a617"
+    "pickles/upstream.json": "47ef624bda7f60840626e6136e0a24d4186809d9c0ed11cad2630d74a29103ff"
   }
 }

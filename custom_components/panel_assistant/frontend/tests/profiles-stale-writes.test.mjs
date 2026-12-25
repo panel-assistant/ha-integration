@@ -881,7 +881,7 @@ test('a page that is gone cannot bring back a draft the new page has saved',asyn
   assert.equal($('#pr-discard').disabled,true);
 });
 
-// The app's coloured editor as the page sees it: like the real one, it reports every text change, its own included.
+// The coloured editor as the page sees it: like the real one, it reports every text change, its own included.
 // `made` holds the ones on the page.
 function colouredEditor(made) {
   return {create(host,options){

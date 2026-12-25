@@ -1,2 +1,0 @@
-// Synced by sync-widgets.mjs from panel-assistant/android at f8a099decb66d8ad9cc9432cfaff7644fd97bd35. Do not edit.
-export const PROFILE_EDITOR_SOURCE = Object.freeze({"repository":"panel-assistant/android","commit":"f8a099decb66d8ad9cc9432cfaff7644fd97bd35","sha256":{"codemirror.js":"f872a68ad6a860b90b1a2240da04e817299dbde99d6083461d8bd1e3381a8064","LICENSE.txt":"b397b483bd014c66b49328713f652f4be9247af965b20812549502d9a6215f11","NOTICE.txt":"45f2abc44b80b005c0a4349fce32701814de04018579f9fd7b5ec4fa5d7e88c2"}});
