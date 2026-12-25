@@ -747,6 +747,10 @@ class LocalAccounts:
             if managed and not saved:
                 return False
             if row is None:
+                # The list of sign-ins cannot be read, but the entry names its own.
+                grant = entry.data.get(CONF_LOCAL_ACCOUNT_REFRESH_ID)
+                if grant and (token := self.hass.auth.async_get_refresh_token(grant)):
+                    self.hass.auth.async_remove_refresh_token(token)
                 return not managed or self._available
             return await self._discard(
                 entry_id, row, removal_recorded=True, reconcile_removed_siblings=True

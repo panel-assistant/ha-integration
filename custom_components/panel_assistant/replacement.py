@@ -66,6 +66,8 @@ _LOGGER = logging.getLogger(__name__)
 _ENTRY_SAVE_POLL: Final = 0.25
 _ENTRY_SAVE_POLLS: Final = 40
 _SAVE_POLL: Final = 2.0
+# Backups are deleted 30 days after their panel. A refused write is logged.
+_BACKUPS_RETRY: Final = 60.0
 _IDENTITY_PREFIX = re.compile(r"^[0-9a-f]{64}_")
 
 # The old panel is connected.
@@ -144,8 +146,11 @@ async def _async_kept_place(
             break
     else:
         raise ReplaceRefusedError(REASON_CHANGED)
-    if er.async_entries_for_config_entry(er.async_get(hass), place.entry_id):
-        # Core is still deleting the entry, and clears its entities last.
+    if dr.async_get(hass).async_get_device_by_identifier(
+        (DOMAIN, place.entry_id), place.entry_id
+    ):
+        # Core is still deleting the entry: it clears the device and its entities
+        # last. Entities alone are what a stop before their file was saved left.
         raise ReplaceRefusedError(REASON_BUSY)
     return place
 
@@ -433,18 +438,14 @@ async def _async_settle(
     while not await _async_is_saved(hass, entry):  # noqa: ASYNC110 - Core only writes files
         await asyncio.sleep(_SAVE_POLL)
     backups = async_get_panel_backups(hass) if "put_back" in move else None
-    told = False
     while backups is not None:
         # This waits for a running Home Assistant backup, which the panel need not.
         try:
             await backups.async_mark_returned(entry.entry_id)
             break
         except Exception:
-            # Unmarked, they would be deleted after 30 days.
-            if not told:
-                _LOGGER.exception("The returned panel's backups are not marked as kept")
-            told = True
-            await asyncio.sleep(_SAVE_POLL)
+            _LOGGER.exception("The returned panel's backups are not marked as kept")
+            await asyncio.sleep(_BACKUPS_RETRY)
     data = {key: value for key, value in entry.data.items() if key != CONF_MOVE}
     hass.config_entries.async_update_entry(entry, data=data)
 

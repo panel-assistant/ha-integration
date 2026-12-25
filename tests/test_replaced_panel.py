@@ -25,6 +25,7 @@ from homeassistant.config_entries import (
 )
 from homeassistant.const import CONF_ADDRESS
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import issue_registry as ir
 from pytest_homeassistant_custom_component.common import MockConfigEntry
@@ -132,6 +133,7 @@ async def home(
     monkeypatch.setattr(replacement, "_ENTRY_SAVE_POLL", 0.01)
     monkeypatch.setattr(replacement, "_ENTRY_SAVE_POLLS", 1500)
     monkeypatch.setattr(replacement, "_SAVE_POLL", 0.02)
+    monkeypatch.setattr(replacement, "_BACKUPS_RETRY", 0.02)
     household = Home(tmp_path, network, hass_ws_client, aiohttp_client)
     await household.start()
     yield household
@@ -593,10 +595,11 @@ async def test_the_change_ends_when_an_entity_leaves_before_it_is_saved(
     assert await home.offers_undo(entry_id)
 
 
+@LISTED_OR_DELETED
 @SIGN_IN
 @pytest.mark.parametrize("version", [1, 2], ids=["unreadable", "newer"])
 async def test_a_broken_sign_in_file_does_not_hold_the_new_panel_up(
-    home: Home, version: int, managed: bool
+    home: Home, version: int, managed: bool, deleted: bool
 ) -> None:
     """The new one works without it. The old one can no longer sign in."""
     entry_id, was, old_grant = await _broken(home, managed=managed)
@@ -604,6 +607,8 @@ async def test_a_broken_sign_in_file_does_not_hold_the_new_panel_up(
     key = SIGN_INS[1]
     broken = {"version": version, "minor_version": 1, "key": key, "data": {}}
     await home.start(home.files() | {key: json.dumps(broken)})
+    if deleted:
+        await home.remove(entry_id)
 
     await home.give(entry_id, FRESH)
 
@@ -768,6 +773,29 @@ async def test_a_place_is_given_away_only_once_core_has_deleted_the_entry(
         await deletion
 
     assert refused.value.reason == "busy"
+    await home.give(entry_id, FRESH)
+    await home.sign_in(FRESH, managed=False)
+    assert changes(was, home.place(entry_id, without=EXTRA)) == {}
+
+
+@pytest.mark.parametrize(
+    "late", [(ENTITIES, DEVICES), (ENTITIES,), (DEVICES,)], ids=" and ".join
+)
+async def test_a_stop_after_the_deletion_keeps_the_place(
+    home: Home, late: tuple[str, ...]
+) -> None:
+    """These files still had the panel, and Core cleans up by its device alone."""
+    entry_id, was, _ = await _broken(home)
+    await home.flush()
+    before = home.files()
+    await home.remove(entry_id)
+    await home.flush()
+
+    await home.start(home.files() | {name: before[name] for name in late})
+    # As Core does ten seconds after every start.
+    dr.async_cleanup(home.hass, dr.async_get(home.hass), er.async_get(home.hass))
+    await home.hass.async_block_till_done()
+
     await home.give(entry_id, FRESH)
     await home.sign_in(FRESH, managed=False)
     assert changes(was, home.place(entry_id, without=EXTRA)) == {}
