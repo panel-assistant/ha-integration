@@ -72,6 +72,7 @@ from .const import (
 from .device_setup import async_confirm_awaited_update, async_observe_completion
 from .failure_store import async_awaited_replacement_pending, async_setup_update_pending
 from .feed_coordinator import DATA_STABLE_RELEASE, StableReleaseCoordinator
+from .foreign_ha import async_retire_left_ha
 from .ha_facts import async_get_ha_facts
 from .identity import accept_health, reinstalled
 from .identity_records import _panel_did, has_local_account_custody, is_installation
@@ -977,9 +978,13 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
         self._reachability = self._address_revision, False
         snapshot = await self._async_poll_address()
         if self._awaiting_session() and (entry := self._entry()) is not None:
-            await self._saved_account.async_read(
+            answered = await self._saved_account.async_read(
                 self.client, entry.title, snapshot.status
             )
+            if answered:
+                async_retire_left_ha(
+                    self.hass, entry.entry_id, self._saved_account.address
+                )
         self._vendor_recovery.observe(snapshot)
         await self._async_keep_recovery(snapshot)
         return snapshot

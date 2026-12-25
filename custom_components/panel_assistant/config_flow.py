@@ -2188,9 +2188,10 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
             client = HaPaneldClient(
                 async_get_clientsession(self.hass), normalize_address(address)
             )
-            if await async_connected_to_other_ha(
-                self.hass, client
-            ) and async_raise_foreign_ha_issue(self.hass, entry):
+            other = await async_connected_to_other_ha(self.hass, client)
+            if other is not None and async_raise_foreign_ha_issue(
+                self.hass, entry, other
+            ):
                 result["description"] = "another_home_assistant"
         # No options flow follows: Home Assistant's dialog opens a new options
         # flow for one, so the owner met the panel's menu, and the flow made
