@@ -9821,10 +9821,10 @@ function Xe(e, { library: t, observations: n, observed: r, messages: i }) {
 	let a = n.of(e.entry_id, { rows: !0 }), { status: o, state: s, enrolled: c, healthy: l } = Je(e, r, a), u = a?.catalog, d = t.assignments.find((t) => t.scope === "panel" && t.target === e.entry_id), p = e.default?.state === "assigned" ? e.default : null, m = p ? t.profile(p.key) : null, h = m && p.scope === "type" ? f(i.everyType, {
 		profile: m.display_name,
 		type: t.typeName(p.target)
-	}) : m ? f(i.automaticNamed, { profile: m.display_name }) : i.automatic, g = new Set((u?.profiles ?? []).filter((e) => e.origin === "bundled" && e.matches_this_device === !0).map((e) => e.ref.id)), _ = t.profiles.filter((e) => e.is_head !== !1), v = new Set((u?.profiles ?? []).filter((e) => e.origin === "bundled" && e.compatible === !0).map((e) => Ke(e.ref))), y = _.filter((e) => e.source === "stock" && !g.has(e.ref.id) && !e.own_board_only && v.has(Ke(e.ref))).sort((e, t) => e.display_name.localeCompare(t.display_name)), b = _.filter((e) => !y.includes(e) && (e.source === "custom" || g.has(e.ref.id) || e.key === d?.key)), x = !e.online, S = x ? "wait" : l ? "ok" : Be.has(s) ? "bad" : c ? "wait" : "", C = x ? i.offlineShort : l ? i.stateUpToDate : Be.has(s) ? qe(s, i) : !c && a?.fresh && u?.active ? i.stateRunning : qe(s, i), w = u?.active, T = !l && w ? f(a?.fresh && !x ? i.runsProfile : i.lastRanProfile, { profile: `${w.display_name ?? w.ref.id} · ${String(w.ref.revision).slice(0, 8)}` }) : "", E = !l && /\s/.test(o.error ?? "") ? o.error : "", D = [
-		x ? ["rejected", "rolled_back"].includes(s) ? qe(s, i) : i.updatesOnReconnect : "",
-		E,
-		T
+	}) : m ? f(i.automaticNamed, { profile: m.display_name }) : i.automatic, g = (u?.profiles ?? []).filter((e) => e.origin === "bundled" && e.compatible === !0), _ = new Set(g.filter((e) => e.matches_this_device === !0).map((e) => Ke(e.ref))), v = t.profiles.filter((e) => e.is_head !== !1), y = new Set(g.filter((e) => e.matches_this_device !== !0).map((e) => Ke(e.ref))), b = v.filter((e) => e.source === "stock" && !e.own_board_only && y.has(Ke(e.ref))).sort((e, t) => e.display_name.localeCompare(t.display_name)), x = v.filter((e) => !b.includes(e) && (e.source === "custom" || _.has(Ke(e.ref)) || e.key === d?.key)), S = !e.online, C = S ? "wait" : l ? "ok" : Be.has(s) ? "bad" : c ? "wait" : "", w = S ? i.offlineShort : l ? i.stateUpToDate : Be.has(s) ? qe(s, i) : !c && a?.fresh && u?.active ? i.stateRunning : qe(s, i), T = u?.active, E = !l && T ? f(a?.fresh && !S ? i.runsProfile : i.lastRanProfile, { profile: `${T.display_name ?? T.ref.id} · ${String(T.ref.revision).slice(0, 8)}` }) : "", D = !l && /\s/.test(o.error ?? "") ? o.error : "", O = [
+		S ? ["rejected", "rolled_back"].includes(s) ? qe(s, i) : i.updatesOnReconnect : "",
+		D,
+		E
 	].filter(Boolean).join(" · ");
 	return {
 		entry: e.entry_id,
@@ -9832,12 +9832,12 @@ function Xe(e, { library: t, observations: n, observed: r, messages: i }) {
 		hardware: Ye(u),
 		automatic: h,
 		value: d?.key ?? "",
-		choices: b.map((e) => [e.key, `${e.display_name}${e.source === "stock" ? ` · ${i.stock}` : ""}`]),
-		others: y.map((e) => [e.key, e.display_name]),
-		tone: S,
-		chip: C,
-		note: D,
-		again: Ve.has(s) && !x && (Ve.has(o.state) || n.of(e.entry_id).fresh)
+		choices: x.map((e) => [e.key, `${e.display_name}${e.source === "stock" ? ` · ${i.stock}` : ""}`]),
+		others: b.map((e) => [e.key, e.display_name]),
+		tone: C,
+		chip: w,
+		note: O,
+		again: Ve.has(s) && !S && (Ve.has(o.state) || n.of(e.entry_id).fresh)
 	};
 }
 function Ze(e, t) {
@@ -11108,7 +11108,7 @@ var rn = 50, an = "/* Findings: a set's explanation reads like the card's own no
 		let n = [...String(e).matchAll(/(sections|cards)\[(\d+)\]/g)].map(([, e, t]) => this.#i(e === "cards" ? "findingCard" : "findingSection", { n: Number(t) + 1 }));
 		return n.length ? n.join(" › ") : /views\[\d+\]$/.test(String(e)) ? t.findingWholeView : t.findingWholeDashboard;
 	}
-}, fn = "panel_assistant/entity_filter/document/", pn = 100, mn = 50, hn = 50, gn = {
+}, fn = "panel_assistant/entity_filter/document/", pn = 100, mn = 50, K = 50, hn = {
 	invalid_entity_id: "invalidEntity",
 	invalid_edit: "invalidEdit",
 	result_limit: "invalidEdit",
@@ -11132,7 +11132,7 @@ var rn = 50, an = "/* Findings: a set's explanation reads like the card's own no
 	analysis_unavailable: "unavailable",
 	storage_error: "storageError",
 	unauthorized: "unauthorized"
-}, _n = `${an}
+}, gn = `${an}
   /* The entity table here shows two periods where the panel's own shows three, so on a wide table its
      figure columns are narrower and the name and the reason take the room. Narrow tables keep the shared widths. */
   @container entitytable (width > 710px){.all .entity-table .col-access{width:120px}.all .entity-table .col-rate{width:140px}.all .entity-table .col-reason{width:175px}.all .entity-table td.col-reason{white-space:normal}}
@@ -11155,7 +11155,7 @@ var rn = 50, an = "/* Findings: a set's explanation reads like the card's own no
   /* A dormant exclusion's explanation and its button are read in full, never clipped to the cell. */
   .all .entity-table td.col-entity .fact-line{display:block;white-space:normal}
   .all .entity-table td.col-override{white-space:normal}
-  .all .entity-table td.col-override .pbtn{margin-top:6px;white-space:normal}`, vn = `<div id="all-entities" hidden data-card-size-page="pa-entity-filter" data-card-size-epoch="1">
+  .all .entity-table td.col-override .pbtn{margin-top:6px;white-space:normal}`, _n = `<div id="all-entities" hidden data-card-size-page="pa-entity-filter" data-card-size-epoch="1">
   <div class="profile-toolbar profile-toolbar-start profile-toolbar-compact">
     <div class="profile-pickers"><label for="ef-dashboard"><span id="ef-dashboard-label"></span></label><select id="ef-dashboard"></select></div>
     <div class="profile-actions"><div class="profile-action-group"><button class="pbtn" id="ef-reload" type="button"></button></div></div>
@@ -11201,14 +11201,14 @@ var rn = 50, an = "/* Findings: a set's explanation reads like the card's own no
     <p class="note" id="ef-analyzed"></p>
   </details>
   </div>
-</div>`, yn = "panel_assistant.entity_filter.open", bn = {
+</div>`, vn = "panel_assistant.entity_filter.open", yn = {
 	"ef-about": !1,
 	"ef-entities-card": !0,
 	"ef-discovery": !0,
 	"ef-findings-card": !0,
 	"ef-retired-card": !1,
 	"ef-detail": !1
-}, xn = {
+}, bn = {
 	"ef-preview-label": "prototype",
 	"ef-notice": "notice",
 	"ef-title": "title",
@@ -11251,11 +11251,11 @@ var rn = 50, an = "/* Findings: a set's explanation reads like the card's own no
 	"ef-col-reason": "columnReason",
 	"ef-col-last": "columnLastRead",
 	"ef-col-mode": "columnMode"
-}, Sn = [
+}, xn = [
 	"entity_id",
 	"changes",
 	"bytes"
-], Cn = class {
+], Sn = class {
 	#e;
 	#t;
 	#n = !1;
@@ -11314,14 +11314,14 @@ var rn = 50, an = "/* Findings: a set's explanation reads like the card's own no
 			for (let t of this.#q()) e.target.checked ? this.#v.set(t.entity_id, t) : this.#v.delete(t.entity_id);
 			this.#se();
 		});
-		for (let e of Sn) this.#A("ef-sort-" + e).addEventListener("click", () => this.#J(e));
+		for (let e of xn) this.#A("ef-sort-" + e).addEventListener("click", () => this.#J(e));
 		let n = this.#A("ef-clear-observed");
 		n.addEventListener("click", () => this.#Z(n)), this.#A("ef-add-id").addEventListener("keydown", (e) => {
 			e.key === "Enter" && (e.preventDefault(), this.#G());
 		}), this.#A("ef-previous").addEventListener("click", () => this.#W(Math.max(0, this.#d - pn), this.#f)), this.#A("ef-next").addEventListener("click", () => {
 			this.#a?.entities.next_offset !== null && this.#W(this.#a?.entities.next_offset, this.#f);
-		}), this.#A("ef-retired-load").addEventListener("click", () => this.#ee(null, 0, !0)), this.#A("ef-retired-previous").addEventListener("click", () => this.#ee(null, Math.max(0, this.#C - hn))), this.#A("ef-retired-next").addEventListener("click", () => this.#ee(null, this.#x?.retired.next_offset)), this.#A("ef-retired-pins-previous").addEventListener("click", () => {
-			this.#S && this.#ee(this.#S.document, Math.max(0, this.#w - hn));
+		}), this.#A("ef-retired-load").addEventListener("click", () => this.#ee(null, 0, !0)), this.#A("ef-retired-previous").addEventListener("click", () => this.#ee(null, Math.max(0, this.#C - K))), this.#A("ef-retired-next").addEventListener("click", () => this.#ee(null, this.#x?.retired.next_offset)), this.#A("ef-retired-pins-previous").addEventListener("click", () => {
+			this.#S && this.#ee(this.#S.document, Math.max(0, this.#w - K));
 		}), this.#A("ef-retired-pins-next").addEventListener("click", () => {
 			this.#S && this.#ee(this.#S.document, this.#S.pins.next_offset);
 		});
@@ -11335,14 +11335,14 @@ var rn = 50, an = "/* Findings: a set's explanation reads like the card's own no
 		});
 		let o = {};
 		try {
-			o = JSON.parse(localStorage.getItem(yn)) ?? {};
+			o = JSON.parse(localStorage.getItem(vn)) ?? {};
 		} catch {}
-		for (let [e, t] of Object.entries(bn)) {
+		for (let [e, t] of Object.entries(yn)) {
 			let n = this.#A(e);
 			n.open = typeof o[e] == "boolean" ? o[e] : t, n.addEventListener("toggle", () => {
-				let e = Object.fromEntries(Object.keys(bn).map((e) => [e, !!this.#A(e).open]));
+				let e = Object.fromEntries(Object.keys(yn).map((e) => [e, !!this.#A(e).open]));
 				try {
-					localStorage.setItem(yn, JSON.stringify(e));
+					localStorage.setItem(vn, JSON.stringify(e));
 				} catch {}
 			});
 		}
@@ -11399,7 +11399,7 @@ var rn = 50, an = "/* Findings: a set's explanation reads like the card's own no
 	#R(e, t = !1) {
 		this.#l = {
 			kind: "error",
-			key: gn[e?.code] ?? "failed"
+			key: hn[e?.code] ?? "failed"
 		}, t && [
 			"unknown_entity",
 			"invalid_edit",
@@ -11571,7 +11571,7 @@ var rn = 50, an = "/* Findings: a set's explanation reads like the card's own no
 		return (this.#a?.entities.items ?? []).filter((n) => !t || `${n.entity_id} ${e?.[n.entity_id]?.attributes?.friendly_name ?? ""}`.toLowerCase().includes(t));
 	}
 	#J(e) {
-		!Sn.includes(e) || !this.#n || this.#o || !this.#a || (this.#b = e === this.#y ? !this.#b : e !== "entity_id", this.#y = e, this.#W(0, this.#f));
+		!xn.includes(e) || !this.#n || this.#o || !this.#a || (this.#b = e === this.#y ? !this.#b : e !== "entity_id", this.#y = e, this.#W(0, this.#f));
 	}
 	async #Y(e) {
 		if (!this.#n || this.#o || this.#s || !this.#a || !pt.includes(e)) return;
@@ -11645,7 +11645,7 @@ var rn = 50, an = "/* Findings: a set's explanation reads like the card's own no
 		try {
 			let n = await this.#L(e ? "retired/get" : "retired/list", {
 				offset: t,
-				limit: hn,
+				limit: K,
 				...a ? { snapshot: a } : {},
 				...e ? {
 					dashboard: e.dashboard,
@@ -11654,7 +11654,7 @@ var rn = 50, an = "/* Findings: a set's explanation reads like the card's own no
 			});
 			if (!this.#N(o, s)) return;
 			if (e) {
-				if (!Rt(n, e, t, hn, a, a ? i.pins.total : void 0)) throw Error("invalid retired pin page");
+				if (!Rt(n, e, t, K, a, a ? i.pins.total : void 0)) throw Error("invalid retired pin page");
 				this.#S = n, this.#w = t;
 				let { items: r, total: o } = n.pins;
 				this.#T = o ? {
@@ -11671,13 +11671,13 @@ var rn = 50, an = "/* Findings: a set's explanation reads like the card's own no
 					key: "retiredNoPins"
 				};
 			} else {
-				if (!It(n, t, hn, a, a ? i.retired.total : void 0)) throw Error("invalid retired catalogue");
+				if (!It(n, t, K, a, a ? i.retired.total : void 0)) throw Error("invalid retired catalogue");
 				this.#x = n, this.#C = t, this.#T = null;
 			}
 		} catch (e) {
 			this.#N(o, s) && (this.#$(), this.#T = {
 				kind: "error",
-				key: gn[e?.code] ?? "failed"
+				key: hn[e?.code] ?? "failed"
 			});
 		} finally {
 			this.#N(o, s) && (this.#o = !1, this.render(), this.#I());
@@ -11727,11 +11727,11 @@ var rn = 50, an = "/* Findings: a set's explanation reads like the card's own no
 			do {
 				let e = p, t = await this.#L("retired/list", {
 					offset: e,
-					limit: hn,
+					limit: K,
 					...a ? { snapshot: a } : {}
 				});
 				if (!this.#N(r, i)) return;
-				if (!It(t, e, hn, a, c) || t.retired.items.some((e) => e.dashboard === o.dashboard && e.incarnation === o.incarnation)) throw Error("unconfirmed removal catalogue");
+				if (!It(t, e, K, a, c) || t.retired.items.some((e) => e.dashboard === o.dashboard && e.incarnation === o.incarnation)) throw Error("unconfirmed removal catalogue");
 				a = t.snapshot, c = t.retired.total, e <= f && (n = {
 					catalogue: t,
 					offset: e
@@ -11880,7 +11880,7 @@ var rn = 50, an = "/* Findings: a set's explanation reads like the card's own no
 		l.checked = i.length > 0 && u === i.length, l.indeterminate = u > 0 && u < i.length, F(l, this.#o || this.#c || !i.length);
 		let f = !this.#o && !this.#c;
 		for (let e of pt) F(this.#A("ef-bulk-" + e), !f || !c);
-		for (let e of Sn) {
+		for (let e of xn) {
 			let t = this.#A("ef-sort-" + e), n = e === this.#y;
 			N(t, "class", n ? "sorted" : ""), N(t, "data-dir", n ? this.#b ? "desc" : "asc" : ""), N(this.#A("ef-th-" + e), "aria-sort", n ? this.#b ? "descending" : "ascending" : null);
 		}
@@ -11897,7 +11897,7 @@ var rn = 50, an = "/* Findings: a set's explanation reads like the card's own no
 		}
 		if (P(this.#A("all-entities"), !this.#n), !this.#n) return;
 		let e = this.#j;
-		for (let [t, n] of Object.entries(xn)) M(this.#A(t), e[n]);
+		for (let [t, n] of Object.entries(bn)) M(this.#A(t), e[n]);
 		let t = this.#A("ef-dashboard"), n = JSON.stringify(this.#r.map((e) => e.dashboard));
 		if (t.dataset.options !== n) {
 			t.dataset.options = n, t.replaceChildren();
@@ -11935,12 +11935,12 @@ var rn = 50, an = "/* Findings: a set's explanation reads like the card's own no
 		for (let e of Ut) M(this.#A(e), o[e] ?? "");
 		this.#E.render(e, this.#a, this.#o || this.#c);
 	}
-}, wn = "panel_assistant/overview", Tn = "panel_assistant/overview/command", En = "panel_assistant/overview/screen", Dn = [
+}, Cn = "panel_assistant/overview", wn = "panel_assistant/overview/command", Tn = "panel_assistant/overview/screen", En = [
 	"dashboard",
 	"identify",
 	"view",
 	"reboot"
-], On = {
+], Dn = {
 	dashboard: [
 		"dashboard",
 		"sending",
@@ -11951,7 +11951,7 @@ var rn = 50, an = "/* Findings: a set's explanation reads like the card's own no
 		"identifying",
 		"identifying"
 	]
-}, kn = { dashboard: "dashboard_or_reload" }, An = [
+}, On = { dashboard: "dashboard_or_reload" }, kn = [
 	[
 		"ov-back",
 		"back",
@@ -11976,46 +11976,46 @@ var rn = 50, an = "/* Findings: a set's explanation reads like the card's own no
 		"android_settings",
 		"androidSettings"
 	]
-], jn = 6, Mn = 34, Nn = [
+], An = 6, jn = 34, Mn = [
 	["diag_cpu", "cpu"],
 	["diag_memory", "memory"],
 	["diag_soc_temp", "soc"],
 	["diag_wifi_rssi", "wifi"]
-], Pn = 2200, Fn = 31e3, In = 6e3, Ln = 1e4, Rn = 4e3;
-function zn(e, t) {
+], Nn = 2200, Pn = 31e3, Fn = 6e3, In = 1e4, Ln = 4e3;
+function Rn(e, t) {
 	F(e, t), N(e, "aria-busy", t ? "true" : null);
 }
-var Bn = /* @__PURE__ */ new Set([
+var zn = /* @__PURE__ */ new Set([
 	"another_home_assistant",
 	"cannot_reach_home_assistant",
 	"certificate_untrusted",
 	"not_signed_in"
-]), Vn = (e) => `/panel-assistant/${e}`, Hn = "\n  .all .ov-summary{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin:0 0 16px;font-size:.88rem;color:var(--text-soft)}\n  .all .ov-summary b{color:var(--text)}\n  /* Not a .cards wall: cards keep the panels' order across rows, so nothing jumps when one changes. */\n  /* --ov-min is the widest button row in the current language, measured, so a card's row never wraps. */\n  .all .ov-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,max(282px,var(--ov-min,282px))),1fr));gap:18px;align-items:start}\n  .all .ov-card{margin:0;padding:0 16px 14px;display:flex;flex-direction:column;min-width:0}\n  .all .ov-card h2{display:flex;align-items:center;gap:8px;margin-bottom:0}\n  .all .ov-card h2 a{color:inherit;text-decoration:none;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}\n  .all .ov-card h2 a:hover{text-decoration:underline}\n  .all .ov-card h2 .pr-chip{text-transform:none;letter-spacing:0;font-weight:600}\n  .all .ov-where{font-size:.82rem;color:var(--dim);margin:0 0 4px;overflow-wrap:anywhere}\n  /* The product picture beside the four lines under the title: one fixed square on every card, so cards\n     line up; the picture keeps its own shape inside it on a transparent background. */\n  .all .ov-card{container-type:inline-size}\n  .all .ov-top{display:grid;grid-template-columns:112px minmax(0,1fr);column-gap:14px;align-items:center;margin-top:10px}\n  .all .ov-hero{width:112px;height:112px;display:flex;align-items:center;justify-content:center}\n  .all .ov-hero img{display:block;max-width:100%;max-height:100%;object-fit:contain}\n  .all .ov-hero.icon img{width:52%;height:52%;opacity:.85}\n  @container (max-width:419px){.all .ov-top{grid-template-columns:minmax(0,1fr)}.all .ov-hero{display:none}}\n  .all .ov-band{display:flex;gap:8px;align-items:baseline;justify-content:space-between;margin:8px -16px 2px;padding:8px 16px;background:var(--setup-bg);color:var(--setup-fg);font-size:.82rem;line-height:1.35}\n  .all .ov-band a{color:var(--setup-link);font-weight:600;white-space:nowrap}\n  .all .ov-info{display:flex;flex-direction:column;margin:4px 0 0}\n  .all .ov-info a{display:grid;grid-template-columns:76px minmax(0,1fr) 12px;gap:8px;align-items:baseline;padding:5px 6px;margin:0 -6px;border-radius:6px;color:var(--text);text-decoration:none;font-size:.85rem}\n  .all .ov-info a:hover,.all .ov-diag a:hover{background:var(--hover)}\n  .all .ov-k{color:var(--dim);font-size:.78rem}\n  .all .ov-v{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}\n  .all .ov-info .ov-v{white-space:normal}\n  .all .ov-info .ov-v>span{white-space:nowrap}\n  .all .ov-info .ov-v small{color:var(--fg-warn);font-weight:600;font-size:.72rem;margin-left:6px;white-space:nowrap}\n  .all .ov-go{color:var(--dim);font-size:.75rem;opacity:.6}\n  .all .ov-renderer:not([hidden]){display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:space-between;margin-top:8px}\n  .all .ov-renderer select{max-width:100%}\n  .all .ov-renderer small{width:100%;overflow-wrap:anywhere}\n  .all .ov-diag{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:10px 0 2px;padding:8px 0 0;border-top:1px solid var(--config-divider)}\n  .all .ov-diag a{display:flex;flex-direction:column;gap:1px;padding:4px 6px;margin:0 -2px;border-radius:6px;text-decoration:none;color:var(--text);min-width:0}\n  .all .ov-diag .ov-k{font-size:.68rem;text-transform:uppercase;letter-spacing:.04em}\n  .all .ov-diag .ov-v{font-size:.94rem;font-weight:600;font-variant-numeric:tabular-nums}\n  .all .ov-diag .ov-v.none{color:var(--dim);font-weight:400}\n  .all .ov-diag .ov-v small{font-size:.68rem;font-weight:400;color:var(--text-soft);margin-left:2px}\n  .all .ov-ctl{margin-top:10px;padding-top:10px;border-top:1px solid var(--config-divider);display:flex;flex-direction:column;gap:10px}\n  .all .ov-screen{display:flex;align-items:center;gap:10px;font-size:.85rem}\n  .all .ov-screen>span:first-child{color:var(--text-soft);min-width:48px}\n  .all .ov-switch{position:relative;display:inline-flex}\n  .all .ov-screen input[type=range]{flex:1;min-width:0;accent-color:var(--primary)}\n  .all .ov-pct{width:38px;text-align:right;font-variant-numeric:tabular-nums;color:var(--text-soft)}\n  .all .ov-btns{display:flex;flex-wrap:wrap;gap:6px}\n  .all .ov-btns .pbtn{white-space:nowrap}\n  .all .ov-measure{position:absolute;left:-9999px;top:0;visibility:hidden;pointer-events:none;flex-wrap:nowrap;width:max-content}\n  /* A button keeps its word and its width while it works, so a press never moves the card. */\n  .all :is(.ov-btns,.ov-dialog) .pbtn[aria-busy=true],.all .ov-btns .pbtn{position:relative}\n  .all :is(.ov-btns,.ov-dialog) .pbtn[aria-busy=true]::before,.all .ov-switch input[aria-busy=true]+.toggle::after{\n    content:\"\";position:absolute;box-sizing:border-box;width:18px;height:18px;border-radius:50%;\n    border:3px solid var(--accent);border-top-color:transparent;background:var(--knob);animation:ov-spin .8s linear infinite}\n  .all :is(.ov-btns,.ov-dialog) .pbtn[aria-busy=true]::before{top:-6px;right:-5px}\n  .all .ov-switch input[aria-busy=true]+.toggle{opacity:1}\n  @keyframes ov-spin{to{transform:rotate(360deg)}}\n  @media (prefers-reduced-motion:reduce){.all :is(.ov-btns,.ov-dialog) .pbtn[aria-busy=true]::before,.all .ov-switch input[aria-busy=true]+.toggle::after{animation:none}}\n  .all .ov-btns .pbtn.busy{color:var(--accent);border-color:currentColor;animation:ov-pulse .9s ease-in-out infinite alternate}\n  .all .ov-btns .pbtn.done{color:var(--fg-ok);border-color:currentColor}\n  .all .ov-btns .pbtn.done::after{content:\"✓\";position:absolute;top:-7px;right:-7px;width:16px;height:16px;border-radius:50%;background:var(--fg-ok);color:var(--card);font-size:11px;line-height:16px;text-align:center}\n  .all .ov-btns .pbtn.fail{color:var(--fg-bad);border-color:currentColor}\n  @keyframes ov-pulse{from{opacity:1}to{opacity:.85}}\n  @media (prefers-reduced-motion:reduce){.all .ov-btns .pbtn.busy{animation:none}}\n  .all .ov-live{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}\n  .all .ov-btns .ov-reboot{margin-left:auto}\n  .all .pbtn.danger.confirm{background:var(--crit-bg)}\n  .all .ov-why,.all .ov-error{font-size:.78rem;color:var(--dim);margin:0}\n  .all .ov-error{color:var(--fg-bad)}\n  .all .ov-dialog{box-sizing:border-box;width:fit-content;min-width:min(360px,calc(100% - 24px));max-width:calc(100% - 24px);max-height:calc(100% - 24px);overflow:auto;border:1px solid var(--card-border);border-radius:12px;padding:14px 16px 16px;background:var(--card);color:var(--text)}\n  .all .ov-dialog::backdrop{background:rgba(0,0,0,.6)}\n  .all .ov-dialog-head,.all .ov-dialog-foot{display:flex;flex-wrap:wrap;align-items:center;gap:8px}\n  .all .ov-dialog-head b{font-size:1rem}\n  .all .ov-dialog-head .ov-grow,.all .ov-dialog-foot .ov-grow{flex:1}\n  /* The picture's own box is the drawn screenshot (no letterbox), so a click maps straight to a panel pixel. */\n  .all .ov-shot{display:flex;justify-content:center;align-items:center;width:100%;margin:10px 0 6px;padding:0;border:1px solid var(--border-strong);border-radius:8px;background:#000;min-height:120px}\n  /* The screenshot grows to the window's room in both directions, keeping the panel's shape: a large panel is\n     no longer squeezed into a small fixed dialog. --ar is the screenshot's width over its height. */\n  .all .ov-shot img{display:block;width:min(calc(100vw - 60px),calc((100vh - 200px) * var(--ar,1.6)));width:min(calc(100vw - 60px),calc((100dvh - 200px) * var(--ar,1.6)));aspect-ratio:var(--ar,1.6);height:auto;cursor:crosshair}\n  .all .ov-shot.view-only img{cursor:default}\n  .all .ov-shot[aria-busy=true]{opacity:.7}\n  .all .ov-shot-status{margin:0 0 10px;font-size:.82rem;color:var(--text-soft);min-height:1.2em}\n  @media (max-width:600px){.all .ov-grid{grid-template-columns:minmax(0,1fr);gap:14px}}\n", Un = "<div id=\"all-overview\" hidden>\n    <div id=\"ov-summary\" class=\"ov-summary\" role=\"status\"></div>\n    <div id=\"ov-grid\" class=\"ov-grid\"></div>\n    <div id=\"ov-measure\" class=\"ov-btns ov-measure\" aria-hidden=\"true\"></div>\n    <p id=\"ov-empty\" class=\"muted\" hidden></p>\n    <dialog id=\"ov-dialog\" class=\"ov-dialog\" aria-labelledby=\"ov-dialog-title\">\n      <div class=\"ov-dialog-head\"><b id=\"ov-dialog-title\"></b><span id=\"ov-dialog-where\" class=\"muted\"></span><span class=\"ov-grow\"></span><button id=\"ov-refresh\" class=\"pbtn\" type=\"button\"></button><button id=\"ov-close\" class=\"pbtn\" type=\"button\"></button></div>\n      <button id=\"ov-shot\" class=\"ov-shot\" type=\"button\" aria-describedby=\"ov-shot-status\"><img id=\"ov-shot-img\" alt=\"\"></button>\n      <p id=\"ov-shot-status\" class=\"ov-shot-status\" role=\"status\" aria-live=\"polite\"></p>\n      <div class=\"ov-dialog-foot\"><button id=\"ov-back\" class=\"pbtn\" type=\"button\"></button><button id=\"ov-home\" class=\"pbtn\" type=\"button\"></button><button id=\"ov-launcher\" class=\"pbtn\" type=\"button\"></button><button id=\"ov-settings\" class=\"pbtn\" type=\"button\"></button><span class=\"ov-grow\"></span><span id=\"ov-screen-label\" class=\"muted\"></span><label class=\"ov-switch\"><input id=\"ov-screen\" type=\"checkbox\"><span class=\"toggle\"></span></label></div>\n    </dialog>\n  </div>";
-function K(e, t, n) {
+]), Bn = (e) => `/panel-assistant/${e}`, Vn = "\n  .all .ov-summary{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin:0 0 16px;font-size:.88rem;color:var(--text-soft)}\n  .all .ov-summary b{color:var(--text)}\n  /* Not a .cards wall: cards keep the panels' order across rows, so nothing jumps when one changes. */\n  /* --ov-min is the widest button row in the current language, measured, so a card's row never wraps. */\n  .all .ov-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,max(282px,var(--ov-min,282px))),1fr));gap:18px;align-items:start}\n  .all .ov-card{margin:0;padding:0 16px 14px;display:flex;flex-direction:column;min-width:0}\n  .all .ov-card h2{display:flex;align-items:center;gap:8px;margin-bottom:0}\n  .all .ov-card h2 a{color:inherit;text-decoration:none;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}\n  .all .ov-card h2 a:hover{text-decoration:underline}\n  .all .ov-card h2 .pr-chip{text-transform:none;letter-spacing:0;font-weight:600}\n  .all .ov-where{font-size:.82rem;color:var(--dim);margin:0 0 4px;overflow-wrap:anywhere}\n  /* The product picture beside the four lines under the title: one fixed square on every card, so cards\n     line up; the picture keeps its own shape inside it on a transparent background. */\n  .all .ov-card{container-type:inline-size}\n  .all .ov-top{display:grid;grid-template-columns:112px minmax(0,1fr);column-gap:14px;align-items:center;margin-top:10px}\n  .all .ov-hero{width:112px;height:112px;display:flex;align-items:center;justify-content:center}\n  .all .ov-hero img{display:block;max-width:100%;max-height:100%;object-fit:contain}\n  .all .ov-hero.icon img{width:52%;height:52%;opacity:.85}\n  @container (max-width:419px){.all .ov-top{grid-template-columns:minmax(0,1fr)}.all .ov-hero{display:none}}\n  .all .ov-band{display:flex;gap:8px;align-items:baseline;justify-content:space-between;margin:8px -16px 2px;padding:8px 16px;background:var(--setup-bg);color:var(--setup-fg);font-size:.82rem;line-height:1.35}\n  .all .ov-band a{color:var(--setup-link);font-weight:600;white-space:nowrap}\n  .all .ov-info{display:flex;flex-direction:column;margin:4px 0 0}\n  .all .ov-info a{display:grid;grid-template-columns:76px minmax(0,1fr) 12px;gap:8px;align-items:baseline;padding:5px 6px;margin:0 -6px;border-radius:6px;color:var(--text);text-decoration:none;font-size:.85rem}\n  .all .ov-info a:hover,.all .ov-diag a:hover{background:var(--hover)}\n  .all .ov-k{color:var(--dim);font-size:.78rem}\n  .all .ov-v{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}\n  .all .ov-info .ov-v{white-space:normal}\n  .all .ov-info .ov-v>span{white-space:nowrap}\n  .all .ov-info .ov-v small{color:var(--fg-warn);font-weight:600;font-size:.72rem;margin-left:6px;white-space:nowrap}\n  .all .ov-go{color:var(--dim);font-size:.75rem;opacity:.6}\n  .all .ov-renderer:not([hidden]){display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:space-between;margin-top:8px}\n  .all .ov-renderer select{max-width:100%}\n  .all .ov-renderer small{width:100%;overflow-wrap:anywhere}\n  .all .ov-diag{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:10px 0 2px;padding:8px 0 0;border-top:1px solid var(--config-divider)}\n  .all .ov-diag a{display:flex;flex-direction:column;gap:1px;padding:4px 6px;margin:0 -2px;border-radius:6px;text-decoration:none;color:var(--text);min-width:0}\n  .all .ov-diag .ov-k{font-size:.68rem;text-transform:uppercase;letter-spacing:.04em}\n  .all .ov-diag .ov-v{font-size:.94rem;font-weight:600;font-variant-numeric:tabular-nums}\n  .all .ov-diag .ov-v.none{color:var(--dim);font-weight:400}\n  .all .ov-diag .ov-v small{font-size:.68rem;font-weight:400;color:var(--text-soft);margin-left:2px}\n  .all .ov-ctl{margin-top:10px;padding-top:10px;border-top:1px solid var(--config-divider);display:flex;flex-direction:column;gap:10px}\n  .all .ov-screen{display:flex;align-items:center;gap:10px;font-size:.85rem}\n  .all .ov-screen>span:first-child{color:var(--text-soft);min-width:48px}\n  .all .ov-switch{position:relative;display:inline-flex}\n  .all .ov-screen input[type=range]{flex:1;min-width:0;accent-color:var(--primary)}\n  .all .ov-pct{width:38px;text-align:right;font-variant-numeric:tabular-nums;color:var(--text-soft)}\n  .all .ov-btns{display:flex;flex-wrap:wrap;gap:6px}\n  .all .ov-btns .pbtn{white-space:nowrap}\n  .all .ov-measure{position:absolute;left:-9999px;top:0;visibility:hidden;pointer-events:none;flex-wrap:nowrap;width:max-content}\n  /* A button keeps its word and its width while it works, so a press never moves the card. */\n  .all :is(.ov-btns,.ov-dialog) .pbtn[aria-busy=true],.all .ov-btns .pbtn{position:relative}\n  .all :is(.ov-btns,.ov-dialog) .pbtn[aria-busy=true]::before,.all .ov-switch input[aria-busy=true]+.toggle::after{\n    content:\"\";position:absolute;box-sizing:border-box;width:18px;height:18px;border-radius:50%;\n    border:3px solid var(--accent);border-top-color:transparent;background:var(--knob);animation:ov-spin .8s linear infinite}\n  .all :is(.ov-btns,.ov-dialog) .pbtn[aria-busy=true]::before{top:-6px;right:-5px}\n  .all .ov-switch input[aria-busy=true]+.toggle{opacity:1}\n  @keyframes ov-spin{to{transform:rotate(360deg)}}\n  @media (prefers-reduced-motion:reduce){.all :is(.ov-btns,.ov-dialog) .pbtn[aria-busy=true]::before,.all .ov-switch input[aria-busy=true]+.toggle::after{animation:none}}\n  .all .ov-btns .pbtn.busy{color:var(--accent);border-color:currentColor;animation:ov-pulse .9s ease-in-out infinite alternate}\n  .all .ov-btns .pbtn.done{color:var(--fg-ok);border-color:currentColor}\n  .all .ov-btns .pbtn.done::after{content:\"✓\";position:absolute;top:-7px;right:-7px;width:16px;height:16px;border-radius:50%;background:var(--fg-ok);color:var(--card);font-size:11px;line-height:16px;text-align:center}\n  .all .ov-btns .pbtn.fail{color:var(--fg-bad);border-color:currentColor}\n  @keyframes ov-pulse{from{opacity:1}to{opacity:.85}}\n  @media (prefers-reduced-motion:reduce){.all .ov-btns .pbtn.busy{animation:none}}\n  .all .ov-live{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}\n  .all .ov-btns .ov-reboot{margin-left:auto}\n  .all .pbtn.danger.confirm{background:var(--crit-bg)}\n  .all .ov-why,.all .ov-error{font-size:.78rem;color:var(--dim);margin:0}\n  .all .ov-error{color:var(--fg-bad)}\n  .all .ov-dialog{box-sizing:border-box;width:fit-content;min-width:min(360px,calc(100% - 24px));max-width:calc(100% - 24px);max-height:calc(100% - 24px);overflow:auto;border:1px solid var(--card-border);border-radius:12px;padding:14px 16px 16px;background:var(--card);color:var(--text)}\n  .all .ov-dialog::backdrop{background:rgba(0,0,0,.6)}\n  .all .ov-dialog-head,.all .ov-dialog-foot{display:flex;flex-wrap:wrap;align-items:center;gap:8px}\n  .all .ov-dialog-head b{font-size:1rem}\n  .all .ov-dialog-head .ov-grow,.all .ov-dialog-foot .ov-grow{flex:1}\n  /* The picture's own box is the drawn screenshot (no letterbox), so a click maps straight to a panel pixel. */\n  .all .ov-shot{display:flex;justify-content:center;align-items:center;width:100%;margin:10px 0 6px;padding:0;border:1px solid var(--border-strong);border-radius:8px;background:#000;min-height:120px}\n  /* The screenshot grows to the window's room in both directions, keeping the panel's shape: a large panel is\n     no longer squeezed into a small fixed dialog. --ar is the screenshot's width over its height. */\n  .all .ov-shot img{display:block;width:min(calc(100vw - 60px),calc((100vh - 200px) * var(--ar,1.6)));width:min(calc(100vw - 60px),calc((100dvh - 200px) * var(--ar,1.6)));aspect-ratio:var(--ar,1.6);height:auto;cursor:crosshair}\n  .all .ov-shot.view-only img{cursor:default}\n  .all .ov-shot[aria-busy=true]{opacity:.7}\n  .all .ov-shot-status{margin:0 0 10px;font-size:.82rem;color:var(--text-soft);min-height:1.2em}\n  @media (max-width:600px){.all .ov-grid{grid-template-columns:minmax(0,1fr);gap:14px}}\n", Hn = "<div id=\"all-overview\" hidden>\n    <div id=\"ov-summary\" class=\"ov-summary\" role=\"status\"></div>\n    <div id=\"ov-grid\" class=\"ov-grid\"></div>\n    <div id=\"ov-measure\" class=\"ov-btns ov-measure\" aria-hidden=\"true\"></div>\n    <p id=\"ov-empty\" class=\"muted\" hidden></p>\n    <dialog id=\"ov-dialog\" class=\"ov-dialog\" aria-labelledby=\"ov-dialog-title\">\n      <div class=\"ov-dialog-head\"><b id=\"ov-dialog-title\"></b><span id=\"ov-dialog-where\" class=\"muted\"></span><span class=\"ov-grow\"></span><button id=\"ov-refresh\" class=\"pbtn\" type=\"button\"></button><button id=\"ov-close\" class=\"pbtn\" type=\"button\"></button></div>\n      <button id=\"ov-shot\" class=\"ov-shot\" type=\"button\" aria-describedby=\"ov-shot-status\"><img id=\"ov-shot-img\" alt=\"\"></button>\n      <p id=\"ov-shot-status\" class=\"ov-shot-status\" role=\"status\" aria-live=\"polite\"></p>\n      <div class=\"ov-dialog-foot\"><button id=\"ov-back\" class=\"pbtn\" type=\"button\"></button><button id=\"ov-home\" class=\"pbtn\" type=\"button\"></button><button id=\"ov-launcher\" class=\"pbtn\" type=\"button\"></button><button id=\"ov-settings\" class=\"pbtn\" type=\"button\"></button><span class=\"ov-grow\"></span><span id=\"ov-screen-label\" class=\"muted\"></span><label class=\"ov-switch\"><input id=\"ov-screen\" type=\"checkbox\"><span class=\"toggle\"></span></label></div>\n    </dialog>\n  </div>";
+function q(e, t, n) {
 	let r = document.createElement(e);
 	return t && r.setAttribute("class", t), n !== void 0 && (r.textContent = n), r;
 }
-function Wn(e) {
+function Un(e) {
 	return !(e?.defaultPrevented || e?.button > 0 || e?.metaKey || e?.ctrlKey || e?.shiftKey || e?.altKey);
 }
-function Gn(e, t = Date.now()) {
+function Wn(e, t = Date.now()) {
 	let n = Date.parse(e);
 	if (!Number.isFinite(n)) return "";
 	let r = Math.max(0, Math.floor((t - n) / 6e4)), i = Math.floor(r / 1440), a = Math.floor(r % 1440 / 60), o = r % 60;
 	return i ? `${i} d ${a} h` : a ? `${a} h ${o} min` : r ? `${o} min` : "<1 min";
 }
-function Kn(e) {
+function Gn(e) {
 	if (!e || e.value === null || e.value === void 0 || e.value === "") return null;
 	let t = Number(e.value), n = String(Number.isFinite(t) ? Math.round(t) : e.value);
 	return e.unit ? e.unit === "%" ? `${n}%` : `${n} ${e.unit}` : n;
 }
-function qn(e) {
-	return e.state === "restarting" || String(e.status ?? "").startsWith("restarting_") ? ["run", "statusRestarting"] : e.state === "not_loaded" ? ["bad dot", "statusNotLoaded"] : e.state === "offline" ? ["bad dot", "statusOffline"] : e.issues?.length || Bn.has(e.status) ? ["wait dot", "statusAttention"] : ["ok", e.status === "connected" ? "statusConnected" : "statusOnline"];
+function Kn(e) {
+	return e.state === "restarting" || String(e.status ?? "").startsWith("restarting_") ? ["run", "statusRestarting"] : e.state === "not_loaded" ? ["bad dot", "statusNotLoaded"] : e.state === "offline" ? ["bad dot", "statusOffline"] : e.issues?.length || zn.has(e.status) ? ["wait dot", "statusAttention"] : ["ok", e.status === "connected" ? "statusConnected" : "statusOnline"];
 }
-function Jn(e) {
+function qn(e) {
 	return e && typeof e.entry_id == "string" && /^[A-Za-z0-9_-]{1,64}$/.test(e.entry_id) && typeof e.title == "string";
 }
-var Yn = class {
+var Jn = class {
 	#e;
 	#t;
 	#n = !1;
@@ -12040,7 +12040,7 @@ var Yn = class {
 		r.addEventListener("load", () => {
 			r.naturalWidth && r.naturalHeight && r.style?.setProperty?.("--ar", String(r.naturalWidth / r.naturalHeight));
 		});
-		for (let [e, t, n] of An) this.#d(e).addEventListener("click", () => this.#T(t, n));
+		for (let [e, t, n] of kn) this.#d(e).addEventListener("click", () => this.#T(t, n));
 		this.#d("ov-screen").addEventListener("change", (e) => {
 			let t = this.#s?.entryId;
 			t && this.#o.get(t)?.screen(!!(e?.target?.checked ?? this.#d("ov-screen").checked));
@@ -12083,8 +12083,8 @@ var Yn = class {
 			unsubscribe: null
 		};
 		this.#r = t, t.unsubscribe = Promise.resolve().then(() => e.connection.subscribeMessage((e) => {
-			this.#r === t && (e?.kind === "ended" ? (this.#h(!1), this.#m()) : Array.isArray(e?.panels) && (this.#a = e.panels.filter(Jn).slice(0, 200), this.#i = !1, this.render()));
-		}, { type: wn }, { resubscribe: !1 })), t.unsubscribe.catch(() => {
+			this.#r === t && (e?.kind === "ended" ? (this.#h(!1), this.#m()) : Array.isArray(e?.panels) && (this.#a = e.panels.filter(qn).slice(0, 200), this.#i = !1, this.render()));
+		}, { type: Cn }, { resubscribe: !1 })), t.unsubscribe.catch(() => {
 			this.#r === t && (this.#r = null, this.#i = !0, this.render());
 		});
 	}
@@ -12094,7 +12094,7 @@ var Yn = class {
 	}
 	async command(e, t, n) {
 		let r = {
-			type: Tn,
+			type: wn,
 			entry_id: e,
 			channel: t
 		};
@@ -12108,14 +12108,14 @@ var Yn = class {
 				text: i,
 				count: r.length
 			}));
-		} else Bn.has(e.status) ? i = t[`status_${e.status}`] ?? "" : (e.state === "restarting" || String(e.status ?? "").startsWith("restarting_")) && (i = t[`restart_${String(e.status ?? "").replace("restarting_", "")}`] ?? t.restart_reboot);
+		} else zn.has(e.status) ? i = t[`status_${e.status}`] ?? "" : (e.state === "restarting" || String(e.status ?? "").startsWith("restarting_")) && (i = t[`restart_${String(e.status ?? "").replace("restarting_", "")}`] ?? t.restart_reboot);
 		return i;
 	}
 	render() {
 		if (P(this.#d("all-overview"), !this.#n), !this.#n) return;
 		let e = this.#f;
 		for (let [t, n] of [["ov-refresh", "refresh"], ["ov-screen-label", "screen"]]) M(this.#d(t), e[n]);
-		for (let [t, , , n] of An) M(this.#d(t), e[n]);
+		for (let [t, , , n] of kn) M(this.#d(t), e[n]);
 		N(this.#d("ov-home"), "title", e.dashboardTitle), M(this.#d("ov-close"), "×"), N(this.#d("ov-close"), "aria-label", e.close), N(this.#d("ov-screen"), "aria-label", e.screen);
 		let t = this.#a, n = t === null && this.#i;
 		P(this.#d("ov-empty"), !n && (t === null || t.length > 0)), M(this.#d("ov-empty"), n ? e.loadFailed : t === null ? "" : e.empty), this.#v(t ?? [], e);
@@ -12123,7 +12123,7 @@ var Yn = class {
 		for (let n of t ?? []) {
 			i.add(n.entry_id);
 			let t = this.#o.get(n.entry_id);
-			t || (t = new Xn(this, n.entry_id), this.#o.set(n.entry_id, t)), t.update(n, e, this.#g(n)), a.push(t.element);
+			t || (t = new Yn(this, n.entry_id), this.#o.set(n.entry_id, t)), t.update(n, e, this.#g(n)), a.push(t.element);
 		}
 		for (let [e, t] of this.#o) i.has(e) || (t.dispose(), this.#o.delete(e));
 		let o = Array.from(r.children);
@@ -12134,7 +12134,7 @@ var Yn = class {
 				M(this.#d("ov-dialog-title"), n.title), M(this.#d("ov-dialog-where"), [n.area, n.model].filter(Boolean).join(" · "));
 				let t = this.#d("ov-screen");
 				this.syncControls(n.entry_id), P(t.parentElement ?? t, !n.controls?.includes("screen"));
-				for (let [e, t] of An) P(this.#d(e), !n.controls?.includes(t));
+				for (let [e, t] of kn) P(this.#d(e), !n.controls?.includes(t));
 				this.#s.control = n.preview_control !== !1;
 				let r = this.#d("ov-shot");
 				N(r, "class", this.#s.control ? "ov-shot" : "ov-shot view-only"), N(r, "aria-label", this.#s.control ? e.view : e.viewOnly), F(r, !this.#s.control);
@@ -12149,11 +12149,11 @@ var Yn = class {
 			["rebootNow", "reboot"]
 		], n = JSON.stringify(t.map((t) => t.map((t) => e[t])));
 		if (this.#u === n) return;
-		let r = this.#d("ov-measure"), i = t.map((t) => t.map((t) => K("button", t.startsWith("reboot") ? "pbtn danger" : "pbtn", e[t])));
+		let r = this.#d("ov-measure"), i = t.map((t) => t.map((t) => q("button", t.startsWith("reboot") ? "pbtn danger" : "pbtn", e[t])));
 		r.replaceChildren(...i.flat());
 		let a = i.map((e) => Math.max(...e.map((e) => e.getBoundingClientRect?.().width ?? 0)));
 		if (a.some((e) => !(e > 0))) return;
-		let o = a.reduce((e, t) => e + t, 0) + jn * (a.length - 1) + Mn;
+		let o = a.reduce((e, t) => e + t, 0) + An * (a.length - 1) + jn;
 		this.#d("ov-grid").style?.setProperty?.("--ov-min", `${Math.ceil(o)}px`), this.#u = n;
 	}
 	#v(e, t) {
@@ -12162,15 +12162,15 @@ var Yn = class {
 			n.replaceChildren();
 			return;
 		}
-		let r = e.map((e) => qn(e)[1]), i = (e) => r.filter((t) => t === e).length, a = i("statusOnline") + i("statusConnected"), o = (e, n) => d(t, e, e, n, { count: n }), s = [[null, o("summaryPanels", e.length)], ["ok", f(t.summaryOnline, { count: a })]];
+		let r = e.map((e) => Kn(e)[1]), i = (e) => r.filter((t) => t === e).length, a = i("statusOnline") + i("statusConnected"), o = (e, n) => d(t, e, e, n, { count: n }), s = [[null, o("summaryPanels", e.length)], ["ok", f(t.summaryOnline, { count: a })]];
 		i("statusAttention") && s.push(["wait dot", o("summaryAttention", i("statusAttention"))]), i("statusRestarting") && s.push(["run", f(t.summaryRestarting, { count: i("statusRestarting") })]);
 		let c = i("statusOffline") + i("statusNotLoaded");
 		c && s.push(["bad dot", f(t.summaryOffline, { count: c })]);
 		let l = JSON.stringify(s);
-		n.dataset.signature !== l && (n.dataset.signature = l, n.replaceChildren(...s.map(([e, t]) => e === null ? K("b", null, t) : K("span", `pr-chip ${e}`, t))));
+		n.dataset.signature !== l && (n.dataset.signature = l, n.replaceChildren(...s.map(([e, t]) => e === null ? q("b", null, t) : q("span", `pr-chip ${e}`, t))));
 	}
 	open(e, t) {
-		Wn(e) && (e?.preventDefault?.(), this.#t.openPanel(t));
+		Un(e) && (e?.preventDefault?.(), this.#t.openPanel(t));
 	}
 	openDialog(e) {
 		let t = this.#d("ov-dialog");
@@ -12196,11 +12196,11 @@ var Yn = class {
 		if (this.#s?.entryId !== e) return;
 		let n = this.#o.get(e);
 		n.paintSwitch(this.#d("ov-screen"));
-		for (let [e, t] of An) zn(this.#d(e), n.busy(t));
+		for (let [e, t] of kn) Rn(this.#d(e), n.busy(t));
 		t && this.#s.screenFailure && this.#b();
 	}
 	#x(e) {
-		zn(this.#d("ov-refresh"), e), this.#c = e, N(this.#d("ov-shot"), "aria-busy", e ? "true" : null);
+		Rn(this.#d("ov-refresh"), e), this.#c = e, N(this.#d("ov-shot"), "aria-busy", e ? "true" : null);
 	}
 	#S(e) {
 		return typeof e?.data == "string" && (N(this.#d("ov-shot-img"), "src", `data:${e.type === "image/png" ? "image/png" : "application/octet-stream"};base64,${e.data}`), !0);
@@ -12211,7 +12211,7 @@ var Yn = class {
 			this.#x(!0), this.#b(e ?? "capturing");
 			try {
 				let n = await this.#t.hass().callWS({
-					type: En,
+					type: Tn,
 					entry_id: t.entryId
 				});
 				if (this.#s !== t) return;
@@ -12234,7 +12234,7 @@ var Yn = class {
 		let c = !1;
 		try {
 			let e = await this.#t.hass().callWS({
-				type: En,
+				type: Tn,
 				entry_id: t.entryId,
 				tap: {
 					x: o,
@@ -12258,7 +12258,7 @@ var Yn = class {
 			this.#s === n && this.#C("sent");
 		}, 700));
 	}
-}, Xn = class {
+}, Yn = class {
 	#e;
 	#t;
 	#n = null;
@@ -12276,25 +12276,25 @@ var Yn = class {
 	#m = /* @__PURE__ */ new Set();
 	constructor(e, t) {
 		this.#e = e, this.#t = t;
-		let n = K("section", "card ov-card");
+		let n = q("section", "card ov-card");
 		n.setAttribute("data-entry", t);
-		let r = K("h2"), i = this.#g("ov-name"), a = K("span", "pr-chip");
+		let r = q("h2"), i = this.#g("ov-name"), a = q("span", "pr-chip");
 		r.append(i, a);
-		let o = K("div", "ov-where"), s = K("div", "ov-hero icon"), c = K("img");
+		let o = q("div", "ov-where"), s = q("div", "ov-hero icon"), c = q("img");
 		c.setAttribute("alt", ""), c.setAttribute("loading", "lazy"), c.setAttribute("referrerpolicy", "no-referrer"), c.setAttribute("src", y), c.addEventListener("error", () => {
 			c.getAttribute("src") !== y && this.#m.add(c.getAttribute("src")), this.#x();
 		}), s.append(c);
-		let l = K("div", "ov-band"), u = K("span"), d = K("a");
+		let l = q("div", "ov-band"), u = q("span"), d = q("a");
 		d.setAttribute("href", "/config/repairs"), l.append(u, d);
-		let f = K("div", "ov-info"), p = {};
+		let f = q("div", "ov-info"), p = {};
 		for (let e of [
 			"app",
 			"address",
 			"up"
 		]) {
-			let t = this.#g(void 0, e === "app" ? (e) => this.#h(e) : null), n = K("span", "ov-k"), r = K("span", "ov-v"), i = K("span", "ov-go", "›");
+			let t = this.#g(void 0, e === "app" ? (e) => this.#h(e) : null), n = q("span", "ov-k"), r = q("span", "ov-v"), i = q("span", "ov-go", "›");
 			i.setAttribute("aria-hidden", "true");
-			let a = K("span"), o = K("small");
+			let a = q("span"), o = q("small");
 			r.append(a, o), t.append(n, r, i), f.append(t), p[e] = {
 				row: t,
 				k: n,
@@ -12302,11 +12302,11 @@ var Yn = class {
 				note: o
 			};
 		}
-		let m = K("label", "ov-renderer"), h = K("span", "ov-k"), g = K("select", "pkgsel"), _ = K("small");
+		let m = q("label", "ov-renderer"), h = q("span", "ov-k"), g = q("select", "pkgsel"), _ = q("small");
 		_.setAttribute("role", "status"), m.append(h, g, _), g.addEventListener("change", () => this.#v(g.value));
-		let v = K("div", "ov-diag"), b = {};
-		for (let [e] of Nn) {
-			let t = this.#g(), n = K("span", "ov-k"), r = K("span", "ov-v"), i = K("span"), a = K("small");
+		let v = q("div", "ov-diag"), b = {};
+		for (let [e] of Mn) {
+			let t = this.#g(), n = q("span", "ov-k"), r = q("span", "ov-v"), i = q("span"), a = q("small");
 			r.append(i, a), t.append(n, r), v.append(t), b[e] = {
 				k: n,
 				v: r,
@@ -12314,27 +12314,27 @@ var Yn = class {
 				unit: a
 			};
 		}
-		let x = K("div", "ov-ctl"), S = K("div", "ov-screen"), C = K("span"), w = K("label", "ov-switch"), T = K("input");
-		T.setAttribute("type", "checkbox"), w.append(T, K("span", "toggle"));
-		let E = K("input");
+		let x = q("div", "ov-ctl"), S = q("div", "ov-screen"), C = q("span"), w = q("label", "ov-switch"), T = q("input");
+		T.setAttribute("type", "checkbox"), w.append(T, q("span", "toggle"));
+		let E = q("input");
 		E.setAttribute("type", "range"), E.setAttribute("min", "1"), E.setAttribute("max", "100");
-		let D = K("span", "ov-pct");
+		let D = q("span", "ov-pct");
 		S.append(C, w, E, D), T.addEventListener("change", (e) => this.screen(!!(e?.target?.checked ?? T.checked))), E.addEventListener("input", (e) => {
 			this.#l = !0, M(D, `${Number(e?.target?.value ?? E.value)}%`);
 		}), E.addEventListener("change", (e) => {
 			this.#l = !1, this.#w(Number(e?.target?.value ?? E.value));
 		});
-		let O = K("div", "ov-btns"), k = K("button", "pbtn");
+		let O = q("div", "ov-btns"), k = q("button", "pbtn");
 		k.setAttribute("type", "button"), k.addEventListener("click", () => this.#C());
-		for (let e of Dn) {
-			let t = K("button", e === "reboot" ? "pbtn danger ov-reboot" : "pbtn");
+		for (let e of En) {
+			let t = q("button", e === "reboot" ? "pbtn danger ov-reboot" : "pbtn");
 			t.setAttribute("type", "button"), t.setAttribute("data-control", e), t.addEventListener("click", () => this.#S(e)), this.#i.set(e, t);
 		}
-		let ee = K("p", "ov-why"), A = K("p", "ov-error");
+		let ee = q("p", "ov-why"), A = q("p", "ov-error");
 		A.setAttribute("role", "alert");
-		let te = K("span", "ov-live");
+		let te = q("span", "ov-live");
 		te.setAttribute("role", "status"), x.append(S, O, ee, A, te);
-		let j = K("div", "ov-top"), ne = K("div");
+		let j = q("div", "ov-top"), ne = q("div");
 		ne.append(o, f), j.append(s, ne), n.append(r, l, j, m, v, x), this.element = n, this.#r = {
 			renderer: m,
 			caption: h,
@@ -12364,15 +12364,15 @@ var Yn = class {
 	}
 	#h(e) {
 		let t = this.#n?.update;
-		return !t?.available || typeof t.entity_id != "string" || !Wn(e) ? !1 : (e.preventDefault?.(), this.element.dispatchEvent(new CustomEvent("hass-more-info", {
+		return !t?.available || typeof t.entity_id != "string" || !Un(e) ? !1 : (e.preventDefault?.(), this.element.dispatchEvent(new CustomEvent("hass-more-info", {
 			bubbles: !0,
 			composed: !0,
 			detail: { entityId: t.entity_id }
 		})), !0);
 	}
 	#g(e, t = null) {
-		let n = K("a", e);
-		return n.setAttribute("href", Vn(this.#t)), n.addEventListener("click", (e) => {
+		let n = q("a", e);
+		return n.setAttribute("href", Bn(this.#t)), n.addEventListener("click", (e) => {
 			t?.(e) || this.#e.open(e, this.#t);
 		}), n;
 	}
@@ -12397,7 +12397,7 @@ var Yn = class {
 			} catch {
 				this.#a.set("renderer", "fail"), this.#_("renderer", () => {
 					this.#a.delete("renderer"), this.#x();
-				}, Pn);
+				}, Nn);
 			}
 			this.#x();
 		}
@@ -12420,7 +12420,7 @@ var Yn = class {
 			s
 		]);
 		this.#s !== f && (i.replaceChildren(...d.map((e) => {
-			let t = K("option", null, o[e]);
+			let t = q("option", null, o[e]);
 			return t.value = e, t.disabled = e !== "automatic" && !s.includes(e), t;
 		})), this.#s = f), i.value !== c && (i.value = c);
 		let p = u || c !== "automatic" && !s.includes(c), m = p ? p === "insufficient_storage" ? t.rendererSpace : t.rendererUnavailable : l && c === "automatic" ? o[l] : "", h = (c === "automatic" ? l : c) === "gecko";
@@ -12430,7 +12430,7 @@ var Yn = class {
 		this.#n = e, this.#p = t;
 		let r = this.#r;
 		M(r.name, e.title);
-		let [i, a] = qn(e);
+		let [i, a] = Kn(e);
 		N(r.chip, "class", `pr-chip ${i}`), M(r.chip, t[a]), M(r.where, [e.area, e.model].filter(Boolean).join(" · ")), P(r.where, !e.area && !e.model);
 		let o = (e) => typeof e == "string" && !this.#m.has(e) ? e : null, s = this.#e.dark, c = (s ? o(e.icon_dark) : null) ?? o(e.icon) ?? (s ? o(e.hero_dark) : null) ?? o(e.hero);
 		N(r.picture, "src", c ?? y), N(r.hero, "class", c ? "ov-hero" : "ov-hero icon"), P(r.band, !n), M(r.bandText, n), M(r.fix, t.fix), P(r.fix, !e.issues?.length);
@@ -12441,9 +12441,9 @@ var Yn = class {
 		for (let e of ["address", "up"]) P(r.rows[e].note, !0);
 		M(r.rows.address.k, t.address), M(r.rows.address.v, e.address ?? "—");
 		let d = e.state === "offline" || e.state === "not_loaded", p = e.readings?.diag_boot?.value;
-		M(r.rows.up.k, d ? t.lastSeen : t.up), M(r.rows.up.v, d ? e.last_seen ? f(t.ago, { time: Gn(e.last_seen) }) : "—" : p ? Gn(p) : "—");
-		for (let [n, i] of Nn) {
-			let a = d ? null : e.readings?.[n], o = Kn(a), s = o === null || !a.unit || a.unit === "%" ? "" : a.unit;
+		M(r.rows.up.k, d ? t.lastSeen : t.up), M(r.rows.up.v, d ? e.last_seen ? f(t.ago, { time: Wn(e.last_seen) }) : "—" : p ? Wn(p) : "—");
+		for (let [n, i] of Mn) {
+			let a = d ? null : e.readings?.[n], o = Gn(a), s = o === null || !a.unit || a.unit === "%" ? "" : a.unit;
 			M(r.cells[n].k, t[i]), M(r.cells[n].number, o === null ? "—" : o.slice(0, o.length - (s ? s.length + 1 : 0))), M(r.cells[n].unit, s), P(r.cells[n].unit, !s), N(r.cells[n].v, "class", o === null ? "ov-v none" : "ov-v");
 		}
 		this.#b(e, t);
@@ -12461,7 +12461,7 @@ var Yn = class {
 			F(n.range, this.#a.get("screen") === "busy" || !s || o === null), this.#l || M(n.pct, s ? o === null ? "" : `${o}%` : t.off);
 		}
 		let o = [], s = "";
-		for (let a of Dn) {
+		for (let a of En) {
 			let c = this.#i.get(a);
 			if (!(i && (a === "view" ? e.preview === !0 : r.has(a)))) continue;
 			let l = this.#a.get(a);
@@ -12473,10 +12473,10 @@ var Yn = class {
 				}
 				M(c, e.preview_control === !1 ? t.viewOnly : t.view);
 			} else {
-				let [e, n, r] = On[a], i = a === "identify" && l === "done" ? "busy" : l;
+				let [e, n, r] = Dn[a], i = a === "identify" && l === "done" ? "busy" : l;
 				M(c, t[e]), a === "dashboard" && N(c, "title", t.dashboardTitle), N(c, "class", i ? `pbtn ${i}` : "pbtn"), l === "busy" ? s = t[n] : l === "done" && (s = t[r]);
 			}
-			zn(c, l === "busy"), o.push(c);
+			Rn(c, l === "busy"), o.push(c);
 		}
 		M(n.live, s);
 		let c = Array.from(n.buttons.children);
@@ -12491,7 +12491,7 @@ var Yn = class {
 		return this.#a.get(e) === "busy";
 	}
 	paintSwitch(e) {
-		zn(e, this.#a.get("screen") === "busy"), e.checked = this.#c?.on ?? !!this.#n.screen?.on;
+		Rn(e, this.#a.get("screen") === "busy"), e.checked = this.#c?.on ?? !!this.#n.screen?.on;
 	}
 	async send(e, t, n) {
 		if (this.busy(e)) return !1;
@@ -12502,7 +12502,7 @@ var Yn = class {
 				r && (this.#c = {
 					on: n.on,
 					resolve: a
-				}), this.#x(), this.#e.syncControls(this.#t, e === "screen"), i = setTimeout(o, Fn), this.#e.command(this.#t, t, n).then(r ? void 0 : a, o);
+				}), this.#x(), this.#e.syncControls(this.#t, e === "screen"), i = setTimeout(o, Pn), this.#e.command(this.#t, t, n).then(r ? void 0 : a, o);
 			}), this.#a.set(e, "done");
 		} catch (i) {
 			this.#a.set(e, "fail");
@@ -12516,7 +12516,7 @@ var Yn = class {
 			clearTimeout(i), e === "screen" && (this.#c = null), this.#e.syncControls(this.#t);
 		}
 		this.#x();
-		let o = e === "identify" && this.#a.get(e) === "done" ? Ln : Pn;
+		let o = e === "identify" && this.#a.get(e) === "done" ? In : Nn;
 		return this.#_(e, () => {
 			this.#a.delete(e), e !== "screen" && this.#f === a && (this.#f = null), this.#x();
 		}, o), this.#a.get(e) === "done";
@@ -12527,11 +12527,11 @@ var Yn = class {
 			if (!this.#d) {
 				this.#d = !0, this.#_("confirm", () => {
 					this.#d = !1, this.#x();
-				}, In), this.#x();
+				}, Fn), this.#x();
 				return;
 			}
 			this.#C(), this.send("reboot", "reboot");
-		} else this.send(e, kn[e] ?? e);
+		} else this.send(e, On[e] ?? e);
 	}
 	#C() {
 		this.#d = !1, clearTimeout(this.#o.get("confirm")), this.#x();
@@ -12544,13 +12544,13 @@ var Yn = class {
 		this.#u = {
 			on: !0,
 			percent: t,
-			until: Date.now() + Rn
+			until: Date.now() + Ln
 		}, this.send("screen", "screen", {
 			on: !0,
 			brightness: Math.max(1, Math.round(t * 255 / 100))
 		});
 	}
-}, { attach: Zn, normalize: Qn } = (function(e, t) {
+}, { attach: Xn, normalize: Zn } = (function(e, t) {
 	var n = Object.create(null), r = typeof e.WeakMap == "function" ? new e.WeakMap() : null, i = e.requestAnimationFrame || function(t) {
 		return e.setTimeout(t, 0);
 	};
@@ -12629,7 +12629,7 @@ var Yn = class {
 	};
 })(globalThis, !1);
 // src/tab-bar.mjs
-function $n({ bar: e, nav: t, burger: n, doc: r }) {
+function Qn({ bar: e, nav: t, burger: n, doc: r }) {
 	let i = (t) => e.classList.contains(t);
 	function a(t) {
 		e.classList.toggle("nav-open", !!t), n.setAttribute("aria-expanded", t ? "true" : "false");
@@ -12652,7 +12652,7 @@ function $n({ bar: e, nav: t, burger: n, doc: r }) {
 	};
 }
 // src/gesture-animation.mjs
-var er = (function() {
+var $n = (function() {
 	var e = {
 		edge_top: {
 			band: [
@@ -12888,22 +12888,22 @@ var er = (function() {
 		triggers: Object.keys(e),
 		svg: i
 	};
-})(), tr = {
+})(), er = {
 	panel_unavailable: "gestureErrorPanel",
 	gesture_reset_refused: "gestureErrorRefused",
 	gesture_unavailable: "gestureErrorOldApp"
-}, nr = 20, rr = "/* Gestures: one menu per row, cut short with an ellipsis like the app's .pkgsel; a long choice is shown\n     in full under the label; a panel that differs says so in a status line with the shared pill. */\n  .all .frow select.pkgsel{min-width:0;max-width:100%;text-overflow:ellipsis}\n  .all #gesture-rows select.pkgsel{width:170px;flex:0 1 auto}\n  .all #gesture-rows>.frow:first-child{border-top:0}\n  .all .gesture-full{color:var(--text-soft)}\n  /* The panels that differ run under the row at the card's full width, each with its Reset. */\n  .all .gesture-exceptions{flex:1 0 100%;margin:-4px 0 0;padding:0;list-style:none;font-size:.8em;color:var(--text-soft)}\n  .all .gesture-exceptions>li{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 6px;padding:3px 0}\n  .all .gesture-exceptions>li>span:nth-child(2){flex:1 1 auto}", ir = "<section class=\"card\" id=\"gesture-card\" hidden><h2 id=\"gesture-card-title\"></h2>\n      <div id=\"gesture-rows\"></div>\n      <div id=\"row-gesture-result\" class=\"frow\" hidden><p id=\"gesture-result\" class=\"flabel muted\" role=\"status\" aria-live=\"polite\"></p></div>\n    </section>", ar = "<div class=\"cfg-help\" id=\"gesture-help\" role=\"dialog\" aria-labelledby=\"gesture-help-title\"><div class=\"cfg-help-head\"><b id=\"gesture-help-title\"></b><button class=\"cfg-help-close\" id=\"gesture-help-close\" type=\"button\"></button></div><div class=\"cfg-help-body\"><div id=\"gesture-help-drawing\"></div><p id=\"gesture-help-text\"></p><p id=\"gesture-help-ha\"></p></div></div>", or = {
+}, tr = 20, nr = "/* Gestures: one menu per row, cut short with an ellipsis like the app's .pkgsel; a long choice is shown\n     in full under the label; a panel that differs says so in a status line with the shared pill. */\n  .all .frow select.pkgsel{min-width:0;max-width:100%;text-overflow:ellipsis}\n  .all #gesture-rows select.pkgsel{width:170px;flex:0 1 auto}\n  .all #gesture-rows>.frow:first-child{border-top:0}\n  .all .gesture-full{color:var(--text-soft)}\n  /* The panels that differ run under the row at the card's full width, each with its Reset. */\n  .all .gesture-exceptions{flex:1 0 100%;margin:-4px 0 0;padding:0;list-style:none;font-size:.8em;color:var(--text-soft)}\n  .all .gesture-exceptions>li{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 6px;padding:3px 0}\n  .all .gesture-exceptions>li>span:nth-child(2){flex:1 1 auto}", rr = "<section class=\"card\" id=\"gesture-card\" hidden><h2 id=\"gesture-card-title\"></h2>\n      <div id=\"gesture-rows\"></div>\n      <div id=\"row-gesture-result\" class=\"frow\" hidden><p id=\"gesture-result\" class=\"flabel muted\" role=\"status\" aria-live=\"polite\"></p></div>\n    </section>", ir = "<div class=\"cfg-help\" id=\"gesture-help\" role=\"dialog\" aria-labelledby=\"gesture-help-title\"><div class=\"cfg-help-head\"><b id=\"gesture-help-title\"></b><button class=\"cfg-help-close\" id=\"gesture-help-close\" type=\"button\"></button></div><div class=\"cfg-help-body\"><div id=\"gesture-help-drawing\"></div><p id=\"gesture-help-text\"></p><p id=\"gesture-help-ha\"></p></div></div>", ar = {
 	"gesture-card-title": "gesturesCard",
 	"gesture-help-ha": "gestureHelpHa"
 };
-function q(e, t) {
+function J(e, t) {
 	let n = String(t).replace(/[_:]([a-z])/g, (e, t) => t.toUpperCase());
 	return `gesture${e}${n.charAt(0).toUpperCase()}${n.slice(1)}`;
 }
-function sr(e) {
+function or(e) {
 	return Array.isArray(e?.triggers) && !!e.bindings && typeof e.bindings == "object" && Array.isArray(e.menu) && !!e.differs && typeof e.differs == "object";
 }
-var cr = class {
+var sr = class {
 	#e;
 	#t;
 	#n = null;
@@ -12931,7 +12931,7 @@ var cr = class {
 		this.#t.render();
 	}
 	#m(e, t) {
-		e < this.#i || !sr(t) || (this.#i = e, this.#n = t);
+		e < this.#i || !or(t) || (this.#i = e, this.#n = t);
 	}
 	#h(e, t) {
 		t === "none" && this.#a.delete(e), this.#o.set(e, t), this.#d = t === "none" ? "add" : e, this.#_(`set:${e}`, {
@@ -12969,7 +12969,7 @@ var cr = class {
 				} catch (e) {
 					this.#l = {
 						kind: "error",
-						key: tr[e?.code] ?? "errorFailed"
+						key: er[e?.code] ?? "errorFailed"
 					};
 				}
 				n.action !== void 0 && !this.#s.has(t) && (this.#o.delete(n.trigger), this.#n?.bindings?.[n.trigger] === n.action && this.#a.delete(n.trigger));
@@ -12981,8 +12981,8 @@ var cr = class {
 		this.#u = e;
 		let n = u("allPanels", this.#t.hass()?.language);
 		if (e !== null) {
-			M(this.#p("gesture-help-title"), n[q("Trigger", e)] ?? e), M(this.#p("gesture-help-text"), n[q("Desc", e)] ?? "");
-			let t = er.svg(document, e, n[q("Trigger", e)] ?? e);
+			M(this.#p("gesture-help-title"), n[J("Trigger", e)] ?? e), M(this.#p("gesture-help-text"), n[J("Desc", e)] ?? "");
+			let t = $n.svg(document, e, n[J("Trigger", e)] ?? e);
 			this.#p("gesture-help-drawing").replaceChildren(...t ? [t] : []);
 		}
 		Jt(this.#p("gesture-help"), t, e !== null), this.#t.render();
@@ -12995,10 +12995,10 @@ var cr = class {
 		let r = /* @__PURE__ */ new Map([["none", e.gestureOff], ["ignore", e.gestureNothing]]), i = /* @__PURE__ */ new Set(), a = [];
 		for (let { group: n, options: o } of t.menu) {
 			let t = (Array.isArray(o) ? o : []).filter((e) => typeof e?.action == "string").map((t) => {
-				let a = typeof t.name == "string" ? f(e[q("Target", n)] ?? "{name}", { name: t.name }) : e[q("Action", t.action)] ?? t.action;
+				let a = typeof t.name == "string" ? f(e[J("Target", n)] ?? "{name}", { name: t.name }) : e[J("Action", t.action)] ?? t.action;
 				return r.set(t.action, a), t.ha === !0 && i.add(t.action), [t.action, a];
 			});
-			t.length && a.push([e[q("Group", n)] ?? String(n), t]);
+			t.length && a.push([e[J("Group", n)] ?? String(n), t]);
 		}
 		let o = (e) => this.#o.get(e) ?? t.bindings[e] ?? "none", s = (e) => (Array.isArray(t.differs[e]) ? t.differs[e] : []).filter((e) => typeof e?.entry_id == "string" && typeof e.panel == "string" && typeof e.action == "string"), c = t.triggers.filter((e) => o(e) !== "none" || s(e).length || this.#a.has(e)), l = t.triggers.filter((e) => !c.includes(e)), u = JSON.stringify([a, this.#t.hass()?.language]), d = /* @__PURE__ */ new Map();
 		l.includes(this.#f) || (this.#f = null);
@@ -13019,7 +13019,7 @@ var cr = class {
 		this.#d !== null && (d.get(this.#d)?.focus?.(), this.#d = null);
 	}
 	#b({ trigger: e, current: t, differs: n }, r, i, a, o) {
-		let s = r[q("Trigger", e)] ?? e, c = s.split(" "), l = c.pop(), u = U("span");
+		let s = r[J("Trigger", e)] ?? e, c = s.split(" "), l = c.pop(), u = U("span");
 		c.length && u.append(U("span", {}, `${c.join(" ")} `));
 		let d = U("span", { class: "flabel-tail" }, l), p = U("button", {
 			class: "info-btn",
@@ -13031,9 +13031,9 @@ var cr = class {
 		});
 		p.addEventListener("click", () => this.#y(this.#u === e ? null : e, p)), d.append(p), u.append(d);
 		let m = U("div", { class: "flabel" });
-		m.append(u, U("small", { class: "fsum" }, r[q("Desc", e)] ?? ""));
-		let h = (e) => a.get(e) ?? r[q("Action", e)] ?? e.slice(e.indexOf(":") + 1), g = h(t);
-		g.length > nr && m.append(U("small", { class: "gesture-full" }, g)), o.has(t) && m.append(U("small", { class: "fsum" }, r.gestureRunsInHa)), t === "ignore" && m.append(U("small", { class: "fsum" }, r.gestureIgnoreNote));
+		m.append(u, U("small", { class: "fsum" }, r[J("Desc", e)] ?? ""));
+		let h = (e) => a.get(e) ?? r[J("Action", e)] ?? e.slice(e.indexOf(":") + 1), g = h(t);
+		g.length > tr && m.append(U("small", { class: "gesture-full" }, g)), o.has(t) && m.append(U("small", { class: "fsum" }, r.gestureRunsInHa)), t === "ignore" && m.append(U("small", { class: "fsum" }, r.gestureIgnoreNote));
 		let _ = U("button", {
 			class: "linkbtn",
 			type: "button",
@@ -13094,7 +13094,7 @@ var cr = class {
 			id: "gesture-add-select",
 			"aria-label": n.gestureAdd
 		});
-		r.append(G("", n.gestureChoose), ...e.map((e) => G(e, n[q("Trigger", e)] ?? e))), r.value = t ?? "", r.addEventListener("change", (t) => {
+		r.append(G("", n.gestureChoose), ...e.map((e) => G(e, n[J("Trigger", e)] ?? e))), r.value = t ?? "", r.addEventListener("change", (t) => {
 			let n = t?.target?.value ?? r.value;
 			this.#f = e.includes(n) ? n : null, this.#d = "add", this.#t.render();
 		});
@@ -13107,7 +13107,7 @@ var cr = class {
 			id: "gesture-add"
 		});
 		if (o.append(i, a), t) {
-			let e = n[q("Trigger", t)] ?? t, r = U("button", {
+			let e = n[J("Trigger", t)] ?? t, r = U("button", {
 				class: "pbtn primary",
 				type: "button",
 				id: "gesture-add-go"
@@ -13116,22 +13116,22 @@ var cr = class {
 				this.#f = null, this.#a.add(t), this.#d = t, this.#t.render();
 			});
 			let i = U("div");
-			i.append(U("p", {}, n[q("Desc", t)] ?? ""), r);
+			i.append(U("p", {}, n[J("Desc", t)] ?? ""), r);
 			let a = U("div", {
 				class: "gesture-preview",
 				id: "gesture-add-preview"
-			}), s = er.svg(document, t, e);
+			}), s = $n.svg(document, t, e);
 			s && a.append(s), a.append(i), o.append(a);
 		}
 		return o.hidden = e.length === 0, o.gestureSelect = r, o;
 	}
-}, lr = {
+}, cr = {
 	last_wake_word: "voiceErrorLastWord",
 	wake_word_refused: "voiceErrorRefused",
 	wake_word_unavailable: "voiceErrorUnavailable",
 	wake_word_download_failed: "voiceErrorDownload",
 	wake_word_name: "voiceErrorName"
-}, ur = 3, dr = "/* Voice assistant (the signed-off draft 2c): Basic shows the word chips; Advanced, or the card's own reveal, shows\n     one line per word with its pipeline menu, adding a word and the stop word. */\n  .all .vw-chips{display:flex;flex-wrap:wrap;gap:8px;padding:2px 0 10px}\n  .all .vw-chip{display:inline-flex;align-items:center;gap:7px;padding:5px 11px 5px 9px;border:1px solid var(--border2);border-radius:999px;font-size:14px;color:var(--text);background:var(--input-bg2);cursor:pointer}\n  .all .vw-chip:has(input:checked){border-color:var(--accent);background:var(--info-bg)}\n  .all .vw-chip input{margin:0;width:15px;height:15px;accent-color:var(--primary)}\n  .all .vw-list{padding:2px 0 6px}\n  .all .vw-hrow,.all .vw-row{display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--config-divider)}\n  .all .vw-hrow{font-size:12.5px;color:var(--dim);padding:4px 0 6px}\n  .all .vw-hrow .vw-name{padding-left:26px}\n  .all .vw-row{padding:7px 0}\n  .all .vw-row:last-child{border-bottom:0}\n  .all .vw-row input[type=checkbox]{margin:0;width:16px;height:16px;flex:none;accent-color:var(--primary)}\n  .all .vw-name{flex:1 1 auto;min-width:0}\n  .all .vw-name b{font-weight:500;color:var(--text);overflow-wrap:anywhere}\n  .all .vw-name small{display:block;color:var(--dim);font-size:12.5px;margin-top:1px;overflow-wrap:anywhere}\n  .all .vw-ctl{flex:none;min-width:0}\n  .all .vw-ctl select{font:inherit;font-size:14px;height:32px;padding:0 6px;max-width:13em;background:var(--input-bg2);color:var(--text);border:1px solid var(--border2);border-radius:6px;text-overflow:ellipsis}\n  .all .vw-ctl select:disabled{color:var(--disabled-fg);background:var(--disabled-bg)}\n  .all .vw-stack>.flabel{flex:1 1 100%}\n  .all .vw-stack>.fctl{flex:1 1 100%;max-width:100%;justify-content:flex-start;margin-left:0}\n  .all .vw-add .fctl{gap:8px;flex-wrap:wrap}\n  .all .vw-add select{min-width:0;max-width:100%}\n  .all .vw-differed{margin:0 0 10px;font-size:13.5px}\n  .all .vw-differed .linkbtn{margin-left:6px}\n  .all #voice-file{display:none}", fr = "<section class=\"card vcard\" id=\"voice-card\" hidden><h2 id=\"voice-card-title\"></h2>\n      <div class=\"frow frow-field\"><div class=\"flabel\"><span id=\"label-voice-words\"></span><small id=\"desc-voice-words\" class=\"fsum\"></small></div></div>\n      <p id=\"voice-differed\" class=\"notice vw-differed\" role=\"status\" hidden><span id=\"voice-differed-text\"></span><button id=\"voice-dismiss\" class=\"linkbtn\" type=\"button\"></button></p>\n      <div id=\"voice-chips\" class=\"vw-chips basic-only\" role=\"group\"></div>\n      <div id=\"voice-list\" class=\"vw-list adv\" role=\"group\"></div>\n      <div class=\"frow frow-action vw-stack vw-add adv\" id=\"voice-add-row\"><div class=\"flabel\"><span><span class=\"flabel-tail\"><label for=\"voice-add\" id=\"label-voice-add\"></label><span class=\"adv-mark\" role=\"img\" id=\"voice-add-mark\"></span></span></span><small class=\"fsum\"><span id=\"desc-voice-add\"></span> <a id=\"voice-train\" class=\"linkbtn\" href=\"https://panel-assistant.io/go/custom-wake-words\" target=\"_blank\" rel=\"noopener\"></a></small></div><div class=\"fctl\"><select id=\"voice-add\"></select><button class=\"pbtn\" type=\"button\" id=\"voice-add-button\"></button><input id=\"voice-file\" type=\"file\" accept=\".json,.tflite\" multiple></div></div>\n      <div class=\"frow frow-compact adv\" id=\"voice-stop-row\"><div class=\"flabel\"><span><span class=\"flabel-tail\"><label for=\"voice-stop\" id=\"label-voice-stop\"></label><span class=\"adv-mark\" role=\"img\" id=\"voice-stop-mark\"></span></span></span><small id=\"desc-voice-stop\" class=\"fsum\"></small></div><label class=\"fctl\"><input id=\"voice-stop\" type=\"checkbox\"><span class=\"toggle\"></span></label></div>\n      <p id=\"voice-status\" class=\"vw-status\" role=\"status\" aria-live=\"polite\"></p>\n      <div id=\"row-voice-result\" class=\"frow\" hidden><p id=\"voice-result\" class=\"flabel muted\" role=\"status\" aria-live=\"polite\"></p></div>\n      <button class=\"cfg-more\" id=\"voice-more\" type=\"button\" aria-expanded=\"false\"></button>\n    </section>", pr = {
+}, lr = 3, ur = "/* Voice assistant (the signed-off draft 2c): Basic shows the word chips; Advanced, or the card's own reveal, shows\n     one line per word with its pipeline menu, adding a word and the stop word. */\n  .all .vw-chips{display:flex;flex-wrap:wrap;gap:8px;padding:2px 0 10px}\n  .all .vw-chip{display:inline-flex;align-items:center;gap:7px;padding:5px 11px 5px 9px;border:1px solid var(--border2);border-radius:999px;font-size:14px;color:var(--text);background:var(--input-bg2);cursor:pointer}\n  .all .vw-chip:has(input:checked){border-color:var(--accent);background:var(--info-bg)}\n  .all .vw-chip input{margin:0;width:15px;height:15px;accent-color:var(--primary)}\n  .all .vw-list{padding:2px 0 6px}\n  .all .vw-hrow,.all .vw-row{display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--config-divider)}\n  .all .vw-hrow{font-size:12.5px;color:var(--dim);padding:4px 0 6px}\n  .all .vw-hrow .vw-name{padding-left:26px}\n  .all .vw-row{padding:7px 0}\n  .all .vw-row:last-child{border-bottom:0}\n  .all .vw-row input[type=checkbox]{margin:0;width:16px;height:16px;flex:none;accent-color:var(--primary)}\n  .all .vw-name{flex:1 1 auto;min-width:0}\n  .all .vw-name b{font-weight:500;color:var(--text);overflow-wrap:anywhere}\n  .all .vw-name small{display:block;color:var(--dim);font-size:12.5px;margin-top:1px;overflow-wrap:anywhere}\n  .all .vw-ctl{flex:none;min-width:0}\n  .all .vw-ctl select{font:inherit;font-size:14px;height:32px;padding:0 6px;max-width:13em;background:var(--input-bg2);color:var(--text);border:1px solid var(--border2);border-radius:6px;text-overflow:ellipsis}\n  .all .vw-ctl select:disabled{color:var(--disabled-fg);background:var(--disabled-bg)}\n  .all .vw-stack>.flabel{flex:1 1 100%}\n  .all .vw-stack>.fctl{flex:1 1 100%;max-width:100%;justify-content:flex-start;margin-left:0}\n  .all .vw-add .fctl{gap:8px;flex-wrap:wrap}\n  .all .vw-add select{min-width:0;max-width:100%}\n  .all .vw-differed{margin:0 0 10px;font-size:13.5px}\n  .all .vw-differed .linkbtn{margin-left:6px}\n  .all #voice-file{display:none}", dr = "<section class=\"card vcard\" id=\"voice-card\" hidden><h2 id=\"voice-card-title\"></h2>\n      <div class=\"frow frow-field\"><div class=\"flabel\"><span id=\"label-voice-words\"></span><small id=\"desc-voice-words\" class=\"fsum\"></small></div></div>\n      <p id=\"voice-differed\" class=\"notice vw-differed\" role=\"status\" hidden><span id=\"voice-differed-text\"></span><button id=\"voice-dismiss\" class=\"linkbtn\" type=\"button\"></button></p>\n      <div id=\"voice-chips\" class=\"vw-chips basic-only\" role=\"group\"></div>\n      <div id=\"voice-list\" class=\"vw-list adv\" role=\"group\"></div>\n      <div class=\"frow frow-action vw-stack vw-add adv\" id=\"voice-add-row\"><div class=\"flabel\"><span><span class=\"flabel-tail\"><label for=\"voice-add\" id=\"label-voice-add\"></label><span class=\"adv-mark\" role=\"img\" id=\"voice-add-mark\"></span></span></span><small class=\"fsum\"><span id=\"desc-voice-add\"></span> <a id=\"voice-train\" class=\"linkbtn\" href=\"https://panel-assistant.io/go/custom-wake-words\" target=\"_blank\" rel=\"noopener\"></a></small></div><div class=\"fctl\"><select id=\"voice-add\"></select><button class=\"pbtn\" type=\"button\" id=\"voice-add-button\"></button><input id=\"voice-file\" type=\"file\" accept=\".json,.tflite\" multiple></div></div>\n      <div class=\"frow frow-compact adv\" id=\"voice-stop-row\"><div class=\"flabel\"><span><span class=\"flabel-tail\"><label for=\"voice-stop\" id=\"label-voice-stop\"></label><span class=\"adv-mark\" role=\"img\" id=\"voice-stop-mark\"></span></span></span><small id=\"desc-voice-stop\" class=\"fsum\"></small></div><label class=\"fctl\"><input id=\"voice-stop\" type=\"checkbox\"><span class=\"toggle\"></span></label></div>\n      <p id=\"voice-status\" class=\"vw-status\" role=\"status\" aria-live=\"polite\"></p>\n      <div id=\"row-voice-result\" class=\"frow\" hidden><p id=\"voice-result\" class=\"flabel muted\" role=\"status\" aria-live=\"polite\"></p></div>\n      <button class=\"cfg-more\" id=\"voice-more\" type=\"button\" aria-expanded=\"false\"></button>\n    </section>", fr = {
 	"voice-card-title": "voiceCard",
 	"label-voice-words": "voiceWords",
 	"desc-voice-words": "voiceWordsDesc",
@@ -13143,15 +13143,15 @@ var cr = class {
 	"desc-voice-stop": "voiceStopWordDesc",
 	"voice-dismiss": "voiceDismiss"
 };
-function mr(e) {
+function pr(e) {
 	return Number.isInteger(e?.revision) && typeof e.seeded == "boolean" && Array.isArray(e.wake_words) && Array.isArray(e.words) && Array.isArray(e.community) && Array.isArray(e.assist_pipelines) && !!e.pipelines && typeof e.pipelines == "object" && !!e.status && typeof e.status == "object" && Array.isArray(e.differed);
 }
-async function hr(e) {
+async function mr(e) {
 	let t = new Uint8Array(await e.arrayBuffer()), n = "";
 	for (let e = 0; e < t.length; e += 32768) n += String.fromCharCode(...t.subarray(e, e + 32768));
 	return btoa(n);
 }
-var gr = class {
+var hr = class {
 	#e;
 	#t;
 	#n = null;
@@ -13185,7 +13185,7 @@ var gr = class {
 		this.#t.render();
 	}
 	#d(e) {
-		!mr(e) || e.revision < this.#r || (this.#r = e.revision, this.#c = e, this.#n = {
+		!pr(e) || e.revision < this.#r || (this.#r = e.revision, this.#c = e, this.#n = {
 			...e,
 			wake_words: this.#f(e.wake_words, this.#l)
 		});
@@ -13218,7 +13218,7 @@ var gr = class {
 					let n = e?.code === "invalid_format" && t.type.endsWith("/import");
 					this.#o = {
 						kind: "error",
-						key: n ? "voiceErrorRefused" : lr[e?.code] ?? "errorFailed"
+						key: n ? "voiceErrorRefused" : cr[e?.code] ?? "errorFailed"
 					};
 					let r = this.#o;
 					this.#l = this.#l.filter((e) => e.message !== t), await this.load(), this.#o = r;
@@ -13238,7 +13238,7 @@ var gr = class {
 				type: "panel_assistant/voice/import",
 				name: n.name,
 				manifest: await n.text(),
-				model: await hr(r)
+				model: await mr(r)
 			}, "voiceAdding");
 		} catch {
 			this.#o = {
@@ -13267,7 +13267,7 @@ var gr = class {
 		let r = this.#t.advanced(), i = r || this.#i;
 		N(n, "class", i ? "card vcard show-adv" : "card vcard");
 		let a = this.#u("voice-more");
-		P(a, r), N(a, "aria-expanded", String(i)), M(a, i ? e.voiceHideAdvanced : f(e.voiceShowAdvanced, { count: ur }));
+		P(a, r), N(a, "aria-expanded", String(i)), M(a, i ? e.voiceHideAdvanced : f(e.voiceShowAdvanced, { count: lr }));
 		for (let t of ["voice-add-mark", "voice-stop-mark"]) N(this.#u(t), "aria-label", e.voiceAdvancedMark), M(this.#u(t), "◆");
 		N(this.#u("voice-chips"), "aria-label", e.voiceWords), N(this.#u("voice-list"), "aria-label", e.voiceListLabel);
 		let o = new Set(t.wake_words), s = t.words.filter((e) => typeof e?.id == "string" && typeof e.phrase == "string"), c = this.#t.hass()?.language;
@@ -13361,11 +13361,11 @@ var gr = class {
 		let x = this.#u("voice-result");
 		M(x, this.#o ? e[this.#o.key] ?? "" : ""), P(this.#u("row-voice-result"), !this.#o), N(x, "data-kind", this.#o ? this.#o.kind : null);
 	}
-}, _r = "<section class=\"card\" id=\"search-card\"><h2 id=\"search-card-title\"></h2>\n      <div class=\"frow frow-compact\"><div class=\"flabel\"><span><label for=\"search-on\" id=\"label-search\"></label></span><small id=\"desc-search\" class=\"fsum\"></small></div><label class=\"fctl\"><input id=\"search-on\" type=\"checkbox\"><span class=\"toggle\"></span></label></div>\n      <div id=\"row-search-result\" class=\"frow\" hidden><p id=\"search-result\" class=\"flabel muted\" role=\"status\" aria-live=\"polite\"></p></div>\n    </section>", vr = {
+}, gr = "<section class=\"card\" id=\"search-card\"><h2 id=\"search-card-title\"></h2>\n      <div class=\"frow frow-compact\"><div class=\"flabel\"><span><label for=\"search-on\" id=\"label-search\"></label></span><small id=\"desc-search\" class=\"fsum\"></small></div><label class=\"fctl\"><input id=\"search-on\" type=\"checkbox\"><span class=\"toggle\"></span></label></div>\n      <div id=\"row-search-result\" class=\"frow\" hidden><p id=\"search-result\" class=\"flabel muted\" role=\"status\" aria-live=\"polite\"></p></div>\n    </section>", _r = {
 	"search-card-title": "searchCard",
 	"label-search": "searchLabel",
 	"desc-search": "descSearch"
-}, yr = class {
+}, vr = class {
 	#e;
 	#t;
 	#n = null;
@@ -13413,28 +13413,28 @@ var gr = class {
 		let t = this.#a("search-result");
 		M(t, this.#i ? e[this.#i.key] : ""), P(this.#a("row-search-result"), !this.#i), N(t, "data-kind", this.#i ? this.#i.kind : null);
 	}
-}, br = 5e3, xr = 1e3, Sr = 40, Cr = [
+}, yr = 5e3, br = 1e3, xr = 40, Sr = [
 	2,
 	3,
 	4,
 	5,
 	6,
 	7
-], wr = {
+], Cr = {
 	2: "V",
 	3: "D",
 	4: "I",
 	5: "W",
 	6: "E",
 	7: "F"
-}, Tr = {
+}, wr = {
 	2: "levelVerbose",
 	3: "levelDebug",
 	4: "levelInfo",
 	5: "levelWarning",
 	6: "levelError",
 	7: "levelFatal"
-}, Er = "/* Follow holds the reading position itself, measured from the rows' offsets within the list. */\n  .all .logview{position:relative;overflow-anchor:none}", Dr = "<div id=\"all-logs\" hidden>\n    <span id=\"logs-live\" class=\"ov-live\" role=\"status\"></span>\n    <p id=\"logs-note\" class=\"notice\" hidden><span id=\"logs-note-text\" class=\"notice-text\"></span> <span class=\"notice-action\"><a id=\"logs-note-link\"></a></span></p>\n    <section class=\"card\"><h2 id=\"logs-title\"></h2>\n      <div class=\"log-toolbar log-toolbar-even\">\n        <label class=\"log-source\"><span id=\"label-filter-panel\" class=\"muted\"></span><select id=\"log-panel\"></select></label>\n        <label class=\"log-source\"><span id=\"label-filter-source\" class=\"muted\"></span><select id=\"log-source\"></select></label>\n        <label class=\"log-source\"><span id=\"label-filter-priority\" class=\"muted\"></span><select id=\"log-priority\"></select></label>\n        <input id=\"log-filter\" class=\"log-filter\" type=\"search\" autocomplete=\"off\" spellcheck=\"false\">\n        <span class=\"log-actions\"><label class=\"log-follow\"><input id=\"log-follow\" type=\"checkbox\"><span id=\"label-follow\"></span></label><button id=\"log-pause\" class=\"pbtn\" type=\"button\"></button><button id=\"log-clear\" class=\"pbtn\" type=\"button\"></button></span>\n      </div>\n      <div id=\"log-list\" class=\"logview\" role=\"log\" tabindex=\"0\" aria-labelledby=\"logs-title\"></div>\n      <p id=\"logs-empty\" class=\"muted\" hidden></p>\n      <p id=\"logs-hint\" class=\"note note-measure\"></p>\n    </section>\n  </div>", Or = {
+}, Tr = "/* Follow holds the reading position itself, measured from the rows' offsets within the list. */\n  .all .logview{position:relative;overflow-anchor:none}", Er = "<div id=\"all-logs\" hidden>\n    <span id=\"logs-live\" class=\"ov-live\" role=\"status\"></span>\n    <p id=\"logs-note\" class=\"notice\" hidden><span id=\"logs-note-text\" class=\"notice-text\"></span> <span class=\"notice-action\"><a id=\"logs-note-link\"></a></span></p>\n    <section class=\"card\"><h2 id=\"logs-title\"></h2>\n      <div class=\"log-toolbar log-toolbar-even\">\n        <label class=\"log-source\"><span id=\"label-filter-panel\" class=\"muted\"></span><select id=\"log-panel\"></select></label>\n        <label class=\"log-source\"><span id=\"label-filter-source\" class=\"muted\"></span><select id=\"log-source\"></select></label>\n        <label class=\"log-source\"><span id=\"label-filter-priority\" class=\"muted\"></span><select id=\"log-priority\"></select></label>\n        <input id=\"log-filter\" class=\"log-filter\" type=\"search\" autocomplete=\"off\" spellcheck=\"false\">\n        <span class=\"log-actions\"><label class=\"log-follow\"><input id=\"log-follow\" type=\"checkbox\"><span id=\"label-follow\"></span></label><button id=\"log-pause\" class=\"pbtn\" type=\"button\"></button><button id=\"log-clear\" class=\"pbtn\" type=\"button\"></button></span>\n      </div>\n      <div id=\"log-list\" class=\"logview\" role=\"log\" tabindex=\"0\" aria-labelledby=\"logs-title\"></div>\n      <p id=\"logs-empty\" class=\"muted\" hidden></p>\n      <p id=\"logs-hint\" class=\"note note-measure\"></p>\n    </section>\n  </div>", Dr = {
 	"logs-title": "tabLogs",
 	"logs-note-link": "openSettings",
 	"label-filter-panel": "filterPanel",
@@ -13443,40 +13443,40 @@ var gr = class {
 	"logs-hint": "logsHint",
 	"log-clear": "clear",
 	"label-follow": "follow"
-}, kr = (e) => Cr.map((t) => [String(t), e[Tr[t]]]);
-function Ar(e, t = 2) {
+}, Or = (e) => Sr.map((t) => [String(t), e[wr[t]]]);
+function kr(e, t = 2) {
 	return String(e).padStart(t, "0");
 }
-function jr(e) {
+function Ar(e) {
 	let t = new Date(e);
-	return Number.isNaN(t.getTime()) ? String(e ?? "") : `${t.getFullYear()}-${Ar(t.getMonth() + 1)}-${Ar(t.getDate())} ${Ar(t.getHours())}:${Ar(t.getMinutes())}:${Ar(t.getSeconds())}.${Ar(t.getMilliseconds(), 3)}`;
+	return Number.isNaN(t.getTime()) ? String(e ?? "") : `${t.getFullYear()}-${kr(t.getMonth() + 1)}-${kr(t.getDate())} ${kr(t.getHours())}:${kr(t.getMinutes())}:${kr(t.getSeconds())}.${kr(t.getMilliseconds(), 3)}`;
 }
-function Mr(e) {
-	return e && typeof e.entry_id == "string" && typeof e.panel == "string" && typeof e.timestamp == "string" && (e.source === "app" || e.source === "system") && Cr.includes(e.priority) && typeof e.tag == "string" && typeof e.message == "string" && Number.isInteger(e.pid);
+function jr(e) {
+	return e && typeof e.entry_id == "string" && typeof e.panel == "string" && typeof e.timestamp == "string" && (e.source === "app" || e.source === "system") && Sr.includes(e.priority) && typeof e.tag == "string" && typeof e.message == "string" && Number.isInteger(e.pid);
 }
-function Nr(e, t, n = !1) {
-	let r = n ? 0 : e.reduce((e, t) => Math.max(e, t.order), 0), i = (Array.isArray(t) ? t : []).filter(Mr).map((e) => ({
+function Mr(e, t, n = !1) {
+	let r = n ? 0 : e.reduce((e, t) => Math.max(e, t.order), 0), i = (Array.isArray(t) ? t : []).filter(jr).map((e) => ({
 		...e,
 		time: Date.parse(e.timestamp) || 0,
 		order: ++r
 	}));
-	return [...n ? [] : e, ...i].sort((e, t) => t.time - e.time || t.order - e.order).slice(0, br);
+	return [...n ? [] : e, ...i].sort((e, t) => t.time - e.time || t.order - e.order).slice(0, yr);
 }
-function Pr(e) {
+function Nr(e) {
 	return e.source === "app" && (e.tag === "webview/console" || e.tag === "chromium" && e.message.startsWith("[INFO:CONSOLE"));
 }
-function Fr(e, t) {
-	return t ? t === "console" ? Pr(e) : e.source === t && !(t === "app" && Pr(e)) : !0;
+function Pr(e, t) {
+	return t ? t === "console" ? Nr(e) : e.source === t && !(t === "app" && Nr(e)) : !0;
 }
-function Ir(e, { panel: t = "", source: n = "", priority: r = 2, text: i = "" } = {}) {
+function Fr(e, { panel: t = "", source: n = "", priority: r = 2, text: i = "" } = {}) {
 	let a = i.trim().toLowerCase();
-	return e.filter((e) => (!t || e.entry_id === t) && Fr(e, n) && e.priority >= r && (!a || [
+	return e.filter((e) => (!t || e.entry_id === t) && Pr(e, n) && e.priority >= r && (!a || [
 		e.panel,
 		e.tag,
 		e.message
 	].some((e) => e.toLowerCase().includes(a))));
 }
-function Lr(e) {
+function Ir(e) {
 	let t = e.scrollTop;
 	for (let n of e.children) if (n.offsetTop + n.offsetHeight > t) return {
 		row: n,
@@ -13484,7 +13484,7 @@ function Lr(e) {
 	};
 	return null;
 }
-var Rr = class {
+var Lr = class {
 	#e;
 	#t;
 	#n = [];
@@ -13515,7 +13515,7 @@ var Rr = class {
 		}), this.#m("log-list").addEventListener("scroll", () => {
 			let e = this.#m("log-list").scrollTop, t = this.#s;
 			if (this.#s = null, e === t) return;
-			let r = e < Sr;
+			let r = e < xr;
 			r !== this.#o && (this.#o = r, n.checked = r);
 		}), this.#m("log-pause").addEventListener("click", () => {
 			this.#l = this.#l ? null : this.#n, this.#t.render();
@@ -13562,9 +13562,9 @@ var Rr = class {
 			this.#i = !1;
 			let t = typeof e.epoch == "string" ? e.epoch : null;
 			t !== this.#u && (this.#u = t, this.#d = 0, this.#f = null);
-			let r = (Array.isArray(e.records) ? e.records : []).filter(Mr).filter((e) => !t || !Number.isSafeInteger(e.sequence) || e.sequence < 1 || (this.#d = Math.max(this.#d, e.sequence), this.#f === null || e.sequence > this.#f));
-			if (e.kind === "backlog") n.read = !0, this.#n = Nr([], r, !0);
-			else if (e.kind === "records") this.#n = Nr(this.#n, r);
+			let r = (Array.isArray(e.records) ? e.records : []).filter(jr).filter((e) => !t || !Number.isSafeInteger(e.sequence) || e.sequence < 1 || (this.#d = Math.max(this.#d, e.sequence), this.#f === null || e.sequence > this.#f));
+			if (e.kind === "backlog") n.read = !0, this.#n = Mr([], r, !0);
+			else if (e.kind === "records") this.#n = Mr(this.#n, r);
 			else return;
 			this.#t.render();
 		}, { type: "panel_assistant/fleet_logs" }, { resubscribe: !1 })), n.unsubscribe.catch(() => {
@@ -13605,7 +13605,7 @@ var Rr = class {
 			["app", e.sourceApp],
 			["system", e.sourceSystem],
 			["console", e.sourceConsole]
-		]), qt(this.#m("log-priority"), kr(e)), this.#m("log-priority").value = String(this.#a.priority);
+		]), qt(this.#m("log-priority"), Or(e)), this.#m("log-priority").value = String(this.#a.priority);
 		let r = t?.panels ?? [];
 		t && this.#a.panel && this.#a.panel !== this.#c && !r.some((e) => e.entry_id === this.#a.panel) && (this.#a.panel = ""), qt(this.#m("log-panel"), [["", e.allPanels], ...r.map((e) => [e.entry_id, e.title])]), this.#m("log-panel").value = this.#a.panel;
 	}
@@ -13615,16 +13615,16 @@ var Rr = class {
 		P(this.#m("logs-note"), !n), M(this.#m("logs-note-text"), n ? f(e[n.key], { panel: n.panel ?? "" }) : ""), P(this.#m("logs-note-link"), !n?.settings);
 		let r = this.#m("log-pause");
 		M(r, this.#l ? e.resume : e.pause), N(r, "class", this.#l ? "pbtn on" : "pbtn"), N(this.#m("log-filter"), "placeholder", e.filterText), N(this.#m("log-filter"), "aria-label", e.filterText);
-		let i = this.#l ?? this.#n, a = Ir(i, this.#a).slice(0, xr), o = this.#r?.read && !i.length;
+		let i = this.#l ?? this.#n, a = Fr(i, this.#a).slice(0, br), o = this.#r?.read && !i.length;
 		M(this.#m("logs-live"), n ? this.#m("logs-note-text").textContent : o ? e.logsEmpty : "");
-		let s = this.#m("log-list"), c = this.#o ? null : Lr(s);
+		let s = this.#m("log-list"), c = this.#o ? null : Ir(s);
 		I(s, a, (e) => e, () => "", (e) => {
 			let t = document.createElement("div");
-			t.setAttribute("class", `lg-line lg-${wr[e.priority]}`);
+			t.setAttribute("class", `lg-line lg-${Cr[e.priority]}`);
 			let n = [
-				["lg-meta", jr(e.timestamp)],
+				["lg-meta", Ar(e.timestamp)],
 				["lg-panel", e.panel],
-				["lg-meta", `${e.source} ${wr[e.priority]}/${e.tag}(${e.pid})`],
+				["lg-meta", `${e.source} ${Cr[e.priority]}/${e.tag}(${e.pid})`],
 				["lg-msg", e.message]
 			];
 			for (let [e, r] of n) {
@@ -13638,16 +13638,16 @@ var Rr = class {
 		let t = this.#m("log-list");
 		t.scrollTop !== e && (this.#s = e, t.scrollTop = e, this.#s !== null && (this.#s = t.scrollTop));
 	}
-}, zr = /* @__PURE__ */ new Set([
+}, Rr = /* @__PURE__ */ new Set([
 	"udp",
 	"tcp",
 	"http"
-]), Br = {
+]), zr = {
 	log_host_required: "errorHost",
 	log_sink_unavailable: "errorSaved",
 	log_destination_invalid: "errorInvalid",
 	invalid_format: "errorInvalid"
-}, Vr = "<section class=\"card\" id=\"log-card\"><h2 id=\"log-card-title\"></h2>\n      <div class=\"frow\"><div class=\"flabel\"><span><span class=\"flabel-tail\"><span id=\"label-destination\"></span><button class=\"info-btn\" id=\"log-help-button\" type=\"button\" aria-expanded=\"false\" aria-controls=\"log-help\"></button></span></span><small id=\"desc-destination\" class=\"fsum\"></small></div><div class=\"fctl\"><select id=\"log-destination\" aria-labelledby=\"label-destination\"></select></div></div>\n      <div class=\"frow\" id=\"row-host\"><div class=\"flabel\"><span><label for=\"log-host\" id=\"label-host\"></label></span><small id=\"desc-host\" class=\"fsum\"></small></div><div class=\"fctl\"><input id=\"log-host\" type=\"text\" size=\"1\" autocomplete=\"off\" spellcheck=\"false\"></div></div>\n      <div class=\"frow\" id=\"row-port\"><div class=\"flabel\"><span><label for=\"log-port\" id=\"label-port\"></label></span><small id=\"desc-port\" class=\"fsum\"></small></div><div class=\"fctl\"><input id=\"log-port\" type=\"number\" min=\"1\" max=\"65535\"></div></div>\n      <div class=\"frow frow-compact\" id=\"row-also\"><div class=\"flabel\"><span><label for=\"log-also\" id=\"label-also\"></label></span><small id=\"desc-also\" class=\"fsum\"></small></div><label class=\"fctl\" id=\"also-switch\"><input id=\"log-also\" type=\"checkbox\"><span class=\"toggle\"></span></label></div>\n      <div class=\"frow\"><div class=\"flabel\"><span><label for=\"log-app-level\" id=\"label-app\"></label></span><small id=\"desc-app\" class=\"fsum\"></small></div><div class=\"fctl\"><select id=\"log-app-level\"></select></div></div>\n      <div class=\"frow\"><div class=\"flabel\"><span><label for=\"log-system-level\" id=\"label-system\"></label></span><small id=\"desc-system\" class=\"fsum\"></small></div><div class=\"fctl\"><select id=\"log-system-level\"></select></div></div>\n      <div id=\"row-result\" class=\"frow\" hidden><p id=\"log-result\" class=\"flabel muted\" role=\"status\" aria-live=\"polite\"></p></div>\n    </section>", Hr = "<div class=\"cfg-help\" id=\"log-help\" role=\"dialog\" aria-labelledby=\"log-help-title\"><div class=\"cfg-help-head\"><b id=\"log-help-title\"></b><button class=\"cfg-help-close\" id=\"log-help-close\" type=\"button\"></button></div><div class=\"cfg-help-body\"><p id=\"log-card-help\"></p></div></div>", Ur = {
+}, Br = "<section class=\"card\" id=\"log-card\"><h2 id=\"log-card-title\"></h2>\n      <div class=\"frow\"><div class=\"flabel\"><span><span class=\"flabel-tail\"><span id=\"label-destination\"></span><button class=\"info-btn\" id=\"log-help-button\" type=\"button\" aria-expanded=\"false\" aria-controls=\"log-help\"></button></span></span><small id=\"desc-destination\" class=\"fsum\"></small></div><div class=\"fctl\"><select id=\"log-destination\" aria-labelledby=\"label-destination\"></select></div></div>\n      <div class=\"frow\" id=\"row-host\"><div class=\"flabel\"><span><label for=\"log-host\" id=\"label-host\"></label></span><small id=\"desc-host\" class=\"fsum\"></small></div><div class=\"fctl\"><input id=\"log-host\" type=\"text\" size=\"1\" autocomplete=\"off\" spellcheck=\"false\"></div></div>\n      <div class=\"frow\" id=\"row-port\"><div class=\"flabel\"><span><label for=\"log-port\" id=\"label-port\"></label></span><small id=\"desc-port\" class=\"fsum\"></small></div><div class=\"fctl\"><input id=\"log-port\" type=\"number\" min=\"1\" max=\"65535\"></div></div>\n      <div class=\"frow frow-compact\" id=\"row-also\"><div class=\"flabel\"><span><label for=\"log-also\" id=\"label-also\"></label></span><small id=\"desc-also\" class=\"fsum\"></small></div><label class=\"fctl\" id=\"also-switch\"><input id=\"log-also\" type=\"checkbox\"><span class=\"toggle\"></span></label></div>\n      <div class=\"frow\"><div class=\"flabel\"><span><label for=\"log-app-level\" id=\"label-app\"></label></span><small id=\"desc-app\" class=\"fsum\"></small></div><div class=\"fctl\"><select id=\"log-app-level\"></select></div></div>\n      <div class=\"frow\"><div class=\"flabel\"><span><label for=\"log-system-level\" id=\"label-system\"></label></span><small id=\"desc-system\" class=\"fsum\"></small></div><div class=\"fctl\"><select id=\"log-system-level\"></select></div></div>\n      <div id=\"row-result\" class=\"frow\" hidden><p id=\"log-result\" class=\"flabel muted\" role=\"status\" aria-live=\"polite\"></p></div>\n    </section>", Vr = "<div class=\"cfg-help\" id=\"log-help\" role=\"dialog\" aria-labelledby=\"log-help-title\"><div class=\"cfg-help-head\"><b id=\"log-help-title\"></b><button class=\"cfg-help-close\" id=\"log-help-close\" type=\"button\"></button></div><div class=\"cfg-help-body\"><p id=\"log-card-help\"></p></div></div>", Hr = {
 	"log-card-title": "logsCard",
 	"log-card-help": "logsCardHelp",
 	"label-destination": "destination",
@@ -13663,7 +13663,7 @@ var Rr = class {
 	"desc-also": "descAlso",
 	"desc-app": "descAppLevel",
 	"desc-system": "descSystemLevel"
-}, Wr = class {
+}, Ur = class {
 	view = null;
 	#e;
 	#t;
@@ -13711,7 +13711,7 @@ var Rr = class {
 		let t = JSON.stringify([e, this.view?.saved ?? []]);
 		if (t === this.#s) return;
 		this.#s = t;
-		let n = kr(e);
+		let n = Or(e);
 		qt(this.#c("log-destination"), [
 			["none", e.destinationOff],
 			["home_assistant", e.destinationHomeAssistant],
@@ -13733,7 +13733,7 @@ var Rr = class {
 			return;
 		}
 		let t = this.#c("log-destination").value;
-		if (zr.has(t) && !this.#c("log-host").value.trim()) {
+		if (Rr.has(t) && !this.#c("log-host").value.trim()) {
 			this.#a = {
 				kind: "error",
 				key: "errorHost"
@@ -13753,7 +13753,7 @@ var Rr = class {
 			system_level: Number(this.#c("log-system-level").value),
 			also_home_assistant: this.#c("log-also").checked === !0
 		};
-		zr.has(t) && (r.host = this.#c("log-host").value, r.port = Number(this.#c("log-port").value) || 514);
+		Rr.has(t) && (r.host = this.#c("log-host").value, r.port = Number(this.#c("log-port").value) || 514);
 		try {
 			let t = await e.callWS(r);
 			this.view = t, this.#o === n && (this.#n = !1, this.#l(t.policy)), this.#a = {
@@ -13763,7 +13763,7 @@ var Rr = class {
 		} catch (e) {
 			this.#a = {
 				kind: "error",
-				key: Br[e?.code] ?? "errorFailed"
+				key: zr[e?.code] ?? "errorFailed"
 			};
 		} finally {
 			this.#r = !1;
@@ -13776,11 +13776,11 @@ var Rr = class {
 	render(e) {
 		P(this.#c("log-card"), !this.view), this.#u(e);
 		let t = this.#c("log-destination").value;
-		P(this.#c("row-host"), !zr.has(t)), P(this.#c("row-port"), !zr.has(t)), P(this.#c("row-also"), !zr.has(t) && !t.startsWith("saved:"));
+		P(this.#c("row-host"), !Rr.has(t)), P(this.#c("row-port"), !Rr.has(t)), P(this.#c("row-also"), !Rr.has(t) && !t.startsWith("saved:"));
 		let n = this.#c("log-result");
 		M(n, this.#a ? e[this.#a.key] : ""), P(this.#c("row-result"), !this.#a), N(n, "data-kind", this.#a ? this.#a.kind : null);
 	}
-}, Gr = (e) => e.filter((e) => typeof e == "string").join(", "), Kr = class {
+}, Wr = (e) => e.filter((e) => typeof e == "string").join(", "), Gr = class {
 	#e;
 	#t;
 	#n;
@@ -13910,20 +13910,20 @@ var Rr = class {
 			let t = this.#d(`${n}-own`);
 			M(t, u.size ? d(e, "systemOwn", "systemOwnMany", u.size, { count: u.size }) : ""), P(t, u.size === 0);
 		}
-		M(this.#d(`${n}-older`), p.length ? d(e, "rendererOlder", "rendererOlderMany", p.length, { panels: Gr(p) }) : ""), P(this.#d(`${n}-older`), p.length === 0);
+		M(this.#d(`${n}-older`), p.length ? d(e, "rendererOlder", "rendererOlderMany", p.length, { panels: Wr(p) }) : ""), P(this.#d(`${n}-older`), p.length === 0);
 		let m = r.pending.filter((e) => typeof e == "string");
-		M(this.#d(`${n}-pending`), m.length ? d(e, "rendererPending", "rendererPendingMany", m.length, { panels: Gr(m) }) : ""), P(this.#d(`${n}-pending`), m.length === 0), P(this.#d(`${n}-status`), !r.following && m.length === 0 && p.length === 0);
+		M(this.#d(`${n}-pending`), m.length ? d(e, "rendererPending", "rendererPendingMany", m.length, { panels: Wr(m) }) : ""), P(this.#d(`${n}-pending`), m.length === 0), P(this.#d(`${n}-status`), !r.following && m.length === 0 && p.length === 0);
 	}
-}, qr = {
+}, Kr = {
 	"Follow Home Assistant": "rendererThemeFollow",
 	Dark: "rendererThemeDark",
 	Light: "rendererThemeLight",
 	Ambient: "rendererThemeAmbient"
 };
-function Jr(e, t) {
+function qr(e, t) {
 	return typeof e == "boolean" ? e ? t.rendererOn : t.rendererOff : String(e);
 }
-var Yr = Object.freeze({
+var Jr = Object.freeze({
 	name: "renderer",
 	keys: [
 		"dashboard_theme",
@@ -13963,15 +13963,15 @@ var Yr = Object.freeze({
 		renderer_reset_refused: "rendererErrorRefused"
 	},
 	valid: (e) => Array.isArray(e.ambient_off) && Number.isInteger(e.bars),
-	menu: { dashboard_theme: (e, t, n) => [Object.entries(qr).map(([e, n]) => [e, t[n]]), JSON.stringify([Object.keys(qr), n])] },
+	menu: { dashboard_theme: (e, t, n) => [Object.entries(Kr).map(([e, n]) => [e, t[n]]), JSON.stringify([Object.keys(Kr), n])] },
 	notes(e, t, n, r) {
 		let i = e.ambient_off.filter((e) => typeof e == "string"), a = r("renderer-ambient-note");
-		P(a, t("dashboard_theme") !== "Ambient" || i.length === 0), M(a, d(n, "rendererAmbientNote", "rendererAmbientNoteMany", i.length, { panels: Gr(i) }));
+		P(a, t("dashboard_theme") !== "Ambient" || i.length === 0), M(a, d(n, "rendererAmbientNote", "rendererAmbientNoteMany", i.length, { panels: Wr(i) }));
 		let o = r("renderer-bars-note");
 		P(o, e.bars >= e.read), M(o, d(n, "rendererBarsNote", "rendererBarsNoteMany", e.bars, { count: e.bars }));
 	},
 	differs(e, t, n) {
-		let r = e === "dashboard_theme" ? n[qr[t.value]] ?? String(t.value) : Jr(t.value, n);
+		let r = e === "dashboard_theme" ? n[Kr[t.value]] ?? String(t.value) : qr(t.value, n);
 		return f(n.rendererDiffersLine, {
 			panel: t.panel,
 			value: r
@@ -13979,7 +13979,7 @@ var Yr = Object.freeze({
 	},
 	own: !1
 });
-function Xr(e, t) {
+function Yr(e, t) {
 	if (e === "auto") return t.systemLanguageAuto;
 	try {
 		let t = new Intl.DisplayNames([e], { type: "language" }).of(e);
@@ -13987,7 +13987,7 @@ function Xr(e, t) {
 	} catch {}
 	return String(e);
 }
-var Zr = Object.freeze({
+var Xr = Object.freeze({
 	name: "system",
 	keys: [
 		"ui_language",
@@ -14031,21 +14031,21 @@ var Zr = Object.freeze({
 	valid: (e) => Number.isInteger(e.adb_capable) && Array.isArray(e.options?.ui_language),
 	menu: { ui_language: (e, t, n) => {
 		let r = e.options.ui_language.filter((e) => typeof e == "string");
-		return [r.map((e) => [e, Xr(e, t)]), JSON.stringify([r, n])];
+		return [r.map((e) => [e, Yr(e, t)]), JSON.stringify([r, n])];
 	} },
 	notes(e, t, n, r) {
 		let i = r("system-adb-note");
 		P(i, e.read === 0), M(i, d(n, "systemAdbNote", "systemAdbNoteMany", e.adb_capable, { count: e.adb_capable }));
 	},
 	differs(e, t, n) {
-		let r = e === "ui_language" ? Xr(t.value, n) : Jr(t.value, n);
+		let r = e === "ui_language" ? Yr(t.value, n) : qr(t.value, n);
 		return f(e === "adb_keep_off" && t.network_adb === !0 ? n.systemDiffersNetworkAdb : n.rendererDiffersLine, {
 			panel: t.panel,
 			value: r
 		});
 	},
 	own: !0
-}), Qr = class {
+}), Zr = class {
 	#e;
 	#t;
 	#n = null;
@@ -14084,34 +14084,34 @@ var Zr = Object.freeze({
 		let t = this.#n?.enabled === !0 && Array.isArray(this.#n.stopped_by) ? this.#n.stopped_by : [], n = this.#i ? e.errorFailed : t.length ? f(e.systemUpdatesStopped, { panel: t.join(", ") }) : "";
 		M(this.#a("system-updates-result"), n), P(this.#a("system-updates-result"), !n);
 	}
-}, $r = "\n  .profile-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px;margin:0 0 10px;background:var(--card);border:1px solid var(--card-border);border-radius:10px;box-shadow:0 6px 14px -12px var(--shadow)}\n  .profile-pickers{display:flex;align-items:center;gap:8px;min-width:min(280px,100%);max-width:640px;flex:1 1 280px}\n  .profile-pickers>label{flex:none;white-space:nowrap}\n  .profile-toolbar select{min-width:0;max-width:100%;flex:0 1 auto;contain:paint}\n  .profile-actions{display:flex;align-items:center;justify-content:flex-end;gap:12px;flex:0 1 auto;margin-left:auto;flex-wrap:wrap}\n  .profile-toolbar.profile-toolbar-start .profile-actions{margin-left:0}\n  .profile-action-group{display:flex;align-items:center;gap:7px;flex-wrap:wrap}\n  .profile-action-group+.profile-action-group{padding-left:12px;border-left:1px solid var(--divider)}\n  .profile-actions [hidden]{display:none}\n  .profile-status{min-height:1.4em;margin:0 2px 10px;color:var(--text-soft)}\n  .profile-status.error,.profile-status[data-kind=error]{color:var(--profile-danger-fg)}\n  .profile-status.ok,.profile-status[data-kind=ok]{color:var(--fg-ok)}\n  .profile-editor,.profile-source-fallback{height:min(60vh,640px);min-height:272px}\n  .profile-editor{background:var(--input-bg2)}\n  .profile-editor .cm-editor{height:100%;font-size:13px}\n  .profile-editor .cm-scroller{overflow:auto;font-family:ui-monospace,SFMono-Regular,Consolas,\"Liberation Mono\",monospace;line-height:1.45}\n  .profile-editor .cm-gutters{background:var(--input-bg);color:var(--dim);border-right:1px solid var(--divider)}\n  .profile-editor .cm-content{caret-color:var(--text)}\n  .profile-editor .cm-activeLine,.profile-editor .cm-activeLineGutter{background:rgba(127,153,204,.09)}\n  .profile-editor .cm-selectionBackground{background:rgba(77,121,195,.35)!important}\n  .profile-editor .cm-tooltip{background:var(--card);color:var(--text);border-color:var(--border-strong)}\n  .profile-source-fallback{display:block;box-sizing:border-box;width:100%;margin:0;padding:12px 16px;resize:vertical;border:0;border-radius:0;background:var(--input-bg2);color:var(--text);font:13px/1.45 ui-monospace,SFMono-Regular,Consolas,\"Liberation Mono\",monospace;tab-size:2}\n  .profile-issues{display:flex;flex-direction:column;gap:7px}\n  .profile-issue{border-left:3px solid var(--border-strong);padding:6px 8px;background:var(--input-bg2);border-radius:0 6px 6px 0;font-size:.84rem;overflow-wrap:anywhere}\n  .profile-issue.error{border-left-color:#d05248}\n  .profile-issue.warning{border-left-color:var(--fg-warn)}\n  .profile-issue.info{border-left-color:#4284bb}\n  .profile-issue-loc{display:block;color:var(--dim);font-size:.74rem;margin-bottom:2px}\n  .profile-empty{font-size:.84rem;color:var(--dim)}\n  .profile-diff{display:flex;flex-direction:column;gap:7px}\n  .profile-diff-row{display:grid;grid-template-columns:minmax(90px,.8fr) minmax(0,1.2fr);gap:8px;padding:6px 0;border-bottom:1px solid var(--divider);font-size:.82rem}\n  .profile-diff-row:last-child{border-bottom:0}\n  .profile-diff-path{color:var(--accent);font-family:ui-monospace,SFMono-Regular,Consolas,monospace;min-width:0;overflow-wrap:anywhere}\n  .profile-diff-value{min-width:0;overflow-wrap:anywhere}\n  @media (max-width:857px){.profile-toolbar{padding:8px}.profile-actions .pbtn{text-align:center;padding-left:5px;padding-right:5px}.profile-editor,.profile-source-fallback{height:52vh;min-height:226px}}\n  @media (max-width:520px){.profile-pickers{min-width:100%;max-width:none}.profile-actions{width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-left:0}.profile-action-group{display:contents}.profile-action-group+.profile-action-group{padding-left:0;border-left:0}.profile-toolbar select{font-size:.82rem}}\n  .profile-toolbar.profile-toolbar-start{align-items:center}\n  .profile-toolbar-start select,.profile-toolbar-start .pbtn{box-sizing:border-box;height:32px}\n  .profile-toolbar-start select{padding:0 8px;border-radius:6px;border:1px solid var(--border2);background:var(--input-bg2);color:var(--text);font:inherit;font-weight:600}\n  .profile-toolbar-start .profile-pickers{flex:1 1 22rem;min-width:min(14rem,100%)}\n  .profile-toolbar-status{flex:1 1 14rem;min-width:0;color:var(--dim);font-size:.82rem;overflow-wrap:anywhere}\n  .profile-toolbar-status [data-kind=error]{color:var(--profile-danger-fg)}\n  @media (max-width:600px){.profile-toolbar-status{flex-basis:100%}}\n  @media (max-width:520px){.profile-toolbar-compact .profile-pickers{flex:1 1 0;min-width:0}.profile-toolbar-compact .profile-actions{width:auto;display:flex}}\n", ei = Object.freeze([
+}, Qr = "\n  .profile-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px;margin:0 0 10px;background:var(--card);border:1px solid var(--card-border);border-radius:10px;box-shadow:0 6px 14px -12px var(--shadow)}\n  .profile-pickers{display:flex;align-items:center;gap:8px;min-width:min(280px,100%);max-width:640px;flex:1 1 280px}\n  .profile-pickers>label{flex:none;white-space:nowrap}\n  .profile-toolbar select{min-width:0;max-width:100%;flex:0 1 auto;contain:paint}\n  .profile-actions{display:flex;align-items:center;justify-content:flex-end;gap:12px;flex:0 1 auto;margin-left:auto;flex-wrap:wrap}\n  .profile-toolbar.profile-toolbar-start .profile-actions{margin-left:0}\n  .profile-action-group{display:flex;align-items:center;gap:7px;flex-wrap:wrap}\n  .profile-action-group+.profile-action-group{padding-left:12px;border-left:1px solid var(--divider)}\n  .profile-actions [hidden]{display:none}\n  .profile-status{min-height:1.4em;margin:0 2px 10px;color:var(--text-soft)}\n  .profile-status.error,.profile-status[data-kind=error]{color:var(--profile-danger-fg)}\n  .profile-status.ok,.profile-status[data-kind=ok]{color:var(--fg-ok)}\n  .profile-editor,.profile-source-fallback{height:min(60vh,640px);min-height:272px}\n  .profile-editor{background:var(--input-bg2)}\n  .profile-editor .cm-editor{height:100%;font-size:13px}\n  .profile-editor .cm-scroller{overflow:auto;font-family:ui-monospace,SFMono-Regular,Consolas,\"Liberation Mono\",monospace;line-height:1.45}\n  .profile-editor .cm-gutters{background:var(--input-bg);color:var(--dim);border-right:1px solid var(--divider)}\n  .profile-editor .cm-content{caret-color:var(--text)}\n  .profile-editor .cm-activeLine,.profile-editor .cm-activeLineGutter{background:rgba(127,153,204,.09)}\n  .profile-editor .cm-selectionBackground{background:rgba(77,121,195,.35)!important}\n  .profile-editor .cm-tooltip{background:var(--card);color:var(--text);border-color:var(--border-strong)}\n  .profile-source-fallback{display:block;box-sizing:border-box;width:100%;margin:0;padding:12px 16px;resize:vertical;border:0;border-radius:0;background:var(--input-bg2);color:var(--text);font:13px/1.45 ui-monospace,SFMono-Regular,Consolas,\"Liberation Mono\",monospace;tab-size:2}\n  .profile-issues{display:flex;flex-direction:column;gap:7px}\n  .profile-issue{border-left:3px solid var(--border-strong);padding:6px 8px;background:var(--input-bg2);border-radius:0 6px 6px 0;font-size:.84rem;overflow-wrap:anywhere}\n  .profile-issue.error{border-left-color:#d05248}\n  .profile-issue.warning{border-left-color:var(--fg-warn)}\n  .profile-issue.info{border-left-color:#4284bb}\n  .profile-issue-loc{display:block;color:var(--dim);font-size:.74rem;margin-bottom:2px}\n  .profile-empty{font-size:.84rem;color:var(--dim)}\n  .profile-diff{display:flex;flex-direction:column;gap:7px}\n  .profile-diff-row{display:grid;grid-template-columns:minmax(90px,.8fr) minmax(0,1.2fr);gap:8px;padding:6px 0;border-bottom:1px solid var(--divider);font-size:.82rem}\n  .profile-diff-row:last-child{border-bottom:0}\n  .profile-diff-path{color:var(--accent);font-family:ui-monospace,SFMono-Regular,Consolas,monospace;min-width:0;overflow-wrap:anywhere}\n  .profile-diff-value{min-width:0;overflow-wrap:anywhere}\n  @media (max-width:857px){.profile-toolbar{padding:8px}.profile-actions .pbtn{text-align:center;padding-left:5px;padding-right:5px}.profile-editor,.profile-source-fallback{height:52vh;min-height:226px}}\n  @media (max-width:520px){.profile-pickers{min-width:100%;max-width:none}.profile-actions{width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-left:0}.profile-action-group{display:contents}.profile-action-group+.profile-action-group{padding-left:0;border-left:0}.profile-toolbar select{font-size:.82rem}}\n  .profile-toolbar.profile-toolbar-start{align-items:center}\n  .profile-toolbar-start select,.profile-toolbar-start .pbtn{box-sizing:border-box;height:32px}\n  .profile-toolbar-start select{padding:0 8px;border-radius:6px;border:1px solid var(--border2);background:var(--input-bg2);color:var(--text);font:inherit;font-weight:600}\n  .profile-toolbar-start .profile-pickers{flex:1 1 22rem;min-width:min(14rem,100%)}\n  .profile-toolbar-status{flex:1 1 14rem;min-width:0;color:var(--dim);font-size:.82rem;overflow-wrap:anywhere}\n  .profile-toolbar-status [data-kind=error]{color:var(--profile-danger-fg)}\n  @media (max-width:600px){.profile-toolbar-status{flex-basis:100%}}\n  @media (max-width:520px){.profile-toolbar-compact .profile-pickers{flex:1 1 0;min-width:0}.profile-toolbar-compact .profile-actions{width:auto;display:flex}}\n", $r = Object.freeze([
 	"overview",
 	"settings",
 	"entities",
 	"profiles",
 	"backups",
 	"logs"
-]), ti = "overview", J = (e) => `/panel-assistant/all/${e}`, ni = `${$r}  .all{flex:1;min-height:0;overflow:auto;box-sizing:border-box;padding:0 max(clamp(8px,50vw - 409px,20px),calc(50% - 930px)) clamp(8px,50% - 409px,20px);background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,sans-serif;${v}}
+]), ei = "overview", ti = (e) => `/panel-assistant/all/${e}`, ni = `${Qr}  .all{flex:1;min-height:0;overflow:auto;box-sizing:border-box;padding:0 max(clamp(8px,50vw - 409px,20px),calc(50% - 930px)) clamp(8px,50% - 409px,20px);background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,sans-serif;${v}}
   /* The app's page padding above the bar is outside its scroller, so the stuck bar meets the frame's top edge;
      here the bar carries it as a margin for the same reason (a sticky bar stops at the scroller's padding). */
   .all>.topbar{margin-top:clamp(8px,50% - 409px,20px)}
-  ${Er}
+  ${Tr}
   .all button{min-width:0;min-height:0}
   .all select{min-height:0;flex:initial}
 
   ${et}
   ${ve}
-  ${_n}
+  ${gn}
   /* The Configure page's Descriptions switch and its rule, from the app's info.css (not yet in a shared
      component region): with it off, each row's .fsum description is hidden. */
   .all .cfg-tools{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin:0 0 14px}
   .all .cfg-desc-switch{display:inline-flex;flex-direction:row;white-space:nowrap;margin:0;align-items:center;gap:8px;font-size:.88rem;color:var(--text);cursor:pointer}
   .all .cfg-desc-switch input{position:absolute;opacity:0;width:0;height:0;margin:0}
   .all .cfg-nosum .fsum{display:none}
-  ${rr}
+  ${nr}
   .all .cfg-row-message .pill{margin-right:6px;vertical-align:baseline}
   .all .linkbtn{font:inherit;color:var(--accent2);background:none;border:0;padding:0;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
-  ${dr}
+  ${ur}
   /* A card with an Advanced part, shown by the page's Advanced view or by the card's own reveal link (the app's
      .cfg-more), and the status lines a central card ends on. */
   .all .vcard:not(.show-adv) .adv{display:none!important}
@@ -14126,9 +14126,9 @@ var Zr = Object.freeze({
   .all .rc-note{display:block;color:var(--text-soft);font-size:.8rem;margin-top:2px}
   .all .rc-differs{display:contents}
   .all .rc .fctl input[type=number]{width:6em;min-width:0;flex:none}
-${Hn}`, ri = `<section id="all" class="all" hidden>
+${Vn}`, ri = `<section id="all" class="all" hidden>
   <div class="topbar" id="all-topbar"><button id="all-menu" class="navburger pbtn"></button><div class="nav" id="all-tabs"><a id="tab-overview"></a><a id="tab-settings"></a><a id="tab-entities"></a><a id="tab-profiles"></a><a id="tab-backups"></a><a id="tab-logs"></a></div></div>
-  ${Un}
+  ${Hn}
   <div id="all-settings" hidden>
     <div class="cfg-tools"><label class="cfg-desc-switch" for="all-desc"><input id="all-desc" type="checkbox"><span class="toggle"></span><span id="label-all-desc"></span></label></div>
     <div id="all-settings-cards" class="cards">
@@ -14144,9 +14144,9 @@ ${Hn}`, ri = `<section id="all" class="all" hidden>
       <button class="cfg-more" id="system-more" type="button" aria-expanded="false"></button>
     </section>
     <!-- Before the log card: after it, WebKit's column balancing set it 18px lower than the log card. -->
-    ${_r}
-    ${fr}
-    ${ir}
+    ${gr}
+    ${dr}
+    ${rr}
     <section class="card vcard rc" id="renderer-card" hidden><h2 id="renderer-card-title"></h2>
       <div class="frow" id="renderer-row-dashboard_theme"><div class="flabel"><span><label for="renderer-theme" id="label-renderer-theme"></label></span><small id="desc-renderer-theme" class="fsum"></small><small id="renderer-ambient-note" class="rc-note" hidden></small><div id="renderer-differs-dashboard_theme" class="rc-differs"></div></div><div class="fctl"><select id="renderer-theme"></select></div></div>
       <div class="frow" id="renderer-row-dashboard_idle_return_min"><div class="flabel"><span><label for="renderer-idle" id="label-renderer-idle"></label></span><small id="desc-renderer-idle" class="fsum"></small><div id="renderer-differs-dashboard_idle_return_min" class="rc-differs"></div></div><div class="fctl"><input id="renderer-idle" type="number" min="0" max="1440" step="1"></div></div>
@@ -14156,15 +14156,15 @@ ${Hn}`, ri = `<section id="all" class="all" hidden>
       <p id="renderer-status" class="vw-status" role="status" aria-live="polite"><span id="renderer-following" class="ok"></span><span id="renderer-pending"></span><span id="renderer-older"></span></p>
       <button class="cfg-more" id="renderer-more" type="button" aria-expanded="false"></button>
     </section>
-    ${Vr}
+    ${Br}
     </div>
-    ${Hr}
-    ${ar}
+    ${Vr}
+    ${ir}
   </div>
   ${tt}
   ${ye}
-  ${Dr}
-  ${vn}
+  ${Er}
+  ${_n}
 </section>`, ii = {
 	"tab-overview": "tabOverview",
 	"tab-settings": "tabSettings",
@@ -14172,12 +14172,12 @@ ${Hn}`, ri = `<section id="all" class="all" hidden>
 	"tab-profiles": "tabProfiles",
 	"tab-backups": "tabBackups",
 	"tab-logs": "tabLogs",
-	...vr,
+	..._r,
 	"label-all-desc": "descriptions",
-	...or,
-	...pr,
-	...Ur,
-	...Or,
+	...ar,
+	...fr,
+	...Hr,
+	...Dr,
 	"renderer-card-title": "rendererCard",
 	"label-renderer-theme": "rendererTheme",
 	"desc-renderer-theme": "rendererThemeDesc",
@@ -14198,7 +14198,7 @@ ${Hn}`, ri = `<section id="all" class="all" hidden>
 	#e;
 	#t;
 	#n;
-	#r = ti;
+	#r = ei;
 	#i = !1;
 	#a;
 	#o;
@@ -14217,16 +14217,16 @@ ${Hn}`, ri = `<section id="all" class="all" hidden>
 	#y;
 	#b = (e) => this.#t.querySelector(`#${e}`);
 	constructor(e, t) {
-		this.#t = e, this.#n = t, this.#a = new Yn(e, {
+		this.#t = e, this.#n = t, this.#a = new Jn(e, {
 			hass: () => t.hass(),
 			openPanel: (e) => t.openPanel(e)
-		}), this.#s = new Cn(e, t), this.#e = new dt(e, t), this.#c = new ke(e, t);
-		for (let t of e.querySelectorAll?.(".cards") ?? []) Zn(t);
-		for (let e of ei) {
+		}), this.#s = new Sn(e, t), this.#e = new dt(e, t), this.#c = new ke(e, t);
+		for (let t of e.querySelectorAll?.(".cards") ?? []) Xn(t);
+		for (let e of $r) {
 			let t = this.#b(`tab-${e}`);
-			t.setAttribute("href", J(e)), t.addEventListener("click", (t) => this.#S(t, e));
+			t.setAttribute("href", ti(e)), t.addEventListener("click", (t) => this.#S(t, e));
 		}
-		this.#u = $n({
+		this.#u = Qn({
 			bar: this.#b("all-topbar"),
 			nav: this.#b("all-tabs"),
 			burger: this.#b("all-menu"),
@@ -14239,14 +14239,14 @@ ${Hn}`, ri = `<section id="all" class="all" hidden>
 			}, 120);
 		});
 		let r = this.#b("logs-note-link");
-		r.setAttribute("href", J("settings")), r.addEventListener("click", (e) => this.#S(e, "settings"));
+		r.setAttribute("href", ti("settings")), r.addEventListener("click", (e) => this.#S(e, "settings"));
 		let i = {
 			hass: () => t.hass(),
 			advanced: () => t.advanced?.() === !0,
 			active: () => this.#i,
 			render: () => this.render()
 		};
-		this.#m = new yr(e, i), this.#p = new gr(e, i), this.#f = new cr(e, i), this.#_ = new Kr(e, i, Zr), this.#v = new Kr(e, i, Yr), this.#y = new Qr(e, i), this.#h = new Wr(e, i), this.#o = new Rr(e, i);
+		this.#m = new vr(e, i), this.#p = new hr(e, i), this.#f = new sr(e, i), this.#_ = new Gr(e, i, Xr), this.#v = new Gr(e, i, Jr), this.#y = new Zr(e, i), this.#h = new Ur(e, i), this.#o = new Lr(e, i);
 		let a = this.#b("all-desc");
 		a.checked = t.descriptions?.() !== !1, a.addEventListener("change", () => {
 			t.setDescriptions?.(a.checked === !0), this.render();
@@ -14266,7 +14266,7 @@ ${Hn}`, ri = `<section id="all" class="all" hidden>
 	}
 	show(e) {
 		let t = this.#r;
-		this.#r = ei.includes(e) ? e : ti;
+		this.#r = $r.includes(e) ? e : ei;
 		let n = !this.#i;
 		this.#i = !0, this.#b("all-desc").checked = this.#n.descriptions?.() !== !1, !n && t === this.#r || this.#r !== "settings" && this.#r !== "logs" || this.load(), this.#o.sync(this.#i && this.#r === "logs"), this.render();
 	}
@@ -14306,11 +14306,11 @@ ${Hn}`, ri = `<section id="all" class="all" hidden>
 		P(e.querySelector("#all"), !this.#i);
 		for (let [e, n] of Object.entries(ii)) M(this.#b(e), t[n]);
 		this.#h.labels(t), N(this.#b("all-menu"), "aria-label", t.menu), M(this.#b("all-menu"), "☰");
-		for (let e of ei) {
+		for (let e of $r) {
 			let t = this.#b(`tab-${e}`);
 			N(t, "class", e === this.#r ? "active" : null), N(t, "aria-current", e === this.#r ? "page" : null);
 		}
-		let n = ei.map((e) => t[ii[`tab-${e}`]]).join("\n");
+		let n = $r.map((e) => t[ii[`tab-${e}`]]).join("\n");
 		this.#i && n !== this.#d && this.#u.fit() && (this.#d = n), P(this.#b("all-settings"), this.#r !== "settings"), P(this.#b("all-logs"), this.#r !== "logs"), this.#i && this.#r === "entities" ? this.#s.show() : this.#s.hide(), this.#i && this.#r === "profiles" ? this.#e.show() : this.#e.hide(), this.#i && this.#r === "backups" ? this.#c.show() : this.#c.hide(), this.#i && this.#r === "overview" ? this.#a.show() : this.#a.hide(), this.#i && (N(this.#b("all-settings-cards"), "class", this.#b("all-desc").checked === !1 ? "cards cfg-nosum" : "cards"), this.#h.render(t), this.#f.render(t), this.#p.render(t), this.#_.render(t), this.#y.render(t), this.#v.render(t), this.#m.render(t), this.#o.render(t, this.#h.view));
 	}
 }, oi = [
@@ -14652,7 +14652,7 @@ function ki(e) {
 	let [t = "", n, r] = typeof e == "string" ? e.slice(1).split("/") : [];
 	return t === "all" ? {
 		entryId: t,
-		suffix: ei.includes(n) ? n : ""
+		suffix: $r.includes(n) ? n : ""
 	} : t && n === "profiles" ? {
 		entryId: "all",
 		suffix: n,
@@ -14670,7 +14670,7 @@ function ki(e) {
 		suffix: ""
 	};
 }
-var Ai = (e, t, n) => `${Vn(e)}${t ? "/" + t : ""}${t && n ? "/" + n : ""}`;
+var Ai = (e, t, n) => `${Bn(e)}${t ? "/" + t : ""}${t && n ? "/" + n : ""}`;
 function Y(e) {
 	history.pushState(null, "", e), window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace: !1 } }));
 }
@@ -14794,7 +14794,7 @@ var Yi = 0, Xi = () => `panel-assistant-${++Yi}`, Zi = class extends HTMLElement
 	#x;
 	#S = () => this.#b.close();
 	#C;
-	#w = ti;
+	#w = ei;
 	#T;
 	#E;
 	#D = () => this.#X();
@@ -14823,7 +14823,7 @@ var Yi = 0, Xi = () => `panel-assistant-${++Yi}`, Zi = class extends HTMLElement
 			let t = this.#p, n = e.data.page, r = Oi.has(n) && Di.test(e.data.anchor ?? "") ? e.data.anchor : "";
 			if (t?.state !== "open" || !(n === "" || Oi.has(n)) || n === t.page && r === (t.anchor ?? "")) return;
 			t.page = this.#C = n, t.anchor = r, Y(Ai(t.entryId, n, r));
-		} else n === Vi && e.source && e.source === t.contentWindow && ei.includes(e.data.tab) ? Y(J(e.data.tab)) : (n === Li || n === Ri) && e.source && e.source === t.contentWindow ? (t.getAttribute("src") && (t.dataset.ready = String(n === Ri), this.#j++, n === Li ? this.#ee() : (this.#Q(e.data.page), this.#v.post({
+		} else n === Vi && e.source && e.source === t.contentWindow && $r.includes(e.data.tab) ? Y(ti(e.data.tab)) : (n === Li || n === Ri) && e.source && e.source === t.contentWindow ? (t.getAttribute("src") && (t.dataset.ready = String(n === Ri), this.#j++, n === Li ? this.#ee() : (this.#Q(e.data.page), this.#v.post({
 			type: Bi,
 			opens: [Vi]
 		}))), this.#ae()) : this.#v.take(e);
@@ -14935,7 +14935,7 @@ var Yi = 0, Xi = () => `panel-assistant-${++Yi}`, Zi = class extends HTMLElement
       <button id="setup-dismiss" type="button" class="linkbtn" data-message="setupDismiss"></button>
     </section>
     <p id="announce" role="status"></p>
-    <div id="failure" class="state" hidden><section class="card"><span id="failure-pill" class="pill dot"></span><img id="pickles" src="/panel_assistant/usb/pickles.svg" alt=""><p id="failure-status" class="title"></p><p id="pickles-story" data-message="picklesStory"></p><section id="connection-details" hidden><h2 data-message="connectionDetails"></h2><ul><li id="connection-poll"></li><li id="connection-session"></li><li id="connection-attempt"></li></ul></section><p id="next-step" class="dim"></p><button id="open-report" type="button" class="report-button" data-message="reportOpen" aria-haspopup="dialog" hidden></button></section></div><p id="status"></p><a id="empty-backups" href="${J("backups")}" hidden></a><div id="loading" class="state" hidden><section class="card"><span id="loading-pill" class="pill dot" data-message="pillOpening"></span><p id="loading-text" class="title"></p><p id="loading-hint" class="wiz-status dim" data-message="loadingHint"></p></section></div>${ri}<iframe id="frame" sandbox="${Wi}"></iframe></div>
+    <div id="failure" class="state" hidden><section class="card"><span id="failure-pill" class="pill dot"></span><img id="pickles" src="/panel_assistant/usb/pickles.svg" alt=""><p id="failure-status" class="title"></p><p id="pickles-story" data-message="picklesStory"></p><section id="connection-details" hidden><h2 data-message="connectionDetails"></h2><ul><li id="connection-poll"></li><li id="connection-session"></li><li id="connection-attempt"></li></ul></section><p id="next-step" class="dim"></p><button id="open-report" type="button" class="report-button" data-message="reportOpen" aria-haspopup="dialog" hidden></button></section></div><p id="status"></p><a id="empty-backups" href="${ti("backups")}" hidden></a><div id="loading" class="state" hidden><section class="card"><span id="loading-pill" class="pill dot" data-message="pillOpening"></span><p id="loading-text" class="title"></p><p id="loading-hint" class="wiz-status dim" data-message="loadingHint"></p></section></div>${ri}<iframe id="frame" sandbox="${Wi}"></iframe></div>
       ${Mi}`;
 		let e = this.shadowRoot;
 		this.#y = li(e, this, () => this.#e), e.querySelector("#feedback").addEventListener("click", () => {
@@ -14948,7 +14948,7 @@ var Yi = 0, Xi = () => `panel-assistant-${++Yi}`, Zi = class extends HTMLElement
 		}), this.#T = new ai(e, {
 			hass: () => this.#t,
 			choose: (e) => this.#G(e),
-			openPanel: (e) => Y(Vn(e)),
+			openPanel: (e) => Y(Bn(e)),
 			descriptions: () => this.#k.read()?.descriptions ?? !0,
 			advanced: () => this.#k.read()?.advanced === !0,
 			setDescriptions: (e) => {
@@ -15050,7 +15050,7 @@ var Yi = 0, Xi = () => `panel-assistant-${++Yi}`, Zi = class extends HTMLElement
 		if (n.entryId === "all" || !n.entryId) {
 			this.#d = null, n.panel && this.#T.choosePanel(n.panel);
 			let e = n.suffix || this.#w, t = n.replace || !n.suffix ? "replace" : null;
-			this.#u !== "all" || e !== this.#w ? this.#G(e, t) : t && history.replaceState(history.state, "", J(e));
+			this.#u !== "all" || e !== this.#w ? this.#G(e, t) : t && history.replaceState(history.state, "", ti(e));
 			return;
 		}
 		let r = this.#p;
@@ -15175,7 +15175,7 @@ var Yi = 0, Xi = () => `panel-assistant-${++Yi}`, Zi = class extends HTMLElement
 	}
 	#G(e, t = "push") {
 		let n = this.#u === "all" ? this.#w : null;
-		this.#w = ei.includes(e) ? e : ti, this.#u = "all", t === "replace" ? history.replaceState(history.state, "", J(this.#w)) : t === "push" && n !== this.#w && Y(J(this.#w)), this.#Z(), this.#K();
+		this.#w = $r.includes(e) ? e : ei, this.#u = "all", t === "replace" ? history.replaceState(history.state, "", ti(this.#w)) : t === "push" && n !== this.#w && Y(ti(this.#w)), this.#Z(), this.#K();
 	}
 	#K() {
 		if (this.#u === "all") {

@@ -83,16 +83,17 @@ export function panelRowFacts(panel, {library, observations, observed, messages:
   const resolved=panel.default?.state==='assigned'?panel.default:null;
   const fallback=resolved?library.profile(resolved.key):null;
   const automatic=fallback&&resolved.scope==='type'?formatFrontendMessage(m.everyType,{profile:fallback.display_name,type:library.typeName(resolved.target)}):fallback?formatFrontendMessage(m.automaticNamed,{profile:fallback.display_name}):m.automatic;
-  // An imported profile can share a supplied one's id, so only the panel's own supplied copy counts.
-  const matching=new Set((catalog?.profiles??[]).filter(p=>p.origin==='bundled'&&p.matches_this_device===true).map(p=>p.ref.id));
+  // Supplied profiles count only in the exact version this panel's app holds and can run: another version of the
+  // same profile can use rules the app does not know, and is refused. An imported profile can share the id.
+  const held=(catalog?.profiles??[]).filter(p=>p.origin==='bundled'&&p.compatible===true);
+  const matching=new Set(held.filter(p=>p.matches_this_device===true).map(p=>matchRefKey(p.ref)));
   const heads=library.profiles.filter(p=>p.is_head!==false);
-  // For a panel matched to the wrong hardware. Only supplied profiles this panel's app holds itself: it takes
-  // those on any hardware unless they fix the relays, and refuses a copy sent to it whose rules do not match.
-  const held=new Set((catalog?.profiles??[]).filter(p=>p.origin==='bundled'&&p.compatible===true).map(p=>matchRefKey(p.ref)));
-  const others=heads.filter(p=>p.source==='stock'&&!matching.has(p.ref.id)&&!p.own_board_only&&held.has(matchRefKey(p.ref)))
+  // For a panel matched to the wrong hardware: the app takes a supplied profile on any hardware unless it fixes the relays.
+  const elsewhere=new Set(held.filter(p=>p.matches_this_device!==true).map(p=>matchRefKey(p.ref)));
+  const others=heads.filter(p=>p.source==='stock'&&!p.own_board_only&&elsewhere.has(matchRefKey(p.ref)))
     .sort((a,b)=>a.display_name.localeCompare(b.display_name));
   // One already saved stays under its label, so reopening the page does not make it look like a match.
-  const choices=heads.filter(p=>!others.includes(p)&&(p.source==='custom'||matching.has(p.ref.id)||p.key===stored?.key));
+  const choices=heads.filter(p=>!others.includes(p)&&(p.source==='custom'||matching.has(matchRefKey(p.ref))||p.key===stored?.key));
   const offline=!panel.online;
   const tone=offline?'wait':healthy?'ok':ATTENTION.has(state)?'bad':enrolled?'wait':'';
   const chip=offline?m.offlineShort:healthy?m.stateUpToDate:ATTENTION.has(state)?stateName(state,m):!enrolled&&observation?.fresh&&catalog?.active?m.stateRunning:stateName(state,m);

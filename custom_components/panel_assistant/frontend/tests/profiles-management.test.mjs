@@ -243,11 +243,12 @@ test('individual profile and desired reads cannot advance the CAS token beyond t
 const noteOf=($,title)=>all(rowOf($,title)).find(n=>n.className==='pr-pstate')?.children.flatMap(all).find(n=>n.tagName==='small')?.textContent??'';
 test('the row menu offers supplied profiles for other hardware apart from the matching ones, only where the panel would take them',async()=>{
   const supplied=(id,letter,more={})=>({...profile,key:`stock:${id}`,ref:{id,revision:letter.repeat(64)},display_name:id,...more});
-  const fits=supplied('fits','1'),other=supplied('other','2'),relays=supplied('relays','3',{own_board_only:true}),newer=supplied('newer','4'),old=supplied('old','5');
+  const fits=supplied('fits','1'),other=supplied('other','2'),relays=supplied('relays','3',{own_board_only:true}),newer=supplied('newer','4'),old=supplied('old','5'),fitsNewer=supplied('fits-newer','6'),fitsOld=supplied('fits-old','7');
   const row=(p,more={})=>({ref:p.ref,origin:'bundled',compatible:true,matches_this_device:false,...more});
-  const f=fixture({profiles:[fits,other,relays,newer,old],panels:[{entry_id:'one',title:'Kitchen',online:true}]});
+  const f=fixture({profiles:[fits,other,relays,newer,old,fitsNewer,fitsOld],panels:[{entry_id:'one',title:'Kitchen',online:true}]});
   const catalog={...native,profiles:[row(fits,{matches_this_device:true}),row(other),row(relays),
-    row({ref:{...newer.ref,revision:'9'.repeat(64)}}),row(old,{compatible:false})]};
+    row({ref:{...newer.ref,revision:'9'.repeat(64)}}),row(old,{compatible:false}),
+    row({ref:{...fitsNewer.ref,revision:'8'.repeat(64)}},{matches_this_device:true}),row(fitsOld,{compatible:false,matches_this_device:true})]};
   f.results.panel=()=>({catalog});
   f.results.desired=()=>({generation:f.state.generation,state:'unassigned',candidates:[],catalog});
   const {$}=await open(f);
