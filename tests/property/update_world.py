@@ -1028,7 +1028,9 @@ class World:
         return manager
 
     async def open_repair(self, issue_id: str) -> dict[str, Any]:
-        return await self._repairs().async_init(DOMAIN, data={"issue_id": issue_id})
+        # Core 2026.8 reads the issue from the data, later ones from the context.
+        issue = {"issue_id": issue_id}
+        return await self._repairs().async_init(DOMAIN, context=issue, data=issue)
 
     async def step_repair(
         self, flow: dict[str, Any], choice: dict[str, Any]
