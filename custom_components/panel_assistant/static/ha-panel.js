@@ -9821,7 +9821,7 @@ function Xe(e, { library: t, observations: n, observed: r, messages: i }) {
 	let a = n.of(e.entry_id, { rows: !0 }), { status: o, state: s, enrolled: c, healthy: l } = Je(e, r, a), u = a?.catalog, d = t.assignments.find((t) => t.scope === "panel" && t.target === e.entry_id), p = e.default?.state === "assigned" ? e.default : null, m = p ? t.profile(p.key) : null, h = m && p.scope === "type" ? f(i.everyType, {
 		profile: m.display_name,
 		type: t.typeName(p.target)
-	}) : m ? f(i.automaticNamed, { profile: m.display_name }) : i.automatic, g = new Set((u?.profiles ?? []).filter((e) => e.matches_this_device === !0).map((e) => e.ref.id)), _ = t.profiles.filter((e) => e.is_head !== !1), v = _.filter((e) => e.source === "custom" || g.has(e.ref.id) || e.key === d?.key), y = new Set((u?.profiles ?? []).filter((e) => e.origin === "bundled" && e.compatible === !0).map((e) => Ke(e.ref))), b = _.filter((e) => !v.includes(e) && !e.own_board_only && y.has(Ke(e.ref))).sort((e, t) => e.display_name.localeCompare(t.display_name)), x = !e.online, S = x ? "wait" : l ? "ok" : Be.has(s) ? "bad" : c ? "wait" : "", C = x ? i.offlineShort : l ? i.stateUpToDate : Be.has(s) ? qe(s, i) : !c && a?.fresh && u?.active ? i.stateRunning : qe(s, i), w = u?.active, T = !l && w ? f(a?.fresh && !x ? i.runsProfile : i.lastRanProfile, { profile: `${w.display_name ?? w.ref.id} · ${String(w.ref.revision).slice(0, 8)}` }) : "", E = !l && /\s/.test(o.error ?? "") ? o.error : "", D = [
+	}) : m ? f(i.automaticNamed, { profile: m.display_name }) : i.automatic, g = new Set((u?.profiles ?? []).filter((e) => e.origin === "bundled" && e.matches_this_device === !0).map((e) => e.ref.id)), _ = t.profiles.filter((e) => e.is_head !== !1), v = new Set((u?.profiles ?? []).filter((e) => e.origin === "bundled" && e.compatible === !0).map((e) => Ke(e.ref))), y = _.filter((e) => e.source === "stock" && !g.has(e.ref.id) && !e.own_board_only && v.has(Ke(e.ref))).sort((e, t) => e.display_name.localeCompare(t.display_name)), b = _.filter((e) => !y.includes(e) && (e.source === "custom" || g.has(e.ref.id) || e.key === d?.key)), x = !e.online, S = x ? "wait" : l ? "ok" : Be.has(s) ? "bad" : c ? "wait" : "", C = x ? i.offlineShort : l ? i.stateUpToDate : Be.has(s) ? qe(s, i) : !c && a?.fresh && u?.active ? i.stateRunning : qe(s, i), w = u?.active, T = !l && w ? f(a?.fresh && !x ? i.runsProfile : i.lastRanProfile, { profile: `${w.display_name ?? w.ref.id} · ${String(w.ref.revision).slice(0, 8)}` }) : "", E = !l && /\s/.test(o.error ?? "") ? o.error : "", D = [
 		x ? ["rejected", "rolled_back"].includes(s) ? qe(s, i) : i.updatesOnReconnect : "",
 		E,
 		T
@@ -9832,8 +9832,8 @@ function Xe(e, { library: t, observations: n, observed: r, messages: i }) {
 		hardware: Ye(u),
 		automatic: h,
 		value: d?.key ?? "",
-		choices: v.map((e) => [e.key, `${e.display_name}${e.source === "stock" ? ` · ${i.stock}` : ""}`]),
-		others: b.map((e) => [e.key, e.display_name]),
+		choices: b.map((e) => [e.key, `${e.display_name}${e.source === "stock" ? ` · ${i.stock}` : ""}`]),
+		others: y.map((e) => [e.key, e.display_name]),
 		tone: S,
 		chip: C,
 		note: D,
