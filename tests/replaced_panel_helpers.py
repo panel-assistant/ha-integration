@@ -190,6 +190,7 @@ class Home:
         self._serve = serve
         self._running: AbstractAsyncContextManager[HomeAssistant] | None = None
         self._starts = 0
+        self._given: set[str] = set()
         self.owner = self.account = ""
 
     async def start(self, files: Mapping[str, str] | None = None) -> None:
@@ -199,6 +200,7 @@ class Home:
         config = self._root / f"start{self._starts}"
         storage = config / ".storage"
         storage.mkdir(parents=True)
+        self._given = set(files or {})
         for name, text in (files or {}).items():
             (storage / name).write_text(text)
         self._running = async_test_home_assistant(
@@ -241,12 +243,17 @@ class Home:
         await self.hass.async_block_till_done()
 
     def files(self) -> Files:
-        """What is on the disk at this moment."""
+        """What is on the disk at this moment.
+
+        A listing can miss a file that Core is swapping for its next version, so
+        the files this start was given are also looked up by name.
+        """
         storage = Path(self.hass.config.path(".storage"))
+        names = {path.name for path in storage.iterdir()} | self._given
         return {
-            path.name: path.read_text()
-            for path in sorted(storage.iterdir())
-            if not path.name.startswith("tmp")
+            name: (storage / name).read_text()
+            for name in sorted(names)
+            if not name.startswith("tmp") and (storage / name).exists()
         }
 
     async def stored(self) -> dict[str, Any]:
