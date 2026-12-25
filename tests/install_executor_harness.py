@@ -6,10 +6,12 @@ import asyncio
 import hashlib
 import json
 from collections.abc import Generator
+from contextlib import contextmanager
 from dataclasses import dataclass
+from itertools import chain, repeat
 from pathlib import Path
 from typing import Any, cast
-from unittest.mock import patch
+from unittest.mock import DEFAULT, Mock, patch
 
 import pytest
 from adb_shell.auth.sign_pythonrsa import PythonRSASigner
@@ -669,6 +671,17 @@ def emulate_home_assistant_store_file(
         patch.object(install_jobs, "_read_durable_jobs", side_effect=_durable_reader),
         patch.object(install_jobs, "_read_durable_details", side_effect=_detail_reader),
     ):
+        yield
+
+
+@contextmanager
+def one_failed_read() -> Generator[None]:
+    """The next read of the saved installs fails; every later one is sound."""
+    failing_once = Mock(
+        wraps=install_jobs._read_durable_jobs,
+        side_effect=chain([install_jobs.InstallJobStoreError], repeat(DEFAULT)),
+    )
+    with patch.object(install_jobs, "_read_durable_jobs", failing_once):
         yield
 
 

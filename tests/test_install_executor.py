@@ -74,6 +74,7 @@ from .install_executor_harness import (  # noqa: F401 - the store fixture is aut
     artifact,
     create_job,
     emulate_home_assistant_store_file,
+    one_failed_read,
     seed_phase,
     target,
 )
@@ -2512,6 +2513,31 @@ async def test_concurrent_loaded_entry_resume_does_not_clean_active_staging_work
     assert harness.events.count("install") == 1
     assert harness.events.count("local_cleanup") == 1
     assert completed.phase is InstallPhase.HEALTHY_UNCLAIMED
+
+
+async def test_resuming_after_a_failed_read_does_not_clean_active_staging_worker(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The failed read drops the worker's claim; its copy is still under way."""
+    manager = InstallJobManager(hass)
+    receipt = await create_job(manager)
+    harness = Harness(monkeypatch)
+    harness.stage_entered = asyncio.Event()
+    harness.stage_release = asyncio.Event()
+    executor = await async_get_install_executor(hass)
+    worker = await executor.async_ensure_job(receipt.job_id)
+    assert worker is not None
+    await harness.stage_entered.wait()
+
+    with one_failed_read():
+        await install_executor.async_resume_loaded_install_jobs(hass)
+
+    copying = await manager.async_get(receipt.job_id)
+    cleaned = harness.events.count("local_cleanup")
+    harness.stage_release.set()
+    await worker
+    assert copying.phase is InstallPhase.STAGING
+    assert cleaned == 0
 
 
 async def test_concurrent_loaded_entry_resume_quarantines_restart_only_once(
