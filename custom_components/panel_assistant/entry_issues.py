@@ -29,6 +29,7 @@ from .repairs_permission import permission_issue_id
 from .repairs_proximity import proximity_issue_id
 from .repairs_root import root_issue_id
 from .repairs_send import REPORT_ONLY_ISSUES
+from .repairs_storage import storage_issue_id, storage_writes_issue_id
 from .repairs_update_route import no_update_route_issue_id
 from .repairs_upgrade import app_too_old_issue_id, old_app_issue_id
 
@@ -40,6 +41,8 @@ _CONDITION_ISSUES = (
     permission_issue_id,
     proximity_issue_id,
     root_issue_id,
+    storage_issue_id,
+    storage_writes_issue_id,
 )
 
 

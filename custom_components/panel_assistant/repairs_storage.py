@@ -28,6 +28,10 @@ def storage_issue_id(entry_id: str) -> str:
     return f"{ISSUE_PANEL_STORAGE_LOW}_{entry_id}"
 
 
+def storage_writes_issue_id(entry_id: str) -> str:
+    return f"{ISSUE_PANEL_STORAGE_WRITES}_{entry_id}"
+
+
 @callback
 def async_reconcile_storage_issue(
     hass: HomeAssistant, entry: ConfigEntry, sample: StorageUsage
@@ -67,7 +71,7 @@ def async_reconcile_storage_writes_issue(
 ) -> None:
     """Follow the panel's average over days; without one there is nothing to warn of."""
     average = history.written_daily_average
-    issue_id = f"{ISSUE_PANEL_STORAGE_WRITES}_{entry.entry_id}"
+    issue_id = storage_writes_issue_id(entry.entry_id)
     limit = max(_WRITES_A_DAY_MIB, (history.capacity_bytes or 0) // 4 // _MIB)
     if average is None or average <= limit:
         ir.async_delete_issue(hass, DOMAIN, issue_id)
