@@ -1026,7 +1026,9 @@ def _permission_grant_command(
     output is discarded; only the readback decides.
 
     Device admin is deferred until health proves setup has completed. HOME and
-    vendor ownership wait for the app's durable setup eligibility response.
+    Meta Portal vendor ownership wait for the app's durable setup eligibility
+    response; Shelly's overlay setup runs on explicit install or repair without
+    claiming HOME.
     Automatic setup completion also requires live pending intent: native root
     performs the conditional claim, while shell-only panels hold the shared
     handback lock and recheck intent before HOME and any delayed chooser tap.

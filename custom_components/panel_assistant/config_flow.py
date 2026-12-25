@@ -973,7 +973,13 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
         # Only this wait's own reads say why it ended.
         self._setup_refusal = None
         # Inside the wait, so closing the dialog cancels the offer too.
-        await async_offer_ha_url(self.hass, client)
+        if await async_offer_ha_url(self.hass, client) in (
+            "handed_over",
+            "handed_over_without_url",
+            "handover_unsupported",
+            "handover_refused",
+        ):
+            self._note_setup_incomplete()
         deadline = asyncio.get_running_loop().time() + _SETUP_WATCH_SECONDS
         if self._setup_waited:
             await asyncio.sleep(_SETUP_POLL_SECONDS)
@@ -2276,10 +2282,10 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
         )
 
     def _owe_device_setup(self, entry: ConfigEntry | None) -> None:
-        """The install the owner started owes its panel the device setup pass.
+        """Record and start the post-install setup pass for an owed panel.
 
-        Only an install reaches here, once the panel reports its own setup
-        complete; adding a panel whose app was already installed does not.
+        Reached once an install, USB handover, or add-by-address panel with
+        pending HOME or confirmed incomplete setup reports setup complete.
         """
         if entry is not None:
             async_request_device_setup(self.hass, entry, OWED_INSTALL)

@@ -626,10 +626,74 @@ async def test_transient_setup_read_error_on_settled_panel_runs_no_pass(
     assert CONF_DEVICE_SETUP_OWED not in result["result"].data
 
 
-async def test_transient_found_panel_error_on_settled_panel_runs_no_pass(
-    hass: HomeAssistant, passes: AsyncMock
+@pytest.mark.parametrize(
+    "offer_outcome",
+    [
+        "handed_over",
+        "handed_over_without_url",
+        "handover_unsupported",
+        "handover_refused",
+    ],
+)
+async def test_incomplete_offer_outcome_in_wait_owes_setup(
+    hass: HomeAssistant, passes: AsyncMock, offer_outcome: str
 ) -> None:
-    """A transient error while probing found_panel must not owe device setup."""
+    """Incomplete handover read in panel_setup owes setup if next poll is complete."""
+    settled_after = replace(
+        HEALTH,
+        discovery_id=PANEL_DID,
+        installation_identity=True,
+        setup_complete=True,
+        home_pending=False,
+        home_pending_known=True,
+    )
+    with (
+        patch(
+            f"{FLOW}.HaPaneldClient.async_get_health",
+            AsyncMock(return_value=settled_after),
+        ),
+        patch(
+            f"{FLOW}.HaPaneldClient.async_get_setup_state",
+            AsyncMock(
+                side_effect=[
+                    CannotConnectError("transient"),
+                    PanelSetupState(complete=True, needs_user=False),
+                ]
+            ),
+        ),
+        patch(
+            f"{FLOW}.HaPaneldClient.async_get_setup_complete",
+            AsyncMock(return_value=True),
+        ),
+        patch(
+            f"{FLOW}.async_offer_ha_url",
+            AsyncMock(return_value=offer_outcome),
+        ),
+        patch(f"{FLOW}.HaPaneldClient.async_get_status", AsyncMock()),
+        patch(SETUP, return_value=True),
+    ):
+        form = await _start_step(hass, "add_panel")
+        found = await hass.config_entries.flow.async_configure(
+            form["flow_id"], {CONF_ADDRESS: SEEDED_IP}
+        )
+        assert found["step_id"] == "found_unconfigured"
+        result = await hass.config_entries.flow.async_configure(
+            found["flow_id"], {"next_step_id": "panel_setup"}
+        )
+        await hass.async_block_till_done(wait_background_tasks=True)
+
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    _assert_one_pass(passes, result["result"])
+
+
+@pytest.mark.parametrize(
+    "offer_outcome",
+    ["setup_complete", "setup_state_unreadable"],
+)
+async def test_transient_found_panel_error_on_settled_panel_runs_no_pass(
+    hass: HomeAssistant, passes: AsyncMock, offer_outcome: str
+) -> None:
+    """Transient found_panel error with complete or unreadable offer owes no pass."""
     settled = replace(
         HEALTH,
         discovery_id=PANEL_DID,
@@ -656,7 +720,7 @@ async def test_transient_found_panel_error_on_settled_panel_runs_no_pass(
             f"{FLOW}.HaPaneldClient.async_get_setup_complete",
             AsyncMock(return_value=True),
         ),
-        patch(f"{FLOW}.async_offer_ha_url", AsyncMock()),
+        patch(f"{FLOW}.async_offer_ha_url", AsyncMock(return_value=offer_outcome)),
         patch(f"{FLOW}.HaPaneldClient.async_get_status", AsyncMock()),
         patch(SETUP, return_value=True),
     ):
