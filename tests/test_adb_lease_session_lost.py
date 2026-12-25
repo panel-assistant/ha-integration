@@ -161,12 +161,17 @@ async def test_removal_without_a_session_names_the_lease_and_the_ways_back(
     assert fake.installed and fake.hand_back_requests == 0
 
 
+@pytest.mark.parametrize("removed", [False, True], ids=["paired", "removed"])
 async def test_allowing_updates_reads_the_paired_lease_when_rest_is_disabled(
     hass: HomeAssistant,
     socket_enabled: None,
     monkeypatch: pytest.MonkeyPatch,
+    removed: bool,
 ) -> None:
-    """ADB authorization can still read the paired app's lease over signed HTTP."""
+    """ADB authorization can still read the paired app's lease over signed HTTP.
+
+    An entry removed before the panel answers signs nothing more for it.
+    """
     key = ec.generate_private_key(ec.SECP256R1())
     challenge = "1" * 64
     requests = []
@@ -174,6 +179,8 @@ async def test_allowing_updates_reads_the_paired_lease_when_rest_is_disabled(
     async def health(request: web.Request) -> web.Response:
         requests.append("challenge")
         assert dict(request.query) == {"rest_api_challenge": "1"}
+        if removed:
+            await hass.config_entries.async_remove(entry.entry_id)
         return web.Response(
             text="ha-paneld 1.1.0-rc1 panel=test build=2400 cfg=0123abcd"
             f" did={DID} rest_api_challenge={challenge}\n"
@@ -239,6 +246,10 @@ async def test_allowing_updates_reads_the_paired_lease_when_rest_is_disabled(
             hass, entry, placeholders
         )
 
+    if removed:
+        assert requests == ["challenge"]
+        assert (error, placeholders) == ("adb_unreachable", {})
+        return
     assert error == "adb_lease_switch"
     assert placeholders == {"minutes": "4"}
     assert requests == ["challenge", "status"]
