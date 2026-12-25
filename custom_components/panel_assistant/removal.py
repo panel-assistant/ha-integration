@@ -19,6 +19,7 @@ from typing import Any, Final
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_ADDRESS
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from . import adb_protocol, install_adb, local_adb, vendor_provisioning
@@ -45,7 +46,11 @@ from .panel_operations import claim_panel_operation, release_panel_operation
 from .provisioning import InstallTargetState, async_probe_install_target
 from .rest_api_fallback import paired_session_required
 from .session_carrier import SessionFirst
-from .transport_sessions import async_get_sessions, session_manages
+from .transport_sessions import (
+    async_get_sessions,
+    async_send_command,
+    session_manages,
+)
 from .wire_values import is_valid_discovery_id
 
 _LOGGER = logging.getLogger(__name__)
@@ -357,6 +362,8 @@ async def _async_remove_app(hass: HomeAssistant, entry: ConfigEntry) -> None:
                 raise RemovalError(REASON_SESSION_REQUIRED) from err
             raise RemovalError(REASON_ADB_UNREACHABLE) from err
     _require_entry(hass, entry)
+    await _async_restore_android_settings(hass, entry)
+    _require_entry(hass, entry)
     try:
         removed = await _async_step(found, MoveStep.REMOVE_APP)
     except RemovalError as err:
@@ -405,6 +412,32 @@ async def _async_restore_display_sizing(found: tuple[AdbInstallTarget, Any]) -> 
             "removed",
             outcome,
         )
+
+
+async def _async_restore_android_settings(
+    hass: HomeAssistant, entry: ConfigEntry
+) -> None:
+    """Turn off the app settings that hold an Android value of the owner's.
+
+    Only the app knows the screen timeout and the volumes it replaced, and it
+    puts them back when these settings go off. Never a reason to keep the app.
+    """
+    session = async_get_sessions(hass).get(entry.entry_id)
+    if session is None:
+        return
+    for channel in ("prevent_idle_dim", "silence_boot_chime"):
+        reported = session.observations.get(channel)
+        if reported is None or reported.value is not True:
+            continue
+        try:
+            await async_send_command(hass, session, channel, False)
+        except HomeAssistantError as err:
+            _LOGGER.warning(
+                "Could not turn off %s before removing the app (%s); the panel "
+                "keeps the screen timeout or volume the app set",
+                channel,
+                err,
+            )
 
 
 def _app_left(observed: MoveObservation) -> bool:
