@@ -3,18 +3,13 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import './fixtures/sidebar-harness.mjs';
-import { PROFILE_EDITOR_SOURCE } from '../src/profile-editor-source.mjs';
 import { PROFILE_EDITOR_URL, createProfileEditor, loadProfileEditor } from '../src/profile-editor-loader.mjs';
 
-// Source-text reason: provenance hashes are the sync artifact's integrity contract.
-test('every served editor file is the app file it names, unedited', () => {
-  assert.match(PROFILE_EDITOR_SOURCE.commit, /^[0-9a-f]{40}$/);
-  assert.deepEqual(Object.keys(PROFILE_EDITOR_SOURCE.sha256).sort(), ['LICENSE.txt', 'NOTICE.txt', 'codemirror.js']);
-  for (const [name, sha256] of Object.entries(PROFILE_EDITOR_SOURCE.sha256)) {
-    const bytes = readFileSync(new URL(`../../static/profile-editor/${name}`, import.meta.url));
-    assert.equal(createHash('sha256').update(bytes).digest('hex'), sha256,
-      `static/profile-editor/${name} differs from the app commit it names; run sync-widgets.mjs instead of editing it`);
-  }
+// Source-text reason: a version that does not follow the script leaves browsers on an older editor.
+test('the address changes with the script it names', () => {
+  const script = readFileSync(new URL('../../static/profile-editor/codemirror.js', import.meta.url));
+  const hash = createHash('sha256').update(script).digest('hex');
+  assert.equal(PROFILE_EDITOR_URL, `/panel_assistant/usb/profile-editor/codemirror.js?v=${hash.slice(0, 16)}`, 'run npm run build');
 });
 
 test('a failed load resolves to null and is tried again on the next call', async () => {
@@ -26,7 +21,6 @@ test('a failed load resolves to null and is tried again on the next call', async
     assert.equal(loadProfileEditor(), first, 'one load at a time');
     assert.equal(scripts.length, 1);
     assert.equal(scripts[0].src, PROFILE_EDITOR_URL);
-    assert.match(PROFILE_EDITOR_URL, /^\/panel_assistant\/usb\/profile-editor\/codemirror\.js\?v=[0-9a-f]{16}$/);
     scripts[0].fire('error');
     assert.equal(await first, null);
     const second = loadProfileEditor();

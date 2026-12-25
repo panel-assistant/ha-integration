@@ -1,4 +1,4 @@
-This runtime bundle contains the following MIT-licensed packages:
+This script contains the following MIT-licensed packages:
 
 @codemirror/autocomplete 6.20.4
 @codemirror/commands 6.11.2
@@ -18,6 +18,6 @@ crelt 1.0.7
 style-mod 4.1.3
 w3c-keyname 2.2.8
 
-These packages are authored and maintained by Marijn Haverbeke and contributors. Their collected copyright notices and the complete MIT permission and warranty text are preserved in the adjacent LICENSE.txt, which is packaged with this bundle.
+Their collected copyright notices and the MIT permission and warranty text are in the adjacent LICENSE.txt.
 
-The pinned package versions and reproducible browser-bundle recipe are in tools/profile-editor/package.json and package-lock.json. The generated codemirror.js is committed so Android/Gradle builds do not require Node.js or network access.
+The script is built by custom_components/panel_assistant/frontend/build-profile-editor.mjs from src/profile-editor and the package versions pinned in package-lock.json.

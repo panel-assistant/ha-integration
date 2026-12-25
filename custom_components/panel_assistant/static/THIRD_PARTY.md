@@ -8,4 +8,4 @@ Home Assistant Voice Preview Edition Sounds (https://github.com/esphome/home-ass
 
 ## Profile editor
 
-`profile-editor/codemirror.js` is the Panel Assistant Android app's profile editor build of CodeMirror 6 and its bundled dependencies, copied unmodified by `frontend/sync-widgets.mjs` at the app commit recorded in `frontend/src/profile-editor-source.mjs`. It is licensed under the MIT licence; `profile-editor/LICENSE.txt` and `profile-editor/NOTICE.txt` carry the licence and notices.
+`profile-editor/codemirror.js` is Panel Assistant's profile editor, built by `frontend/build-profile-editor.mjs` from `frontend/src/profile-editor` with CodeMirror 6 and its dependencies at the versions pinned in `frontend/package-lock.json`. Those packages are licensed under the MIT licence; `profile-editor/LICENSE.txt` and `profile-editor/NOTICE.txt` carry the licence and notices.
