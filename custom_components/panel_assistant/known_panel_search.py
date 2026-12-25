@@ -127,9 +127,12 @@ class KnownPanelSearch:
         async_at_started(self._hass, self._async_started)
 
     async def async_set_enabled(self, enabled: bool) -> None:
-        """Save the owner's choice; turning it off stops a search under way."""
-        self._chosen = enabled
+        """Save the owner's choice; turning it off stops a search under way.
+
+        A save that raises (Core 2027.1 on) changes nothing: the owner sees it.
+        """
         await self._store.async_save({"enabled": enabled})
+        self._chosen = enabled
         if enabled:
             self.arm()
         else:

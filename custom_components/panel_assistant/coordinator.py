@@ -22,7 +22,6 @@ from homeassistant.helpers.dispatcher import (
     async_dispatcher_connect,
     async_dispatcher_send,
 )
-from homeassistant.helpers.typing import UNDEFINED, UndefinedType
 from homeassistant.helpers.update_coordinator import (
     CoordinatorEntity,
     TimestampDataUpdateCoordinator,
@@ -87,7 +86,11 @@ from .panel_operations import (
 )
 from .panel_storage import StorageUsage, async_get_panel_storage
 from .repairs_entity_hold import async_reconcile_entity_hold_issue
-from .repairs_failure import async_clear_update_failure_if_installed
+from .repairs_failure import (
+    NOT_GIVEN,
+    RendererNotGiven,
+    async_clear_update_failure_if_installed,
+)
 from .repairs_floor import async_reconcile_floor_issue
 from .repairs_offline import async_clear_offline, async_record_contact
 from .repairs_permission import (
@@ -624,6 +627,10 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
         if self._entry_id is None:
             return None
         return self.hass.config_entries.async_get_entry(self._entry_id)
+
+    def _still_serves(self, entry: ConfigEntry | None) -> bool:
+        """Whether the entry a read began for was neither removed nor disabled."""
+        return self._entry() is entry and (entry is None or entry.disabled_by is None)
 
     @callback
     def async_follow_session(self) -> Callable[[], None]:
@@ -1187,9 +1194,9 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
                     and self._session() is session
                 ),
             )
-        # An entry removed during the awaits above has no owner left to clear
-        # a Repair raised from this observation.
-        if self._entry() is not entry:
+        # An entry removed or disabled during the awaits above has no owner left
+        # to clear a Repair raised from this observation.
+        if not self._still_serves(entry):
             raise UpdateFailed(
                 translation_domain=DOMAIN, translation_key="health_address_retired"
             )
@@ -1388,7 +1395,7 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
 
         def status_current() -> bool:
             return (
-                self._entry() is entry
+                self._still_serves(entry)
                 and self._address_revision == status_revision
                 and self.client.address == status_client_address
                 and (
@@ -1432,7 +1439,8 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
             return PanelSnapshot(
                 health=health, status=None, status_error="invalid_response"
             )
-        # An entry removal, move or identity change retires the observation.
+        # Removing, disabling, moving or re-identifying the entry retires the
+        # observation.
         if not status_current():
             raise UpdateFailed(
                 translation_domain=DOMAIN, translation_key="health_address_retired"
@@ -1495,7 +1503,7 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
         *,
         is_current: Callable[[], bool] | None = None,
         webview_completed: bool = False,
-        observed_renderer: str | UndefinedType | None = UNDEFINED,
+        observed_renderer: str | RendererNotGiven | None = NOT_GIVEN,
         read_home_proof: Callable[[], Awaitable[PanelStatus]] | None = None,
         setup_revision: int | None = None,
     ) -> None:
@@ -1521,7 +1529,7 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
         *,
         is_current: Callable[[], bool] | None = None,
         webview_completed: bool = False,
-        observed_renderer: str | UndefinedType | None = UNDEFINED,
+        observed_renderer: str | RendererNotGiven | None = NOT_GIVEN,
         read_home_proof: Callable[[], Awaitable[PanelStatus]] | None = None,
         setup_revision: int | None = None,
     ) -> None:

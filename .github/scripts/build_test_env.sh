@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Builds the Python tests' virtual environment at $VENV for one matrix leg
-# ($FIXTURE names its Home Assistant test package). tests.yml keys the cached
+# ($FIXTURE names its Home Assistant test package, or core@COMMIT for an
+# unreleased Home Assistant, which publishes none). tests.yml keys the cached
 # environment on this file and pyproject.toml, so any change here rebuilds it.
 set -euo pipefail
 python -m venv "$VENV"
@@ -8,7 +9,18 @@ python -m venv "$VENV"
 # The two test packages supply the same fixtures; only one may be installed.
 if [ "$FIXTURE" != "pytest-homeassistant-custom-component==0.13.357" ]; then
   "$VENV/bin/python" -m pip uninstall -y pytest-homeassistant-custom-component
-  "$VENV/bin/python" -m pip install "$FIXTURE"
+  if [[ "$FIXTURE" == core@* ]]; then
+    core="$VENV/core"
+    mkdir "$core"
+    curl --fail --silent --show-error --location --retry 3 \
+      "https://codeload.github.com/home-assistant/core/tar.gz/${FIXTURE#core@}" |
+      tar --extract --gzip --strip-components=1 --directory "$core"
+    # Two separate steps: the translations need Home Assistant's own packages.
+    "$VENV/bin/python" -m pip install -e "$core" "$core/packages/pytest-homeassistant"
+    (cd "$core" && "$VENV/bin/python" -m script.translations develop --all)
+  else
+    "$VENV/bin/python" -m pip install "$FIXTURE"
+  fi
 fi
 frontend_requirement=$("$VENV/bin/python" -c 'import json, pathlib, homeassistant; path = pathlib.Path(homeassistant.__file__).parent / "components/frontend/manifest.json"; print(json.loads(path.read_text())["requirements"][0])')
 "$VENV/bin/python" -m pip install "$frontend_requirement"

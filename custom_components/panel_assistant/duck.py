@@ -20,8 +20,6 @@ from typing import Any, Final
 import voluptuous as vol
 from homeassistant.components.media_player import DATA_COMPONENT
 from homeassistant.components.media_player.const import (
-    ATTR_MEDIA_VOLUME_LEVEL,
-    ATTR_MEDIA_VOLUME_MUTED,
     MediaPlayerEntityFeature,
     MediaPlayerState,
 )
@@ -46,6 +44,11 @@ from .const import CONF_DUCK_PLAYERS, DOMAIN
 from .voice import satellites
 
 _LOGGER = logging.getLogger(__name__)
+
+# Home Assistant 2027.1 deprecates its own constants for these, and 2026.8 does
+# not have the replacements yet.
+ATTR_MEDIA_VOLUME_LEVEL: Final = "volume_level"
+ATTR_MEDIA_VOLUME_MUTED: Final = "is_volume_muted"
 
 # A ducked player plays at this share of its level.
 DUCK_FACTOR: Final = 0.3

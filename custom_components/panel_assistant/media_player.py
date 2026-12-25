@@ -12,7 +12,6 @@ from homeassistant.components.media_player.browse_media import (
     async_process_play_media_url,
 )
 from homeassistant.components.media_player.const import (
-    ATTR_MEDIA_ANNOUNCE,
     MediaPlayerEntityFeature,
     MediaPlayerState,
 )
@@ -121,7 +120,9 @@ class NativeMediaPlayer(NativeEntity, MediaPlayerEntity):
         self, media_type: str, media_id: str, **kwargs: Any
     ) -> None:
         """Play a URL or a media source, as media or as an announcement."""
-        announce = bool(kwargs.get(ATTR_MEDIA_ANNOUNCE))
+        # The service's field name: Home Assistant 2027.1 deprecates its constant,
+        # and 2026.8 does not have the replacement yet.
+        announce = bool(kwargs.get("announce"))
         # One announcement to several panels in one call: one stream, in step.
         key = (None if self._context is None else self._context.id, media_id)
         if media_source.is_media_source_id(media_id):

@@ -91,14 +91,26 @@ def hass_storage() -> dict[str, Any]:
 
 
 @contextmanager
-def _observe_store_write(hass: HomeAssistant, key: str) -> Iterator[asyncio.Event]:
+def _observe_store_write(
+    hass: HomeAssistant, key: str, *, without: str | None = None
+) -> Iterator[asyncio.Event]:
+    """Set the event once `key` is saved, with nothing in it naming `without`.
+
+    Core saves a second after a change, so a save the test's own setup asked for
+    can still land while an entry is being removed, and hold that entry.
+    """
     written = asyncio.Event()
     write = Store._async_write_data
 
     async def observe(store: Store, data: dict) -> None:
         await write(store, data)
-        if store.hass is hass and store.key == key:
-            written.set()
+        if store.hass is not hass or store.key != key:
+            return
+        if without is not None:
+            saved = await hass.async_add_executor_job(Path(store.path).read_text)
+            if without in saved:
+                return
+        written.set()
 
     with patch.object(Store, "_async_write_data", observe):
         yield written
@@ -538,7 +550,9 @@ async def test_last_remove_retries_auth_save_before_config_entry_only_restart(
     fail_initial_save = fail_receipt_save if receipt_fault else fail_auth_save
     with (
         patch.object(Store, "_async_write_data", fail_initial_save),
-        _observe_store_write(hass, "core.config_entries") as saved,
+        _observe_store_write(
+            hass, "core.config_entries", without=entry.entry_id
+        ) as saved,
     ):
         removal = await hass.config_entries.async_remove(entry.entry_id)
         assert not removal["require_restart"]
@@ -564,7 +578,12 @@ async def test_last_remove_retries_auth_save_before_config_entry_only_restart(
             if receipt_blocked
             else nullcontext()
         )
-        with final_fault, _observe_store_write(hass, "core.config_entries") as saved:
+        with (
+            final_fault,
+            _observe_store_write(
+                hass, "core.config_entries", without=final_entry.entry_id
+            ) as saved,
+        ):
             removal = await hass.config_entries.async_remove(final_entry.entry_id)
             assert not removal["require_restart"]
             await asyncio.wait_for(saved.wait(), timeout=10)
@@ -597,7 +616,6 @@ async def test_remove_keeps_managed_grant_when_core_cannot_write_recovery(
     hass_ws_client: WsClientFactory,
     offline_panel: tuple[MockConfigEntry, RefreshToken, str, Any],
     aiohttp_client: Any,
-    caplog: pytest.LogCaptureFixture,
     tmp_path: Path,
 ) -> None:
     """Add after restart writes recovery before revoking the removed grant."""
@@ -605,23 +623,23 @@ async def test_remove_keeps_managed_grant_when_core_cannot_write_recovery(
     sibling, sibling_grant = await _enroll_sibling(hass, hass_ws_client, http, previous)
     assert sibling.data[CONF_TRANSPORT_USER_ID] == entry.data[CONF_TRANSPORT_USER_ID]
 
-    recovery_path = hass.config.path(".storage", REMOVED_PANELS_STORAGE_KEY)
     atomic_write = storage.write_utf8_file_atomic
 
     def fail_recovery_write(path: str, *args: Any, **kwargs: Any) -> None:
-        if path == recovery_path:
+        if Path(path).name == REMOVED_PANELS_STORAGE_KEY:
             raise WriteError("injected recovery write failure")
         atomic_write(path, *args, **kwargs)
 
     with (
         patch.object(storage, "write_utf8_file_atomic", fail_recovery_write),
-        _observe_store_write(hass, "core.config_entries") as saved,
+        _observe_store_write(
+            hass, "core.config_entries", without=entry.entry_id
+        ) as saved,
     ):
         assert not (await hass.config_entries.async_remove(entry.entry_id))[
             "require_restart"
         ]
         await asyncio.wait_for(saved.wait(), timeout=10)
-    assert f"Error writing config for {REMOVED_PANELS_STORAGE_KEY}" in caplog.text
     history = RemovedPanels(hass)
     await history.async_load()
     assert DID not in history
@@ -654,6 +672,16 @@ async def test_remove_keeps_managed_grant_when_core_cannot_write_recovery(
                 AsyncMock(side_effect=RequestRefusedError(403, "rest_api_off")),
             ),
         ):
+            # While the disk still fails, Add is answered and nothing is revoked.
+            with patch.object(storage, "write_utf8_file_atomic", fail_recovery_write):
+                form = await _start_step(restarted, "add_panel")
+                form = await restarted.config_entries.flow.async_configure(
+                    form["flow_id"], {CONF_ADDRESS: add_address}
+                )
+                assert form["step_id"] == "reconnect_removed", form.get("errors")
+            assert restarted.auth.async_get_refresh_token_by_token(managed) is not None
+            restarted.config_entries.flow.async_abort(form["flow_id"])
+
             form = await _start_step(restarted, "add_panel")
             form = await restarted.config_entries.flow.async_configure(
                 form["flow_id"], {CONF_ADDRESS: add_address}
@@ -673,7 +701,6 @@ async def test_legacy_managed_grant_survives_restart_when_remove_writes_fail(
     hass: HomeAssistant,
     offline_panel: tuple[MockConfigEntry, RefreshToken, str, Any],
     aiohttp_client: Any,
-    caplog: pytest.LogCaptureFixture,
     tmp_path: Path,
 ) -> None:
     """Startup keeps a legacy grant when neither store has its panel identity."""
@@ -712,12 +739,13 @@ async def test_legacy_managed_grant_survives_restart_when_remove_writes_fail(
         assert loaded is not None and loaded.state is ConfigEntryState.LOADED
         with (
             patch.object(storage, "write_utf8_file_atomic", fail_remove_write),
-            _observe_store_write(core, "core.config_entries") as saved,
+            _observe_store_write(
+                core, "core.config_entries", without=entry.entry_id
+            ) as saved,
         ):
             removal = await core.config_entries.async_remove(entry.entry_id)
             assert not removal["require_restart"]
             await asyncio.wait_for(saved.wait(), timeout=10)
-        assert f"Error writing config for {journal_key}" in caplog.text
         assert core.auth.async_get_refresh_token_by_token(managed) is not None
         await core.async_add_executor_job(
             copy_saved_storage, core.config.path(".storage"), crashed / ".storage"
@@ -734,7 +762,6 @@ async def test_legacy_managed_grant_survives_restart_when_remove_writes_fail(
         history = RemovedPanels(restarted)
         await history.async_load()
         assert DID not in history
-    assert f"Error writing config for {REMOVED_PANELS_STORAGE_KEY}" in caplog.text
 
 
 @pytest.mark.parametrize("changed_identity", [False, True])

@@ -22,6 +22,7 @@ from homeassistant.util.json import load_json_object
 from .const import DOMAIN
 from .identity_records import _panel_did
 from .runtime import DATA_REMOVED_PANELS
+from .store_save import async_save_or_log
 from .wire_values import is_valid_discovery_id
 
 _LOGGER = logging.getLogger(__name__)
@@ -55,7 +56,7 @@ def _replacement_is_saved(path: str, entry_id: str, did: str) -> bool:
 
 
 def _managed_removal_is_saved(path: str, did: str, removed_at: str) -> bool:
-    """Witness the managed removal in the file, even if Store swallowed an error."""
+    """Witness the managed removal in the file, as a failed write is only logged."""
     try:
         document = load_json_object(path)
     except HomeAssistantError:
@@ -186,7 +187,7 @@ class RemovedPanels:
             ]
         }
         # Hold the lock until disk I/O settles even if the caller is cancelled.
-        task = self._hass.async_create_task(self._store.async_save(data))
+        task = self._hass.async_create_task(async_save_or_log(self._store, data))
         cancelled = None
         while not task.done():
             try:

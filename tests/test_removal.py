@@ -58,6 +58,8 @@ from custom_components.panel_assistant.provisioning import (
 )
 from custom_components.panel_assistant.status import PanelDevice, PanelStatus
 
+from .config_flow_helpers import CURRENT_FORMAT
+
 VENDOR_HOME = "com.eWeLinkControlPanel/.HomeActivity"
 FALLBACK_HOME = "com.android.settings/.FallbackHome"
 CHOOSER = "android/com.android.internal.app.ResolverActivity"
@@ -396,6 +398,7 @@ def _entry(hass: HomeAssistant, server: TestServer, status: Any = None) -> Any:
         title="Test display",
         unique_id="a" * 64,
         data={CONF_ADDRESS: f"127.0.0.1:{server.port}"},
+        **CURRENT_FORMAT,
     )
     entry.add_to_hass(hass)
     if status is not None:

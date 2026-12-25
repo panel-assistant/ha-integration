@@ -9,6 +9,8 @@ from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
+from homeassistant.helpers.storage import Store
+from homeassistant.util.file import WriteError
 from pytest_homeassistant_custom_component.common import get_test_config_dir
 
 # Pin the Home Assistant test client whatever order pytest loads its plugins in:
@@ -33,7 +35,7 @@ from custom_components.panel_assistant.client import (
     PanelSetupState,
 )
 
-from . import connection_messages
+from . import CORE_DEPRECATIONS, connection_messages
 
 
 @pytest.fixture(autouse=True)
@@ -161,6 +163,27 @@ def hass_storage(hass_storage: dict[str, Any]) -> Generator[dict[str, Any]]:
         failure_store._AcknowledgedStore, "async_save_if_current", save_if_current
     ):
         yield hass_storage
+
+
+@pytest.fixture
+def fill_disk(monkeypatch: pytest.MonkeyPatch) -> Callable[[str], None]:
+    """Make direct saves of a key raise, as Core 2027.1 does on a full disk.
+
+    Standing in for the raise here keeps the older supported Cores, which log it,
+    testing the same promise.
+    """
+
+    def fill(key: str) -> None:
+        save = Store.async_save
+
+        async def full(self: Store[Any], data: Any) -> None:
+            if self.key.startswith(key):
+                raise WriteError(f"controlled full disk for {self.key}")
+            await save(self, data)
+
+        monkeypatch.setattr(Store, "async_save", full)
+
+    return fill
 
 
 @pytest.fixture(autouse=True)
@@ -303,6 +326,29 @@ def _panel_messages_are_the_shared_ones(
     found = connection_messages.watch(monkeypatch)
     yield
     assert found == [], "not in tests/fixtures/connection_messages_v5.json"
+
+
+@pytest.hookimpl(wrapper=True, tryfirst=True)
+def pytest_runtest_makereport(
+    call: pytest.CallInfo[None],
+) -> Generator[None, pytest.TestReport, pytest.TestReport]:
+    """Fail the test after which Home Assistant has blamed Panel Assistant.
+
+    On the report of its teardown, which also covers what the fixtures log as
+    they end, a teardown that fails by itself and a test expected to fail. A
+    deprecated import fails the first test each worker runs.
+    """
+    report = yield
+    if call.when == "teardown" and CORE_DEPRECATIONS.found:
+        found = "\n".join(CORE_DEPRECATIONS.found)
+        CORE_DEPRECATIONS.found.clear()
+        report.outcome = "failed"
+        report.longrepr = (
+            f"Home Assistant blames Panel Assistant:\n{found}\n{report.longrepr or ''}"
+        )
+        if hasattr(report, "wasxfail"):
+            del report.wasxfail
+    return report
 
 
 def pytest_addoption(parser: pytest.Parser) -> None:

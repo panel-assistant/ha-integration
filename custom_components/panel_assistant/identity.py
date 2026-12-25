@@ -6,6 +6,7 @@ import logging
 import re
 from copy import deepcopy
 from hashlib import sha256
+from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_ADDRESS
@@ -126,6 +127,23 @@ def _link_holders(
     ]
 
 
+def _known_device(
+    registry: dr.DeviceRegistry, device_id: str
+) -> dr.DeviceEntry | dr.DeletedDeviceEntry | None:
+    """Return a device, or what Core remembers of one that was deleted.
+
+    Core has no public way to read a deleted device, and reports the name that
+    2026.8 uses. Without either, the owner confirms the panel in a Repair instead.
+    """
+    if (device := registry.async_get(device_id)) is not None:
+        return device
+    deleted: Any = getattr(registry, "_deleted_devices", None)
+    if deleted is None:
+        deleted = getattr(registry, "deleted_devices", {})
+    known: dr.DeletedDeviceEntry | None = deleted.get(device_id)
+    return known
+
+
 def _prior_installation(hass: HomeAssistant, entry: ConfigEntry, did: str) -> bool:
     """Require exclusive MQTT evidence, including records retained after cleanup."""
     if any(
@@ -149,9 +167,7 @@ def _prior_installation(hass: HomeAssistant, entry: ConfigEntry, did: str) -> bo
         return False
     registry = dr.async_get(hass)
     for device_id in device_ids:
-        device = registry.async_get(device_id) or registry.deleted_devices.get(
-            device_id
-        )
+        device = _known_device(registry, device_id)
         if device is None:
             return False
         uids = {
@@ -442,10 +458,12 @@ def _admit_health(hass: HomeAssistant, entry: ConfigEntry, health: PanelHealth) 
             return _reject_health(hass, entry)
         if recorded:
             # Older address-created entries kept their identity only in owned
-            # registry records. Preserve it before considering updated health.
-            hass.config_entries.async_update_entry(
-                entry, unique_id=next(iter(recorded))
-            )
+            # registry records. Preserve it before considering updated health,
+            # unless the panel has been added again since.
+            own = next(iter(recorded))
+            if not identity_available(hass, entry, own):
+                return _reject_health(hass, entry)
+            hass.config_entries.async_update_entry(entry, unique_id=own)
     pending = entry.data.get(CONF_IDENTITY_PENDING)
     if isinstance(pending, dict):
         if pending == {

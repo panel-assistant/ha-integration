@@ -63,6 +63,7 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.storage import Store
 
 from .const import DOMAIN
+from .store_save import async_save_or_log
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -1126,7 +1127,7 @@ async def async_setup_voice_stream(hass: HomeAssistant) -> None:
         identity = Identity.generate()
         pairing = _PairingStore(store, identity.private_bytes, {})
         # Now, not later: the server's id is what every panel verifies.
-        await store.async_save(pairing.data())
+        await async_save_or_log(store, pairing.data())
     server = SendspinServer(
         hass.loop,
         identity,

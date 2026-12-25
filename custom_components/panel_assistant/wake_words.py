@@ -41,7 +41,7 @@ from typing import TYPE_CHECKING, Any, Final
 
 import aiohttp
 import yarl
-from homeassistant.core import HomeAssistant, callback
+from homeassistant.core import CoreState, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
@@ -50,6 +50,7 @@ from homeassistant.helpers.storage import Store
 from .blob import async_get_blobs
 from .const import DOMAIN, help_url
 from .panel_names import panel_display_name, sidebar_url
+from .store_save import async_save_or_log
 from .transport_protocol import OUTCOME_APPLIED
 from .transport_sessions import (
     PanelSession,
@@ -454,25 +455,31 @@ class SharedWakeWords:
         return True
 
     async def _async_save(self, words: dict[str, SharedWakeWord]) -> None:
-        await self._store.async_save(
-            {
-                "words": [
-                    {
-                        "id": word.id,
-                        "phrase": word.phrase,
-                        "manifest": word.manifest,
-                        "sha256": word.sha256,
-                        "earlier": list(word.earlier),
-                        "source": word.source,
-                    }
-                    for word in words.values()
-                ],
-                "removed": {key: list(shas) for key, shas in self._removed.items()},
-            }
-        )
-        await self._hass.async_add_executor_job(
-            _remove_unnamed, self._models, {word.sha256 for word in words.values()}
-        )
+        data = {
+            "words": [
+                {
+                    "id": word.id,
+                    "phrase": word.phrase,
+                    "manifest": word.manifest,
+                    "sha256": word.sha256,
+                    "earlier": list(word.earlier),
+                    "source": word.source,
+                }
+                for word in words.values()
+            ],
+            "removed": {key: list(shas) for key, shas in self._removed.items()},
+        }
+        await async_save_or_log(self._store, data)
+        # Before 2027.1 Core only logs a failed write, so ask the disk: a model
+        # the saved index still names stays until a later save replaces it. While
+        # Core stops, the save is only queued, and reading it back proves nothing.
+        if (
+            self._hass.state is not CoreState.stopping
+            and await self._store.async_load() == data
+        ):
+            await self._hass.async_add_executor_job(
+                _remove_unnamed, self._models, {word.sha256 for word in words.values()}
+            )
 
     async def async_words(self) -> list[SharedWakeWord]:
         """Every model kept, in the order they were added."""

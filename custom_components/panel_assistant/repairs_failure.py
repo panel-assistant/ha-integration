@@ -8,12 +8,12 @@ import traceback
 from collections.abc import Awaitable, Callable
 from dataclasses import asdict, dataclass
 from datetime import UTC, datetime
-from typing import TYPE_CHECKING, Any
+from enum import Enum
+from typing import TYPE_CHECKING, Any, Final
 
 from homeassistant.const import CONF_ADDRESS
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import issue_registry as ir
-from homeassistant.helpers.typing import UNDEFINED, UndefinedType
 
 from .app_identity import reports_package
 from .client import (
@@ -63,6 +63,16 @@ from .saved_updates import (
 from .update_errors import PanelInstallFailureError
 
 _LOGGER = logging.getLogger(__name__)
+
+
+class RendererNotGiven(Enum):
+    """The type of NOT_GIVEN."""
+
+    NOT_GIVEN = "not_given"
+
+
+# The caller says nothing about the panel's engine. None says it is unknown.
+NOT_GIVEN: Final = RendererNotGiven.NOT_GIVEN
 
 
 async def async_record_update_bundle(
@@ -371,7 +381,7 @@ async def async_clear_update_failure_if_installed(
     verified_stable_code: int | None = None,
     read_home_proof: Callable[[], Awaitable[PanelStatus]] | None = None,
     installed_artifact: ReleaseArtifact | None = None,
-    observed_renderer: str | UndefinedType | None = UNDEFINED,
+    observed_renderer: str | RendererNotGiven | None = NOT_GIVEN,
 ) -> None:
     """Resolve a saved failure only after this panel reaches its failed build."""
     issue_id = panel_failure_issue_id(f"update:{entry_id}")
@@ -388,7 +398,7 @@ async def async_clear_update_failure_if_installed(
     # Recovery and provider-only operations report a label, not a delivered
     # APK. Only a matching panel snapshot can supply their missing identity.
     if (
-        observed_renderer is UNDEFINED
+        observed_renderer is NOT_GIVEN
         and read_home_proof is None
         and installed_artifact is None
         and (verified_success or webview_completed)
@@ -517,7 +527,7 @@ async def async_clear_update_failure_if_installed(
         # Update proved the APK it delivered. Only indirect observations
         # need the failed transfer's engine. The store checks outstanding
         # submissions separately against the delivered digest.
-        if installed_artifact is not None or observed_renderer is not UNDEFINED:
+        if installed_artifact is not None or observed_renderer is not NOT_GIVEN:
             for event in updates:
                 artifact = event.get("artifact")
                 expected = saved_target_renderer(artifact)
