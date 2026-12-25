@@ -25,6 +25,7 @@ from . import vendor_recovery
 from .artifact_cache import sweep_artifact_cache
 from .blob import async_get_blobs
 from .bluetooth_proxy import DATA_BLUETOOTH_PROXIES, async_get_bluetooth_proxies
+from .broadcast import async_setup_broadcast
 from .browser_delivery import async_register_browser_delivery
 from .browser_panel import async_register_browser_panel
 from .build_feed import BuildFeedError, normalize_feed_url
@@ -348,6 +349,7 @@ async def _async_setup_shared(
     await times.wait("connection info", async_setup_connection_info(hass))
     await times.wait("lifecycle", async_setup_lifecycle(hass))
     await times.wait("voice stream", async_setup_voice_stream(hass))
+    async_setup_broadcast(hass)
     await times.wait("panel logs", async_setup_panel_logs(hass))
 
     async_setup_gestures(hass)

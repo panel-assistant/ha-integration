@@ -1072,5 +1072,31 @@
     "sent": "Sent; capturing the screen…",
     "sentDone": "Sent. Screenshot updated.",
     "commandFailed": "Home Assistant did not confirm this choice. Check the menu before trying again."
+  },
+  "broadcast": {
+    "heading": "Broadcast",
+    "description": "Hold a button and speak to the panels in your home.",
+    "rooms": "Rooms",
+    "roomOffline": "{room} (offline)",
+    "noRooms": "There are no panels to broadcast to yet.",
+    "roomsFailed": "The rooms could not be loaded. Press the button to try again.",
+    "pickRoom": "Choose at least one room first.",
+    "idle": "Hold to talk",
+    "starting": "Starting…",
+    "live": "Speak now",
+    "finishing": "Finishing…",
+    "needsHttps": "The microphone only works when Home Assistant is opened over HTTPS.",
+    "panelApp": "Sending from this panel is not available yet.",
+    "microphoneFailed": "The microphone could not be used. Check that one is connected and that this browser is allowed to use it.",
+    "nothingSent": "Nothing was sent. Keep holding the button while you speak.",
+    "startFailed": "The broadcast could not start. Try again.",
+    "connectionLost": "The connection to Home Assistant was lost. Try again when it is back.",
+    "limitReached": "The {seconds}-second limit was reached.",
+    "noResult": "No result came back from the rooms.",
+    "result": "{room}: {result}",
+    "resultPlayed": "Sent",
+    "resultOffline": "Offline",
+    "resultInterrupted": "Interrupted",
+    "resultFailed": "Did not play"
   }
 }
