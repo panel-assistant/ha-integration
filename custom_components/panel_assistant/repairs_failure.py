@@ -439,7 +439,8 @@ async def async_clear_update_failure_if_installed(
             digests = {
                 _saved_app_build(saved["target_version"], saved.get("artifact")).sha256
                 for saved in _unresolved_apk_updates(events)
-                if _matches_failed_app(
+                if saved.get("owner_cleared") is not True
+                and _matches_failed_app(
                     saved,
                     installed_version,
                     installed_code,
@@ -544,10 +545,13 @@ async def async_clear_update_failure_if_installed(
             apk_delivered = previous.get("replaces_awaited") is True
             # The APK's proof is its own build's alone: every update recorded
             # before it still needs its build, and so does a later one that
-            # sent no APK. A later APK attempt is the saved APK's to govern.
+            # sent no APK. A later APK attempt is the saved APK's to govern,
+            # unless the owner has cleared that one.
             at = updates.index(previous)
             updates = updates[:at] + [
-                event for event in updates[at + 1 :] if "artifact" not in event
+                event
+                for event in updates[at + 1 :]
+                if "artifact" not in event or previous.get("owner_cleared") is True
             ]
         # Every build the report's updates named, not the newest alone.
         return updates_reached(

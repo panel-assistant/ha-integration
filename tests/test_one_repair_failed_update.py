@@ -24,6 +24,7 @@ import asyncio
 import logging
 from collections.abc import AsyncIterator, Awaitable, Callable
 from dataclasses import replace
+from types import SimpleNamespace
 from typing import Any
 from unittest.mock import AsyncMock
 
@@ -69,6 +70,7 @@ from custom_components.panel_assistant.release import (
 from custom_components.panel_assistant.repairs_failure import (
     async_clear_failure,
     async_clear_update_failure_if_installed,
+    async_failure_events,
     async_record_apk_submission,
     async_record_update_bundle,
     async_record_update_failure,
@@ -1760,6 +1762,91 @@ async def test_a_cleared_build_proved_later_leaves_a_newer_failure(
     panel.show_update(installed=TARGET, offered=label)
     await panel.try_again()
     assert [call.args[1] for call in resolve.await_args_list] == [newer.tag]
+
+
+@pytest.mark.parametrize("failed_last", ["cleared-build", "no-build"])
+async def test_a_newer_failure_stays_when_another_followed_it(
+    panel: Panel, failed_last: str
+) -> None:
+    """The panel shows the build whose error was cleared; 1.0.8 is still owed."""
+    hass, entry_id = panel.hass, panel.entry.entry_id
+    newer = replace(APK, tag="build-1600", version="1.0.8", sha256="1" * 64)
+    await panel.restart_with_unverified_apk()
+    await panel.clear_error()
+    failures: list[tuple[str | None, ReleaseArtifact | None]] = [
+        ("1.0.8 build 1600", newer),
+        (TARGET, APK) if failed_last == "cleared-build" else (None, None),
+    ]
+    for label, apk in failures:
+        await async_record_update_failure(
+            hass,
+            entry_id,
+            "Portal",
+            label,
+            RuntimeError("download timed out"),
+            artifact=artifact_record(apk) if apk else None,
+            observed_before=None if apk else ("1.0.6", 1400),
+        )
+
+    panel.runs(TARGET)
+    panel.proves = True
+    for _ in range(2):
+        await panel.entry.runtime_data.coordinator.async_refresh()
+        await panel.settle()
+        assert panel.visible() == {UPDATE}
+    issue_id = panel_failure_issue_id(f"update:{entry_id}")
+    report = await async_failure_events(hass, issue_id)
+    assert "1.0.8 build 1600" in [event["target_version"] for event in report]
+
+
+@pytest.mark.parametrize("landed", ["webview", "gecko"])
+@pytest.mark.parametrize("cleared_one", [False, True])
+async def test_the_other_engine_of_a_cleared_release_ends_only_its_own_wait(
+    panel: Panel, landed: str, cleared_one: bool
+) -> None:
+    """One release has a file for each engine, with one name and build number."""
+    hass, entry_id = panel.hass, panel.entry.entry_id
+    engines = {"webview": DESCRIPTOR.supported_abis, "gecko": ("arm64-v8a",)}
+    files = {
+        engine: replace(
+            APK,
+            sha256=digit * 64,
+            descriptor=replace(
+                DESCRIPTOR,
+                version_name="1.0.7",
+                version_code=1500,
+                supported_abis=abis,
+            ),
+        )
+        for digit, (engine, abis) in zip("12", engines.items(), strict=True)
+    }
+    other = "gecko" if landed == "webview" else "webview"
+    first, second = (landed, other) if cleared_one else (other, landed)
+    await async_record_apk_submission(hass, entry_id, "1.0.7", files[first])
+    await panel.restart()
+    await panel.clear_error()
+    await async_record_apk_submission(hass, entry_id, "1.0.7", files[second])
+    await panel.restart()
+    assert panel.visible() == {UPDATE}
+
+    ready = replace(HOME_READY, webview=SimpleNamespace(renderer_engine=landed))
+    for _ in range(2):
+        await async_clear_update_failure_if_installed(
+            hass,
+            entry_id,
+            "1.0.7",
+            1500,
+            installed_package=PACKAGE_ID,
+            observed_renderer=landed,
+            verified_stable_code=1500,
+            webview_completed=True,
+            read_home_proof=AsyncMock(return_value=ready),
+        )
+        await panel.settle()
+    held = await async_unproven_app_builds(hass, [entry_id])
+    assert (panel.visible(), bool(held)) == (
+        ({UPDATE}, True) if cleared_one else (set(), False)
+    )
 
 
 @pytest.mark.parametrize("failed_since", [None, "same-build", "webview"])
