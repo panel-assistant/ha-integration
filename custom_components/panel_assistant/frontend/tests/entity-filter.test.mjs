@@ -53,6 +53,8 @@ test('an immediate one-ID edit survives reload and uses edit_revision, not analy
   assert.equal($('#ef-status').getAttribute('data-kind'), 'ok');
   assert.match($('#ef-status').textContent, /stored|saved/i);
   assert.doesNotMatch($('#ef-status').textContent, /applied|serving/i);
+  // The choice goes on to the panels, so neither the result nor the notice may say their filters stay as they were.
+  for (const said of [$('#ef-status').textContent, $('#ef-notice').textContent]) assert.doesNotMatch(said, /unchanged|do not change/i);
   const again = await mount(hass, false, '/all/entities'); await settle();
   assert.equal(mode(again.$, 'sensor.future').value, 'pinned');
   changeMode(again.$, 'sensor.future', 'automatic'); await settle();
