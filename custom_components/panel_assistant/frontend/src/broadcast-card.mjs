@@ -52,6 +52,8 @@ class BroadcastCard extends HTMLElement {
   #unselected = new Set();
   // The one broadcast that is starting, live or finishing; those phases are also their texts' keys.
   #live = null;
+  // The pointer holding Talk down, if a pointer is.
+  #pointer = null;
   // [message key, values] for the status line.
   #message = null;
   #results = [];
@@ -69,6 +71,7 @@ class BroadcastCard extends HTMLElement {
       if (event.button !== 0) return;
       event.preventDefault();
       talk.setPointerCapture(event.pointerId);
+      this.#pointer = event.pointerId;
       this.#press();
     });
     // A button that loses focus never hears the key come up, and a browser menu opened
@@ -80,7 +83,10 @@ class BroadcastCard extends HTMLElement {
       if (!event.repeat) this.#press();
     });
     // With a second mouse button down, letting go of the first arrives as a move alone.
-    talk.addEventListener('pointermove', event => { if (event.pointerType !== 'touch' && !(event.buttons & 1)) this.#release(); });
+    // Only the pointer that pressed: one passing over a keyboard hold lets nothing go.
+    talk.addEventListener('pointermove', event => {
+      if (event.pointerType !== 'touch' && !(event.buttons & 1) && event.pointerId === this.#pointer) this.#release();
+    });
     // Any key: one let go while Command is held never reports itself.
     talk.addEventListener('keyup', this.#release);
     talk.addEventListener('contextmenu', event => event.preventDefault());
@@ -226,6 +232,7 @@ class BroadcastCard extends HTMLElement {
   }
 
   #release = () => {
+    this.#pointer = null;
     const live = this.#live;
     if (!live || live.phase === 'finishing') return;
     if (live.phase === 'starting') { this.#close(['nothingSent']); return; }
