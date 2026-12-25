@@ -33,7 +33,7 @@ from custom_components.panel_assistant.entity_filter_transport import (
 
 from .connection_messages import CONTRACT_FILE, MESSAGES, PREFIX, differences
 
-SHA256 = "6d40233bb2ada5f6e6c3f2324d18b055ad59c590df6972ec814e988dda6fe098"
+SHA256 = "6f973e196e4606394fc2f161dc898547dc30c8ec35810e0167dec50e02f14824"
 
 SCHEMAS: dict[str, Any] = {
     protocol.COMMAND_HELLO: protocol.HELLO_SCHEMA,
@@ -47,6 +47,7 @@ SCHEMAS: dict[str, Any] = {
     protocol.COMMAND_REPORT_WAKE_CLIP: protocol.REPORT_WAKE_CLIP_SCHEMA,
     "panel_assistant/report_log": protocol.REPORT_LOG_SCHEMA,
     "panel_assistant/report_ble": protocol.REPORT_BLE_SCHEMA,
+    "panel_assistant/report_gatt": protocol.REPORT_GATT_SCHEMA,
     "panel_assistant/filter_report": ws_filter_report._ws_schema,
     "panel_assistant/filter_context": ws_filter_context._ws_schema,
     presence_protocol.COMMAND_PRESENCE: presence_protocol.PRESENCE_SCHEMA,
@@ -98,6 +99,8 @@ def test_the_version_vocabulary_and_limits_are_the_shared_ones() -> None:
     assert limits["backup_bytes"] == MAX_BACKUP_BYTES
     assert limits["filter_report_bytes"] == MAX_REPORT_BYTES
     assert limits["light_ids"] == presence_protocol.MAX_AREA_LIGHTS
+    assert limits["bluetooth_connect_ms"] == protocol.MAX_GATT_CONNECT_MS
+    assert limits["bluetooth_operation_ms"] == protocol.MAX_GATT_OPERATION_MS
 
 
 @pytest.mark.parametrize("name", MESSAGES["panel_sends"])
@@ -208,6 +211,15 @@ def _adverts(count: int = 1, raw: int = 1, age_ms: int = 0) -> dict[str, Any]:
     }
 
 
+def _gatt(events: int = 1, value: int = 1) -> dict[str, Any]:
+    event = {
+        "conn": "0123456789abcdef",
+        "handle": 2,
+        "value": base64.b64encode(bytes(value)).decode(),
+    }
+    return MESSAGES["panel_sends"]["report_gatt"] | {"events": [event] * events}
+
+
 def _filter_report(ids: int) -> dict[str, Any]:
     report = MESSAGES["panel_sends"]["filter_report"]
     return report | {"read": [f"light.l{index}" for index in range(ids)]}
@@ -232,6 +244,8 @@ def _reset(token: int) -> dict[str, Any]:
         ("bluetooth_adverts", lambda size: _adverts(count=size)),
         ("bluetooth_advert_bytes", lambda size: _adverts(raw=size)),
         ("bluetooth_advert_age_ms", lambda size: _adverts(age_ms=size)),
+        ("bluetooth_connection_events", lambda size: _gatt(events=size)),
+        ("bluetooth_value_bytes", lambda size: _gatt(value=size)),
         ("session_token_characters", _reset),
         ("filter_report_ids", _filter_report),
         ("presence_history_ids", _history),

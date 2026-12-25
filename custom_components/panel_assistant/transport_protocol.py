@@ -457,6 +457,13 @@ def _did(value: Any) -> str:
 _BLUETOOTH_MAC = re.compile(r"[0-9A-F]{2}(?::[0-9A-F]{2}){5}")
 MAX_BLE_ADVERTS: Final = 256
 MAX_BLE_RAW_BYTES: Final = 255
+# Connections through the proxy: what one report holds, the longest value
+# Bluetooth allows, and how long the panel may take to connect or operate.
+MAX_GATT_EVENTS: Final = 64
+MAX_GATT_VALUE_BYTES: Final = 512
+MAX_GATT_CONNECT_MS: Final = 30_000
+MAX_GATT_OPERATION_MS: Final = 30_000
+_MAX_GATT_CONNECTIONS: Final = 16
 
 
 def _bluetooth_mac(value: Any) -> str:
@@ -495,6 +502,8 @@ def _bluetooth_offer(value: Any) -> dict[str, Any] | None:
     source = value.get("source")
     if isinstance(source, str) and _BLUETOOTH_MAC.fullmatch(source) is not None:
         offer["source"] = source
+    if type(value.get("gatt")) is int and value["gatt"] == 1:
+        offer["gatt"] = 1
     return offer
 
 
@@ -1094,6 +1103,50 @@ REPORT_BLE_SCHEMA: Final = vol.Schema(
         vol.Required("session"): _session_token,
         vol.Required("adverts"): _ble_adverts,
         vol.Required("dropped"): _strict_int(0, 2**31 - 1),
+    },
+    extra=vol.REMOVE_EXTRA,
+)
+
+
+def _gatt_value(value: Any) -> bytes:
+    """Decode standard base64 of up to 512 bytes; a device may send none."""
+    if not isinstance(value, str) or len(value) > 684:
+        raise vol.Invalid("expected a base64 value")
+    try:
+        data = b64decode(value, validate=True)
+    except binascii.Error as err:
+        raise vol.Invalid("expected a base64 value") from err
+    if len(data) > MAX_GATT_VALUE_BYTES:
+        raise vol.Invalid("expected at most 512 bytes")
+    return data
+
+
+REPORT_GATT_SCHEMA: Final = vol.Schema(
+    {
+        vol.Required("type"): f"{DOMAIN}/report_gatt",
+        vol.Required("session"): _session_token,
+        vol.Required("limit"): _strict_int(0, _MAX_GATT_CONNECTIONS),
+        vol.Required("allocated"): _bounded_list(_MAX_GATT_CONNECTIONS, _bluetooth_mac),
+        vol.Required("events"): _bounded_list(
+            MAX_GATT_EVENTS,
+            vol.Any(
+                vol.Schema(
+                    {
+                        vol.Required("conn"): _session_token,
+                        vol.Required("closed"): _strict_int(0, 2**31 - 1),
+                    },
+                    extra=vol.REMOVE_EXTRA,
+                ),
+                vol.Schema(
+                    {
+                        vol.Required("conn"): _session_token,
+                        vol.Required("handle"): _strict_int(1, 2**31 - 1),
+                        vol.Required("value"): _gatt_value,
+                    },
+                    extra=vol.REMOVE_EXTRA,
+                ),
+            ),
+        ),
     },
     extra=vol.REMOVE_EXTRA,
 )

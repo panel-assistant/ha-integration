@@ -53,6 +53,7 @@ from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.util import dt as dt_util
 
 from .bluetooth_proxy import (
+    PanelConnections,
     async_get_bluetooth_proxies,
     hello_grant,
     switch_off,
@@ -156,6 +157,7 @@ from .transport_protocol import (
     REASON_USER_REMOVED,
     REPORT_BLE_SCHEMA,
     REPORT_EVENT_SCHEMA,
+    REPORT_GATT_SCHEMA,
     REPORT_LOG_SCHEMA,
     REPORT_STATE_SCHEMA,
     REPORT_WAKE_CLIP_SCHEMA,
@@ -792,6 +794,8 @@ def _accept_hello(
         grant := hello_grant(hass, entry.entry_id, bluetooth, did)
     ) is not None:
         session.bluetooth_source = grant["source"]
+        if "gatt" in bluetooth and CAPABILITY_MANAGEMENT in capabilities:
+            session.bluetooth_connections = PanelConnections(hass, session)
     result: dict[str, Any] = {
         "protocol": high,
         "session": session.token,
@@ -822,6 +826,8 @@ def _accept_hello(
         result["expected_entity_count"] = count
     if session.bluetooth_source is not None:
         result["bluetooth"] = {"version": 1, "source": session.bluetooth_source}
+        if session.bluetooth_connections is not None:
+            result["bluetooth"]["gatt"] = 1
     if CAPABILITY_VOICE in capabilities:
         # An optional result field keeps legacy hello capability limits intact.
         result["voice_run_pipeline"] = True
@@ -1031,6 +1037,25 @@ async def ws_report_ble(
         except Exception:
             # Answered all the same: an unanswered batch ends the panel's session.
             _LOGGER.exception("A panel's Bluetooth batch could not be delivered")
+    connection.send_result(msg["id"], {})
+
+
+@callback
+@websocket_command(vol.All(REPORT_GATT_SCHEMA))
+def ws_report_gatt(
+    hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Follow the panel's Bluetooth connections and what their devices sent."""
+    session = async_get_sessions(hass).for_request(msg["session"], connection)
+    if session is None:
+        connection.send_error(msg["id"], ERR_SESSION_UNKNOWN, "No such session.")
+        return
+    if session.bluetooth_connections is None:
+        connection.send_error(
+            msg["id"], ERR_BLUETOOTH_NOT_GRANTED, "Bluetooth was not granted."
+        )
+        return
+    session.bluetooth_connections.report(msg)
     connection.send_result(msg["id"], {})
 
 
@@ -1268,6 +1293,7 @@ def async_setup_transport(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_send_support_report)
     websocket_api.async_register_command(hass, ws_report_wake_clip)
     websocket_api.async_register_command(hass, ws_report_ble)
+    websocket_api.async_register_command(hass, ws_report_gatt)
     websocket_api.async_register_command(hass, ws_restart_notice)
     websocket_api.async_register_command(hass, ws_report_event)
     websocket_api.async_register_command(hass, ws_command_result)

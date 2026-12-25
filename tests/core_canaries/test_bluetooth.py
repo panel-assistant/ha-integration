@@ -47,7 +47,8 @@ async def register(
     """Register the panel's scanner with the real Bluetooth integration."""
     assert await async_setup_component(hass, "bluetooth", {})
     session: Any = SimpleNamespace(entry_id=entry.entry_id)
-    return lambda: async_get_bluetooth_proxies(hass)._register(session, SOURCE).scanner
+    proxies = async_get_bluetooth_proxies(hass)
+    return lambda: proxies._register(session, SOURCE, connectable=False).scanner
 
 
 async def test_a_raw_advert_reaches_the_bluetooth_integration(

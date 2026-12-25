@@ -51,6 +51,7 @@ from .transport_protocol import (
 from .voice_stream import async_get_voice_stream
 
 if TYPE_CHECKING:
+    from .bluetooth_proxy import PanelConnections
     from .voice import VoiceConfiguration
 
 # Logged under the transport's own name, which predates this module.
@@ -254,6 +255,8 @@ class PanelSession:
     screen_access: dict[str, bool] | None = None
     # The Bluetooth source granted in the hello result; None without a grant.
     bluetooth_source: str | None = None
+    # The Bluetooth connections this session carries; None when not granted.
+    bluetooth_connections: PanelConnections | None = field(default=None, repr=False)
     # One bounded native filter status, diagnostic only and live-session scoped.
     filter_status: dict[str, Any] | None = None
     # This session has reported the fingerprint introduced with approval-free backup.
@@ -616,6 +619,9 @@ class TransportSessions:
         session.ui_relays.clear()
         for relay in relays:
             relay.session_ended()
+        # So do the Bluetooth connections made through it.
+        if session.bluetooth_connections is not None:
+            session.bluetooth_connections.close()
         # The session carried the panel's Sendspin connection; it ends too.
         if session.voice_stream_client_id is not None and (
             voice_stream := async_get_voice_stream(self._hass)
