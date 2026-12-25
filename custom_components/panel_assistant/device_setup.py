@@ -207,6 +207,9 @@ class _Run:
     # An operation that asked for its pass while this one runs, as
     # ``async_start`` was given it: (after, retry).
     asked: tuple[asyncio.Task[Any] | None, bool] | None = None
+    # Unfinished work of earlier such requests, which a newer ``after``
+    # replaced: that pass waits for it too, but takes no answer from it.
+    unfinished: tuple[asyncio.Task[Any], ...] = ()
 
 
 def _runs(hass: HomeAssistant) -> dict[str, _Run]:
@@ -298,30 +301,12 @@ def async_stop_asking(hass: HomeAssistant, entry: ConfigEntry) -> None:
 
 
 @callback
-def _after_both(
-    hass: HomeAssistant,
-    entry: ConfigEntry,
-    earlier: asyncio.Task[Any],
-    latest: asyncio.Task[Any],
-) -> asyncio.Task[Any]:
-    """End when both have, with the latest one's answer."""
-
-    async def both() -> Any:
-        await asyncio.wait((earlier,))
-        # Ending this wait must not end the work it waits for.
-        return await asyncio.shield(latest)
-
-    return entry.async_create_background_task(
-        hass, both(), f"{DOMAIN} device setup waits for {entry.title}"
-    )
-
-
-@callback
 def async_start(
     hass: HomeAssistant,
     entry: ConfigEntry,
     *,
     after: asyncio.Task[Any] | None = None,
+    unfinished: tuple[asyncio.Task[Any], ...] = (),
     retry: bool = False,
 ) -> None:
     """Run the pass an operation recorded as owed, once, with a bounded wait.
@@ -329,7 +314,8 @@ def async_start(
     ``after`` is work the pass must not overlap (an update's grant repair, or
     the refresh that confirms a retried update): the pass counts as running
     from now and starts its tries when that ends. Work that answers False did
-    not confirm the update, which keeps what is owed. ``retry`` is the update
+    not confirm the update, which keeps what is owed. ``unfinished`` is earlier
+    work to wait for whatever it answers. ``retry`` is the update
     Repair's Try again, the one caller that may run the pass while that
     Repair still stands.
     """
@@ -337,17 +323,25 @@ def async_start(
         return
     if (running := _running(hass, entry.entry_id)) is not None:
         # That pass ends before its next try, and this request gets its own.
-        # It keeps an earlier request's unfinished wait beside its own, but
-        # not the answer of one that is over.
-        waits = running.asked[0] if running.asked is not None else None
-        if waits is not None and not waits.done():
-            after = waits if after is None else _after_both(hass, entry, waits, after)
+        # With nothing to wait for itself, it keeps an earlier request's
+        # unfinished work as its own, but not the answer of one that is over.
+        earlier = running.asked[0] if running.asked is not None else None
+        if earlier is not None and not earlier.done():
+            if after is None:
+                after = earlier
+            else:
+                unfinished = (*unfinished, earlier)
+        running.unfinished = tuple(
+            task
+            for task in dict.fromkeys((*running.unfinished, *unfinished))
+            if task is not after and not task.done()
+        )
         running.asked = (after, retry)
         return
     run = _runs(hass).setdefault(entry.entry_id, _Run())
     run.task = entry.async_create_background_task(
         hass,
-        _async_run(hass, entry.entry_id, run, after, retry=retry),
+        _async_run(hass, entry.entry_id, run, after, unfinished, retry=retry),
         f"{DOMAIN} device setup for {entry.title}",
     )
 
@@ -677,6 +671,7 @@ async def _async_run(
     entry_id: str,
     run: _Run,
     after: asyncio.Task[Any] | None = None,
+    unfinished: tuple[asyncio.Task[Any], ...] = (),
     *,
     retry: bool = False,
 ) -> None:
@@ -704,10 +699,21 @@ async def _async_run(
         # An operation ended while this pass ran: it gets a pass of its own,
         # with its own tries, once this run ends.
         after, retry = run.asked
-        hass.loop.call_soon(partial(async_start, hass, entry, after=after, retry=retry))
+        hass.loop.call_soon(
+            partial(
+                async_start,
+                hass,
+                entry,
+                after=after,
+                unfinished=run.unfinished,
+                retry=retry,
+            )
+        )
         return True
 
     try:
+        if unfinished:
+            await asyncio.wait(unfinished)
         if after is not None:
             await asyncio.wait((after,))
             if after.cancelled():

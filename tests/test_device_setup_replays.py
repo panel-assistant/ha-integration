@@ -984,24 +984,38 @@ async def test_try_again_finishes_the_setup_once_it_confirms_the_update(
     assert tries == before + 1
 
 
+@pytest.mark.parametrize("held", ["nothing", "grants", "older_check"])
 async def test_an_install_does_not_inherit_a_check_that_already_failed(
     hass: HomeAssistant,
     panel: Any,  # noqa: F811
     monkeypatch: pytest.MonkeyPatch,
+    held: str,
 ) -> None:
     """Try again found the update unconfirmed; the update then went, and an
     add flow finished, all before the running pass looked again.
+
+    Work asked for before that check may still run: a grant repair, or an
+    older check, whose own answer no longer counts.
     """
     await _prepare_repair(panel)
     entry = panel.entry
     attempt = device_setup.async_attempt
+    ended = asyncio.Event()
     tries = 0
+
+    async def earlier() -> bool:
+        await ended.wait()
+        return held == "grants"
 
     async def tried(*args: Any, **kwargs: Any) -> Any:
         nonlocal tries
         tries += 1
         if tries > 1:
             return await attempt(*args, **kwargs)
+        if held != "nothing":
+            device_setup.async_start(
+                hass, entry, after=hass.async_create_task(earlier())
+            )
         refused = hass.async_create_task(asyncio.sleep(0, False))
         device_setup.async_start(hass, entry, after=refused, retry=True)
         await refused
@@ -1011,7 +1025,13 @@ async def test_an_install_does_not_inherit_a_check_that_already_failed(
     monkeypatch.setattr(device_setup, "async_attempt", tried)
     device_setup.async_start(hass, entry)
     await _pass_ended(hass, entry)
+    for _ in range(20):
+        await asyncio.sleep(0)
+    before_it_ended = tries
+    ended.set()
     await _pass_ended(hass, entry)
+    if held != "nothing":
+        assert before_it_ended == 1
     assert tries == 2
     _assert_finished(hass, entry)
 
