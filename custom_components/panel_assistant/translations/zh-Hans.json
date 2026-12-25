@@ -3781,6 +3781,55 @@
           "ignored": "此修复项已隐藏，仍保留在已忽略的修复列表中。如果问题再次出现，此修复项会重新显示。\n\n解决方法：\n1. 阅读[“修复”帮助]({learn_more_url})。\n2. 选择“显示已忽略的修复”，即可再次查看此修复项。\n\n[了解更多]({learn_more_url})"
         }
       }
+    },
+    "shelly_overlay_showing": {
+      "title": "{panel} 上仍显示 Shelly 的按钮",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Shelly 的按钮仍在显示",
+            "description": "Shelly 的悬浮按钮仍显示在 {panel} 的仪表盘上方。你可以立即隐藏它们，仍可通过上滑后的启动器按钮打开 Shelly 应用。\n\n1. **隐藏 Shelly 的按钮**\n2. **保持显示**\n\n[了解更多]({learn_more_url})",
+            "menu_options": {
+              "hide_buttons": "隐藏 Shelly 的按钮",
+              "keep_shown": "保持显示"
+            }
+          },
+          "hide_buttons": {
+            "title": "隐藏 {panel} 上的 Shelly 按钮",
+            "description": "1. 请确认 {panel} 已开机且可访问，然后选择“提交”重试。\n\n[了解更多]({learn_more_url})"
+          },
+          "authorize_adb": {
+            "title": "在面板上允许 Home Assistant",
+            "description": "1. 选择“提交”，然后查看 {panel} 的屏幕：勾选**始终允许使用这台计算机进行调试**，再轻点**允许**。Android 可能会将 Home Assistant 称为计算机。\n\n此授权允许 Home Assistant 隐藏 Shelly 的按钮并更新面板应用，且面板会记住该授权。若以后要撤销，在大多数面板上打开**开发者选项**并选择**撤销 USB 调试授权**。\n\n[了解更多]({learn_more_url})"
+          }
+        },
+        "error": {
+          "cannot_connect": "Home Assistant 未收到面板上 Panel Assistant 的响应。请确认面板已开机、Panel Assistant 正在面板上运行，且防火墙没有阻止 Home Assistant 连接到它（通常使用端口 8888），然后重试。",
+          "invalid_install_address": "Home Assistant 无法使用此面板地址。请输入面板的 IP 地址（例如 192.168.1.20），或仅包含字母、数字、连字符和英文句点的主机名。",
+          "install_resolution_failed": "Home Assistant 无法在您的网络中按名称找到面板。请确认面板已开机并已连接到您的网络，然后重试。如果问题反复出现，请重启路由器后再试。",
+          "install_resolution_timeout": "在您的网络中查询面板名称时超时。请重试。如果问题反复出现，请重启路由器后再试。",
+          "install_too_many_addresses": "此名称对应的地址过多，Home Assistant 无法确定哪个是面板的地址。请在路由器上确认只有这台面板使用此名称，然后重试。",
+          "unsafe_install_target": "Home Assistant 使用 Android Debug Bridge 时，只能连接到使用家庭网络私有地址（例如 192.168.1.20）的面板。此面板的地址或其名称对应的某个地址并非私有地址。请确认面板已连接到您的家庭网络，且未通过 VPN 连接，然后重试。",
+          "install_target_changed": "面板名称现在对应的地址与刚才不同，因此 Home Assistant 已停止操作。请重试。如果问题反复出现，请重启路由器后再试。",
+          "adb_unreachable": "Home Assistant 无法通过 Android Debug Bridge（端口 5555）连接到面板。请确认面板已开机并已连接到您的网络，且面板已开启 Android Debug Bridge 并允许通过网络访问，然后重试。如果可以将面板连接到您当前使用浏览器的这台计算机，请改用 USB 安装。",
+          "adb_lease": "面板应用有响应，但面板无法连接到 Home Assistant，且 Android Debug Bridge 已关闭。请重启面板，如果设置了锁屏，请解锁面板，等待面板启动完成后重试。如果再次出现此消息且面板处于“强化”模式，请在面板本机上切回“宽松”模式，在面板自己的设置页面（端口 8888）中开启“网络 ADB”，然后重试。",
+          "adb_lease_switch_now": "面板应用有响应，但面板上的 Android Debug Bridge 已关闭，且面板无法访问 Home Assistant。要重新启用 ADB，请在面板自己的设置页面（端口 8888）中打开“系统”下的“网络 ADB”（Network ADB，高级设置）。面板现在已允许此操作。如果“Keep ADB off”已开启，此操作会将它关闭。或者恢复面板与 Home Assistant 自身端口的连接。",
+          "adb_lease_switch": "面板应用有响应，但面板无法连接到 Home Assistant，且 Android Debug Bridge 已关闭。请重启面板，如果设置了锁屏，请解锁面板，等待面板启动完成后重试。如果不想重启，请等待几分钟（约 {minutes} 分钟），在面板自己的设置页面（端口 8888）中开启“系统”下的高级设置“网络 ADB”，然后重试。",
+          "adb_still_unauthorized": "面板尚未授权 Home Assistant，或未记住这项授权。请重试，等面板显示请求时，先勾选“一律允许使用这台计算机进行调试”，再点按“允许”。",
+          "adb_credential_error": "Home Assistant 无法读取或保存用于连接面板的密钥。问题出在 Home Assistant，面板本身没有这个问题。请重试。如果仍然失败，请确认 Home Assistant 有可用的存储空间，重启 Home Assistant，然后重试。",
+          "retained_or_ambiguous": "Home Assistant 无法检查此面板上的 Panel Assistant。之前安装时的数据可能仍在面板上，也可能是面板的回复不明确。未对面板做任何更改。请再试一次。如果再次出现此消息，请按照 {recovery_address} 上的步骤操作。请勿卸载 Panel Assistant，也不要重置面板。",
+          "panel_identity_changed": "Home Assistant 无法确认使用此地址的设备是否仍是这台面板。请在路由器的已连接设备列表中检查面板的地址是否仍与 Panel Assistant 中显示的一致。如果地址已更改，请使用当前地址重新添加面板，然后重试。如果地址相同，请向开发者发送报告。",
+          "unknown": "发生了意外错误。请重试。如果问题反复出现，请查看 Home Assistant 日志。",
+          "panel_busy": "另一项操作正在更改此面板。请在该操作完成后重试。",
+          "shelly_overlay_failed": "Home Assistant 无法更改此面板上的 Shelly 按钮。请确认面板已开机并重试。"
+        },
+        "abort": {
+          "entry_removed": "1. 此面板已不再在 Home Assistant 中配置。\n\n[了解更多]({learn_more_url})"
+        },
+        "progress": {
+          "authorize_adb": "1. 请查看 {panel} 的屏幕：勾选**始终允许使用这台计算机进行调试**，再轻点**允许**。Android 可能会将 Home Assistant 称为计算机。\n\n面板允许后，此步骤会自动继续。\n\n[了解更多]({learn_more_url})"
+        }
+      }
     }
   },
   "options": {
@@ -3796,11 +3845,13 @@
           "owner_report": "Share hardware details",
           "voice": "语音",
           "support": "Support",
-          "undo_replacement": "Undo the replacement"
+          "undo_replacement": "Undo the replacement",
+          "shelly_buttons": "Shelly 按钮"
         },
         "menu_option_descriptions": {
           "remove_app": "把主屏幕交还给面板原先的启动器，然后卸载该应用。",
-          "undo_replacement": "Gives this panel's name, area and entities back to the panel it replaced."
+          "undo_replacement": "Gives this panel's name, area and entities back to the panel it replaced.",
+          "shelly_buttons": "隐藏或显示仪表盘上方的 Shelly 悬浮按钮。"
         }
       },
       "onboarding": {
@@ -3860,6 +3911,13 @@
       "undo_replacement": {
         "title": "Undo the replacement",
         "description": "The panel that is {panel} now took over from another one. Undoing gives the name, area, entities, history and automations back to the old panel.\n\n- The old panel shows as unavailable until it is on and connected. It may ask you to sign in on its screen.\n- The panel that is {panel} now leaves Home Assistant. Its app and settings stay on it, and you can add it again as an extra panel."
+      },
+      "shelly_buttons": {
+        "title": "{panel} 上的 Shelly 按钮",
+        "description": "Shelly 启动器会在其他应用上方绘制悬浮按钮。隐藏后仪表盘会保持整洁——你仍可通过上滑后的启动器按钮打开 Shelly 应用。",
+        "data": {
+          "shelly_overlay": "仪表盘上的 Shelly 按钮"
+        }
       }
     },
     "error": {
@@ -3901,7 +3959,9 @@
       "removal_remove_failed": "面板已经拿回主屏幕，但 Panel Assistant 未能完全移除。请重试：重试会完成剩余部分。",
       "panel_not_connected": "面板尚未连接。请在其设置页面完成各个步骤，然后再次点击“完成”。",
       "send_failed": "The report could not be sent. Select Submit to try again, or choose Manual to copy the report yourself.",
-      "replacement_busy": "Home Assistant is still saving the last change to this panel, or the panel is being updated. Wait a minute, then try again."
+      "replacement_busy": "Home Assistant is still saving the last change to this panel, or the panel is being updated. Wait a minute, then try again.",
+      "panel_busy": "另一项操作正在更改此面板。请在该操作完成后重试。",
+      "shelly_overlay_failed": "Home Assistant 无法更改此面板上的 Shelly 按钮。请确认面板已开机并重试。"
     },
     "abort": {
       "store_prerelease_on": "商店已启用预发布版本。\n\n[在商店中打开 Panel Assistant]({store_url})",
@@ -3930,6 +3990,12 @@
       "options": {
         "automatic": "Automatic: sends it privately to the developer and shows a reference",
         "manual": "Manual: shows the text to copy into a public GitHub issue"
+      }
+    },
+    "shelly_overlay": {
+      "options": {
+        "hidden": "隐藏",
+        "shown": "显示"
       }
     }
   }

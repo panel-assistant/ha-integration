@@ -498,7 +498,7 @@ export class PanelOverview {
 // open confirmation or a button's feedback.
 class CardView {
   #owner; #entryId; #card = null; #parts = {}; #buttons = new Map(); #state = new Map(); #timers = new Map();
-  #menuKey = null;
+  #menuKey = null; #shellyKey = null; #shellyAuth = null; #shellyAuthorizing = false; #shellyError = null;
   #report = null;
   #dragging = false; #held = null; #confirming = false; #error = null; #messages = {}; #heroFailed = new Set();
 
@@ -544,6 +544,17 @@ class CardView {
     detail.setAttribute('role', 'status');
     renderer.append(caption, menu, detail);
     menu.addEventListener('change', () => this.#saveRenderer(menu.value));
+    const shelly = el('div', 'ov-renderer');
+    const shellyCaption = el('span', 'ov-k'), shellyMenu = el('select', 'pkgsel');
+    const shellyAction = el('button', 'pbtn'), shellyDetail = el('small');
+    shellyAction.setAttribute('type', 'button');
+    shellyDetail.setAttribute('role', 'status');
+    shelly.append(shellyCaption, shellyMenu, shellyAction, shellyDetail);
+    shellyMenu.addEventListener('change', () => this.#saveShellyOverlay(shellyMenu.value, false));
+    shellyAction.addEventListener('click', () => {
+      if (this.#shellyAuth) this.#saveShellyOverlay(this.#shellyAuth, true);
+      else this.#saveShellyOverlay('hidden', false);
+    });
     const diag = el('div', 'ov-diag');
     const cells = {};
     for (const [channel] of READINGS) {
@@ -597,9 +608,9 @@ class CardView {
     const lines = el('div');
     lines.append(where, info);
     top.append(hero, lines);
-    card.append(head, band, top, renderer, diag, ctl);
+    card.append(head, band, top, renderer, shelly, diag, ctl);
     this.element = card;
-    this.#parts = { renderer, caption, menu, detail, name, chip, where, hero, picture, band, bandText, fix, rows, cells, screen, screenLabel, toggle, range, pct, buttons, cancel, why, error, live };
+    this.#parts = { renderer, caption, menu, detail, shelly, shellyCaption, shellyMenu, shellyAction, shellyDetail, name, chip, where, hero, picture, band, bandText, fix, rows, cells, screen, screenLabel, toggle, range, pct, buttons, cancel, why, error, live };
   }
 
   #openUpdate(event) {
@@ -672,6 +683,73 @@ class CardView {
     setHidden(detail, !detail.textContent);
   }
 
+  async #saveShellyOverlay(value, authorize) {
+    if (this.busy('shelly')) return;
+    this.#state.set('shelly', 'busy');
+    this.#shellyAuthorizing = authorize;
+    this.#shellyError = null;
+    this.#rerender();
+    try {
+      const payload = authorize ? { value, authorize: true } : value;
+      const updated = await this.#owner.command(this.#entryId, 'shelly_overlay', payload);
+      this.#card = { ...this.#card, shelly_overlay: updated };
+      this.#shellyAuth = null;
+      this.#shellyError = null;
+    } catch (error) {
+      const code = error?.code;
+      if (code === 'adb_authorization_required') {
+        this.#shellyAuth = value;
+      } else {
+        this.#shellyAuth = null;
+        this.#shellyError = code === 'panel_busy' ? 'shellyBusy'
+          : code === 'adb_still_unauthorized' ? 'shellyAuthorizeStillNeeded'
+          : code === 'adb_unreachable' || String(code ?? '').startsWith('adb_lease') ? 'shellyAdbUnavailable'
+          : 'commandFailed';
+      }
+    } finally {
+      this.#shellyAuthorizing = false;
+      this.#state.delete('shelly');
+      this.#rerender();
+    }
+  }
+
+  #renderShelly(view, messages) {
+    const { shelly, shellyCaption, shellyMenu, shellyAction, shellyDetail } = this.#parts;
+    setHidden(shelly, !view);
+    if (!view) return;
+    const busy = this.busy('shelly');
+    setDisabled(shellyMenu, busy);
+    setDisabled(shellyAction, busy);
+    setText(shellyCaption, messages.shellyButtons);
+    setAttr(shellyMenu, 'aria-label', messages.shellyButtons);
+    const key = `${messages.shellyHidden}\0${messages.shellyShown}`;
+    if (this.#shellyKey !== key) {
+      shellyMenu.replaceChildren(...[['hidden', messages.shellyHidden], ['shown', messages.shellyShown]].map(([value, label]) => {
+        const option = el('option', null, label);
+        option.value = value;
+        return option;
+      }));
+      this.#shellyKey = key;
+    }
+    if (!busy && shellyMenu.value !== view.preference) shellyMenu.value = view.preference;
+    if (busy && this.#shellyAuthorizing) {
+      setHidden(shellyAction, true);
+      setText(shellyDetail, messages.shellyAuthorizeWaiting);
+    } else if (this.#shellyAuth) {
+      setHidden(shellyAction, false);
+      setText(shellyAction, messages.shellyAllowOnPanel);
+      setText(shellyDetail, messages.shellyAuthorizeNeeded);
+    } else if (view.showing === true && view.preference !== 'shown') {
+      setHidden(shellyAction, false);
+      setText(shellyAction, messages.shellyHideNow);
+      setText(shellyDetail, this.#shellyError ? messages[this.#shellyError] : messages.shellyStillShowing);
+    } else {
+      setHidden(shellyAction, true);
+      setText(shellyDetail, this.#shellyError ? messages[this.#shellyError] : '');
+    }
+    setHidden(shellyDetail, !shellyDetail.textContent);
+  }
+
   update(card, messages, bandText) {
     this.#card = card;
     this.#messages = messages;
@@ -694,6 +772,7 @@ class CardView {
     setHidden(p.fix, !card.issues?.length);
     const version = [card.version, card.version_code].filter(value => value !== null && value !== undefined && value !== '').join(' · ');
     this.#renderMenu(card.renderer, messages);
+    this.#renderShelly(card.shelly_overlay, messages);
     setText(p.rows.app.k, messages.app);
     setText(p.rows.app.v, version || '—');
     const update = card.update?.available && card.update.latest ? formatFrontendMessage(messages.update, { version: card.update.latest }) : '';

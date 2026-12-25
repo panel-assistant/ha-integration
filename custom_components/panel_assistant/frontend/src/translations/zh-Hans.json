@@ -1041,6 +1041,17 @@
     "sentShort": "已发送。",
     "sent": "已发送，正在截取屏幕…",
     "sentDone": "已发送。截图已更新。",
-    "commandFailed": "Home Assistant did not confirm this choice. Check the menu before trying again."
+    "commandFailed": "Home Assistant did not confirm this choice. Check the menu before trying again.",
+    "shellyButtons": "仪表盘上的 Shelly 按钮",
+    "shellyHidden": "隐藏",
+    "shellyShown": "显示",
+    "shellyHideNow": "立即隐藏",
+    "shellyStillShowing": "仍在仪表盘上显示。",
+    "shellyAllowOnPanel": "在面板上允许",
+    "shellyAuthorizeNeeded": "请在面板上批准 Home Assistant 以更改此设置。",
+    "shellyAuthorizeWaiting": "请查看面板屏幕：勾选“始终允许使用这台计算机进行调试”，然后轻点“允许”。",
+    "shellyAuthorizeStillNeeded": "面板尚未允许 Home Assistant。请重试，并在轻点“允许”前勾选“始终允许使用这台计算机进行调试”。",
+    "shellyAdbUnavailable": "Home Assistant 无法连接到此面板上的 Android Debug Bridge。",
+    "shellyBusy": "另一项操作正在更改此面板。"
   }
 }

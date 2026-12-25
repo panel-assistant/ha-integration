@@ -1041,6 +1041,17 @@
     "sentShort": "Inviato.",
     "sent": "Inviato. Acquisizione della schermata in corso…",
     "sentDone": "Inviato. Schermata aggiornata.",
-    "commandFailed": "Home Assistant did not confirm this choice. Check the menu before trying again."
+    "commandFailed": "Home Assistant did not confirm this choice. Check the menu before trying again.",
+    "shellyButtons": "Pulsanti Shelly sulla dashboard",
+    "shellyHidden": "Nascosti",
+    "shellyShown": "Visibili",
+    "shellyHideNow": "Nascondi ora",
+    "shellyStillShowing": "Ancora visibili sulla dashboard.",
+    "shellyAllowOnPanel": "Consenti sul pannello",
+    "shellyAuthorizeNeeded": "Approva Home Assistant sul pannello per cambiare questa impostazione.",
+    "shellyAuthorizeWaiting": "Guarda lo schermo del pannello: seleziona «Consenti sempre da questo computer», poi tocca Consenti.",
+    "shellyAuthorizeStillNeeded": "Il pannello non ha ancora consentito Home Assistant. Riprova e seleziona «Consenti sempre da questo computer» prima di toccare Consenti.",
+    "shellyAdbUnavailable": "Home Assistant non riesce a raggiungere Android Debug Bridge su questo pannello.",
+    "shellyBusy": "Un’altra operazione sta già modificando questo pannello."
   }
 }

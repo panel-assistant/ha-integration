@@ -60,6 +60,7 @@ INFORMATIONAL = {
     "permissions_turned_off",
     "remove_previous_apps",
     "restart_required",
+    "shelly_overlay_showing",
     "volume_number_removed",
     "wake_word_kept",
 }

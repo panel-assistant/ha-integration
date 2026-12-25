@@ -1041,6 +1041,17 @@
     "sentShort": "Wysłano.",
     "sent": "Wysłano. Trwa tworzenie zrzutu ekranu…",
     "sentDone": "Wysłano. Zrzut ekranu został zaktualizowany.",
-    "commandFailed": "Home Assistant did not confirm this choice. Check the menu before trying again."
+    "commandFailed": "Home Assistant did not confirm this choice. Check the menu before trying again.",
+    "shellyButtons": "Przyciski Shelly na pulpicie",
+    "shellyHidden": "Ukryte",
+    "shellyShown": "Widoczne",
+    "shellyHideNow": "Ukryj teraz",
+    "shellyStillShowing": "Nadal wyświetlają się na pulpicie.",
+    "shellyAllowOnPanel": "Zezwól na panelu",
+    "shellyAuthorizeNeeded": "Zatwierdź Home Assistant na panelu, aby to zmienić.",
+    "shellyAuthorizeWaiting": "Spójrz na ekran panelu: zaznacz „Zawsze zezwalaj z tego komputera”, a potem dotknij Zezwól.",
+    "shellyAuthorizeStillNeeded": "Panel nie zezwolił jeszcze Home Assistant. Spróbuj ponownie i zaznacz „Zawsze zezwalaj z tego komputera” przed dotknięciem Zezwól.",
+    "shellyAdbUnavailable": "Home Assistant nie mógł połączyć się z Android Debug Bridge na tym panelu.",
+    "shellyBusy": "Inna operacja już modyfikuje ten panel."
   }
 }

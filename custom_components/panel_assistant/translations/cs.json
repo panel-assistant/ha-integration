@@ -3781,6 +3781,55 @@
           "ignored": "Tato oprava je skrytá. Zůstane mezi ignorovanými opravami a znovu se objeví, pokud se problém zopakuje.\n\nPostup opravy:\n1. Přečtěte si [nápovědu k sekci Opravy]({learn_more_url}).\n2. Pokud ji chcete znovu vidět, zvolte „Zobrazit ignorované opravy“.\n\n[Další informace]({learn_more_url})"
         }
       }
+    },
+    "shelly_overlay_showing": {
+      "title": "Tlačítka Shelly se na panelu {panel} stále zobrazují",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Tlačítka Shelly se stále zobrazují",
+            "description": "Plovoucí tlačítka Shelly se na panelu {panel} stále zobrazují přes přehled. Můžete je teď skrýt a aplikaci Shelly dál otevírat tlačítkem spouštěče po přejetí nahoru.\n\n1. **Skrýt tlačítka Shelly**\n2. **Ponechat zobrazená**\n\n[Další informace]({learn_more_url})",
+            "menu_options": {
+              "hide_buttons": "Skrýt tlačítka Shelly",
+              "keep_shown": "Ponechat zobrazená"
+            }
+          },
+          "hide_buttons": {
+            "title": "Skrýt tlačítka Shelly na panelu {panel}",
+            "description": "1. Zkontrolujte, že je {panel} zapnutý a dostupný, a zkuste to znovu výběrem Odeslat.\n\n[Další informace]({learn_more_url})"
+          },
+          "authorize_adb": {
+            "title": "Povolit Home Assistant na panelu",
+            "description": "1. Vyberte Odeslat a podívejte se na obrazovku panelu {panel}: zaškrtněte **Vždy povolit z tohoto počítače** a klepněte na **Povolit**. Android může Home Assistant označit jako počítač.\n\nToto schválení umožní Home Assistant skrýt tlačítka Shelly a aktualizovat aplikaci panelu, a panel si ho zapamatuje. Chcete-li ho později odvolat, na většině panelů otevřete **Možnosti pro vývojáře** a vyberte **Odvolat oprávnění pro ladění USB**.\n\n[Další informace]({learn_more_url})"
+          }
+        },
+        "error": {
+          "cannot_connect": "Home Assistant nedostal odpověď od aplikace Panel Assistant na panelu. Zkontrolujte, zda je panel zapnutý, zda na něm běží Panel Assistant a zda žádný firewall nebrání systému Home Assistant v připojení k aplikaci (obvykle na portu 8888). Pak to zkuste znovu.",
+          "invalid_install_address": "Home Assistant nemůže tuto adresu panelu použít. Zadejte IP adresu panelu, například 192.168.1.20, nebo název hostitele složený pouze z písmen, číslic, spojovníků a teček.",
+          "install_resolution_failed": "Home Assistant nemohl ve vaší síti najít panel podle názvu. Zkontrolujte, zda je panel zapnutý a připojený k vaší síti, a zkuste to znovu. Pokud se problém opakuje, restartujte router a zkuste to znovu.",
+          "install_resolution_timeout": "Vyhledávání podle názvu panelu ve vaší síti trvalo příliš dlouho. Zkuste to znovu. Pokud se problém opakuje, restartujte router a zkuste to znovu.",
+          "install_too_many_addresses": "Tomuto názvu odpovídá příliš mnoho adres, takže Home Assistant nedokáže určit, která patří panelu. V nastavení routeru zkontrolujte, zda tento název používá pouze panel, a zkuste to znovu.",
+          "unsafe_install_target": "Home Assistant používá Android Debug Bridge pouze u panelů se soukromou adresou v domácí síti, například 192.168.1.20. Adresa tohoto panelu nebo některá z adres odpovídajících jeho názvu není soukromá. Zkontrolujte, zda je panel připojený k domácí síti a zda se nepřipojuje přes VPN. Pak to zkuste znovu.",
+          "install_target_changed": "Názvu panelu teď odpovídá jiná adresa než před chvílí, a proto Home Assistant postup zastavil. Zkuste to znovu. Pokud se problém opakuje, restartujte router a zkuste to znovu.",
+          "adb_unreachable": "Home Assistant se nemohl připojit k panelu přes Android Debug Bridge (port 5555). Zkontrolujte, zda je panel zapnutý a připojený k vaší síti a zda je na něm Android Debug Bridge zapnutý a povolený pro přístup po síti. Pak to zkuste znovu. Pokud můžete panel připojit k počítači, na kterém máte otevřený tento prohlížeč, nainstalujte aplikaci raději přes USB.",
+          "adb_lease": "Aplikace na panelu odpověděla, ale panel se nemůže spojit se systémem Home Assistant a Android Debug Bridge je vypnutý. Restartujte panel, odemkněte ho, pokud má nastavený zámek obrazovky, počkejte na jeho spuštění a zkuste to znovu. Pokud se tato zpráva objeví znovu a na panelu je aktivní „Režim Hardened“, přímo na panelu znovu zvolte „Režim Relaxed“, na stránce nastavení samotného panelu (port 8888) zapněte volbu „Síťové ADB“ a zkuste to znovu.",
+          "adb_lease_switch_now": "Aplikace panelu odpověděla, ale Android Debug Bridge je na panelu vypnutý a panel se nemůže spojit s Home Assistant. Přístup obnovíte zapnutím pokročilé volby Síťové ADB (Network ADB) v části Systém na vlastní stránce nastavení panelu (port 8888). Panel to nyní umožňuje. Je-li tam zapnutá volba Keep ADB off, zapnutím síťového ADB ji vypnete. Případně obnovte připojení panelu k Home Assistant na portu, který používá Home Assistant.",
+          "adb_lease_switch": "Aplikace na panelu odpověděla, ale panel se nemůže spojit se systémem Home Assistant a Android Debug Bridge je vypnutý. Restartujte panel, odemkněte ho, pokud má nastavený zámek obrazovky, počkejte na jeho spuštění a zkuste to znovu. Pokud panel raději nechcete restartovat, počkejte několik minut (přibližně {minutes}), na stránce nastavení samotného panelu (port 8888) v části Systém zapněte pokročilou volbu Síťové ADB a zkuste to znovu.",
+          "adb_still_unauthorized": "Panel zatím službě Home Assistant neudělil oprávnění nebo si ho nezapamatoval. Zkuste to znovu. Až se na panelu zobrazí žádost, nejprve zaškrtněte „Vždy povolit z tohoto počítače“ a pak klepněte na „Povolit“.",
+          "adb_credential_error": "Home Assistant nemohl přečíst nebo uložit klíč, který používá k připojení k panelu. Problém je v systému Home Assistant, nikoli na panelu. Zkuste to znovu. Pokud se to opět nepodaří, zkontrolujte, zda má Home Assistant volné místo v úložišti, restartujte ho a zkuste to znovu.",
+          "retained_or_ambiguous": "Home Assistant nemohl na tomto panelu zkontrolovat aplikaci Panel Assistant. Na panelu možná zůstala data z předchozí instalace nebo byla odpověď panelu nejednoznačná. Na panelu se nic nezměnilo. Zkuste to ještě jednou. Pokud se tato zpráva zobrazí znovu, postupujte podle pokynů na adrese {recovery_address}. Neodinstalovávejte aplikaci Panel Assistant ani neobnovujte tovární nastavení panelu.",
+          "panel_identity_changed": "Home Assistant nemohl ověřit, že zařízení na této adrese je stále tento panel. V seznamu připojených zařízení na routeru zkontrolujte, zda má panel stále adresu uvedenou v aplikaci Panel Assistant. Pokud se adresa změnila, přidejte panel znovu s jeho aktuální adresou a zkuste to znovu. Pokud se nezměnila, pošlete zprávu vývojáři.",
+          "unknown": "Došlo k neočekávané chybě. Zkuste to znovu. Pokud se chyba opakuje, podívejte se do protokolu systému Home Assistant.",
+          "panel_busy": "Tento panel právě mění jiná operace. Zkuste to znovu po jejím dokončení.",
+          "shelly_overlay_failed": "Home Assistant nemohl na tomto panelu změnit tlačítka Shelly. Zkontrolujte, že je panel zapnutý, a zkuste to znovu."
+        },
+        "abort": {
+          "entry_removed": "1. Tento panel už není v Home Assistant nastavený.\n\n[Další informace]({learn_more_url})"
+        },
+        "progress": {
+          "authorize_adb": "1. Podívejte se na obrazovku panelu {panel}: zaškrtněte **Vždy povolit z tohoto počítače** a klepněte na **Povolit**. Android může Home Assistant označit jako počítač.\n\nJakmile panel souhlas potvrdí, proces bude pokračovat sám.\n\n[Další informace]({learn_more_url})"
+        }
+      }
     }
   },
   "options": {
@@ -3796,11 +3845,13 @@
           "owner_report": "Share hardware details",
           "voice": "Hlas",
           "support": "Support",
-          "undo_replacement": "Undo the replacement"
+          "undo_replacement": "Undo the replacement",
+          "shelly_buttons": "Tlačítka Shelly"
         },
         "menu_option_descriptions": {
           "remove_app": "Vrátí domovskou obrazovku vlastnímu spouštěči panelu a poté aplikaci odinstaluje.",
-          "undo_replacement": "Gives this panel's name, area and entities back to the panel it replaced."
+          "undo_replacement": "Gives this panel's name, area and entities back to the panel it replaced.",
+          "shelly_buttons": "Skryjte nebo zobrazte plovoucí tlačítka Shelly přes přehled."
         }
       },
       "onboarding": {
@@ -3860,6 +3911,13 @@
       "undo_replacement": {
         "title": "Undo the replacement",
         "description": "The panel that is {panel} now took over from another one. Undoing gives the name, area, entities, history and automations back to the old panel.\n\n- The old panel shows as unavailable until it is on and connected. It may ask you to sign in on its screen.\n- The panel that is {panel} now leaves Home Assistant. Its app and settings stay on it, and you can add it again as an extra panel."
+      },
+      "shelly_buttons": {
+        "title": "Tlačítka Shelly na panelu {panel}",
+        "description": "Spouštěč Shelly vykresluje plovoucí tlačítka přes ostatní aplikace. Jejich skrytím zůstane přehled čistý — aplikaci Shelly můžete dál otevřít tlačítkem spouštěče po přejetí nahoru.",
+        "data": {
+          "shelly_overlay": "Tlačítka Shelly na přehledu"
+        }
       }
     },
     "error": {
@@ -3901,7 +3959,9 @@
       "removal_remove_failed": "Panel už má svou domovskou obrazovku zpět, ale Panel Assistant se nepodařilo úplně odebrat. Zkuste to znovu: další pokus dokončí zbývající kroky.",
       "panel_not_connected": "Panel se ještě nepřipojil. Dokončete kroky na jeho stránce nastavení a pak znovu zvolte Hotovo.",
       "send_failed": "The report could not be sent. Select Submit to try again, or choose Manual to copy the report yourself.",
-      "replacement_busy": "Home Assistant is still saving the last change to this panel, or the panel is being updated. Wait a minute, then try again."
+      "replacement_busy": "Home Assistant is still saving the last change to this panel, or the panel is being updated. Wait a minute, then try again.",
+      "panel_busy": "Tento panel právě mění jiná operace. Zkuste to znovu po jejím dokončení.",
+      "shelly_overlay_failed": "Home Assistant nemohl na tomto panelu změnit tlačítka Shelly. Zkontrolujte, že je panel zapnutý, a zkuste to znovu."
     },
     "abort": {
       "store_prerelease_on": "Předběžné verze jsou v obchodě povolené.\n\n[Otevřít Panel Assistant v obchodě]({store_url})",
@@ -3930,6 +3990,12 @@
       "options": {
         "automatic": "Automatic: sends it privately to the developer and shows a reference",
         "manual": "Manual: shows the text to copy into a public GitHub issue"
+      }
+    },
+    "shelly_overlay": {
+      "options": {
+        "hidden": "Skrytá",
+        "shown": "Zobrazená"
       }
     }
   }

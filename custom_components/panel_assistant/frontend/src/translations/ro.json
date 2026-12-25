@@ -1041,6 +1041,17 @@
     "sentShort": "Trimis.",
     "sent": "Trimis. Se face o captură de ecran…",
     "sentDone": "Trimis. Captura de ecran a fost actualizată.",
-    "commandFailed": "Home Assistant did not confirm this choice. Check the menu before trying again."
+    "commandFailed": "Home Assistant did not confirm this choice. Check the menu before trying again.",
+    "shellyButtons": "Butoanele Shelly pe tabloul de bord",
+    "shellyHidden": "Ascunse",
+    "shellyShown": "Vizibile",
+    "shellyHideNow": "Ascunde acum",
+    "shellyStillShowing": "Apar încă pe tabloul de bord.",
+    "shellyAllowOnPanel": "Permite pe panou",
+    "shellyAuthorizeNeeded": "Aprobă Home Assistant pe panou pentru a schimba asta.",
+    "shellyAuthorizeWaiting": "Privește ecranul panoului: bifează „Permite întotdeauna de pe acest computer”, apoi atinge Permite.",
+    "shellyAuthorizeStillNeeded": "Panoul nu a permis încă Home Assistant. Încearcă din nou și bifează „Permite întotdeauna de pe acest computer” înainte de a atinge Permite.",
+    "shellyAdbUnavailable": "Home Assistant nu a putut accesa Android Debug Bridge pe acest panou.",
+    "shellyBusy": "O altă operațiune modifică deja acest panou."
   }
 }

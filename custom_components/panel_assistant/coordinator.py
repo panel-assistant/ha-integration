@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import socket
 import ssl
@@ -109,6 +110,13 @@ from .runtime import PanelSnapshot, async_get_feed_coordinator
 from .saved_account import SavedAccount
 from .session_carrier import SessionCarrier
 from .session_loss import SessionLossLog
+from .shelly_overlay import (
+    async_observe_shelly_overlay,
+    async_reconcile_shelly_overlay_issue,
+    has_shelly_launcher,
+    shelly_overlay_observed,
+    shelly_overlay_shown,
+)
 from .status import PanelStatus, parse_status_response, running_renderer
 from .transport_binding import async_binding_request, binding_issue_id
 from .transport_protocol import (
@@ -255,6 +263,8 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
         self._last_hello: tuple[str | None, tuple[str, ...], int | None] | None = None
         self._refused_hellos: dict[str, tuple[str | None, tuple[str, ...]]] = {}
         self._vendor_recovery = VendorRecovery(self)
+        self._shelly_overlay_probe_key: tuple[str | None, str | None] | None = None
+        self._shelly_overlay_task: asyncio.Task[str | None] | None = None
         self._port_probe: tuple[PanelSession, float] | None = None
         # Since setup, or since the panel's last session ended; None while
         # it is connected.
@@ -998,6 +1008,7 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
             if withheld and entry is not None and probe_current():
                 self._report(entry, *withheld[-1])
             self._vendor_recovery.observe(snapshot)
+            self._maybe_observe_shelly_overlay(snapshot)
             await self._async_keep_recovery(snapshot)
             return snapshot
         if (
@@ -1030,8 +1041,46 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
                     self.hass, entry.entry_id, self._saved_account.address
                 )
         self._vendor_recovery.observe(snapshot)
+        self._maybe_observe_shelly_overlay(snapshot)
         await self._async_keep_recovery(snapshot)
         return snapshot
+
+    def _maybe_observe_shelly_overlay(self, snapshot: PanelSnapshot) -> None:
+        """Schedule one quiet read-only ADB check per session when state is unknown."""
+        entry = self._entry()
+        if (
+            entry is None
+            or not snapshot.health.setup_complete
+            or not snapshot.health.discovery_id
+            or snapshot.health.discovery_id != entry.unique_id
+            or self.identity_mismatch
+            or self.hass.is_stopping
+        ):
+            return
+        async_reconcile_shelly_overlay_issue(self.hass, entry, snapshot=snapshot)
+        if (
+            not has_shelly_launcher(entry, snapshot=snapshot)
+            or shelly_overlay_shown(entry)
+            or CONF_DEVICE_SETUP_OWED in entry.data
+            or shelly_overlay_observed(entry) is not None
+        ):
+            return
+        session = self._session()
+        key = (
+            snapshot.health.discovery_id,
+            None if session is None else session.token,
+        )
+        if self._shelly_overlay_probe_key == key or (
+            self._shelly_overlay_task is not None
+            and not self._shelly_overlay_task.done()
+        ):
+            return
+        self._shelly_overlay_probe_key = key
+        self._shelly_overlay_task = entry.async_create_background_task(
+            self.hass,
+            async_observe_shelly_overlay(self.hass, entry, snapshot=snapshot),
+            f"{DOMAIN} check Shelly overlay on {entry.title}",
+        )
 
     async def _async_keep_recovery(self, snapshot: PanelSnapshot) -> None:
         """Start a rooted panel's missing helper, at most twice per panel boot.

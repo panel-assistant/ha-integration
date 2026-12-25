@@ -1041,6 +1041,17 @@
     "sentShort": "Skickat.",
     "sent": "Skickat. Tar en skärmbild…",
     "sentDone": "Skickat. Skärmbilden har uppdaterats.",
-    "commandFailed": "Home Assistant did not confirm this choice. Check the menu before trying again."
+    "commandFailed": "Home Assistant did not confirm this choice. Check the menu before trying again.",
+    "shellyButtons": "Shellys knappar på instrumentpanelen",
+    "shellyHidden": "Dolda",
+    "shellyShown": "Synliga",
+    "shellyHideNow": "Dölj nu",
+    "shellyStillShowing": "Visas fortfarande på instrumentpanelen.",
+    "shellyAllowOnPanel": "Tillåt på panelen",
+    "shellyAuthorizeNeeded": "Godkänn Home Assistant på panelen för att ändra detta.",
+    "shellyAuthorizeWaiting": "Titta på panelens skärm: markera ”Tillåt alltid från den här datorn” och tryck på Tillåt.",
+    "shellyAuthorizeStillNeeded": "Panelen har inte tillåtit Home Assistant ännu. Försök igen och markera ”Tillåt alltid från den här datorn” innan du trycker på Tillåt.",
+    "shellyAdbUnavailable": "Home Assistant kunde inte nå Android Debug Bridge på den här panelen.",
+    "shellyBusy": "En annan åtgärd ändrar redan den här panelen."
   }
 }

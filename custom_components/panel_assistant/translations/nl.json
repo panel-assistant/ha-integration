@@ -3781,6 +3781,55 @@
           "ignored": "Deze reparatie is verborgen. Ze blijft bij de genegeerde reparaties staan en verschijnt opnieuw als het probleem terugkomt.\n\nOm dit op te lossen:\n1. Lees de [hulp bij Reparaties]({learn_more_url}).\n2. Kies ‘Toon genegeerde reparaties’ om ze terug te zien.\n\n[Meer informatie]({learn_more_url})"
         }
       }
+    },
+    "shelly_overlay_showing": {
+      "title": "Shelly-knoppen worden nog steeds getoond op {panel}",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Shelly-knoppen worden nog steeds getoond",
+            "description": "De zwevende knoppen van Shelly verschijnen nog steeds over het dashboard op {panel}. Je kunt ze nu verbergen en de Shelly-app nog steeds openen via de launcher-knop bij omhoog vegen.\n\n1. **Shelly-knoppen verbergen**\n2. **Zichtbaar houden**\n\n[Meer informatie]({learn_more_url})",
+            "menu_options": {
+              "hide_buttons": "Shelly-knoppen verbergen",
+              "keep_shown": "Zichtbaar houden"
+            }
+          },
+          "hide_buttons": {
+            "title": "Shelly-knoppen verbergen op {panel}",
+            "description": "1. Controleer of {panel} aan staat en bereikbaar is, en selecteer daarna Verzenden om het opnieuw te proberen.\n\n[Meer informatie]({learn_more_url})"
+          },
+          "authorize_adb": {
+            "title": "Home Assistant toestaan op het paneel",
+            "description": "1. Selecteer Verzenden en kijk op het scherm van {panel}: vink **Altijd toestaan vanaf deze computer** aan en tik op **Toestaan**. Android noemt Home Assistant mogelijk een computer.\n\nMet deze goedkeuring kan Home Assistant de Shelly-knoppen verbergen en de paneel-app bijwerken, en het paneel onthoudt dit. Om dit later in te trekken, open je op de meeste panelen **Ontwikkelaarsopties** en selecteer je **USB-foutopsporingsautorisaties intrekken**.\n\n[Meer informatie]({learn_more_url})"
+          }
+        },
+        "error": {
+          "cannot_connect": "Home Assistant kreeg geen antwoord van Panel Assistant op het paneel. Controleer of het paneel aanstaat, of Panel Assistant erop draait en of er geen firewall is die de verbinding van Home Assistant met het paneel blokkeert (meestal via poort 8888). Probeer het daarna opnieuw.",
+          "invalid_install_address": "Home Assistant kan dit paneeladres niet gebruiken. Gebruik het IP-adres van het paneel, bijvoorbeeld 192.168.1.20, of een hostnaam met alleen letters, cijfers, koppeltekens en punten.",
+          "install_resolution_failed": "Home Assistant kon het paneel niet op naam vinden in je netwerk. Controleer of het paneel aanstaat en met je netwerk is verbonden en probeer het daarna opnieuw. Blijft dit gebeuren, start dan je router opnieuw op en probeer het nogmaals.",
+          "install_resolution_timeout": "Het opzoeken van de naam van het paneel in je netwerk duurde te lang. Probeer het opnieuw. Blijft dit gebeuren, start dan je router opnieuw op en probeer het nogmaals.",
+          "install_too_many_addresses": "Deze naam verwijst naar te veel adressen. Daardoor kan Home Assistant niet bepalen welk adres bij het paneel hoort. Controleer in je router of alleen het paneel deze naam gebruikt en probeer het daarna opnieuw.",
+          "unsafe_install_target": "Home Assistant gebruikt Android Debug Bridge alleen voor een paneel met een privéadres op het thuisnetwerk, bijvoorbeeld 192.168.1.20. Het adres van dit paneel of een van de adressen waarnaar de naam van het paneel verwijst, is geen privéadres. Controleer of het paneel met je thuisnetwerk is verbonden en of de verbinding niet via een VPN loopt. Probeer het daarna opnieuw.",
+          "install_target_changed": "De naam van het paneel verwijst nu naar een ander adres dan zojuist. Daarom heeft Home Assistant de poging gestopt. Probeer het opnieuw. Blijft dit gebeuren, start dan je router opnieuw op en probeer het nogmaals.",
+          "adb_unreachable": "Home Assistant kon het paneel niet bereiken via Android Debug Bridge (poort 5555). Controleer of het paneel aanstaat en met je netwerk is verbonden en of Android Debug Bridge op het paneel is ingeschakeld en via het netwerk is toegestaan. Probeer het daarna opnieuw. Kun je het paneel aansluiten op de computer waarop je deze pagina bekijkt? Installeer de app dan via USB.",
+          "adb_lease": "De app op het paneel heeft geantwoord, maar het paneel kan Home Assistant niet bereiken en Android Debug Bridge staat uit. Start het paneel opnieuw op en ontgrendel het als er een schermvergrendeling is ingesteld. Wacht tot het is opgestart en probeer het daarna opnieuw. Komt deze melding terug en staat het paneel in de modus Hardened, zet het dan op het paneel zelf terug in de Relaxed-modus. Schakel vervolgens Netwerk-ADB in op de eigen instellingenpagina van het paneel (poort 8888) en probeer het opnieuw.",
+          "adb_lease_switch_now": "De app op het paneel heeft geantwoord, maar Android Debug Bridge staat uit en het paneel kan Home Assistant niet bereiken. Open de eigen instellingenpagina van het paneel (poort 8888) en schakel **Netwerk-ADB** in onder **Systeem**, bij de geavanceerde instellingen. Het paneel staat dit nu toe. Als **Keep ADB off** aanstaat, schakel je die instelling hiermee uit. Je kunt ook de verbinding van het paneel met de eigen poort van Home Assistant herstellen.",
+          "adb_lease_switch": "De app op het paneel heeft geantwoord, maar het paneel kan Home Assistant niet bereiken en Android Debug Bridge staat uit. Start het paneel opnieuw op en ontgrendel het als er een schermvergrendeling is ingesteld. Wacht tot het is opgestart en probeer het daarna opnieuw. Wil je het paneel liever niet opnieuw opstarten, wacht dan een paar minuten (ongeveer {minutes}). Schakel daarna Netwerk-ADB in op de eigen instellingenpagina van het paneel (poort 8888), onder Systeem bij de geavanceerde instellingen. Probeer het vervolgens opnieuw.",
+          "adb_still_unauthorized": "Het paneel heeft Home Assistant nog geen toestemming gegeven of heeft die toestemming niet onthouden. Probeer het opnieuw. Als het paneel om toestemming vraagt, vink dan ‘Altijd toestaan vanaf deze computer’ aan voordat je op ‘Toestaan’ tikt.",
+          "adb_credential_error": "Home Assistant kon de sleutel voor de verbinding met het paneel niet lezen of opslaan. Het probleem zit in Home Assistant, niet op het paneel. Probeer het opnieuw. Lukt het nog steeds niet, controleer dan of Home Assistant vrije opslagruimte heeft, start Home Assistant opnieuw op en probeer het nogmaals.",
+          "retained_or_ambiguous": "Home Assistant kon Panel Assistant op dit paneel niet controleren. Mogelijk zijn er nog gegevens van een eerdere installatie aanwezig of was het antwoord van het paneel onduidelijk. Er is niets aan het paneel gewijzigd. Probeer het nog één keer. Verschijnt deze melding opnieuw, volg dan de stappen op {recovery_address}. Verwijder Panel Assistant niet en reset het paneel niet.",
+          "panel_identity_changed": "Home Assistant kon niet bevestigen dat het apparaat op dit adres nog steeds dit paneel is. Controleer in de lijst met verbonden apparaten van je router of het paneel nog steeds het adres heeft dat Panel Assistant toont. Is het adres veranderd, voeg het paneel dan opnieuw toe met het huidige adres en probeer het daarna opnieuw. Is het adres hetzelfde gebleven, stuur dan een rapport naar de ontwikkelaar.",
+          "unknown": "Er is iets onverwachts misgegaan. Probeer het opnieuw. Blijft dit gebeuren, kijk dan in het logboek van Home Assistant.",
+          "panel_busy": "Een andere bewerking wijzigt dit paneel al. Probeer het opnieuw zodra die klaar is.",
+          "shelly_overlay_failed": "Home Assistant kon de Shelly-knoppen op dit paneel niet wijzigen. Controleer of het paneel aan staat en probeer het opnieuw."
+        },
+        "abort": {
+          "entry_removed": "1. Dit paneel is niet meer ingesteld in Home Assistant.\n\n[Meer informatie]({learn_more_url})"
+        },
+        "progress": {
+          "authorize_adb": "1. Kijk op het scherm van {panel}: vink **Altijd toestaan vanaf deze computer** aan en tik op **Toestaan**. Android noemt Home Assistant mogelijk een computer.\n\nDit gaat vanzelf verder zodra het paneel het toestaat.\n\n[Meer informatie]({learn_more_url})"
+        }
+      }
     }
   },
   "options": {
@@ -3796,11 +3845,13 @@
           "owner_report": "Share hardware details",
           "voice": "Spraak",
           "support": "Support",
-          "undo_replacement": "Undo the replacement"
+          "undo_replacement": "Undo the replacement",
+          "shelly_buttons": "Shelly-knoppen"
         },
         "menu_option_descriptions": {
           "remove_app": "Geeft het startscherm terug aan de eigen launcher van het paneel en verwijdert daarna de app.",
-          "undo_replacement": "Gives this panel's name, area and entities back to the panel it replaced."
+          "undo_replacement": "Gives this panel's name, area and entities back to the panel it replaced.",
+          "shelly_buttons": "Verberg of toon de zwevende Shelly-knoppen over het dashboard."
         }
       },
       "onboarding": {
@@ -3860,6 +3911,13 @@
       "undo_replacement": {
         "title": "Undo the replacement",
         "description": "The panel that is {panel} now took over from another one. Undoing gives the name, area, entities, history and automations back to the old panel.\n\n- The old panel shows as unavailable until it is on and connected. It may ask you to sign in on its screen.\n- The panel that is {panel} now leaves Home Assistant. Its app and settings stay on it, and you can add it again as an extra panel."
+      },
+      "shelly_buttons": {
+        "title": "Shelly-knoppen op {panel}",
+        "description": "De Shelly-launcher tekent zwevende knoppen over andere apps. Door ze te verbergen blijft het dashboard overzichtelijk — je kunt de Shelly-app nog steeds openen via de launcher-knop bij omhoog vegen.",
+        "data": {
+          "shelly_overlay": "Shelly-knoppen op het dashboard"
+        }
       }
     },
     "error": {
@@ -3901,7 +3959,9 @@
       "removal_remove_failed": "Het paneel heeft zijn startscherm al terug, maar Panel Assistant kon niet volledig worden weggehaald. Probeer het opnieuw: een nieuwe poging maakt de rest af.",
       "panel_not_connected": "Het paneel heeft nog geen verbinding gemaakt. Rond de stappen op de installatiepagina af en klik dan opnieuw op Klaar.",
       "send_failed": "The report could not be sent. Select Submit to try again, or choose Manual to copy the report yourself.",
-      "replacement_busy": "Home Assistant is still saving the last change to this panel, or the panel is being updated. Wait a minute, then try again."
+      "replacement_busy": "Home Assistant is still saving the last change to this panel, or the panel is being updated. Wait a minute, then try again.",
+      "panel_busy": "Een andere bewerking wijzigt dit paneel al. Probeer het opnieuw zodra die klaar is.",
+      "shelly_overlay_failed": "Home Assistant kon de Shelly-knoppen op dit paneel niet wijzigen. Controleer of het paneel aan staat en probeer het opnieuw."
     },
     "abort": {
       "store_prerelease_on": "Voorlopige versies zijn ingeschakeld in de winkel.\n\n[Panel Assistant openen in de winkel]({store_url})",
@@ -3930,6 +3990,12 @@
       "options": {
         "automatic": "Automatic: sends it privately to the developer and shows a reference",
         "manual": "Manual: shows the text to copy into a public GitHub issue"
+      }
+    },
+    "shelly_overlay": {
+      "options": {
+        "hidden": "Verborgen",
+        "shown": "Zichtbaar"
       }
     }
   }

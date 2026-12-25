@@ -3781,6 +3781,55 @@
           "ignored": "Această remediere este ascunsă. Rămâne în lista de remedieri ignorate și reapare dacă problema revine.\n\nPași de remediere\n1. Citește [ajutorul pentru remedieri]({learn_more_url}).\n2. Alege „Afișează reparațiile ignorate” pentru a vedea din nou remedierea.\n\n[Află mai multe]({learn_more_url})"
         }
       }
+    },
+    "shelly_overlay_showing": {
+      "title": "Butoanele Shelly apar încă pe {panel}",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Butoanele Shelly apar încă",
+            "description": "Butoanele plutitoare Shelly apar încă peste tabloul de bord pe {panel}. Le poți ascunde acum și poți deschide în continuare aplicația Shelly din butonul lansatorului la glisarea în sus.\n\n1. **Ascunde butoanele Shelly**\n2. **Păstrează-le vizibile**\n\n[Află mai multe]({learn_more_url})",
+            "menu_options": {
+              "hide_buttons": "Ascunde butoanele Shelly",
+              "keep_shown": "Păstrează-le vizibile"
+            }
+          },
+          "hide_buttons": {
+            "title": "Ascunde butoanele Shelly pe {panel}",
+            "description": "1. Verifică dacă {panel} este pornit și accesibil, apoi selectează Trimite pentru a încerca din nou.\n\n[Află mai multe]({learn_more_url})"
+          },
+          "authorize_adb": {
+            "title": "Permite Home Assistant pe panou",
+            "description": "1. Selectează Trimite, apoi privește ecranul {panel}: bifează **Permite întotdeauna de pe acest computer** și atinge **Permite**. Android poate numi Home Assistant computer.\n\nAceastă aprobare permite Home Assistant să ascundă butoanele Shelly și să actualizeze aplicația panoului, iar panoul o reține. Pentru a o retrage mai târziu, pe majoritatea panourilor deschide **Opțiuni dezvoltator** și selectează **Revocă autorizările de depanare USB**.\n\n[Află mai multe]({learn_more_url})"
+          }
+        },
+        "error": {
+          "cannot_connect": "Home Assistant nu a primit niciun răspuns de la Panel Assistant de pe panou. Verifică dacă panoul este pornit, dacă Panel Assistant rulează pe el și dacă niciun firewall nu blochează conexiunea de la Home Assistant la panou (de obicei pe portul 8888), apoi încearcă din nou.",
+          "invalid_install_address": "Home Assistant nu poate folosi această adresă a panoului. Folosește adresa IP a panoului, de exemplu 192.168.1.20, sau un nume de gazdă care conține doar litere, cifre, cratime și puncte.",
+          "install_resolution_failed": "Home Assistant nu a putut găsi panoul după nume în rețeaua ta. Verifică dacă panoul este pornit și conectat la rețeaua ta, apoi încearcă din nou. Dacă problema persistă, repornește routerul și încearcă din nou.",
+          "install_resolution_timeout": "Căutarea panoului după nume în rețeaua ta a durat prea mult. Încearcă din nou. Dacă problema persistă, repornește routerul și încearcă din nou.",
+          "install_too_many_addresses": "Acest nume corespunde prea multor adrese, iar Home Assistant nu poate determina care dintre ele este adresa panoului. Verifică în router dacă doar panoul folosește acest nume, apoi încearcă din nou.",
+          "unsafe_install_target": "Home Assistant folosește Android Debug Bridge doar pentru panouri cu o adresă privată în rețeaua de acasă, de exemplu 192.168.1.20. Adresa acestui panou sau una dintre adresele care corespund numelui său nu este privată. Verifică dacă panoul este conectat la rețeaua de acasă fără a trece printr-un VPN, apoi încearcă din nou.",
+          "install_target_changed": "Numele panoului corespunde acum altei adrese decât acum câteva clipe, așa că Home Assistant a oprit operațiunea. Încearcă din nou. Dacă problema persistă, repornește routerul și încearcă din nou.",
+          "adb_unreachable": "Home Assistant nu a putut comunica cu panoul prin Android Debug Bridge (portul 5555). Verifică dacă panoul este pornit și conectat la rețeaua ta și dacă Android Debug Bridge este activat pe panou și permite conexiuni prin rețea, apoi încearcă din nou. Dacă poți conecta panoul la computerul pe care vezi această pagină, instalează aplicația prin USB.",
+          "adb_lease": "Aplicația de pe panou a răspuns, dar panoul nu se poate conecta la Home Assistant, iar Android Debug Bridge este dezactivat. Repornește panoul, deblochează-l dacă are activată blocarea ecranului, așteaptă să pornească, apoi încearcă din nou. Dacă mesajul reapare și panoul este în modul Hardened, treci înapoi la modul Relaxed direct pe panou, activează ADB prin rețea pe pagina de setări a panoului (portul 8888), apoi încearcă din nou.",
+          "adb_lease_switch_now": "Aplicația de pe panou a răspuns, dar Android Debug Bridge (ADB) este dezactivat pe acest panou, iar panoul nu poate ajunge la Home Assistant. Pentru a restabili accesul ADB, activează ADB prin rețea pe pagina de setări a panoului (portul 8888), în secțiunea Sistem (setare avansată). Panoul permite această acțiune acum. Dacă opțiunea Menține ADB dezactivat este activă acolo, activarea ADB prin rețea o dezactivează. Sau permite din nou panoului să se conecteze la Home Assistant pe portul propriu al Home Assistant.",
+          "adb_lease_switch": "Aplicația de pe panou a răspuns, dar panoul nu se poate conecta la Home Assistant, iar Android Debug Bridge este dezactivat. Repornește panoul, deblochează-l dacă are activată blocarea ecranului, așteaptă să pornească, apoi încearcă din nou. Dacă preferi să nu îl repornești, așteaptă câteva minute (aproximativ {minutes}), activează ADB prin rețea pe pagina de setări a panoului (portul 8888), în secțiunea Sistem (setare avansată), apoi încearcă din nou.",
+          "adb_still_unauthorized": "Panoul nu a autorizat încă accesul pentru Home Assistant sau nu a reținut autorizarea. Încearcă din nou și, când apare solicitarea pe panou, bifează „Permite întotdeauna de pe acest computer” înainte de a apăsa pe „Permite”.",
+          "adb_credential_error": "Home Assistant nu a putut citi sau salva cheia pe care o folosește pentru a se conecta la panou. Problema este în Home Assistant, nu pe panou. Încearcă din nou. Dacă tot nu funcționează, verifică dacă Home Assistant are spațiu de stocare liber, repornește Home Assistant și încearcă din nou.",
+          "retained_or_ambiguous": "Home Assistant nu a putut verifica aplicația Panel Assistant pe acest panou. Este posibil să fi rămas date de la o instalare anterioară sau ca răspunsul panoului să fi fost neclar. Nu s-a făcut nicio modificare pe panou. Mai încearcă o dată. Dacă mesajul reapare, urmează pașii de la {recovery_address}. Nu dezinstala Panel Assistant și nu reseta panoul.",
+          "panel_identity_changed": "Home Assistant nu a putut confirma că dispozitivul de la această adresă este în continuare acest panou. Verifică în lista dispozitivelor conectate la router dacă panoul are în continuare adresa afișată în Panel Assistant. Dacă adresa s-a schimbat, adaugă din nou panoul folosind adresa actuală, apoi încearcă din nou. Dacă adresa este aceeași, trimite un raport dezvoltatorului.",
+          "unknown": "A apărut o eroare neașteptată. Încearcă din nou. Dacă eroarea persistă, verifică jurnalul Home Assistant.",
+          "panel_busy": "O altă operațiune modifică deja acest panou. Încearcă din nou după ce se termină.",
+          "shelly_overlay_failed": "Home Assistant nu a putut schimba butoanele Shelly pe acest panou. Verifică dacă panoul este pornit și încearcă din nou."
+        },
+        "abort": {
+          "entry_removed": "1. Acest panou nu mai este configurat în Home Assistant.\n\n[Află mai multe]({learn_more_url})"
+        },
+        "progress": {
+          "authorize_adb": "1. Privește ecranul {panel}: bifează **Permite întotdeauna de pe acest computer** și atinge **Permite**. Android poate numi Home Assistant computer.\n\nProcesul continuă automat de îndată ce panoul aprobă.\n\n[Află mai multe]({learn_more_url})"
+        }
+      }
     }
   },
   "options": {
@@ -3796,11 +3845,13 @@
           "owner_report": "Share hardware details",
           "voice": "Voce",
           "support": "Support",
-          "undo_replacement": "Undo the replacement"
+          "undo_replacement": "Undo the replacement",
+          "shelly_buttons": "Butoane Shelly"
         },
         "menu_option_descriptions": {
           "remove_app": "Redă ecranul de pornire lansatorului propriu al panoului, apoi dezinstalează aplicația.",
-          "undo_replacement": "Gives this panel's name, area and entities back to the panel it replaced."
+          "undo_replacement": "Gives this panel's name, area and entities back to the panel it replaced.",
+          "shelly_buttons": "Ascunde sau afișează butoanele plutitoare Shelly peste tabloul de bord."
         }
       },
       "onboarding": {
@@ -3860,6 +3911,13 @@
       "undo_replacement": {
         "title": "Undo the replacement",
         "description": "The panel that is {panel} now took over from another one. Undoing gives the name, area, entities, history and automations back to the old panel.\n\n- The old panel shows as unavailable until it is on and connected. It may ask you to sign in on its screen.\n- The panel that is {panel} now leaves Home Assistant. Its app and settings stay on it, and you can add it again as an extra panel."
+      },
+      "shelly_buttons": {
+        "title": "Butoane Shelly pe {panel}",
+        "description": "Lansatorul Shelly desenează butoane plutitoare peste alte aplicații. Ascunderea lor păstrează tabloul de bord curat — poți deschide în continuare aplicația Shelly din butonul lansatorului la glisarea în sus.",
+        "data": {
+          "shelly_overlay": "Butoanele Shelly pe tabloul de bord"
+        }
       }
     },
     "error": {
@@ -3901,7 +3959,9 @@
       "removal_remove_failed": "The panel already has its home screen back, but Panel Assistant could not be removed completely. Try again: a retry finishes what is left.",
       "panel_not_connected": "Panoul nu s-a conectat încă. Parcurge pașii de pe pagina lui de configurare, apoi alege din nou Gata.",
       "send_failed": "The report could not be sent. Select Submit to try again, or choose Manual to copy the report yourself.",
-      "replacement_busy": "Home Assistant is still saving the last change to this panel, or the panel is being updated. Wait a minute, then try again."
+      "replacement_busy": "Home Assistant is still saving the last change to this panel, or the panel is being updated. Wait a minute, then try again.",
+      "panel_busy": "O altă operațiune modifică deja acest panou. Încearcă din nou după ce se termină.",
+      "shelly_overlay_failed": "Home Assistant nu a putut schimba butoanele Shelly pe acest panou. Verifică dacă panoul este pornit și încearcă din nou."
     },
     "abort": {
       "store_prerelease_on": "Versiunile preliminare sunt activate în magazin.\n\n[Deschide Panel Assistant în magazin]({store_url})",
@@ -3930,6 +3990,12 @@
       "options": {
         "automatic": "Automatic: sends it privately to the developer and shows a reference",
         "manual": "Manual: shows the text to copy into a public GitHub issue"
+      }
+    },
+    "shelly_overlay": {
+      "options": {
+        "hidden": "Ascunse",
+        "shown": "Vizibile"
       }
     }
   }

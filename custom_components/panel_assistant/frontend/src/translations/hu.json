@@ -1041,6 +1041,17 @@
     "sentShort": "Elküldve.",
     "sent": "Elküldve. Képernyőkép készítése…",
     "sentDone": "Elküldve. A képernyőkép frissült.",
-    "commandFailed": "Home Assistant did not confirm this choice. Check the menu before trying again."
+    "commandFailed": "Home Assistant did not confirm this choice. Check the menu before trying again.",
+    "shellyButtons": "Shelly gombok az irányítópulton",
+    "shellyHidden": "Rejtett",
+    "shellyShown": "Látható",
+    "shellyHideNow": "Elrejtés most",
+    "shellyStillShowing": "Még mindig látszanak az irányítópulton.",
+    "shellyAllowOnPanel": "Engedélyezés a panelen",
+    "shellyAuthorizeNeeded": "A módosításhoz hagyja jóvá a Home Assistantot a panelen.",
+    "shellyAuthorizeWaiting": "Nézzen a panel képernyőjére: jelölje be a „Mindig engedélyezze erről a számítógépről” lehetőséget, majd koppintson az Engedélyezés gombra.",
+    "shellyAuthorizeStillNeeded": "A panel még nem engedélyezte a Home Assistantot. Próbálja újra, és az Engedélyezés előtt jelölje be a „Mindig engedélyezze erről a számítógépről” lehetőséget.",
+    "shellyAdbUnavailable": "A Home Assistant nem érte el az Android Debug Bridge szolgáltatást ezen a panelen.",
+    "shellyBusy": "Egy másik művelet már módosítja ezt a panelt."
   }
 }

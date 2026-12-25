@@ -1041,6 +1041,17 @@
     "sentShort": "Enviado.",
     "sent": "Enviado. Capturando a tela…",
     "sentDone": "Enviado. Captura de tela atualizada.",
-    "commandFailed": "Home Assistant did not confirm this choice. Check the menu before trying again."
+    "commandFailed": "Home Assistant did not confirm this choice. Check the menu before trying again.",
+    "shellyButtons": "Botões da Shelly no painel",
+    "shellyHidden": "Ocultos",
+    "shellyShown": "Visíveis",
+    "shellyHideNow": "Ocultar agora",
+    "shellyStillShowing": "Ainda aparecem no painel.",
+    "shellyAllowOnPanel": "Permitir no painel",
+    "shellyAuthorizeNeeded": "Aprove o Home Assistant no painel para alterar isso.",
+    "shellyAuthorizeWaiting": "Olhe para a tela do painel: marque “Sempre permitir a partir deste computador” e toque em Permitir.",
+    "shellyAuthorizeStillNeeded": "O painel ainda não permitiu o Home Assistant. Tente novamente e marque “Sempre permitir a partir deste computador” antes de tocar em Permitir.",
+    "shellyAdbUnavailable": "O Home Assistant não conseguiu acessar o Android Debug Bridge neste painel.",
+    "shellyBusy": "Outra operação já está alterando este painel."
   }
 }

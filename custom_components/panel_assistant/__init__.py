@@ -143,6 +143,7 @@ from .runtime import (
     async_get_panel_backups,
 )
 from .session_carrier import SessionCarrier
+from .shelly_overlay import async_delete_shelly_overlay_issue
 from .sidebar_report import async_setup_sidebar_report
 from .transport import async_delete_merged_identity_issue, async_setup_transport
 from .transport_binding import async_discard_binding_request
@@ -730,6 +731,7 @@ async def async_unload_entry(hass: HomeAssistant, entry: HaPaneldConfigEntry) ->
         await entry.runtime_data.voice_setup()
     async_delete_microphone_issue(hass, entry.entry_id)
     vendor_recovery.async_delete_update_issue(hass, entry.entry_id)
+    async_delete_shelly_overlay_issue(hass, entry.entry_id)
     async_delete_wake_word_issues(hass, entry)
     unloaded = await hass.config_entries.async_unload_platforms(
         entry, entry.runtime_data.platforms

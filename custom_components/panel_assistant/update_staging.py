@@ -68,6 +68,7 @@ from .session_carrier import (
     SessionFirst,
     SessionNotServedError,
 )
+from .shelly_overlay import async_record_shelly_overlay, shelly_overlay_shown
 from .transport_sessions import async_get_sessions, session_manages
 from .update_errors import UPDATE_LOGGER as _LOGGER
 from .update_errors import (
@@ -823,6 +824,10 @@ class BuildDelivery:
                     descriptor,
                     expected_root_mode=installed.root_mode,
                     report_denials=turned_off_reporter(hass, self._entry_id),
+                    keep_shelly_overlay=shelly_overlay_shown(entry),
+                    on_shelly_overlay=None
+                    if entry is None
+                    else lambda mode: async_record_shelly_overlay(hass, entry, mode),
                 )
                 is not LaunchOutcome.STARTED
             ):

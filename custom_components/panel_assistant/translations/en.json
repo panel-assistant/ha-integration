@@ -3781,6 +3781,55 @@
           "update_not_confirmed": "Home Assistant could not confirm that {panel} now has the newer WebView, so it may still get the older dashboard. If the panel is switched off or disconnected, the update may not have started.\n\nTo fix:\n1. Check that {panel} is switched on and connected to Home Assistant.\n2. If **Settings** > **Updates** offers an update for {panel}, install it.\n3. If not, there is nothing more to do now. This Repair may close for now, and can come back when a suitable update is ready.\n\n[Learn more]({learn_more_url})"
         }
       }
+    },
+    "shelly_overlay_showing": {
+      "title": "Shelly's buttons are still showing on {panel}",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Shelly's buttons are still showing",
+            "description": "Shelly's floating buttons are still appearing over the dashboard on {panel}. You can hide them now and still open Shelly's app from the swipe-up launcher button.\n\n1. **Hide Shelly's buttons**\n2. **Keep them shown**\n\n[Learn more]({learn_more_url})",
+            "menu_options": {
+              "hide_buttons": "Hide Shelly's buttons",
+              "keep_shown": "Keep them shown"
+            }
+          },
+          "hide_buttons": {
+            "title": "Hide Shelly's buttons on {panel}",
+            "description": "1. Check that {panel} is on and reachable, then select Submit to try again.\n\n[Learn more]({learn_more_url})"
+          },
+          "authorize_adb": {
+            "title": "Allow Home Assistant on the panel",
+            "description": "1. Select Submit, then look at the screen of {panel}: tick **Always allow from this computer**, then tap **Allow**. Android may call Home Assistant a computer.\n\nThis approval lets Home Assistant hide Shelly's buttons and update the panel's app, and the panel remembers it. To withdraw it later, on most panels open **Developer options** and select **Revoke USB debugging authorizations**.\n\n[Learn more]({learn_more_url})"
+          }
+        },
+        "error": {
+          "cannot_connect": "Home Assistant could not get an answer from Panel Assistant on the panel. Check that the panel is on, that Panel Assistant is running on it, and that no firewall stops Home Assistant from connecting to it (usually on port 8888), then try again.",
+          "invalid_install_address": "Home Assistant cannot use this panel address. Use the panel's IP address, such as 192.168.1.20, or a hostname made only of letters, numbers, hyphens and dots.",
+          "install_resolution_failed": "Home Assistant could not find the panel by its name on your network. Check that the panel is on and connected to your network, then try again. If it keeps happening, restart your router and try again.",
+          "install_resolution_timeout": "Looking up the panel's name on your network took too long. Try again. If it keeps happening, restart your router and try again.",
+          "install_too_many_addresses": "This name leads to too many addresses for Home Assistant to tell which one is the panel. In your router, check that only the panel uses this name, then try again.",
+          "unsafe_install_target": "Home Assistant uses the Android Debug Bridge only with a panel at a private home network address, such as 192.168.1.20. This panel's address, or one its name leads to, is not a private one. Check that the panel is connected to your home network and not through a VPN, then try again.",
+          "install_target_changed": "The panel's name now leads to a different address than it did a moment ago, so Home Assistant stopped. Try again. If it keeps happening, restart your router and try again.",
+          "adb_unreachable": "Home Assistant could not reach the panel over the Android Debug Bridge (port 5555). Check that the panel is on and connected to your network, and that Android Debug Bridge is turned on and allowed over the network on the panel, then try again. If you can plug the panel into the computer you are browsing on, install over USB instead.",
+          "adb_lease": "The panel app answered, but the panel cannot reach Home Assistant and the Android Debug Bridge is off. To fix this, restart the panel, unlock it if it has a screen lock, wait for it to start, then try again. If this message comes back and the panel is in Hardened mode, switch it back to Relaxed mode at the panel itself, turn on Network ADB on the panel's own settings page (port 8888), then try again.",
+          "adb_lease_switch_now": "The panel app answered, but the Android Debug Bridge is off on this panel and the panel cannot reach Home Assistant. To get it back, turn on Network ADB on the panel's own settings page (port 8888), under System (an advanced setting). The panel allows this now. If Keep ADB off is on there, this switches it off. Or let the panel reach Home Assistant again (its connection to Home Assistant's own port).",
+          "adb_lease_switch": "The panel app answered, but the panel cannot reach Home Assistant and the Android Debug Bridge is off. To fix this, restart the panel, unlock it if it has a screen lock, wait for it to start, then try again. If you would rather not restart it, wait a few minutes (about {minutes}), turn on Network ADB on the panel's own settings page (port 8888), under System (an advanced setting), then try again.",
+          "adb_still_unauthorized": "The panel has not allowed Home Assistant yet, or did not remember it. Try again and, when the panel asks, tick Always allow from this computer before you tap Allow.",
+          "adb_credential_error": "Home Assistant could not read or save the key it uses to connect to the panel. The problem is in Home Assistant, not on the panel. Try again. If it still fails, check that Home Assistant has free storage space, restart it, then try again.",
+          "retained_or_ambiguous": "Home Assistant could not check Panel Assistant on this panel. Data may be left from an earlier install, or the panel's answer was unclear. No panel change was made. Try once more; if this appears again, follow the steps at {recovery_address}. Do not uninstall Panel Assistant or reset the panel.",
+          "panel_identity_changed": "Home Assistant could not confirm that the device at this address is still this panel. In your router's connected devices, check that the panel still has the address shown in Panel Assistant. If the address has changed, add the panel again at its current address, then try again. If it is the same, send a report to the developer.",
+          "unknown": "Something unexpected went wrong. Try again. If it keeps happening, check Home Assistant's log.",
+          "panel_busy": "Another operation is already changing this panel. Try again when it has finished.",
+          "shelly_overlay_failed": "Home Assistant could not change Shelly's buttons on this panel. Check that the panel is on and try again."
+        },
+        "abort": {
+          "entry_removed": "1. This panel is no longer set up in Home Assistant.\n\n[Learn more]({learn_more_url})"
+        },
+        "progress": {
+          "authorize_adb": "1. Look at the screen of {panel}: tick **Always allow from this computer**, then tap **Allow**. Android may call Home Assistant a computer.\n\nThis carries on by itself once the panel allows it.\n\n[Learn more]({learn_more_url})"
+        }
+      }
     }
   },
   "options": {
@@ -3796,11 +3845,13 @@
           "owner_report": "Share hardware details",
           "voice": "Voice",
           "support": "Support",
-          "undo_replacement": "Undo the replacement"
+          "undo_replacement": "Undo the replacement",
+          "shelly_buttons": "Shelly's buttons"
         },
         "menu_option_descriptions": {
           "remove_app": "Gives the home screen back to the panel's own launcher, then uninstalls the app.",
-          "undo_replacement": "Gives this panel's name, area and entities back to the panel it replaced."
+          "undo_replacement": "Gives this panel's name, area and entities back to the panel it replaced.",
+          "shelly_buttons": "Hide or show Shelly's floating buttons over the dashboard."
         }
       },
       "onboarding": {
@@ -3860,6 +3911,13 @@
       "undo_replacement": {
         "title": "Undo the replacement",
         "description": "The panel that is {panel} now took over from another one. Undoing gives the name, area, entities, history and automations back to the old panel.\n\n- The old panel shows as unavailable until it is on and connected. It may ask you to sign in on its screen.\n- The panel that is {panel} now leaves Home Assistant. Its app and settings stay on it, and you can add it again as an extra panel."
+      },
+      "shelly_buttons": {
+        "title": "Shelly's buttons on {panel}",
+        "description": "Shelly's launcher draws floating buttons over other apps. Hiding them keeps the dashboard clear — you can still open Shelly's app from the swipe-up launcher button.",
+        "data": {
+          "shelly_overlay": "Shelly's buttons on the dashboard"
+        }
       }
     },
     "error": {
@@ -3901,7 +3959,9 @@
       "removal_remove_failed": "The panel already has its home screen back, but Panel Assistant could not be removed completely. Try again: a retry finishes what is left.",
       "panel_not_connected": "The panel hasn't connected yet. Finish the steps on its setup page, then select Done again.",
       "send_failed": "The report could not be sent. Select Submit to try again, or choose Manual to copy the report yourself.",
-      "replacement_busy": "Home Assistant is still saving the last change to this panel, or the panel is being updated. Wait a minute, then try again."
+      "replacement_busy": "Home Assistant is still saving the last change to this panel, or the panel is being updated. Wait a minute, then try again.",
+      "panel_busy": "Another operation is already changing this panel. Try again when it has finished.",
+      "shelly_overlay_failed": "Home Assistant could not change Shelly's buttons on this panel. Check that the panel is on and try again."
     },
     "abort": {
       "store_prerelease_on": "Pre-releases are enabled in the store.\n\n[Open Panel Assistant in the store]({store_url})",
@@ -3930,6 +3990,12 @@
       "options": {
         "automatic": "Automatic: sends it privately to the developer and shows a reference",
         "manual": "Manual: shows the text to copy into a public GitHub issue"
+      }
+    },
+    "shelly_overlay": {
+      "options": {
+        "hidden": "Hidden",
+        "shown": "Shown"
       }
     }
   }

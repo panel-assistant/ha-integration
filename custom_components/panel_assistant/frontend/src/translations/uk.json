@@ -1041,6 +1041,17 @@
     "sentShort": "Надіслано.",
     "sent": "Надіслано. Створюється знімок екрана…",
     "sentDone": "Надіслано. Знімок екрана оновлено.",
-    "commandFailed": "Home Assistant did not confirm this choice. Check the menu before trying again."
+    "commandFailed": "Home Assistant did not confirm this choice. Check the menu before trying again.",
+    "shellyButtons": "Кнопки Shelly на панелі керування",
+    "shellyHidden": "Приховані",
+    "shellyShown": "Видимі",
+    "shellyHideNow": "Приховати зараз",
+    "shellyStillShowing": "Досі відображаються на панелі керування.",
+    "shellyAllowOnPanel": "Дозволити на панелі",
+    "shellyAuthorizeNeeded": "Схваліть Home Assistant на панелі, щоб змінити це.",
+    "shellyAuthorizeWaiting": "Подивіться на екран панелі: позначте «Завжди дозволяти з цього комп’ютера», потім торкніться Дозволити.",
+    "shellyAuthorizeStillNeeded": "Панель ще не дозволила Home Assistant. Спробуйте ще раз і позначте «Завжди дозволяти з цього комп’ютера» перед тим, як торкнутися Дозволити.",
+    "shellyAdbUnavailable": "Home Assistant не вдалося зв’язатися з Android Debug Bridge на цій панелі.",
+    "shellyBusy": "Інша операція вже змінює цю панель."
   }
 }

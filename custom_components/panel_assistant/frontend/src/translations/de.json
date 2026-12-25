@@ -1041,6 +1041,17 @@
     "sentShort": "Gesendet.",
     "sent": "Gesendet. Ein Screenshot wird erstellt…",
     "sentDone": "Gesendet. Screenshot aktualisiert.",
-    "commandFailed": "Home Assistant did not confirm this choice. Check the menu before trying again."
+    "commandFailed": "Home Assistant did not confirm this choice. Check the menu before trying again.",
+    "shellyButtons": "Shelly-Schaltflächen auf dem Dashboard",
+    "shellyHidden": "Ausgeblendet",
+    "shellyShown": "Angezeigt",
+    "shellyHideNow": "Jetzt ausblenden",
+    "shellyStillShowing": "Werden noch auf dem Dashboard angezeigt.",
+    "shellyAllowOnPanel": "Auf Panel zulassen",
+    "shellyAuthorizeNeeded": "Gib Home Assistant auf dem Panel frei, um dies zu ändern.",
+    "shellyAuthorizeWaiting": "Schau auf den Bildschirm des Panels: Aktiviere „Von diesem Computer immer zulassen“ und tippe auf Zulassen.",
+    "shellyAuthorizeStillNeeded": "Das Panel hat Home Assistant noch nicht zugelassen. Versuche es erneut und aktiviere „Von diesem Computer immer zulassen“, bevor du auf Zulassen tippst.",
+    "shellyAdbUnavailable": "Home Assistant konnte Android Debug Bridge auf diesem Panel nicht erreichen.",
+    "shellyBusy": "Ein anderer Vorgang ändert dieses Panel bereits."
   }
 }

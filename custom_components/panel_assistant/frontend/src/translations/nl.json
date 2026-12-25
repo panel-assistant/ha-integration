@@ -1041,6 +1041,17 @@
     "sentShort": "Verstuurd.",
     "sent": "Verstuurd. Er wordt een schermafbeelding gemaakt…",
     "sentDone": "Verstuurd. Schermafbeelding bijgewerkt.",
-    "commandFailed": "Home Assistant did not confirm this choice. Check the menu before trying again."
+    "commandFailed": "Home Assistant did not confirm this choice. Check the menu before trying again.",
+    "shellyButtons": "Shelly-knoppen op het dashboard",
+    "shellyHidden": "Verborgen",
+    "shellyShown": "Zichtbaar",
+    "shellyHideNow": "Nu verbergen",
+    "shellyStillShowing": "Nog steeds zichtbaar op het dashboard.",
+    "shellyAllowOnPanel": "Toestaan op paneel",
+    "shellyAuthorizeNeeded": "Keur Home Assistant goed op het paneel om dit te wijzigen.",
+    "shellyAuthorizeWaiting": "Kijk op het scherm van het paneel: vink ‘Altijd toestaan vanaf deze computer’ aan en tik op Toestaan.",
+    "shellyAuthorizeStillNeeded": "Het paneel heeft Home Assistant nog niet toegestaan. Probeer het opnieuw en vink ‘Altijd toestaan vanaf deze computer’ aan voordat je op Toestaan tikt.",
+    "shellyAdbUnavailable": "Home Assistant kon Android Debug Bridge op dit paneel niet bereiken.",
+    "shellyBusy": "Een andere bewerking wijzigt dit paneel al."
   }
 }

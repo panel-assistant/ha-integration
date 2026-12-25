@@ -1041,6 +1041,17 @@
     "sentShort": "Lähetetty.",
     "sent": "Lähetetty. Otetaan näyttökuvaa…",
     "sentDone": "Lähetetty. Näyttökuva päivitetty.",
-    "commandFailed": "Home Assistant did not confirm this choice. Check the menu before trying again."
+    "commandFailed": "Home Assistant did not confirm this choice. Check the menu before trying again.",
+    "shellyButtons": "Shellyn painikkeet hallintapaneelissa",
+    "shellyHidden": "Piilotettu",
+    "shellyShown": "Näkyvissä",
+    "shellyHideNow": "Piilota nyt",
+    "shellyStillShowing": "Näkyvät yhä hallintapaneelissa.",
+    "shellyAllowOnPanel": "Salli paneelissa",
+    "shellyAuthorizeNeeded": "Hyväksy Home Assistant paneelissa muuttaaksesi tätä.",
+    "shellyAuthorizeWaiting": "Katso paneelin näyttöä: valitse ”Salli aina tältä tietokoneelta” ja napauta Salli.",
+    "shellyAuthorizeStillNeeded": "Paneeli ei ole vielä sallinut Home Assistantia. Yritä uudelleen ja valitse ”Salli aina tältä tietokoneelta” ennen kuin napautat Salli.",
+    "shellyAdbUnavailable": "Home Assistant ei saanut yhteyttä Android Debug Bridgeen tässä paneelissa.",
+    "shellyBusy": "Toinen toiminto muuttaa jo tätä paneelia."
   }
 }
