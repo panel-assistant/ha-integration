@@ -423,7 +423,7 @@ async def test_an_undo_after_an_update_brings_the_old_data_up_to_date(
 
     entry = home.entry(entry_id)
     assert entry.minor_version == HaPaneldConfigFlow.MINOR_VERSION
-    assert entry.data[CONF_DEVICE_SETUP] == DEVICE_SETUP_ADOPT
+    assert entry.data.get(CONF_DEVICE_SETUP) == DEVICE_SETUP_ADOPT
 
 
 # --- a stop halfway -----------------------------------------------------------
@@ -760,12 +760,14 @@ async def test_a_place_is_given_away_only_once_core_has_deleted_the_entry(
     removed = await async_load_removed_panels(home.hass)
     await until(removed.places, "the place is offered")
 
-    with pytest.raises(ReplaceRefusedError) as refused:
-        await home.give(entry_id, FRESH)
+    try:
+        with pytest.raises(ReplaceRefusedError) as refused:
+            await home.give(entry_id, FRESH)
+    finally:
+        backups.release()
+        await deletion
 
     assert refused.value.reason == "busy"
-    backups.release()
-    await deletion
     await home.give(entry_id, FRESH)
     await home.sign_in(FRESH, managed=False)
     assert changes(was, home.place(entry_id, without=EXTRA)) == {}
@@ -834,8 +836,9 @@ async def test_pressing_replace_again_writes_nothing(home: Home, deleted: bool) 
     def press() -> Coroutine[Any, Any, None]:
         return async_replace(home.hass, place, FRESH.did, added_data(FRESH, False))
 
-    await asyncio.gather(press(), press())
+    presses = await asyncio.gather(press(), press(), return_exceptions=True)
     await _loaded(home, entry_id)
+    assert presses == [None, None]
     await home.sign_in(FRESH, managed=False)
     await home.saved(entry_id)
     before = await home.stored()
@@ -882,12 +885,10 @@ async def test_closing_the_window_does_not_stop_the_change(
     disk = CoreFile(monkeypatch)
     disk.writable.clear()
     comes = BROKEN if undo else FRESH
-    followed_up = asyncio.Event()
+    followed_up: list[tuple[ConfigEntryState, bool]] = []
 
     async def follow_up(entry: ConfigEntry) -> None:
-        assert entry.state is ConfigEntryState.LOADED
-        assert not panel_operation_active(home.hass, entry_id)  # it may claim one
-        followed_up.set()
+        followed_up.append((entry.state, panel_operation_active(home.hass, entry_id)))
 
     home.switch_on(comes)
     if undo:
@@ -918,7 +919,9 @@ async def test_closing_the_window_does_not_stop_the_change(
 
     await _loaded(home, entry_id)
     if not undo:
-        await until(followed_up.is_set, "the follow-up")
+        await until(lambda: followed_up, "the follow-up")
+        # It can claim the panel for itself.
+        assert followed_up == [(ConfigEntryState.LOADED, False)]
     await home.sign_in(comes, managed=False)
     assert changes(was, home.place(entry_id, without=() if undo else EXTRA)) == {}
     assert not panel_operation_active(home.hass, entry_id)

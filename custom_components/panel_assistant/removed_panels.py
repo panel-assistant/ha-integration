@@ -213,21 +213,20 @@ class RemovedPanels:
     def places(self, joining: str | None = None) -> list[PanelPlace]:
         """The places of removed panels that `joining` could take.
 
-        Newest first, one for each entry and each identity, and none that is
-        listed again: that panel is back, or another has already taken over.
+        Newest first, and none that is listed again: that panel is back, or
+        another has already taken over.
         """
-        seen = {joining}
+        listed = {joining}
         for entry in self._hass.config_entries.async_entries(DOMAIN):
             if entry.source != SOURCE_IGNORE:
-                seen |= {entry.entry_id, entry.unique_id}
-        found = []
-        for did, record in reversed(self._removed.items()):
-            place = record.place
-            if place is None or not place.is_kept or seen & {did, place.entry_id}:
-                continue
-            seen |= {did, place.entry_id}
-            found.append(place)
-        return found
+                listed |= {entry.entry_id, entry.unique_id}
+        return [
+            place
+            for did, record in reversed(self._removed.items())
+            if (place := record.place) is not None
+            and place.is_kept
+            and not listed & {did, place.entry_id}
+        ]
 
     async def async_load(self) -> None:
         """Read the stored list, ignoring anything malformed."""

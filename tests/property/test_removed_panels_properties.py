@@ -16,6 +16,7 @@ from types import SimpleNamespace
 from typing import Any
 from unittest.mock import patch
 
+from homeassistant.util import dt as dt_util
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
@@ -30,6 +31,21 @@ json_junk = st.recursive(
         st.lists(c, max_size=4) | st.dictionaries(st.text(max_size=6), c, max_size=4)
     ),
     max_leaves=12,
+)
+json_objects = st.dictionaries(st.text(max_size=6), json_junk, max_size=3)
+places = st.builds(
+    rp.PanelPlace,
+    entry_id=stamps,
+    unique_id=dids,
+    title=st.text(max_size=8),
+    name=st.text(max_size=8),
+    area=st.none() | st.text(max_size=8),
+    data=json_objects,
+    options=json_objects,
+    version=st.integers(1, 3),
+    minor_version=st.integers(1, 9),
+    entities=st.lists(stamps, max_size=3),
+    given_up_at=st.builds(lambda: dt_util.utcnow().isoformat()),
 )
 
 
@@ -86,14 +102,18 @@ def raw(did: str, at: str, managed: Any = None) -> dict[str, Any]:
 
 
 @given(
-    records=st.dictionaries(dids, st.tuples(stamps, st.booleans()), max_size=20),
+    records=st.dictionaries(
+        dids,
+        st.builds(rp._Removal, stamps, st.booleans(), st.none() | places),
+        max_size=20,
+    ),
 )
 @settings(max_examples=30)
-def test_saved_list_loads_back_unchanged(records: dict[str, tuple[str, bool]]) -> None:
+def test_saved_list_loads_back_unchanged(records: dict[str, rp._Removal]) -> None:
     """A saved list reloads as the same records, as after a restart.
 
     Promised by ``RemovedPanels._async_save`` and ``async_load``: the module
-    remembers removals across restarts, with the managed flag and order kept.
+    remembers removals across restarts, with the managed flag, place and order kept.
     """
 
     async def scenario(hass: FakeHass) -> None:
@@ -103,9 +123,9 @@ def test_saved_list_loads_back_unchanged(records: dict[str, tuple[str, bool]]) -
         loaded = rp.RemovedPanels(hass)
         loaded._store.data = saved._store.data
         await loaded.async_load()
-        for did, (_, managed) in records.items():
+        for did, record in records.items():
             assert did in loaded
-            assert loaded.managed(did) is managed
+            assert loaded.managed(did) is record.managed
         assert list(loaded._removed.items()) == list(records.items())
 
     run(scenario)
@@ -116,10 +136,11 @@ def test_saved_list_loads_back_unchanged(records: dict[str, tuple[str, bool]]) -
     extra=st.lists(json_junk, max_size=5),
     good=st.lists(dids, max_size=5),
     bad_ids=st.lists(st.text(max_size=70), max_size=4),
+    place=json_junk,
 )
 @settings(max_examples=40)
 def test_load_ignores_anything_malformed(
-    stored: Any, extra: list[Any], good: list[str], bad_ids: list[str]
+    stored: Any, extra: list[Any], good: list[str], bad_ids: list[str], place: Any
 ) -> None:
     """Loading never raises and keeps only well-formed records.
 
@@ -129,16 +150,18 @@ def test_load_ignores_anything_malformed(
     async def scenario(hass: FakeHass) -> None:
         removed = rp.RemovedPanels(hass)
         bad = [raw(d, "t", True) for d in bad_ids]
-        removed._store.data = {"panels": [*extra, *bad, *(raw(d, "t") for d in good)]}
+        kept = [raw(d, "t") | {"place": place} for d in good]
+        removed._store.data = {"panels": [*extra, *bad, *kept]}
         await removed.async_load()
         assert set(removed._removed) >= set(good)
         assert all(
             rp.is_valid_discovery_id(d) or d not in removed._removed for d in bad_ids
         )
-        for did, (at, managed) in removed._removed.items():
+        for did, record in removed._removed.items():
             assert rp.is_valid_discovery_id(did)
-            assert isinstance(at, str)
-            assert isinstance(managed, bool)
+            assert isinstance(record.at, str)
+            assert isinstance(record.managed, bool)
+            assert record.place is None
         removed._store.data = stored
         await removed.async_load()
         assert all(rp.is_valid_discovery_id(d) for d in removed._removed)
@@ -165,11 +188,11 @@ def test_trim_bounds_ordinary_removals_and_keeps_managed(
     async def scenario(hass: FakeHass) -> None:
         removed = rp.RemovedPanels(hass)
         for d in ordinary:
-            removed._removed[d] = ("t", False)
+            removed._removed[d] = rp._Removal("t", False)
         for d in managed:
-            removed._removed[d] = ("t", True)
+            removed._removed[d] = rp._Removal("t", True)
         removed._trim()
-        kept_ordinary = [d for d, (_, m) in removed._removed.items() if not m]
+        kept_ordinary = [d for d in removed._removed if not removed.managed(d)]
         assert kept_ordinary == ordinary[-rp.MAX_REMOVED_PANELS :]
         assert all(d in removed for d in managed)
 
@@ -190,11 +213,11 @@ def test_managed_removal_survives_a_second_remove_and_discard(
     async def scenario(hass: FakeHass) -> None:
         removed = rp.RemovedPanels(hass)
         assert await removed.async_add(did, managed=first) is True
-        stamp = removed._removed[did][0]
+        stamp = removed._removed[did].at
         assert await removed.async_add(did, managed=second) is True
         await removed.async_discard(did)
         if first:
-            assert removed._removed[did] == (stamp, True)
+            assert removed._removed[did] == rp._Removal(stamp, True)
             assert removed.managed(did)
         elif second:
             assert removed.managed(did)
