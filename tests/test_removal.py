@@ -623,7 +623,7 @@ async def test_the_risks_link_over_the_session_names_no_android_build(
         removal, "async_app_target", AsyncMock(return_value=(target, None))
     )
     monkeypatch.setattr(
-        install_adb,
+        removal,
         "async_move_step",
         AsyncMock(
             return_value=install_adb.MoveObservation(
