@@ -7,7 +7,8 @@ reset to the All panels value. A panel's effective value is its own, else the
 All panels value, else the default, as for gestures.
 
 Each group is one declaration (``CentralGroup``): the Built-in renderer
-settings (``renderer_settings``) and the System settings (``system_settings``).
+settings (``renderer_settings``), the System settings (``system_settings``) and
+the Bluetooth proxy switch (``bluetooth_settings``).
 Everything else is shared: the panel's hello field and status block named after
 the group (``<name>_central``), the managed setting that drops a panel's own
 value (``<name>_own_clear``), seeding from what most panels use now, the All
@@ -34,6 +35,7 @@ from homeassistant.components.websocket_api.decorators import (
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 
+from .bluetooth_settings import BLUETOOTH
 from .central_group import CentralGroup, CentralPanel, _by_name
 from .const import DOMAIN
 from .panel_names import panel_display_name
@@ -140,7 +142,7 @@ async def async_panel_status(
         ambient if type(ambient) is bool else None,
         fleet,
         await _async_options(hass, group, session),
-        dict(group.extra(settings, status)) if group.extra is not None else {},
+        dict(group.extra(settings, status, session)) if group.extra is not None else {},
     )
 
 
@@ -368,7 +370,7 @@ def commands(group: CentralGroup) -> tuple[Callable[..., Any], ...]:
 
 def groups() -> tuple[CentralGroup, ...]:
     """Every group, in the order panels are sent them."""
-    return (RENDERER, SYSTEM)
+    return (RENDERER, SYSTEM, BLUETOOTH)
 
 
 def group(name: str) -> CentralGroup:
