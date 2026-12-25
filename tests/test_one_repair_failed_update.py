@@ -1713,16 +1713,17 @@ async def test_only_the_apk_sent_after_clear_error_counts(
 
 
 @pytest.mark.parametrize("proof", ["poll", "refresh"])
+@pytest.mark.parametrize("version", ["1.0.8", "1.0.7"])
 async def test_a_cleared_build_proved_later_leaves_a_newer_failure(
-    panel: Panel, monkeypatch: pytest.MonkeyPatch, proof: str
+    panel: Panel, monkeypatch: pytest.MonkeyPatch, proof: str, version: str
 ) -> None:
     """The panel shows the build whose error was cleared, not the one that failed."""
     hass, entry_id = panel.hass, panel.entry.entry_id
-    newer = replace(APK, tag="build-1600", version="1.0.8", sha256="1" * 64)
+    newer = replace(APK, tag="build-1600", version=version, sha256="1" * 64)
     await panel.restart_with_unverified_apk()
     await panel.clear_error()
     # The next update fails before it sends anything.
-    label, artifact = "1.0.8 build 1600", artifact_record(newer)
+    label, artifact = f"{version} build 1600", artifact_record(newer)
     await async_record_update_bundle(hass, entry_id, label, artifact)
     await async_record_update_failure(
         hass,
@@ -1754,9 +1755,9 @@ async def test_a_cleared_build_proved_later_leaves_a_newer_failure(
     assert [call.args[1] for call in resolve.await_args_list] == ["build-1600"]
 
 
-@pytest.mark.parametrize("tried_again", [False, True])
+@pytest.mark.parametrize("failed_since", [None, "same-build", "webview"])
 async def test_going_back_to_a_cleared_build_ends_the_wait_for_a_newer_one(
-    panel: Panel, tried_again: bool
+    panel: Panel, failed_since: str | None
 ) -> None:
     """The panel shows the older build it was sent, so its setup is asked for."""
     hass, entry_id = panel.hass, panel.entry.entry_id
@@ -1779,8 +1780,10 @@ async def test_going_back_to_a_cleared_build_ends_the_wait_for_a_newer_one(
     await async_record_apk_submission(hass, entry_id, TARGET, APK)
     await panel.restart()
     await panel.clear_error()
-    if tried_again:
+    if failed_since == "same-build":
         await fails_unsent(TARGET, APK)
+    elif failed_since == "webview":
+        await _provider_recovered_webview_failed(panel)
 
     panel.runs(TARGET)
     panel.proves = True

@@ -85,10 +85,16 @@ def saved_apk_update(events: object) -> dict[str, Any] | None:
     if not isinstance(events, list):
         return None
     latest = _latest_update(events) or {}
-    newest = _saved_app_build(str(latest.get("target_version")), latest.get("artifact"))
+    label = latest.get("target_version")
+    # A failure that names no build, such as a WebView step's, replaces none.
+    newest = (
+        _saved_app_build(label, latest.get("artifact"))
+        if isinstance(label, str) and not latest.get("owner_cleared")
+        else None
+    )
 
     def dismissed(event: dict[str, Any]) -> bool:
-        if event.get("owner_cleared") is not True or latest.get("owner_cleared"):
+        if newest is None or event.get("owner_cleared") is not True:
             return False
         build = _saved_app_build(event["target_version"], event.get("artifact"))
         return build.version != newest.version or (
