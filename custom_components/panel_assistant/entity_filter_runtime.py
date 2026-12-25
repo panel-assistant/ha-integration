@@ -281,9 +281,6 @@ class EntityFilterRuntime:
                 if not await authorized():
                     respond(self._settings_refused("identity_or_permission_changed"))
                     return
-                # A release can finish after its original caller stopped waiting.
-                if slot.publisher.release_confirmed(session):
-                    slot.handover_required = True
                 if not enabled:
                     released = await self.async_release(
                         session.entry_id, authorize=authorized
@@ -292,7 +289,8 @@ class EntityFilterRuntime:
                         released.status == "already_sent"
                         and slot.publisher.release_confirmed(session)
                     ):
-                        # Filtering stays on; an uncertain release stays paused.
+                        # Filtering stays on. An unanswered release stays paused
+                        # until the panel answers it.
                         slot.publisher.resume(session)
                         respond(
                             self._settings_refused(
@@ -423,6 +421,9 @@ class EntityFilterRuntime:
             return PanelHandoverPreparation(
                 entry_id, "unavailable", "target_not_commandable"
             )
+        if session is not None and slot.publisher.release_confirmed(session):
+            # A release can finish after its original caller stopped waiting.
+            slot.handover_required = True
         if slot.handover_required and applied["authority"] != "panel":
             return PanelHandoverPreparation(
                 entry_id, "unavailable", "native_handover_status_required"

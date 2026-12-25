@@ -5,13 +5,15 @@ from typing import Any
 
 import pytest
 
+from custom_components.panel_assistant import entity_filter_delivery as delivery
 from custom_components.panel_assistant.entity_filter_shadow import filter_hash
 from tests.test_entity_filter_admin import _edit as _admin_edit
 from tests.test_entity_filter_documents import hass_storage as hass_storage
 from tests.test_entity_filter_handover import HandoverPeer
 from tests.test_entity_filter_handover import handover_peer as handover_peer
+from tests.test_entity_filter_handover_delivery import _quiet
 from tests.test_entity_filter_reconciliation import _BASELINE
-from tests.test_entity_filter_runtime import _replacement, _report
+from tests.test_entity_filter_runtime import _edit, _replacement, _report
 from tests.test_entity_filter_runtime import entry as entry
 from tests.test_entity_filter_runtime import runtime_owner as runtime_owner
 from tests.test_entity_filter_runtime import runtime_peer as runtime_peer
@@ -164,6 +166,77 @@ async def test_failed_off_leaves_a_filtering_panel_receiving_new_pins(
         if serving is not None:
             serving.cancel()
             await asyncio.gather(serving, return_exceptions=True)
+        await peer.panel.client.close()
+
+
+@pytest.mark.parametrize(
+    ("unanswered", "outcome", "authority"),
+    [
+        ("entity_filter.release", "refused", "server"),
+        # The panel gave up the served set, but was never told to stop filtering.
+        ("entity_filter.release", "applied", "panel"),
+        # An earlier update was still unanswered, so the release was never sent.
+        ("entity_filter.apply", "applied", "server"),
+    ],
+)
+async def test_a_late_answer_brings_the_pins_saved_after_a_failed_off(
+    runtime_peer: Any,
+    hass_ws_client: WsClientFactory,
+    monkeypatch: pytest.MonkeyPatch,
+    unanswered: str,
+    outcome: str,
+    authority: str,
+) -> None:
+    """The panel answers after the OFF was already reported as failed."""
+    peer, _owner, clock = runtime_peer
+    _ui_capability(peer)
+    browser = await hass_ws_client(peer.hass)
+    held = _BASELINE
+    with monkeypatch.context() as impatient:
+        impatient.setattr(delivery, "COMMAND_TIMEOUT", 0.05)
+        if unanswered == "entity_filter.apply":
+            held = ("light.first", "light.second")
+            await _edit(peer, "sensor.manual_orphan", "automatic")
+            command = await _request(peer, unanswered)
+            await asyncio.sleep(0.1)
+            changing = _settings(peer, browser, False)
+        else:
+            changing = _settings(peer, browser, False)
+            command = await _request(peer, unanswered)
+        assert (await changing)["result"]["outcome"] == "refused"
+
+    peer.hass.states.async_set(_PIN, "on")
+    pinned = await _admin_edit(browser, _PIN, "pinned")
+    assert pinned["success"], pinned
+    if authority == "panel":
+        await _report(
+            peer,
+            authority="panel",
+            hash=filter_hash(peer.subscribed),
+            count=len(peer.subscribed),
+            pending=None,
+        )
+    else:
+        await _report(peer, hash=filter_hash(held), count=len(held), pending=None)
+    await peer.hass.async_block_till_done()
+    await _quiet(peer.panel.client)
+
+    if outcome == "refused":
+        await peer.panel.answer(command, "refused", code="not_commandable")
+    else:
+        await peer.panel.answer(command, "applied", result={"pending": False})
+    received: list[list[str]] = []
+    serving = asyncio.create_task(_serve_panel(peer, received))
+    try:
+        await peer.hass.async_block_till_done()
+        clock.advance(1200)
+        await asyncio.wait([serving], timeout=3)
+        if serving.done():
+            serving.result()
+        assert received[-1:] == [sorted((*held, _PIN))]
+    finally:
+        serving.cancel()
+        await asyncio.gather(serving, return_exceptions=True)
         await peer.panel.client.close()
 
 

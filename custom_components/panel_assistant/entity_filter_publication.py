@@ -47,12 +47,16 @@ class PanelFilterPublisher:
         self._hass = hass
         self._entry_id = entry_id
         self._reconciler = PanelFilterReconciler(
-            hass, entry_id, on_apply_outcome=self._observe_apply
+            hass,
+            entry_id,
+            on_apply_outcome=self._observe_apply,
+            on_answer=self._resume_if_settled,
         )
         self._prepare = prepare
         self._closed = False
         self._paused = False
         self._paused_on: PanelSession | None = None
+        self._resume_on: PanelSession | None = None
         self._dirty = False
         self._task: asyncio.Task[FilterDeliveryResult] | None = None
         self._release_task: asyncio.Task[FilterDeliveryResult] | None = None
@@ -143,6 +147,7 @@ class PanelFilterPublisher:
             return FilterDeliveryResult("unavailable", "closed")
         self._paused = True
         self._paused_on = self._session()
+        self._resume_on = None
         if self._repair is not None:
             self._repair.clear()
         self._dirty = False
@@ -185,8 +190,15 @@ class PanelFilterPublisher:
 
     @callback
     def resume(self, session: PanelSession) -> None:
-        """Wake fresh preparation after an owner-confirmed filtering enable."""
-        if self.can_resume(session):
+        """End a pause, once the panel has answered every command sent to it."""
+        self._resume_on = session
+        self._resume_if_settled()
+
+    @callback
+    def _resume_if_settled(self) -> None:
+        session = self._resume_on
+        if session is not None and self.can_resume(session):
+            self._resume_on = None
             self._paused = False
             self._preparation = None
             self.notify()
