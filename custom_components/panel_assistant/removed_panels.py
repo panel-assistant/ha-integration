@@ -134,7 +134,8 @@ class _Removal(NamedTuple):
 
 def _read_place(value: object) -> PanelPlace | None:
     try:
-        return PanelPlace(**value) if isinstance(value, dict) else None
+        place = PanelPlace(**value) if isinstance(value, dict) else None
+        return place if place is not None and place.is_kept else None
     except TypeError:
         return None
 

@@ -1339,6 +1339,9 @@
     "update_failed_on_panel": {
       "message": "The update on {panel} did not complete. Open the Repair for this panel to see what to do next. Details: {reason}"
     },
+    "replacement_not_finished": {
+      "message": "Home Assistant is still saving that another panel took over here. It tries again by itself."
+    },
     "update_no_space": {
       "message": "{panel} heeft onvoldoende vrije opslagruimte voor deze update. Start het paneel opnieuw op en ontgrendel het als daarom wordt gevraagd. Probeer het daarna opnieuw. Als er nog steeds te weinig ruimte is, verwijder dan via de Android-instellingen van het paneel de apps die je niet gebruikt."
     }
@@ -3703,10 +3706,12 @@
           "owner_report": "Hardwarerapport (eigenaar)",
           "voice": "Spraak",
           "send_report": "Rapport over dit paneel versturen",
-          "support_report": "Ondersteuningsrapport"
+          "support_report": "Ondersteuningsrapport",
+          "undo_replacement": "Undo the replacement"
         },
         "menu_option_descriptions": {
-          "remove_app": "Geeft het startscherm terug aan de eigen launcher van het paneel en verwijdert daarna de app."
+          "remove_app": "Geeft het startscherm terug aan de eigen launcher van het paneel en verwijdert daarna de app.",
+          "undo_replacement": "Gives this panel's name, area and entities back to the panel it replaced."
         }
       },
       "onboarding": {
@@ -3759,6 +3764,10 @@
         "data_description": {
           "report": "Klik in het rapport, kies ‘Alles selecteren’ en vervolgens ‘Kopiëren’."
         }
+      },
+      "undo_replacement": {
+        "title": "Undo the replacement",
+        "description": "The panel that is {panel} now took over from another one. Undoing gives the name, area, entities, history and automations back to the old panel.\n\n- The old panel shows as unavailable until it is on and connected. It may ask you to sign in on its screen.\n- The panel that is {panel} now leaves Home Assistant. Its app and settings stay on it, and you can add it again as an extra panel."
       }
     },
     "error": {
@@ -3799,7 +3808,8 @@
       "removal_app_unreachable": "De app Panel Assistant op het paneel heeft niet geantwoord. Daardoor kon Home Assistant niet bevestigen dat het eigen startscherm en de instellingen van het paneel zijn hersteld. Er is niets verwijderd. Open Panel Assistant op het paneel en probeer het daarna opnieuw. Reageert het paneel niet, start het dan opnieuw op en ontgrendel het als er een schermvergrendeling is ingesteld.",
       "removal_remove_failed": "Het paneel heeft zijn startscherm al terug, maar Panel Assistant kon niet volledig worden weggehaald. Probeer het opnieuw: een nieuwe poging maakt de rest af.",
       "panel_not_connected": "Het paneel heeft nog geen verbinding gemaakt. Rond de stappen op de installatiepagina af en klik dan opnieuw op Klaar.",
-      "send_failed": "Het rapport kon niet worden verzonden. Kies ‘Ondersteuningsrapport’ om het te kopiëren en plak het daarna in een nieuwe melding op {issue_url}."
+      "send_failed": "Het rapport kon niet worden verzonden. Kies ‘Ondersteuningsrapport’ om het te kopiëren en plak het daarna in een nieuwe melding op {issue_url}.",
+      "replacement_busy": "Home Assistant is still saving the last change to this panel, or the panel is being updated. Wait a minute, then try again."
     },
     "abort": {
       "store_prerelease_on": "Voorlopige versies zijn ingeschakeld in de winkel.\n\n[Panel Assistant openen in de winkel]({store_url})",
@@ -3808,7 +3818,9 @@
       "store_prerelease_disabled": "Open op de HACS-apparaatpagina de lijst met uitgeschakelde entiteiten en kies ‘Pre-release’. Zet in de entiteitsinstellingen ‘Ingeschakeld’ aan en kies ‘Bijwerken’. Zet vervolgens de schakelaar ‘Pre-release’ aan zodra die verschijnt.\n\n[HACS-apparaat openen]({store_url})",
       "store_prerelease_unknown": "Home Assistant could not read the store’s pre-release setting. You only need it if you want to try pre-releases. If Home Assistant has just started, wait a few minutes, then open **Panel updates** again.\n\n[Open Panel Assistant in the store]({store_url})",
       "removed_entry_deleted": "Panel Assistant is weggehaald en het paneel is uit Home Assistant gewist.",
-      "panel_connected": "Het paneel is ingesteld en verbonden met Home Assistant."
+      "panel_connected": "Het paneel is ingesteld en verbonden met Home Assistant.",
+      "replacement_undone": "The old panel is {panel} again. To keep using the other panel, add it to Panel Assistant.",
+      "replacement_changed": "This replacement can no longer be undone, so nothing was changed."
     },
     "progress": {
       "authorize_adb": "Kijk naar het scherm van {panel}: vink **Altijd toestaan vanaf deze computer** aan en tik op **Toestaan**. Android kan Home Assistant een computer noemen.\n\nDit gaat vanzelf verder zodra het paneel het toestaat.",

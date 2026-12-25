@@ -1339,6 +1339,9 @@
     "update_failed_on_panel": {
       "message": "The update on {panel} did not complete. Open the Repair for this panel to see what to do next. Details: {reason}"
     },
+    "replacement_not_finished": {
+      "message": "Home Assistant is still saving that another panel took over here. It tries again by itself."
+    },
     "update_no_space": {
       "message": "Nu există suficient spațiu liber pe {panel} pentru această actualizare. Repornește panoul și deblochează-l dacă ți se cere. Apoi încearcă din nou. Dacă spațiul este în continuare insuficient, dezinstalează aplicațiile pe care nu le folosești din setările Android ale panoului."
     }
@@ -3703,10 +3706,12 @@
           "owner_report": "Raportul proprietarului despre dispozitiv",
           "voice": "Voce",
           "send_report": "Trimite un raport despre acest panou",
-          "support_report": "Raport pentru asistență"
+          "support_report": "Raport pentru asistență",
+          "undo_replacement": "Undo the replacement"
         },
         "menu_option_descriptions": {
-          "remove_app": "Redă ecranul de pornire lansatorului propriu al panoului, apoi dezinstalează aplicația."
+          "remove_app": "Redă ecranul de pornire lansatorului propriu al panoului, apoi dezinstalează aplicația.",
+          "undo_replacement": "Gives this panel's name, area and entities back to the panel it replaced."
         }
       },
       "onboarding": {
@@ -3759,6 +3764,10 @@
         "data_description": {
           "report": "Dă clic în raport, folosește comanda Selectează tot, apoi Copiază."
         }
+      },
+      "undo_replacement": {
+        "title": "Undo the replacement",
+        "description": "The panel that is {panel} now took over from another one. Undoing gives the name, area, entities, history and automations back to the old panel.\n\n- The old panel shows as unavailable until it is on and connected. It may ask you to sign in on its screen.\n- The panel that is {panel} now leaves Home Assistant. Its app and settings stay on it, and you can add it again as an extra panel."
       }
     },
     "error": {
@@ -3799,7 +3808,8 @@
       "removal_app_unreachable": "Aplicația Panel Assistant de pe panou nu a răspuns, așa că Home Assistant nu a putut confirma că ecranul de pornire și setările inițiale ale panoului au fost restabilite. Nu s-a eliminat nimic. Deschide Panel Assistant pe panou, apoi încearcă din nou. Dacă panoul nu răspunde, repornește-l și deblochează-l dacă are activată blocarea ecranului.",
       "removal_remove_failed": "The panel already has its home screen back, but Panel Assistant could not be removed completely. Try again: a retry finishes what is left.",
       "panel_not_connected": "Panoul nu s-a conectat încă. Parcurge pașii de pe pagina lui de configurare, apoi alege din nou Gata.",
-      "send_failed": "Raportul nu a putut fi trimis. Alege Raport pentru asistență ca să îl copiezi, apoi lipește-l într-o sesizare nouă la {issue_url}."
+      "send_failed": "Raportul nu a putut fi trimis. Alege Raport pentru asistență ca să îl copiezi, apoi lipește-l într-o sesizare nouă la {issue_url}.",
+      "replacement_busy": "Home Assistant is still saving the last change to this panel, or the panel is being updated. Wait a minute, then try again."
     },
     "abort": {
       "store_prerelease_on": "Versiunile preliminare sunt activate în magazin.\n\n[Deschide Panel Assistant în magazin]({store_url})",
@@ -3808,7 +3818,9 @@
       "store_prerelease_disabled": "În secțiunea cu entități dezactivate de pe pagina dispozitivului HACS, deschide Pre-release. În setările entității, pornește Activ și alege Actualizează. Apoi pornește Pre-release când apare.\n\n[Deschide dispozitivul HACS]({store_url})",
       "store_prerelease_unknown": "Home Assistant could not read the store’s pre-release setting. You only need it if you want to try pre-releases. If Home Assistant has just started, wait a few minutes, then open **Panel updates** again.\n\n[Open Panel Assistant in the store]({store_url})",
       "removed_entry_deleted": "Panel Assistant was removed and the panel was deleted from Home Assistant.",
-      "panel_connected": "The panel is set up and connected to Home Assistant."
+      "panel_connected": "The panel is set up and connected to Home Assistant.",
+      "replacement_undone": "The old panel is {panel} again. To keep using the other panel, add it to Panel Assistant.",
+      "replacement_changed": "This replacement can no longer be undone, so nothing was changed."
     },
     "progress": {
       "authorize_adb": "Privește ecranul panoului {panel}. Bifează **Always allow from this computer**, apoi apasă **Allow**. Android poate numi Home Assistant „computer”.\n\nProcesul continuă automat după ce permiți accesul pe panou.",

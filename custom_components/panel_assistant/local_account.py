@@ -771,7 +771,7 @@ class LocalAccounts:
         async with self._lock:
             row = self._bindings.get(entry_id)
             if row is None or row.did == did:
-                return self._available
+                return True
             return await self._discard(entry_id, row)
 
     async def async_discard_setup_offer(

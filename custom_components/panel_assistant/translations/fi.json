@@ -1339,6 +1339,9 @@
     "update_failed_on_panel": {
       "message": "The update on {panel} did not complete. Open the Repair for this panel to see what to do next. Details: {reason}"
     },
+    "replacement_not_finished": {
+      "message": "Home Assistant is still saving that another panel took over here. It tries again by itself."
+    },
     "update_no_space": {
       "message": "Paneelissa {panel} ei ole tarpeeksi vapaata tallennustilaa tälle päivitykselle. Käynnistä paneeli uudelleen ja avaa lukitus pyydettäessä. Yritä sitten uudelleen. Jos tilaa ei vieläkään ole tarpeeksi, poista käyttämättömät sovellukset paneelin Android-asetuksista."
     }
@@ -3703,10 +3706,12 @@
           "owner_report": "Omistajan laiteraportti",
           "voice": "Puhe",
           "send_report": "Lähetä raportti tästä paneelista",
-          "support_report": "Tukiraportti"
+          "support_report": "Tukiraportti",
+          "undo_replacement": "Undo the replacement"
         },
         "menu_option_descriptions": {
-          "remove_app": "Palauttaa aloitusnäytön paneelin omaan käynnistyssovellukseen ja poistaa sitten tämän sovelluksen."
+          "remove_app": "Palauttaa aloitusnäytön paneelin omaan käynnistyssovellukseen ja poistaa sitten tämän sovelluksen.",
+          "undo_replacement": "Gives this panel's name, area and entities back to the panel it replaced."
         }
       },
       "onboarding": {
@@ -3759,6 +3764,10 @@
         "data_description": {
           "report": "Napsauta raportin sisällä ja käytä toimintoja Valitse kaikki ja Kopioi."
         }
+      },
+      "undo_replacement": {
+        "title": "Undo the replacement",
+        "description": "The panel that is {panel} now took over from another one. Undoing gives the name, area, entities, history and automations back to the old panel.\n\n- The old panel shows as unavailable until it is on and connected. It may ask you to sign in on its screen.\n- The panel that is {panel} now leaves Home Assistant. Its app and settings stay on it, and you can add it again as an extra panel."
       }
     },
     "error": {
@@ -3799,7 +3808,8 @@
       "removal_app_unreachable": "Paneelissa oleva Panel Assistant ‑sovellus ei vastannut, joten Home Assistant ei voinut varmistaa, että paneelin oma aloitusnäyttö ja asetukset oli palautettu. Mitään ei poistettu. Avaa Panel Assistant paneelissa ja yritä sitten uudelleen. Jos paneeli ei vastaa, käynnistä se uudelleen ja avaa näytön lukitus, jos se on käytössä.",
       "removal_remove_failed": "The panel already has its home screen back, but Panel Assistant could not be removed completely. Try again: a retry finishes what is left.",
       "panel_not_connected": "Paneeli ei ole vielä muodostanut yhteyttä. Viimeistele vaiheet sen käyttöönottosivulla ja valitse sitten Valmis uudelleen.",
-      "send_failed": "Raporttia ei voitu lähettää. Kopioi raportti valitsemalla Tukiraportti ja liitä se uuteen ongelmailmoitukseen osoitteessa {issue_url}."
+      "send_failed": "Raporttia ei voitu lähettää. Kopioi raportti valitsemalla Tukiraportti ja liitä se uuteen ongelmailmoitukseen osoitteessa {issue_url}.",
+      "replacement_busy": "Home Assistant is still saving the last change to this panel, or the panel is being updated. Wait a minute, then try again."
     },
     "abort": {
       "store_prerelease_on": "Esijulkaisut ovat käytössä kaupassa.\n\n[Avaa Panel Assistant kaupassa]({store_url})",
@@ -3808,7 +3818,9 @@
       "store_prerelease_disabled": "Avaa HACS-laitesivun Käytöstä poistetut entiteetit -kohdasta Esijulkaisu (Pre-release). Kytke asetuksissa Käytössä päälle ja valitse Päivitä. Ota sitten Esijulkaisu (Pre-release) käyttöön, kun se tulee näkyviin.\n\n[Avaa HACS-laite]({store_url})",
       "store_prerelease_unknown": "Home Assistant could not read the store’s pre-release setting. You only need it if you want to try pre-releases. If Home Assistant has just started, wait a few minutes, then open **Panel updates** again.\n\n[Open Panel Assistant in the store]({store_url})",
       "removed_entry_deleted": "Panel Assistant was removed and the panel was deleted from Home Assistant.",
-      "panel_connected": "The panel is set up and connected to Home Assistant."
+      "panel_connected": "The panel is set up and connected to Home Assistant.",
+      "replacement_undone": "The old panel is {panel} again. To keep using the other panel, add it to Panel Assistant.",
+      "replacement_changed": "This replacement can no longer be undone, so nothing was changed."
     },
     "progress": {
       "authorize_adb": "Katso paneelin {panel} näyttöä. Valitse **Salli aina tältä tietokoneelta (Always allow from this computer)** ja napauta sitten **Salli (Allow)**. Android saattaa käyttää Home Assistantista sanaa tietokone.\n\nToiminto jatkuu automaattisesti, kun paneeli antaa luvan.",

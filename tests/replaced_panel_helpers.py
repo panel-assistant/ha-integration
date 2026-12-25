@@ -49,6 +49,7 @@ from custom_components.panel_assistant.identity_records import CONF_MOVE
 from custom_components.panel_assistant.removed_panels import (
     PanelPlace,
     async_load_removed_panels,
+    panel_place,
 )
 from custom_components.panel_assistant.replacement import async_replace
 
@@ -363,11 +364,11 @@ class Home:
         """The deleted panels whose place can still be given away."""
         return (await async_load_removed_panels(self.hass)).places(joining)
 
-    async def holder(self, entry_id: str) -> ConfigEntry | PanelPlace:
-        """The place to give away: the listed entry, or what is kept of it."""
+    async def holder(self, entry_id: str) -> PanelPlace:
+        """The place to give away: the listed entry's, or what is kept of it."""
         entry = self.hass.config_entries.async_get_entry(entry_id)
         if entry is not None:
-            return entry
+            return panel_place(self.hass, entry)
         (place,) = await self.places()
         assert place.entry_id == entry_id
         return place

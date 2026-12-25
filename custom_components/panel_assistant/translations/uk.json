@@ -1339,6 +1339,9 @@
     "update_failed_on_panel": {
       "message": "The update on {panel} did not complete. Open the Repair for this panel to see what to do next. Details: {reason}"
     },
+    "replacement_not_finished": {
+      "message": "Home Assistant is still saving that another panel took over here. It tries again by itself."
+    },
     "update_no_space": {
       "message": "На панелі {panel} недостатньо вільного місця для цього оновлення. Перезапустіть панель і розблокуйте її, якщо з’явиться запит. Потім спробуйте ще раз. Якщо місця все ще недостатньо, у налаштуваннях Android на панелі видаліть застосунки, якими не користуєтеся."
     }
@@ -3703,10 +3706,12 @@
           "owner_report": "Апаратний звіт власника",
           "voice": "Голос",
           "send_report": "Надіслати звіт про цю панель",
-          "support_report": "Звіт для підтримки"
+          "support_report": "Звіт для підтримки",
+          "undo_replacement": "Undo the replacement"
         },
         "menu_option_descriptions": {
-          "remove_app": "Повертає головний екран власному лаунчеру панелі, а потім видаляє застосунок."
+          "remove_app": "Повертає головний екран власному лаунчеру панелі, а потім видаляє застосунок.",
+          "undo_replacement": "Gives this panel's name, area and entities back to the panel it replaced."
         }
       },
       "onboarding": {
@@ -3759,6 +3764,10 @@
         "data_description": {
           "report": "Клацніть у полі звіту, виберіть «Вибрати все», а потім «Копіювати»."
         }
+      },
+      "undo_replacement": {
+        "title": "Undo the replacement",
+        "description": "The panel that is {panel} now took over from another one. Undoing gives the name, area, entities, history and automations back to the old panel.\n\n- The old panel shows as unavailable until it is on and connected. It may ask you to sign in on its screen.\n- The panel that is {panel} now leaves Home Assistant. Its app and settings stay on it, and you can add it again as an extra panel."
       }
     },
     "error": {
@@ -3799,7 +3808,8 @@
       "removal_app_unreachable": "Програма Panel Assistant на панелі не відповіла, тому Home Assistant не вдалося підтвердити, що початковий головний екран і налаштування панелі відновлено. Нічого не видалено. Відкрийте на панелі програму Panel Assistant і спробуйте ще раз. Якщо панель не відповідає, перезапустіть її та розблокуйте, якщо ввімкнено блокування екрана.",
       "removal_remove_failed": "Панель уже повернула собі головний екран, але Panel Assistant не вдалося прибрати повністю. Спробуйте ще раз: нова спроба завершить решту.",
       "panel_not_connected": "Панель ще не підключилася. Завершіть кроки на її сторінці налаштування, а потім знову натисніть «Готово».",
-      "send_failed": "Не вдалося надіслати звіт. Виберіть «Звіт для підтримки», щоб скопіювати його, а потім вставте його в нове звернення за посиланням {issue_url}."
+      "send_failed": "Не вдалося надіслати звіт. Виберіть «Звіт для підтримки», щоб скопіювати його, а потім вставте його в нове звернення за посиланням {issue_url}.",
+      "replacement_busy": "Home Assistant is still saving the last change to this panel, or the panel is being updated. Wait a minute, then try again."
     },
     "abort": {
       "store_prerelease_on": "Передрелізні версії ввімкнено в магазині.\n\n[Відкрити Panel Assistant у магазині]({store_url})",
@@ -3808,7 +3818,9 @@
       "store_prerelease_disabled": "На сторінці пристрою HACS розгорніть список вимкнених сутностей і відкрийте Pre-release. У налаштуваннях сутності ввімкніть опцію «Увімкнено» та виберіть «Оновити». Коли з’явиться перемикач Pre-release, увімкніть його.\n\n[Відкрити пристрій HACS]({store_url})",
       "store_prerelease_unknown": "Home Assistant could not read the store’s pre-release setting. You only need it if you want to try pre-releases. If Home Assistant has just started, wait a few minutes, then open **Panel updates** again.\n\n[Open Panel Assistant in the store]({store_url})",
       "removed_entry_deleted": "Panel Assistant прибрано, а панель стерто з Home Assistant.",
-      "panel_connected": "Панель налаштовано та підключено до Home Assistant."
+      "panel_connected": "Панель налаштовано та підключено до Home Assistant.",
+      "replacement_undone": "The old panel is {panel} again. To keep using the other panel, add it to Panel Assistant.",
+      "replacement_changed": "This replacement can no longer be undone, so nothing was changed."
     },
     "progress": {
       "authorize_adb": "Подивіться на екран панелі {panel}: позначте **Завжди дозволяти з цього комп’ютера**, потім торкніться **Дозволити**. Android може називати Home Assistant комп’ютером.\n\nКоли панель дозволить, процес продовжиться сам.",

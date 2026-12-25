@@ -1339,6 +1339,9 @@
     "update_failed_on_panel": {
       "message": "The update on {panel} did not complete. Open the Repair for this panel to see what to do next. Details: {reason}"
     },
+    "replacement_not_finished": {
+      "message": "Home Assistant is still saving that another panel took over here. It tries again by itself."
+    },
     "update_no_space": {
       "message": "Su {panel} non c’è abbastanza spazio libero per questo aggiornamento. Riavvia il pannello e sbloccalo se richiesto. Poi riprova. Se lo spazio non è ancora sufficiente, rimuovi le app che non usi dalle impostazioni Android del pannello."
     }
@@ -3703,10 +3706,12 @@
           "owner_report": "Report hardware (proprietario)",
           "voice": "Voce",
           "send_report": "Invia un rapporto su questo pannello",
-          "support_report": "Rapporto di assistenza"
+          "support_report": "Rapporto di assistenza",
+          "undo_replacement": "Undo the replacement"
         },
         "menu_option_descriptions": {
-          "remove_app": "Restituisce la schermata iniziale al launcher del pannello, poi disinstalla l'app."
+          "remove_app": "Restituisce la schermata iniziale al launcher del pannello, poi disinstalla l'app.",
+          "undo_replacement": "Gives this panel's name, area and entities back to the panel it replaced."
         }
       },
       "onboarding": {
@@ -3759,6 +3764,10 @@
         "data_description": {
           "report": "Fai clic all’interno del rapporto, scegli «Seleziona tutto» e poi «Copia»."
         }
+      },
+      "undo_replacement": {
+        "title": "Undo the replacement",
+        "description": "The panel that is {panel} now took over from another one. Undoing gives the name, area, entities, history and automations back to the old panel.\n\n- The old panel shows as unavailable until it is on and connected. It may ask you to sign in on its screen.\n- The panel that is {panel} now leaves Home Assistant. Its app and settings stay on it, and you can add it again as an extra panel."
       }
     },
     "error": {
@@ -3799,7 +3808,8 @@
       "removal_app_unreachable": "L’app Panel Assistant sul pannello non ha risposto, quindi Home Assistant non ha potuto confermare il ripristino della schermata Home e delle impostazioni originali del pannello. Non è stato rimosso nulla. Apri Panel Assistant sul pannello, poi riprova. Se il pannello non risponde, riavvialo e sbloccalo se è attivo il blocco schermo.",
       "removal_remove_failed": "Il pannello ha già riavuto la sua schermata iniziale, ma Panel Assistant non è stato rimosso completamente. Riprova: un nuovo tentativo completa ciò che resta.",
       "panel_not_connected": "Il pannello non si è ancora connesso. Completa i passaggi nella sua pagina di configurazione, poi premi di nuovo Fatto.",
-      "send_failed": "Non è stato possibile inviare il rapporto. Seleziona «Rapporto di assistenza» per copiarlo, poi incollalo in una nuova issue all'indirizzo {issue_url}."
+      "send_failed": "Non è stato possibile inviare il rapporto. Seleziona «Rapporto di assistenza» per copiarlo, poi incollalo in una nuova issue all'indirizzo {issue_url}.",
+      "replacement_busy": "Home Assistant is still saving the last change to this panel, or the panel is being updated. Wait a minute, then try again."
     },
     "abort": {
       "store_prerelease_on": "Le versioni preliminari sono abilitate nello store.\n\n[Apri Panel Assistant nello store]({store_url})",
@@ -3808,7 +3818,9 @@
       "store_prerelease_disabled": "Tra le entità disabilitate della pagina del dispositivo HACS, apri Pre-release. Nelle impostazioni dell’entità, attiva Abilitata e seleziona Aggiorna. Quando compare l’interruttore Pre-release, attivalo.\n\n[Apri dispositivo HACS]({store_url})",
       "store_prerelease_unknown": "Home Assistant could not read the store’s pre-release setting. You only need it if you want to try pre-releases. If Home Assistant has just started, wait a few minutes, then open **Panel updates** again.\n\n[Open Panel Assistant in the store]({store_url})",
       "removed_entry_deleted": "Panel Assistant è stato rimosso e il pannello è stato eliminato da Home Assistant.",
-      "panel_connected": "Il pannello è configurato e connesso a Home Assistant."
+      "panel_connected": "Il pannello è configurato e connesso a Home Assistant.",
+      "replacement_undone": "The old panel is {panel} again. To keep using the other panel, add it to Panel Assistant.",
+      "replacement_changed": "This replacement can no longer be undone, so nothing was changed."
     },
     "progress": {
       "authorize_adb": "Guarda lo schermo di {panel}: seleziona **Consenti sempre da questo computer**, poi tocca **Consenti**. Android potrebbe descrivere Home Assistant come un computer.\n\nL'operazione prosegue da sola quando il pannello lo consente.",

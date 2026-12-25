@@ -4,12 +4,13 @@ from __future__ import annotations
 
 import asyncio
 import json
-from collections.abc import AsyncGenerator, Coroutine
+from collections.abc import AsyncGenerator, Callable, Coroutine
 from contextlib import nullcontext
 from dataclasses import replace
 from io import BytesIO
 from itertools import chain, combinations
 from pathlib import Path
+from shutil import rmtree
 from typing import Any
 from zipfile import ZipFile
 
@@ -28,13 +29,24 @@ from homeassistant.helpers import issue_registry as ir
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.panel_assistant import replacement
+from custom_components.panel_assistant.config_flow import HaPaneldConfigFlow
 from custom_components.panel_assistant.const import (
+    CONF_DEVICE_SETUP,
     CONF_LOCAL_ACCOUNT_REFRESH_ID,
     CONF_REST_API_FALLBACK,
     CONF_TRANSPORT_USER_ID,
+    DEVICE_SETUP_ADOPT,
     DOMAIN,
 )
-from custom_components.panel_assistant.panel_backup import async_store_panel_backup
+from custom_components.panel_assistant.diagnostics import (
+    async_get_config_entry_diagnostics,
+)
+from custom_components.panel_assistant.panel_backup import (
+    STORE_KEY as BACKUPS_STORAGE_KEY,
+)
+from custom_components.panel_assistant.panel_backup import (
+    async_store_panel_backup,
+)
 from custom_components.panel_assistant.panel_operations import (
     claim_panel_operation,
     panel_operation_active,
@@ -48,7 +60,10 @@ from custom_components.panel_assistant.replacement import (
     ReplaceRefusedError,
     async_replace,
 )
-from custom_components.panel_assistant.runtime import async_get_panel_backups
+from custom_components.panel_assistant.runtime import (
+    async_get_panel_backups,
+    async_get_profile_library,
+)
 
 from .config_flow_helpers import _zeroconf_info
 from .replaced_panel_helpers import (
@@ -296,6 +311,59 @@ async def test_the_old_panels_repairs_go_with_it(home: Home) -> None:
     assert registry.async_get_issue(DOMAIN, issues[1]) is not None
 
 
+async def test_the_former_panels_own_hardware_profile_stays_behind(home: Home) -> None:
+    """Chosen by hand for one model, it would drive another one's hardware."""
+    entry_id, _, _ = await _broken(home)
+    library = async_get_profile_library(home.hass)
+    assert library is not None
+    profiles = library.view()
+    chosen = next(item for item in profiles["profiles"] if item["source"] == "stock")
+    await library.async_assign("panel", entry_id, chosen["key"], profiles["generation"])
+    assert library.view()["assignments"]
+
+    await home.give(entry_id, FRESH)
+
+    assert not library.view()["assignments"]
+
+
+async def test_reports_do_not_name_the_other_panel(home: Home) -> None:
+    """The owner posts them in public, with their own panel's identity hidden."""
+    entry_id, _, _ = await _broken(home)
+    await home.give(entry_id, FRESH)
+    for other in (BROKEN, FRESH):
+        entry = home.entry(entry_id)
+        report = await async_get_config_entry_diagnostics(home.hass, entry)
+        assert other.did not in json.dumps(report, default=str)
+        assert other.address not in json.dumps(report, default=str)
+        if other is BROKEN:
+            await home.saved(entry_id)
+            await home.undo(entry_id)
+
+
+async def test_an_undo_after_an_update_brings_the_old_data_up_to_date(
+    home: Home,
+) -> None:
+    """Panel Assistant changed what an entry stores while the undo was waiting."""
+    entry_id, _, _ = await _broken(home)
+    await home.give(entry_id, FRESH)
+    await home.saved(entry_id)
+    entry = home.entry(entry_id)
+    replaced = entry.data["replaced"]
+    home.hass.config_entries.async_update_entry(
+        entry,
+        data={
+            **entry.data,
+            "replaced": {**replaced, "undo": {**replaced["undo"], "minor_version": 2}},
+        },
+    )
+
+    await home.undo(entry_id)
+
+    entry = home.entry(entry_id)
+    assert entry.minor_version == HaPaneldConfigFlow.MINOR_VERSION
+    assert entry.data[CONF_DEVICE_SETUP] == DEVICE_SETUP_ADOPT
+
+
 # --- a stop halfway -----------------------------------------------------------
 
 
@@ -434,6 +502,68 @@ async def test_a_place_deleted_before_its_last_change_was_saved_is_whole(
     assert changes(was, home.place(entry_id, without=EXTRA)) == {}
 
 
+async def test_the_change_ends_when_an_entity_leaves_before_it_is_saved(
+    home: Home,
+) -> None:
+    """The new panel lacks a control the place holds twice, once from long ago."""
+    entry_id, _, _ = await _broken(home)
+    entities = er.async_get(home.hass)
+    (gone,) = (
+        row
+        for row in er.async_entries_for_config_entry(entities, entry_id)
+        if row.unique_id == f"{BROKEN.did}_{LOST[0]}"
+    )
+    ancient = entities.async_get_or_create(
+        gone.domain,
+        DOMAIN,
+        f"{'e' * 64}_{LOST[0]}",
+        config_entry=home.entry(entry_id),
+        suggested_object_id="ancient",
+    )
+    entities.async_remove(ancient.entity_id)
+
+    await home.give(entry_id, SMALLER)
+    await home.sign_in(SMALLER, managed=False)
+
+    await home.saved(entry_id)
+    assert await home.offers_undo(entry_id)
+
+
+@pytest.mark.parametrize("version", [1, 2], ids=["unreadable", "newer"])
+async def test_a_broken_sign_in_file_does_not_hold_the_new_panel_up(
+    home: Home, version: int
+) -> None:
+    """The old panel worked without it, and so does the new one."""
+    entry_id, was, _ = await _broken(home)
+    await home.flush()
+    key = SIGN_INS[1]
+    broken = {"version": version, "minor_version": 1, "key": key, "data": {}}
+    await home.start(home.files() | {key: json.dumps(broken)})
+
+    await home.give(entry_id, FRESH)
+
+    assert await home.call(FRESH) == "accepted"
+    assert changes(was, home.place(entry_id, without=EXTRA)) == {}
+
+
+@pytest.mark.parametrize("given_up_at", [None, "2026-12-20T00:00:00"])
+async def test_a_place_that_cannot_be_read_is_not_offered(
+    home: Home, given_up_at: str | None
+) -> None:
+    """The other panels load as ever."""
+    await _broken(home, deleted=True)
+    other, _ = await home.add(THIRD)
+    await home.flush()
+    files = home.files()
+    removed = json.loads(files[REMOVED_PANELS_STORAGE_KEY])
+    removed["data"]["panels"][0]["place"]["given_up_at"] = given_up_at
+
+    await home.start(files | {REMOVED_PANELS_STORAGE_KEY: json.dumps(removed)})
+
+    await _loaded(home, other)
+    assert await home.places() == []
+
+
 # --- refused, repeated and interrupted requests -------------------------------
 
 
@@ -441,6 +571,9 @@ async def test_a_place_deleted_before_its_last_change_was_saved_is_whole(
     ("why", "reason"),
     [
         ("old panel connected", "alive"),
+        ("given away meanwhile", "changed"),
+        ("given away meanwhile, deleted", "changed"),
+        ("no lasting identity", "changed"),
         ("operation running", "busy"),
         ("last change not saved", "busy"),
         ("disabled", "changed"),
@@ -461,9 +594,18 @@ async def test_a_refused_replacement_changes_nothing(
         ).add_to_hass(home.hass)
     else:
         ignored(THIRD).add_to_hass(home.hass)
+    place = await home.holder(entry_id)
     if why == "old panel connected":
         _, answer = await home.connect(BROKEN)
         assert answer == "accepted"
+    elif why.startswith("given away"):
+        # Another window showed the same panel and was quicker.
+        await home.give(entry_id, FRESH)
+        await home.saved(entry_id)
+    elif why == "no lasting identity":
+        entry = home.entry(entry_id)
+        data = {**entry.data, "installation_identity": False}
+        home.hass.config_entries.async_update_entry(entry, data=data)
     elif why == "operation running":
         assert claim_panel_operation(home.hass, entry_id)
     elif why == "last change not saved":
@@ -480,10 +622,13 @@ async def test_a_refused_replacement_changes_nothing(
         await home.hass.config_entries.async_set_disabled_by(
             entry_id, ConfigEntryDisabler.USER
         )
+    if why == "last change not saved":
+        place = await home.holder(entry_id)
     before = await home.stored()
 
+    home.switch_on(THIRD)
     with pytest.raises(ReplaceRefusedError) as refused:
-        await home.give(entry_id, THIRD)
+        await async_replace(home.hass, place, THIRD.did, added_data(THIRD, False))
 
     assert refused.value.reason == reason
     assert await home.stored() == before
@@ -816,13 +961,55 @@ async def test_a_returned_panel_keeps_its_backups(home: Home) -> None:
     assert backups is not None
     assert backups.delete_after(entry_id) is not None
 
+    # Home Assistant's own backup is running, which the panel need not wait for.
+    assert await backups.async_hold(5, 3600)
     await home.give(entry_id, FRESH)
+    assert home.entry(entry_id).state is ConfigEntryState.LOADED
+    assert await home.call(FRESH) == "accepted"
+    backups.release()
+    await home.saved(entry_id)
     assert backups.delete_after(entry_id) is None
     second = await async_store_panel_backup(home.hass, entry_id, 11, _archive("second"))
     with days_later(31):
         await backups.async_prune()
 
     assert {kept.id for kept in backups.snapshots(entry_id)} == {first.id, second.id}
+
+
+async def test_backups_that_could_not_be_kept_are_kept_at_the_next_load(
+    home: Home, caplog: pytest.LogCaptureFixture
+) -> None:
+    """The disk refused the write while the deleted panel came back."""
+    entry_id, _, _ = await _broken(home)
+    await async_store_panel_backup(home.hass, entry_id, 10, _archive("first"))
+    await home.remove(entry_id)
+    allow = _refuse_writes(home.hass.config.path(".storage", BACKUPS_STORAGE_KEY))
+    await home.give(entry_id, FRESH)
+    assert await home.call(FRESH) == "accepted"
+    await home.flush()
+    await until(lambda: "not marked as kept" in caplog.text, "the write failed")
+
+    allow()
+    await home.hass.config_entries.async_reload(entry_id)
+    await home.saved(entry_id)
+
+    backups = async_get_panel_backups(home.hass)
+    assert backups is not None
+    assert backups.delete_after(entry_id) is None
+
+
+def _refuse_writes(file: str) -> Callable[[], None]:
+    """Put a directory in a file's place; the answer puts the file back."""
+    path = Path(file)
+    written = path.read_text()
+    path.unlink()
+    (path / "in the way").mkdir(parents=True)
+
+    def allow() -> None:
+        rmtree(path)
+        path.write_text(written)
+
+    return allow
 
 
 def _archive(content: str) -> bytes:

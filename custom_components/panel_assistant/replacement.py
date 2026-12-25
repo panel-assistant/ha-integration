@@ -13,6 +13,7 @@ every load repeats that until the entity file holds the result.
 from __future__ import annotations
 
 import asyncio
+import logging
 import re
 from collections.abc import Awaitable, Callable, Coroutine
 from types import MappingProxyType
@@ -33,6 +34,7 @@ from homeassistant.helpers.storage import STORAGE_DIR
 from homeassistant.util import dt as dt_util
 from homeassistant.util.json import load_json_object
 
+from .bluetooth_proxy import async_get_bluetooth_proxies
 from .const import DOMAIN
 from .discovery_cards import close_offers
 from .entry_issues import async_delete_entry_issues
@@ -53,8 +55,10 @@ from .removed_panels import (
     _replacement_is_saved,
     panel_place,
 )
-from .runtime import async_get_panel_backups
+from .runtime import async_get_panel_backups, async_get_profile_library
 from .transport_sessions import async_get_sessions
+
+_LOGGER = logging.getLogger(__name__)
 
 # Loading waits this long for Core to save the entry, which takes about a second,
 # then retries as Core does. The entity file follows within ten.
@@ -84,15 +88,16 @@ class ReplaceRefusedError(HomeAssistantError):
 
 async def async_replace(
     hass: HomeAssistant,
-    place: ConfigEntry | PanelPlace,
+    place: PanelPlace,
     did: str,
     data: dict[str, Any],
     then: _Then | None = None,
 ) -> None:
     """Give a listed or deleted panel's place to the panel known by `did`.
 
-    `data` is what adding that panel would have stored. `then` runs once the
-    place is loaded, even when the window that asked has been closed.
+    `place` is what the owner was shown. `data` is what adding that panel would
+    have stored. `then` runs once the place is loaded, even when the window
+    that asked has been closed.
     """
     entry = hass.config_entries.async_get_entry(place.entry_id)
     if entry is not None and entry.unique_id == did:
@@ -100,25 +105,28 @@ async def async_replace(
         await _async_shielded(hass, _async_reload(hass, entry, then))
         return
     move: dict[str, Any] = {}
-    if entry is not None:
-        kept = panel_place(hass, entry)
-    elif isinstance(place, PanelPlace):
-        kept = place
-        move["put_back"] = [kept.entry_id, kept.unique_id]
-        if CONF_MOVE in kept.data:
+    if entry is None:
+        move["put_back"] = [place.entry_id, place.unique_id]
+        if CONF_MOVE in place.data:
             # Deleted before its own last replacement had reached every row.
-            move["put_back"].append(kept.data[CONF_PREVIOUS_IDENTITY])
-    else:
+            move["put_back"].append(place.data[CONF_PREVIOUS_IDENTITY])
+    elif entry.unique_id != place.unique_id:
+        # Another window has given it away since.
         raise ReplaceRefusedError(REASON_CHANGED)
-    if entry is not None and async_get_sessions(hass).get(entry.entry_id) is not None:
-        raise ReplaceRefusedError(REASON_ALIVE)
+    else:
+        place = panel_place(hass, entry)
+        if async_get_sessions(hass).get(entry.entry_id) is not None:
+            raise ReplaceRefusedError(REASON_ALIVE)
     undo = {
-        "did": kept.unique_id,
-        "data": kept.data,
-        "entities": kept.entities,
+        "did": place.unique_id,
+        "data": place.data,
+        "version": place.version,
+        "minor_version": place.minor_version,
+        "entities": place.entities,
         "at": dt_util.utcnow().timestamp(),
     }
-    await _async_move(hass, entry or kept, did, data, move, undo, then)
+    version = (place.version, place.minor_version)
+    await _async_move(hass, entry or place, did, data, move, undo, then, version)
 
 
 def undoable(entry: ConfigEntry) -> dict[str, Any] | None:
@@ -146,7 +154,9 @@ async def async_undo(hass: HomeAssistant, entry: ConfigEntry, did: str) -> None:
         close_offers(hass, data[CONF_ADDRESS], "", pressed=True, discovery_id=old)
 
     move = {"undone": undo["entities"]}
-    await _async_move(hass, entry, old, data, move, None, close_its_cards)
+    # Core brings what was kept up to date if Panel Assistant was updated since.
+    version = (undo["version"], undo["minor_version"])
+    await _async_move(hass, entry, old, data, move, None, close_its_cards, version)
 
 
 async def _async_move(
@@ -157,6 +167,7 @@ async def _async_move(
     move: dict[str, Any],
     undo: dict[str, Any] | None,
     then: _Then | None,
+    version: tuple[int, int],
 ) -> None:
     """Check everything, then write the entry once. Loading it does the rest."""
     entries = hass.config_entries
@@ -169,6 +180,9 @@ async def _async_move(
     ]
     if (
         former is None
+        or not (
+            place.data.get(CONF_INSTALL_IDENTITY) and data.get(CONF_INSTALL_IDENTITY)
+        )
         or (listed is not None and listed.disabled_by is not None)
         or any(other.source != SOURCE_IGNORE for other in holders)
         or any(
@@ -185,7 +199,6 @@ async def _async_move(
     moved = {
         **{key: place.data[key] for key in (CONF_NOTIFY_SLUG,) if key in place.data},
         **data,
-        CONF_INSTALL_IDENTITY: True,
         CONF_PREVIOUS_IDENTITY: former,
         CONF_REPLACED: {"refuse": sorted(refuse), "undo": undo},
         CONF_MOVE: move,
@@ -196,7 +209,13 @@ async def _async_move(
             for ignored in holders:
                 await entries.async_remove(ignored.entry_id)
             if listed is not None:
-                entries.async_update_entry(listed, unique_id=did, data=moved)
+                entries.async_update_entry(
+                    listed,
+                    unique_id=did,
+                    data=moved,
+                    version=version[0],
+                    minor_version=version[1],
+                )
                 await _async_reload(hass, listed, then)
                 return
             added = _entry_at(place, did, moved)
@@ -258,8 +277,13 @@ async def async_finish_identity(hass: HomeAssistant, entry: ConfigEntry) -> bool
     if not await accounts.async_discard_former(entry.entry_id, did):
         raise _not_finished()
     await async_delete_entry_issues(hass, entry.entry_id)
-    if "put_back" in move and (backups := async_get_panel_backups(hass)) is not None:
-        await backups.async_mark_returned(entry.entry_id)
+    # The former panel's radio and hand-chosen hardware profile are its own.
+    async_get_bluetooth_proxies(hass).remove(entry.entry_id)
+    if (library := async_get_profile_library(hass)) is not None:
+        try:
+            await library.async_remove_panel(entry)
+        except Exception:
+            _LOGGER.exception("Could not prune the replaced panel's profile data")
     _move_deleted_rows(hass, entry, did, move)
     if not reconcile_identity(hass, entry):
         return False
@@ -270,17 +294,8 @@ async def async_finish_identity(hass: HomeAssistant, entry: ConfigEntry) -> bool
         for row in live:
             if row.id not in move["undone"]:
                 registry.async_remove(row.entity_id)
-    rows: list[er.RegistryEntry | er.DeletedRegistryEntry] = [
-        *live,
-        *registry.deleted_entities.values(),
-    ]
-    moved = {
-        row.id: row.unique_id
-        for row in rows
-        if row.config_entry_id == entry.entry_id and row.platform == DOMAIN
-    }
     entry.async_create_background_task(
-        hass, _async_settle(hass, entry, moved), f"{DOMAIN} {entry.title} replaced"
+        hass, _async_settle(hass, entry, move), f"{DOMAIN} {entry.title} replaced"
     )
     return True
 
@@ -357,16 +372,39 @@ def _move_deleted_rows(
 
 
 async def _async_settle(
-    hass: HomeAssistant, entry: ConfigEntry, moved: dict[str, str]
+    hass: HomeAssistant, entry: ConfigEntry, move: dict[str, Any]
 ) -> None:
     """End the move once the entity file holds it; until then each load repeats it."""
     path = hass.config.path(STORAGE_DIR, er.STORAGE_KEY)
     while not await hass.async_add_executor_job(  # noqa: ASYNC110 - Core only writes a file
-        _rows_are_saved, path, moved
+        _rows_are_saved, path, _rows(hass, entry)
     ):
         await asyncio.sleep(_ENTITY_SAVE_POLL)
+    if "put_back" in move and (backups := async_get_panel_backups(hass)) is not None:
+        # This waits for a running Home Assistant backup, which the panel need not.
+        try:
+            await backups.async_mark_returned(entry.entry_id)
+        except Exception:
+            # Unmarked, they would be deleted after 30 days: the next load tries again.
+            _LOGGER.exception("The returned panel's backups are not marked as kept")
+            return
     data = {key: value for key, value in entry.data.items() if key != CONF_MOVE}
     hass.config_entries.async_update_entry(entry, data=data)
+
+
+@callback
+def _rows(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, str]:
+    """The identity each of the entry's entities has now, deleted ones included."""
+    registry = er.async_get(hass)
+    rows: list[er.RegistryEntry | er.DeletedRegistryEntry] = [
+        *er.async_entries_for_config_entry(registry, entry.entry_id),
+        *registry.deleted_entities.values(),
+    ]
+    return {
+        row.id: row.unique_id
+        for row in rows
+        if row.config_entry_id == entry.entry_id and row.platform == DOMAIN
+    }
 
 
 def _rows_are_saved(path: str, moved: dict[str, str]) -> bool:

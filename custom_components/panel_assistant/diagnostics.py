@@ -24,6 +24,7 @@ from .const import (
 from .entity_filter_observations import native_filter_transport_selected
 from .entity_filter_shadow import async_collect_shadow
 from .entity_filter_store import DATA_DOCUMENTS
+from .identity_records import CONF_MOVE, CONF_REPLACED
 from .panel_storage import async_get_panel_storage
 from .presence_sources import DATA_PRESENCE, PresenceSources
 from .repairs_restart import restart_pending
@@ -42,6 +43,8 @@ _ENTRY_KEYS_TO_REDACT = {
     CONF_CUTOVER,
     CONF_REST_API_FALLBACK,
     MANAGED_DIRECT_ENDPOINT,
+    CONF_MOVE,
+    CONF_REPLACED,
     "did",
     "identity_pending",
     "previous_installation_identity",
