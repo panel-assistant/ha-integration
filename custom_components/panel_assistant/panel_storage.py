@@ -389,19 +389,24 @@ class PanelStorage:
         starts = _with_counter_baselines(
             sample, previous.counter_baselines if previous is not None else {}
         )
-        writes = _with_write_point(
-            sample, previous.write_points if previous is not None else ()
-        )
+        points = previous.write_points if previous is not None else ()
+        writes = _with_write_point(sample, points)
         self._panels[entry_id] = (
             identity,
             StorageHistory(baseline, sample, starts, writes),
         )
         # Only the start of a comparison cannot be reported again, so a new one
-        # is saved at once. The latest report waits up to an hour: after a crash
-        # the panel's next poll replaces it and repeats its write count. While a
-        # save is pending the delay is not asked for again, because each request
-        # would move the save later. Core writes a pending save when it stops.
-        if previous is None or starts != previous.counter_baselines:
+        # is saved at once. So is a write count that fell: once it has passed the
+        # old one, nothing shows that the days before it no longer compare.
+        # The latest report waits up to an hour: after a crash the panel's next
+        # poll replaces it and repeats its write count. While a save is pending
+        # the delay is not asked for again, because each request would move the
+        # save later. Core writes a pending save when it stops.
+        if (
+            previous is None
+            or starts != previous.counter_baselines
+            or (points and writes[-1].value < points[-1].value)
+        ):
             self._save_pending = True
             self._store.async_delay_save(self._serialize, 0)
         elif not self._save_pending:
