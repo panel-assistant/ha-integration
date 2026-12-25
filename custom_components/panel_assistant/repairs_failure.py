@@ -55,6 +55,7 @@ from .saved_updates import (
     _verified_app_bundle,
     requires_app_completion_proof,
     saved_apk_update,
+    saved_attempt,
     saved_panel_install_reason,
     saved_target_renderer,
     update_failure_entry_id,
@@ -673,12 +674,14 @@ async def async_failure_events(
         if record.get("report_hidden") is True:
             return []
         value = record.get("events", [])
-        if isinstance(value, list) and value:
-            return value
+        saved = value if isinstance(value, list) else []
+        if saved_attempt(saved) is not None:
+            return saved
     issue = ir.async_get(hass).async_get_issue(DOMAIN, issue_id)
     if issue is None:
-        return []
+        return saved
 
+    # The failure's own report was not saved, only what followed it, if anything.
     manager = await async_get_install_job_manager(hass)
     receipts = await manager.async_list()
     return [
@@ -695,7 +698,7 @@ async def async_failure_events(
         for receipt in receipts
         if receipt.phase in {InstallPhase.FAILED, InstallPhase.RECOVERY_REQUIRED}
         and panel_failure_issue_id(f"install:{receipt.target.adb_serial}") == issue_id
-    ]
+    ] + saved
 
 
 async def async_clear_failure(

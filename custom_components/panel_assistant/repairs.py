@@ -116,6 +116,7 @@ from .runtime import PanelSnapshot, async_get_panel_updates
 from .saved_updates import (
     requires_app_completion_proof,
     saved_apk_update,
+    saved_attempt,
     saved_panel_install_reason,
     saved_target_renderer,
     update_failure_entry_id,
@@ -906,14 +907,7 @@ class InstallerFailureFlow(RepairsFlow):
         self._retry_reason = None
         events = await async_failure_events(self.hass, self.issue_id)
         self._retry_judged = list(events)
-        previous = next(
-            (
-                event
-                for event in reversed(events)
-                if event.get("kind") in {"install", "update"}
-            ),
-            None,
-        )
+        previous = saved_attempt(events)
         if previous is None:
             return "retry_cannot_prove_safe"
         try:
