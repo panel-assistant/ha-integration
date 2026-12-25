@@ -60,6 +60,7 @@ from custom_components.panel_assistant.repairs_failure import (
     async_clear_failure,
     async_clear_update_failure_if_installed,
     async_record_apk_submission,
+    async_record_update_bundle,
     async_record_update_failure,
 )
 from custom_components.panel_assistant.runtime import DATA_PANEL_UPDATES
@@ -1435,54 +1436,75 @@ async def test_a_newer_update_still_failed_keeps_its_repair_but_not_the_older_ho
     assert {build.version for build in held} == ({"1.3.0"} if sent else set())
 
 
-@pytest.mark.parametrize("earlier", ["refused", "webview-unfinished"])
-async def test_a_repair_kept_for_a_newer_update_stays_at_every_later_reading(
+@pytest.mark.parametrize(
+    "earlier", ["refused", "webview-unfinished", "names-no-build", "refused-twin"]
+)
+async def test_a_repair_kept_for_a_newer_update_stays_until_the_panel_runs_that(
     hass: HomeAssistant, hass_storage: dict[str, Any], earlier: str
 ) -> None:
     """What the running build settled cannot end the newer update's Repair later."""
     await _three(hass, hass_storage, "unproven")
-    sent, newest = (
+    sent, newest, twin = (
         ReleaseArtifact(f"v{name}", name, "a.apk", "https://x", digit * 64)
-        for name, digit in (("1.2.0", "2"), ("1.3.0", "3"))
+        for name, digit in (("1.2.0", "2"), ("1.3.0", "3"), ("1.2.0", "4"))
     )
-    if earlier == "refused":
+    # The same release built again: only its hash tells it from the one that runs.
+    before = twin if earlier == "refused-twin" else sent
+    if earlier.startswith("refused"):
         error: Exception = PanelInstallFailureError("Attic", "no_space", "No space")
     else:
         error = HomeAssistantError("The WebView update is unfinished")
-    for name, artifact, failure, app_verified in (
-        ("1.2.0", sent, error, earlier != "refused"),
+    failures = [
+        ("1.2.0", before, error, not earlier.startswith("refused")),
         ("1.3.0", newest, HomeAssistantError("The download failed"), False),
-    ):
+    ]
+    if earlier == "names-no-build":
+        failures = [failures[1], (None, None, HomeAssistantError("It stopped"), False)]
+    for name, artifact, failure, app_verified in failures:
         await async_record_update_failure(
             hass,
             "a",
             "Attic",
             name,
             failure,
-            artifact=artifact_record(artifact),
+            artifact=artifact_record(artifact) if artifact else None,
             app_verified=app_verified,
+            observed_before=None if name else ("1.0.0", 800),
         )
     await async_record_apk_submission(hass, "a", "1.2.0", sent)
 
-    issue_id = panel_failure_issue_id("update:a")
-    saved = []
-    for _ in range(3):
+    async def runs(version: str, code: int, installed: Any = None) -> bool:
+        """Read the panel; whether its update Repair is still there."""
+        if installed is not None:
+            await async_record_update_bundle(
+                hass, "a", version, artifact_record(installed), app_verified=True
+            )
         await async_clear_update_failure_if_installed(
             hass,
             "a",
-            "1.2.0",
-            950,
+            version,
+            code,
             installed_package=PACKAGE_ID,
-            verified_stable_code=950,
+            installed_artifact=installed,
+            verified_stable_code=code,
             app_completed=True,
             webview_completed=True,
         )
-        assert ir.async_get(hass).async_get_issue(DOMAIN, issue_id) is not None
+        issue_id = panel_failure_issue_id("update:a")
+        return ir.async_get(hass).async_get_issue(DOMAIN, issue_id) is not None
+
+    # The install proves the file it sent, and later polls only a version.
+    assert await runs("1.2.0", 950, installed=sent)
+    saved = []
+    for _ in range(3):
+        issue_id = panel_failure_issue_id("update:a")
         assert "1.3.0" in await async_support_report(hass, issue_id)
         assert not await async_unproven_app_builds(hass, ["a"])
         saved.append((await _failure_store(hass).load())[issue_id])
+        assert await runs("1.2.0", 950)
     # Only the first reading had anything to settle, so only it was saved.
     assert saved[0] is saved[1] is saved[2]
+    assert not await runs("1.3.0", 990)
 
 
 async def test_a_build_unproven_again_after_the_owner_cleared_it_stops_the_others_again(

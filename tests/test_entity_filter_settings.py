@@ -267,7 +267,13 @@ async def test_browser_close_during_release_prevents_settings_enqueue(
     await asyncio.gather(changing, return_exceptions=True)
     await peer.panel.answer(release, "applied", result={"pending": False})
     await peer.hass.async_block_till_done()
-    await _quiet(peer.panel.client)
+    # Updates resume by reading the panel; the abandoned OFF is never sent.
+    await peer.panel.client.send_json_auto_id({"type": "ping"})
+    sent = []
+    async with asyncio.timeout(5):
+        while (message := await peer.panel.client.receive_json())["type"] != "pong":
+            sent.append(message["event"]["op"])
+    assert sent == ["config.values"]
 
 
 async def test_session_replacement_during_release_cannot_relay_old_settings(

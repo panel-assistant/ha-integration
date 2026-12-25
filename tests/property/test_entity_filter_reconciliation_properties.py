@@ -60,7 +60,14 @@ class World:
 
 
 class FakeDelivery:
-    def __init__(self, hass: Any, session: Any, *, on_apply_outcome: Any = None):
+    def __init__(
+        self,
+        hass: Any,
+        session: Any,
+        *,
+        on_apply_outcome: Any = None,
+        on_answer: Any = None,
+    ):
         self.session = session
         self.world: World = hass.world
         self.offer_count = 0

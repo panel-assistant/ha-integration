@@ -39,6 +39,7 @@ class PanelFilterReconciler:
         entry_id: str,
         *,
         on_apply_outcome: Callable[[FilterApplyOutcome], None] | None = None,
+        on_answer: Callable[[], None] | None = None,
     ) -> None:
         self._hass = hass
         self._entry_id = entry_id
@@ -48,6 +49,7 @@ class PanelFilterReconciler:
         self._offer_count = 0
         self._last_offered_at: float | None = None
         self._on_apply_outcome = on_apply_outcome
+        self._on_answer = on_answer
 
     @property
     def offer_count(self) -> int:
@@ -74,7 +76,10 @@ class PanelFilterReconciler:
             if self._transport is not None:
                 self._transport.close()
             self._transport = EntityFilterDelivery(
-                self._hass, session, on_apply_outcome=self._on_apply_outcome
+                self._hass,
+                session,
+                on_apply_outcome=self._on_apply_outcome,
+                on_answer=self._on_answer,
             )
         return self._transport
 
