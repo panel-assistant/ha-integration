@@ -113,7 +113,7 @@ function panel({portal = false, shelly = false, microphone = true, camera = fals
     writeFileSync(join(state, `appop.${SHELLY_LAUNCHER}.SYSTEM_ALERT_WINDOW`), 'allow\n');
   }
   if (portal) {
-    writeFileSync(join(state, 'prop.ro.product.device'), 'omni\n');
+    writeFileSync(join(state, 'prop.ro.product.device'), `${portal === true ? 'omni' : portal}\n`);
     writeFileSync(join(state, 'screensaver_components'), `${META_SCREENSAVER_COMPONENTS}\n`);
     writeFileSync(join(state, 'screensaver_default_component'), `${META_SCREENSAVER_DEFAULT_COMPONENT}\n`);
     writeFileSync(join(state, `package.${META_CONTROL_CENTER}`), '');
@@ -253,31 +253,34 @@ test('a new-classes build replaces the successor service its own update retired,
   } finally { both.cleanup(); }
 });
 
-test('a Portal gets Meta setup read back and recorded, and a retry changes nothing more', async () => {
-  const p = panel({portal: true});
-  try {
-    const result = await p.commission();
-    assert.equal(result.home, true);
-    assert.equal(result.vendor.converged, true);
-    assert.deepEqual(result.vendor.record,
-      [META_SCREENSAVER_COMPONENTS, META_SCREENSAVER_DEFAULT_COMPONENT, 'default']);
-    assert.equal(p.read('screensaver_components'), '');
-    assert.equal(p.read('screensaver_default_component'), '');
-    assert.equal(p.read(`appop.${META_CONTROL_CENTER}.SYSTEM_ALERT_WINDOW`), 'deny');
-    assert.equal(result.vendor.verifierRecord, '1');
-    assert.equal(result.vendor.packageVerifierEnable, '0');
-    assert.equal(p.read('verifier-record'), 'package_verifier_enable=1');
-    const record = p.read('restore-record');
-    rmSync(join(p.state, 'calls'));
+for (const codename of ['omni', 'aloha', 'cipher', 'terry']) {
+  test(`a Portal (${codename}) gets Meta setup read back and recorded, and a retry changes nothing more`, async () => {
+    const p = panel({portal: codename});
+    try {
+      const result = await p.commission();
+      assert.equal(result.home, true);
+      assert.ok(result.vendor, `${codename} got no Meta setup`);
+      assert.equal(result.vendor.converged, true);
+      assert.deepEqual(result.vendor.record,
+        [META_SCREENSAVER_COMPONENTS, META_SCREENSAVER_DEFAULT_COMPONENT, 'default']);
+      assert.equal(p.read('screensaver_components'), '');
+      assert.equal(p.read('screensaver_default_component'), '');
+      assert.equal(p.read(`appop.${META_CONTROL_CENTER}.SYSTEM_ALERT_WINDOW`), 'deny');
+      assert.equal(result.vendor.verifierRecord, '1');
+      assert.equal(result.vendor.packageVerifierEnable, '0');
+      assert.equal(p.read('verifier-record'), 'package_verifier_enable=1');
+      const record = p.read('restore-record');
+      rmSync(join(p.state, 'calls'));
 
-    const again = await p.commission();
+      const again = await p.commission();
 
-    assert.equal(again.vendor.converged, true);
-    assert.equal(p.read('restore-record'), record);
-    assert.equal(p.read('verifier-record'), 'package_verifier_enable=1');
-    assert.ok(!p.calls().some(call => /set-home-activity|screensaver|alohaapps|verifier/.test(call)), p.calls().join('\n'));
-  } finally { p.cleanup(); }
-});
+      assert.equal(again.vendor.converged, true);
+      assert.equal(p.read('restore-record'), record);
+      assert.equal(p.read('verifier-record'), 'package_verifier_enable=1');
+      assert.ok(!p.calls().some(call => /set-home-activity|screensaver|alohaapps|verifier/.test(call)), p.calls().join('\n'));
+    } finally { p.cleanup(); }
+  });
+}
 
 // A panel that keeps HOME on Android's chooser after set-home-activity.
 function chooserPanel(chooser = CHOOSER) {

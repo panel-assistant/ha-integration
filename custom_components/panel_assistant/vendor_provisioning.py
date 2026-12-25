@@ -11,8 +11,8 @@ panels whose installed build predates any such profile field.
 
 Panels that use it, and why:
 
-- Meta Portal (codenames ``omni`` and ``aloha``): Meta's dream, swipe-up bar
-  and package verifier, below.
+- Meta Portal (every codename in ``META_PORTAL_DEVICES``): Meta's dream,
+  swipe-up bar and package verifier, below.
 - Shelly Wall Display (any with Shelly's ``cloud.shelly.stargate`` launcher):
   the launcher's corner overlay, below.
 
@@ -56,9 +56,10 @@ from typing import ClassVar, Final
 from .app_identity import PACKAGE_ID
 
 #: Meta's device codenames for the Portals with a screen: ``omni`` is the
-#: Android 10 (2nd gen) image, ``aloha`` the Android 9 (1st gen) one. The app's
-#: ``meta-portal`` device profile matches the same two.
-META_PORTAL_DEVICES: Final = ("omni", "aloha")
+#: Android 10 image of the 10" (2nd gen), ``aloha`` the Android 9 (1st gen) one,
+#: ``cipher`` the Portal+ (2nd gen) and ``terry`` the Portal Go. The app's
+#: ``MetaPortalSupport.PORTAL_FAMILY_DEVICES`` names the same four.
+META_PORTAL_DEVICES: Final = ("omni", "aloha", "cipher", "terry")
 #: Meta's own values, recorded in place of a value someone already blanked.
 META_SCREENSAVER_COMPONENTS: Final = (
     "com.facebook.alohaapps.launcher/"

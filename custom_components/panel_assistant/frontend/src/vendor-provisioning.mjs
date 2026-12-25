@@ -11,8 +11,8 @@ import { PACKAGE_ID } from './app-identity.mjs';
 // a record of its own. Panel Assistant's removal reads those records to put
 // them back. A test compares this program with the Python one by value.
 
-/** Meta's codenames for the Portals with a screen (2nd gen, 1st gen). */
-export const META_PORTAL_DEVICES = Object.freeze(['omni', 'aloha']);
+/** Meta's codenames for the Portals with a screen, as vendor_provisioning.py lists them. */
+export const META_PORTAL_DEVICES = Object.freeze(['omni', 'aloha', 'cipher', 'terry']);
 export const META_SCREENSAVER_COMPONENTS =
   'com.facebook.alohaapps.launcher/com.facebook.aloha.app.home.touch.HomeDreamService,' +
   'com.facebook.alohaapps.superframe/com.facebook.alohaapps.superframe.SuperframeDream';
