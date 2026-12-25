@@ -15,6 +15,7 @@ Each section is what Home Assistant shows in its update dialog: a short, friendl
 - **Panels that were offline update sooner.** With automatic updates on, a panel that came back online waited about ten minutes for an update released while it was away. The update now starts as soon as the panel has answered.
 - **Closing the install dialog leaves the install running.** Closing it at the wrong moment stopped a running install, and 15 minutes later a Repair asked you to check the panel.
 - **Try again keeps working however often you press it.** After about 16 tries that could not start, for example with the panel switched off, Try again on a failed install stopped working for good, even with the panel back on.
+- **The help link on the removal page knows a Shelly's firmware.** It passed on Android's build number, which never changes on a Shelly, instead of the version of the Shelly software.
 
 ## 1.1.0-rc1
 

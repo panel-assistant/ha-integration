@@ -155,6 +155,9 @@ case "${0##*/} $1 $2" in
         n=$(($(cat "$f") - 1))
         if [ "$n" -le 0 ]; then rm "$f"; else echo "$n" > "$f"; fi
     done ;;
+"dumpsys package cloud.shelly.stargate")
+    [ ! -f "$s/shelly_version" ] || { echo "    versionName=$(cat "$s/shelly_version")"
+        echo "Hidden system packages:"; echo "    versionName=1.0.0"; } ;;
 "am "*|"dumpsys "*) ;;
 *) exit 1 ;;
 esac
@@ -575,6 +578,19 @@ async def test_the_risks_link_names_the_panel_make_model_and_firmware(
     assert "Lounge" not in str(link)
     assert "Test" not in str(link)
     assert fake.installed == [PACKAGE_ID]
+
+
+async def test_the_risks_link_names_a_shellys_own_firmware(
+    hass: HomeAssistant, panel: tuple[FakePanel, TestServer]
+) -> None:
+    """Android's build ID never changes on a Shelly; its app's version does."""
+    fake, server = panel
+    fake.set(firmware="RD2A.211001.002", shelly_version="2.8.4")
+
+    form = await _open_form(hass, _entry(hass, server))
+
+    link = URL(form["description_placeholders"]["risks_url"])
+    assert link.query.get("fw") == "2.8.4"
 
 
 @pytest.mark.parametrize(
