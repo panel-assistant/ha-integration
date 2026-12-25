@@ -35,6 +35,7 @@ from custom_components.panel_assistant.build_feed import (
 )
 from custom_components.panel_assistant.client import normalize_address
 from custom_components.panel_assistant.const import DOMAIN
+from custom_components.panel_assistant.failure_reports import async_report_snapshot
 from custom_components.panel_assistant.install_artifacts import (
     ArtifactCustodyError,
     ArtifactErrorCode,
@@ -685,6 +686,10 @@ async def test_retry_works_after_refused_ones(
     for _ in range(refused):
         assert (await press_retry(panel_off=True))["step_id"] == "retry_error"
     assert "install" not in harness.events
+    sent = await async_report_snapshot(
+        hass, panel_failure_issue_id(f"install:{harness_target().adb_serial}")
+    )
+    assert (".kind: install" in str(sent.body)) == report_saved
 
     assert (await press_retry())["type"] is FlowResultType.CREATE_ENTRY
 
