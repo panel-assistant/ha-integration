@@ -422,13 +422,7 @@ class InstallExecutor:
         """
         async with self._resume_lock:
             resumed: list[str] = []
-            try:
-                receipts = await self._manager.async_list()
-            except InstallJobStoreError:
-                # Only a start resumes installs; every later look ends them. So
-                # one failed read is read again, afresh, before giving up.
-                receipts = await self._manager.async_list()
-            for receipt in receipts:
+            for receipt in await self._manager.async_list():
                 # A running worker is never duplicated nor has its artifact
                 # cleaned, even when a failed read or save dropped its claim.
                 if (

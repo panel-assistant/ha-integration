@@ -1073,13 +1073,18 @@ async def test_a_later_save_that_fails_stops_an_install_already_under_way(
     assert ended.phase is InstallPhase.RECOVERY_REQUIRED
 
 
+@pytest.mark.parametrize("set_up", [False, True], ids=["first-read", "later-read"])
 async def test_a_start_that_fails_to_read_its_installs_once_still_resumes_them(
-    hass: HomeAssistant, harness: Harness
+    hass: HomeAssistant,
+    harness: Harness,
+    caplog: pytest.LogCaptureFixture,
+    set_up: bool,
 ) -> None:
     """An approved install starts after one failed read, instead of being ended."""
     receipt, _manager = await seed_phase(hass, InstallPhase.APPROVED)
     harness.expected_version = artifact().version_name
-    await async_get_install_executor(hass)
+    if set_up:
+        await async_get_install_executor(hass)
 
     with one_failed_read():
         assert await async_setup_component(hass, DOMAIN, {DOMAIN: {}})
@@ -1088,6 +1093,7 @@ async def test_a_start_that_fails_to_read_its_installs_once_still_resumes_them(
     resumed = await _stored(hass, receipt.job_id)
     assert resumed.phase is InstallPhase.HEALTHY_UNCLAIMED
     assert harness.events.count("install") == 1
+    assert _logged(caplog, JOBS_LOG, "second try")
 
 
 async def test_a_start_that_cannot_read_its_installs_ends_them_later(
@@ -1139,6 +1145,31 @@ async def test_a_failed_look_does_not_put_off_one_that_is_due_sooner(
         await hass.async_block_till_done()
 
     freezer.tick(timedelta(minutes=6))
+    async_fire_time_changed(hass, dt_util.utcnow())
+    await hass.async_block_till_done()
+
+    assert (await _stored(hass, receipt.job_id)).phase is InstallPhase.FAILED
+
+
+async def test_a_failed_look_does_not_wait_for_one_that_is_due_much_later(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A finished install is next looked at after a day, a new one after minutes."""
+    await seed_phase(hass, InstallPhase.HEALTHY_UNCLAIMED)
+    executor = await async_get_install_executor(hass)
+    await executor.async_end_stalled_jobs()
+    receipt = await _approve_another(await async_get_install_job_manager(hass))
+
+    with monkeypatch.context() as unreadable:
+        unreadable.setattr(
+            install_jobs, "_read_durable_jobs", Mock(side_effect=InstallJobStoreError)
+        )
+        executor.async_look_soon()
+        await hass.async_block_till_done()
+
+    freezer.tick(timedelta(minutes=17))
     async_fire_time_changed(hass, dt_util.utcnow())
     await hass.async_block_till_done()
 
