@@ -512,7 +512,9 @@ class InstallMachine(RuleBasedStateMachine):
             if await executor.async_ensure_job(receipt.job_id) is None:
                 receipt = await manager.async_get(receipt.job_id)
                 if receipt.phase in LIVE_WORK:
-                    await executor.async_end_stalled_jobs(stopped_now=True)
+                    await executor.async_end_stalled_jobs(
+                        stopped_serial=receipt.target.adb_serial
+                    )
             waiter = asyncio.create_task(executor.async_wait(receipt.job_id))
             reader = asyncio.create_task(
                 HaPaneldConfigFlow._async_report_install_progress(
