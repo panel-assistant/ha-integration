@@ -863,7 +863,9 @@ class InstallExecutor:
             return ()
         ended: list[InstallJobReceipt] = []
         next_look: datetime | None = None
-        async with self._lock:
+        # Not while a start is still resuming jobs: the ones it has yet to reach
+        # look as if nobody is advancing them, for as long as it was off.
+        async with self._resume_lock, self._lock:
             now = dt_util.utcnow()
             for receipt in await self._manager.async_list():
                 if receipt.is_terminal or receipt.job_id in self._tasks:

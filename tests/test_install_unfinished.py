@@ -187,13 +187,18 @@ async def _choose(hass: HomeAssistant, menu: dict[str, Any], option: str) -> dic
     )
 
 
-async def _approve_another(manager: InstallJobManager) -> InstallJobReceipt:
-    """An approved install of a second panel, which nobody has started."""
+async def _approve_another(
+    manager: InstallJobManager,
+    address: str = "panel-two.local",
+    pinned_address: str = OTHER_IP,
+    adb_serial: str = "SERIAL-2",
+) -> InstallJobReceipt:
+    """An approved install of another panel, which nobody has started."""
     other = replace(
         SEEDED,
-        address="panel-two.local",
-        pinned_address=OTHER_IP,
-        adb_serial="SERIAL-2",
+        address=address,
+        pinned_address=pinned_address,
+        adb_serial=adb_serial,
     )
     approved, _created = await manager.async_create_or_join(
         other,
@@ -1070,6 +1075,57 @@ async def test_a_later_save_that_fails_stops_an_install_already_under_way(
     assert stopped.phase is InstallPhase.FAILED
     assert stopped.result_subcode == "job:worker_stopped"
     ended = await _stored(hass, receipt.job_id)
+    assert ended.phase is InstallPhase.RECOVERY_REQUIRED
+
+
+@pytest.mark.parametrize("looked_by", ["stopped_worker", "person"])
+async def test_an_old_install_is_not_ended_before_a_start_can_resume_it(
+    hass: HomeAssistant,
+    harness: Harness,
+    freezer: FrozenDateTimeFactory,
+    looked_by: str,
+) -> None:
+    """The start is still at the second of three installs when a look begins.
+
+    Home Assistant was off for longer than an install may stand still, so to
+    that look the third one is as old as one that nobody is advancing.
+    """
+    harness.expected_version = artifact().version_name
+    first = await _approve_another(InstallJobManager(hass))
+    freezer.tick(timedelta(seconds=1))
+    interrupted, _manager = await seed_phase(hass, InstallPhase.INSTALLING)
+    freezer.tick(timedelta(seconds=1))
+    last = await _approve_another(
+        InstallJobManager(hass), "panel-three.local", "192.168.250.78", "SERIAL-3"
+    )
+    freezer.tick(timedelta(minutes=17))
+    harness.local_cleanup_entered = asyncio.Event()
+    harness.local_cleanup_release = asyncio.Event()
+
+    with _next_job_save(lands=looked_by == "person", then=lambda: None):
+        start = hass.async_create_task(
+            async_setup_component(hass, DOMAIN, {DOMAIN: {}})
+        )
+        await harness.local_cleanup_entered.wait()
+        executor = await async_get_install_executor(hass)
+        if looked_by == "person":
+            look = hass.async_create_task(executor.async_end_stalled_jobs())
+            await asyncio.sleep(0)
+        else:
+            await executor.async_wait(first.job_id)
+    harness.local_cleanup_release.set()
+    assert await start
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+    healthy = InstallPhase.HEALTHY_UNCLAIMED
+    assert (await _stored(hass, last.job_id)).phase is healthy
+    if looked_by == "person":
+        assert await look == ()
+    # The look still ends the install whose worker stopped, once it may.
+    assert (await _stored(hass, first.job_id)).phase is (
+        healthy if looked_by == "person" else InstallPhase.FAILED
+    )
+    ended = await _stored(hass, interrupted.job_id)
     assert ended.phase is InstallPhase.RECOVERY_REQUIRED
 
 
