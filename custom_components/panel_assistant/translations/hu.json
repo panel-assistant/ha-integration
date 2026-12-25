@@ -1456,7 +1456,7 @@
     },
     "panel_proximity_setup": {
       "title": "Opcionális: közelségérzékelés beállítása ezen a panelen: {panel}.",
-      "description": "A(z) {panel} panelt továbbra is felébresztheted a képernyő megérintésével. A beállítással várhatsz, amíg kézmozdulattal szeretnéd ébreszteni.\n\n1. Nyisd meg a [közelségérzékelő beállítását]({configure_url}), és indítsd el a beállítást a panelen.\n2. Állj a panel elé, és kövesd a képernyőjén megjelenő utasításokat (nagyjából egy perc). A kalibrálás mentése után ez a javítás eltűnik.\n3. Ha nem szeretnéd kézmozdulattal ébreszteni a panelt, kapcsold ki ezt a funkciót, vagy hagyd figyelmen kívül a javítást.\n\n[További információ]({learn_more_url})"
+      "description": "Setup is only for waking {panel} with a wave, so it can wait until you want that.\n\n1. Open [proximity setup]({configure_url}) and start setup on the panel.\n2. Stand in front of the panel and follow its screen instructions (about a minute). This Repair clears itself when the calibration is saved.\n3. If you don't want to wake the panel with a wave, turn that feature off or ignore this Repair.\n\n[Learn more]({learn_more_url})"
     },
     "shelly_update_stuck": {
       "title": "A(z) {panel} panel Shelly-frissítése elakadt.",

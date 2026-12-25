@@ -1456,7 +1456,7 @@
     },
     "panel_proximity_setup": {
       "title": "Valinnainen: määritä paneelin {panel} lähestymisanturi.",
-      "description": "Voit yhä herättää paneelin {panel} koskettamalla näyttöä. Käyttöönotto voi odottaa, kunnes haluat herättää paneelin käden heilautuksella.\n\n1. Avaa [lähestymisanturin määritys]({configure_url}) ja aloita määritys paneelissa.\n2. Seiso paneelin edessä ja noudata näytön ohjeita. Tämä vie noin minuutin. Korjaus poistuu automaattisesti, kun kalibrointi on tallennettu.\n3. Jos et halua herättää paneelia käden heilautuksella, poista toiminto käytöstä tai ohita tämä korjaus.\n\n[Lisätietoja]({learn_more_url})"
+      "description": "Setup is only for waking {panel} with a wave, so it can wait until you want that.\n\n1. Open [proximity setup]({configure_url}) and start setup on the panel.\n2. Stand in front of the panel and follow its screen instructions (about a minute). This Repair clears itself when the calibration is saved.\n3. If you don't want to wake the panel with a wave, turn that feature off or ignore this Repair.\n\n[Learn more]({learn_more_url})"
     },
     "shelly_update_stuck": {
       "title": "Paneelin {panel} Shelly-päivitys on jumissa.",

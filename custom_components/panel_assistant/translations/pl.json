@@ -1456,7 +1456,7 @@
     },
     "panel_proximity_setup": {
       "title": "Opcjonalnie skonfiguruj czujnik zbliżeniowy na panelu {panel}.",
-      "description": "Wciąż możesz wybudzać panel {panel} dotknięciem ekranu. Konfiguracja może poczekać, aż zechcesz wybudzać go machnięciem ręką.\n\n1. Otwórz [konfigurację czujnika zbliżeniowego]({configure_url}) i rozpocznij konfigurację na panelu.\n2. Stań przed panelem i postępuj według instrukcji na jego ekranie (około minuty). Zgłoszenie zniknie po zapisaniu kalibracji.\n3. Jeśli nie chcesz wybudzać panelu machnięciem ręką, wyłącz tę funkcję lub zignoruj to zgłoszenie w Problemach.\n\n[Dowiedz się więcej]({learn_more_url})"
+      "description": "Setup is only for waking {panel} with a wave, so it can wait until you want that.\n\n1. Open [proximity setup]({configure_url}) and start setup on the panel.\n2. Stand in front of the panel and follow its screen instructions (about a minute). This Repair clears itself when the calibration is saved.\n3. If you don't want to wake the panel with a wave, turn that feature off or ignore this Repair.\n\n[Learn more]({learn_more_url})"
     },
     "shelly_update_stuck": {
       "title": "Aktualizacja Shelly na panelu {panel} utknęła.",

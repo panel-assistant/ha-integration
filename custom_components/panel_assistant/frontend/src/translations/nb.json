@@ -394,7 +394,7 @@
     "gestureOff": "Av",
     "gestureIgnoreNote": "Panelet fanger opp og ignorerer bevegelsen. Dashbordet mottar den ikke.",
     "gestureAdd": "Legg til en bevegelse",
-    "gestureAddDesc": "Fast på alle paneler: sveip opp fra nedre kant for navigasjonslinjen, trykk sju ganger øverst til venstre for å låse opp, eller berør skjermen for å vekke den.",
+    "gestureAddDesc": "Fixed on every panel: bottom edge swipe up (navigation bar) and seven taps top-left (unlock). Touch to wake is fixed too, on panels that support it.",
     "gestureChoose": "Velg …",
     "gestureAddButton": "Legg til",
     "gestureRunsInHa": "Kjøres i Home Assistant med navnet og området til dette panelet.",

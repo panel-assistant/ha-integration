@@ -394,7 +394,7 @@
     "gestureOff": "關閉",
     "gestureIgnoreNote": "面板會攔截並忽略這個手勢，儀表板不會收到它。",
     "gestureAdd": "新增手勢",
-    "gestureAddDesc": "所有面板都保留這些固定手勢：從底部邊緣向上滑動（導覽列）、輕點左上角七次（解鎖），以及觸碰喚醒。",
+    "gestureAddDesc": "Fixed on every panel: bottom edge swipe up (navigation bar) and seven taps top-left (unlock). Touch to wake is fixed too, on panels that support it.",
     "gestureChoose": "選擇…",
     "gestureAddButton": "新增",
     "gestureRunsInHa": "在 Home Assistant 中執行，並帶入此面板的名稱及分區。",

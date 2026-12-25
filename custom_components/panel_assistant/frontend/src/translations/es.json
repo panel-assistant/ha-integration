@@ -394,7 +394,7 @@
     "gestureOff": "Desactivado",
     "gestureIgnoreNote": "El gesto se intercepta y se ignora. El panel de control no lo recibe.",
     "gestureAdd": "Añadir un gesto",
-    "gestureAddDesc": "Estos gestos son fijos en todos los paneles. Desliza hacia arriba desde el borde inferior para mostrar la barra de navegación, da siete toques en la esquina superior izquierda para desbloquear y toca la pantalla para encenderla.",
+    "gestureAddDesc": "Fixed on every panel: bottom edge swipe up (navigation bar) and seven taps top-left (unlock). Touch to wake is fixed too, on panels that support it.",
     "gestureChoose": "Elegir…",
     "gestureAddButton": "Añadir",
     "gestureRunsInHa": "Se ejecuta en Home Assistant con el nombre y el área de este panel.",

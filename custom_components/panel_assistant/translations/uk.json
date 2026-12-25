@@ -1456,7 +1456,7 @@
     },
     "panel_proximity_setup": {
       "title": "За бажанням налаштуйте датчик наближення на панелі {panel}.",
-      "description": "Панель {panel} усе ще можна розбудити дотиком до екрана, тож налаштування може зачекати, доки не захочете будити її помахом руки.\n\n1. Відкрийте [налаштування датчика наближення]({configure_url}) й запустіть налаштування на панелі.\n2. Станьте перед панеллю й виконуйте вказівки на її екрані (приблизно хвилину). Повідомлення зникне після збереження калібрування.\n3. Якщо не хочете будити панель помахом руки, вимкніть цю функцію або проігноруйте повідомлення.\n\n[Докладніше]({learn_more_url})"
+      "description": "Setup is only for waking {panel} with a wave, so it can wait until you want that.\n\n1. Open [proximity setup]({configure_url}) and start setup on the panel.\n2. Stand in front of the panel and follow its screen instructions (about a minute). This Repair clears itself when the calibration is saved.\n3. If you don't want to wake the panel with a wave, turn that feature off or ignore this Repair.\n\n[Learn more]({learn_more_url})"
     },
     "shelly_update_stuck": {
       "title": "Оновлення Shelly на пристрої {panel} зависло.",

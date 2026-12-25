@@ -1456,7 +1456,7 @@
     },
     "panel_proximity_setup": {
       "title": "Se quiser, configure o sensor de proximidade em {panel}.",
-      "description": "Você pode continuar a despertar {panel} tocando na tela. A configuração pode esperar até você querer despertá-lo com um aceno.\n\n1. Abra [a configuração de proximidade]({configure_url}) e inicie a configuração no painel.\n2. Fique em frente ao painel e siga as instruções na tela (cerca de um minuto). Este reparo desaparece assim que a calibração for salva.\n3. Se não quiser despertar o painel com um aceno, desative essa função ou ignore este reparo.\n\n[Saiba mais]({learn_more_url})"
+      "description": "Setup is only for waking {panel} with a wave, so it can wait until you want that.\n\n1. Open [proximity setup]({configure_url}) and start setup on the panel.\n2. Stand in front of the panel and follow its screen instructions (about a minute). This Repair clears itself when the calibration is saved.\n3. If you don't want to wake the panel with a wave, turn that feature off or ignore this Repair.\n\n[Learn more]({learn_more_url})"
     },
     "shelly_update_stuck": {
       "title": "Uma atualização da Shelly em {panel} está travada.",

@@ -1456,7 +1456,7 @@
     },
     "panel_proximity_setup": {
       "title": "Optioneel: stel nabijheid in op {panel}.",
-      "description": "Je kunt {panel} nog steeds wekken door het scherm aan te raken. De configuratie kan wachten tot je het paneel wilt wekken door te zwaaien.\n\n1. Open de [nabijheidsinstellingen]({configure_url}) en start de configuratie op het paneel.\n2. Ga voor het paneel staan en volg de aanwijzingen op het scherm (ongeveer een minuut). Deze reparatie verdwijnt automatisch zodra de kalibratie is opgeslagen.\n3. Wil je het paneel niet wekken door te zwaaien, schakel die functie dan uit of negeer deze reparatie.\n\n[Meer informatie]({learn_more_url})"
+      "description": "Setup is only for waking {panel} with a wave, so it can wait until you want that.\n\n1. Open [proximity setup]({configure_url}) and start setup on the panel.\n2. Stand in front of the panel and follow its screen instructions (about a minute). This Repair clears itself when the calibration is saved.\n3. If you don't want to wake the panel with a wave, turn that feature off or ignore this Repair.\n\n[Learn more]({learn_more_url})"
     },
     "shelly_update_stuck": {
       "title": "Een Shelly-update op {panel} is vastgelopen.",

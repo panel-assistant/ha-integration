@@ -394,7 +394,7 @@
     "gestureOff": "Pois käytöstä",
     "gestureIgnoreNote": "Ele tunnistetaan ja ohitetaan. Kojelauta ei saa elettä.",
     "gestureAdd": "Lisää ele",
-    "gestureAddDesc": "Kaikissa paneeleissa on samat kiinteät eleet: pyyhkäisy alareunasta ylöspäin (navigointipalkki), seitsemän napautusta vasemmassa yläkulmassa (lukituksen avaus) ja herätys koskettamalla.",
+    "gestureAddDesc": "Fixed on every panel: bottom edge swipe up (navigation bar) and seven taps top-left (unlock). Touch to wake is fixed too, on panels that support it.",
     "gestureChoose": "Valitse…",
     "gestureAddButton": "Lisää",
     "gestureRunsInHa": "Suoritetaan Home Assistantissa tämän paneelin nimellä ja huoneella.",

@@ -394,7 +394,7 @@
     "gestureOff": "Kikapcsolva",
     "gestureIgnoreNote": "A panel elfogja és figyelmen kívül hagyja a gesztust, így az nem jut el az irányítópultra.",
     "gestureAdd": "Gesztus hozzáadása",
-    "gestureAddDesc": "Minden panelen rögzített gesztusok: felfelé húzás az alsó széltől (navigációs sáv), hét koppintás bal felül (feloldás), valamint ébresztés érintéssel.",
+    "gestureAddDesc": "Fixed on every panel: bottom edge swipe up (navigation bar) and seven taps top-left (unlock). Touch to wake is fixed too, on panels that support it.",
     "gestureChoose": "Válassz…",
     "gestureAddButton": "Hozzáadás",
     "gestureRunsInHa": "A Home Assistant rendszerben fut, ennek a panelnek a nevével és területével.",

@@ -394,7 +394,7 @@
     "gestureOff": "Vypnuto",
     "gestureIgnoreNote": "Gesto se zachytí a ignoruje. Ovládací panel ho nedostane.",
     "gestureAdd": "Přidat gesto",
-    "gestureAddDesc": "Tato gesta jsou na všech panelech pevně daná. Přejetím od dolního okraje nahoru zobrazíte navigační lištu, sedmi klepnutími v levém horním rohu odemknete ovládací panel a dotykem probudíte obrazovku.",
+    "gestureAddDesc": "Fixed on every panel: bottom edge swipe up (navigation bar) and seven taps top-left (unlock). Touch to wake is fixed too, on panels that support it.",
     "gestureChoose": "Vybrat…",
     "gestureAddButton": "Přidat",
     "gestureRunsInHa": "Spustí se v Home Assistant s názvem tohoto panelu a jeho oblastí.",

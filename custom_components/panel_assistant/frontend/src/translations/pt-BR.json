@@ -394,7 +394,7 @@
     "gestureOff": "Desativado",
     "gestureIgnoreNote": "O gesto é interceptado e ignorado. O dashboard não o recebe.",
     "gestureAdd": "Adicionar um gesto",
-    "gestureAddDesc": "Estes gestos são fixos em todos os painéis. Deslize para cima a partir da borda inferior para mostrar a barra de navegação, dê sete toques no canto superior esquerdo para desbloquear e toque na tela para acendê-la.",
+    "gestureAddDesc": "Fixed on every panel: bottom edge swipe up (navigation bar) and seven taps top-left (unlock). Touch to wake is fixed too, on panels that support it.",
     "gestureChoose": "Escolher…",
     "gestureAddButton": "Adicionar",
     "gestureRunsInHa": "A ação é executada no Home Assistant com o nome e a Área deste painel.",
