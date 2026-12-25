@@ -77,7 +77,7 @@ def same_device(place: PanelPlace, health: PanelHealth) -> bool:
 
 
 async def async_sign_of_life(
-    hass: HomeAssistant, place: PanelPlace, joining: str
+    hass: HomeAssistant, place: PanelPlace, joining: PanelHealth
 ) -> str | None:
     """The error that says the old panel is alive. Silence proves nothing."""
     did = place.unique_id
@@ -86,12 +86,13 @@ async def async_sign_of_life(
         hass, tuple(normalize_address(address) for address in sorted(addresses))
     )
     # One that calls is refused, and must stop for longer than one that answers.
-    call = async_last_refused_call(hass, did)
+    # Calls from before the same device was installed again do not count.
+    call = None if same_device(place, joining) else async_last_refused_call(hass, did)
     if call is not None and dt_util.utcnow() - call < _LAST_CALL:
         return "old_panel_called"
     if any(
         health is not None
-        and health.discovery_id != joining
+        and health.discovery_id != joining.discovery_id
         and (health.discovery_id == did or same_device(place, health))
         for health in answers
     ):

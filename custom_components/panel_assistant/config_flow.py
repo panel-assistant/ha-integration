@@ -312,6 +312,8 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
     # said it takes none; and what the open question is about.
     _replaces: str | None = None
     _asked: _Question | None = None
+    # Whether the owner has read what taking that place does, and agreed.
+    _consented = False
     _device_setup_owed = False
     _release_catalog_error: str | None = None
     _migration_targets: list[MigrationTarget] | None = None
@@ -1154,6 +1156,7 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
         self._setup_waited = False
         self._setup_incomplete_panel = None
         self._device_setup_owed = False
+        self._replaces = self._asked = None
 
     async def async_step_add_panel(
         self, user_input: dict[str, Any] | None = None
@@ -2537,11 +2540,9 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
 
     async def async_is_silent(self, entry: ConfigEntry, health: PanelHealth) -> bool:
         """Whether this entry's own panel is gone from the address it had."""
-        return (
-            health.discovery_id != entry.unique_id
-            and not reinstalled(self.hass, entry, health)
-            and entry.entry_id in await self._async_places_for(health)
-        )
+        return not reinstalled(
+            self.hass, entry, health
+        ) and entry.entry_id in await self._async_places_for(health)
 
     async def _async_replacement_step(
         self, address: PanelAddress, health: PanelHealth
@@ -2551,14 +2552,17 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
             self._replaces = None
         if self._replaces is None:
             places = await self._async_places_for(health)
-            if places:
+            # Once asked, only an answer goes on, also with nothing left to replace.
+            if places or self._asked is not None:
                 return await self._async_ask_replaces(address, health, places)
         if self._asked is None or not self._takes_place:
             return None
         place = await self._async_chosen_place(self._asked)
         if place is None:
             return self._place_is_gone(self._asked)
-        if alive := await async_sign_of_life(self.hass, place, self._asked.did):
+        if not self._consented:
+            return await self._async_show_replace_confirm(place)
+        if alive := await async_sign_of_life(self.hass, place, health):
             return await self._async_show_replace_confirm(place, alive)
         return None
 
@@ -2604,29 +2608,19 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
     async def async_step_replaces(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Take the answer; a place needs the owner's consent first."""
-        if self._asked is None:
-            return self.async_abort(reason="unknown")
-        if user_input is None:
-            # Home Assistant opens a card again without an answer.
-            return await self._async_look_again()
-        self._replaces = user_input["replaces"]
-        if self._takes_place:
-            return await self.async_step_replace_confirm()
+        """Take the answer; without one, a card has been opened again."""
+        if user_input is not None:
+            self._replaces, self._consented = user_input["replaces"], False
         return await self._async_look_again()
 
     async def async_step_replace_confirm(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Say what happens before anything does."""
-        if self._asked is None:
-            return self.async_abort(reason="unknown")
-        if user_input is not None:
-            return await self._async_look_again()
-        place = await self._async_chosen_place(self._asked)
-        if place is None:
-            return self._place_is_gone(self._asked)
-        return await self._async_show_replace_confirm(place)
+        """Go ahead, or ask again in a card opened again: the choice may be wrong."""
+        self._consented = user_input is not None
+        if user_input is None:
+            self._replaces = None
+        return await self._async_look_again()
 
     async def _async_look_again(self) -> ConfigFlowResult:
         """Repeat every check of the panel: a form can stay open for days."""

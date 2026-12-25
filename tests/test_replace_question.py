@@ -129,6 +129,18 @@ async def _add_by_address(home: Home, panel: Any) -> dict[str, Any]:
     return step
 
 
+async def _card(home: Home, panel: Any) -> dict[str, Any]:
+    """Open the card of a panel that Home Assistant found."""
+    home.switch_on(panel)
+    card = await home.hass.config_entries.flow.async_init(
+        DOMAIN,
+        context={"source": "zeroconf"},
+        data=_zeroconf_info(discovery_id=panel.did, host=panel.address),
+    )
+    assert card["step_id"] == "confirm_discovery"
+    return await _send(home, card)
+
+
 def _offered(step: dict[str, Any]) -> dict[str, str]:
     """The answers, by what they stand for."""
     assert step["step_id"] == "replaces", step
@@ -202,24 +214,67 @@ async def test_a_discovered_panel_asks_too(home: Home, new) -> None:
     """Its card leads to the same question, and goes away with the answer."""
     entry_id, _, _ = await _broken(home)
     await _silent(home, entry_id)
-    home.switch_on(new)
-    card = await home.hass.config_entries.flow.async_init(
-        DOMAIN,
-        context={"source": "zeroconf"},
-        data=_zeroconf_info(discovery_id=new.did, host=new.address),
-    )
-    assert card["step_id"] == "confirm_discovery"
-    question = await _send(home, card)
+    question = await _card(home, new)
     assert set(_offered(question)) == {NONE, entry_id}
-    # Closed at the question and opened again, the card asks it again.
-    question = await home.hass.config_entries.flow.async_configure(card["flow_id"])
-    assert set(_offered(question)) == {NONE, entry_id}
+    # Closed at the question or the consent and opened again, the card asks again.
+    for _ in range(2):
+        question = await home.hass.config_entries.flow.async_configure(
+            question["flow_id"]
+        )
+        assert set(_offered(question)) == {NONE, entry_id}
+        consent = await _send(home, question, replaces=entry_id)
+        assert consent["step_id"] == "replace_confirm"
+    question = await home.hass.config_entries.flow.async_configure(question["flow_id"])
 
     end = await _send(home, await _send(home, question, replaces=entry_id))
 
     assert end["reason"] == "replacement_successful"
     assert home.entry(entry_id).unique_id == new.did
     assert not home.hass.config_entries.flow.async_progress_by_handler(DOMAIN)
+
+
+async def test_opening_a_card_again_adds_nothing(home: Home) -> None:
+    """Closed at the question, and the old panel is back: nothing left to replace."""
+    entry_id, _, _ = await _broken(home)
+    await _silent(home, entry_id)
+    question = await _card(home, NEXT)
+    assert set(_offered(question)) == {NONE, entry_id}
+    home.switch_on(BROKEN)
+    await home.poll(entry_id)
+
+    question = await home.hass.config_entries.flow.async_configure(question["flow_id"])
+
+    assert set(_offered(question)) == {NONE}
+    assert _listed(home) == [entry_id]
+    end = await _send(home, question, replaces=NONE)
+    assert end["type"] == "create_entry"
+
+
+async def test_a_card_open_twice_waits_for_the_consent(home: Home) -> None:
+    """One browser answers the question while another still opens the card."""
+    entry_id, _, _ = await _broken(home)
+    await _silent(home, entry_id)
+    question = await _card(home, NEXT)
+    configure = home.hass.config_entries.flow.async_configure
+    looking, look = asyncio.Event(), asyncio.Event()
+
+    async def setup_state(_: HaPaneldClient) -> PanelSetupState:
+        looking.set()
+        await look.wait()
+        return PanelSetupState(complete=True, accepts_handover=True)
+
+    with patch.object(HaPaneldClient, "async_get_setup_state", setup_state):
+        opening = asyncio.ensure_future(configure(question["flow_id"]))
+        await looking.wait()
+        answering = asyncio.ensure_future(
+            configure(question["flow_id"], {"replaces": entry_id})
+        )
+        await asyncio.sleep(0.1)
+        look.set()
+        steps = await asyncio.gather(opening, answering)
+
+    assert [step["step_id"] for step in steps] == ["replace_confirm"] * 2
+    assert home.entry(entry_id).unique_id == BROKEN.did
 
 
 async def test_a_card_is_closed_when_its_panel_takes_a_place_by_address(
@@ -851,6 +906,48 @@ async def test_a_panel_deleted_during_the_install_gives_its_place_too(
     assert end["reason"] == "replacement_successful"
     # The new panel may sign in without being asked, as after any install.
     await home.sign_in(replace(install.panel, address="192.0.2.77"), managed=True)
+
+
+async def test_an_answer_is_not_kept_for_another_address(
+    home: Home, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The new panel went away, and the old one's app was installed again."""
+    entry_id, was, _ = await _broken(home)
+    await _silent(home, entry_id)
+    consent = await _send(home, await _add_by_address(home, THIRD), replaces=entry_id)
+    home.switch_off(THIRD)
+    form = await _send(home, consent)
+    assert form["errors"] == {"base": "cannot_connect"}
+    install = Install(home, monkeypatch, BROKEN)
+    jobs = await config_flow.async_get_install_job_manager(home.hass)
+    jobs.async_find_active.return_value = install.receipt
+    jobs.async_get = AsyncMock(return_value=install.receipt)
+    install.manager.async_find_active = AsyncMock(return_value=install.receipt)
+
+    with install.proven():
+        end = await _send(home, form, **{CONF_ADDRESS: install.panel.address})
+
+    assert end["reason"] == "already_configured"
+    assert home.entry(entry_id).unique_id == BROKEN.did
+    assert home.place(entry_id) == was
+
+
+async def test_a_deleted_panel_reset_and_added_again_gets_its_place(
+    home: Home,
+) -> None:
+    """The calls it made before it was reset are not another panel's."""
+    entry_id, was, _ = await _broken(home, deleted=True)
+    assert await home.call(BROKEN) != "accepted"
+    home.switch_off(BROKEN)
+    again = replace(BROKEN, did="e" * 64)
+
+    question = await _add_by_address(home, again)
+    assert question["data_schema"]({}) == {"replaces": entry_id}
+    end = await _send(home, await _send(home, question, replaces=entry_id))
+
+    assert end["reason"] == "replacement_successful"
+    assert await home.call(again) == "accepted"
+    assert home.place(entry_id) == was
 
 
 async def test_the_same_device_installed_again_is_offered_its_own_place(
