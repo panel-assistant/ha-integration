@@ -208,7 +208,6 @@
     "wifiErrorWrongPassword": "Passordet fungerte ikke for {ssid}. Sjekk det og prøv igjen.",
     "wifiErrorJoinFailed": "Panelet klarte ikke å koble til {ssid}. Sjekk nettverksnavn og signal, og prøv igjen eller sett opp på panelet.",
     "wifiErrorUnsupported": "Dette nettverket bruker bedrifts- eller eldre sikkerhet som må settes opp på panelet.",
-    "wifiErrorHiddenAndroid11": "Skjulte nettverk på dette panelet må kobles til på panelets egen skjerm. Trykk Sett opp på panelet i stedet.",
     "openSetup": "Åpne paneloppsettet",
     "errorHeading": "Det fungerte ikke",
     "tryAgain": "Prøv igjen",

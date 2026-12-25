@@ -208,7 +208,6 @@
     "wifiErrorWrongPassword": "To hasło nie zadziałało dla sieci {ssid}. Sprawdź je i spróbuj ponownie.",
     "wifiErrorJoinFailed": "Panel nie mógł połączyć się z siecią {ssid}. Sprawdź nazwę sieci i zasięg, a następnie spróbuj ponownie lub skonfiguruj połączenie na panelu.",
     "wifiErrorUnsupported": "Ta sieć korzysta z zabezpieczeń firmowych lub starszych i wymaga konfiguracji na panelu.",
-    "wifiErrorHiddenAndroid11": "Na tym panelu z sieciami ukrytymi trzeba połączyć się na jego ekranie. Kliknij Skonfiguruj zamiast tego na panelu.",
     "openSetup": "Otwórz konfigurację panelu",
     "errorHeading": "Nie udało się",
     "tryAgain": "Spróbuj ponownie",

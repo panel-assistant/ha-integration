@@ -208,7 +208,6 @@
     "wifiErrorWrongPassword": "Toto heslo pro síť {ssid} nefungovalo. Zkontrolujte ho a zkuste to znovu.",
     "wifiErrorJoinFailed": "Panel se nemohl připojit k síti {ssid}. Zkontrolujte název sítě a signál a zkuste to znovu nebo nastavte Wi-Fi na panelu.",
     "wifiErrorUnsupported": "Tato síť používá podnikové nebo starší zabezpečení a je nutné ji nastavit přímo na panelu.",
-    "wifiErrorHiddenAndroid11": "Skryté sítě na tomto panelu je nutné připojit na obrazovce panelu. Klepněte na Nastavit raději na panelu.",
     "openSetup": "Otevřít nastavení panelu",
     "errorHeading": "To se nepodařilo",
     "tryAgain": "Zkusit znovu",

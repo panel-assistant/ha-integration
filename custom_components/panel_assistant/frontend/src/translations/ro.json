@@ -208,7 +208,6 @@
     "wifiErrorWrongPassword": "Această parolă nu a funcționat pentru {ssid}. Verific-o și încearcă din nou.",
     "wifiErrorJoinFailed": "Panoul nu s-a putut conecta la {ssid}. Verifică numele rețelei și semnalul, apoi încearcă din nou sau configurează pe panou.",
     "wifiErrorUnsupported": "Această rețea folosește securitate enterprise sau mai veche și trebuie configurată pe panou.",
-    "wifiErrorHiddenAndroid11": "Rețelele ascunse de pe acest panou trebuie conectate de pe ecranul panoului. Apasă Configurează mai bine pe panou.",
     "openSetup": "Deschide configurarea panoului",
     "errorHeading": "Operațiunea nu a reușit",
     "tryAgain": "Încearcă din nou",

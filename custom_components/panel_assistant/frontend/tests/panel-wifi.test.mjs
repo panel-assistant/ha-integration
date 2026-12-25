@@ -403,6 +403,19 @@ test('parseWifiJoinStatus detects wrong password in bounded dumpsys section with
   assert.equal(wrong.wrongPassword, true);
   assert.equal(wrong.connected, false);
   assert.equal(wrong.connectedSsid, null);
+  assert.equal(wrong.statusOk, true);
+
+  // Real AOSP WifiConfiguration.toString() uses leading `m` and whitespace without a colon.
+  const wrongAosp = parseWifiJoinStatus(framedSections('WIFISTAT', [
+    ['STATUS', ['Wifi is enabled', 'Wifi is not connected'], 0],
+    ['CONFIG', [
+      'ID: 3 SSID: "HomeNet" PROVIDER-NAME: null',
+      ' NetworkSelectionStatus NETWORK_SELECTION_PERMANENTLY_DISABLED',
+      ' mNetworkSelectionDisableReason NETWORK_SELECTION_DISABLED_BY_WRONG_PASSWORD',
+    ], 0],
+  ]), nonce, { hasConfig: true });
+  assert.equal(wrongAosp.wrongPassword, true);
+  assert.equal(wrongAosp.statusOk, true);
 
   const ok = parseWifiJoinStatus(framedSections('WIFISTAT', [
     ['STATUS', ['Wifi is enabled', 'Wifi is connected to "HomeNet"', 'WifiInfo: SSID: HomeNet, Supplicant state: COMPLETED, RSSI: -45'], 0],
@@ -412,18 +425,55 @@ test('parseWifiJoinStatus detects wrong password in bounded dumpsys section with
   assert.equal(ok.connected, true);
   assert.equal(ok.connectedSsid, 'HomeNet');
   assert.equal(ok.supplicant, 'COMPLETED');
+  assert.equal(ok.statusOk, true);
 
   const quoted = parseWifiJoinStatus(framedSections('WIFISTAT', [
     ['STATUS', ['Wifi is enabled', 'Wifi is connected to "Bob\'s "Wi-Fi""'], 0],
   ]), nonce, { hasConfig: false });
   assert.equal(quoted.connected, true);
   assert.equal(quoted.connectedSsid, 'Bob\'s "Wi-Fi"');
+  assert.equal(quoted.statusOk, true);
+
+  const disabled = parseWifiJoinStatus(framedSections('WIFISTAT', [
+    ['STATUS', ['Wifi is disabled'], 0],
+  ]), nonce, { hasConfig: false });
+  assert.equal(disabled.connected, false);
+  assert.equal(disabled.connectedSsid, null);
+  assert.equal(disabled.statusOk, true);
 
   const blank = parseWifiJoinStatus(framedSections('WIFISTAT', [
     ['STATUS', ['Wifi is enabled', 'Wifi is connected to '], 0],
   ]), nonce, { hasConfig: false });
   assert.equal(blank.connected, false);
   assert.equal(blank.connectedSsid, null);
+  assert.equal(blank.statusOk, false);
+
+  const unknownSsid = parseWifiJoinStatus(framedSections('WIFISTAT', [
+    ['STATUS', ['Wifi is enabled', 'Wifi is connected to <unknown ssid>'], 0],
+  ]), nonce, { hasConfig: false });
+  assert.equal(unknownSsid.connected, false);
+  assert.equal(unknownSsid.connectedSsid, null);
+  assert.equal(unknownSsid.statusOk, false);
+
+  const failedStatus = parseWifiJoinStatus(framedSections('WIFISTAT', [
+    ['STATUS', [], 255],
+  ]), nonce, { hasConfig: false });
+  assert.equal(failedStatus.statusOk, false);
+
+  // SSID or non-disable-reason CONFIG lines mentioning WRONG_PASSWORD must not trigger false wrongPassword.
+  const ssidNamedWrongPassword = parseWifiJoinStatus(framedSections('WIFISTAT', [
+    ['STATUS', ['Wifi is enabled', 'Wifi is connected to "WRONG_PASSWORD"', 'Supplicant state: COMPLETED'], 0],
+    ['CONFIG', [
+      'ID: 4 SSID: "WRONG_PASSWORD" PROVIDER-NAME: null',
+      ' NetworkSelectionStatus NETWORK_SELECTION_ENABLED',
+      ' mNetworkSelectionDisableReason NETWORK_SELECTION_ENABLE',
+      ' NetworkSelectionDisableReason: NETWORK_SELECTION_ENABLE',
+      ' NETWORK_SELECTION_DISABLED_BY_WRONG_PASSWORD: 0',
+    ], 0],
+  ]), nonce, { hasConfig: true });
+  assert.equal(ssidNamedWrongPassword.statusOk, true);
+  assert.equal(ssidNamedWrongPassword.connectedSsid, 'WRONG_PASSWORD');
+  assert.equal(ssidNamedWrongPassword.wrongPassword, false);
 });
 
 test('joinPanelWifiNetwork joins on happy path, forgets ONLY newly added network on wrong password or timeout, preserves pre-existing networks, and stops cleanly on abort', async () => {

@@ -208,7 +208,6 @@
     "wifiErrorWrongPassword": "Salasana ei toiminut verkossa {ssid}. Tarkista se ja yritä uudelleen.",
     "wifiErrorJoinFailed": "Paneeli ei saanut yhteyttä verkkoon {ssid}. Tarkista verkon nimi ja signaali ja yritä uudelleen tai määritä yhteys paneelissa.",
     "wifiErrorUnsupported": "Tämä verkko käyttää yritys- tai vanhempaa suojausta ja se on määritettävä paneelissa.",
-    "wifiErrorHiddenAndroid11": "Piilotetut verkot on yhdistettävä tässä paneelissa paneelin omalla näytöllä. Paina Määritä sen sijaan paneelissa.",
     "openSetup": "Avaa paneelin käyttöönotto",
     "errorHeading": "Toiminto epäonnistui",
     "tryAgain": "Yritä uudelleen",
