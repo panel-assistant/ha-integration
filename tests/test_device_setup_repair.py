@@ -1152,6 +1152,9 @@ async def test_stop_asking_disallows_late_adb_recover(
 
 
 @pytest.mark.parametrize(
+    "newest", [3, 4], ids=["runs-the-newest", "newer-release-published"]
+)
+@pytest.mark.parametrize(
     "clear_report", [False, True], ids=["visible-control", "cleared"]
 )
 async def test_successor_completion_after_update_report_dismissal(
@@ -1162,8 +1165,12 @@ async def test_successor_completion_after_update_report_dismissal(
     panel: Any,  # noqa: F811
     monkeypatch: pytest.MonkeyPatch,
     clear_report: bool,
+    newest: int,
 ) -> None:
-    """A fresh signed successor can settle the pending APK after Clear error."""
+    """A fresh signed successor can settle the pending APK after Clear error.
+
+    So can one that is no longer the newest, when an update sent it here.
+    """
     assert await async_setup_component(hass, "repairs", {})
     _prepare(panel, "updated_elsewhere")
     panel.state.health = replace(panel.state.health, panel_id="alpha")
@@ -1172,7 +1179,7 @@ async def test_successor_completion_after_update_report_dismissal(
         entry, data={**entry.data, CONF_DEVICE_SETUP_OWED: device_setup.OWED_UPDATE}
     )
     await _set_up(hass, entry)
-    _verified_successor_feed(hass, monkeypatch)
+    _verified_successor_feed(hass, monkeypatch, newest)
     runtime_coordinator = entry.runtime_data.coordinator
     connected = await _connect(
         hass, hass_ws_client, hass_read_only_access_token, MANAGED
@@ -1210,6 +1217,13 @@ async def test_successor_completion_after_update_report_dismissal(
     responder = asyncio.create_task(respond())
     try:
         failure_issue = await _record_unknown_update(hass, entry)
+        if newest != 3:
+            sent = ReleaseArtifact(
+                "build-3", "1.0.0", "panel.apk", "https://example.test/3", "3" * 64
+            )
+            await async_record_apk_submission(
+                hass, entry.entry_id, "1.0.0 build 3", sent
+            )
         setup_issue = device_setup.device_setup_issue_id(entry.entry_id)
         assert ir.async_get(hass).async_get_issue(DOMAIN, failure_issue) is not None
         client = await hass_client()
@@ -1243,10 +1257,10 @@ async def test_successor_completion_after_update_report_dismissal(
 
 
 def _verified_successor_feed(
-    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch, newest: int = 3
 ) -> None:
     candidate = FeedBuild(
-        version_code=3,
+        version_code=newest,
         version_name="1.0.0",
         apk_url=URL("https://example.test/panel-3.apk"),
         apk_sha256="a" * 64,

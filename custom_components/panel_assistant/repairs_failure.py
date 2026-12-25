@@ -380,6 +380,8 @@ async def async_clear_update_failure_if_installed(
     cleared_event: dict[str, Any] | None = None
     # The panel proved it runs the APK this update delivered.
     apk_delivered = False
+    # The report names a build the panel has not reached: its Repair stays.
+    build_owed = False
     proved_record: dict[str, Any] | None = None
     store = _failure_store(hass)
 
@@ -410,12 +412,6 @@ async def async_clear_update_failure_if_installed(
         event: dict[str, Any], record: dict[str, Any], *, successor: bool
     ) -> bool:
         sha = installed_artifact.sha256 if installed_artifact is not None else None
-        if installed_artifact is not None:
-            target = event.get("target_version")
-            if isinstance(target, str):
-                saved = _saved_app_build(target, event.get("artifact"))
-                if saved.sha256 is not None:
-                    return saved.matches(installed_version, installed_artifact)
         events = record.get("events")
         if sha is None and isinstance(events, list):
             for proof in reversed(events):
@@ -493,8 +489,8 @@ async def async_clear_update_failure_if_installed(
     caller = asyncio.current_task()
     prior_cancellations = caller.cancelling() if caller is not None else 0
 
-    def reached(record: dict[str, Any]) -> bool:
-        nonlocal cleared_event, apk_delivered
+    def proved(record: dict[str, Any]) -> bool:
+        nonlocal cleared_event, apk_delivered, build_owed
         # The shield lets the write settle, but a cancellation requested
         # before publication retires its proof even before the caller resumes.
         if caller is not None and caller.cancelling() > prior_cancellations:
@@ -539,12 +535,12 @@ async def async_clear_update_failure_if_installed(
                     return False
         if requires_app_completion_proof(hass, issue_id, previous):
             if not app_completed:
-                proved = record is proved_record and not panel_operation_active(
+                running = record is proved_record and not panel_operation_active(
                     hass, entry_id
                 )
             else:
-                proved = matches(previous, record, successor=verified_successor)
-            if not proved:
+                running = matches(previous, record, successor=verified_successor)
+            if not running:
                 return False
             apk_delivered = previous.get("replaces_awaited") is True
             # The APK's proof is its own build's alone: every update recorded
@@ -558,20 +554,23 @@ async def async_clear_update_failure_if_installed(
                 if "artifact" not in event or previous.get("owner_cleared") is True
             ]
         # Every build the report's updates named, not the newest alone.
-        return updates_reached(
+        build_owed = not updates_reached(
             updates,
             installed_version,
             installed_code,
             verified_success=verified_success,
             verified_current_code=verified_current_code,
         )
+        return True
 
-    def cleared() -> None:
+    def settled() -> None:
         if apk_delivered and (entry := hass.config_entries.async_get_entry(entry_id)):
             # An APK sent after the owner cleared an update, that the panel
             # proved it runs after its install timed out, replaces that wait,
             # as a returned delivery does (``_replace_awaited`` in update.py).
             async_replace_awaited(hass, entry)
+
+    def cleared() -> None:
         if (
             not verified_success
             and cleared_event is not None
@@ -622,10 +621,13 @@ async def async_clear_update_failure_if_installed(
         store.clear(
             issue_id,
             cleared,
-            reached,
-            retain_apk=lambda event, record: (
-                not matches(event, record, successor=verified_successor)
-            ),
+            proved,
+            # ``proved`` is of the running build, and no older one installs over
+            # it: a delivery of one is settled, for the other panels too, even
+            # while the Repair stays for a build the panel has not reached.
+            retain_apk=lambda event, record: not matches(event, record, successor=True),
+            retain_repair=lambda: build_owed,
+            after_save=settled,
         ),
         "Resolve proved panel update",
     )

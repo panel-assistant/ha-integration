@@ -714,6 +714,58 @@ async def test_typed_failure_clears_at_verified_successor(
     assert f"failed target: {target}" in caplog.text
 
 
+@pytest.mark.parametrize(
+    ("failed", "running", "clears"),
+    [
+        ("0.9.11-rc1", "0.9.11-rc2", True),
+        # A later build number under an older release name proves nothing.
+        ("0.9.12", "0.9.11", False),
+    ],
+)
+async def test_the_newest_release_clears_a_failed_older_one_by_its_name(
+    hass: HomeAssistant, failed: str, running: str, clears: bool
+) -> None:
+    entity, client = _stable_entity(hass)
+    coordinator = entity.coordinator
+    entry = MockConfigEntry(
+        domain=DOMAIN, title="Test panel", data={CONF_ADDRESS: "panel.local"}
+    )
+    entry.add_to_hass(hass)
+    coordinator._entry_id = entry.entry_id
+    client.address = normalize_address("panel.local")
+    client.async_get_health = AsyncMock(
+        return_value=replace(coordinator.data.health, version=running, version_code=103)
+    )
+    catalogue = entity._offer.release
+    assert catalogue is not None
+    offered = catalogue.artifact_for(PACKAGE_ID)
+    assert offered is not None and offered.descriptor is not None
+
+    def release(version: str, code: int) -> ReleaseArtifact:
+        descriptor = replace(
+            offered.descriptor, version_name=version, version_code=code
+        )
+        return replace(
+            offered, tag=f"v{version}", version=version, descriptor=descriptor
+        )
+
+    newest = release(running, 103)
+    catalogue._candidates = {(newest.tag, PACKAGE_ID): newest}
+    hass.data.setdefault(DOMAIN, {})[DATA_STABLE_RELEASE] = catalogue
+    await async_record_update_failure(
+        hass,
+        entry.entry_id,
+        entry.title,
+        failed,
+        PanelInstallFailureError(entry.title, "no_space", "The panel ran out of space"),
+        artifact=artifact_record(release(failed, 102)),
+    )
+    await coordinator.async_refresh()
+    issue_id = panel_failure_issue_id(f"update:{entry.entry_id}")
+    issue = ir.async_get(hass).async_get_issue(DOMAIN, issue_id)
+    assert (issue is None) is clears
+
+
 @pytest.mark.usefixtures("repairs_ready")
 @pytest.mark.parametrize("named_apk", [True, False], ids=["named-apk", "no-apk"])
 async def test_typed_failure_native_retry_requires_fresh_home_proof(

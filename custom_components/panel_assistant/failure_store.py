@@ -348,6 +348,8 @@ class _FailureStore:
         *,
         dismiss_report: bool = False,
         retain_apk: Callable[[dict[str, Any], dict[str, Any]], bool] | None = None,
+        retain_repair: Callable[[], bool] | None = None,
+        after_save: Callable[[], None] | None = None,
         read: Callable[[dict[str, Any]], None] | None = None,
     ) -> None:
         async with self.lock:
@@ -356,7 +358,7 @@ class _FailureStore:
                 read(records.get(issue_id, {}))
             if when is not None and not when(records.get(issue_id, {})):
                 return
-            keep_repair = False
+            keep_repair = retain_repair is not None and retain_repair()
             if issue_id in records:
                 updated = {
                     key: value for key, value in records.items() if key != issue_id
@@ -372,10 +374,11 @@ class _FailureStore:
                         )
                         if retain_apk is None or retain_apk(event, previous)
                     ]
-                    if unresolved:
-                        submission = unresolved[-1]
+                    if unresolved or keep_repair:
+                        submission = unresolved[-1] if unresolved else None
                         active = (
-                            pending is not None
+                            submission is not None
+                            and pending is not None
                             and pending[0] is submission
                             and not pending[1].done()
                             and isinstance(events, list)
@@ -394,17 +397,26 @@ class _FailureStore:
                             }
                         else:
                             # A verified APK can disambiguate later health reads
-                            # that report only version, build code and package.
+                            # that report only version, build code and package,
+                            # while a delivery is outstanding. A Repair that stays
+                            # keeps what the running build did not settle: later
+                            # reads judge it by that alone.
                             assert isinstance(events, list)
+                            assert retain_apk is not None
                             kept = [
                                 event
                                 for event in events
                                 if isinstance(event, dict)
-                                and (event in unresolved or _verified_app_bundle(event))
+                                and (
+                                    event in unresolved
+                                    or (unresolved and _verified_app_bundle(event))
+                                    or (keep_repair and retain_apk(event, previous))
+                                )
                             ]
-                            cleared = _only_cleared_left(unresolved)
-                            keep_repair = not cleared and any(
-                                _verified_app_bundle(event) for event in kept
+                            cleared = not keep_repair and _only_cleared_left(unresolved)
+                            keep_repair = keep_repair or (
+                                not cleared
+                                and any(_verified_app_bundle(event) for event in kept)
                             )
                             retained = {**previous, "events": kept}
                             if cleared:
@@ -423,6 +435,8 @@ class _FailureStore:
                 ):
                     return
                 self.records = updated
+                if after_save is not None:
+                    after_save()
                 # A cleared update report may be the one that held a build
                 # back from the other panels.
 
@@ -466,10 +480,10 @@ async def async_unproven_app_builds(
     """Take one snapshot of unanswered app builds across the requested panels.
 
     A build is on this list from the moment its install request leaves Home
-    Assistant until the panel reports that build, refuses it, says why the
-    install failed, or the owner clears the update's Repair. A panel that
-    answered is still running its app; one that was offline, or failed
-    before anything was sent, was never asked.
+    Assistant until the panel reports that build, finishes updating to a newer one,
+    refuses it, says why the install failed, or the owner clears the update's
+    Repair. A panel that answered is still running its app; one that was
+    offline, or failed before anything was sent, was never asked.
 
     ``settled_only`` leaves out the receipt of a delivery that is still in
     flight: it holds the others like any other, but nobody has to act on it.

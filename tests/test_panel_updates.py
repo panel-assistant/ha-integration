@@ -40,7 +40,12 @@ from custom_components.panel_assistant.client import normalize_address
 from custom_components.panel_assistant.client_errors import CannotConnectError
 from custom_components.panel_assistant.const import DOMAIN, LOADED_AT
 from custom_components.panel_assistant.coordinator import HaPaneldDataUpdateCoordinator
-from custom_components.panel_assistant.failure_store import _DATA_KEY, _failure_store
+from custom_components.panel_assistant.failure_reports import async_support_report
+from custom_components.panel_assistant.failure_store import (
+    _DATA_KEY,
+    _failure_store,
+    async_unproven_app_builds,
+)
 from custom_components.panel_assistant.install_retry import RetrySafetyHold
 from custom_components.panel_assistant.issue_ids import panel_failure_issue_id
 from custom_components.panel_assistant.panel_storage import StorageUsage
@@ -50,13 +55,15 @@ from custom_components.panel_assistant.panel_updates import (
     PanelUpdates,
     async_setup_panel_updates,
 )
-from custom_components.panel_assistant.release import ReleaseArtifact
+from custom_components.panel_assistant.release import ReleaseArtifact, artifact_record
 from custom_components.panel_assistant.repairs_failure import (
     async_clear_failure,
+    async_clear_update_failure_if_installed,
     async_record_apk_submission,
     async_record_update_failure,
 )
 from custom_components.panel_assistant.runtime import DATA_PANEL_UPDATES
+from custom_components.panel_assistant.update_errors import PanelInstallFailureError
 from custom_components.panel_assistant.update_offer import stable_retry_artifact
 
 from .test_update_candidate_selection import (
@@ -1326,6 +1333,110 @@ async def test_the_others_continue_once_the_unproven_build_is_dealt_with(
         installed = "1.1.1"
     await hass.async_block_till_done()
     assert (garage.installs, porch.installs) == ([installed], [installed])
+
+
+async def _comes_back_on_a_newer_build(hass: HomeAssistant, attic: _SentPanel) -> None:
+    """The owner installs a newer release there, and the panel comes back on it."""
+    attic._attr_installed_version = attic._attr_latest_version = "1.2.0"
+    newer = ReleaseArtifact("v1.2.0", "1.2.0", "a.apk", "https://x.invalid", "2" * 64)
+    await async_record_apk_submission(hass, "a", "1.2.0", newer)
+    await async_clear_update_failure_if_installed(
+        hass,
+        "a",
+        "1.2.0",
+        950,
+        verified_success=True,
+        app_completed=True,
+        webview_completed=True,
+        installed_package=PACKAGE_ID,
+        verified_successor=True,
+        verified_stable_code=950,
+        installed_artifact=newer,
+    )
+    await hass.async_block_till_done()
+
+
+async def test_a_newer_build_proven_on_the_held_panel_lets_the_others_have_the_older(
+    hass: HomeAssistant, hass_storage: dict[str, Any]
+) -> None:
+    """A decision, not a consequence: no panel has shown it runs the older build."""
+    _, (attic, garage, porch) = await _three(hass, hass_storage, "unproven")
+    assert (garage.installs, porch.installs) == ([], [])
+    await _comes_back_on_a_newer_build(hass, attic)
+    assert (garage.installs, porch.installs) == (["1.1.0"], ["1.1.0"])
+
+
+@pytest.mark.parametrize("sent", [False, True], ids=["not-downloaded", "unanswered"])
+async def test_a_newer_update_still_failed_keeps_its_repair_but_not_the_older_hold(
+    hass: HomeAssistant, hass_storage: dict[str, Any], sent: bool
+) -> None:
+    """The panel runs 1.2.0: that settles 1.1.0, and says nothing about 1.3.0."""
+    _, (attic, garage, porch) = await _three(hass, hass_storage, "unproven")
+    if sent:
+        newest = ReleaseArtifact("v1.3.0", "1.3.0", "a.apk", "https://x", "3" * 64)
+        await async_record_apk_submission(hass, "a", "1.3.0", newest)
+    await async_record_update_failure(
+        hass, "a", "Attic", "1.3.0", HomeAssistantError("The update failed")
+    )
+    assert (garage.installs, porch.installs) == ([], [])
+    await _comes_back_on_a_newer_build(hass, attic)
+    assert (garage.installs, porch.installs) == (["1.1.0"], ["1.1.0"])
+
+    issue_id = panel_failure_issue_id("update:a")
+    assert ir.async_get(hass).async_get_issue(DOMAIN, issue_id) is not None
+    assert "1.3.0" in await async_support_report(hass, issue_id)
+    held = (await async_unproven_app_builds(hass, ["a"])).get("a", set())
+    assert {build.version for build in held} == ({"1.3.0"} if sent else set())
+
+
+@pytest.mark.parametrize("earlier", ["refused", "webview-unfinished"])
+async def test_a_repair_kept_for_a_newer_update_stays_at_every_later_reading(
+    hass: HomeAssistant, hass_storage: dict[str, Any], earlier: str
+) -> None:
+    """What the running build settled cannot end the newer update's Repair later."""
+    await _three(hass, hass_storage, "unproven")
+    sent, newest = (
+        ReleaseArtifact(f"v{name}", name, "a.apk", "https://x", digit * 64)
+        for name, digit in (("1.2.0", "2"), ("1.3.0", "3"))
+    )
+    if earlier == "refused":
+        error: Exception = PanelInstallFailureError("Attic", "no_space", "No space")
+    else:
+        error = HomeAssistantError("The WebView update is unfinished")
+    for name, artifact, failure, app_verified in (
+        ("1.2.0", sent, error, earlier != "refused"),
+        ("1.3.0", newest, HomeAssistantError("The download failed"), False),
+    ):
+        await async_record_update_failure(
+            hass,
+            "a",
+            "Attic",
+            name,
+            failure,
+            artifact=artifact_record(artifact),
+            app_verified=app_verified,
+        )
+    await async_record_apk_submission(hass, "a", "1.2.0", sent)
+
+    issue_id = panel_failure_issue_id("update:a")
+    saved = []
+    for _ in range(3):
+        await async_clear_update_failure_if_installed(
+            hass,
+            "a",
+            "1.2.0",
+            950,
+            installed_package=PACKAGE_ID,
+            verified_stable_code=950,
+            app_completed=True,
+            webview_completed=True,
+        )
+        assert ir.async_get(hass).async_get_issue(DOMAIN, issue_id) is not None
+        assert "1.3.0" in await async_support_report(hass, issue_id)
+        assert not await async_unproven_app_builds(hass, ["a"])
+        saved.append((await _failure_store(hass).load())[issue_id])
+    # Only the first reading had anything to settle, so only it was saved.
+    assert saved[0] is saved[1] is saved[2]
 
 
 async def test_a_build_unproven_again_after_the_owner_cleared_it_stops_the_others_again(
