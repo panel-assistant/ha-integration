@@ -14,6 +14,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import CONF_ADDRESS
+from homeassistant.data_entry_flow import InvalidData
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
@@ -148,6 +149,12 @@ def _offered(step: dict[str, Any]) -> dict[str, str]:
     return {option["value"]: option["label"] for option in options}
 
 
+def _likely(step: dict[str, Any]) -> str:
+    """The answer that is selected when the question opens."""
+    (marker,) = step["data_schema"].schema
+    return marker.description["suggested_value"]
+
+
 def _listed(home: Home) -> list[str]:
     return [entry.entry_id for entry in home.hass.config_entries.async_entries(DOMAIN)]
 
@@ -160,6 +167,7 @@ async def test_the_chosen_panel_is_replaced(home: Home, deleted: bool, new) -> N
     await _silent(home, entry_id)
 
     question = await _add_by_address(home, new)
+    assert _likely(question) == NONE
     today = dt_util.now().date().isoformat()
     assert _offered(question) == {
         NONE: "No, it is an extra panel",
@@ -274,6 +282,57 @@ async def test_a_card_open_twice_waits_for_the_consent(home: Home) -> None:
         steps = await asyncio.gather(opening, answering)
 
     assert [step["step_id"] for step in steps] == ["replace_confirm"] * 2
+    assert home.entry(entry_id).unique_id == BROKEN.did
+
+
+@pytest.mark.parametrize("then", ["opened", "answered"])
+async def test_a_card_opened_again_stops_what_was_still_looking(
+    home: Home, then: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Looking for the old panel takes seconds, and the window was closed."""
+    first, _, _ = await _broken(home)
+    second, _ = await home.add(THIRD)
+    home.switch_off(THIRD)
+    await home.poll(second)
+    for entry_id in (first, second):
+        await _silent(home, entry_id)
+    consent = await _send(home, await _card(home, NEXT), replaces=first)
+    configure = home.hass.config_entries.flow.async_configure
+    looking, look = asyncio.Event(), asyncio.Event()
+
+    async def sign_of_life(*_: Any) -> None:
+        looking.set()
+        await look.wait()
+
+    monkeypatch.setattr(config_flow, "async_sign_of_life", sign_of_life)
+    confirmed = asyncio.ensure_future(configure(consent["flow_id"], {}))
+    await looking.wait()
+
+    step = await configure(consent["flow_id"])
+    assert set(_offered(step)) == {NONE, first, second}
+    if then == "answered":
+        step = await configure(consent["flow_id"], {"replaces": second})
+    look.set()
+
+    assert (await confirmed)["step_id"] == step["step_id"]
+    assert _listed(home) == [first, second]
+    assert home.entry(first).unique_id == BROKEN.did
+    assert home.entry(second).unique_id == THIRD.did
+
+
+async def test_a_consent_left_open_elsewhere_does_not_answer_the_question(
+    home: Home,
+) -> None:
+    """Its Submit is empty, and the card asks the question again by then."""
+    entry_id, _, _ = await _broken(home)
+    await _silent(home, entry_id)
+    consent = await _send(home, await _card(home, NEXT), replaces=entry_id)
+    await home.hass.config_entries.flow.async_configure(consent["flow_id"])
+
+    with pytest.raises(InvalidData):
+        await _send(home, consent)
+
+    assert _listed(home) == [entry_id]
     assert home.entry(entry_id).unique_id == BROKEN.did
 
 
@@ -545,6 +604,9 @@ async def test_the_new_panel_is_looked_at_again_after_the_answer(
     asked_again = await _send(home, step, **given)
 
     assert set(_offered(asked_again)) == {NONE, entry_id}
+    # What was agreed for the first panel is not agreed for this one.
+    consent = await _send(home, asked_again, replaces=entry_id)
+    assert consent["step_id"] == "replace_confirm"
     assert _listed(home) == [entry_id]
     assert home.place(entry_id) == was
 
@@ -942,7 +1004,7 @@ async def test_a_deleted_panel_reset_and_added_again_gets_its_place(
     again = replace(BROKEN, did="e" * 64)
 
     question = await _add_by_address(home, again)
-    assert question["data_schema"]({}) == {"replaces": entry_id}
+    assert _likely(question) == entry_id
     end = await _send(home, await _send(home, question, replaces=entry_id))
 
     assert end["reason"] == "replacement_successful"
@@ -964,7 +1026,7 @@ async def test_the_same_device_installed_again_is_offered_its_own_place(
     with install.proven():
         question = await install.finish(entry_id)
 
-    assert question["data_schema"]({}) == {"replaces": entry_id}
+    assert _likely(question) == entry_id
 
 
 @pytest.mark.parametrize("over", ["network", "usb"])

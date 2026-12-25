@@ -2553,7 +2553,7 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
         if self._replaces is None:
             places = await self._async_places_for(health)
             # Once asked, only an answer goes on, also with nothing left to replace.
-            if places or self._asked is not None:
+            if places or (self._asked is not None and health.discovery_id is not None):
                 return await self._async_ask_replaces(address, health, places)
         if self._asked is None or not self._takes_place:
             return None
@@ -2564,6 +2564,9 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
             return await self._async_show_replace_confirm(place)
         if alive := await async_sign_of_life(self.hass, place, health):
             return await self._async_show_replace_confirm(place, alive)
+        if not self._consented or self._replaces != place.entry_id:
+            # The card was opened or answered again during these looks.
+            return await self._async_replacement_step(address, health)
         return None
 
     async def _async_ask_replaces(
@@ -2591,7 +2594,10 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
             step_id="replaces",
             data_schema=vol.Schema(
                 {
-                    vol.Required("replaces", default=likely): SelectSelector(
+                    # No default: it would answer for a consent left open elsewhere.
+                    vol.Required(
+                        "replaces", description={"suggested_value": likely}
+                    ): SelectSelector(
                         SelectSelectorConfig(
                             options=[
                                 SelectOptionDict(value=value, label=label)
