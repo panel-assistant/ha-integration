@@ -281,6 +281,8 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
     _setup_watch: asyncio.Task[None] | None = None
     _setup_waiter: asyncio.Task[bool] | None = None
     _setup_waited = False
+    _setup_incomplete_panel: tuple[str, str | None] | None = None
+    _device_setup_owed = False
     _release_catalog_error: str | None = None
     _migration_targets: list[MigrationTarget] | None = None
     _migration_target: MigrationTarget | None = None
@@ -813,6 +815,8 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
         try:
             state = await self._found_client().async_get_setup_state()
             needs_user = not state.complete
+            if needs_user:
+                self._note_setup_incomplete()
         except RequestRefusedError as err:
             if removed is not None and refused_as_rest_off(err):
                 return await self.async_step_reconnect_removed()
@@ -969,7 +973,13 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
         # Only this wait's own reads say why it ended.
         self._setup_refusal = None
         # Inside the wait, so closing the dialog cancels the offer too.
-        await async_offer_ha_url(self.hass, client)
+        if await async_offer_ha_url(self.hass, client) in (
+            "handed_over",
+            "handed_over_without_url",
+            "handover_unsupported",
+            "handover_refused",
+        ):
+            self._note_setup_incomplete()
         deadline = asyncio.get_running_loop().time() + _SETUP_WATCH_SECONDS
         if self._setup_waited:
             await asyncio.sleep(_SETUP_POLL_SECONDS)
@@ -978,6 +988,7 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
             try:
                 if await client.async_get_setup_complete():
                     return True
+                self._note_setup_incomplete()
             except RequestRefusedError as err:
                 # A refusal is not "not finished yet": the form names it.
                 self._setup_refusal = err
@@ -1007,6 +1018,9 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
                 refusal, complete = err, False
             except HaPaneldError:
                 complete = False
+            else:
+                if not complete:
+                    self._note_setup_incomplete()
             self._setup_refusal = refusal
             if complete:
                 if self._after_panel_setup_step() == "install_result":
@@ -1093,6 +1107,9 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
         self._pending_job_id = None
         self._authorization_errors = None
         self._typed_address = None
+        self._setup_waited = False
+        self._setup_incomplete_panel = None
+        self._device_setup_owed = False
 
     async def async_step_add_panel(
         self, user_input: dict[str, Any] | None = None
@@ -2187,7 +2204,9 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
             self._finalizer_job_id = None
         result = await super().async_on_create_entry(result)
         if isinstance(entry, ConfigEntry) and (
-            job_id is not None or self.source == SOURCE_USB_INSTALL
+            job_id is not None
+            or self.source == SOURCE_USB_INSTALL
+            or self._device_setup_owed
         ):
             self._owe_device_setup(entry)
         if isinstance(entry, ConfigEntry) and isinstance(
@@ -2233,11 +2252,40 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
             )
         super().async_remove()
 
-    def _owe_device_setup(self, entry: ConfigEntry | None) -> None:
-        """The install the owner started owes its panel the device setup pass.
+    def _note_setup_incomplete(
+        self,
+        address: PanelAddress | None = None,
+        health: PanelHealth | None = None,
+    ) -> None:
+        """Record a confirmed incomplete setup reading for this panel."""
+        addr = address or self._pending_address
+        hlth = health or self._pending_health
+        if addr is not None and hlth is not None:
+            self._setup_incomplete_panel = (addr.stored_value, hlth.discovery_id)
 
-        Only an install reaches here, once the panel reports its own setup
-        complete; adding a panel whose app was already installed does not.
+    def _owes_device_setup(self, address: PanelAddress, health: PanelHealth) -> bool:
+        """Whether adding this panel owes it the post-install setup pass.
+
+        Covers network installs, USB handover, and a panel added by its
+        address whose first-run install setup never finished (pending HOME
+        takeover from an offline USB install, or a confirmed incomplete setup
+        read for this panel in this flow). Never fires for a Zeroconf
+        discovery card, which promises no panel settings will change.
+        """
+        if self._finalizer_job_id is not None or self.source == SOURCE_USB_INSTALL:
+            return True
+        if self.source != SOURCE_USER:
+            return False
+        return health.home_pending or self._setup_incomplete_panel == (
+            address.stored_value,
+            health.discovery_id,
+        )
+
+    def _owe_device_setup(self, entry: ConfigEntry | None) -> None:
+        """Record and start the post-install setup pass for an owed panel.
+
+        Reached once an install, USB handover, or add-by-address panel with
+        pending HOME or confirmed incomplete setup reports setup complete.
         """
         if entry is not None:
             async_request_device_setup(self.hass, entry, OWED_INSTALL)
@@ -2332,7 +2380,9 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
             requires_proof = removed.managed(did)
             if not requires_proof:
                 self._setup_refusal = None
-                setup_complete = await self._async_new_panel_setup_complete(address)
+                setup_complete = await self._async_new_panel_setup_complete(
+                    address, health
+                )
             request = async_fresh_binding_request(self.hass, did)
             if not setup_complete and (
                 requires_proof
@@ -2351,7 +2401,7 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
                     )
                 return await self.async_step_reconnect_removed()
         else:
-            setup_complete = await self._async_new_panel_setup_complete(address)
+            setup_complete = await self._async_new_panel_setup_complete(address, health)
         if not setup_complete:
             self._pending_address = address
             self._pending_health = health
@@ -2385,7 +2435,9 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
             and async_fresh_binding_request(self.hass, did) is request
         )
 
-    async def _async_new_panel_setup_complete(self, address: PanelAddress) -> bool:
+    async def _async_new_panel_setup_complete(
+        self, address: PanelAddress, health: PanelHealth | None = None
+    ) -> bool:
         """Require the panel's own durable completion before adding its device."""
         try:
             state = await HaPaneldClient(
@@ -2397,6 +2449,8 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
             return False
         except HaPaneldError:
             return False
+        if not state.complete:
+            self._note_setup_incomplete(address, health)
         return state.complete
 
     async def _async_asking_user_id(self, health: PanelHealth) -> str | None:
@@ -2443,13 +2497,12 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
             if self.unique_id is not None
             else None
         )
+        self._device_setup_owed = self._owes_device_setup(address, health)
         if known is not None and known.source == SOURCE_IGNORE:
             # Core skips async_on_create_entry when it replaces Ignore. The
             # explicit flow is committing now, so its other cards can close.
             close_offers(self.hass, address.stored_value, self.flow_id, pressed=True)
-            if known.unique_id is not None and (
-                self._finalizer_job_id is not None or self.source == SOURCE_USB_INSTALL
-            ):
+            if known.unique_id is not None and self._device_setup_owed:
                 # The install still owes the panel its pass, which the new
                 # entry's first setup starts.
                 async_request_device_setup_at_setup(self.hass, known.unique_id)

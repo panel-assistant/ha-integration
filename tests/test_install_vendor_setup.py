@@ -1031,3 +1031,35 @@ async def test_a_german_chooser_with_only_system_homes_is_pressed(
 
     assert _value(tmp_path, "home") == _DASHBOARD
     assert "input tap 817 623" in _calls(tmp_path)
+
+
+async def test_deferred_first_network_setup_on_a_shelly_denies_overlay_and_keeps_home(
+    monkeypatch: pytest.MonkeyPatch,
+    signer: PythonRSASigner,  # noqa: F811
+    target: AdbInstallTarget,  # noqa: F811
+    descriptor: InstallDescriptor,  # noqa: F811
+    caplog: pytest.LogCaptureFixture,
+    tmp_path: Path,
+) -> None:
+    """First network install on a Shelly hides its overlay while HOME stays deferred."""
+    _shelly(tmp_path)
+    shelly_home = f"{_SHELLY}/.activities.MainActivity"
+    (tmp_path / "home").write_text(shelly_home + "\n")
+    (tmp_path / "incomplete.setup").touch()
+
+    await _launch(monkeypatch, signer, target, descriptor, tmp_path)
+
+    assert _value(tmp_path, "home") == shelly_home
+    assert not any(
+        call.startswith("cmd package set-home-activity") for call in _calls(tmp_path)
+    )
+    assert _value(tmp_path, f"appop.{_SHELLY}.SYSTEM_ALERT_WINDOW") == "deny"
+    assert _value(tmp_path, "shelly-record") == "stargate_overlay=allow"
+    assert _SHELLY_WARNING not in caplog.text
+    assert _HOME_WARNING not in caplog.text
+
+    # Removal still puts back the original mode recorded before denial.
+    _install_fakes(monkeypatch, [_PanelDevice(tmp_path)])
+    assert await async_restore_vendor_setup(target, signer) == "restored"
+    assert _value(tmp_path, f"appop.{_SHELLY}.SYSTEM_ALERT_WINDOW") == "allow"
+    assert not (tmp_path / "shelly-record").exists()

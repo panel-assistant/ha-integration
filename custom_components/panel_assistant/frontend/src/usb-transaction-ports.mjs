@@ -11,7 +11,7 @@ import { readUsbHealth, readUsbHomeProof } from './usb-health.mjs';
 import { buildPermissionRead, parsePermissionRead, buildPermissionGrant, parsePermissionGrant,
   buildPermissionVerification, parsePermissionVerification } from './permission-contract.mjs';
 import { verifyStagedPrefix } from './staged-prefix.mjs';
-import { buildVendorSetup, parseVendorSetup, buildVendorDisplaySettlement,
+import { META_PORTAL_DEVICES, buildVendorSetup, parseVendorSetup, buildVendorDisplaySettlement,
   parseVendorDisplaySettlement } from './vendor-provisioning.mjs';
 import { displaySizing, buildDisplaySizing, parseDisplaySizing } from './display-provisioning.mjs';
 import { buildPrefixCleanup, parsePrefixCleanup, buildSetAsideRemoval,
@@ -267,8 +267,11 @@ export function createUsbTransactionPorts({ adb, usbDevice, authenticate,
       // Every panel runs the vendor setup: it finds a Portal by its codename
       // and a Shelly Wall Display by its launcher, and changes nothing on any
       // other panel. What it read back is reported; an answer that cannot be
-      // read is reported too, and never fails the install.
-      if (homeChooser === 'deferred') return result;
+      // read is reported too, and never fails the install. A Meta Portal keeps
+      // its screensaver and verifier deferred until first setup completes,
+      // while a Shelly's corner overlay is denied immediately without touching
+      // HOME and with its prior mode recorded for removal.
+      if (homeChooser === 'deferred' && (!result.device || META_PORTAL_DEVICES.includes(result.device))) return result;
       n = newNonce();
       const body = await readShell(adb, buildVendorSetup(n), {timeoutMs: 30000, maximum: 16384});
       binding(receipt, release);

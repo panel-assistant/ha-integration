@@ -64,6 +64,7 @@ from .release import (
     InstallDescriptor,
 )
 from .vendor_provisioning import (
+    META_PORTAL_DEVICES,
     VENDOR_PROBE,
     needs_vendor_setup,
 )
@@ -1025,7 +1026,9 @@ def _permission_grant_command(
     output is discarded; only the readback decides.
 
     Device admin is deferred until health proves setup has completed. HOME and
-    vendor ownership wait for the app's durable setup eligibility response.
+    Meta Portal vendor ownership wait for the app's durable setup eligibility
+    response; Shelly's overlay setup runs on explicit install or repair without
+    claiming HOME.
     Automatic setup completion also requires live pending intent: native root
     performs the conditional claim, while shell-only panels hold the shared
     handback lock and recheck intent before HOME and any delayed chooser tap.
@@ -1172,6 +1175,8 @@ class _PermissionGrant:
     chooser: str | None
     #: ``vendor_provisioning`` has a setup for this panel.
     vendor_setup: bool = False
+    #: Shelly's launcher is present (``vendor:shelly`` in ``VENDOR_PROBE``).
+    vendor_shelly: bool = False
     #: The grants the owner (or a policy) turned off, which the grant kept.
     denied: tuple[str, ...] = ()
     #: Every grant the owner can turn off was read, so an empty ``denied``
@@ -1255,6 +1260,10 @@ def _parse_permission_grant(
         home=home in EQUIVALENT_HOME_COMPONENTS[launch_component],
         chooser=chooser if chooser in CHOOSER_OUTCOMES else None,
         vendor_setup=vendor_setup,
+        vendor_shelly=(
+            lines[12] == "vendor:shelly"
+            and lines[11].removeprefix("device:") not in META_PORTAL_DEVICES
+        ),
         denied=tuple(name for name, state in states.items() if state == "denied"),
         denials_read="unknown" not in states.values(),
     )
