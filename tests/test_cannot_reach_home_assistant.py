@@ -288,7 +288,7 @@ async def test_a_panel_known_to_be_on_another_server_keeps_that_repair_alone(
 ) -> None:
     """The Repair raised when the panel was added already says where it is."""
     aioclient_mock.get(f"{SAVED}/api/panel_assistant/instance", exc=ClientError())
-    assert async_raise_foreign_ha_issue(hass, entry)
+    assert async_raise_foreign_ha_issue(hass, entry, SAVED)
     with _saved_account(SAVED):
         await _polls(hass, freezer, 6)
 

@@ -9549,68 +9549,64 @@ var Re = class {
 	#n;
 	#r;
 	#i;
-	#a = !1;
-	#o = !1;
+	#a;
+	#o = null;
 	#s = !1;
-	#c = "";
-	#l;
-	#u = null;
-	#d = null;
+	#c = !1;
+	#l = !1;
+	#u = "";
+	#d;
 	#f = null;
-	#p = (e) => this.#e.querySelector(`#pr-${e}`);
-	get #m() {
+	#p = null;
+	#m = null;
+	#h = (e) => this.#e.querySelector(`#pr-${e}`);
+	get #g() {
 		return u("profiles", this.#t.hass()?.language);
 	}
-	get #h() {
+	get #_() {
 		let e = this.#t.hass()?.themes?.darkMode;
 		return typeof e == "boolean" ? e ? "dark" : "light" : null;
 	}
 	constructor(e, t, { changed: n, moved: r }) {
-		this.#e = e, this.#t = t, this.#n = n, this.#r = r, this.#i = Pe(this.#p("editor"), {
-			textarea: this.#p("yaml"),
+		this.#e = e, this.#t = t, this.#n = n, this.#r = r, this.#i = this.#a = Pe(this.#h("editor"), {
+			textarea: this.#h("yaml"),
 			codeEditor: null,
 			readOnly: !0,
-			onChange: () => this.#g()
-		}), this.#p("expand").addEventListener("click", () => this.#_(!0)), this.#p("full-close").addEventListener("click", () => this.#_(!1)), this.#e.querySelector("#all-profiles").addEventListener("keydown", (e) => {
-			e.key === "Escape" && !this.#p("full").hidden && (e.preventDefault(), this.#_(!1));
-		}), this.#p("full").addEventListener("keydown", (e) => {
+			onChange: () => this.#v()
+		}), this.#h("expand").addEventListener("click", () => this.#y(!0)), this.#h("full-close").addEventListener("click", () => this.#y(!1)), this.#e.querySelector("#all-profiles").addEventListener("keydown", (e) => {
+			e.key === "Escape" && !this.#h("full").hidden && (e.preventDefault(), this.#y(!1));
+		}), this.#h("full").addEventListener("keydown", (e) => {
 			if (e.key !== "Tab") return;
-			let t = this.#e.querySelector("#pr-full-home .cm-content") ?? this.#p("yaml"), n = [t?.isContentEditable || t?.tagName === "TEXTAREA" && !t.hidden && !t.readOnly ? t : null, ...[
+			let t = this.#e.querySelector("#pr-full-home .cm-content") ?? this.#h("yaml"), n = [t?.isContentEditable || t?.tagName === "TEXTAREA" && !t.hidden && !t.readOnly ? t : null, ...[
 				"full-check",
 				"full-save",
 				"full-close"
-			].map((e) => this.#p(e))].filter((e) => e && !e.disabled && !e.hidden), r = n.indexOf(this.#e.activeElement), i = e.shiftKey ? r <= 0 ? n.length - 1 : r - 1 : r < 0 || r === n.length - 1 ? 0 : r + 1;
+			].map((e) => this.#h(e))].filter((e) => e && !e.disabled && !e.hidden), r = n.indexOf(this.#e.activeElement), i = e.shiftKey ? r <= 0 ? n.length - 1 : r - 1 : r < 0 || r === n.length - 1 ? 0 : r + 1;
 			e.preventDefault(), n[i]?.focus();
-		}), this.#v();
+		}), this.#b();
 	}
 	get text() {
 		return this.#i.getValue();
 	}
-	setText(e, t) {
-		this.#a = t, this.#d = null, this.#f = null, this.#o = !0;
-		try {
-			this.#i.setValue(e), this.#i.setReadOnly(!t);
-		} finally {
-			this.#o = !1;
-		}
-		this.#y();
+	setText(e, t, n = !1) {
+		this.#s = t, this.#p = null, this.#m = null, this.#o && !(n && e === this.text) ? this.#x(e) : (e !== this.text && this.#i.setValue(e), this.#i.setReadOnly(!t)), this.#S();
 	}
-	unlock() {
-		this.#a = !0, this.#i.setReadOnly(!1);
+	startCopy() {
+		this.#s = !0, this.#o ? this.#x(this.text) : this.#i.setReadOnly(!1), this.#S();
 	}
 	setSchema(e) {
-		this.#u = e, this.#i.setSchema(e ?? []);
+		this.#f = e, this.#i.setSchema(e ?? []);
 	}
 	report(e, t = null) {
-		this.#d = e, this.#f = t, this.#y();
+		this.#p = e, this.#m = t, this.#S();
 	}
 	follow() {
-		this.#t.hass()?.language !== this.#l && this.#y();
-		let e = this.#h ?? "";
-		e !== this.#c && (this.#c = e, this.#i.setTheme?.(e || null));
+		this.#t.hass()?.language !== this.#d && this.#S();
+		let e = this.#_ ?? "";
+		e !== this.#u && (this.#u = e, this.#i.setTheme?.(e || null));
 	}
-	#g() {
-		this.#o || this.#n();
+	#v() {
+		this.#c || this.#n();
 	}
 	focus() {
 		try {
@@ -9618,26 +9614,26 @@ var Re = class {
 		} catch {}
 	}
 	keepFocus() {
-		let e = this.#p("full");
+		let e = this.#h("full");
 		if (!e.hidden) {
 			let t = this.#e.activeElement;
 			t && !t.disabled && e.contains(t) || e.focus?.();
 		}
 	}
-	#_(e) {
-		let t = this.#p("editor-frame");
-		this.#p("full").hidden = !e, (e ? this.#p("full-home") : this.#p("editor-home")).append(t), t.classList?.toggle("pr-editor-full", e), this.#r(), setTimeout(() => {
+	#y(e) {
+		let t = this.#h("editor-frame");
+		this.#h("full").hidden = !e, (e ? this.#h("full-home") : this.#h("editor-home")).append(t), t.classList?.toggle("pr-editor-full", e), this.#r(), setTimeout(() => {
 			try {
 				if (!e) {
-					this.#p("expand").focus();
+					this.#h("expand").focus();
 					return;
 				}
-				this.focus(), this.#p("full").contains(this.#e.activeElement) || this.#p("full-close").focus();
+				this.focus(), this.#h("full").contains(this.#e.activeElement) || this.#h("full-close").focus();
 			} catch {}
 		}, 0);
 	}
-	#v() {
-		let e = this.#p("grip"), t = this.#p("editor-frame"), n = (t) => {
+	#b() {
+		let e = this.#h("grip"), t = this.#h("editor-frame"), n = (t) => {
 			e.setAttribute("aria-valuenow", String(t)), e.setAttribute("aria-valuemax", String(Math.max(2e3, t)));
 		};
 		t.style && (t.style.height = `calc(${Fe} * 1.45 * 13px + 8px)`), n(649);
@@ -9655,41 +9651,39 @@ var Re = class {
 		});
 	}
 	async start() {
-		if (this.#s) return;
-		this.#s = !0;
+		if (this.#l) return;
+		this.#l = !0;
 		let e = await Ne();
-		if (!e) {
-			this.#s = !1;
-			return;
-		}
-		let t = this.#p("editor"), n;
-		this.#o = !0;
+		e ? (this.#o = e, this.#x(this.text), this.#S()) : this.#l = !1;
+	}
+	#x(e) {
+		let t = this.#h("editor"), n = this.#i;
+		t.hidden = !1, this.#c = !0;
 		try {
-			t.hidden = !1, n = e.create(t, {
-				value: this.text,
-				readOnly: !this.#a,
-				theme: this.#h ?? void 0,
-				invalidDiagnostic: this.#m.invalidProfile,
-				onChange: () => this.#g()
+			this.#i = this.#o.create(t, {
+				value: e,
+				readOnly: !this.#s,
+				theme: this.#_ ?? void 0,
+				invalidDiagnostic: this.#g.invalidProfile,
+				onChange: () => this.#v()
 			});
 		} catch {
-			t.hidden = !0;
-			return;
+			this.#o = null, this.#i = this.#a, this.#a.setValue(e), this.#a.setReadOnly(!this.#s);
 		} finally {
-			this.#o = !1;
+			this.#c = !1;
 		}
-		this.#p("yaml").hidden = !0, t.querySelector?.(".cm-content")?.setAttribute("aria-labelledby", "pr-yaml-label"), this.#i = n, this.#c = this.#h ?? "", this.#u && n.setSchema(this.#u), this.#y();
+		n.destroy?.(), t.hidden = !this.#o, this.#h("yaml").hidden = !!this.#o, t.querySelector?.(".cm-content")?.setAttribute("aria-labelledby", "pr-yaml-label"), this.#u = this.#_ ?? "", this.#f && this.#i.setSchema(this.#f);
 	}
-	#y() {
-		this.#l = this.#t.hass()?.language;
-		let e = this.#m, t = u("allPanels", this.#l), n = this.#p("issues");
+	#S() {
+		this.#d = this.#t.hass()?.language;
+		let e = this.#g, t = u("allPanels", this.#d), n = this.#h("issues");
 		n.replaceChildren();
 		let r = this.text, i = [];
-		if (!this.#d?.length) {
+		if (!this.#p?.length) {
 			let t = document.createElement("p");
-			t.className = "profile-empty", t.textContent = this.#d ? e.noIssues : e.notValidated, n.append(t);
+			t.className = "profile-empty", t.textContent = this.#p ? e.noIssues : e.notValidated, n.append(t);
 		}
-		for (let a of this.#d ?? []) {
+		for (let a of this.#p ?? []) {
 			let o = String(a.severity ?? "error").toLowerCase(), s = [
 				"info",
 				"warning",
@@ -9712,18 +9706,18 @@ var Re = class {
 				message: d.textContent
 			});
 		}
-		this.#i.setDiagnostics(i), this.#b();
+		this.#i.setDiagnostics(i), this.#C();
 	}
-	#b() {
-		let e = this.#m, t = this.#p("diff");
-		if (t.replaceChildren(), !this.#f) return;
-		if (!this.#f.length) {
+	#C() {
+		let e = this.#g, t = this.#h("diff");
+		if (t.replaceChildren(), !this.#m) return;
+		if (!this.#m.length) {
 			let n = document.createElement("p");
 			n.className = "profile-empty", n.textContent = e.compareNoChanges, t.append(n);
 			return;
 		}
 		let n = (t) => t == null ? e.compareUnset : String(t);
-		for (let e of this.#f) {
+		for (let e of this.#m) {
 			let r = document.createElement("div");
 			r.className = "profile-diff-row";
 			let i = document.createElement("div");
@@ -10116,7 +10110,7 @@ var et = ".all #all-profiles .note,.all #all-profiles pre{overflow-wrap:anywhere
 		}), this.#L("new").addEventListener("click", () => {
 			this.#a || this.#o || this.#s !== null || (this.#f++, this.#l = "", this.#u = !1, this.#r = "", this.#M = "", this.#j = !0, this.#W(lt, !0), this.#a = !0, this.#c++, this.#p.focus(), this.render());
 		}), this.#L("fork").addEventListener("click", () => {
-			this.#o || this.#s !== null || (this.#j = !0, this.#M = "", this.#p.unlock(), this.#p.focus(), this.#a = !0, this.#c++, this.#l = "forkHelp", this.render());
+			this.#o || this.#s !== null || (this.#j = !0, this.#M = "", this.#p.startCopy(), this.#p.focus(), this.#a = !0, this.#c++, this.#l = "forkHelp", this.render());
 		}), this.#L("discard").addEventListener("click", () => {
 			this.#a = !1, this.#c++, this.#l = "", this.#u = !1, this.#j = !1, this.#M = "", this.#W("", !1);
 			let e = this.#I.profile(this.#r), t = (e) => e.profile_id ?? `${e.source}:${e.ref.id}`, n = (e?.source === "custom" && e.is_head === !1 ? this.#I.profiles.find((n) => n.source === "custom" && n.is_head !== !1 && t(n) === t(e)) : null)?.key ?? this.#r;
@@ -10188,8 +10182,8 @@ var et = ".all #all-profiles .note,.all #all-profiles pre{overflow-wrap:anywhere
 			loadedLatest: this.#b
 		}) : ut.delete(t));
 	}
-	#W(e, t, n = "") {
-		this.#y = n, this.#h++, this.#x && (this.#x = "", this.#v === this.#i && (this.#l = "", this.#u = !1, this.#v = "")), this.#p.setText(e, t);
+	#W(e, t, n = "", r = !1) {
+		this.#y = n, this.#h++, this.#x && (this.#x = "", this.#v === this.#i && (this.#l = "", this.#u = !1, this.#v = "")), this.#p.setText(e, t, r);
 	}
 	#G() {
 		this.#a = !0, this.#c++, this.#h++, this.#l = "yamlChanged", this.#u = !1, this.#p.report([{
@@ -10304,7 +10298,7 @@ var et = ".all #all-profiles .note,.all #all-profiles pre{overflow-wrap:anywhere
 		this.render();
 	}
 	#Z(e, t = this.#F.sent) {
-		this.#I.apply(e, t) && (this.#r && !this.#a && !this.#I.profile(this.#r) && (this.#r = "", this.#M = "", this.#j = !1, this.#W("", !1)), this.#M && !this.#a && this.#I.profile(this.#M)?.is_head === !1 && (this.#M = "", this.#b = !1, this.#W(this.#p.text, !1, this.#y)));
+		this.#I.apply(e, t) && (this.#r && !this.#a && !this.#I.profile(this.#r) && (this.#r = "", this.#M = "", this.#j = !1, this.#W("", !1)), this.#M && !this.#a && this.#I.profile(this.#M)?.is_head === !1 && (this.#M = "", this.#b = !1, this.#W(this.#p.text, !1, this.#y, !0)));
 	}
 	async #Q(e, t = null) {
 		let n = this.#I.panels.filter((e) => e.online && (!t || t.has(e.entry_id))).map((e) => this.#F.begin(e.entry_id));
@@ -10493,7 +10487,7 @@ var et = ".all #all-profiles .note,.all #all-profiles pre{overflow-wrap:anywhere
 				let l = o.profile.source === "custom" && this.#I.latest(o.profile, o.generation);
 				this.#f++, this.#s = null, this.#I.advance(o.generation);
 				let u = e === "save" && i !== this.#c;
-				(e === "save" || i === this.#c) && (this.#r = o.profile.key, this.#j = !1, this.#M = l || u ? o.profile.key : "", this.#b = l), i === this.#c ? (this.#W(o.profile.yaml, l, o.profile.key), this.#a = !1) : e === "save" && (this.#y = o.profile.key), this.#l = i === this.#c ? l ? n ? "savedFollowing" : "saved" : "revisionHistory" : "unsaved", await this.load();
+				(e === "save" || i === this.#c) && (this.#r = o.profile.key, this.#j = !1, this.#M = l || u ? o.profile.key : "", this.#b = l), i === this.#c ? (this.#W(o.profile.yaml, l, o.profile.key, e === "save"), this.#a = !1) : e === "save" && (this.#y = o.profile.key), this.#l = i === this.#c ? l ? n ? "savedFollowing" : "saved" : "revisionHistory" : "unsaved", await this.load();
 			} else if (s) {
 				o = await this.#X(e, s);
 				let t = o.outcome === "applied" && o.result?.ok === !0;
