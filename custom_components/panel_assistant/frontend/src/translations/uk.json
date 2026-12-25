@@ -815,6 +815,7 @@
     "groupEarlier": "Попередні версії профілю {profile}",
     "groupCustom": "Інші власні профілі",
     "groupSupplied": "Інші вбудовані профілі",
+    "groupOtherHardware": "Does not match this panel",
     "readOnlyVersion": "Версія {label} (лише читання)",
     "usedBy": "Використовують панелі: {panels}.",
     "yamlLines": "YAML профілю · рядків: {count}",

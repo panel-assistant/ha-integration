@@ -815,6 +815,7 @@
     "groupEarlier": "A(z) {profile} korábbi verziói",
     "groupCustom": "Egyéb egyéni profilok",
     "groupSupplied": "Egyéb mellékelt profilok",
+    "groupOtherHardware": "Does not match this panel",
     "readOnlyVersion": "{label} verzió (csak olvasható)",
     "usedBy": "Ezek a panelek használják: {panels}.",
     "yamlLines": "Profil YAML · {count} sor",

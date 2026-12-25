@@ -815,6 +815,7 @@
     "groupEarlier": "Tidigare versioner av {profile}",
     "groupCustom": "Andra anpassade profiler",
     "groupSupplied": "Andra medföljande profiler",
+    "groupOtherHardware": "Does not match this panel",
     "readOnlyVersion": "Version {label} (skrivskyddad)",
     "usedBy": "Används av {panels}.",
     "yamlLines": "Profilens YAML · {count} rader",

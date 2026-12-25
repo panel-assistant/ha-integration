@@ -815,6 +815,7 @@
     "groupEarlier": "Versiuni anterioare ale profilului {profile}",
     "groupCustom": "Alte profiluri personalizate",
     "groupSupplied": "Alte profiluri furnizate",
+    "groupOtherHardware": "Does not match this panel",
     "readOnlyVersion": "Versiunea {label} (doar pentru citire)",
     "usedBy": "Folosit de {panels}.",
     "yamlLines": "Profil în format YAML · Linii: {count}",

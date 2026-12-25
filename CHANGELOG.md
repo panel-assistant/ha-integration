@@ -17,6 +17,7 @@ Each section is what Home Assistant shows in its update dialog: a short, friendl
 - **Try again keeps working however often you press it.** After about 16 tries that could not start, for example with the panel switched off, Try again on a failed install stopped working for good, even with the panel back on.
 - **No promise that touch wakes every panel.** The proximity setup Repair and the Gestures card said a touch always wakes the panel. Some panels, such as the Lenovo ThinkSmart View, do not wake on touch when Android is asleep.
 - **Removing the app gives the panel its own screen timeout and sounds back.** Where Prevent idle dim or Silence boot chime was on, the panel kept a screen that never timed out, or stayed muted, after the app was gone. The values it had before are now put back first, on panels that are connected.
+- **Pick a built-in profile for a panel matched to the wrong hardware.** The profile menu under Your panels listed only the built-in profiles that match the panel, so a wrongly matched panel could not be corrected there. The others the panel accepts are now listed below them, under Does not match this panel.
 
 ## 1.1.0-rc1
 

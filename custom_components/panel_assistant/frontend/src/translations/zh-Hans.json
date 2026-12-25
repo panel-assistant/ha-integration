@@ -815,6 +815,7 @@
     "groupEarlier": "{profile} 的旧版本",
     "groupCustom": "其他自定义配置文件",
     "groupSupplied": "其他预置配置文件",
+    "groupOtherHardware": "Does not match this panel",
     "readOnlyVersion": "版本 {label}（只读）",
     "usedBy": "使用此配置文件的面板：{panels}。",
     "yamlLines": "配置文件 YAML · {count} 行",

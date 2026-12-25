@@ -241,6 +241,61 @@ test('individual profile and desired reads cannot advance the CAS token beyond t
 
 // A row's small note: what the panel reports it runs, kept apart from the saved choice in its menu.
 const noteOf=($,title)=>all(rowOf($,title)).find(n=>n.className==='pr-pstate')?.children.flatMap(all).find(n=>n.tagName==='small')?.textContent??'';
+test('the row menu offers supplied profiles for other hardware apart from the matching ones, only where the panel would take them',async()=>{
+  const supplied=(id,letter,more={})=>({...profile,key:`stock:${id}`,ref:{id,revision:letter.repeat(64)},display_name:id,...more});
+  const fits=supplied('fits','1'),other=supplied('other','2'),relays=supplied('relays','3',{own_board_only:true}),newer=supplied('newer','4'),old=supplied('old','5'),fitsNewer=supplied('fits-newer','6'),fitsOld=supplied('fits-old','7');
+  const row=(p,more={})=>({ref:p.ref,origin:'bundled',compatible:true,matches_this_device:false,...more});
+  const f=fixture({profiles:[fits,other,relays,newer,old,fitsNewer,fitsOld],panels:[{entry_id:'one',title:'Kitchen',online:true}]});
+  const catalog={...native,profiles:[row(fits,{matches_this_device:true}),row(other),row(relays),
+    row({ref:{...newer.ref,revision:'9'.repeat(64)}}),row(old,{compatible:false}),
+    row({ref:{...fitsNewer.ref,revision:'8'.repeat(64)}},{matches_this_device:true}),row(fitsOld,{compatible:false,matches_this_device:true})]};
+  f.results.panel=()=>({catalog});
+  f.results.desired=()=>({generation:f.state.generation,state:'unassigned',candidates:[],catalog});
+  const {$}=await open(f);
+  const menu=menuOf($,'Kitchen'),group=all(menu).find(n=>n.tagName==='optgroup');
+  assert.deepEqual(menu.children.filter(n=>n.tagName==='option').map(n=>n.value),['',fits.key]);
+  assert.equal(group.label,M.groupOtherHardware);
+  assert.deepEqual(group.children.map(n=>n.value),[other.key],'not one that fixes its relays, one the panel holds only in another version, or one its app cannot run');
+  await pick($,'Kitchen',other.key);
+  assert.deepEqual(calls(f.hass).filter(m=>m.action==='assign').map(m=>[m.scope,m.target,m.key]),[['panel','one',other.key]]);
+  assert.equal(menuOf($,'Kitchen').value,other.key);
+  // Saved, it is still not one of the matching ones.
+  f.state.assignments=[{scope:'panel',target:'one',key:other.key}];
+  const again=menuOf((await open(f)).$,'Kitchen');
+  assert.deepEqual(again.children.filter(n=>n.tagName==='option').map(n=>n.value),['',fits.key]);
+  assert.deepEqual(all(again).find(n=>n.tagName==='optgroup').children.map(n=>n.value),[other.key]);
+  assert.equal(again.value,other.key);
+});
+
+test('an older version the panel kept is not offered beside a newer one for another board',async()=>{
+  const kept={...profile,key:'stock:relays',ref:{id:'relays',revision:'1'.repeat(64)},display_name:'Relays',source:'stock',own_board_only:false};
+  const row=(revision,matches_this_device)=>({ref:{id:'relays',revision:revision.repeat(64)},origin:'bundled',compatible:true,matches_this_device});
+  const offered=async(rows,assignments=[])=>{
+    const f=fixture({profiles:[kept],panels:[{entry_id:'one',title:'Kitchen',online:true}]});
+    f.state.assignments=assignments;
+    const catalog={...native,profiles:rows};
+    f.results.panel=()=>({catalog});
+    f.results.desired=()=>({generation:f.state.generation,state:'unassigned',candidates:[],catalog});
+    const menu=menuOf((await open(f)).$,'Kitchen');
+    return [menu.children.filter(n=>n.tagName==='option').map(n=>n.value),all(menu).find(n=>n.tagName==='optgroup')?.children.map(n=>n.value)??[]];
+  };
+  assert.deepEqual(await offered([row('1',false),row('2',false)]),[[''],[]]);
+  assert.deepEqual(await offered([row('1',true),row('2',false)]),[[''],[]]);
+  assert.deepEqual(await offered([row('1',true),row('2',true)]),[['',kept.key],[]],'an update of the panel\'s own profile keeps it');
+  assert.deepEqual(await offered([row('1',false),row('2',false)],[{scope:'panel',target:'one',key:kept.key}]),[[''],[kept.key]],'one already saved stays, under its label');
+});
+
+test('an imported profile that matches does not bring in the supplied one that shares its id',async()=>{
+  const stock={...profile,key:'stock:relays',ref:{id:'relays',revision:'1'.repeat(64)},display_name:'Relays',source:'stock',own_board_only:true};
+  const f=fixture({profiles:[stock],panels:[{entry_id:'one',title:'Kitchen',online:true}]});
+  const catalog={...native,profiles:[{ref:stock.ref,origin:'bundled',compatible:true,matches_this_device:false},
+    {ref:{id:'relays',revision:'2'.repeat(64)},origin:'imported',compatible:true,matches_this_device:true}]};
+  f.results.panel=()=>({catalog});
+  f.results.desired=()=>({generation:f.state.generation,state:'unassigned',candidates:[],catalog});
+  const {$}=await open(f);
+  assert.deepEqual(all(menuOf($,'Kitchen')).filter(n=>n.tagName==='option').map(n=>n.value),['']);
+});
+
 const automaticOf=($,title)=>all(menuOf($,title)).find(n=>n.tagName==='option'&&n.value==='')?.textContent;
 const running={ref,display_name:'Assigned hardware'};
 

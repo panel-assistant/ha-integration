@@ -815,6 +815,7 @@
     "groupEarlier": "Profiilin {profile} aiemmat versiot",
     "groupCustom": "Muut mukautetut profiilit",
     "groupSupplied": "Muut valmiit profiilit",
+    "groupOtherHardware": "Does not match this panel",
     "readOnlyVersion": "Versio {label} (vain luku)",
     "usedBy": "Käyttävät paneelit: {panels}.",
     "yamlLines": "Profiilin YAML · {count} riviä",

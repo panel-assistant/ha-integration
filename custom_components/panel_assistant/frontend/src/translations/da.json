@@ -815,6 +815,7 @@
     "groupEarlier": "Tidligere versioner af {profile}",
     "groupCustom": "Andre tilpassede profiler",
     "groupSupplied": "Andre medfølgende profiler",
+    "groupOtherHardware": "Does not match this panel",
     "readOnlyVersion": "Version {label} (skrivebeskyttet)",
     "usedBy": "Bruges af {panels}.",
     "yamlLines": "Profilens YAML · {count} linjer",

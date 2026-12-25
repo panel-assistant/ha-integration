@@ -839,6 +839,7 @@
     "groupEarlier": "Earlier versions of {profile}",
     "groupCustom": "Other custom profiles",
     "groupSupplied": "Other supplied profiles",
+    "groupOtherHardware": "Does not match this panel",
     "readOnlyVersion": "Version {label} (read-only)",
     "usedBy": "Used by {panels}.",
     "yamlLines": "Profile YAML · {count} lines",
