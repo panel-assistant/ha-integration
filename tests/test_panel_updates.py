@@ -1361,6 +1361,9 @@ async def _comes_back_on_a_newer_build(hass: HomeAssistant, attic: _SentPanel) -
     attic._attr_installed_version = attic._attr_latest_version = "1.2.0"
     newer = ReleaseArtifact("v1.2.0", "1.2.0", "a.apk", "https://x.invalid", "2" * 64)
     await async_record_apk_submission(hass, "a", "1.2.0", newer)
+    await async_record_update_bundle(
+        hass, "a", "1.2.0", artifact_record(newer), app_verified=True
+    )
     await async_clear_update_failure_if_installed(
         hass,
         "a",
@@ -1408,6 +1411,20 @@ async def test_a_newer_update_still_failed_keeps_its_repair_but_not_the_older_ho
     assert "1.3.0" in await async_support_report(hass, issue_id)
     held = (await async_unproven_app_builds(hass, ["a"])).get("a", set())
     assert {build.version for build in held} == ({"1.3.0"} if sent else set())
+
+    # The panel is read on 1.3.0 at last, which ends all of it.
+    await async_clear_update_failure_if_installed(
+        hass,
+        "a",
+        "1.3.0",
+        990,
+        installed_package=PACKAGE_ID,
+        verified_stable_code=990,
+        app_completed=True,
+        webview_completed=True,
+    )
+    assert ir.async_get(hass).async_get_issue(DOMAIN, issue_id) is None
+    assert not (await async_unproven_app_builds(hass, ["a"])).get("a")
 
 
 @pytest.mark.parametrize(
