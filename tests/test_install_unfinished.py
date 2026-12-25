@@ -9,7 +9,7 @@ from __future__ import annotations
 import asyncio
 import logging
 from collections.abc import Callable, Iterator
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from dataclasses import replace
 from datetime import timedelta
 from ipaddress import ip_address
@@ -35,9 +35,17 @@ from pytest_homeassistant_custom_component.common import (
 
 from custom_components.panel_assistant import install_executor, install_jobs
 from custom_components.panel_assistant.adb_credentials import AdbCredential
+from custom_components.panel_assistant.adb_protocol import (
+    InstallAdbError,
+    InstallAdbErrorCode,
+)
 from custom_components.panel_assistant.client import HaPaneldClient, PanelAddress
 from custom_components.panel_assistant.client_errors import CannotConnectError
 from custom_components.panel_assistant.const import DOMAIN, SOURCE_USB_INSTALL
+from custom_components.panel_assistant.install_artifacts import (
+    ArtifactCustodyError,
+    ArtifactErrorCode,
+)
 from custom_components.panel_assistant.install_executor import (
     async_get_install_executor,
     async_resume_loaded_install_jobs,
@@ -520,6 +528,99 @@ async def test_another_name_meets_no_install_whose_worker_stopped(
     assert result["type"] is FlowResultType.FORM
     assert result["step_id"] == "choose_version"
     assert (await _stored(hass, receipt.job_id)).result_subcode == "job:worker_stopped"
+
+
+@pytest.mark.parametrize("address", [SEEDED.address, SEEDED_IP, OTHER_IP])
+async def test_any_address_first_says_the_panel_may_still_be_installing(
+    hass: HomeAssistant, harness: Harness, address: str
+) -> None:
+    """The worker stopped during the install itself, whose answer never came."""
+    harness.expected_version = "0.1.0"
+    harness.install_error = InstallAdbError(InstallAdbErrorCode.INSTALL_AMBIGUOUS)
+    harness.local_cleanup_error = ArtifactCustodyError(ArtifactErrorCode.IO_FAILED)
+    receipt, _manager = await seed_phase(hass, InstallPhase.DOWNLOADING)
+    executor = await async_get_install_executor(hass)
+    with suppress(ArtifactCustodyError):
+        await executor.async_wait(receipt.job_id)
+    await hass.async_block_till_done()
+    assert (await _stored(hass, receipt.job_id)).phase is InstallPhase.INSTALLING
+    assert harness.events.count("install") == 1
+    harness.expected_version = RELEASE.version
+    harness.install_error = harness.local_cleanup_error = None
+
+    async def press_install() -> dict[str, Any]:
+        shown = await _add(hass, address)
+        if shown["type"] is FlowResultType.FORM:
+            shown = await _choose_version(hass, shown)
+            shown = await hass.config_entries.flow.async_configure(shown["flow_id"], {})
+        await hass.async_block_till_done()
+        return shown
+
+    with _clean_panel():
+        told = await press_install()
+        assert harness.events.count("install") == 1
+        assert told["type"] is FlowResultType.ABORT
+        assert told["reason"] == "install_verification_required"
+        stored = await _stored(hass, receipt.job_id)
+        assert stored.phase is InstallPhase.RECOVERY_REQUIRED
+
+        assert (await press_install())["type"] is FlowResultType.SHOW_PROGRESS
+
+
+@pytest.mark.parametrize("option", ["resume_install", "cancel_install"])
+async def test_an_open_menu_first_says_the_panel_may_still_be_installing(
+    hass: HomeAssistant,
+    harness: Harness,
+    freezer: FrozenDateTimeFactory,
+    option: str,
+) -> None:
+    """The worker stops during the install itself while the menu is open."""
+    harness.expected_version = "0.1.0"
+    harness.install_error = InstallAdbError(InstallAdbErrorCode.INSTALL_AMBIGUOUS)
+    harness.local_cleanup_error = ArtifactCustodyError(ArtifactErrorCode.IO_FAILED)
+    receipt, _manager = await seed_phase(hass, InstallPhase.DOWNLOADING)
+    executor = await async_get_install_executor(hass)
+
+    with _clean_panel():
+        menu = await _add(hass, SEEDED_IP)
+        with suppress(ArtifactCustodyError):
+            await executor.async_wait(receipt.job_id)
+        await hass.async_block_till_done()
+        harness.install_error = harness.local_cleanup_error = None
+        if option == "resume_install":
+            # It ends by itself before the owner chooses.
+            freezer.tick(timedelta(minutes=16))
+            async_fire_time_changed(hass, dt_util.utcnow())
+            await hass.async_block_till_done()
+        told = await _choose(hass, menu, option)
+
+    assert told["type"] is FlowResultType.ABORT
+    assert told["reason"] == "install_verification_required"
+
+
+async def test_only_the_met_install_decides_what_the_dialog_says(
+    hass: HomeAssistant, harness: Harness, freezer: FrozenDateTimeFactory
+) -> None:
+    """Another panel's install that ends in the same look is not shown."""
+    assert await async_setup_component(hass, DOMAIN, {})
+    harness.expected_version = "0.1.0"
+    harness.install_error = InstallAdbError(InstallAdbErrorCode.INSTALL_AMBIGUOUS)
+    harness.local_cleanup_error = ArtifactCustodyError(ArtifactErrorCode.IO_FAILED)
+    met, _manager = await seed_phase(hass, InstallPhase.HEALTHY_UNCLAIMED)
+    other = await _approve_another(await async_get_install_job_manager(hass))
+    executor = await async_get_install_executor(hass)
+    with suppress(ArtifactCustodyError):
+        await executor.async_wait(other.job_id)
+    await hass.async_block_till_done()
+    harness.install_error = harness.local_cleanup_error = None
+    freezer.tick(timedelta(hours=25))
+
+    with _clean_panel():
+        shown = await _add(hass, SEEDED_IP)
+
+    assert (await _stored(hass, met.job_id)).is_terminal
+    assert (await _stored(hass, other.job_id)).phase is InstallPhase.RECOVERY_REQUIRED
+    assert shown["step_id"] == "choose_version"
 
 
 @pytest.mark.parametrize("address", [SEEDED.address, SEEDED_IP])
