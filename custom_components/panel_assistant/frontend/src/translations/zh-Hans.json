@@ -758,6 +758,7 @@
     "validating": "正在验证 YAML…",
     "validationNeedsPanel": "Checking needs a connected panel. Check that this one is powered on and connected to your network, or choose another under Check on.",
     "valid": "配置文件有效。",
+    "validOtherHardware": "Valid profile, but its match rules do not fit the panel you checked it on. You can save it, but that panel refuses a custom profile that does not match it.",
     "incompatible": "配置文件不兼容；请修复报告的问题。",
     "invalidProfile": "配置文件无效",
     "noIssues": "验证未发现问题。",

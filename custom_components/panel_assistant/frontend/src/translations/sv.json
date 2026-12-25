@@ -758,6 +758,7 @@
     "validating": "Validerar YAML…",
     "validationNeedsPanel": "Checking needs a connected panel. Check that this one is powered on and connected to your network, or choose another under Check on.",
     "valid": "Giltig profil.",
+    "validOtherHardware": "Valid profile, but its match rules do not fit the panel you checked it on. You can save it, but that panel refuses a custom profile that does not match it.",
     "incompatible": "Profilen är inte kompatibel. Åtgärda de rapporterade problemen.",
     "invalidProfile": "Ogiltig profil",
     "noIssues": "Inga valideringsproblem.",

@@ -380,7 +380,7 @@ export class ProfilesLibrary {
       });
       this.#editor.report(issues, Array.isArray(result.diff_from_active) ? result.diff_from_active : []);
       this.#error = result.compatible !== true;
-      this.#status = this.#error ? 'incompatible' : 'valid';
+      this.#status = this.#error ? 'incompatible' : result.summary?.matches_this_device === false ? 'validOtherHardware' : 'valid';
     } catch (e) {
       if (run !== this.#validating) return;
       this.#editor.report([{ severity: 'error', message: refusalText(e), key: 'failed' }]);
