@@ -1279,6 +1279,8 @@ def _patched_setup(fetch: AsyncMock) -> Any:
         "custom_components.panel_assistant",
         async_register_browser_delivery=MagicMock(),
         async_register_browser_panel=AsyncMock(),
+        # The Broadcast card is loaded through the frontend, which is not set up here.
+        async_setup_broadcast=MagicMock(),
     ), patch(FETCH, fetch)
 
 
