@@ -202,16 +202,18 @@ async def test_repairs_of_panels_removed_earlier_are_cleared_at_start(
     """A Repair left by an older release goes; a live panel's and an install's stay."""
     live = _entry(hass, "Hall")
     stale_failure = panel_failure_issue_id(f"update:{GONE}")
+    install = panel_failure_issue_id("install:SERIAL-1")
+    failed = {"kind": "install", "panel": "Attic", "reason": "transport_failed"}
     hass_storage[f"{DOMAIN}.failure_repairs"] = {
         "version": 1,
         "key": f"{DOMAIN}.failure_repairs",
         "data": {
             stale_failure: {
                 "events": [{"kind": "update", "entry_id": GONE, "reason": "x"}]
-            }
+            },
+            install: {"events": [failed]},
         },
     }
-    install = panel_failure_issue_id("install:SERIAL-1")
     _raise(
         hass,
         f"adb_update_authorization_{GONE}",
@@ -270,10 +272,15 @@ async def test_an_update_repair_with_no_report_is_cleared_at_start(
 ) -> None:
     """Its report's end was saved, then power was lost before its own was.
 
-    An install's Repair is raised before its report is saved, so it stays.
+    An install's Repair goes too, unless its report could not be saved.
     """
-    install = panel_failure_issue_id("install:SERIAL-1")
-    raised = {install: ("installer_failure_install_failed", {"key": install})}
+    ended = panel_failure_issue_id("install:SERIAL-1")
+    unreported = panel_failure_issue_id("install:SERIAL-2")
+    failed = "installer_failure_install_failed"
+    raised = {
+        ended: (failed, {"key": ended}),
+        unreported: (failed, {"key": unreported, "unreported": True}),
+    }
     for entry_id in (_entry(hass, "Hall").entry_id, GONE):
         issue_id = panel_failure_issue_id(f"update:{entry_id}")
         data = {"key": issue_id}
@@ -288,7 +295,47 @@ async def test_an_update_repair_with_no_report_is_cleared_at_start(
     assert await async_setup_component(hass, DOMAIN, {})
     await hass.async_block_till_done()
 
-    assert {issue_id for issue_id in raised if _issue(hass, issue_id)} == {install}
+    assert {issue_id for issue_id in raised if _issue(hass, issue_id)} == {unreported}
+
+
+async def test_a_start_raises_each_install_repair_from_its_last_event(
+    hass: HomeAssistant, hass_storage: dict[str, Any]
+) -> None:
+    """A power cut can leave an older Repair, or none; damage stops nothing."""
+    entry = _entry(hass, "Hall")
+    failed = {"kind": "install", "panel": "attic.local", "reason": "transport_failed"}
+    earlier = {**failed, "reason": "install_failed"}
+    held = {"kind": "retry_hold", "panel": "attic.local", "reason": "retry_failed"}
+    older, missing, retried = (
+        panel_failure_issue_id(f"install:SERIAL-{number}") for number in range(3)
+    )
+    update = panel_failure_issue_id(f"update:{entry.entry_id}")
+    _raise(hass, older, "installer_failure_install_failed", data={"key": older})
+    hass_storage[f"{DOMAIN}.failure_repairs"] = {
+        "version": 1,
+        "key": f"{DOMAIN}.failure_repairs",
+        "data": {
+            "installer_failure_damaged": None,
+            older: {"events": [earlier, failed]},
+            missing: {"events": [failed]},
+            retried: {"events": [failed, held]},
+            update: {"events": [{**held, "entry_id": entry.entry_id}]},
+        },
+    }
+
+    await async_reconcile_issues(hass)
+
+    raised = {
+        issue_id: (issue.translation_key, issue.translation_placeholders["panel"])
+        for issue_id in (older, missing, retried, update)
+        if (issue := _issue(hass, issue_id))
+    }
+    assert raised == {
+        older: ("installer_failure_transport_failed", "attic.local"),
+        missing: ("installer_failure_transport_failed", "attic.local"),
+        retried: ("installer_failure_retry_hold", "attic.local"),
+        update: ("installer_failure_retry_hold", "Hall"),
+    }
 
 
 async def test_a_power_cut_after_removal_leaves_no_repair_about_the_panel(
@@ -348,6 +395,10 @@ async def test_reports_a_power_cut_damaged_clear_no_repair(
     issue_id = panel_failure_issue_id(f"update:{entry.entry_id}")
     removed_panel = panel_failure_issue_id(f"update:{GONE}")
     _raise(hass, removed_panel, "installer_failure_update", is_fixable=True)
+    install = panel_failure_issue_id("install:SERIAL-1")
+    _raise(hass, install, "installer_failure_install_failed", is_fixable=True)
+    held = panel_failure_issue_id("install:SERIAL-2")
+    _raise(hass, held, "installer_failure_retry_hold", is_fixable=True)
     path = Path(hass.config.path(".storage", f"{DOMAIN}.failure_repairs"))
 
     def cut_short() -> None:
@@ -366,6 +417,8 @@ async def test_reports_a_power_cut_damaged_clear_no_repair(
     assert moved_aside.startswith(f"{path.name}.corrupt.")
     assert _issue(hass, issue_id) is not None
     assert _issue(hass, removed_panel) is None
+    assert _issue(hass, install) is not None
+    assert _issue(hass, held) is not None
 
     # The next start finds no file, and the one after it another panel's report.
     del hass.data[f"{DOMAIN}.failure_repair_store"]
@@ -380,6 +433,7 @@ async def test_reports_a_power_cut_damaged_clear_no_repair(
     await async_reconcile_issues(hass)
     kept = _issue(hass, issue_id)
     assert kept is not None
+    assert _issue(hass, install) is not None
 
     # Its owner ends it, and a power cut before the registry's save does not
     # bring it back.

@@ -2,14 +2,15 @@
 
 from __future__ import annotations
 
+import logging
 from dataclasses import asdict
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import issue_registry as ir
 
 from .const import DOMAIN, help_url
-from .failure_store import _failure_store
+from .failure_store import UpdateReportStorageError, _failure_store
 from .install_receipt import HEALTH_UNREACHABLE_SUBCODE
 from .issue_ids import (
     ISSUE_ADB_AUTHORIZATION,
@@ -22,6 +23,8 @@ from .panel_names import panel_display_name
 
 if TYPE_CHECKING:
     from .install_receipt import InstallJobReceipt
+
+_LOGGER = logging.getLogger(__name__)
 
 
 def async_request_adb_authorization(hass: HomeAssistant, entry_id: str) -> None:
@@ -98,6 +101,7 @@ def _issue(
     *,
     transfer_rate: str | None = None,
     install_reason: str | None = None,
+    unreported: bool = False,
 ) -> None:
     if kind == "install":
         translation_key = f"{ISSUE_INSTALLER_FAILURE}_{reason}"
@@ -139,19 +143,20 @@ def _issue(
             **(
                 {"install_reason": install_reason} if install_reason is not None else {}
             ),
+            **({"unreported": True} if unreported else {}),
         },
     )
 
 
 def record_install_failure(hass: HomeAssistant, receipt: InstallJobReceipt) -> None:
-    """Record a verified terminal receipt without delaying its store commit."""
+    """Record a verified terminal receipt without delaying its store commit.
+
+    The report is saved first, so a start can tell a Repair that ended from one
+    Home Assistant had no time to save. A Repair whose report cannot be saved
+    is raised all the same, and says so for the next start.
+    """
     issue_id = panel_failure_issue_id(f"install:{receipt.target.adb_serial}")
     reason = receipt.result_code.value if receipt.result_code else "install_failed"
-    cause = (
-        "health_unreachable"
-        if receipt.result_subcode == HEALTH_UNREACHABLE_SUBCODE
-        else reason
-    )
     event = {
         "kind": "install",
         "address": receipt.target.address,
@@ -160,9 +165,48 @@ def record_install_failure(hass: HomeAssistant, receipt: InstallJobReceipt) -> N
         "job_id": receipt.job_id,
         "receipt": asdict(receipt),
     }
-    _issue(hass, issue_id, receipt.target.address, "install", cause)
-    hass.async_create_task(
-        _failure_store(hass).append(issue_id, event), eager_start=False
+
+    async def record() -> None:
+        def raise_issue() -> None:
+            raise_install_issue(hass, issue_id, event)
+
+        store = _failure_store(hass)
+        try:
+            try:
+                await store.append(issue_id, event, raise_issue)
+            except UpdateReportStorageError:
+                # It may have reached the disk all the same. Saved again, it is
+                # known here too, and goes from there when its Repair ends.
+                await store.append(issue_id, event, raise_issue)
+        except Exception:
+            _LOGGER.exception("Could not save the report of a failed panel install")
+            raise_install_issue(hass, issue_id, event, unreported=True)
+
+    hass.async_create_task(record(), eager_start=False)
+
+
+def raise_install_issue(
+    hass: HomeAssistant,
+    issue_id: str,
+    event: dict[str, Any],
+    *,
+    unreported: bool = False,
+) -> None:
+    """Raise a first install's Repair from the last event of its report."""
+    reason = str(event.get("reason"))
+    receipt = event.get("receipt")
+    if (
+        isinstance(receipt, dict)
+        and receipt.get("result_subcode") == HEALTH_UNREACHABLE_SUBCODE
+    ):
+        reason = "health_unreachable"
+    _issue(
+        hass,
+        issue_id,
+        str(event.get("panel")),
+        str(event.get("kind")),
+        reason,
+        unreported=unreported,
     )
 
 

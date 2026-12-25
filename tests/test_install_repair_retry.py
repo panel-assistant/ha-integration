@@ -681,7 +681,8 @@ async def test_retry_works_after_refused_ones(
     """The panel is back on after many presses, or after its report was not saved."""
     with monkeypatch.context() as disk:
         if not report_saved:
-            disk.setattr(failure_store._FailureStore, "append", AsyncMock())
+            refuse = AsyncMock(side_effect=failure_store.UpdateReportStorageError)
+            disk.setattr(failure_store._FailureStore, "append", refuse)
         harness, press_retry = await _failed_install(hass, monkeypatch)
     for _ in range(refused):
         assert (await press_retry(panel_off=True))["step_id"] == "retry_error"

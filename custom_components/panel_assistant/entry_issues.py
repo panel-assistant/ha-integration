@@ -23,6 +23,7 @@ from .issue_ids import ISSUE_INSTALLER_FAILURE, panel_failure_issue_id
 from .repairs_failure import (
     async_delete_ended_failures,
     async_delete_issue_and_report,
+    async_restore_install_failures,
     async_restore_update_failure,
 )
 from .repairs_permission import permission_issue_id
@@ -90,6 +91,7 @@ async def async_reconcile_issues(hass: HomeAssistant) -> None:
             await async_delete_entry_issues(hass, entry_id)
         else:
             await async_restore_update_failure(hass, entry_id)
+    await async_restore_install_failures(hass)
     # Last: one of these can be all that names a removed panel's other Repairs.
     await async_delete_ended_failures(hass)
     # These issues can outlive the observation that raised them (for example,

@@ -9,13 +9,18 @@ from homeassistant.helpers import issue_registry as ir
 
 from custom_components.panel_assistant import repairs_failure
 from custom_components.panel_assistant.const import DOMAIN
+from custom_components.panel_assistant.entry_issues import async_reconcile_issues
+from custom_components.panel_assistant.failure_store import UpdateReportStorageError
 from custom_components.panel_assistant.install_jobs import (
     InstallJobManager,
     InstallJobReceipt,
     InstallPhase,
     InstallResultCode,
 )
-from custom_components.panel_assistant.repairs_failure import async_failure_events
+from custom_components.panel_assistant.repairs_failure import (
+    async_delete_issue_and_report,
+    async_failure_events,
+)
 from tests import test_install_jobs as job_fixtures
 from tests.test_install_jobs import (
     CURRENT_ENTRY_ID,
@@ -118,10 +123,11 @@ async def test_failed_attempts_keep_one_issue_per_panel_with_latest_diagnosis(
     assert len({issue.issue_id for issue in issues}) == 2
 
 
-async def test_repair_keeps_a_report_while_its_private_copy_is_pending(
+async def test_repair_waits_until_its_report_is_saved(
     hass: HomeAssistant,
     monkeypatch,
 ) -> None:
+    """A Repair on disk without its report would be taken for one that ended."""
     saved = asyncio.Event()
     allow_save = asyncio.Event()
     store = repairs_failure._failure_store(hass).store
@@ -138,12 +144,87 @@ async def test_repair_keeps_a_report_while_its_private_copy_is_pending(
         manager, address="first.local", serial="SERIAL-1", pinned="192.168.1.23"
     )
     await asyncio.wait_for(saved.wait(), 5)
-    (issue,) = _install_issues(hass)
+    assert _install_issues(hass) == ()
     allow_save.set()
     await hass.async_block_till_done()
+    (issue,) = _install_issues(hass)
     assert (await async_failure_events(hass, issue.issue_id))[-1]["reason"] == (
         "authorization_failed"
     )
+
+
+async def test_a_failure_whose_report_cannot_be_saved_still_has_its_repair(
+    hass: HomeAssistant, fill_disk, hass_storage
+) -> None:
+    fill_disk(f"{DOMAIN}.failure_repairs")
+    manager = InstallJobManager(hass, now=Clock())
+    receipt = await _authorization_failure(
+        manager, address="first.local", serial="SERIAL-1", pinned="192.168.1.23"
+    )
+    await hass.async_block_till_done()
+    (issue,) = _install_issues(hass)
+    assert issue.translation_key == "installer_failure_authorization_failed"
+    events = await async_failure_events(hass, issue.issue_id)
+    assert [event["job_id"] for event in events] == [receipt.job_id]
+
+    # The next start finds an earlier failure's report, or none at all.
+    earlier = {"kind": "install", "panel": "first.local", "reason": "install_failed"}
+    for saved in ({issue.issue_id: {"events": [earlier]}}, {}):
+        hass_storage[f"{DOMAIN}.failure_repairs"] = {
+            "version": 1,
+            "key": f"{DOMAIN}.failure_repairs",
+            "data": saved,
+        }
+        hass.data.pop(f"{DOMAIN}.failure_repair_store")
+        await async_reconcile_issues(hass)
+        (kept,) = _install_issues(hass)
+        assert kept.translation_key == issue.translation_key
+
+
+async def test_a_repair_without_a_report_can_end_while_the_disk_is_full(
+    hass: HomeAssistant, fill_disk
+) -> None:
+    fill_disk(f"{DOMAIN}.failure_repairs")
+    await _authorization_failure(
+        InstallJobManager(hass, now=Clock()),
+        address="first.local",
+        serial="SERIAL-1",
+        pinned="192.168.1.23",
+    )
+    await hass.async_block_till_done()
+    (issue,) = _install_issues(hass)
+    await async_delete_issue_and_report(hass, issue.issue_id)
+    assert _install_issues(hass) == ()
+
+
+async def test_a_report_saved_with_an_error_ends_with_its_repair(
+    hass: HomeAssistant, monkeypatch
+) -> None:
+    """It reached the disk, so a later start would raise the Repair again."""
+    store = repairs_failure._failure_store(hass).store
+    save, saves = store.async_save, 0
+
+    async def lands_with_an_error(data):
+        nonlocal saves
+        saves += 1
+        await save(data)
+        if saves == 1:
+            raise UpdateReportStorageError
+
+    manager = InstallJobManager(hass, now=Clock())
+    with monkeypatch.context() as disk:
+        disk.setattr(store, "async_save", lands_with_an_error)
+        await _authorization_failure(
+            manager, address="first.local", serial="SERIAL-1", pinned="192.168.1.23"
+        )
+        await hass.async_block_till_done()
+    (issue,) = _install_issues(hass)
+    await async_delete_issue_and_report(hass, issue.issue_id)
+    assert _install_issues(hass) == ()
+
+    hass.data.pop(f"{DOMAIN}.failure_repair_store")
+    await async_reconcile_issues(hass)
+    assert _install_issues(hass) == ()
 
 
 async def test_report_recovers_from_committed_receipt_when_private_copy_is_missing(
