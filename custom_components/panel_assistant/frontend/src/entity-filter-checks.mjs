@@ -90,7 +90,7 @@ export const validArchive = (reply, locator, offset, limit, snapshot, total) => 
 
 // The values each edit's reply must repeat.
 const ECHOED = {
-  set_mode: ['entity_id', 'mode'], set_modes: ['mode'], activate_exclusion: ['entity_id'], clear_observed: [],
+  set_mode: ['entity_id', 'mode'], set_modes: ['mode'], activate_exclusion: ['entity_id'], clear_observed: [], set_add_only: ['add_only'],
   set_finding: ['finding_id', 'action'], set_finding_set: ['finding_set', 'action'], 'retired/adopt_pins': ['retired_incarnation'],
 };
 // The reply to an edit says it was stored: on the document shown before it, one revision on when anything changed.
@@ -122,6 +122,7 @@ export const confirmsReadback = (shown, reply, command, values) => {
   if (command === 'clear_observed') return clearObservedSelection(shown) && doc.counts.observed === 0
     && !shown.entities.items.some(item => item.observed) && doc.edit_revision === reply.edit_revision
     && doc.revision === reply.revision && doc.audit_generation === reply.audit_generation;
+  if (command === 'set_add_only') return doc.add_only === values.add_only;
   if (command === 'activate_exclusion') {
     const entity = shown.entities.items.find(item => item.entity_id === values.entity_id);
     return doc.edit_revision === reply.edit_revision && entity?.excluded === true

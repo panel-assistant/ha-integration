@@ -310,7 +310,10 @@ def _valid(doc: Any, key: str) -> bool:
         not isinstance(row, dict)
         or type(row.get("last_day")) is not int
         or row["last_day"] < 0
-        or any(type(row.get(k, False)) is not bool for k in ("unfiltered", "reported"))
+        or any(
+            type(row.get(k, False)) is not bool
+            for k in ("unfiltered", "reported", "kept")
+        )
         for row in doc["observed"].values()
     ):
         return False
@@ -323,6 +326,9 @@ def _valid(doc: Any, key: str) -> bool:
         not isinstance(doc["report_date"], str)
         or not _calendar_date(doc["report_date"])
     ):
+        return False
+    # Present only while the owner has the dashboard add entities and never drop any.
+    if "add_only" in doc and doc["add_only"] is not True:
         return False
     # Documents saved before selector support omit this optional dependency flag.
     if "state_selectors" in doc and type(doc["state_selectors"]) is not bool:
