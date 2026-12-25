@@ -75,7 +75,7 @@ def test_menu_composition(onboarded, health, user_input):
     options = kw["menu_options"]
     assert kind == "menu"
     assert len(options) == len(set(options))
-    assert {"updates", "voice", "send_report", "support_report"} <= set(options)
+    assert {"updates", "voice", "support"} <= set(options)
     assert options[-1] == "remove_app"
     assert ("onboarding" in options) == (not onboarded)
     if not onboarded:

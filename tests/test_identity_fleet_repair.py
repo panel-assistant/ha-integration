@@ -46,7 +46,7 @@ async def _open(hass, entry):
     bind_issue(flow, issue.issue_id)
     menu = await flow.async_step_init()
     # The Repair offers the confirmation first, then Send and the copy.
-    assert menu["menu_options"] == ["confirm_identity", "send_report", "support_report"]
+    assert menu["menu_options"] == ["confirm_identity", "support"]
     shown = await flow.async_step_confirm_identity()
     return flow, shown
 

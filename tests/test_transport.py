@@ -1391,7 +1391,7 @@ async def test_two_entries_with_one_identity_refuse_hello(
     assert async_get_sessions(hass).get(twin.entry_id) is None
     issue = ir.async_get(hass).async_get_issue(DOMAIN, f"merged_panel_identity_{DID}")
     assert issue is not None
-    # A failure Repair offers Send to the developer through its flow.
+    # A failure Repair offers Support through its flow.
     assert issue.is_fixable is True
     assert issue.severity is ir.IssueSeverity.ERROR
     assert issue.translation_key == "merged_panel_identity"
@@ -1671,7 +1671,7 @@ async def _start_fix_flow(client: Any, issue_id: str) -> tuple[int, dict[str, An
     if body.get("type") == "menu":
         # A failure Repair opens on a menu: its own action first, then Send
         # to the developer and the copy. Choose its own action.
-        assert body["menu_options"][1:] == ["send_report", "support_report"]
+        assert body["menu_options"][1:] == ["support"]
         response = await client.post(
             f"/api/repairs/issues/fix/{body['flow_id']}",
             json={"next_step_id": body["menu_options"][0]},
@@ -2421,7 +2421,7 @@ async def test_a_panel_that_never_signs_in_says_so_until_its_hello(
     assert hass.states.get(status).state == "not_signed_in"
     issue = registry.async_get_issue(DOMAIN, issue_id)
     assert issue is not None
-    # A failure Repair offers Send to the developer through its flow.
+    # A failure Repair offers Support through its flow.
     assert issue.is_fixable and not issue.is_persistent
     assert issue.translation_key == "not_signed_in"
     assert_repair_links(issue)

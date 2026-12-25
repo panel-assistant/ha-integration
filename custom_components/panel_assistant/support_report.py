@@ -125,7 +125,7 @@ def compact_support_report(context: dict[str, Any], events: list[Any]) -> str:
         if len(events) > 1:
             notes.append(
                 f"{len(events) - 1} earlier events are summarised; "
-                "Send to the developer sends every detail."
+                "Automatic sends every detail."
             )
         if trimmed:
             notes.append(

@@ -100,9 +100,10 @@ from .panel_operations import (
 from .profile_schema import field_values
 from .provisioning import InstallTargetState, async_probe_install_target
 from .repairs_permission import turned_off_reporter
-from .repairs_send import SEND_STEPS, RepairReportFlow, async_report_choice
+from .repairs_send import RepairReportFlow, async_report_choice
 from .runtime import async_get_profile_library
 from .saved_updates import updates_reached
+from .support_page import SUPPORT_STEP, chose_manual
 from .transport_sessions import async_get_sessions
 
 # How long an operation's pass waits for the panel to be ready: the same
@@ -1801,16 +1802,16 @@ class DeviceSetupFlow(RepairReportFlow):
         self._adb_authorization = AdbAuthorization()
         self._confirmed_pass: object | None = None
 
-    async def async_step_send_report(
+    async def async_step_support(
         self, user_input: dict[str, Any] | None = None
     ) -> RepairsFlowResult:
-        """Refresh an open confirmation when its setup pass has ended."""
+        """Refresh an open Support page when its setup pass has ended."""
         entry = self.hass.config_entries.async_get_entry(self._entry_id)
         owed = _debt(entry) if entry is not None else None
-        if owed is not self._confirmed_pass:
+        if owed is not self._confirmed_pass and not chose_manual(user_input):
             user_input = None
         self._confirmed_pass = owed
-        return await super().async_step_send_report(user_input)
+        return await super().async_step_support(user_input)
 
     def report_entry_id(self) -> str | None:
         return self._entry_id
@@ -1845,7 +1846,7 @@ class DeviceSetupFlow(RepairReportFlow):
             return await self.async_step_confirm_setup()
         return self.async_show_menu(
             step_id="init",
-            menu_options=["confirm_setup", *SEND_STEPS, "stop_asking"],
+            menu_options=["confirm_setup", SUPPORT_STEP, "stop_asking"],
             description_placeholders={
                 "panel": panel_display_name(self.hass, entry),
                 "learn_more_url": _learn_more_url(),

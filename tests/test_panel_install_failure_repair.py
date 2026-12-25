@@ -194,8 +194,7 @@ async def test_storage_failure_reaches_repair_report_and_verified_retry(
     flow = await response.json()
     assert flow["menu_options"] == [
         "retry",
-        "send_report",
-        "support_report",
+        "support",
         "clear_error",
     ]
     strings = await async_get_translations(hass, "en", "issues", {DOMAIN})
@@ -210,7 +209,8 @@ async def test_storage_failure_reaches_repair_report_and_verified_retry(
     assert "does not have enough free storage" in description
 
     url = f"/api/repairs/issues/fix/{flow['flow_id']}"
-    response = await admin.post(url, json={"next_step_id": "support_report"})
+    await admin.post(url, json={"next_step_id": "support"})
+    response = await admin.post(url, json={"how_to_report": "manual"})
     assert response.status == 200
     report = report_field(await response.json())
     assert message in report
@@ -955,7 +955,7 @@ async def test_open_repair_renders_current_retry_result(
     else:
         assert storage_advice not in description
         assert "Check how much internal storage is free" not in description
-        assert "Support report" in description
+        assert "**Support** and **Manual**" in description
         client.async_commit_apk.assert_not_awaited()
         assert (
             "still busy"
@@ -990,15 +990,15 @@ async def test_open_repair_renders_current_retry_result(
 
     assert returned["menu_options"] == [
         "retry",
-        "send_report",
-        "support_report",
+        "support",
         "clear_error",
     ]
     assert (
-        strings[f"{prefix}.step.{returned['step_id']}.menu_options.support_report"]
-        == "Support report"
+        strings[f"{prefix}.step.{returned['step_id']}.menu_options.support"]
+        == "Support"
     )
-    report = await admin.post(url, json={"next_step_id": "support_report"})
+    await admin.post(url, json={"next_step_id": "support"})
+    report = await admin.post(url, json={"how_to_report": "manual"})
     assert report.status == 200
     report_text = report_field(await report.json())
     if result == "retry_failed":

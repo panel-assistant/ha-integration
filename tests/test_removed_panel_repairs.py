@@ -117,8 +117,7 @@ async def test_every_option_of_a_held_retry_answers(
     menu = await _open(admin, issue_id)
     assert menu["menu_options"] == [
         "retry",
-        "send_report",
-        "support_report",
+        "support",
         "clear_error",
     ]
     strings = await async_get_translations(hass, "en", "issues", {DOMAIN})
@@ -138,9 +137,8 @@ async def test_every_option_of_a_held_retry_answers(
     assert reason not in retry["description_placeholders"]["retry_guidance"]
 
     menu = await _open(admin, issue_id)
-    report = await _choose(
-        hass, admin, menu["flow_id"], {"next_step_id": "support_report"}
-    )
+    await _choose(hass, admin, menu["flow_id"], {"next_step_id": "support"})
+    report = await _choose(hass, admin, menu["flow_id"], {"how_to_report": "manual"})
     assert report["step_id"] == "support_report"
     assert "kind: retry_hold" in report_field(report)
     assert "reason: retry_update_unavailable" in (report_field(report))
@@ -505,8 +503,7 @@ async def test_allowing_updates_elsewhere_keeps_a_live_panels_repair(
     assert result["type"] == "menu"
     assert result["menu_options"] == [
         "retry",
-        "send_report",
-        "support_report",
+        "support",
         "clear_error",
     ]
     assert _issue(hass, issue_id) is not None

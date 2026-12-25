@@ -48,6 +48,7 @@ from .replacement import REASON_BUSY, ReplaceRefusedError, async_undo, undoable
 from .status import PanelStatus
 from .store_prerelease import store_prerelease
 from .support_links import REPORT_ISSUE_URL, SUPPORT_REPORT_GUIDE_URL, report_issue_url
+from .support_page import SUPPORT_STEP, chose_manual, support_page_schema
 from .support_report import async_send_support_report
 from .update_policy import prereleases_allowed
 
@@ -83,7 +84,7 @@ class HaPaneldOptionsFlow(OptionsFlow):
         """Offer this panel's setup, updates and available ADB consent."""
         if self.context.get("source") == "onboarding":
             return await self.async_step_onboarding()
-        options = ["updates", "voice", "send_report", "support_report"]
+        options = ["updates", "voice", SUPPORT_STEP]
         options.append("owner_report")
         if self._current_panel_health() is not None:
             options.append("authorize_adb")
@@ -96,12 +97,14 @@ class HaPaneldOptionsFlow(OptionsFlow):
         options.append("remove_app")
         return self.async_show_menu(step_id="init", menu_options=options)
 
-    async def async_step_send_report(
+    async def async_step_support(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Send a report about this panel once the owner confirms; read only then."""
+        """Ask how to report; Automatic reads the panel and sends once submitted."""
         from hashlib import sha256
 
+        if chose_manual(user_input):
+            return await self.async_step_support_report()
         errors: dict[str, str] = {}
         if user_input is not None:
             entry = self.config_entry
@@ -121,8 +124,8 @@ class HaPaneldOptionsFlow(OptionsFlow):
                 return await self.async_step_report_sent()
             errors["base"] = "send_failed"
         return self.async_show_form(
-            step_id="send_report",
-            data_schema=vol.Schema({}),
+            step_id=SUPPORT_STEP,
+            data_schema=support_page_schema(),
             errors=errors,
             description_placeholders={
                 "guide_url": SUPPORT_REPORT_GUIDE_URL,

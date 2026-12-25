@@ -420,7 +420,7 @@ async def test_a_panel_that_refuses_the_model_raises_a_repair_and_is_not_asked_a
     )
     assert issue is not None
     assert issue.translation_key == "wake_word_refused"
-    # A refusal is a failure, so its Repair offers Send to the developer.
+    # A refusal is a failure, so its Repair offers Support.
     assert issue.is_fixable
     assert_repair_links(issue)
     reason = "the model was not accepted by the wake-word engine"
@@ -431,14 +431,14 @@ async def test_a_panel_that_refuses_the_model_raises_a_repair_and_is_not_asked_a
     bind_issue(flow, issue.issue_id)
     menu = await flow.async_step_init(issue.data)
     assert menu["type"] == "menu"
-    assert {"send_report", "support_report"} <= set(menu["menu_options"])
+    assert "support" in menu["menu_options"]
     description = await repair_text_as_read(
         hass, issue.issue_id, "step.init.description", menu
     )
     assert reason in description
     assert "same microWakeWord download" in description
     assert "If the files match and the panel still refuses the model" in description
-    assert "copy a support report or send it to the developer" in description
+    assert "select **Support** in this Repair" in description
 
     await _report(hall)
     await hass.async_block_till_done(wait_background_tasks=True)
