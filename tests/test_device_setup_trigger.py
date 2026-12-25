@@ -576,8 +576,7 @@ async def test_the_repair_runs_the_pass_on_confirm_and_says_when_not_ready(
     assert menu["type"] == "menu"
     assert menu["menu_options"] == [
         "confirm_setup",
-        "send_report",
-        "support_report",
+        "support",
         "stop_asking",
     ]
     form = await flow.async_step_confirm_setup()

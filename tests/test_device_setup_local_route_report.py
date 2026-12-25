@@ -71,8 +71,8 @@ async def _sent_report(
 ) -> str:
     """Send the Repair's report as the owner would; the body that went."""
     aioclient_mock.post(SUPPORT_REPORT_SEND_URL, status=201, json={"id": "PA-482913"})
-    await flow.async_step_send_report()
-    result = await flow.async_step_send_report({})
+    await flow.async_step_support()
+    result = await flow.async_step_support({})
     assert result["step_id"] == "report_sent"
     return aioclient_mock.mock_calls[-1][2].decode("utf-8")
 

@@ -512,8 +512,7 @@ async def test_one_page_repair_requires_a_fresh_accepted_permission_read(
         # The Repair opens on its menu; its own check comes first.
         assert flow["menu_options"] == [
             "commission_permissions",
-            "send_report",
-            "support_report",
+            "support",
         ]
         response = await admin.post(
             f"/api/repairs/issues/fix/{flow['flow_id']}",
@@ -760,8 +759,7 @@ async def test_manual_permission_repair_completes_when_media_is_turned_off(
         # The Repair opens on its menu; its own check comes first.
         assert flow["menu_options"] == [
             "commission_permissions",
-            "send_report",
-            "support_report",
+            "support",
         ]
         response = await admin.post(
             f"/api/repairs/issues/fix/{flow['flow_id']}",

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import socket
 import ssl
@@ -109,6 +110,13 @@ from .runtime import PanelSnapshot, async_get_feed_coordinator
 from .saved_account import SavedAccount
 from .session_carrier import SessionCarrier
 from .session_loss import SessionLossLog
+from .shelly_overlay import (
+    async_observe_shelly_overlay,
+    async_reconcile_shelly_overlay_issue,
+    has_shelly_launcher,
+    shelly_overlay_observed,
+    shelly_overlay_shown,
+)
 from .status import PanelStatus, parse_status_response, running_renderer
 from .transport_binding import async_binding_request, binding_issue_id
 from .transport_protocol import (
@@ -159,6 +167,10 @@ _RECOVERY_STARTS_PER_BOOT = 2
 
 def _endpoint_key(endpoint: PanelAddress) -> PanelAddress:
     return PanelAddress(canonical_peer(endpoint.host) or endpoint.host, endpoint.port)
+
+
+def _left_out(evidence: dict[PanelAddress, bool]) -> set[PanelAddress]:
+    return {endpoint for endpoint, rejected in evidence.items() if rejected}
 
 
 def _webview_done(status: PanelStatus) -> bool:
@@ -247,7 +259,8 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
         # Tells a reply that comes after its wait from one for this refresh.
         self._refresh_generation = 0
         self._endpoint_evidence_scope: tuple[int, str | None] | None = None
-        self._rejected_endpoints: dict[PanelAddress, None] = {}
+        # False after one unanswered read, True once the endpoint is rejected.
+        self._rejected_endpoints: dict[PanelAddress, bool] = {}
         self._verified_http_peer: tuple[int, str, str] | None = None
         # Where the panel last said it was in an accepted session:
         # (remote, reported, listener port). Kept after the session ends, so a
@@ -255,6 +268,8 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
         self._last_hello: tuple[str | None, tuple[str, ...], int | None] | None = None
         self._refused_hellos: dict[str, tuple[str | None, tuple[str, ...]]] = {}
         self._vendor_recovery = VendorRecovery(self)
+        self._shelly_overlay_probe_key: tuple[str | None, str | None] | None = None
+        self._shelly_overlay_task: asyncio.Task[str | None] | None = None
         self._port_probe: tuple[PanelSession, float] | None = None
         # Since setup, or since the panel's last session ended; None while
         # it is connected.
@@ -354,13 +369,17 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
     def rejected_endpoints(
         self, address: PanelAddress, did: str
     ) -> Collection[PanelAddress]:
-        """Return exact endpoints rejected by settled reads for this panel and route."""
+        """Return the endpoints that settled reads reject for this panel and route.
+
+        One that answered as another panel is rejected at once, one that did
+        not answer only when its next read fails too.
+        """
         if (
             self._rejected_endpoints
             and address == self.client.address
             and self._endpoint_evidence_scope == (self._address_revision, did)
         ):
-            return self._rejected_endpoints.keys()
+            return _left_out(self._rejected_endpoints)
         return ()
 
     def _record_endpoint_results(
@@ -368,6 +387,7 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
         entry: ConfigEntry,
         *,
         rejected: Collection[PanelAddress] = (),
+        unanswered: Collection[PanelAddress] = (),
         accepted: Collection[PanelAddress] = (),
         notify: bool = True,
     ) -> None:
@@ -375,13 +395,17 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
         previous = (
             self._rejected_endpoints if self._endpoint_evidence_scope == scope else {}
         )
-        if not previous and not rejected:
+        if not previous and not rejected and not unanswered:
             return
         current = previous.copy()
+        for endpoint in unanswered:
+            key = _endpoint_key(endpoint)
+            current.pop(key, None)
+            current[key] = key in previous
         for endpoint in rejected:
             key = _endpoint_key(endpoint)
             current.pop(key, None)
-            current[key] = None
+            current[key] = True
         for endpoint in accepted:
             current.pop(_endpoint_key(endpoint), None)
         while len(current) > _MAX_REJECTED_ENDPOINTS:
@@ -390,7 +414,7 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
         self._rejected_endpoints = current
         if (
             notify
-            and current != previous
+            and _left_out(current) != _left_out(previous)
             and (
                 (session := async_get_sessions(self.hass).rendered(entry.entry_id))
                 is not None
@@ -1017,6 +1041,7 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
             if withheld and entry is not None and probe_current():
                 self._report(entry, *withheld[-1])
             self._vendor_recovery.observe(snapshot)
+            self._maybe_observe_shelly_overlay(snapshot)
             await self._async_keep_recovery(snapshot)
             return snapshot
         if (
@@ -1049,8 +1074,46 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
                     self.hass, entry.entry_id, self._saved_account.address
                 )
         self._vendor_recovery.observe(snapshot)
+        self._maybe_observe_shelly_overlay(snapshot)
         await self._async_keep_recovery(snapshot)
         return snapshot
+
+    def _maybe_observe_shelly_overlay(self, snapshot: PanelSnapshot) -> None:
+        """Schedule one quiet read-only ADB check per session when state is unknown."""
+        entry = self._entry()
+        if (
+            entry is None
+            or not snapshot.health.setup_complete
+            or not snapshot.health.discovery_id
+            or snapshot.health.discovery_id != entry.unique_id
+            or self.identity_mismatch
+            or self.hass.is_stopping
+        ):
+            return
+        async_reconcile_shelly_overlay_issue(self.hass, entry, snapshot=snapshot)
+        if (
+            not has_shelly_launcher(entry, snapshot=snapshot)
+            or shelly_overlay_shown(entry)
+            or CONF_DEVICE_SETUP_OWED in entry.data
+            or shelly_overlay_observed(entry) is not None
+        ):
+            return
+        session = self._session()
+        key = (
+            snapshot.health.discovery_id,
+            None if session is None else session.token,
+        )
+        if self._shelly_overlay_probe_key == key or (
+            self._shelly_overlay_task is not None
+            and not self._shelly_overlay_task.done()
+        ):
+            return
+        self._shelly_overlay_probe_key = key
+        self._shelly_overlay_task = entry.async_create_background_task(
+            self.hass,
+            async_observe_shelly_overlay(self.hass, entry, snapshot=snapshot),
+            f"{DOMAIN} check Shelly overlay on {entry.title}",
+        )
 
     async def _async_keep_recovery(self, snapshot: PanelSnapshot) -> None:
         """Start a rooted panel's missing helper, at most twice per panel boot.
@@ -1319,7 +1382,7 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
             # Recovery fences its own answer (entry, address and session) after
             # its I/O, and moves the address when it adopts one.
             health = await self._async_recover_address(
-                stored_failed=True, withheld=withheld, record_poll=poll
+                stored_failure=outcome, withheld=withheld, record_poll=poll
             )
             if health is None:
                 return None
@@ -1368,10 +1431,11 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
         except HaPaneldError as err:
             recovered = None
             if not retired():
-                self._record_health_poll(_health_failure(err))
+                outcome = _health_failure(err)
+                self._record_health_poll(outcome)
                 self.reachable = False
                 recovered = await self._async_recover_address(
-                    stored_failed=True, record_poll=True
+                    stored_failure=outcome, record_poll=True
                 )
             if recovered is None:
                 # An HTTP status or a dropped reply means something answered.
@@ -1696,7 +1760,7 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
     async def _async_recover_address(
         self,
         *,
-        stored_failed: bool = False,
+        stored_failure: str | None = None,
         report: bool = True,
         withheld: list[tuple[str, str]] | None = None,
         record_poll: bool = False,
@@ -1712,16 +1776,20 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
         unavailable, which the failed poll already says. A caller that passes
         ``withheld`` gets the report there instead, to raise once the session
         has proved itself live. If the caller just tried the stored endpoint,
-        include that failure with the settled candidate results.
+        ``stored_failure`` is how that failed, recorded with the settled
+        candidate results.
         """
         session = self._session()
         entry = self._entry()
         if entry is None:
             return None
         stored = self.client.address
-        rejected = [stored] if stored_failed else []
+        rejected = [stored] if stored_failure == "identity" else []
+        unanswered = [stored] if stored_failure and not rejected else []
         if not is_installation(entry) or not self._session_owns_address(entry, session):
-            self._record_endpoint_results(entry, rejected=rejected)
+            self._record_endpoint_results(
+                entry, rejected=rejected, unanswered=unanswered
+            )
             return None
         if session is not None:
             hellos = [(session.remote, session.addresses, session.http_port)]
@@ -1741,7 +1809,9 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
             )
         )
         if not candidates:
-            self._record_endpoint_results(entry, rejected=rejected)
+            self._record_endpoint_results(
+                entry, rejected=rejected, unanswered=unanswered
+            )
             if session is not None and report:
                 self._report_or_withhold(
                     entry,
@@ -1775,13 +1845,22 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
         chosen: tuple[PanelAddress, PanelHealth] | None = None
         for candidate, health in zip(candidates, answers, strict=True):
             same_panel = health is not None and health.discovery_id == did
-            (accepted if same_panel else rejected).append(candidate)
+            if health is None:
+                unanswered.append(candidate)
+            else:
+                (accepted if same_panel else rejected).append(candidate)
             if (
                 chosen is None
                 and health is not None
                 and (same_panel or reinstalled(self.hass, entry, health))
             ):
                 chosen = candidate, health
+        if chosen is not None or stored_failure is None:
+            # The next refresh does not read these again: the panel is polled
+            # at the endpoint just adopted, or this was the hourly port probe.
+            # Their one failure settles them.
+            rejected += unanswered
+            unanswered = []
 
         if chosen is None:
             if record_poll:
@@ -1804,7 +1883,9 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
                         )
                     ],
                 )
-            self._record_endpoint_results(entry, rejected=rejected, accepted=accepted)
+            self._record_endpoint_results(
+                entry, rejected=rejected, unanswered=unanswered, accepted=accepted
+            )
             if session is not None and report:
                 self._report_or_withhold(
                     entry,

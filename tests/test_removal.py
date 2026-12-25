@@ -430,8 +430,7 @@ async def _choose_removal(admin: Any, menu: dict[str, Any]) -> dict[str, Any]:
     assert menu["type"] == "menu", menu
     assert menu["menu_options"] == [
         "confirm",
-        "send_report",
-        "support_report",
+        "support",
         "keep_app",
     ]
     response = await admin.post(

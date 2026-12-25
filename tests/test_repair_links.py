@@ -205,6 +205,7 @@ async def test_every_issue_has_a_repair_map_entry(hass: HomeAssistant) -> None:
         "shelly_update_stuck",
         "shelly_update_stuck_locked",
         "shelly_update_stuck_unknown_file",
+        "shelly_overlay_showing",
         # Links to the internal Backups tab and uses the generic public page.
         "panel_backup_reclaim_attention",
     }

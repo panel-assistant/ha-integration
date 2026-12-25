@@ -100,6 +100,7 @@ SIDEBAR_TOPICS: Final = frozenset(
         "voice",
         "renderer",
         "system",
+        "bluetooth",
     }
 )
 
@@ -246,6 +247,9 @@ class PanelSession:
     # Whether this session follows the central System settings (hello field
     # ``system_central``, only with ``management``).
     system_central: bool = False
+    # Whether this session follows the household Bluetooth proxy switch (hello
+    # field ``bluetooth_central``, only with ``management``).
+    bluetooth_central: bool = False
     # The hello's screen_access offer ({"view", "control"}); None from an older app.
     screen_access: dict[str, bool] | None = None
     # The Bluetooth source granted in the hello result; None without a grant.

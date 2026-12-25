@@ -101,7 +101,6 @@ from .repairs_restart import ISSUE_RESTART_REQUIRED, RestartRequiredFlow
 from .repairs_root import ISSUE_PANEL_ROOT_LOST, PanelRootLostFlow, root_issue_id
 from .repairs_send import (
     REPORT_ONLY_ISSUES,
-    SEND_STEPS,
     RepairReportFlow,
     ReportOnlyFlow,
     after_failure_schema,
@@ -122,7 +121,13 @@ from .saved_updates import (
     update_failure_entry_id,
     updates_reached,
 )
+from .shelly_overlay import (
+    ISSUE_SHELLY_OVERLAY,
+    ShellyOverlayFlow,
+    shelly_overlay_issue_id,
+)
 from .support_links import REPORT_ISSUE_URL, SUPPORT_REPORT_GUIDE_URL, report_issue_url
+from .support_page import SUPPORT_STEP, chose_manual, support_page_schema
 from .support_report import async_send_support_report
 from .transport_binding import (
     ISSUE_DATA_ENTRY_ID,
@@ -172,7 +177,7 @@ class PanelIdentityFlow(RepairReportFlow):
         # Core passes issue metadata here; only the next step accepts consent.
         return self.async_show_menu(
             step_id="init",
-            menu_options=["confirm_identity", *SEND_STEPS],
+            menu_options=["confirm_identity", SUPPORT_STEP],
             description_placeholders=self.menu_placeholders(),
         )
 
@@ -368,7 +373,7 @@ class PanelUserBindingFlow(RepairReportFlow):
             return await self._async_confirm(self._confirmation(), None)
         return self.async_show_menu(
             step_id="init",
-            menu_options=[self._confirmation(), *SEND_STEPS],
+            menu_options=[self._confirmation(), SUPPORT_STEP],
             description_placeholders=self.menu_placeholders(),
         )
 
@@ -476,7 +481,7 @@ class InstallerFailureFlow(RepairsFlow):
             entry_id
         ):
             return await _async_entry_removed(self)
-        options = ["retry", "send_report", "support_report", "clear_error"]
+        options = ["retry", SUPPORT_STEP, "clear_error"]
         entry = self._adb_entry()
         if entry is not None:
             options.insert(1, "authorize_adb")
@@ -729,10 +734,10 @@ class InstallerFailureFlow(RepairsFlow):
             },
         )
 
-    async def async_step_send_report(
+    async def async_step_support(
         self, user_input: dict[str, Any] | None = None
     ) -> RepairsFlowResult:
-        """Upload the full report after the owner confirms what it contains."""
+        """Ask how to report; Automatic uploads what this page was opened for."""
         errors: dict[str, str] = {}
         if user_input is None:
             # Send only the report this confirmation was opened for.
@@ -742,6 +747,11 @@ class InstallerFailureFlow(RepairsFlow):
             # Bound to the saved failure, not the panel's moving status.
             self._confirmed_digest = snapshot.digest
             self._confirmed_generation = snapshot.generation
+        elif chose_manual(user_input):
+            if ir.async_get(self.hass).async_get_issue(DOMAIN, self.issue_id) is None:
+                # Cleared while the page was open: nothing is left to copy.
+                return self.async_create_entry(data={})
+            return await self.async_step_support_report()
         else:
             reference = await self._async_send_report()
             if reference == _REPORT_CLEARED:
@@ -756,8 +766,8 @@ class InstallerFailureFlow(RepairsFlow):
                 return await self.async_step_report_sent()
             errors["base"] = "send_failed"
         return self.async_show_form(
-            step_id="send_report",
-            data_schema=vol.Schema({}),
+            step_id=SUPPORT_STEP,
+            data_schema=support_page_schema(),
             errors=errors,
             description_placeholders={
                 "guide_url": SUPPORT_REPORT_GUIDE_URL,
@@ -1259,7 +1269,7 @@ class PanelPermissionFlow(RepairReportFlow):
             return await self.async_step_commission_permissions()
         return self.async_show_menu(
             step_id="init",
-            menu_options=["commission_permissions", *SEND_STEPS],
+            menu_options=["commission_permissions", SUPPORT_STEP],
             description_placeholders=self.menu_placeholders(),
         )
 
@@ -1338,7 +1348,7 @@ class AdbAuthorizationFlow(RepairReportFlow):
             return await self.async_step_authorize_adb()
         return self.async_show_menu(
             step_id="init",
-            menu_options=["authorize_adb", *SEND_STEPS],
+            menu_options=["authorize_adb", SUPPORT_STEP],
             description_placeholders=self.menu_placeholders(),
         )
 
@@ -1419,6 +1429,13 @@ async def async_create_fix_flow(
         if not isinstance(entry_id, str) or issue_id != device_setup_issue_id(entry_id):
             raise UnknownStep
         return DeviceSetupFlow(entry_id)
+    if issue_id.startswith(f"{ISSUE_SHELLY_OVERLAY}_"):
+        entry_id = values.get("entry_id")
+        if not isinstance(entry_id, str) or issue_id != shelly_overlay_issue_id(
+            entry_id
+        ):
+            raise UnknownStep
+        return ShellyOverlayFlow(entry_id)
     if issue_id.startswith(f"{ISSUE_PANEL_PERMISSIONS}_"):
         entry_id = values.get("entry_id")
         if not isinstance(entry_id, str) or issue_id != permission_issue_id(entry_id):

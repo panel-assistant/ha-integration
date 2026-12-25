@@ -18,7 +18,7 @@ body:
     attributes:
       label: Support report
       description: |
-        If Home Assistant shows a Repair for the panel (**Settings → Repairs**), open it, choose **Support report** and paste the report here. It is the most useful thing you can include for a failed install or update.
+        If Home Assistant shows a Repair for the panel (**Settings → Repairs**), open it, choose **Support**, then **Manual** (in older versions, **Support report**), and paste the report here. It is the most useful thing you can include for a failed install or update.
       render: text
   - type: textarea
     id: diagnostics

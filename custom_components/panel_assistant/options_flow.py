@@ -14,6 +14,9 @@ from homeassistant.const import CONF_ADDRESS
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.selector import (
     BooleanSelector,
+    SelectSelector,
+    SelectSelectorConfig,
+    SelectSelectorMode,
     TextSelector,
     TextSelectorConfig,
 )
@@ -28,6 +31,7 @@ from .const import (
     _SETUP_POLL_SECONDS,
     _SETUP_WATCH_SECONDS,
     CONF_DUCK_PLAYERS,
+    CONF_SHELLY_OVERLAY,
     CONF_TRANSPORT_USER_ID,
     DOMAIN,
     help_url,
@@ -45,9 +49,17 @@ from .removal import (
 from .repairs_removal import async_request_removal
 from .repairs_update_route import help_parameters
 from .replacement import REASON_BUSY, ReplaceRefusedError, async_undo, undoable
+from .shelly_overlay import (
+    SHELLY_OVERLAY_CHOICES,
+    SHELLY_OVERLAY_SHOWN,
+    async_apply_shelly_overlay,
+    has_shelly_launcher,
+    shelly_overlay_preference,
+)
 from .status import PanelStatus
 from .store_prerelease import store_prerelease
 from .support_links import REPORT_ISSUE_URL, SUPPORT_REPORT_GUIDE_URL, report_issue_url
+from .support_page import SUPPORT_STEP, chose_manual, support_page_schema
 from .support_report import async_send_support_report
 from .update_policy import prereleases_allowed
 
@@ -59,6 +71,7 @@ class HaPaneldOptionsFlow(OptionsFlow):
     _onboarding_waiter: asyncio.Task[None] | None = None
     _panel_report_reference: str | None = None
     _replacement: str | None = None
+    _pending_shelly_overlay: str | None = None
 
     def __init__(self) -> None:
         self._adb_authorization = AdbAuthorization()
@@ -83,7 +96,9 @@ class HaPaneldOptionsFlow(OptionsFlow):
         """Offer this panel's setup, updates and available ADB consent."""
         if self.context.get("source") == "onboarding":
             return await self.async_step_onboarding()
-        options = ["updates", "voice", "send_report", "support_report"]
+        options = ["updates", "voice", SUPPORT_STEP]
+        if has_shelly_launcher(self.config_entry):
+            options.insert(2, "shelly_buttons")
         options.append("owner_report")
         if self._current_panel_health() is not None:
             options.append("authorize_adb")
@@ -96,12 +111,14 @@ class HaPaneldOptionsFlow(OptionsFlow):
         options.append("remove_app")
         return self.async_show_menu(step_id="init", menu_options=options)
 
-    async def async_step_send_report(
+    async def async_step_support(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Send a report about this panel once the owner confirms; read only then."""
+        """Ask how to report; Automatic reads the panel and sends once submitted."""
         from hashlib import sha256
 
+        if chose_manual(user_input):
+            return await self.async_step_support_report()
         errors: dict[str, str] = {}
         if user_input is not None:
             entry = self.config_entry
@@ -121,8 +138,8 @@ class HaPaneldOptionsFlow(OptionsFlow):
                 return await self.async_step_report_sent()
             errors["base"] = "send_failed"
         return self.async_show_form(
-            step_id="send_report",
-            data_schema=vol.Schema({}),
+            step_id=SUPPORT_STEP,
+            data_schema=support_page_schema(),
             errors=errors,
             description_placeholders={
                 "guide_url": SUPPORT_REPORT_GUIDE_URL,
@@ -222,6 +239,51 @@ class HaPaneldOptionsFlow(OptionsFlow):
             ),
         )
 
+    async def async_step_shelly_buttons(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Choose whether Shelly's floating buttons appear over the dashboard."""
+        errors: dict[str, str] = {}
+        placeholders: dict[str, str] = {
+            "panel": panel_display_name(self.hass, self.config_entry)
+        }
+        choice = shelly_overlay_preference(self.config_entry)
+        if user_input is not None:
+            choice = user_input[CONF_SHELLY_OVERLAY]
+            result = await async_apply_shelly_overlay(
+                self.hass,
+                self.config_entry,
+                show=(choice == SHELLY_OVERLAY_SHOWN),
+            )
+            if result.applied:
+                self._pending_shelly_overlay = None
+                return self.async_create_entry(data=dict(self.config_entry.options))
+            if result.needs_adb_authorization:
+                self._pending_shelly_overlay = choice
+                return await self.async_step_authorize_adb(user_input={})
+            errors["base"] = result.error or "shelly_overlay_failed"
+            if result.placeholders:
+                placeholders.update(result.placeholders)
+        return self.async_show_form(
+            step_id="shelly_buttons",
+            data_schema=vol.Schema(
+                {
+                    vol.Required(
+                        CONF_SHELLY_OVERLAY,
+                        default=choice,
+                    ): SelectSelector(
+                        SelectSelectorConfig(
+                            options=list(SHELLY_OVERLAY_CHOICES),
+                            mode=SelectSelectorMode.LIST,
+                            translation_key="shelly_overlay",
+                        )
+                    )
+                }
+            ),
+            description_placeholders=placeholders,
+            errors=errors,
+        )
+
     async def async_step_authorize_adb(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
@@ -236,6 +298,9 @@ class HaPaneldOptionsFlow(OptionsFlow):
         )
         if form is not None:
             return form
+        if (pending := self._pending_shelly_overlay) is not None:
+            self._pending_shelly_overlay = None
+            return await self.async_step_shelly_buttons({CONF_SHELLY_OVERLAY: pending})
         return self.async_create_entry(data=dict(entry.options))
 
     async def async_step_authorize_adb_done(
@@ -253,6 +318,9 @@ class HaPaneldOptionsFlow(OptionsFlow):
         )
         if form is not None:
             return form
+        if (pending := self._pending_shelly_overlay) is not None:
+            self._pending_shelly_overlay = None
+            return await self.async_step_shelly_buttons({CONF_SHELLY_OVERLAY: pending})
         return self.async_create_entry(data=dict(entry.options))
 
     def _onboarded(self) -> bool:

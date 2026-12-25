@@ -62,9 +62,13 @@ class CentralGroup:
     # Keys whose choices each panel reports in its settings' descriptions:
     # only a value every reporting panel accepts may be sent.
     reported_options: tuple[str, ...] = ()
-    # What the group reads besides, from a panel's ``settings`` and status block.
+    # What the group reads besides, from a panel's ``settings``, its status block
+    # and its session.
     extra: (
-        Callable[[Mapping[str, Any], Mapping[str, Any]], Mapping[str, Any]] | None
+        Callable[
+            [Mapping[str, Any], Mapping[str, Any], PanelSession], Mapping[str, Any]
+        ]
+        | None
     ) = None
     # What the group's card shows besides, from the panels that answered.
     view_extra: Callable[[list[CentralPanel]], dict[str, Any]] | None = None

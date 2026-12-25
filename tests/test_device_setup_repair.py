@@ -1363,8 +1363,7 @@ async def _hidden_unverified_update(
         menu = await response.json()
         assert menu["menu_options"] == [
             "confirm_setup",
-            "send_report",
-            "support_report",
+            "support",
             "stop_asking",
         ]
         return

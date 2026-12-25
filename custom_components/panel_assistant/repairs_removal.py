@@ -28,9 +28,10 @@ from .removal import (
     async_read_firmware,
     async_remove_app,
 )
-from .repairs_send import SEND_STEPS, RepairReportFlow, async_report_choice
+from .repairs_send import RepairReportFlow, async_report_choice
 from .repairs_update_route import help_parameters
 from .status import PanelStatus
+from .support_page import SUPPORT_STEP
 
 
 async def async_request_removal(
@@ -96,7 +97,7 @@ class RemoveFromPanelFlow(RepairReportFlow):
             return await self.async_step_confirm()
         return self.async_show_menu(
             step_id="init",
-            menu_options=["confirm", *SEND_STEPS, "keep_app"],
+            menu_options=["confirm", SUPPORT_STEP, "keep_app"],
             description_placeholders={"panel": panel_display_name(self.hass, entry)},
         )
 

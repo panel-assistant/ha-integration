@@ -175,8 +175,7 @@ async def test_repair_rechecks_loss_and_lock_before_the_actual_restart_command(
         # The Repair opens on its menu; only choosing Restart checks the panel.
         assert menu["menu_options"] == [
             "confirm_restart",
-            "send_report",
-            "support_report",
+            "support",
         ]
         response = await admin.post(
             f"/api/repairs/issues/fix/{menu['flow_id']}",

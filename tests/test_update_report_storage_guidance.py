@@ -66,7 +66,8 @@ async def test_read_only_update_report_keeps_repair_and_support_report_available
     assert response.status == 200
     flow = await response.json()
     url = f"/api/repairs/issues/fix/{flow['flow_id']}"
-    response = await admin.post(url, json={"next_step_id": "support_report"})
+    await admin.post(url, json={"next_step_id": "support"})
+    response = await admin.post(url, json={"how_to_report": "manual"})
     assert response.status == 200
     original_report = report_field(await response.json())
     assert ".install_reason: no_space" in original_report
@@ -94,11 +95,11 @@ async def test_read_only_update_report_keeps_repair_and_support_report_available
     assert response.status == 200
     assert (await response.json())["menu_options"] == [
         "retry",
-        "send_report",
-        "support_report",
+        "support",
         "clear_error",
     ]
-    response = await admin.post(url, json={"next_step_id": "support_report"})
+    await admin.post(url, json={"next_step_id": "support"})
+    response = await admin.post(url, json={"how_to_report": "manual"})
     assert response.status == 200
     report = report_field(await response.json())
     assert report == original_report

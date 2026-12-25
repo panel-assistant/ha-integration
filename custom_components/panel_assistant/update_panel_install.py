@@ -35,6 +35,7 @@ from .install_adb import (
 from .install_network import InstallNetworkError
 from .release import ReleaseArtifact
 from .repairs_permission import turned_off_reporter
+from .shelly_overlay import async_record_shelly_overlay, shelly_overlay_shown
 from .update_errors import UPDATE_LOGGER as _LOGGER
 
 if TYPE_CHECKING:
@@ -115,6 +116,14 @@ async def async_repair_update_permissions(
                 if entry is not None
                 else None
             )
+            keep_shelly = shelly_overlay_shown(entry)
+            record_shelly = (
+                None
+                if entry is None
+                else lambda mode, target_entry=entry: async_record_shelly_overlay(
+                    hass, target_entry, mode
+                )
+            )
             if target is not None:
                 device = target.local_shell
                 assert device is not None
@@ -126,6 +135,8 @@ async def async_repair_update_permissions(
                         descriptor.package_id,
                         descriptor.launch_component,
                         report_denials=report,
+                        keep_shelly_overlay=keep_shelly,
+                        on_shelly_overlay=record_shelly,
                     )
                 except _MalformedAdbResponse as err:
                     raise InstallAdbError(
@@ -148,6 +159,8 @@ async def async_repair_update_permissions(
                 descriptor,
                 expected_root_mode=root_mode,
                 report_denials=report,
+                keep_shelly_overlay=keep_shelly,
+                on_shelly_overlay=record_shelly,
             )
         except InstallAdbError as err:
             # A restarting app re-asserts network ADB, so the panel's ADB

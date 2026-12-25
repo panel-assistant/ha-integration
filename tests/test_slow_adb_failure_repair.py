@@ -105,8 +105,7 @@ async def test_transfer_failure_survives_restart_and_opens_repair_with_safe_retr
     assert menu["type"] == "menu"
     assert menu["menu_options"] == [
         "retry",
-        "send_report",
-        "support_report",
+        "support",
         "clear_error",
     ]
     translations = await async_get_translations(hass, "en", "issues", {DOMAIN})
@@ -123,9 +122,13 @@ async def test_transfer_failure_survives_restart_and_opens_repair_with_safe_retr
     else:
         assert "KB/s" not in description
 
+    await admin.post(
+        f"/api/repairs/issues/fix/{menu['flow_id']}",
+        json={"next_step_id": "support"},
+    )
     response = await admin.post(
         f"/api/repairs/issues/fix/{menu['flow_id']}",
-        json={"next_step_id": "support_report"},
+        json={"how_to_report": "manual"},
     )
     form = await response.json()
     assert response.status == 200
@@ -203,7 +206,7 @@ async def test_slow_transfer_repair_loads_rate_and_recovery_copy_in_every_locale
     )
     assert "35 KB/s" in description
     assert "](/recovery)" in description
-    for option in ("retry", "support_report", "clear_error"):
+    for option in ("retry", "support", "clear_error"):
         assert translations[f"{prefix}.fix_flow.step.init.menu_options.{option}"]
     assert (
         "{report}"
