@@ -472,6 +472,26 @@ def test_a_panel_without_room_waits_and_the_other_is_updated(
         sequence.teardown()
 
 
+def test_a_panel_that_was_away_at_the_release_is_updated_once_it_is_back(
+    machine: type[UpdateSequences],
+) -> None:
+    """At once, and not when an update that could not start is tried again."""
+    sequence = machine()
+    world = sequence.world
+    away, other = world.panels
+    try:
+        sequence.time_passes(seconds=45)
+        sequence.panel_restarts_on_its_build(index=0, away=200)
+        sequence.begin(released=1, automatic=True, fates=(Fate.INSTALLS,) * 2)
+        sequence.time_passes(seconds=130)
+        assert (away.online, other.build) == (False, PAIRED)
+        assert away.build != PAIRED
+        sequence.time_passes(seconds=130)
+        assert away.build == PAIRED
+    finally:
+        sequence.teardown()
+
+
 def test_an_owner_is_told_there_is_no_room_and_nothing_begins(
     machine: type[UpdateSequences],
 ) -> None:
