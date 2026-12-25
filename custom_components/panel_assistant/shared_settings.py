@@ -72,6 +72,7 @@ from .gestures import (
 from .log_policy import validate_policy
 from .panel_names import panel_display_name
 from .runtime import DATA_SHARED_SETTINGS, async_get_log_router
+from .store_save import async_save_or_log
 from .transport_protocol import (
     COMMAND_TIMEOUT,
     MANAGE_TIMEOUT,
@@ -424,8 +425,8 @@ class SharedSettings:
         if isinstance(raw, dict) and self._adopt(raw):
             # The new Store was read back from disk, so the old one is no
             # longer needed. Removed here, never in the run that migrated:
-            # Home Assistant logs a failed write and returns, so only a
-            # later read proves the new Store exists.
+            # a failed write is only logged, so only a later read proves the
+            # new Store exists.
             await Store(self._hass, 1, LEGACY_LOGS_KEY).async_remove()
             return
         if raw is not None:
@@ -495,7 +496,7 @@ class SharedSettings:
         }
 
     async def _async_save(self) -> None:
-        await self._store.async_save(self._data())
+        await async_save_or_log(self._store, self._data())
 
     async def async_set_logs(self, policy: dict[str, Any]) -> bool:
         """Save a new fleet log policy and deliver it; False when unchanged."""

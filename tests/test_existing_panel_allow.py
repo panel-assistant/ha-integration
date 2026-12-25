@@ -28,6 +28,8 @@ from custom_components.panel_assistant.provisioning import (
     InstallTargetState,
 )
 
+from .config_flow_helpers import CURRENT_FORMAT
+
 
 class AskingPanel:
     def __init__(self) -> None:
@@ -120,7 +122,10 @@ async def caller(
         protocol=(5, 5),
     )
     entry = MockConfigEntry(
-        domain=DOMAIN, title="Jenna", data={CONF_ADDRESS: "panel.local"}
+        domain=DOMAIN,
+        title="Jenna",
+        data={CONF_ADDRESS: "panel.local"},
+        **CURRENT_FORMAT,
     )
     entry.add_to_hass(hass)
     entry.runtime_data = SimpleNamespace(

@@ -948,7 +948,7 @@ class _Write:
 
     Below Store's write lock, where a real disk write runs. An OSError raised
     here reaches the caller, as one from creating the storage folder does; a
-    WriteError would not, since Store logs and absorbs it.
+    WriteError does only from Core 2027.1 on.
     """
 
     def __init__(self, updates: PanelUpdates, monkeypatch: pytest.MonkeyPatch) -> None:

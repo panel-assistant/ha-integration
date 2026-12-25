@@ -54,7 +54,10 @@ def make(state=CoreState.running, count=0, data=None, raw=None, loop_t=1000.0):
         states=SimpleNamespace(async_entity_ids_count=lambda: count),
         data=data if data is not None else {},
     )
-    with patch.object(lc, "Store", FakeStore):
+    with (
+        patch.object(lc, "Store", FakeStore),
+        patch.object(lc, "_async_subscribe_setup_waits"),
+    ):
         return lc.CoreLifecycle(hass), hass
 
 

@@ -16,6 +16,7 @@ from custom_components.panel_assistant.const import DOMAIN, INTEGRATION_VERSION
 from custom_components.panel_assistant.runtime import PanelSnapshot
 from custom_components.panel_assistant.status import PanelDevice, PanelStatus
 
+from .config_flow_helpers import CURRENT_FORMAT
 from .patch_bindings import patch_everywhere
 
 
@@ -32,7 +33,8 @@ async def test_owner_opens_reviewable_hardware_report_without_panel_operations(
         title=private,
         unique_id=private,
         data={"address": private, "transport_user_id": private},
-        options={"prerelease_panel_builds": True},
+        options={"duck_players": False},
+        **CURRENT_FORMAT,
     )
     entry.add_to_hass(hass)
     if snapshot_kind != "unloaded":
@@ -188,7 +190,7 @@ async def test_owner_opens_reviewable_hardware_report_without_panel_operations(
             form["flow_id"], {}
         )
         assert finished["type"] == "create_entry"
-        assert finished["data"] == {"prerelease_panel_builds": True}
-        assert dict(entry.options) == {"prerelease_panel_builds": True}
+        assert finished["data"] == {"duck_players": False}
+        assert dict(entry.options) == {"duck_players": False}
     for operation in (health_read, status_read, firmware_read, adb_probe, manage):
         operation.assert_not_awaited()

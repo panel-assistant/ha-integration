@@ -8,6 +8,7 @@ import os
 import re
 import shlex
 import time
+from collections.abc import Callable
 from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
@@ -1152,14 +1153,22 @@ async def test_a_stall_without_stargate_starts_it_settles_and_sends_again(
     assert state.homes == 0
 
 
+@pytest.mark.parametrize("full_disk", [False, True])
 async def test_a_stall_that_never_answers_gets_two_attempts_then_a_repair(
-    panel: Any, update: Any, monkeypatch: pytest.MonkeyPatch, hass: HomeAssistant
+    panel: Any,
+    update: Any,
+    monkeypatch: pytest.MonkeyPatch,
+    hass: HomeAssistant,
+    fill_disk: Callable[[str], None],
+    full_disk: bool,
 ) -> None:
     _stuck_after(monkeypatch, 0)
     state = panel.state
     state.resend_resolves = False
     state.vendor_log = [VERIFY_LOG]
     state.phases = [ODM_STALL]
+    if full_disk:
+        fill_disk("panel_assistant.shelly_update")
     await panel.shutdown()
     await _until(lambda: _issue(hass, panel) is not None)
     issue = _issue(hass, panel)

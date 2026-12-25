@@ -2,7 +2,7 @@
 
 import asyncio
 import json
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Callable
 from typing import Any
 from unittest.mock import AsyncMock, PropertyMock, patch
 
@@ -13,6 +13,7 @@ from homeassistant.const import CONF_ADDRESS
 from homeassistant.core import HomeAssistant, State
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import issue_registry as ir
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.panel_assistant.client import HaPaneldClient
@@ -233,6 +234,34 @@ async def test_status_http_retains_a_timestamped_baseline_and_marks_old_data(
 
     await hass.config_entries.async_remove(entry.entry_id)
     assert entry.entry_id not in hass_storage[STORAGE_KEY]["data"]
+
+
+async def test_a_full_disk_stops_neither_a_reload_nor_a_removal(
+    hass: HomeAssistant,
+    hass_read_only_user: Any,
+    hass_storage: dict[str, Any],
+    fill_disk: Callable[[str], None],
+) -> None:
+    entry = await _load(hass, hass_read_only_user.id)
+    await _http_refresh(hass, entry, _status(_usage(FIRST, 400_000_000)))
+    repair = f"wake_word_{entry.entry_id}"
+    ir.async_create_issue(
+        hass,
+        DOMAIN,
+        repair,
+        data={"entry_id": entry.entry_id},
+        is_fixable=False,
+        severity=ir.IssueSeverity.WARNING,
+        translation_key="wake_word",
+    )
+    fill_disk(STORAGE_KEY)
+
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.config_entries.async_remove(entry.entry_id)
+
+    # What follows the storage history in a removal is still cleaned up.
+    assert ir.async_get(hass).async_get_issue(DOMAIN, repair) is None
 
 
 async def test_partial_startup_samples_start_independent_storage_trends(

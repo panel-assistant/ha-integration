@@ -6,12 +6,14 @@ that confirm their writes promise their callers one failure type; this pins
 that promise with Core's new behaviour stood in by a raising base save.
 """
 
+from collections.abc import Callable
 from typing import Any
 
 import pytest
 from homeassistant.auth.const import GROUP_ID_ADMIN
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.storage import Store
+from homeassistant.setup import async_setup_component
 from homeassistant.util.file import WriteError
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
@@ -58,6 +60,16 @@ async def test_a_failed_write_keeps_the_store_s_own_error(
         await store.async_save({"value": 1})
     assert not isinstance(caught.value, WriteError)
     assert isinstance(caught.value.__cause__, WriteError)
+
+
+@pytest.mark.parametrize(
+    "key", ["panel_assistant.shared_settings", "panel_assistant.voice_stream"]
+)
+async def test_a_first_start_on_a_full_disk_still_sets_up(
+    hass: HomeAssistant, fill_disk: Callable[[str], None], key: str
+) -> None:
+    fill_disk(key)
+    assert await async_setup_component(hass, DOMAIN, {})
 
 
 @pytest.mark.parametrize(

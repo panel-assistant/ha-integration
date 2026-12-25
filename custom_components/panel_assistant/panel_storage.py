@@ -10,6 +10,7 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.storage import Store
 
 from .const import DOMAIN, MAX_STATUS_INTEGER
+from .store_save import async_save_or_log
 
 _STORAGE_KEY = f"{DOMAIN}.panel_storage"
 # Maximum epoch milliseconds representable by datetime's UTC calendar.
@@ -298,12 +299,12 @@ class PanelStorage:
     async def async_forget(self, entry_id: str) -> None:
         """Drop storage history when the owner removes its config entry."""
         if self._panels.pop(entry_id, None) is not None:
-            await self._store.async_save(self._serialize())
+            await async_save_or_log(self._store, self._serialize())
 
     async def async_flush(self, entry_id: str) -> None:
         """Save the latest observations before an entry unloads."""
         if entry_id in self._panels:
-            await self._store.async_save(self._serialize())
+            await async_save_or_log(self._store, self._serialize())
 
     @callback
     def _serialize(self) -> dict[str, Any]:

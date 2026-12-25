@@ -7,6 +7,7 @@ Assistant. The search Add integration makes is the same as without it.
 """
 
 import asyncio
+from collections.abc import Callable
 from datetime import timedelta
 from types import SimpleNamespace
 from typing import Any
@@ -399,6 +400,31 @@ async def test_owner_turns_the_search_off_and_on(
     assert hass_storage[STORAGE_KEY]["data"] == {"enabled": True}
     # Turned on after the delay passed: it looks once Home Assistant is idle.
     await clock.advance(1)
+    assert set(_discovered(hass)) == {"Wall screen", "Stairs tablet"}
+
+
+async def test_a_choice_that_cannot_be_saved_is_refused_and_changes_nothing(
+    hass: HomeAssistant,
+    hass_ws_client,
+    hass_storage,
+    adb_open: SimpleNamespace,
+    lag,
+    clock,
+    fill_disk: Callable[[str], None],
+) -> None:
+    _owner_chose(hass_storage, True)
+    _known_panels(hass, adb_open)
+    await _start(hass)
+    client = await hass_ws_client(hass)
+    fill_disk(STORAGE_KEY)
+
+    await client.send_json_auto_id(
+        {"type": f"{DOMAIN}/known_panel_search/set", "enabled": False}
+    )
+    assert (await client.receive_json())["success"] is False
+    await client.send_json_auto_id({"type": f"{DOMAIN}/known_panel_search"})
+    assert (await client.receive_json())["result"]["enabled"] is True
+    await clock.advance(START_DELAY)
     assert set(_discovered(hass)) == {"Wall screen", "Stairs tablet"}
 
 

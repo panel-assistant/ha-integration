@@ -3,14 +3,19 @@
 from __future__ import annotations
 
 import asyncio
+from collections.abc import Callable
 from statistics import median
 from typing import Any
 
-from homeassistant.const import (
-    EVENT_HOMEASSISTANT_STARTED,
-    SIGNAL_BOOTSTRAP_INTEGRATIONS,
+from homeassistant.const import EVENT_HOMEASSISTANT_STARTED
+from homeassistant.core import (
+    CALLBACK_TYPE,
+    CoreState,
+    Event,
+    HassJob,
+    HomeAssistant,
+    callback,
 )
-from homeassistant.core import CoreState, Event, HassJob, HomeAssistant, callback
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.storage import Store
 from homeassistant.loader import IntegrationNotLoaded, async_get_loaded_integration
@@ -23,6 +28,25 @@ DATA_LIFECYCLE = "lifecycle"
 _REASONS = ("restart", "host_reboot", "core_update", "unknown")
 _MAX_DURATION_MS = 3_600_000
 _MAX_AGE = 30 * 86400
+
+
+def _async_subscribe_setup_waits(
+    hass: HomeAssistant, listener: Callable[[dict[str, float]], None]
+) -> CALLBACK_TYPE:
+    """Hear how long each integration still starting has taken so far."""
+    # Remove this fallback when the minimum Core version reaches 2027.1.
+    try:
+        from homeassistant.helpers.bootstrap_progress import (  # type: ignore[import-not-found]
+            async_subscribe_bootstrap_progress,
+        )
+    except ImportError:
+        from homeassistant.const import SIGNAL_BOOTSTRAP_INTEGRATIONS
+
+        return async_dispatcher_connect(hass, SIGNAL_BOOTSTRAP_INTEGRATIONS, listener)
+    unsubscribe: CALLBACK_TYPE = async_subscribe_bootstrap_progress(
+        hass, lambda progress: listener(progress["active"])
+    )
+    return unsubscribe
 
 
 class CoreLifecycle:
@@ -39,16 +63,14 @@ class CoreLifecycle:
         self.started_at: float | None = None
         self._starting_integrations: list[str] = []
         self._unsubscribe = (
-            async_dispatcher_connect(
-                hass, SIGNAL_BOOTSTRAP_INTEGRATIONS, self._setup_progress
-            )
+            _async_subscribe_setup_waits(hass, self._setup_progress)
             if self.phase == "starting"
             else None
         )
 
     @callback
     def _setup_progress(self, waits: dict[str, float]) -> None:
-        """Core reports aggregate setup seconds per domain on each tick."""
+        """Core reports setup seconds per domain on each tick."""
         names = []
         for domain in sorted(waits, key=waits.__getitem__, reverse=True)[:3]:
             try:

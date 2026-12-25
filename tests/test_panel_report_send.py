@@ -29,6 +29,7 @@ from custom_components.panel_assistant.support_report import (
     SUPPORT_REPORT_SEND_URL,
 )
 
+from .config_flow_helpers import CURRENT_FORMAT
 from .test_failure_panel_logs import BacklogPanel, line
 
 REFERENCE = "PA-482913"
@@ -45,6 +46,7 @@ async def entry(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> Any
         title="Kitchen",
         unique_id=DID,
         data={CONF_ADDRESS: "kitchen.local"},
+        **CURRENT_FORMAT,
     )
     result.add_to_hass(hass)
     result.runtime_data = SimpleNamespace(

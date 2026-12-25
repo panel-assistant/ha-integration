@@ -83,6 +83,7 @@ from custom_components.panel_assistant.transport_binding import (
 from . import config_flow_helpers
 from .config_flow_helpers import (
     BETA_HEALTH,
+    CURRENT_FORMAT,
     DESCRIPTOR,
     DISCOVERY_HEALTH,
     DISCOVERY_ID,
@@ -2186,6 +2187,7 @@ async def test_fresh_install_finishes_once_the_panel_has_connected(
         title="alpha",
         data={CONF_ADDRESS: "192.168.1.23"},
         unique_id=DISCOVERY_ID,
+        **CURRENT_FORMAT,
     )
     entry.add_to_hass(hass)
     signed_in = await hass.auth.async_create_user("Current administrator")
@@ -2243,7 +2245,10 @@ async def test_continue_setup_dialog_has_text_and_a_link_to_the_setup_page(
     be a step the dialog renders with its text and the setup link.
     """
     entry = MockConfigEntry(
-        domain=DOMAIN, title="alpha", data={CONF_ADDRESS: "192.168.1.23"}
+        domain=DOMAIN,
+        title="alpha",
+        data={CONF_ADDRESS: "192.168.1.23"},
+        **CURRENT_FORMAT,
     )
     entry.add_to_hass(hass)
     assert await async_setup_component(hass, "config", {})
@@ -2292,6 +2297,7 @@ async def test_abandoned_fresh_install_can_resume_from_its_entry_options(
         domain=DOMAIN,
         title="alpha",
         data={CONF_ADDRESS: "192.168.1.23"},
+        **CURRENT_FORMAT,
     )
     entry.add_to_hass(hass)
     signed_in = await hass.auth.async_create_user("Current administrator")

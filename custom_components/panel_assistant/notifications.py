@@ -568,8 +568,8 @@ class PanelNotificationService(BaseNotificationService):
             )
         else:
             event_type, data = EVENT_NOTIFICATION_CLEARED, dict(record.event_data)
-        device = dr.async_get(self.hass).async_get_device(
-            identifiers={(DOMAIN, entry_id)}
+        device = dr.async_get(self.hass).async_get_device_by_identifier(
+            (DOMAIN, entry_id), entry_id
         )
         if device is not None:
             data["device_id"] = device.id

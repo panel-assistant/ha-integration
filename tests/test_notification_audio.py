@@ -12,6 +12,7 @@ from homeassistant.components import tts
 from homeassistant.components.assist_pipeline import async_update_pipeline
 from homeassistant.components.assist_pipeline.pipeline import async_get_pipeline
 from homeassistant.core import HomeAssistant
+from homeassistant.setup import async_setup_component
 
 from .test_ha_facts import _pipelines
 from .test_native import _setup
@@ -144,7 +145,24 @@ async def test_spoken_notify_uses_first_active_wake_words_pipeline_and_has_no_ca
     hass_read_only_user: Any,
     hass_read_only_access_token: str,
     selection: str,
+    tmp_path: Path,
 ) -> None:
+    # Home Assistant converts through an ffmpeg program the CI image does not
+    # carry; stand in for that one external program only.
+    ffmpeg = tmp_path / "ffmpeg"
+    ffmpeg.write_text(
+        """#!/bin/sh
+case "$*" in
+  -version) echo "ffmpeg version 7.0" ;;
+  *"-f flac "*"-f mp3 "*) cat > /dev/null; printf "converted mp3" ;;
+  *) exit 1 ;;
+esac
+"""
+    )
+    ffmpeg.chmod(0o755)
+    assert await async_setup_component(
+        hass, "ffmpeg", {"ffmpeg": {"ffmpeg_bin": str(ffmpeg)}}
+    )
     await _pipelines(hass)
     entry = await _setup(hass, hass_read_only_user.id)
     admin = await hass_ws_client(hass)
@@ -226,28 +244,9 @@ async def test_spoken_notify_uses_first_active_wake_words_pipeline_and_has_no_ca
 
     providers = {name: Provider(name) for name in ("tts.default", "tts.kitchen")}
     expected_pending: list[str] = []
-    conversions: list[tuple[str | None, str | None]] = []
 
-    async def convert(
-        _hass: HomeAssistant,
-        from_extension: str | None,
-        audio_input: Any,
-        to_extension: str | None,
-        *_: Any,
-        **__: Any,
-    ) -> Any:
-        # Home Assistant converts through an ffmpeg program the CI image
-        # does not carry; stand in for that one external step only.
-        conversions.append((from_extension, to_extension))
-        async for _chunk in audio_input:
-            pass
-        yield b"converted mp3"
-
-    with (
-        patch.object(
-            tts, "get_engine_instance", side_effect=lambda _, e: providers.get(e)
-        ),
-        patch.object(tts, "_async_convert_audio", convert),
+    with patch.object(
+        tts, "get_engine_instance", side_effect=lambda _, e: providers.get(e)
     ):
         call = _call(
             hass,
@@ -315,7 +314,6 @@ async def test_spoken_notify_uses_first_active_wake_words_pipeline_and_has_no_ca
                 assert response.status == 200
                 assert response.content_type == "audio/mpeg"
                 assert await response.read() == b"converted mp3"
-            assert conversions == [("flac", "mp3")]
             expected = (
                 ("tts.default", "en", "Lily")
                 if selection == "gone"

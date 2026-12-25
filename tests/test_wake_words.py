@@ -6,15 +6,18 @@ import dataclasses
 import hashlib
 import json
 import threading
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 from unittest.mock import AsyncMock, patch
 
 import pytest
-from homeassistant.const import CONF_ADDRESS
-from homeassistant.core import HomeAssistant
+from homeassistant.const import CONF_ADDRESS, EVENT_HOMEASSISTANT_FINAL_WRITE
+from homeassistant.core import CoreState, HomeAssistant
 from homeassistant.helpers import issue_registry as ir
+from homeassistant.helpers.storage import Store
 from homeassistant.setup import async_setup_component
+from homeassistant.util.file import WriteError
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.panel_assistant import blob, wake_words
@@ -272,6 +275,65 @@ async def test_a_panel_that_connects_later_gets_the_wake_word_after_a_restart(
     await hass.async_block_till_done(wait_background_tasks=True)
     assert fetched == [MODEL]
     assert request["blob"]["sha256"] == hashlib.sha256(MODEL).hexdigest()
+
+
+@pytest.mark.parametrize("stopping", [False, True])
+async def test_a_change_that_was_not_saved_leaves_the_saved_model_after_a_restart(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    entry: MockConfigEntry,  # noqa: F811
+    panels: tuple[SessionPanel, SessionPanel, MockConfigEntry],
+    monkeypatch: pytest.MonkeyPatch,
+    stopping: bool,
+) -> None:
+    """The write itself fails here: older Cores log it, Core 2027.1 raises it.
+
+    A stopping Core only queues the save, and writes it as the last thing it does.
+    """
+    kitchen, _, _ = panels
+    await _import_in_sidebar(hass, hass_ws_client, kitchen, entry.entry_id)
+    shared = wake_words.async_get_shared_wake_words(hass)
+    models = Path(hass.config.path(".storage", f"{DOMAIN}.wake_word_models"))
+
+    async def held() -> list[bytes]:
+        def read() -> list[bytes]:
+            return [path.read_bytes() for path in sorted(models.glob("*.tflite"))]
+
+        return await hass.async_add_executor_job(read)
+
+    write = Store._async_write_data
+
+    async def full(self: Store[Any], data: dict[str, Any]) -> None:
+        if self.key == wake_words.STORAGE_KEY:
+            raise WriteError("controlled full disk")
+        await write(self, data)
+
+    newer = b"\x01a retrained model"
+    replacement = {
+        "name": "hey_pickle",
+        "manifest": MANIFEST,
+        "model": base64.b64encode(newer).decode(),
+    }
+    installed = {"id": "hey_pickle", "wake_word": "Hey Pickle"}
+    with monkeypatch.context() as fault:
+        fault.setattr(Store, "_async_write_data", full)
+        if stopping:
+            hass.set_state(CoreState.stopping)
+        await shared.async_record(entry.entry_id, replacement, installed)
+        if stopping:
+            hass.set_state(CoreState.final_write)
+            hass.bus.async_fire_internal(EVENT_HOMEASSISTANT_FINAL_WRITE)
+            await hass.async_block_till_done()
+            hass.set_state(CoreState.running)
+
+    # What a restart reads back names a model that is still there.
+    restarted = wake_words.SharedWakeWords(hass)
+    (word,) = await restarted.async_words()
+    assert word.sha256 == hashlib.sha256(MODEL).hexdigest()
+    assert MODEL in await held()
+    # The next good save clears out the model it replaces.
+    await restarted.async_record(entry.entry_id, replacement, installed)
+    assert await held() == [newer]
 
 
 async def test_an_owners_own_model_of_the_same_name_is_kept_and_reported(
@@ -1179,11 +1241,14 @@ async def test_a_refusal_that_arrives_after_the_word_is_removed_raises_no_repair
     assert ir.async_get(hass).async_get_issue(DOMAIN, repair) is None
 
 
+@pytest.mark.parametrize("full_disk", [False, True])
 async def test_removing_a_word_deletes_the_sent_copies_and_reaches_a_panel_later(
     hass: HomeAssistant,
     hass_ws_client: WsClientFactory,
     entry: MockConfigEntry,  # noqa: F811
     panels: tuple[SessionPanel, SessionPanel, MockConfigEntry],
+    fill_disk: Callable[[str], None],
+    full_disk: bool,
 ) -> None:
     kitchen, hall, _ = panels
     for peer in (kitchen, hall):
@@ -1207,6 +1272,8 @@ async def test_removing_a_word_deletes_the_sent_copies_and_reaches_a_panel_later
     await _report(kitchen, _word(MODEL))
     await hass.async_block_till_done(wait_background_tasks=True)
 
+    if full_disk:
+        fill_disk(wake_words.STORAGE_KEY)
     reply = await _card(
         hass,
         hass_ws_client,
