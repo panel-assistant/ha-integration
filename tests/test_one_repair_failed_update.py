@@ -61,7 +61,11 @@ from custom_components.panel_assistant.panel_operations import (
     panel_operation_active,
     release_panel_operation,
 )
-from custom_components.panel_assistant.release import ReleaseArtifact, artifact_record
+from custom_components.panel_assistant.release import (
+    ReleaseArtifact,
+    ReleaseResolutionError,
+    artifact_record,
+)
 from custom_components.panel_assistant.repairs_failure import (
     async_clear_failure,
     async_clear_update_failure_if_installed,
@@ -1756,6 +1760,90 @@ async def test_only_the_apk_sent_after_clear_error_counts(
         await panel.clear_error()
         assert await held_after_restart() == set()
         assert panel.visible() == set()
+
+
+@pytest.mark.parametrize("proof", ["poll", "refresh"])
+@pytest.mark.parametrize("version", ["1.0.8", "1.0.7"])
+async def test_a_cleared_build_proved_later_leaves_a_newer_failure(
+    panel: Panel, monkeypatch: pytest.MonkeyPatch, proof: str, version: str
+) -> None:
+    """The panel shows the build whose error was cleared, not the one that failed."""
+    hass, entry_id = panel.hass, panel.entry.entry_id
+    newer = replace(APK, tag="build-1600", version=version, sha256="1" * 64)
+    await panel.restart_with_unverified_apk()
+    await panel.clear_error()
+    # The next update fails before it sends anything.
+    label, artifact = f"{version} build 1600", artifact_record(newer)
+    await async_record_update_bundle(hass, entry_id, label, artifact)
+    await async_record_update_failure(
+        hass,
+        entry_id,
+        "Portal",
+        label,
+        RuntimeError("download timed out"),
+        artifact=artifact,
+    )
+    assert panel.visible() == {UPDATE}
+
+    panel.runs(TARGET)
+    if proof == "poll":
+        await panel.panel_reports_target()
+    else:
+        panel.proves = True
+        await panel.entry.runtime_data.coordinator.async_refresh()
+        await panel.settle()
+
+    assert panel.visible() == {UPDATE}
+
+    # Its Try again is for the update that failed, after a restart too.
+    await panel.restart()
+    assert panel.visible() == {UPDATE}
+    resolve = AsyncMock(side_effect=ReleaseResolutionError)
+    monkeypatch.setattr(panel_repairs, "async_resolve_install_choice", resolve)
+    panel.show_update(installed=TARGET, offered=label)
+    await panel.try_again()
+    assert [call.args[1] for call in resolve.await_args_list] == ["build-1600"]
+
+
+@pytest.mark.parametrize("failed_since", [None, "same-build", "webview"])
+async def test_going_back_to_a_cleared_build_ends_the_wait_for_a_newer_one(
+    panel: Panel, failed_since: str | None
+) -> None:
+    """The panel shows the older build it was sent, so its setup is asked for."""
+    hass, entry_id = panel.hass, panel.entry.entry_id
+    newer = replace(APK, tag="build-1600", version="1.0.8", sha256="1" * 64)
+
+    async def fails_unsent(label: str, apk: ReleaseArtifact) -> None:
+        await async_record_update_failure(
+            hass,
+            entry_id,
+            "Portal",
+            label,
+            RuntimeError("download timed out"),
+            artifact=artifact_record(apk),
+        )
+        await panel.settle()
+
+    device_setup.async_mark_owed(hass, panel.entry, device_setup.OWED_UPDATE)
+    await fails_unsent("1.0.8 build 1600", newer)
+    await panel.clear_error()
+    await async_record_apk_submission(hass, entry_id, TARGET, APK)
+    await panel.restart()
+    await panel.clear_error()
+    if failed_since == "same-build":
+        await fails_unsent(TARGET, APK)
+    elif failed_since == "webview":
+        await _provider_recovered_webview_failed(panel)
+
+    panel.runs(TARGET)
+    panel.proves = True
+    await panel.entry.runtime_data.coordinator.async_refresh()
+    await panel.settle()
+
+    assert panel.visible() == {SETUP}
+    await panel.finish_setup()
+    assert panel.visible() == set()
+    assert not panel.owed()
 
 
 @pytest.mark.parametrize("ending", ["restarted", "discarded", "unanswered"])
