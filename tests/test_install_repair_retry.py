@@ -44,6 +44,7 @@ from custom_components.panel_assistant.install_jobs import (
     InstallJobManager,
     InstallPhase,
     InstallResultCode,
+    InstallTarget,
     async_get_install_job_manager,
 )
 from custom_components.panel_assistant.install_network import PinnedPanelTarget
@@ -555,10 +556,15 @@ async def test_retry_holds_when_the_panel_now_holds_only_the_old_app(
 
 
 async def _failed_install(
-    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+    hass: HomeAssistant,
+    monkeypatch: pytest.MonkeyPatch,
+    panel: InstallTarget | None = None,
 ) -> tuple[Harness, Callable[[], Awaitable[Any]]]:
-    """An install that failed before it sent anything, and a press of its Retry."""
-    panel, build = harness_target(), harness_artifact()
+    """An install that failed before it sent anything, and a press of its Retry.
+
+    With several panels, the harness of the last call answers for all of them.
+    """
+    panel, build = panel or harness_target(), harness_artifact()
     contract = {
         item.name: getattr(build, item.name)
         for item in fields(InstallDescriptor)
@@ -584,14 +590,6 @@ async def _failed_install(
         android_sdk=panel.android_sdk,
     )
     harness = Harness(monkeypatch)
-    for name, answer in (
-        ("async_pin_install_target", pin),
-        ("async_revalidate_install_target", pin),
-        ("async_get_durable_adb_credential", CREDENTIAL),
-        ("async_probe_install_target", probe),
-        ("async_resolve_install_choice", release),
-    ):
-        monkeypatch.setattr(install_retry, name, AsyncMock(return_value=answer))
     monkeypatch.setattr(
         hass.config_entries.flow,
         "async_init",
@@ -599,7 +597,7 @@ async def _failed_install(
     )
     manager = await async_get_install_job_manager(hass)
     harness.preflight_error = InstallAdbError(InstallAdbErrorCode.TARGET_UNREACHABLE)
-    first = await create_job(manager)
+    first = await create_job(manager, selected_target=panel)
     await (await async_get_install_executor(hass)).async_wait(first.job_id)
     await hass.async_block_till_done()
     flow = InstallerFailureFlow()
@@ -607,6 +605,14 @@ async def _failed_install(
     bind_issue(flow, panel_failure_issue_id(f"install:{panel.adb_serial}"))
 
     async def press_retry() -> Any:
+        for name, answer in (
+            ("async_pin_install_target", pin),
+            ("async_revalidate_install_target", pin),
+            ("async_get_durable_adb_credential", CREDENTIAL),
+            ("async_probe_install_target", probe),
+            ("async_resolve_install_choice", release),
+        ):
+            monkeypatch.setattr(install_retry, name, AsyncMock(return_value=answer))
         await flow.async_step_retry()
         await hass.async_block_till_done()
         return await flow.async_step_retry_result()
@@ -653,3 +659,30 @@ async def test_retry_first_says_the_panel_may_still_be_installing(
 
     assert (await press_retry())["type"] is FlowResultType.CREATE_ENTRY
     assert harness.events.count("install") == 2
+
+
+async def test_retry_on_one_panel_keeps_the_warning_of_another(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The other panel's owner has yet to be told that it may still be installing."""
+    _, press_first = await _failed_install(hass, monkeypatch)
+    second = replace(
+        harness_target(),
+        address="panel-two.local",
+        pinned_address="192.168.250.24",
+        adb_serial="SERIAL-2",
+    )
+    harness, press_second = await _failed_install(hass, monkeypatch, second)
+    harness.install_error = InstallAdbError(InstallAdbErrorCode.INSTALL_AMBIGUOUS)
+    harness.local_cleanup_error = ArtifactCustodyError(ArtifactErrorCode.IO_FAILED)
+    await press_second()
+    harness.install_error = harness.local_cleanup_error = None
+
+    assert (await press_first())["type"] is FlowResultType.CREATE_ENTRY
+    shown = await press_second()
+
+    installs = [arguments[0].serial for arguments in harness.install_arguments]
+    assert (shown.get("errors"), installs) == (
+        {"base": "retry_panel_ambiguous"},
+        ["SERIAL-2", "SERIAL-1"],
+    )

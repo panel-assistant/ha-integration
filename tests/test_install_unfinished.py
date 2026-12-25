@@ -68,6 +68,7 @@ from .install_executor_harness import (
     CREDENTIAL_ID,
     Harness,
     artifact,
+    create_job,
     seed_phase,
     target,
 )
@@ -495,6 +496,35 @@ async def test_another_name_meets_no_install_whose_worker_stopped(
     assert result["type"] is FlowResultType.FORM
     assert result["step_id"] == "choose_version"
     assert (await _stored(hass, receipt.job_id)).result_subcode == "job:worker_stopped"
+
+
+@pytest.mark.parametrize("address", [SEEDED.address, SEEDED_IP])
+async def test_adding_one_panel_leaves_the_stopped_install_of_another(
+    hass: HomeAssistant, harness: Harness, address: str
+) -> None:
+    """The other panel may still be installing, and its owner is told first."""
+    harness.expected_version = "0.1.0"
+    harness.stage_error = OSError("the copy broke")
+    manager = await async_get_install_job_manager(hass)
+    executor = await async_get_install_executor(hass)
+    another = replace(
+        SEEDED,
+        address="panel-two.local",
+        pinned_address=OTHER_IP,
+        adb_serial="SERIAL-2",
+    )
+    jobs = [await create_job(manager, selected_target=p) for p in (SEEDED, another)]
+    for job in jobs:
+        with pytest.raises(OSError, match="the copy broke"):
+            await executor.async_wait(job.job_id)
+    await hass.async_block_till_done()
+
+    with _clean_panel():
+        await _add(hass, address)
+
+    added, left = [await _stored(hass, job.job_id) for job in jobs]
+    assert added.result_subcode == "job:worker_stopped"
+    assert left.phase is InstallPhase.STAGING
 
 
 async def test_the_same_name_resumes_a_safe_job_however_long_it_stood(

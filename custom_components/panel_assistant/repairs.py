@@ -921,9 +921,11 @@ class InstallerFailureFlow(RepairsFlow):
                 manager = await async_get_install_job_manager(self.hass)
                 receipt = await manager.async_get(previous["job_id"])
                 executor = await async_get_install_executor(self.hass)
-                # An install whose worker stopped is ended, as the add dialog
-                # does; the new one would only join it and never run.
-                ended = await executor.async_end_stalled_jobs(stopped_now=True)
+                # This panel's install whose worker stopped is ended; the new
+                # one would only join it and never run.
+                ended = await executor.async_end_stalled_jobs(
+                    stopped_serial=receipt.target.adb_serial
+                )
                 if any(
                     job.phase is InstallPhase.RECOVERY_REQUIRED
                     and job.target.adb_serial == receipt.target.adb_serial

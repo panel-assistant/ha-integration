@@ -222,7 +222,10 @@ async def test_a_live_install_is_never_ended_under_its_worker(
     await harness.stage_entered.wait()
     freezer.tick(timedelta(hours=2))
 
-    assert await executor.async_end_stalled_jobs(stopped_now=True) == ()
+    assert (
+        await executor.async_end_stalled_jobs(stopped_serial=receipt.target.adb_serial)
+        == ()
+    )
     live = await _stored(hass, receipt.job_id)
     assert live.phase is InstallPhase.STAGING
     assert executor.can_cancel(live)
@@ -242,7 +245,10 @@ async def test_an_install_another_dialog_is_completing_is_left_to_it(
     assert await executor._async_acquire_finalizer(receipt.job_id, "dialog_one")
     freezer.tick(timedelta(hours=25))
 
-    assert await executor.async_end_stalled_jobs(stopped_now=True) == ()
+    assert (
+        await executor.async_end_stalled_jobs(stopped_serial=receipt.target.adb_serial)
+        == ()
+    )
     held = await _stored(hass, receipt.job_id)
     assert held.phase is InstallPhase.HEALTHY_UNCLAIMED
     assert not executor.can_cancel(held)
