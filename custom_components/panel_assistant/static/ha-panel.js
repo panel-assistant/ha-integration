@@ -540,6 +540,7 @@ var n = Object.freeze({
 			restoreUnknown: "The connection to Home Assistant was lost, so the result is not known. {panel} may have been restored: check it before trying again.",
 			restoreStarted: "{panel} is restoring the backup now.",
 			restoreNotBackedUp: "The panel could not be backed up first, so nothing was restored. Check that it is connected to Home Assistant, then try again. If the panel asks for approval, approve it on its screen.",
+			restoreNoSpace: "The panel does not have enough free storage to restore this backup, so nothing was changed. Restart the panel, unlock it if it asks, then try again. If there is still not enough room, remove apps you do not use in the panel’s Android settings.",
 			restoreRefused: "The panel did not restore the backup: {reason}",
 			restoreFailed: "Panel Assistant could not confirm whether the restore started. Wait a few minutes, then look at the panel. If its settings were not restored, try again.",
 			notConnected: "The panel needs to be connected to Home Assistant to restore, so nothing was changed. Check that it is switched on and connected, then try again.",
@@ -993,6 +994,7 @@ var n = Object.freeze({
 			restoreUnknown: "The connection to Home Assistant was lost, so the result is not known. {panel} may have been restored: check it before trying again.",
 			restoreStarted: "Na panelu {panel} právě probíhá obnovení ze zálohy.",
 			restoreNotBackedUp: "The panel could not be backed up first, so nothing was restored. Check that it is connected to Home Assistant, then try again. If the panel asks for approval, approve it on its screen.",
+			restoreNoSpace: "The panel does not have enough free storage to restore this backup, so nothing was changed. Restart the panel, unlock it if it asks, then try again. If there is still not enough room, remove apps you do not use in the panel’s Android settings.",
 			restoreRefused: "Panel neprovedl obnovení ze zálohy: {reason}",
 			restoreFailed: "Panel Assistant could not confirm whether the restore started. Wait a few minutes, then look at the panel. If its settings were not restored, try again.",
 			notConnected: "The panel needs to be connected to Home Assistant to restore, so nothing was changed. Check that it is switched on and connected, then try again.",
@@ -1442,6 +1444,7 @@ var n = Object.freeze({
 			restoreUnknown: "The connection to Home Assistant was lost, so the result is not known. {panel} may have been restored: check it before trying again.",
 			restoreStarted: "{panel} gendanner sikkerhedskopien nu.",
 			restoreNotBackedUp: "The panel could not be backed up first, so nothing was restored. Check that it is connected to Home Assistant, then try again. If the panel asks for approval, approve it on its screen.",
+			restoreNoSpace: "The panel does not have enough free storage to restore this backup, so nothing was changed. Restart the panel, unlock it if it asks, then try again. If there is still not enough room, remove apps you do not use in the panel’s Android settings.",
 			restoreRefused: "The panel did not restore the backup: {reason}",
 			restoreFailed: "Panel Assistant could not confirm whether the restore started. Wait a few minutes, then look at the panel. If its settings were not restored, try again.",
 			notConnected: "The panel needs to be connected to Home Assistant to restore, so nothing was changed. Check that it is switched on and connected, then try again.",
@@ -1891,6 +1894,7 @@ var n = Object.freeze({
 			restoreUnknown: "The connection to Home Assistant was lost, so the result is not known. {panel} may have been restored: check it before trying again.",
 			restoreStarted: "{panel} stellt die Sicherung jetzt wieder her.",
 			restoreNotBackedUp: "The panel could not be backed up first, so nothing was restored. Check that it is connected to Home Assistant, then try again. If the panel asks for approval, approve it on its screen.",
+			restoreNoSpace: "The panel does not have enough free storage to restore this backup, so nothing was changed. Restart the panel, unlock it if it asks, then try again. If there is still not enough room, remove apps you do not use in the panel’s Android settings.",
 			restoreRefused: "Das Panel hat die Sicherung nicht wiederhergestellt: {reason}",
 			restoreFailed: "Panel Assistant could not confirm whether the restore started. Wait a few minutes, then look at the panel. If its settings were not restored, try again.",
 			notConnected: "The panel needs to be connected to Home Assistant to restore, so nothing was changed. Check that it is switched on and connected, then try again.",
@@ -2340,6 +2344,7 @@ var n = Object.freeze({
 			restoreUnknown: "The connection to Home Assistant was lost, so the result is not known. {panel} may have been restored: check it before trying again.",
 			restoreStarted: "{panel} está restaurando la copia de seguridad.",
 			restoreNotBackedUp: "The panel could not be backed up first, so nothing was restored. Check that it is connected to Home Assistant, then try again. If the panel asks for approval, approve it on its screen.",
+			restoreNoSpace: "The panel does not have enough free storage to restore this backup, so nothing was changed. Restart the panel, unlock it if it asks, then try again. If there is still not enough room, remove apps you do not use in the panel’s Android settings.",
 			restoreRefused: "El panel no ha restaurado la copia de seguridad: {reason}",
 			restoreFailed: "Panel Assistant could not confirm whether the restore started. Wait a few minutes, then look at the panel. If its settings were not restored, try again.",
 			notConnected: "The panel needs to be connected to Home Assistant to restore, so nothing was changed. Check that it is switched on and connected, then try again.",
@@ -2789,6 +2794,7 @@ var n = Object.freeze({
 			restoreUnknown: "The connection to Home Assistant was lost, so the result is not known. {panel} may have been restored: check it before trying again.",
 			restoreStarted: "Paneeli {panel} palauttaa varmuuskopiota nyt.",
 			restoreNotBackedUp: "The panel could not be backed up first, so nothing was restored. Check that it is connected to Home Assistant, then try again. If the panel asks for approval, approve it on its screen.",
+			restoreNoSpace: "The panel does not have enough free storage to restore this backup, so nothing was changed. Restart the panel, unlock it if it asks, then try again. If there is still not enough room, remove apps you do not use in the panel’s Android settings.",
 			restoreRefused: "The panel did not restore the backup: {reason}",
 			restoreFailed: "Panel Assistant could not confirm whether the restore started. Wait a few minutes, then look at the panel. If its settings were not restored, try again.",
 			notConnected: "The panel needs to be connected to Home Assistant to restore, so nothing was changed. Check that it is switched on and connected, then try again.",
@@ -3238,6 +3244,7 @@ var n = Object.freeze({
 			restoreUnknown: "The connection to Home Assistant was lost, so the result is not known. {panel} may have been restored: check it before trying again.",
 			restoreStarted: "{panel} restaure la sauvegarde.",
 			restoreNotBackedUp: "The panel could not be backed up first, so nothing was restored. Check that it is connected to Home Assistant, then try again. If the panel asks for approval, approve it on its screen.",
+			restoreNoSpace: "The panel does not have enough free storage to restore this backup, so nothing was changed. Restart the panel, unlock it if it asks, then try again. If there is still not enough room, remove apps you do not use in the panel’s Android settings.",
 			restoreRefused: "Le panneau n’a pas restauré la sauvegarde\xA0: {reason}",
 			restoreFailed: "Panel Assistant could not confirm whether the restore started. Wait a few minutes, then look at the panel. If its settings were not restored, try again.",
 			notConnected: "The panel needs to be connected to Home Assistant to restore, so nothing was changed. Check that it is switched on and connected, then try again.",
@@ -3687,6 +3694,7 @@ var n = Object.freeze({
 			restoreUnknown: "The connection to Home Assistant was lost, so the result is not known. {panel} may have been restored: check it before trying again.",
 			restoreStarted: "A(z) {panel} panel éppen visszaállítja a biztonsági mentést.",
 			restoreNotBackedUp: "The panel could not be backed up first, so nothing was restored. Check that it is connected to Home Assistant, then try again. If the panel asks for approval, approve it on its screen.",
+			restoreNoSpace: "The panel does not have enough free storage to restore this backup, so nothing was changed. Restart the panel, unlock it if it asks, then try again. If there is still not enough room, remove apps you do not use in the panel’s Android settings.",
 			restoreRefused: "The panel did not restore the backup: {reason}",
 			restoreFailed: "Panel Assistant could not confirm whether the restore started. Wait a few minutes, then look at the panel. If its settings were not restored, try again.",
 			notConnected: "The panel needs to be connected to Home Assistant to restore, so nothing was changed. Check that it is switched on and connected, then try again.",
@@ -4136,6 +4144,7 @@ var n = Object.freeze({
 			restoreUnknown: "The connection to Home Assistant was lost, so the result is not known. {panel} may have been restored: check it before trying again.",
 			restoreStarted: "{panel} sta ripristinando il backup.",
 			restoreNotBackedUp: "The panel could not be backed up first, so nothing was restored. Check that it is connected to Home Assistant, then try again. If the panel asks for approval, approve it on its screen.",
+			restoreNoSpace: "The panel does not have enough free storage to restore this backup, so nothing was changed. Restart the panel, unlock it if it asks, then try again. If there is still not enough room, remove apps you do not use in the panel’s Android settings.",
 			restoreRefused: "Il pannello non ha ripristinato il backup: {reason}",
 			restoreFailed: "Panel Assistant could not confirm whether the restore started. Wait a few minutes, then look at the panel. If its settings were not restored, try again.",
 			notConnected: "The panel needs to be connected to Home Assistant to restore, so nothing was changed. Check that it is switched on and connected, then try again.",
@@ -4585,6 +4594,7 @@ var n = Object.freeze({
 			restoreUnknown: "The connection to Home Assistant was lost, so the result is not known. {panel} may have been restored: check it before trying again.",
 			restoreStarted: "{panel} gjenoppretter sikkerhetskopien nå.",
 			restoreNotBackedUp: "The panel could not be backed up first, so nothing was restored. Check that it is connected to Home Assistant, then try again. If the panel asks for approval, approve it on its screen.",
+			restoreNoSpace: "The panel does not have enough free storage to restore this backup, so nothing was changed. Restart the panel, unlock it if it asks, then try again. If there is still not enough room, remove apps you do not use in the panel’s Android settings.",
 			restoreRefused: "The panel did not restore the backup: {reason}",
 			restoreFailed: "Panel Assistant could not confirm whether the restore started. Wait a few minutes, then look at the panel. If its settings were not restored, try again.",
 			notConnected: "The panel needs to be connected to Home Assistant to restore, so nothing was changed. Check that it is switched on and connected, then try again.",
@@ -5034,6 +5044,7 @@ var n = Object.freeze({
 			restoreUnknown: "The connection to Home Assistant was lost, so the result is not known. {panel} may have been restored: check it before trying again.",
 			restoreStarted: "{panel} zet de back-up nu terug.",
 			restoreNotBackedUp: "The panel could not be backed up first, so nothing was restored. Check that it is connected to Home Assistant, then try again. If the panel asks for approval, approve it on its screen.",
+			restoreNoSpace: "The panel does not have enough free storage to restore this backup, so nothing was changed. Restart the panel, unlock it if it asks, then try again. If there is still not enough room, remove apps you do not use in the panel’s Android settings.",
 			restoreRefused: "Het paneel heeft de back-up niet teruggezet: {reason}",
 			restoreFailed: "Panel Assistant could not confirm whether the restore started. Wait a few minutes, then look at the panel. If its settings were not restored, try again.",
 			notConnected: "The panel needs to be connected to Home Assistant to restore, so nothing was changed. Check that it is switched on and connected, then try again.",
@@ -5483,6 +5494,7 @@ var n = Object.freeze({
 			restoreUnknown: "The connection to Home Assistant was lost, so the result is not known. {panel} may have been restored: check it before trying again.",
 			restoreStarted: "Trwa przywracanie kopii zapasowej na panelu {panel}.",
 			restoreNotBackedUp: "The panel could not be backed up first, so nothing was restored. Check that it is connected to Home Assistant, then try again. If the panel asks for approval, approve it on its screen.",
+			restoreNoSpace: "The panel does not have enough free storage to restore this backup, so nothing was changed. Restart the panel, unlock it if it asks, then try again. If there is still not enough room, remove apps you do not use in the panel’s Android settings.",
 			restoreRefused: "Panel nie przywrócił kopii zapasowej: {reason}",
 			restoreFailed: "Panel Assistant could not confirm whether the restore started. Wait a few minutes, then look at the panel. If its settings were not restored, try again.",
 			notConnected: "The panel needs to be connected to Home Assistant to restore, so nothing was changed. Check that it is switched on and connected, then try again.",
@@ -5932,6 +5944,7 @@ var n = Object.freeze({
 			restoreUnknown: "The connection to Home Assistant was lost, so the result is not known. {panel} may have been restored: check it before trying again.",
 			restoreStarted: "{panel} está a restaurar a cópia de segurança.",
 			restoreNotBackedUp: "The panel could not be backed up first, so nothing was restored. Check that it is connected to Home Assistant, then try again. If the panel asks for approval, approve it on its screen.",
+			restoreNoSpace: "The panel does not have enough free storage to restore this backup, so nothing was changed. Restart the panel, unlock it if it asks, then try again. If there is still not enough room, remove apps you do not use in the panel’s Android settings.",
 			restoreRefused: "The panel did not restore the backup: {reason}",
 			restoreFailed: "Panel Assistant could not confirm whether the restore started. Wait a few minutes, then look at the panel. If its settings were not restored, try again.",
 			notConnected: "The panel needs to be connected to Home Assistant to restore, so nothing was changed. Check that it is switched on and connected, then try again.",
@@ -6381,6 +6394,7 @@ var n = Object.freeze({
 			restoreUnknown: "The connection to Home Assistant was lost, so the result is not known. {panel} may have been restored: check it before trying again.",
 			restoreStarted: "{panel} está restaurando o backup.",
 			restoreNotBackedUp: "The panel could not be backed up first, so nothing was restored. Check that it is connected to Home Assistant, then try again. If the panel asks for approval, approve it on its screen.",
+			restoreNoSpace: "The panel does not have enough free storage to restore this backup, so nothing was changed. Restart the panel, unlock it if it asks, then try again. If there is still not enough room, remove apps you do not use in the panel’s Android settings.",
 			restoreRefused: "O painel não restaurou o backup: {reason}",
 			restoreFailed: "Panel Assistant could not confirm whether the restore started. Wait a few minutes, then look at the panel. If its settings were not restored, try again.",
 			notConnected: "The panel needs to be connected to Home Assistant to restore, so nothing was changed. Check that it is switched on and connected, then try again.",
@@ -6830,6 +6844,7 @@ var n = Object.freeze({
 			restoreUnknown: "The connection to Home Assistant was lost, so the result is not known. {panel} may have been restored: check it before trying again.",
 			restoreStarted: "Panoul {panel} restaurează acum copia de rezervă.",
 			restoreNotBackedUp: "The panel could not be backed up first, so nothing was restored. Check that it is connected to Home Assistant, then try again. If the panel asks for approval, approve it on its screen.",
+			restoreNoSpace: "The panel does not have enough free storage to restore this backup, so nothing was changed. Restart the panel, unlock it if it asks, then try again. If there is still not enough room, remove apps you do not use in the panel’s Android settings.",
 			restoreRefused: "The panel did not restore the backup: {reason}",
 			restoreFailed: "Panel Assistant could not confirm whether the restore started. Wait a few minutes, then look at the panel. If its settings were not restored, try again.",
 			notConnected: "The panel needs to be connected to Home Assistant to restore, so nothing was changed. Check that it is switched on and connected, then try again.",
@@ -7279,6 +7294,7 @@ var n = Object.freeze({
 			restoreUnknown: "The connection to Home Assistant was lost, so the result is not known. {panel} may have been restored: check it before trying again.",
 			restoreStarted: "{panel} återställer nu säkerhetskopian.",
 			restoreNotBackedUp: "The panel could not be backed up first, so nothing was restored. Check that it is connected to Home Assistant, then try again. If the panel asks for approval, approve it on its screen.",
+			restoreNoSpace: "The panel does not have enough free storage to restore this backup, so nothing was changed. Restart the panel, unlock it if it asks, then try again. If there is still not enough room, remove apps you do not use in the panel’s Android settings.",
 			restoreRefused: "The panel did not restore the backup: {reason}",
 			restoreFailed: "Panel Assistant could not confirm whether the restore started. Wait a few minutes, then look at the panel. If its settings were not restored, try again.",
 			notConnected: "The panel needs to be connected to Home Assistant to restore, so nothing was changed. Check that it is switched on and connected, then try again.",
@@ -7639,6 +7655,7 @@ var n = Object.freeze({
 			restoreUnknown: "The connection to Home Assistant was lost, so the result is not known. {panel} may have been restored: check it before trying again.",
 			restoreStarted: "На панелі {panel} триває відновлення з резервної копії.",
 			restoreNotBackedUp: "The panel could not be backed up first, so nothing was restored. Check that it is connected to Home Assistant, then try again. If the panel asks for approval, approve it on its screen.",
+			restoreNoSpace: "The panel does not have enough free storage to restore this backup, so nothing was changed. Restart the panel, unlock it if it asks, then try again. If there is still not enough room, remove apps you do not use in the panel’s Android settings.",
 			restoreRefused: "Панель не відновила дані з резервної копії: {reason}",
 			restoreFailed: "Panel Assistant could not confirm whether the restore started. Wait a few minutes, then look at the panel. If its settings were not restored, try again.",
 			notConnected: "The panel needs to be connected to Home Assistant to restore, so nothing was changed. Check that it is switched on and connected, then try again.",
@@ -8088,6 +8105,7 @@ var n = Object.freeze({
 			restoreUnknown: "The connection to Home Assistant was lost, so the result is not known. {panel} may have been restored: check it before trying again.",
 			restoreStarted: "{panel} 正在恢复备份。",
 			restoreNotBackedUp: "The panel could not be backed up first, so nothing was restored. Check that it is connected to Home Assistant, then try again. If the panel asks for approval, approve it on its screen.",
+			restoreNoSpace: "The panel does not have enough free storage to restore this backup, so nothing was changed. Restart the panel, unlock it if it asks, then try again. If there is still not enough room, remove apps you do not use in the panel’s Android settings.",
 			restoreRefused: "面板未能恢复备份：{reason}",
 			restoreFailed: "Panel Assistant could not confirm whether the restore started. Wait a few minutes, then look at the panel. If its settings were not restored, try again.",
 			notConnected: "The panel needs to be connected to Home Assistant to restore, so nothing was changed. Check that it is switched on and connected, then try again.",
@@ -8537,6 +8555,7 @@ var n = Object.freeze({
 			restoreUnknown: "The connection to Home Assistant was lost, so the result is not known. {panel} may have been restored: check it before trying again.",
 			restoreStarted: "{panel} 正在從備份還原。",
 			restoreNotBackedUp: "The panel could not be backed up first, so nothing was restored. Check that it is connected to Home Assistant, then try again. If the panel asks for approval, approve it on its screen.",
+			restoreNoSpace: "The panel does not have enough free storage to restore this backup, so nothing was changed. Restart the panel, unlock it if it asks, then try again. If there is still not enough room, remove apps you do not use in the panel’s Android settings.",
 			restoreRefused: "The panel did not restore the backup: {reason}",
 			restoreFailed: "Panel Assistant could not confirm whether the restore started. Wait a few minutes, then look at the panel. If its settings were not restored, try again.",
 			notConnected: "The panel needs to be connected to Home Assistant to restore, so nothing was changed. Check that it is switched on and connected, then try again.",
@@ -9169,18 +9188,15 @@ var Oe = (e) => e?.error?.code === 3, ke = class {
 			});
 		} catch (e) {
 			if (this.#u !== i) return;
+			let t = {
+				panel_backup_not_found: "restoreBackupUnusable",
+				panel_busy: "panelBusy",
+				panel_storage_full: "restoreNoSpace"
+			}[e?.code] ?? "previewFailed";
 			this.#y(i, {
 				phase: "error",
-				...e?.code === "panel_backup_not_found" ? {
-					key: "restoreBackupUnusable",
-					values: {}
-				} : e?.code === "panel_busy" ? {
-					key: "panelBusy",
-					values: {}
-				} : {
-					key: "previewFailed",
-					values: {}
-				}
+				key: t,
+				values: {}
 			});
 		}
 		this.render();
@@ -9220,6 +9236,9 @@ var Oe = (e) => e?.error?.code === 3, ke = class {
 			values: {}
 		} : e?.code === "panel_busy" ? {
 			key: "panelBusy",
+			values: {}
+		} : e?.code === "panel_storage_full" ? {
+			key: "restoreNoSpace",
 			values: {}
 		} : e?.code === "panel_restore_failed" && e?.message ? {
 			key: "restoreRefused",

@@ -283,6 +283,20 @@ test('a restore being applied is never replaced by another preview, and its outc
   assert.equal(walk(card($, 'one')).find(e => e.getAttribute('data-phase')).getAttribute('data-phase'), 'started');
 });
 
+test('a panel without room for the restore says so, in the preview and when it is applied', async () => {
+  for (const refusedAt of [true, false]) {
+    const { $ } = await open({ 'panel_assistant/panel_backups/restore': msg => {
+      if (msg.dry_run === refusedAt) throw Object.assign(Error('insufficient-storage'), { code: 'panel_storage_full' });
+      return { dry_run: true };
+    } });
+    press(walk(card($, 'one')).find(e => e.getAttribute('data-snapshot') === 's1'), M.restore);
+    await tick();
+    if (!refusedAt) { press(card($, 'one'), M.restoreNow); await tick(); }
+    const box = walk(card($, 'one')).find(e => e.getAttribute('data-phase'));
+    assert.ok(texts(box).includes(M.restoreNoSpace));
+  }
+});
+
 test('a preview the panel cannot give says nothing was changed', async () => {
   const { $ } = await open({ 'panel_assistant/panel_backups/restore': () => { throw Object.assign(Error('The panel refused it.'), { code: 'panel_restore_failed' }); } });
   press(walk(card($, 'one')).find(e => e.getAttribute('data-snapshot') === 's1'), M.restore);

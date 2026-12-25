@@ -134,7 +134,7 @@ from .transport_binding import (
     binding_issue_id,
 )
 from .transport_sessions import async_get_sessions
-from .update_errors import PanelInstallFailureError
+from .update_errors import PanelInstallFailureError, PanelNoSpaceError
 from .update_offer import stable_retry_artifact
 from .webview import WEBVIEW_HOST
 from .wire_values import is_valid_discovery_id
@@ -1164,6 +1164,10 @@ class InstallerFailureFlow(RepairsFlow):
         except UpdateReportStorageError:
             # The failed Store cannot record a more recent Retry report.
             raise
+        except PanelNoSpaceError as err:
+            # The panel is well, so no check of its state is owed.
+            self._retry_reason = await _async_error_message(self.hass, err)
+            return "retry_failed_reason"
         except PanelInstallFailureError:
             # The update entity recorded the new terminal result and owner action.
             return "retry_failed"
