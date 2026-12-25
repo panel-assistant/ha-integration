@@ -1,6 +1,7 @@
 """How much a panel writes to its flash storage, shown daily and warned about."""
 
 import asyncio
+from datetime import timedelta
 from typing import Any
 from unittest.mock import patch
 
@@ -10,6 +11,7 @@ from homeassistant.const import EVENT_HOMEASSISTANT_FINAL_WRITE
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import issue_registry as ir
+from homeassistant.util import dt as dt_util
 
 from custom_components.panel_assistant.const import DOMAIN
 from custom_components.panel_assistant.panel_storage import async_setup_panel_storage
@@ -22,7 +24,6 @@ from .test_panel_storage import (
     _unknown_usage,
     _usage,
 )
-from .test_transport import HEALTH
 
 HOUR = 3_600_000
 DAY = 24 * HOUR
@@ -262,7 +263,7 @@ async def test_the_warning_goes_with_the_panel(panel: _Panel) -> None:
     assert panel.warning is None
 
 
-@pytest.mark.parametrize("reading", [False, True], ids=["idle", "mid-read"])
+@pytest.mark.parametrize("reading", [False, True], ids=["idle", "mid-poll"])
 async def test_disabling_the_panel_withdraws_the_warning_until_it_is_enabled(
     panel: _Panel, reading: bool
 ) -> None:
@@ -292,17 +293,21 @@ async def test_disabling_the_panel_withdraws_the_warning_until_it_is_enabled(
     )
     coordinator = panel.entry.runtime_data.coordinator
 
-    async def disable(*_: Any, **__: Any) -> Any:
+    async def disable() -> None:
         await hass.config_entries.async_set_disabled_by(
             entry_id, ConfigEntryDisabler.USER
         )
         await hass.async_block_till_done()
-        return HEALTH
 
     if reading:
-        with patch.object(coordinator.client, "async_get_health", side_effect=disable):
-            await coordinator.async_refresh()
-        await hass.async_block_till_done()
+        # A panel without a session is asked for its account at the end of a poll.
+        coordinator._no_session_since = dt_util.utcnow() - timedelta(days=1)
+        with patch.object(
+            coordinator.client, "async_get_configured_ha_url", side_effect=disable
+        ) as late:
+            await panel.report(hours=6, mib=1000)
+        assert panel.entry.disabled_by is ConfigEntryDisabler.USER
+        late.assert_awaited()
     else:
         await disable()
     assert listed() == kept | {"unrelated"}

@@ -273,9 +273,12 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
             and (storage := async_get_panel_storage(self.hass)) is not None
         ):
             storage.async_observe(entry.entry_id, entry.unique_id, sample)
-            async_reconcile_storage_issue(self.hass, entry, sample)
-            if (history := storage.get(entry.entry_id, entry.unique_id)) is not None:
-                async_reconcile_storage_writes_issue(self.hass, entry, history)
+            # A poll can end after its entry was disabled and its Repairs withdrawn.
+            if entry.disabled_by is None:
+                async_reconcile_storage_issue(self.hass, entry, sample)
+                history = storage.get(entry.entry_id, entry.unique_id)
+                if history is not None:
+                    async_reconcile_storage_writes_issue(self.hass, entry, history)
         super().async_update_listeners()
         if self._entry_id is not None:
             async_dispatcher_send(self.hass, SIGNAL_SIDEBAR, self._entry_id, None)
