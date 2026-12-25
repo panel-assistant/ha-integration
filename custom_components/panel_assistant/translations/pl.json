@@ -600,6 +600,9 @@
           }
         }
       },
+      "panel_storage_writes": {
+        "name": "Zapis w pamięci na dobę"
+      },
       "storage_health": {
         "name": "Stan pamięci masowej",
         "state": {
@@ -3645,6 +3648,47 @@
     "panel_storage_low": {
       "title": "Na panelu {panel} kończy się wolne miejsce",
       "description": "Panel {panel} nadal działa, ale może zabraknąć miejsca na kolejną aktualizację aplikacji.\n\nJak rozwiązać problem:\n1. Uruchom ponownie panel i odblokuj go, jeśli pojawi się taka prośba. Ponowne uruchomienie może zwolnić miejsce, które nadal zajmują wcześniejsze wersje aplikacji.\n2. Jeśli po dziesięciu minutach nadal widzisz to ostrzeżenie, w ustawieniach Androida na panelu odinstaluj aplikacje, których nie używasz. Pozostaw Panel Assistant i jego dane na panelu.\n\nOstrzeżenie zniknie automatycznie, gdy będzie wystarczająco dużo miejsca.\n\n[Dowiedz się więcej]({learn_more_url})"
+    },
+    "panel_storage_writes": {
+      "title": "{panel} zapisuje za dużo w swojej pamięci",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Rozwiąż błąd panelu",
+            "description": "{panel} działa normalnie, ale ostatnio zapisuje w pamięci około {written} MiB na dobę. Ponad {limit} MiB na dobę może przedwcześnie zużyć pamięć.\n\n1. Zainstaluj każdą aktualizację aplikacji, którą Home Assistant proponuje dla tego panelu.\n2. W ustawieniach Androida na panelu usuń aplikacje, których nie używasz. Pozostaw na panelu Panel Assistant i jego dane.\n3. Jeśli po tygodniu to ostrzeżenie nadal tu jest, wybierz **Wyślij do dewelopera**.\n\nTo ostrzeżenie zniknie samo, gdy panel zacznie zapisywać mniej.\n\n[Learn more]({learn_more_url})",
+            "menu_options": {
+              "send_report": "Wyślij do dewelopera",
+              "support_report": "Raport dla wsparcia",
+              "ignore": "Ignoruj"
+            }
+          },
+          "send_report": {
+            "title": "Wyślij do dewelopera",
+            "description": "Po zatwierdzeniu raport trafi do dewelopera Panel Assistant. Zawiera to zgłoszenie z sekcji Problemy, nazwę, adres, model i identyfikatory panelu, jego ostatni znany stan, wersje Panel Assistant i Home Assistant oraz szczegóły problemu. Tylko deweloper Panel Assistant może przeczytać ten raport.\n\nAby rozwiązać problem:\n1. Przeczytaj, [jak wykorzystywane są raporty dla pomocy technicznej]({guide_url}).\n2. Wybierz **Zatwierdź**, aby wysłać raport. Opcja **Raport dla wsparcia** pozostaje dostępna, jeśli wolisz samodzielnie skopiować raport.\n\n[Dowiedz się więcej]({learn_more_url})"
+          },
+          "report_sent": {
+            "title": "Raport wysłany",
+            "description": "Raport został wysłany. Identyfikator Twojego raportu to **{reference}**.\n\nAby rozwiązać problem:\n1. [Otwórz zgłoszenie na GitHubie z uzupełnionym identyfikatorem]({issue_url}) i dodaj opis swoich działań. Raport może przeczytać tylko deweloper, więc podaj też {reference} w każdej dyskusji na GitHubie lub wiadomości na Discordzie dotyczącej tego problemu.\n2. Wybierz **Zatwierdź**, aby wrócić do menu.\n\n[Dowiedz się więcej]({learn_more_url})"
+          },
+          "support_report": {
+            "title": "Raport dla wsparcia",
+            "description": "Ten raport opisuje to zgłoszenie z sekcji Problemy i zawiera ostatnie informacje o panelu, jakimi dysponował Home Assistant. Pominięto numery seryjne, adresy sieciowe sprzętu oraz identyfikatory panelu.\n\nAby rozwiązać problem:\n1. Przeczytaj, [jak korzystać z tego raportu dla pomocy technicznej]({guide_url}).\n2. Sprawdź, czy raport zawiera prywatne informacje, a następnie skopiuj go do [nowego zgłoszenia dotyczącego integracji Panel Assistant]({issue_url}).\n\n[Dowiedz się więcej]({learn_more_url})",
+            "data": {
+              "report": "Raport"
+            },
+            "data_description": {
+              "report": "Kliknij w polu raportu, wybierz „Zaznacz wszystko”, a następnie „Kopiuj”. Opcja „Wyślij do dewelopera” wysyła wszystkie szczegóły."
+            }
+          }
+        },
+        "error": {
+          "send_failed": "Nie udało się wysłać raportu. Wybierz „Raport dla wsparcia”, aby go skopiować, a następnie wklej go do nowego zgłoszenia na stronie {issue_url}."
+        },
+        "abort": {
+          "report_cleared": "Ten problem ustąpił, więc nie ma już czego wysłać.\n\nAby rozwiązać problem:\n1. Przeczytaj, [jak wykorzystywane są raporty dla pomocy technicznej]({guide_url}).\n2. Jeśli problem powróci, otwórz ponownie sekcję Problemy.\n\n[Dowiedz się więcej]({learn_more_url})",
+          "ignored": "To zgłoszenie jest ukryte. Pozostaje na liście ignorowanych problemów i pojawi się ponownie, jeśli problem wystąpi jeszcze raz.\n\nAby rozwiązać problem:\n1. Zapoznaj się z [pomocą dotyczącą sekcji Problemy]({learn_more_url}).\n2. Aby znów je zobaczyć, wybierz „Pokaż ignorowane problemy”.\n\n[Dowiedz się więcej]({learn_more_url})"
+        }
+      }
     }
   },
   "options": {

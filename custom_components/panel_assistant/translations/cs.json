@@ -857,6 +857,9 @@
           }
         }
       },
+      "panel_storage_writes": {
+        "name": "Zapsáno do úložiště za den"
+      },
       "storage_health": {
         "name": "Stav úložiště",
         "state": {
@@ -3645,6 +3648,47 @@
     "panel_storage_low": {
       "title": "Na panelu {panel} dochází místo",
       "description": "Panel {panel} dál funguje, ale na příští aktualizaci aplikace už možná nebude dost místa.\n\nJak problém vyřešit:\n1. Restartujte panel a na výzvu ho odemkněte. Restart může uvolnit místo, které stále zabírají starší verze aplikace.\n2. Pokud se toto upozornění zobrazuje i po deseti minutách, odinstalujte v nastavení systému Android na panelu aplikace, které nepoužíváte. Aplikaci Panel Assistant i její data ponechte na panelu.\n\nJakmile bude dost místa, upozornění samo zmizí.\n\n[Další informace]({learn_more_url})"
+    },
+    "panel_storage_writes": {
+      "title": "{panel} zapisuje do úložiště příliš mnoho",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Vyřešit chybu panelu",
+            "description": "{panel} funguje normálně, ale v poslední době zapisuje do úložiště asi {written} MiB denně. Více než {limit} MiB denně může úložiště předčasně opotřebovat.\n\n1. Nainstalujte každou aktualizaci aplikace, kterou Home Assistant pro tento panel nabídne.\n2. V nastavení Androidu na panelu odeberte aplikace, které nepoužíváte. Panel Assistant a jeho data na panelu ponechte.\n3. Pokud je toto varování po týdnu stále zde, vyberte **Odeslat vývojáři**.\n\nToto varování samo zmizí, jakmile bude panel zapisovat méně.\n\n[Learn more]({learn_more_url})",
+            "menu_options": {
+              "send_report": "Odeslat vývojáři",
+              "support_report": "Zpráva pro podporu",
+              "ignore": "Ignorovat"
+            }
+          },
+          "send_report": {
+            "title": "Odeslat vývojáři",
+            "description": "Po potvrzení se vývojáři Panel Assistant odešle zpráva. Obsahuje tuto opravu, název, adresu, model a identifikátory panelu, jeho poslední známý stav, verze Panel Assistant a Home Assistant a podrobnosti o tomto problému. Zprávu může číst pouze vývojář Panel Assistant.\n\nPostup opravy:\n1. Přečtěte si, [jak se používají zprávy pro podporu]({guide_url}).\n2. Zvolte **Odeslat** a zpráva se odešle. Pokud si ji raději zkopírujete sami, můžete dál použít volbu **Zpráva pro podporu**.\n\n[Další informace]({learn_more_url})"
+          },
+          "report_sent": {
+            "title": "Zpráva odeslána",
+            "description": "Zpráva byla odeslána. Referenční kód vaší zprávy je **{reference}**.\n\nPostup opravy:\n1. [Otevřete na GitHubu hlášení s předvyplněným referenčním kódem]({issue_url}) a připište, co jste dělali. Zprávu může číst pouze vývojář. Pokud o tomto problému píšete v diskusi na GitHubu nebo ve zprávě na Discordu, uveďte i tam {reference}.\n2. Zvolte **Odeslat** pro návrat do nabídky.\n\n[Další informace]({learn_more_url})"
+          },
+          "support_report": {
+            "title": "Zpráva pro podporu",
+            "description": "Tato zpráva popisuje tuto opravu a obsahuje poslední informace, které měl Home Assistant o panelu. Sériová čísla, síťové adresy hardwaru a identifikátory panelu jsou vynechány.\n\nPostup opravy:\n1. Přečtěte si, [jak tuto zprávu pro podporu použít]({guide_url}).\n2. Zkontrolujte, zda zpráva neobsahuje soukromé informace, a poté ji zkopírujte do [nového hlášení problému integrace Panel Assistant]({issue_url}).\n\n[Další informace]({learn_more_url})",
+            "data": {
+              "report": "Zpráva"
+            },
+            "data_description": {
+              "report": "Klikněte do pole se zprávou, použijte „Vybrat vše“ a potom „Kopírovat“. Volba „Odeslat vývojáři“ odešle všechny podrobnosti."
+            }
+          }
+        },
+        "error": {
+          "send_failed": "Zprávu se nepodařilo odeslat. Zvolte „Zpráva pro podporu“, zkopírujte zprávu a vložte ji do nového hlášení na {issue_url}."
+        },
+        "abort": {
+          "report_cleared": "Tento problém už pominul, takže není co odeslat.\n\nPostup opravy:\n1. Přečtěte si, [jak se používají zprávy pro podporu]({guide_url}).\n2. Pokud se problém vrátí, znovu otevřete sekci Opravy.\n\n[Další informace]({learn_more_url})",
+          "ignored": "Tato oprava je skrytá. Zůstane mezi ignorovanými opravami a znovu se objeví, pokud se problém zopakuje.\n\nPostup opravy:\n1. Přečtěte si [nápovědu k sekci Opravy]({learn_more_url}).\n2. Pokud ji chcete znovu vidět, zvolte „Zobrazit ignorované opravy“.\n\n[Další informace]({learn_more_url})"
+        }
+      }
     }
   },
   "options": {

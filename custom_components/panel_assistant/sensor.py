@@ -63,20 +63,25 @@ async def async_setup_entry(
         hass, entry, Platform.SENSOR, async_add_entities, NativeSensor
     )
 
-    sensor = PanelAvailableStorageSensor(entry)
-    added = False
+    free, writes = PanelAvailableStorageSensor(entry), PanelStorageWritesSensor(entry)
+    waiting: list[SensorEntity] = [free, writes]
 
     @callback
-    def add_storage_sensor() -> None:
-        nonlocal added
-        if not added and sensor.history is not None:
-            added = True
-            async_add_entities([sensor])
+    def add_storage_sensors() -> None:
+        ready: list[SensorEntity] = []
+        if free in waiting and free.history is not None:
+            ready.append(free)
+        if writes in waiting and writes.native_value is not None:
+            ready.append(writes)
+        for sensor in ready:
+            waiting.remove(sensor)
+        if ready:
+            async_add_entities(ready)
 
-    add_storage_sensor()
-    if not added:
+    add_storage_sensors()
+    if waiting:
         entry.async_on_unload(
-            entry.runtime_data.coordinator.async_observe_polls(add_storage_sensor)
+            entry.runtime_data.coordinator.async_observe_polls(add_storage_sensors)
         )
 
 
@@ -329,6 +334,40 @@ class PanelAvailableStorageSensor(PanelCoordinatorEntity, SensorEntity):
                 elif pressure in ("warning", "critical"):
                     attributes["owner_action"] = "review_pressure"
         return attributes
+
+
+class PanelStorageWritesSensor(PanelCoordinatorEntity, SensorEntity):
+    """Show how much the panel writes to its flash storage, which wears out."""
+
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+    _attr_has_entity_name = True
+    _attr_translation_key = "panel_storage_writes"
+    _attr_device_class = SensorDeviceClass.DATA_SIZE
+    _attr_native_unit_of_measurement = UnitOfInformation.MEBIBYTES
+    _attr_state_class = SensorStateClass.MEASUREMENT
+
+    def __init__(self, entry: HaPaneldConfigEntry) -> None:
+        """Attach the sensor to the existing panel device."""
+        super().__init__(entry.runtime_data.coordinator)
+        self._entry = entry
+        self._attr_unique_id = f"{entry.entry_id}_panel_storage_writes"
+        self._attr_device_info = DeviceInfo(identifiers={(DOMAIN, entry.entry_id)})
+
+    @property
+    def available(self) -> bool:
+        """The last day's figure stands while the panel is away."""
+        return True
+
+    @property
+    def native_value(self) -> int | None:
+        """MiB written over the last day the panel's counts cover."""
+        storage = async_get_panel_storage(self.coordinator.hass)
+        history = (
+            storage.get(self._entry.entry_id, self._entry.unique_id)
+            if storage
+            else None
+        )
+        return history.written_last_day if history is not None else None
 
 
 class PanelAssistantVersionSensor(SensorEntity):

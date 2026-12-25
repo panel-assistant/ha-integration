@@ -1,0 +1,186 @@
+"""How much a panel writes to its flash storage, shown daily and warned about."""
+
+from typing import Any
+
+import pytest
+from homeassistant.const import EVENT_HOMEASSISTANT_FINAL_WRITE
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import issue_registry as ir
+
+from custom_components.panel_assistant.const import DOMAIN
+from custom_components.panel_assistant.panel_storage import async_setup_panel_storage
+
+from .test_availability import _load
+from .test_panel_storage import FIRST, _http_refresh, _status, _usage
+
+HOUR = 3_600_000
+DAY = 24 * HOUR
+START_KB = 2_349_094_005
+
+
+class _Panel:
+    """A panel whose count of written bytes Home Assistant polls."""
+
+    def __init__(self, hass: HomeAssistant, entry: Any, total_bytes: int) -> None:
+        self.hass, self.entry, self.total_bytes = hass, entry, total_bytes
+        self.now, self.written_kb = FIRST, START_KB
+
+    async def report(self, *, hours: float = 0, mib: int = 0) -> None:
+        self.now += int(hours * HOUR)
+        self.written_kb += mib * 1024
+        usage = _usage(self.now, 400_000_000)
+        usage["total_bytes"] = self.total_bytes
+        usage["emmc"] = {"ext4_lifetime_write_kbytes": self.written_kb}
+        await _http_refresh(self.hass, self.entry, _status(usage))
+        await self.hass.async_block_till_done()
+
+    async def day(self, mib: int) -> None:
+        """One day, read by the panel every six hours."""
+        for _ in range(4):
+            await self.report(hours=6, mib=mib // 4)
+
+    @property
+    def shown(self) -> str | None:
+        entity_id = er.async_get(self.hass).async_get_entity_id(
+            "sensor", DOMAIN, f"{self.entry.entry_id}_panel_storage_writes"
+        )
+        state = self.hass.states.get(entity_id) if entity_id else None
+        return state.state if state else None
+
+    @property
+    def warning(self) -> ir.IssueEntry | None:
+        return ir.async_get(self.hass).async_get_issue(
+            DOMAIN, f"panel_storage_writes_{self.entry.entry_id}"
+        )
+
+
+@pytest.fixture
+async def panel(hass: HomeAssistant, hass_read_only_user: Any) -> _Panel:
+    entry = await _load(hass, hass_read_only_user.id)
+    panel = _Panel(hass, entry, 3_606_081_536)
+    await panel.report()
+    return panel
+
+
+async def test_the_daily_figure_appears_after_a_day_and_follows_the_last_day(
+    panel: _Panel,
+) -> None:
+    await panel.report(hours=23, mib=230)
+    assert panel.shown is None
+
+    await panel.report(hours=1, mib=10)
+    assert panel.shown == "240"
+
+    await panel.day(800)
+    assert panel.shown == "800"
+    # The panel repeats its last count until it reads it again.
+    await panel.report(hours=1)
+    assert panel.shown == "800"
+
+
+async def test_the_warning_needs_days_of_writing_and_clears_by_itself(
+    panel: _Panel,
+) -> None:
+    await panel.day(4000)
+    await panel.day(4000)
+    assert panel.warning is None
+
+    await panel.day(4000)
+    warning = panel.warning
+    assert warning is not None
+    assert warning.severity is ir.IssueSeverity.WARNING
+    assert warning.translation_placeholders is not None
+    assert warning.translation_placeholders["written"] == "4000"
+    assert warning.translation_placeholders["limit"] == "1000"
+
+    # The week's average carries the heavy days until they are a week old.
+    await panel.day(200)
+    assert panel.warning is not None
+    for _ in range(7):
+        await panel.day(200)
+    assert panel.warning is None
+
+
+async def test_the_limit_itself_and_one_day_of_updates_are_no_warning(
+    panel: _Panel,
+) -> None:
+    await panel.day(2400)
+    for _ in range(6):
+        await panel.day(280)
+        assert panel.warning is None
+    for _ in range(8):
+        await panel.day(1000)
+        assert panel.warning is None
+    await panel.day(1100)
+    assert panel.warning is not None
+
+
+async def test_larger_storage_takes_more_writing(
+    hass: HomeAssistant, hass_read_only_user: Any
+) -> None:
+    entry = await _load(hass, hass_read_only_user.id)
+    panel = _Panel(hass, entry, 48 * 1024**3)
+    await panel.report()
+
+    for _ in range(4):
+        await panel.day(12_288)
+    assert panel.warning is None
+    for _ in range(4):
+        await panel.day(16_000)
+    assert panel.warning is not None
+
+
+async def test_the_days_are_kept_over_a_home_assistant_restart(panel: _Panel) -> None:
+    for _ in range(2):
+        await panel.day(4000)
+
+    # Home Assistant stops, which writes what is still to be saved, and starts.
+    hass, entry_id = panel.hass, panel.entry.entry_id
+    hass.bus.async_fire(EVENT_HOMEASSISTANT_FINAL_WRITE)
+    await hass.async_block_till_done()
+    assert await hass.config_entries.async_unload(entry_id)
+    await async_setup_panel_storage(hass)
+    assert await hass.config_entries.async_setup(entry_id)
+    await hass.async_block_till_done()
+    assert panel.shown == "4000"
+
+    await panel.day(4000)
+    assert panel.warning is not None
+
+
+async def test_a_count_that_starts_over_starts_the_days_over(panel: _Panel) -> None:
+    for _ in range(3):
+        await panel.day(4000)
+    panel.written_kb = 500_000
+
+    await panel.report(hours=6)
+    assert panel.shown == "unknown"
+    await panel.day(300)
+    assert panel.shown == "300"
+    for _ in range(2):
+        await panel.day(300)
+    assert panel.warning is None
+
+
+async def test_a_panel_that_cannot_count_its_writes_gets_neither(
+    hass: HomeAssistant, hass_read_only_user: Any
+) -> None:
+    entry = await _load(hass, hass_read_only_user.id)
+    panel = _Panel(hass, entry, 3_606_081_536)
+    for day in range(5):
+        usage = _usage(FIRST + day * DAY, 400_000_000)
+        usage["emmc"] = {"status": "unsupported", "ext4_lifetime_write_kbytes": None}
+        await _http_refresh(hass, entry, _status(usage))
+
+    assert panel.shown is None
+    assert panel.warning is None
+
+
+async def test_the_warning_goes_with_the_panel(panel: _Panel) -> None:
+    for _ in range(3):
+        await panel.day(4000)
+    assert panel.warning is not None
+
+    await panel.hass.config_entries.async_remove(panel.entry.entry_id)
+    assert panel.warning is None

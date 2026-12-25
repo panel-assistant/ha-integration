@@ -857,6 +857,9 @@
           }
         }
       },
+      "panel_storage_writes": {
+        "name": "Written to storage per day"
+      },
       "storage_health": {
         "name": "Storage health",
         "state": {
@@ -1348,6 +1351,47 @@
     "panel_storage_low": {
       "title": "{panel} is running out of storage",
       "description": "{panel} keeps working, but its next app update may not fit.\n\nTo fix:\n1. Restart the panel, and unlock it if it asks. A restart can give back space that earlier versions of the app still take up.\n2. If this warning is still here ten minutes later, remove apps you do not use in the panel’s Android settings. Keep Panel Assistant and its data on the panel.\n\nThis warning clears by itself once there is enough room.\n\n[Learn more]({learn_more_url})"
+    },
+    "panel_storage_writes": {
+      "title": "{panel} writes too much to its storage",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Resolve panel error",
+            "description": "{panel} works normally, but it has written about {written} MiB a day to its storage lately. More than {limit} MiB a day can wear the storage out early.\n\n1. Install any app update that Home Assistant offers for this panel.\n2. Remove apps you do not use in the panel’s Android settings. Keep Panel Assistant and its data on the panel.\n3. If this warning is still here a week later, select **Send to the developer**.\n\nThis warning clears by itself once the panel writes less.\n\n[Learn more]({learn_more_url})",
+            "menu_options": {
+              "send_report": "Send to the developer",
+              "support_report": "Support report",
+              "ignore": "Ignore"
+            }
+          },
+          "send_report": {
+            "title": "Send to the developer",
+            "description": "This sends a report to the Panel Assistant developer: this Repair, the panel's name, address, model and identifiers, its last known status, the Panel Assistant and Home Assistant versions, and the details of this problem. Only the Panel Assistant developer can read it.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Select **Submit** to send the report. **Support report** stays available if you would rather copy it yourself.\n\n[Learn more]({learn_more_url})"
+          },
+          "report_sent": {
+            "title": "Report sent",
+            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. [Open a GitHub issue with this reference filled in]({issue_url}) and add what you were doing. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.\n2. Select **Submit** to return to the menu.\n\n[Learn more]({learn_more_url})"
+          },
+          "support_report": {
+            "title": "Support report",
+            "description": "This report describes this Repair and what Home Assistant last knew about the panel. Serial numbers, network addresses of the hardware and panel identifiers are left out.\n\nTo fix:\n1. Read [how to use this support report]({guide_url}).\n2. Review the report for private information, then copy it into a [new Panel Assistant integration issue]({issue_url}).\n\n[Learn more]({learn_more_url})",
+            "data": {
+              "report": "Report"
+            },
+            "data_description": {
+              "report": "Click inside the report, use Select All, then Copy. Send to the developer sends every detail."
+            }
+          }
+        },
+        "error": {
+          "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
+        },
+        "abort": {
+          "report_cleared": "This problem has cleared, so there is nothing left to send.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Open Repairs again if the problem returns.\n\n[Learn more]({learn_more_url})",
+          "ignored": "This Repair is hidden. It stays under ignored Repairs and returns if the problem happens again.\n\nTo fix:\n1. Read [the Repairs help]({learn_more_url}).\n2. Show ignored Repairs to see it again.\n\n[Learn more]({learn_more_url})"
+        }
+      }
     },
     "permissions_turned_off": {
       "title": "Some app permissions are turned off on {panel}.",

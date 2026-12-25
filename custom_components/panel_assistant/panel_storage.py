@@ -14,6 +14,10 @@ from .const import DOMAIN, MAX_STATUS_INTEGER
 _STORAGE_KEY = f"{DOMAIN}.panel_storage"
 # Maximum epoch milliseconds representable by datetime's UTC calendar.
 _MAX_MEASURED_AT_MS = 253402300799999
+_DAY_MS = 86_400_000
+# One app update writes a few hundred MiB, so a single day says little.
+_WRITE_AVERAGE_MIN_MS = 3 * _DAY_MS
+_WRITE_POINTS_KEPT_MS = 7 * _DAY_MS
 STORAGE_CATEGORIES = (
     "apk",
     "compiled_code",
@@ -37,6 +41,8 @@ class StorageUsage:
     categories: dict[str, int | None]
     # The largest app build the panel says it can take now; its app owns the rule.
     max_app_update_bytes: int | None = None
+    # Everything ever written to the data volume; it survives a panel restart.
+    written_kbytes: int | None = None
 
     @property
     def has_measurement(self) -> bool:
@@ -55,6 +61,7 @@ class StorageUsage:
             "total_bytes": self.total_bytes,
             "categories": dict(self.categories),
             "max_app_update_bytes": self.max_app_update_bytes,
+            "written_kbytes": self.written_kbytes,
         }
 
 
@@ -82,6 +89,14 @@ def parse_storage_usage(value: object) -> StorageUsage | None:
     total = _byte_count(value.get("total_bytes"))
     if available is not None and total is not None and available > total:
         available = None
+    # The panel sends the count inside its flash details; Home Assistant's own
+    # saved copy holds only the count.
+    flash = value.get("emmc")
+    written = (
+        flash.get("ext4_lifetime_write_kbytes")
+        if isinstance(flash, dict)
+        else value.get("written_kbytes")
+    )
     return StorageUsage(
         measured_at_ms=measured_at,
         available_bytes=available,
@@ -90,6 +105,7 @@ def parse_storage_usage(value: object) -> StorageUsage | None:
             key: _byte_count(categories.get(key)) for key in STORAGE_CATEGORIES
         },
         max_app_update_bytes=_byte_count(value.get("max_app_update_bytes")),
+        written_kbytes=_byte_count(written),
     )
 
 
@@ -177,6 +193,48 @@ def _load_counter_baselines(
     return starts
 
 
+def _with_write_point(
+    sample: StorageUsage, points: tuple[CounterBaseline, ...]
+) -> tuple[CounterBaseline, ...]:
+    """Add a new count; the panel reads it every few hours and repeats it between."""
+    written = sample.written_kbytes
+    if written is None or (points and written == points[-1].value):
+        return points
+    if points and written < points[-1].value:
+        # A reset panel, or one that lost power, counts on from less.
+        points = ()
+    oldest = sample.measured_at_ms - _WRITE_POINTS_KEPT_MS
+    return (
+        *(point for point in points if point.measured_at_ms >= oldest),
+        CounterBaseline(written, sample.measured_at_ms),
+    )
+
+
+def _load_write_points(
+    saved: object, latest: StorageUsage
+) -> tuple[CounterBaseline, ...]:
+    points: list[CounterBaseline] = []
+    for record in saved if isinstance(saved, list) else ():
+        if not isinstance(record, dict):
+            continue
+        value = _byte_count(record.get("value"))
+        measured_at = _byte_count(record.get("measured_at_ms"))
+        if value is None or measured_at is None:
+            continue
+        if points and (
+            value <= points[-1].value or measured_at <= points[-1].measured_at_ms
+        ):
+            return ()
+        if 0 < measured_at <= latest.measured_at_ms:
+            points.append(CounterBaseline(value, measured_at))
+    return tuple(points)
+
+
+def _mib_a_day(first: CounterBaseline, last: CounterBaseline) -> int:
+    days = (last.measured_at_ms - first.measured_at_ms) / _DAY_MS
+    return round((last.value - first.value) / 1024 / days)
+
+
 @dataclass(frozen=True, slots=True)
 class StorageHistory:
     """Keep the raw observations and a bounded start per comparable counter."""
@@ -184,6 +242,32 @@ class StorageHistory:
     baseline: StorageUsage
     latest: StorageUsage
     counter_baselines: dict[str, CounterBaseline]
+    write_points: tuple[CounterBaseline, ...] = ()
+
+    @property
+    def written_last_day(self) -> int | None:
+        """MiB a day over the last day the panel's counts cover."""
+        if not self.write_points:
+            return None
+        last = self.write_points[-1]
+        return next(
+            (
+                _mib_a_day(point, last)
+                for point in reversed(self.write_points)
+                if last.measured_at_ms - point.measured_at_ms >= _DAY_MS
+            ),
+            None,
+        )
+
+    @property
+    def written_daily_average(self) -> int | None:
+        """MiB a day over the last week, once three days of it are known."""
+        if not self.write_points:
+            return None
+        first, last = self.write_points[0], self.write_points[-1]
+        if last.measured_at_ms - first.measured_at_ms < _WRITE_AVERAGE_MIN_MS:
+            return None
+        return _mib_a_day(first, last)
 
     def changes(self) -> dict[str, int | None]:
         """Compare each latest value against its own earlier starting point."""
@@ -213,6 +297,8 @@ class StorageHistory:
                 for key, point in self.counter_baselines.items()
             },
             "elapsed_ms": self.latest.measured_at_ms - self.baseline.measured_at_ms,
+            "written_last_day_mib": self.written_last_day,
+            "written_daily_average_mib": self.written_daily_average,
         }
 
 
@@ -263,7 +349,10 @@ class PanelStorage:
                 self._panels[entry.entry_id] = (
                     entry.unique_id,
                     StorageHistory(
-                        baseline, latest, _with_counter_baselines(latest, starts)
+                        baseline,
+                        latest,
+                        _with_counter_baselines(latest, starts),
+                        _load_write_points(record.get("write_points"), latest),
                     ),
                 )
 
@@ -290,7 +379,13 @@ class PanelStorage:
         starts = _with_counter_baselines(
             sample, previous.counter_baselines if previous is not None else {}
         )
-        self._panels[entry_id] = identity, StorageHistory(baseline, sample, starts)
+        writes = _with_write_point(
+            sample, previous.write_points if previous is not None else ()
+        )
+        self._panels[entry_id] = (
+            identity,
+            StorageHistory(baseline, sample, starts, writes),
+        )
         # Coalesce one event loop turn. A longer trailing delay can keep moving
         # as staggered panel polls arrive, leaving no recent baseline on disk.
         self._store.async_delay_save(self._serialize)
@@ -316,6 +411,10 @@ class PanelStorage:
                     key: point.as_dict()
                     for key, point in history.counter_baselines.items()
                 },
+                "write_points": [
+                    {"value": point.value, "measured_at_ms": point.measured_at_ms}
+                    for point in history.write_points
+                ],
             }
             for entry_id, (identity, history) in self._panels.items()
         }

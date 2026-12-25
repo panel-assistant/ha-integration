@@ -1,4 +1,4 @@
-"""The Repair that warns before a panel is too full for its next app update."""
+"""The Repairs about a panel's storage: too full for an update, or worn by writing."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ from homeassistant.helpers import issue_registry as ir
 
 from .const import DOMAIN, help_url
 from .panel_names import panel_display_name
-from .panel_storage import StorageUsage
+from .panel_storage import StorageHistory, StorageUsage
 from .runtime import async_get_panel_updates
 
 ISSUE_PANEL_STORAGE_LOW = "panel_storage_low"
@@ -16,6 +16,12 @@ ISSUE_PANEL_STORAGE_LOW = "panel_storage_low"
 # an update is refused, and ends only once there is clearly more room again.
 _WARN_BELOW = 32 * 1024 * 1024
 _CLEAR_FROM = 64 * 1024 * 1024
+
+ISSUE_PANEL_STORAGE_WRITES = "panel_storage_writes"
+_MIB = 1024 * 1024
+# The limit for a panel with 8 GB of storage. Larger storage takes more writing
+# before it wears out, so it may be rewritten by up to a quarter each day.
+_WRITES_A_DAY_MIB = 1000
 
 
 def storage_issue_id(entry_id: str) -> str:
@@ -53,3 +59,35 @@ def async_reconcile_storage_issue(
             },
             data={"entry_id": entry.entry_id},
         )
+
+
+@callback
+def async_reconcile_storage_writes_issue(
+    hass: HomeAssistant, entry: ConfigEntry, history: StorageHistory
+) -> None:
+    """Follow the panel's average over days; too short a history judges nothing."""
+    average = history.written_daily_average
+    if average is None:
+        return
+    issue_id = f"{ISSUE_PANEL_STORAGE_WRITES}_{entry.entry_id}"
+    limit = max(_WRITES_A_DAY_MIB, (history.latest.total_bytes or 0) // 4 // _MIB)
+    if average <= limit:
+        ir.async_delete_issue(hass, DOMAIN, issue_id)
+        return
+    url = help_url("repair", issue=ISSUE_PANEL_STORAGE_WRITES)
+    ir.async_create_issue(
+        hass,
+        DOMAIN,
+        issue_id,
+        is_fixable=True,
+        severity=ir.IssueSeverity.WARNING,
+        translation_key=ISSUE_PANEL_STORAGE_WRITES,
+        learn_more_url=url,
+        translation_placeholders={
+            "panel": panel_display_name(hass, entry),
+            "written": str(average),
+            "limit": str(limit),
+            "learn_more_url": url,
+        },
+        data={"entry_id": entry.entry_id},
+    )

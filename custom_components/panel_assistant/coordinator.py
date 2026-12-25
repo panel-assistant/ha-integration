@@ -96,7 +96,10 @@ from .repairs_permission import (
 )
 from .repairs_proximity import async_reconcile_proximity_issue
 from .repairs_root import async_reconcile_root_issue
-from .repairs_storage import async_reconcile_storage_issue
+from .repairs_storage import (
+    async_reconcile_storage_issue,
+    async_reconcile_storage_writes_issue,
+)
 from .repairs_upgrade import runs_old_app, speaks_this_protocol
 from .repairs_webview import async_reconcile_webview_issue
 from .runtime import PanelSnapshot, async_get_feed_coordinator
@@ -268,6 +271,8 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
         ):
             storage.async_observe(entry.entry_id, entry.unique_id, sample)
             async_reconcile_storage_issue(self.hass, entry, sample)
+            if (history := storage.get(entry.entry_id, entry.unique_id)) is not None:
+                async_reconcile_storage_writes_issue(self.hass, entry, history)
         super().async_update_listeners()
         if self._entry_id is not None:
             async_dispatcher_send(self.hass, SIGNAL_SIDEBAR, self._entry_id, None)
