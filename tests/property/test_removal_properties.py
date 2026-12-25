@@ -226,7 +226,9 @@ def test_read_firmware_returns_firmware_or_none_and_never_raises(
     async def fake_target(hass, entry):
         if failure == "target":
             raise removal.RemovalError(removal.REASON_ADB_UNREACHABLE)
-        return (object(), object()) if target_found else None
+        return (
+            (SimpleNamespace(local_commands=None), object()) if target_found else None
+        )
 
     async def fake_step(found, step):
         assert step is MoveStep.OBSERVE

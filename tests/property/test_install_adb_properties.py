@@ -129,7 +129,7 @@ def test_firmware_filter_is_stripped_idempotent_and_bounded(value: str) -> None:
     Promised by ``_firmware`` and ``_FIRMWARE_PATTERN`` ("only a short,
     printable token is kept").
     """
-    kept = ia._firmware(value)
+    kept = ia.firmware_number(value)
     stripped = value.strip()
     token = re.fullmatch(r"[0-9A-Za-z][0-9A-Za-z ._+-]{0,79}", stripped, re.ASCII)
     assert (kept is not None) == (token is not None)
@@ -139,7 +139,7 @@ def test_firmware_filter_is_stripped_idempotent_and_bounded(value: str) -> None:
     assert 1 <= len(kept) <= 80
     assert kept.isascii() and kept.isprintable()
     assert kept[0].isalnum()
-    assert ia._firmware(kept) == kept
+    assert ia.firmware_number(kept) == kept
 
 
 @given(
@@ -212,7 +212,9 @@ def test_parse_move_reads_back_what_the_observation_script_prints(
     package, slash, _ = home.partition("/")
     expected = package if slash and package and package != "android" else None
     assert seen.home == expected
-    assert seen.firmware == (ia._firmware(firmware) if firmware is not None else None)
+    assert seen.firmware == (
+        ia.firmware_number(firmware) if firmware is not None else None
+    )
 
 
 @given(NONCES, NONCES, HOMES)
