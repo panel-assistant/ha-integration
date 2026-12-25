@@ -103,9 +103,19 @@ async def async_read_firmware(hass: HomeAssistant, entry: ConfigEntry) -> str | 
         found = await async_app_target(hass, entry)
         if found is None:
             return None
-        return (await _async_step(found, MoveStep.OBSERVE)).firmware
+        observed = await _async_step(found, MoveStep.OBSERVE)
     except RemovalError:
         return None
+    if found[0].local_commands is None or not observed.shelly_installed:
+        return observed.firmware
+    # The app's helper answers with Android's build ID, which never changes on a
+    # Shelly. The app's own status names the Shelly version; one that still
+    # repeats the build ID names nothing a help page could match.
+    coordinator = getattr(getattr(entry, "runtime_data", None), "coordinator", None)
+    status = getattr(getattr(coordinator, "data", None), "status", None)
+    hardware = getattr(status, "panel_assistant_hardware", None) or {}
+    reported = hardware.get("firmware")
+    return reported if reported != observed.firmware else None
 
 
 async def async_remove_app(hass: HomeAssistant, entry: ConfigEntry) -> None:

@@ -594,6 +594,55 @@ async def test_the_risks_link_names_a_shellys_own_firmware(
 
 
 @pytest.mark.parametrize(
+    ("shelly", "reported", "named"),
+    [
+        (True, "2.8.4", "2.8.4"),
+        (True, "RD2A.211001.002", None),
+        (True, None, None),
+        (False, "2.8.4", "RD2A.211001.002"),
+    ],
+    ids=["shelly", "older-app", "no-status", "other-panel"],
+)
+async def test_the_risks_link_over_the_session_names_no_android_build(
+    hass: HomeAssistant,
+    panel: tuple[FakePanel, TestServer],
+    monkeypatch: pytest.MonkeyPatch,
+    shelly: bool,
+    reported: str | None,
+    named: str | None,
+) -> None:
+    """The app's helper reads Android's build ID; the app's status knows better."""
+    _fake, server = panel
+    status = PanelStatus(
+        warning_count=0,
+        capability_count=0,
+        panel_assistant_hardware={"firmware": reported} if reported else None,
+    )
+    target = SimpleNamespace(address="127.0.0.1", local_commands=object())
+    monkeypatch.setattr(
+        removal, "async_app_target", AsyncMock(return_value=(target, None))
+    )
+    monkeypatch.setattr(
+        install_adb,
+        "async_move_step",
+        AsyncMock(
+            return_value=install_adb.MoveObservation(
+                legacy_installed=False,
+                successor_installed=True,
+                home=PACKAGE_ID,
+                firmware="RD2A.211001.002",
+                shelly_installed=shelly,
+            )
+        ),
+    )
+
+    form = await _open_form(hass, _entry(hass, server, status))
+
+    link = URL(form["description_placeholders"]["risks_url"])
+    assert link.query.get("fw") == named
+
+
+@pytest.mark.parametrize(
     "firmware", ["", "x" * 200, "1.0\u0007"], ids=["empty", "too-long", "control"]
 )
 async def test_the_risks_link_reads_without_a_firmware_it_cannot_match(
