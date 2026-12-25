@@ -298,6 +298,25 @@ def async_stop_asking(hass: HomeAssistant, entry: ConfigEntry) -> None:
 
 
 @callback
+def _after_both(
+    hass: HomeAssistant,
+    entry: ConfigEntry,
+    earlier: asyncio.Task[Any],
+    latest: asyncio.Task[Any],
+) -> asyncio.Task[Any]:
+    """End when both have, with the latest one's answer."""
+
+    async def both() -> Any:
+        await asyncio.wait((earlier,))
+        # Ending this wait must not end the work it waits for.
+        return await asyncio.shield(latest)
+
+    return entry.async_create_background_task(
+        hass, both(), f"{DOMAIN} device setup waits for {entry.title}"
+    )
+
+
+@callback
 def async_start(
     hass: HomeAssistant,
     entry: ConfigEntry,
@@ -318,12 +337,12 @@ def async_start(
         return
     if (running := _running(hass, entry.entry_id)) is not None:
         # That pass ends before its next try, and this request gets its own.
-        # With nothing to wait for itself, it keeps an earlier request's wait,
-        # but not the answer of one that is over.
+        # It keeps an earlier request's unfinished wait beside its own, but
+        # not the answer of one that is over.
         waits = running.asked[0] if running.asked is not None else None
-        if waits is not None and waits.done():
-            waits = None
-        running.asked = (after or waits, retry)
+        if waits is not None and not waits.done():
+            after = waits if after is None else _after_both(hass, entry, waits, after)
+        running.asked = (after, retry)
         return
     run = _runs(hass).setdefault(entry.entry_id, _Run())
     run.task = entry.async_create_background_task(

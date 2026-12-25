@@ -415,7 +415,7 @@ async def test_setup_stops_when_the_panel_is_no_longer_the_one_it_checked(
 
     Nor round an approval the panel asks for instead of answering.
     """
-    helper.bootstrap = "silent" if change == "approval_asked" else "launched"
+    helper.bootstrap = "launched"
     connected = await _local_session_panel(
         hass, hass_ws_client, hass_read_only_access_token, panel
     )
@@ -472,7 +472,6 @@ async def test_an_app_that_goes_silent_on_its_whole_session(
     still the panel's to say: over its web port, or on a later try.
     """
     helper.bootstrap = "silent"
-    monkeypatch.setattr(transport_sessions, "MANAGE_TIMEOUT", 0.05)
     connected = await _local_session_panel(
         hass, hass_ws_client, hass_read_only_access_token, panel
     )
@@ -492,6 +491,8 @@ async def test_an_app_that_goes_silent_on_its_whole_session(
                 )
             elif helper.bootstraps:
                 silent.set()
+                # Only the waits nobody will end are cut short.
+                monkeypatch.setattr(transport_sessions, "MANAGE_TIMEOUT", 0.05)
                 if not web_answers:
                     monkeypatch.setattr(HaPaneldClient, "async_get_health", _silent)
                 # The web port reports the same running app as the session did.
@@ -847,6 +848,43 @@ async def test_an_update_that_ends_early_in_a_pass_gets_all_its_tries(
     release_panel_operation(hass, entry.entry_id)
     assert tries == 2 + TRIES
     _assert_left_to_owner(hass, entry)
+
+
+async def test_a_pass_waits_for_all_the_work_requests_held_for_it(
+    hass: HomeAssistant,
+    panel: Any,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Two requests bring their own wait, and the later one's work ends first."""
+    await _prepare_repair(panel)
+    entry = panel.entry
+    attempt = device_setup.async_attempt
+    granted = asyncio.Event()
+    grants = hass.async_create_task(granted.wait())
+    confirmed = hass.async_create_task(asyncio.sleep(0))
+    tries = 0
+
+    async def tried(*args: Any, **kwargs: Any) -> Any:
+        nonlocal tries
+        tries += 1
+        if tries == 1:
+            device_setup.async_start(hass, entry, after=grants)
+            device_setup.async_start(hass, entry, after=confirmed, retry=True)
+            return None
+        assert grants.done(), "a try ran beside the grant repair"
+        return await attempt(*args, **kwargs)
+
+    monkeypatch.setattr(device_setup, "async_attempt", tried)
+    device_setup.async_start(hass, entry)
+    await _pass_ended(hass, entry)
+    for _ in range(20):
+        await asyncio.sleep(0)
+    assert confirmed.done()
+    assert tries == 1
+    granted.set()
+    await _pass_ended(hass, entry)
+    assert tries == 2
+    _assert_finished(hass, entry)
 
 
 async def test_an_update_that_fails_after_try_again_keeps_the_setup(

@@ -3493,7 +3493,6 @@
           "panel_home_pending": "{panel} 尚未確認使用哪個主畫面。如果 Android 顯示主畫面選擇器，請選取 Panel Assistant。等面板回到主畫面後，如果這項修復事項仍未關閉，再次選取「傳送」。",
           "panel_setup_timeout": "Home Assistant 等待 {panel} 完成作業時已逾時。請查看面板是否還有設定或授權提示，再次選取「傳送」。",
           "panel_setup_failed": "Home Assistant could not finish setup on {panel}. Check the panel’s screen for messages, then select Submit again. If it still fails, choose Support report below to get help.",
-          "panel_recovery_refused": "{panel} 上的復原輔助程式一啟動就停止了。請再次選取「傳送」。如果程式再次停止，請傳送支援報告。",
           "cannot_connect": "Home Assistant 未收到面板上 Panel Assistant 的回應。請確認面板已開機、Panel Assistant 正在面板上執行，而且防火牆沒有阻擋 Home Assistant 連線至該應用程式（通常使用連接埠 8888），然後再試一次。",
           "invalid_install_address": "Home Assistant 無法使用這個面板位址。請輸入面板的 IP 位址（例如 192.168.1.20），或是只包含字母、數字、連字號和英文句點的主機名稱。",
           "install_resolution_failed": "Home Assistant 無法在你的網路上依名稱找到面板。請確認面板已開機並連上你的網路，然後再試一次。如果問題持續發生，請重新啟動路由器後再試一次。",
