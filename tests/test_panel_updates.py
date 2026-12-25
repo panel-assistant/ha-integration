@@ -399,6 +399,26 @@ async def test_the_install_is_pinned_to_the_release_chosen(
     assert stable_retry_artifact.get() is None
 
 
+async def test_a_panel_that_reconnects_is_asked_only_after_its_connection_is_answered(
+    hass: HomeAssistant, hass_storage: dict[str, Any]
+) -> None:
+    """The app drops what reaches it before that answer, so the read would fail."""
+    _choice(hass_storage, True)
+    porch = _Panel("b", "Porch", "1.0.0", "1.1.0")
+    porch.offline = True
+    await _fleet(hass, porch)
+    answered = False
+    porch.read = lambda: answered
+
+    # Opening the connection shows the panel available before it is answered.
+    porch.offline = False
+    porch.async_write_ha_state()
+    answered = True
+
+    await hass.async_block_till_done()
+    assert porch.installs == ["1.1.0"]
+
+
 async def test_owner_turns_it_on_and_off(
     hass: HomeAssistant, hass_ws_client: Any, hass_storage: dict[str, Any]
 ) -> None:
@@ -695,7 +715,7 @@ async def test_a_declared_build_behind_an_unchanged_newer_offer_is_installed(
 
     monkeypatch.setattr(update_policy, "PAIRED_APP", ("1.1.0", 900))
     entity._handle_offer_refresh()
-    await hass.async_block_till_done()
+    await hass.async_block_till_done(wait_background_tasks=True)
     assert (entity.state, entity.latest_version) == state
     assert len(calls) == 1
     domain, service, pin = calls[0]
@@ -1569,5 +1589,5 @@ async def test_automatic_updates_wait_for_room_and_then_go_ahead(
 
     report.return_value = StorageUsage(1, None, None, {}, 10**9)
     entity._handle_coordinator_update()
-    await hass.async_block_till_done()
+    await hass.async_block_till_done(wait_background_tasks=True)
     assert [pin[1].version for pin in pins] == ["1.1.0"]
