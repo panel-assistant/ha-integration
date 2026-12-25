@@ -213,11 +213,9 @@ def _renderer_menu(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, Any] | 
     }
 
 
-def _shelly_overlay_menu(
-    hass: HomeAssistant, entry: ConfigEntry
-) -> dict[str, Any] | None:
+def _shelly_overlay_menu(entry: ConfigEntry) -> dict[str, Any] | None:
     """Return Shelly overlay control state for panels with Shelly's launcher."""
-    if not has_shelly_launcher(hass, entry):
+    if not has_shelly_launcher(entry):
         return None
     return {
         "preference": shelly_overlay_preference(entry),
@@ -288,7 +286,7 @@ def _card(
         "version_code": getattr(health, "version_code", None),
         "update": _update(hass, entry.entry_id),
         "renderer": _renderer_menu(hass, entry),
-        "shelly_overlay": _shelly_overlay_menu(hass, entry),
+        "shelly_overlay": _shelly_overlay_menu(entry),
         "address": getattr(address, "host", None),
         "readings": {channel: _reading(shown, channel) for channel in READINGS},
         "screen": {
@@ -521,7 +519,7 @@ async def ws_overview_command(
         connection.send_result(msg["id"], _renderer_menu(hass, entry))
         return
     if channel == "shelly_overlay":
-        if not has_shelly_launcher(hass, entry):
+        if not has_shelly_launcher(entry):
             connection.send_error(
                 msg["id"], "not_supported", "This panel has no such control."
             )
@@ -561,7 +559,7 @@ async def ws_overview_command(
         current = hass.config_entries.async_get_entry(entry.entry_id)
         connection.send_result(
             msg["id"],
-            None if current is None else _shelly_overlay_menu(hass, current),
+            None if current is None else _shelly_overlay_menu(current),
         )
         return
     session = async_get_sessions(hass).get(entry.entry_id)

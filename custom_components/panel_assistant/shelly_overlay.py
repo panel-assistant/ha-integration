@@ -117,9 +117,7 @@ def _coordinator(entry: ConfigEntry) -> Any:
     return getattr(getattr(entry, "runtime_data", None), "coordinator", None)
 
 
-def has_shelly_launcher(
-    hass: HomeAssistant, entry: ConfigEntry, *, snapshot: Any = None
-) -> bool:
+def has_shelly_launcher(entry: ConfigEntry, *, snapshot: Any = None) -> bool:
     """Whether this panel carries Shelly's ``cloud.shelly.stargate`` launcher."""
     observed = shelly_overlay_observed(entry)
     if observed == "absent":
@@ -159,7 +157,7 @@ def async_reconcile_shelly_overlay_issue(
 ) -> None:
     """Show the Repair only when Shelly's overlay is confirmed showing and unwanted."""
     if (
-        has_shelly_launcher(hass, entry, snapshot=snapshot)
+        has_shelly_launcher(entry, snapshot=snapshot)
         and not shelly_overlay_shown(entry)
         and shelly_overlay_is_showing(entry) is True
         and CONF_DEVICE_SETUP_OWED not in entry.data
@@ -341,7 +339,7 @@ async def async_observe_shelly_overlay(
     """Quietly read Shelly's overlay mode over existing ADB trust, never prompting."""
     if (
         hass.is_stopping
-        or not has_shelly_launcher(hass, entry, snapshot=snapshot)
+        or not has_shelly_launcher(entry, snapshot=snapshot)
         or shelly_overlay_shown(entry)
         or CONF_DEVICE_SETUP_OWED in entry.data
     ):

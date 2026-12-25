@@ -287,12 +287,12 @@ def test_has_shelly_launcher_matches_only_shelly_panels(hass: HomeAssistant) -> 
         hass, manufacturer="Shelly", extra_data={CONF_SHELLY_OVERLAY_STATE: "absent"}
     )
 
-    assert has_shelly_launcher(hass, shelly) is True
-    assert has_shelly_launcher(hass, unknown_shelly) is True
-    assert has_shelly_launcher(hass, portal) is False
-    assert has_shelly_launcher(hass, unprofiled_portal) is False
-    assert has_shelly_launcher(hass, sonoff) is False
-    assert has_shelly_launcher(hass, absent) is False
+    assert has_shelly_launcher(shelly) is True
+    assert has_shelly_launcher(unknown_shelly) is True
+    assert has_shelly_launcher(portal) is False
+    assert has_shelly_launcher(unprofiled_portal) is False
+    assert has_shelly_launcher(sonoff) is False
+    assert has_shelly_launcher(absent) is False
 
 
 async def test_options_flow_shows_shelly_buttons_only_on_shelly_and_applies(

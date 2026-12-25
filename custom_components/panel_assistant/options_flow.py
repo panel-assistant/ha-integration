@@ -96,7 +96,7 @@ class HaPaneldOptionsFlow(OptionsFlow):
         if self.context.get("source") == "onboarding":
             return await self.async_step_onboarding()
         options = ["updates", "voice", "send_report", "support_report"]
-        if has_shelly_launcher(self.hass, self.config_entry):
+        if has_shelly_launcher(self.config_entry):
             options.insert(2, "shelly_buttons")
         options.append("owner_report")
         if self._current_panel_health() is not None:

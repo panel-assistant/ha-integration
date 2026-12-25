@@ -1592,9 +1592,7 @@ async def async_attempt(
                 and vendor
                 and not health.home_pending
                 and home in own_homes
-                and not (
-                    shelly_overlay_shown(entry) and has_shelly_launcher(hass, entry)
-                )
+                and not (shelly_overlay_shown(entry) and has_shelly_launcher(entry))
             ):
                 # Native completion can finish HOME before this pass. Finish
                 # vendor commissioning only while the app still owns HOME;

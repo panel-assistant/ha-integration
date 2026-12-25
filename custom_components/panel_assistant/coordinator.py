@@ -1059,7 +1059,7 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
             return
         async_reconcile_shelly_overlay_issue(self.hass, entry, snapshot=snapshot)
         if (
-            not has_shelly_launcher(self.hass, entry, snapshot=snapshot)
+            not has_shelly_launcher(entry, snapshot=snapshot)
             or shelly_overlay_shown(entry)
             or CONF_DEVICE_SETUP_OWED in entry.data
             or shelly_overlay_observed(entry) is not None
