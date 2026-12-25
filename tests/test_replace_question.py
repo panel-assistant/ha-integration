@@ -138,13 +138,13 @@ async def _card(home: Home, panel: Any) -> dict[str, Any]:
         context={"source": "zeroconf"},
         data=_zeroconf_info(discovery_id=panel.did, host=panel.address),
     )
-    assert card["step_id"] == "confirm_discovery"
+    assert card.get("step_id") == "confirm_discovery"
     return await _send(home, card)
 
 
 def _offered(step: dict[str, Any]) -> dict[str, str]:
     """The answers, by what they stand for."""
-    assert step["step_id"] == "replaces", step
+    assert step.get("step_id") == "replaces", step
     options = step["data_schema"].schema["replaces"].config["options"]
     return {option["value"]: option["label"] for option in options}
 
@@ -176,7 +176,7 @@ async def test_the_chosen_panel_is_replaced(home: Home, deleted: bool, new) -> N
         else "Yes, it replaces Study wall (Study), which does not answer",
     }
     consent = await _send(home, question, replaces=entry_id)
-    assert consent["step_id"] == "replace_confirm"
+    assert consent.get("step_id") == "replace_confirm"
     assert not consent["errors"]
     assert consent["description_placeholders"] == {
         "old_panel": markdown_literal("Study wall (Study)"),
@@ -231,12 +231,12 @@ async def test_a_discovered_panel_asks_too(home: Home, new) -> None:
         )
         assert set(_offered(question)) == {NONE, entry_id}
         consent = await _send(home, question, replaces=entry_id)
-        assert consent["step_id"] == "replace_confirm"
+        assert consent.get("step_id") == "replace_confirm"
     question = await home.hass.config_entries.flow.async_configure(question["flow_id"])
 
     end = await _send(home, await _send(home, question, replaces=entry_id))
 
-    assert end["reason"] == "replacement_successful"
+    assert end.get("reason") == "replacement_successful"
     assert home.entry(entry_id).unique_id == new.did
     assert not home.hass.config_entries.flow.async_progress_by_handler(DOMAIN)
 
@@ -314,7 +314,7 @@ async def test_a_card_opened_again_stops_what_was_still_looking(
         step = await configure(consent["flow_id"], {"replaces": second})
     look.set()
 
-    assert (await confirmed)["step_id"] == step["step_id"]
+    assert (await confirmed).get("step_id") == step["step_id"]
     assert _listed(home) == [first, second]
     assert home.entry(first).unique_id == BROKEN.did
     assert home.entry(second).unique_id == THIRD.did
@@ -410,11 +410,11 @@ async def test_an_old_panel_that_answers_keeps_its_place(
 
     refused = await _send(home, consent)
 
-    assert refused["errors"] == {"base": "old_panel_answers"}
+    assert refused.get("errors") == {"base": "old_panel_answers"}
     assert await home.stored() == before
     home.switch_off(BROKEN)
     end = await _send(home, refused)
-    assert end["reason"] == "replacement_successful"
+    assert end.get("reason") == "replacement_successful"
 
 
 @pytest.mark.parametrize("why", ["deleted", "deleted, answers", "app too old"])
@@ -439,7 +439,7 @@ async def test_an_old_panel_that_still_calls_keeps_its_place(
     refused = await _send(home, consent)
 
     # It is told how long to wait for one that calls, also when it answers too.
-    assert refused["errors"] == {"base": "old_panel_called"}
+    assert refused.get("errors") == {"base": "old_panel_called"}
     assert await home.stored() == before
 
 
@@ -469,7 +469,7 @@ async def test_a_place_given_away_in_another_window_stays_there(
     slower = await _send(home, await _add_by_address(home, THIRD), replaces=entry_id)
     quicker = await _send(home, await _add_by_address(home, NEXT), replaces=entry_id)
     end = await _send(home, quicker)
-    assert end["reason"] == "replacement_successful"
+    assert end.get("reason") == "replacement_successful"
     # It connects, and is then switched off to be mounted.
     assert await home.call(NEXT) == "accepted"
     await home.saved(entry_id)
@@ -518,7 +518,7 @@ async def test_a_window_left_at_the_question_cannot_add_the_panel_twice(
     quicker = await _send(home, await _add_by_address(home, NEXT), replaces=entry_id)
     if answer == "replaces":
         late = await _send(home, late, replaces=entry_id)
-    assert (await _send(home, quicker))["reason"] == "replacement_successful"
+    assert (await _send(home, quicker)).get("reason") == "replacement_successful"
 
     end = await _send(home, late, **({"replaces": NONE} if answer == "extra" else {}))
 
@@ -548,7 +548,7 @@ async def test_an_extra_panel_never_deletes_a_finished_replacement(home: Home) -
         slow = asyncio.ensure_future(_send(home, extra, replaces=NONE))
         await until(lambda: reads, "the first window reads the panel")
         configure = home.hass.config_entries.flow.async_configure
-        assert (await configure(consent["flow_id"], {}))["reason"] == (
+        assert (await configure(consent["flow_id"], {})).get("reason") == (
             "replacement_successful"
         )
         answer.set()
@@ -591,7 +591,7 @@ async def test_the_new_panel_is_looked_at_again_after_the_answer(
 
     unreachable = await _send(home, step, **given)
 
-    assert unreachable["errors"] == {"base": "cannot_connect"}
+    assert unreachable.get("errors") == {"base": "cannot_connect"}
     assert _listed(home) == [entry_id]
     assert home.entry(entry_id).unique_id == BROKEN.did
     assert home.place(entry_id) == was
@@ -606,7 +606,7 @@ async def test_the_new_panel_is_looked_at_again_after_the_answer(
     assert set(_offered(asked_again)) == {NONE, entry_id}
     # What was agreed for the first panel is not agreed for this one.
     consent = await _send(home, asked_again, replaces=entry_id)
-    assert consent["step_id"] == "replace_confirm"
+    assert consent.get("step_id") == "replace_confirm"
     assert _listed(home) == [entry_id]
     assert home.place(entry_id) == was
 
@@ -625,7 +625,7 @@ async def test_a_listed_panel_that_still_calls_keeps_its_place(
 
     refused = await _send(home, consent)
 
-    assert refused["errors"] == {"base": "old_panel_called"}
+    assert refused.get("errors") == {"base": "old_panel_called"}
     assert home.entry(entry_id).unique_id == BROKEN.did
     assert home.place(entry_id) == was
 
@@ -636,19 +636,19 @@ async def test_the_wait_the_window_asks_for_is_long_enough(home: Home) -> None:
     consent = await _send(home, await _add_by_address(home, NEXT), replaces=entry_id)
     await home.call(BROKEN)
     refused = await _send(home, consent)
-    assert refused["errors"] == {"base": "old_panel_called"}
+    assert refused.get("errors") == {"base": "old_panel_called"}
     strings = await async_get_translations(home.hass, "en", "config", [DOMAIN])
     text = strings[f"component.{DOMAIN}.config.error.old_panel_called"]
     minutes = re.search(r"wait (\d+) minutes", text)
     assert minutes is not None
     with later(timedelta(minutes=15)):  # its next call may be a moment away
         refused = await _send(home, refused)
-    assert refused["errors"] == {"base": "old_panel_called"}
+    assert refused.get("errors") == {"base": "old_panel_called"}
 
     with later(timedelta(minutes=int(minutes[1]))):
         end = await _send(home, refused)
 
-    assert end["reason"] == "replacement_successful"
+    assert end.get("reason") == "replacement_successful"
 
 
 @pytest.mark.parametrize(
@@ -671,12 +671,12 @@ async def test_a_deleted_panel_is_looked_for_where_it_may_be(
             context={"source": "zeroconf"},
             data=_zeroconf_info(discovery_id=alive.did, host=alive.address),
         )
-        assert card["step_id"] == "confirm_discovery"
+        assert card.get("step_id") == "confirm_discovery"
     consent = await _send(home, await _add_by_address(home, NEXT), replaces=entry_id)
 
     refused = await _send(home, consent)
 
-    assert refused["errors"] == {"base": "old_panel_answers"}
+    assert refused.get("errors") == {"base": "old_panel_answers"}
 
 
 async def test_a_name_cannot_change_the_look_of_the_consent(home: Home) -> None:
@@ -815,7 +815,7 @@ async def test_a_finished_install_asks_and_ends_its_own_work(
         else:
             consent = await _send(home, question, replaces=entry_id)
             end = await _send(home, consent)
-            assert end["reason"] == "replacement_successful"
+            assert end.get("reason") == "replacement_successful"
             joined = home.entry(entry_id)
 
     transition = install.manager.async_transition
@@ -841,13 +841,13 @@ async def test_the_old_panel_is_looked_for_again_after_a_failed_check(
         consent = await _send(home, await install.finish(), replaces=entry_id)
         install.switch_off()
         again = await _send(home, consent)
-        assert again["step_id"] == "install_result"
+        assert again.get("step_id") == "install_result"
         install.switch_on()
         home.switch_on(BROKEN)
 
         refused = await _send(home, again)
 
-    assert refused["errors"] == {"base": "old_panel_answers"}
+    assert refused.get("errors") == {"base": "old_panel_answers"}
     assert not install.is_held
     assert not _listed(home)
 
@@ -949,7 +949,7 @@ async def test_the_question_leaves_an_ignored_card_alone(
 
         end = await _send(home, await _send(home, question, replaces=entry_id))
 
-    assert end["reason"] == "replacement_successful"
+    assert end.get("reason") == "replacement_successful"
     assert _listed(home) == [entry_id]
 
 
@@ -965,7 +965,7 @@ async def test_a_panel_deleted_during_the_install_gives_its_place_too(
         question = await install.finish(entry_id, removed=True)
         end = await _send(home, await _send(home, question, replaces=entry_id))
 
-    assert end["reason"] == "replacement_successful"
+    assert end.get("reason") == "replacement_successful"
     # The new panel may sign in without being asked, as after any install.
     await home.sign_in(replace(install.panel, address="192.0.2.77"), managed=True)
 
@@ -979,7 +979,7 @@ async def test_an_answer_is_not_kept_for_another_address(
     consent = await _send(home, await _add_by_address(home, THIRD), replaces=entry_id)
     home.switch_off(THIRD)
     form = await _send(home, consent)
-    assert form["errors"] == {"base": "cannot_connect"}
+    assert form.get("errors") == {"base": "cannot_connect"}
     install = Install(home, monkeypatch, BROKEN)
     jobs = await config_flow.async_get_install_job_manager(home.hass)
     jobs.async_find_active.return_value = install.receipt
@@ -989,7 +989,7 @@ async def test_an_answer_is_not_kept_for_another_address(
     with install.proven():
         end = await _send(home, form, **{CONF_ADDRESS: install.panel.address})
 
-    assert end["reason"] == "already_configured"
+    assert end.get("reason") == "already_configured"
     assert home.entry(entry_id).unique_id == BROKEN.did
     assert home.place(entry_id) == was
 
@@ -1007,7 +1007,7 @@ async def test_a_deleted_panel_reset_and_added_again_gets_its_place(
     assert _likely(question) == entry_id
     end = await _send(home, await _send(home, question, replaces=entry_id))
 
-    assert end["reason"] == "replacement_successful"
+    assert end.get("reason") == "replacement_successful"
     assert await home.call(again) == "accepted"
     assert home.place(entry_id) == was
 
@@ -1054,7 +1054,7 @@ async def test_an_extra_panel_at_a_silent_ones_address_is_installed_again(
             context={"source": SOURCE_USB_INSTALL},
             data={CONF_ADDRESS: extra.address},
         )
-        assert end["reason"] == "already_configured"
+        assert end.get("reason") == "already_configured"
         assert again.setup.call_args.args[1] is home.entry(extra_id)
     else:
         with again.proven():
