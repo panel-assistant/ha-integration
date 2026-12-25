@@ -714,6 +714,10 @@ class InstallJobManager:
                         ) and failure is None:
                             failure = InstallJobStoreError()
 
+            if failure is not None and verified == jobs:
+                # The disk holds these endings although the save reported an
+                # error. No later read tells of them: they have already ended.
+                self._announce_endings(jobs)
             if cancellation is not None and (failure is not None or verified is None):
                 raise cancellation from failure
             if failure is not None:
@@ -728,30 +732,7 @@ class InstallJobManager:
         except Exception as err:
             self._invalidate_cache()
             raise InstallJobStoreError from err
-        for job_id, receipt in verified.items():
-            previous = self._jobs.get(job_id) if self._jobs is not None else None
-            if (
-                receipt.phase in {InstallPhase.FAILED, InstallPhase.RECOVERY_REQUIRED}
-                and (previous is None or not previous.is_terminal)
-                and not (
-                    receipt.failure_stage is InstallPhase.HEALTHY_UNCLAIMED
-                    and receipt.result_subcode in _QUIET_END_SUBCODES
-                )
-            ):
-                record_install_failure(self._hass, receipt)
-                _LOGGER.warning(
-                    "Panel Assistant install failure panel=%s stage=%s "
-                    "subcode=%s result=%s job=%s",
-                    receipt.target.address,
-                    receipt.failure_stage.value if receipt.failure_stage else "unknown",
-                    receipt.result_subcode or "unknown",
-                    receipt.result_code.value if receipt.result_code else "unknown",
-                    receipt.job_id,
-                )
-            elif receipt.phase is InstallPhase.CONSUMED and (
-                previous is None or previous.phase is not InstallPhase.CONSUMED
-            ):
-                clear_install_failure(self._hass, receipt)
+        self._announce_endings(verified)
         self._jobs = verified
         self._reconcile_claims()
         # A cancelled caller may still have committed a verified terminal
@@ -779,6 +760,33 @@ class InstallJobManager:
             if cancellation is not None:
                 self._invalidate_cache()
                 raise cancellation from cleanup_error
+
+    def _announce_endings(self, saved: dict[str, InstallJobReceipt]) -> None:
+        """Raise or clear the Repair of each install these saved receipts end."""
+        for job_id, receipt in saved.items():
+            previous = self._jobs.get(job_id) if self._jobs is not None else None
+            if (
+                receipt.phase in {InstallPhase.FAILED, InstallPhase.RECOVERY_REQUIRED}
+                and (previous is None or not previous.is_terminal)
+                and not (
+                    receipt.failure_stage is InstallPhase.HEALTHY_UNCLAIMED
+                    and receipt.result_subcode in _QUIET_END_SUBCODES
+                )
+            ):
+                record_install_failure(self._hass, receipt)
+                _LOGGER.warning(
+                    "Panel Assistant install failure panel=%s stage=%s "
+                    "subcode=%s result=%s job=%s",
+                    receipt.target.address,
+                    receipt.failure_stage.value if receipt.failure_stage else "unknown",
+                    receipt.result_subcode or "unknown",
+                    receipt.result_code.value if receipt.result_code else "unknown",
+                    receipt.job_id,
+                )
+            elif receipt.phase is InstallPhase.CONSUMED and (
+                previous is None or previous.phase is not InstallPhase.CONSUMED
+            ):
+                clear_install_failure(self._hass, receipt)
 
     async def _async_store_save(self, document: dict[str, Any]) -> None:
         """Enter Store's immediate-write path without an intervening yield."""

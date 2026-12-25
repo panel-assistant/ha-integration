@@ -88,7 +88,7 @@ def _patched(issues, live_entries=(), named=()):
         log.reports.append(issue_id)
         registry.issues.pop((DOMAIN, issue_id), None)
 
-    async def ended_failures(_hass):
+    async def by_saved_reports(_hass):
         """Judged by the saved reports, which this fake registry has none of."""
 
     async def failure_ids(_hass):
@@ -113,12 +113,14 @@ def _patched(issues, live_entries=(), named=()):
             "ir",
             "async_delete_ended_failures",
             "async_delete_issue_and_report",
+            "async_restore_install_failures",
             "async_update_failure_entry_ids",
             "async_restore_update_failure",
         )
     }
     entry_issues.ir = fake_ir
-    entry_issues.async_delete_ended_failures = ended_failures
+    entry_issues.async_delete_ended_failures = by_saved_reports
+    entry_issues.async_restore_install_failures = by_saved_reports
     entry_issues.async_delete_issue_and_report = delete_and_report
     entry_issues.async_update_failure_entry_ids = failure_ids
     entry_issues.async_restore_update_failure = restore

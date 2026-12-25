@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import asyncio
 from collections import Counter
-from collections.abc import Callable, Coroutine
+from collections.abc import Callable, Coroutine, Iterator
 from contextlib import ExitStack, suppress
 from dataclasses import dataclass
 from datetime import datetime, timedelta
@@ -54,6 +54,7 @@ from custom_components.panel_assistant.client import PanelHealth, normalize_addr
 from custom_components.panel_assistant.client_errors import CannotConnectError
 from custom_components.panel_assistant.config_flow import HaPaneldConfigFlow
 from custom_components.panel_assistant.const import DOMAIN
+from custom_components.panel_assistant.entry_issues import async_reconcile_issues
 from custom_components.panel_assistant.install_artifacts import (
     ArtifactCustodyError,
     ArtifactErrorCode,
@@ -296,11 +297,8 @@ class InstallMachine(RuleBasedStateMachine):
         self.refused_at = ""
         # Each time Home Assistant went down, and whether by a power cut.
         self.downs: list[tuple[datetime, bool]] = []
-        self.starts: set[str] = set()
         # Installs a fault left with no worker since the last start.
         self.left: set[str] = set()
-        # Installs whose failure was saved although the save reported an error.
-        self.untold: set[str] = set()
         save = Store.async_save
         self.home = VirtualHome(Path(folder), self._start)
         for owner, name, value in (
@@ -379,10 +377,9 @@ class InstallMachine(RuleBasedStateMachine):
     def _unsaved(self, at: str, delay: int) -> bool:
         """What a receipt did last before going down may be missing elsewhere.
 
-        The receipt is on disk at once, its entry a second later and its Repair
-        ten seconds later, or three minutes when it ended during a start. A stop
-        drops the Repair of a receipt still being read back. A start never
-        compares them again.
+        The receipt is on disk at once, its entry a second later. Its report
+        follows as soon as the receipt is read back, and a start raises or ends
+        the Repair by that report. A start never compares the receipts again.
         """
         before = [(down - datetime.fromisoformat(at), cut) for down, cut in self.downs]
         return any(
@@ -400,6 +397,7 @@ class InstallMachine(RuleBasedStateMachine):
             hass, now=self._now
         )
         self.left -= {receipt.job_id for receipt in self._unfinished()}
+        await async_reconcile_issues(hass)
         await _async_resume_install_jobs(hass)
         if self.faults:
             self.left |= {receipt.job_id for receipt in self._unfinished()}
@@ -418,10 +416,7 @@ class InstallMachine(RuleBasedStateMachine):
             if not self.bad_save:
                 self._met_a_fault(stops_a_worker=True)
                 if self.save_lands:
-                    going = {receipt.job_id for receipt in self._unfinished()}
                     await real(store, data)
-                    going -= {receipt.job_id for receipt in self._unfinished()}
-                    self.untold |= going
                     self.left.update(
                         receipt.job_id
                         for receipt in self._unfinished()
@@ -709,7 +704,6 @@ class InstallMachine(RuleBasedStateMachine):
             self.home.stop()
         self.downs.append((self.home.clock.utcnow(), cut))
         self.home.clock.now += 1
-        self.starts.add(self._now())
         self.home.start()
 
     @rule(seconds=st.sampled_from([60, 16 * 60, 25 * 60 * 60]))
@@ -807,15 +801,7 @@ class InstallMachine(RuleBasedStateMachine):
         at = newest
         while True:
             right |= {failed for when, failed in events if when == at}
-            # Known defect: nothing tells of a failure whose save went wrong
-            # and landed all the same.
-            untold = any(
-                self.endings[job_id][0] == at
-                for job_id in self.untold & self.endings.keys()
-            )
-            if not at or not (
-                untold or self._unsaved(at, 180 if at in self.starts else 10)
-            ):
+            if not at or not self._unsaved(at, 0):
                 break
             at = max(when for when, _ in events if when < at)
         repair = self._repair()
@@ -884,6 +870,104 @@ def test_one_thing_happens(
         machine.receipts_tell_the_truth()
     finally:
         machine.teardown()
+
+
+@pytest.fixture
+def machine() -> Iterator[InstallMachine]:
+    machine = InstallMachine()
+    try:
+        yield machine
+    finally:
+        machine.teardown()
+
+
+REFUSED_DOWNLOAD = Fault("download", "refused", happened=False)
+
+
+def _install(
+    machine: InstallMachine,
+    fault: Fault | None = None,
+    pause: tuple[str, int] | None = None,
+) -> None:
+    machine.add_panel(pause=pause, finish=True, fault=fault, quiet=False, found="empty")
+
+
+def _cut_power(machine: InstallMachine) -> None:
+    """Within the ten seconds Home Assistant takes to save its Repairs."""
+    machine.home.pass_time(1)
+    machine.restart(cut=True, fault=None)
+
+
+def test_a_failed_install_keeps_its_repair_through_a_power_cut(
+    machine: InstallMachine,
+) -> None:
+    _install(machine, REFUSED_DOWNLOAD)
+    machine.home.pass_time(1)
+    told = machine._repair()
+    assert told is not None
+    _cut_power(machine)
+    kept = machine._repair()
+    assert kept is not None
+    assert kept.translation_key == told.translation_key
+    assert kept.translation_placeholders == told.translation_placeholders
+
+
+def test_a_repair_ended_by_a_later_install_stays_away_after_a_power_cut(
+    machine: InstallMachine,
+) -> None:
+    _install(machine, REFUSED_DOWNLOAD)
+    machine.wait(60)
+    assert machine._repair() is not None
+    _install(machine)
+    machine.home.pass_time(1)
+    assert machine._repair() is None
+    _cut_power(machine)
+    assert machine._repair() is None
+
+
+def test_a_cleared_install_repair_stays_away_after_a_power_cut(
+    machine: InstallMachine,
+) -> None:
+    _install(machine, REFUSED_DOWNLOAD)
+    machine.wait(60)
+    machine.clear_error()
+    assert machine._repair() is None
+    _cut_power(machine)
+    assert machine._repair() is None
+
+
+def test_a_failure_whose_save_landed_with_an_error_has_its_repair(
+    machine: InstallMachine,
+) -> None:
+    _install(machine, REFUSED_DOWNLOAD, pause=("download", 0))
+    # The receipt's details are saved first, then the receipt.
+    machine.break_save(save=2, lands=True)
+    machine.home.pass_time(1)
+    assert [job.phase for job in machine.receipts()] == [P.FAILED]
+    assert machine._repair() is not None
+    _cut_power(machine)
+    assert machine._repair() is not None
+
+
+def test_a_failure_that_never_reached_the_disk_has_no_repair_yet(
+    machine: InstallMachine,
+) -> None:
+    _install(machine, REFUSED_DOWNLOAD, pause=("download", 0))
+    machine.break_save(save=2, lands=False)
+    machine.home.pass_time(1)
+    assert [job.is_terminal for job in machine.receipts()] == [False]
+    assert machine._repair() is None
+
+
+def test_an_install_ended_at_a_start_by_a_save_with_an_error_has_its_repair(
+    machine: InstallMachine,
+) -> None:
+    _install(machine, pause=("stage", 0))
+    machine.break_save(save=2, lands=True)
+    machine.restart(cut=True, fault=None)
+    machine.home.pass_time(1)
+    assert [job.phase for job in machine.receipts()] == [P.FAILED]
+    assert machine._repair() is not None
 
 
 def test_install_sequences() -> None:
