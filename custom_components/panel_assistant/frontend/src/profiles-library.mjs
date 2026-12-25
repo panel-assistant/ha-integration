@@ -223,7 +223,7 @@ export class ProfilesLibrary {
       }
     });
     this.#$('new').addEventListener('click',()=>{if(this.#dirty||this.#busy||this.#loadingKey!==null)return;this.#request++;this.#status='';this.#error=false;this.#key='';this.#editKey='';this.#copy=true;this.#setText(freshYaml,true);this.#dirty=true;this.#edits++;this.#editor.focus();this.render();});
-    this.#$('fork').addEventListener('click',()=>{if(this.#busy||this.#loadingKey!==null)return;this.#copy=true;this.#editKey='';this.#editor.unlock();this.#editor.focus();this.#dirty=true;this.#edits++;this.#status='forkHelp';this.render();});
+    this.#$('fork').addEventListener('click',()=>{if(this.#busy||this.#loadingKey!==null)return;this.#copy=true;this.#editKey='';this.#editor.startCopy();this.#editor.focus();this.#dirty=true;this.#edits++;this.#status='forkHelp';this.render();});
     this.#$('discard').addEventListener('click',()=>{this.#dirty=false;this.#edits++;this.#status='';this.#error=false;this.#copy=false;this.#editKey='';this.#setText('',false);
       // Discard loads the current version: for a custom profile that is its logical head, even if the open revision was replaced.
       const open=this.#library.profile(this.#key),logical=p=>p.profile_id??`${p.source}:${p.ref.id}`;
@@ -303,12 +303,13 @@ export class ProfilesLibrary {
   // Text arriving from the library, a save or a capture. Supplied profiles stay read-only until
   // Edit a copy; old issues no longer describe the new text.
   // `loaded` names the profile whose text this is; Send acts only on a profile whose text the editor holds.
-  #setText(value, editable, loaded = '') {
+  // `same`: it is still the profile that was open, as after its own Save.
+  #setText(value, editable, loaded = '', same = false) {
     this.#loadedKey = loaded;
     // A Check result describes the text it checked: new text drops it, its status and any reply still on its way.
     this.#validating++;
     if (this.#checkedKey) { this.#checkedKey = ''; if (this.#statusFor === this.#target) { this.#status = ''; this.#error = false; this.#statusFor = ''; } }
-    this.#editor.setText(value, editable);
+    this.#editor.setText(value, editable, same);
   }
 
   #changed() {
@@ -446,7 +447,7 @@ export class ProfilesLibrary {
       this.#key='';this.#editKey='';this.#copy=false;this.#setText('',false);
     }
     // A clean latest revision that another save has replaced is now history: read-only, with nothing to save over.
-    if(this.#editKey&&!this.#dirty&&this.#library.profile(this.#editKey)?.is_head===false){this.#editKey='';this.#loadedLatest=false;this.#setText(this.#editor.text,false,this.#loadedKey);}
+    if(this.#editKey&&!this.#dirty&&this.#library.profile(this.#editKey)?.is_head===false){this.#editKey='';this.#loadedLatest=false;this.#setText(this.#editor.text,false,this.#loadedKey,true);}
   }
   // Reads every online panel's catalogue, or only those in `only`. Each answer lands as it arrives (PanelObservations);
   // the tab is drawn once the sweep ends.
@@ -635,7 +636,7 @@ export class ProfilesLibrary {
         // deleted it: the next Save then conflicts and says so (sharedReplaced); only Edit a copy makes a new profile.
         const pending=action==='save'&&edits!==this.#edits;
         if(action==='save'||edits===this.#edits){this.#key=view.profile.key;this.#copy=false;this.#editKey=head||pending?view.profile.key:'';this.#loadedLatest=head;}
-        if(edits===this.#edits){this.#setText(view.profile.yaml,head,view.profile.key);this.#dirty=false;}
+        if(edits===this.#edits){this.#setText(view.profile.yaml,head,view.profile.key,action==='save');this.#dirty=false;}
         else if(action==='save')this.#loadedKey=view.profile.key;
         this.#status=edits!==this.#edits?'unsaved':!head?'revisionHistory':editsShared?'savedFollowing':'saved';
         await this.load();

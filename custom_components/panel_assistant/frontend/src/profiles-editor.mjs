@@ -33,7 +33,7 @@ function issueRange(yaml, issue) {
 // Check, its height and its full window. It knows nothing of which profile the text belongs to.
 export class ProfilesEditor {
   #root; #host; #changedByHand; #moved;
-  #editor; #editable=false; #quiet=false; #started=false; #theme=''; #language;
+  #editor; #plain; #codeEditor=null; #editable=false; #quiet=false; #started=false; #theme=''; #language;
   #schema=null; #issues=null; #diff=null;
   #$ = id => this.#root.querySelector(`#pr-${id}`);
   get #m() { return frontendMessages('profiles',this.#host.hass()?.language); }
@@ -45,7 +45,7 @@ export class ProfilesEditor {
     this.#root=root; this.#host=host; this.#changedByHand=changed; this.#moved=moved;
     // The page's textarea is the editor until the app's coloured editor loads, and stays if it never
     // does. Everything reads and writes the text through this object.
-    this.#editor = createProfileEditor(this.#$('editor'), {
+    this.#editor = this.#plain = createProfileEditor(this.#$('editor'), {
       textarea: this.#$('yaml'),
       codeEditor: null,
       readOnly: true,
@@ -70,14 +70,22 @@ export class ProfilesEditor {
 
   get text() { return this.#editor.getValue(); }
 
-  // Text the page puts in, which is not an edit; old issues and changes do not describe it.
-  setText(value,editable) {
+  // Text the page puts in, which is not an edit; old issues and changes do not describe it. same: it is still the
+  // profile that was open, so the owner's own undo steps stay.
+  setText(value,editable,same=false) {
     this.#editable=editable;this.#issues=null;this.#diff=null;
-    this.#quiet=true;
-    try{this.#editor.setValue(value);this.#editor.setReadOnly(!editable);}finally{this.#quiet=false;}
+    // Undo must not reach another profile's text, so each profile gets a coloured editor of its own.
+    if(this.#codeEditor&&!(same&&value===this.text))this.#create(value);
+    else{if(value!==this.text)this.#editor.setValue(value);this.#editor.setReadOnly(!editable);}
     this.#render();
   }
-  unlock() { this.#editable=true;this.#editor.setReadOnly(false); }
+  // The open text becomes a copy's own: it can be edited, and Undo stops at it, as for any other profile. A Check of it still holds.
+  startCopy() {
+    this.#editable=true;
+    if(this.#codeEditor)this.#create(this.text);
+    else this.#editor.setReadOnly(false);
+    this.#render();
+  }
   setSchema(fields) { this.#schema=fields;this.#editor.setSchema(fields??[]); }
   // What a Check found (null before one; an issue without words of its own names a page text by `key`), and the panel's comparison with its active profile when it sent one.
   report(issues,diff=null) { this.#issues=issues;this.#diff=diff;this.#render(); }
@@ -147,31 +155,39 @@ export class ProfilesEditor {
       this.#started = false;
       return;
     }
+    this.#codeEditor = codeEditor;
+    this.#create(this.text);
+    this.#render();
+  }
+  // Puts a new coloured editor holding value in place of the current one, or the plain field when it cannot be made.
+  #create(value) {
     const host = this.#$('editor');
-    let editor;
+    const previous = this.#editor;
+    host.hidden = false;
     this.#quiet = true;
     try {
-      host.hidden = false;
-      editor = codeEditor.create(host, {
-        value: this.text,
+      this.#editor = this.#codeEditor.create(host, {
+        value,
         readOnly: !this.#editable,
         theme: this.#wantedTheme ?? undefined,
         invalidDiagnostic: this.#m.invalidProfile,
         onChange: () => this.#changed(),
       });
     } catch {
-      host.hidden = true;
-      return;
+      this.#codeEditor = null;
+      this.#editor = this.#plain;
+      this.#plain.setValue(value);
+      this.#plain.setReadOnly(!this.#editable);
     } finally {
       this.#quiet = false;
     }
-    this.#$('yaml').hidden = true;
-    // The visible label names the textarea just hidden, so the coloured editor takes its name from it here.
+    previous.destroy?.();
+    host.hidden = !this.#codeEditor;
+    this.#$('yaml').hidden = !!this.#codeEditor;
+    // The visible label names the hidden textarea, so the coloured editor takes its name from it here.
     host.querySelector?.('.cm-content')?.setAttribute('aria-labelledby', 'pr-yaml-label');
-    this.#editor = editor;
     this.#theme = this.#wantedTheme ?? '';
-    if (this.#schema) editor.setSchema(this.#schema);
-    this.#render();
+    if (this.#schema) this.#editor.setSchema(this.#schema);
   }
 
   // One row per issue, by severity, and the same issues marked in the editor where they can be placed.

@@ -882,12 +882,15 @@ test('a page that is gone cannot bring back a draft the new page has saved',asyn
 });
 
 // The app's coloured editor as the page sees it: like the real one, it reports every text change, its own included.
+// `made` holds the ones on the page.
 function colouredEditor(made) {
   return {create(host,options){
     const editor={options,value:options.value,readOnly:options.readOnly,schemas:[],getValue:()=>editor.value,
       setValue:v=>{editor.value=v;options.onChange(v);},setReadOnly:v=>{editor.readOnly=v;},setSchema:v=>{editor.schemas.push(v);},
-      setDiagnostics(){},setTheme(){},focus(){}};
-    made.push(editor);return editor;
+      setDiagnostics(){},setTheme(){},focus(){},destroy(){made.splice(made.indexOf(editor),1);}};
+    made.push(editor);
+    host.querySelector=()=>({setAttribute(name,value){made[0][name]=value;}}); // the first editor in the page, as a browser finds it
+    return editor;
   }};
 }
 
@@ -896,9 +899,14 @@ test('text the page puts in the coloured editor is not an edit, and schema hints
   const head={key:'custom:head',profile_id:'shared',is_head:true,source:'custom',ref:ref('panel','h'),display_name:'Shared',yaml:'schema: 2\nid: panel\n'};
   f.state.profiles.push(head);globalThis.ProfileCodeEditor=colouredEditor(made);
   try {
-    const {$}=await open(f);const [editor]=made;
-    assert.deepEqual(editor.schemas.at(-1),fields);
-    await pick($,head.key);
+    const {$}=await open(f);
+    assert.deepEqual(made[0].schemas.at(-1),fields);
+    await pick($,stock.key);await pick($,head.key);
+    assert.equal(made.length,1,'the editor of the text before is gone');
+    const [editor]=made;
+    assert.equal(editor.readOnly,false);
+    assert.deepEqual(editor.schemas.at(-1),fields,'the editor for this text has the hints too');
+    assert.equal(editor['aria-labelledby'],'pr-yaml-label','and its name for a screen reader');
     head.is_head=false;f.state.profiles.push({...head,key:'custom:newer',is_head:true,ref:ref('panel','n')});f.state.generation++;
     await f.hass.notice('profiles');await settle();
     assert.equal(editor.readOnly,true);
