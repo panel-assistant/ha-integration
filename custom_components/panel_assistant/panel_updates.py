@@ -426,9 +426,13 @@ class PanelUpdates:
                     # The last poll can be older than what an update has shown
                     # since, and a Repair goes before the poll that proved its
                     # panel is published. Read it, then pick again.
-                    read = entry_id
-                    if not await entity.async_read_panel():
-                        self._attempted[entry_id] = (target, time.monotonic())
+                    # A panel that reconnects meanwhile is due at once again.
+                    self._attempted[entry_id] = (target, time.monotonic())
+                    if await entity.async_read_panel():
+                        read = entry_id
+                        self._attempted.pop(entry_id, None)
+                    else:
+                        read = None
                         self._schedule_retry(entry_id)
                     continue
                 read = None

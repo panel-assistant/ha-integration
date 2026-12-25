@@ -99,6 +99,8 @@ class _Panel(UpdateEntity):
         self.asked = 0
         # A new read of the panel, and whether it answers.
         self.read: Callable[[], bool] = lambda: True
+        # Holds that read open until it is set.
+        self.reading: asyncio.Event | None = None
         # The offered build's versionCode.
         self.code = 900
         self.sha256 = "0" * 64
@@ -126,6 +128,8 @@ class _Panel(UpdateEntity):
         return str(latest), _artifact(str(latest), self.code, self.sha256)
 
     async def async_read_panel(self) -> bool:
+        if self.reading is not None:
+            await self.reading.wait()
         return self.read()
 
     async def async_install(self, version: str | None, backup: bool, **_: Any) -> None:
@@ -423,6 +427,28 @@ async def test_a_panel_that_reconnects_is_asked_only_after_its_connection_is_ans
     answered = True
 
     await hass.async_block_till_done()
+    assert porch.installs == ["1.1.0"]
+
+
+async def test_a_panel_that_reconnects_while_it_is_asked_is_asked_again(
+    hass: HomeAssistant, hass_storage: dict[str, Any]
+) -> None:
+    """Its connection went before it answered: the new one gets the update."""
+    _choice(hass_storage, True)
+    porch = _Panel("b", "Porch", "1.0.0", "1.1.0")
+    answers = iter((False, True))
+    porch.read = lambda: next(answers)
+    porch.reading = asyncio.Event()
+    await _fleet(hass, porch)
+
+    for offline in (True, False):
+        porch.offline = offline
+        porch.async_write_ha_state()
+        await hass.async_block_till_done()
+    assert porch.installs == []
+
+    porch.reading.set()
+    await hass.async_block_till_done(wait_background_tasks=True)
     assert porch.installs == ["1.1.0"]
 
 
