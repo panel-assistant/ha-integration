@@ -46,12 +46,7 @@ async def test_saved_repairs_get_links_without_raising_the_fault_again(
 ) -> None:
     """An upgrade must also fix existing, possibly dismissed Repairs."""
     if key.startswith("installer_failure"):
-        # Every version that raised one saved its report with it.
-        hass_storage[f"{DOMAIN}.failure_repairs"] = {
-            "version": 1,
-            "key": f"{DOMAIN}.failure_repairs",
-            "data": {"saved_repair": {"events": [{"kind": "update"}]}},
-        }
+        _save_report(hass_storage)
     registry = ir.async_get(hass)
     ir.async_create_issue(
         hass,
@@ -97,9 +92,10 @@ async def test_saved_repairs_get_links_without_raising_the_fault_again(
     ],
 )
 async def test_a_saved_failure_repair_keeps_the_help_section_it_shares(
-    hass: HomeAssistant, key: str, topic: str
+    hass: HomeAssistant, hass_storage: dict[str, Any], key: str, topic: str
 ) -> None:
     """These explanations have no section of their own on the help page."""
+    _save_report(hass_storage)
     ir.async_create_issue(
         hass,
         DOMAIN,
@@ -332,3 +328,12 @@ async def test_retired_standalone_webview_repair_is_absent_from_core(
     assert strings
     assert not any(key.startswith(f"{prefix}panel_webview.") for key in strings)
     assert any(key.startswith(f"{prefix}installer_failure_update.") for key in strings)
+
+
+def _save_report(hass_storage: dict[str, Any]) -> None:
+    # Every version that raised one saved its report with it.
+    hass_storage[f"{DOMAIN}.failure_repairs"] = {
+        "version": 1,
+        "key": f"{DOMAIN}.failure_repairs",
+        "data": {"saved_repair": {"events": [{"kind": "update"}]}},
+    }
