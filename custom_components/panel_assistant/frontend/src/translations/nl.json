@@ -543,7 +543,7 @@
     "search": "Deze pagina doorzoeken",
     "entityId": "Entiteits-ID",
     "addPin": "Entiteit vastzetten",
-    "entitiesHelp": "Elke wijziging van de modus wordt meteen opgeslagen. ‘Automatisch’ wist de keuze om een entiteit vast te zetten of uit te sluiten. Met ‘Vastgezet’ sla je de keuze op om de entiteit op te nemen. Met ‘Uitgesloten’ sla je de keuze op om de entiteit uit te sluiten. Vink entiteiten aan om er meerdere in één bewerking te wijzigen. De vinkjes blijven staan als je naar een andere pagina gaat. Je kunt elke bij Home Assistant bekende entiteits-ID vastzetten, ook als de entiteit geen actuele status heeft. Zoeken filtert alleen deze pagina.",
+    "entitiesHelp": "Each change is saved at once, and panels that use this dashboard with Entity filtering on follow it. Pinned includes the entity on those panels; Excluded stops sending it; Automatic clears either choice, so Panel Assistant decides. Tick entities to change several in one edit; ticks are kept from page to page. Pin an entity id known to Home Assistant, including one without a current state. Search only filters this page.",
     "noEntities": "Geen overeenkomende entiteiten.",
     "previous": "Vorige",
     "next": "Volgende",

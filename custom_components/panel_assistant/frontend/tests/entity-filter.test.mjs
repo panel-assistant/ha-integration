@@ -208,6 +208,14 @@ test('page-local search is honest and keeps matching later-page results reachabl
   assert.ok(mode($, 'sensor.item_100'));
 });
 
+test('the help above the choices says what each one does on the panels, with About closed', async () => {
+  const { hass } = server(); const { $ } = await mount(hass, false, '/all/entities'); await settle();
+  assert.ok(!$('#ef-about').open);
+  const help = $('#ef-entities-help').textContent;
+  assert.match(help, /panels that use this dashboard with Entity filtering on/i);
+  assert.match(help, /Excluded stops sending it/);
+});
+
 test('unavailable analysis stays explicit, findings readable and exclusion cannot claim success', async () => {
   const { hass } = server({ documents: [document({ analysis_available: false, unavailable: 'unsupported layout', last_good: true })] });
   const { $ } = await mount(hass, false, '/all/entities'); await settle();

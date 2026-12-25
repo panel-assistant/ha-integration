@@ -543,7 +543,7 @@
     "search": "搜索此页",
     "entityId": "实体 ID",
     "addPin": "固定实体",
-    "entitiesHelp": "每次更改模式都会立即保存。“自动”会清除手动固定或排除设置。“固定”会保存纳入设置，“排除”会保存排除设置。勾选多个实体即可一次更改，翻页后仍会保留选中的实体。只要 Home Assistant 已知实体 ID，就能固定该实体，即使它当前没有状态。搜索只筛选当前页。",
+    "entitiesHelp": "Each change is saved at once, and panels that use this dashboard with Entity filtering on follow it. Pinned includes the entity on those panels; Excluded stops sending it; Automatic clears either choice, so Panel Assistant decides. Tick entities to change several in one edit; ticks are kept from page to page. Pin an entity id known to Home Assistant, including one without a current state. Search only filters this page.",
     "noEntities": "没有匹配的实体。",
     "previous": "上一页",
     "next": "下一页",
