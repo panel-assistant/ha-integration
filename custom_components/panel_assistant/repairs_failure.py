@@ -381,7 +381,7 @@ async def async_clear_update_failure_if_installed(
     # The panel proved it runs the APK this update delivered.
     apk_delivered = False
     # The report names a build the panel has not reached: its Repair stays.
-    build_owed = False
+    owed: list[dict[str, Any]] = []
     proved_record: dict[str, Any] | None = None
     store = _failure_store(hass)
 
@@ -490,7 +490,7 @@ async def async_clear_update_failure_if_installed(
     prior_cancellations = caller.cancelling() if caller is not None else 0
 
     def proved(record: dict[str, Any]) -> bool:
-        nonlocal cleared_event, apk_delivered, build_owed
+        nonlocal cleared_event, apk_delivered, owed
         # The shield lets the write settle, but a cancellation requested
         # before publication retires its proof even before the caller resumes.
         if caller is not None and caller.cancelling() > prior_cancellations:
@@ -546,21 +546,35 @@ async def async_clear_update_failure_if_installed(
             # The APK's proof is its own build's alone: every update recorded
             # before it still needs its build, and so does a later one that
             # sent no APK. A later APK attempt is the saved APK's to govern,
-            # unless the owner has cleared that one.
+            # unless the owner has cleared an update since this report began.
             at = updates.index(previous)
+            after_clear = any(
+                isinstance(event, dict) and event.get("owner_cleared") is True
+                for event in events
+            )
             updates = updates[:at] + [
                 event
                 for event in updates[at + 1 :]
-                if "artifact" not in event or previous.get("owner_cleared") is True
+                if "artifact" not in event or after_clear
             ]
+
+        def reached(named: list[dict[str, Any]]) -> bool:
+            return updates_reached(
+                named,
+                installed_version,
+                installed_code,
+                verified_success=verified_success,
+                verified_current_code=verified_current_code,
+            )
+
         # Every build the report's updates named, not the newest alone.
-        build_owed = not updates_reached(
-            updates,
-            installed_version,
-            installed_code,
-            verified_success=verified_success,
-            verified_current_code=verified_current_code,
-        )
+        if not reached(updates):
+            owed = [
+                event
+                for event in events
+                if isinstance(event, dict)
+                and (event.get("kind") != "update" or not reached([event]))
+            ]
         return True
 
     def settled() -> None:
@@ -626,7 +640,7 @@ async def async_clear_update_failure_if_installed(
             # it: a delivery of one is settled, for the other panels too, even
             # while the Repair stays for a build the panel has not reached.
             retain_apk=lambda event, record: not matches(event, record, successor=True),
-            retain_repair=lambda: build_owed,
+            retain_repair=lambda: owed,
             after_save=settled,
         ),
         "Resolve proved panel update",

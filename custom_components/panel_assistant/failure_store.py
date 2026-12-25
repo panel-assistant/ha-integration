@@ -348,7 +348,7 @@ class _FailureStore:
         *,
         dismiss_report: bool = False,
         retain_apk: Callable[[dict[str, Any], dict[str, Any]], bool] | None = None,
-        retain_repair: Callable[[], bool] | None = None,
+        retain_repair: Callable[[], list[dict[str, Any]]] | None = None,
         after_save: Callable[[], None] | None = None,
         read: Callable[[dict[str, Any]], None] | None = None,
     ) -> None:
@@ -358,7 +358,8 @@ class _FailureStore:
                 read(records.get(issue_id, {}))
             if when is not None and not when(records.get(issue_id, {})):
                 return
-            keep_repair = retain_repair is not None and retain_repair()
+            owed = retain_repair() if retain_repair is not None else []
+            keep_repair = bool(owed)
             if issue_id in records:
                 updated = {
                     key: value for key, value in records.items() if key != issue_id
@@ -399,10 +400,9 @@ class _FailureStore:
                             # A verified APK can disambiguate later health reads
                             # that report only version, build code and package,
                             # while a delivery is outstanding. A Repair that stays
-                            # keeps what the running build did not settle: later
+                            # keeps what the running build has not reached: later
                             # reads judge it by that alone.
                             assert isinstance(events, list)
-                            assert retain_apk is not None
                             kept = [
                                 event
                                 for event in events
@@ -410,7 +410,7 @@ class _FailureStore:
                                 and (
                                     event in unresolved
                                     or (unresolved and _verified_app_bundle(event))
-                                    or (keep_repair and retain_apk(event, previous))
+                                    or event in owed
                                 )
                             ]
                             cleared = not keep_repair and _only_cleared_left(unresolved)
