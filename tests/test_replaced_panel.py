@@ -55,6 +55,7 @@ from custom_components.panel_assistant.panel_operations import (
     claim_panel_operation,
     panel_operation_active,
 )
+from custom_components.panel_assistant.profile_library import ProfileLibrary
 from custom_components.panel_assistant.removed_panels import (
     REMOVED_PANELS_STORAGE_KEY,
     async_load_removed_panels,
@@ -133,7 +134,7 @@ async def home(
     monkeypatch.setattr(replacement, "_ENTRY_SAVE_POLL", 0.01)
     monkeypatch.setattr(replacement, "_ENTRY_SAVE_POLLS", 1500)
     monkeypatch.setattr(replacement, "_SAVE_POLL", 0.02)
-    monkeypatch.setattr(replacement, "_BACKUPS_RETRY", 0.02)
+    monkeypatch.setattr(replacement, "_DISK_RETRY", 0.02)
     household = Home(tmp_path, network, hass_ws_client, aiohttp_client)
     await household.start()
     yield household
@@ -330,23 +331,42 @@ async def test_the_former_panels_own_hardware_profile_stays_behind(
     """It would drive another model's hardware. One chosen for that model stays."""
     monkeypatch.setattr(replacement, "_SAVE_POLL", 60)
     entry_id, _, _ = await _broken(home)
-    library = async_get_profile_library(home.hass)
-    assert library is not None
-
-    async def choose() -> None:
-        now = library.view()
-        stock = next(item for item in now["profiles"] if item["source"] == "stock")
-        await library.async_assign("panel", entry_id, stock["key"], now["generation"])
-        assert library.view()["assignments"]
-
-    await choose()
+    library = await _choose_a_profile(home, entry_id)
 
     await home.give(entry_id, FRESH)
 
     assert not library.view()["assignments"]
-    await choose()
+    await _choose_a_profile(home, entry_id)
     await home.hass.config_entries.async_reload(entry_id)  # the change is not saved yet
     assert library.view()["assignments"]
+
+
+async def test_the_hardware_profile_stays_behind_once_the_disk_allows(
+    home: Home, caplog: pytest.LogCaptureFixture
+) -> None:
+    """The disk refused to forget it while the new panel took the place."""
+    entry_id, _, _ = await _broken(home)
+    library = await _choose_a_profile(home, entry_id)
+    allow = _refuse_writes(library.store.path)
+    await home.give(entry_id, FRESH)
+    assert await home.call(FRESH) == "accepted"
+    assert "Could not prune the replaced panel's profile data" in caplog.text
+    assert library.view()["assignments"]
+
+    allow()
+    await home.saved(entry_id)
+
+    assert not library.view()["assignments"]
+
+
+async def _choose_a_profile(home: Home, entry_id: str) -> ProfileLibrary:
+    library = async_get_profile_library(home.hass)
+    assert library is not None
+    now = library.view()
+    stock = next(item for item in now["profiles"] if item["source"] == "stock")
+    await library.async_assign("panel", entry_id, stock["key"], now["generation"])
+    assert library.view()["assignments"]
+    return library
 
 
 @LISTED_OR_DELETED

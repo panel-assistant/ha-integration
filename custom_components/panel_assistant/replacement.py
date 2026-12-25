@@ -66,8 +66,8 @@ _LOGGER = logging.getLogger(__name__)
 _ENTRY_SAVE_POLL: Final = 0.25
 _ENTRY_SAVE_POLLS: Final = 40
 _SAVE_POLL: Final = 2.0
-# Backups are deleted 30 days after their panel. A refused write is logged.
-_BACKUPS_RETRY: Final = 60.0
+# A refused write is logged. Backups are deleted 30 days after their panel.
+_DISK_RETRY: Final = 60.0
 _IDENTITY_PREFIX = re.compile(r"^[0-9a-f]{64}_")
 
 # The old panel is connected.
@@ -314,15 +314,7 @@ async def async_finish_identity(hass: HomeAssistant, entry: ConfigEntry) -> bool
     await async_delete_entry_issues(hass, entry.entry_id)
     # The former panel's radio and hand-chosen hardware profile are its own.
     async_get_bluetooth_proxies(hass).remove(entry.entry_id)
-    library = async_get_profile_library(hass)
-    if library is not None and "profile_left" not in move:
-        try:
-            await library.async_remove_panel(entry.entry_id, did)
-        except Exception:
-            _LOGGER.exception("Could not prune the replaced panel's profile data")
-        else:
-            # A later load would remove what the owner chose for the new panel.
-            _note(hass, entry, profile_left=True)
+    await _async_leave_profile(hass, entry, did)
     if "name" in move:
         _keep_name(hass, entry, move["name"])
     _move_deleted_rows(hass, entry, did, move)
@@ -336,8 +328,25 @@ async def async_finish_identity(hass: HomeAssistant, entry: ConfigEntry) -> bool
             if row.id not in move["undone"]:
                 registry.async_remove(row.entity_id)
     entry.async_create_background_task(
-        hass, _async_settle(hass, entry, move), f"{DOMAIN} {entry.title} replaced"
+        hass, _async_settle(hass, entry, did, move), f"{DOMAIN} {entry.title} replaced"
     )
+    return True
+
+
+async def _async_leave_profile(
+    hass: HomeAssistant, entry: ConfigEntry, did: str
+) -> bool:
+    """Forget the hardware profile chosen for the former panel, once for each move."""
+    library = async_get_profile_library(hass)
+    if library is None or "profile_left" in entry.data[CONF_MOVE]:
+        return True
+    try:
+        await library.async_remove_panel(entry.entry_id, did)
+    except Exception:
+        _LOGGER.exception("Could not prune the replaced panel's profile data")
+        return False
+    # A later load would remove what the owner chose for the new panel.
+    _note(hass, entry, profile_left=True)
     return True
 
 
@@ -432,7 +441,7 @@ def _move_deleted_rows(
 
 
 async def _async_settle(
-    hass: HomeAssistant, entry: ConfigEntry, move: dict[str, Any]
+    hass: HomeAssistant, entry: ConfigEntry, did: str, move: dict[str, Any]
 ) -> None:
     """End the move once Core's files hold it; until then each load repeats it."""
     while not await _async_is_saved(hass, entry):  # noqa: ASYNC110 - Core only writes files
@@ -445,7 +454,9 @@ async def _async_settle(
             break
         except Exception:
             _LOGGER.exception("The returned panel's backups are not marked as kept")
-            await asyncio.sleep(_BACKUPS_RETRY)
+            await asyncio.sleep(_DISK_RETRY)
+    while not await _async_leave_profile(hass, entry, did):  # noqa: ASYNC110 - the disk may recover
+        await asyncio.sleep(_DISK_RETRY)
     data = {key: value for key, value in entry.data.items() if key != CONF_MOVE}
     hass.config_entries.async_update_entry(entry, data=data)
 
