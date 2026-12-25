@@ -58,6 +58,7 @@ from .feed_coordinator import (
     async_get_stable_release_coordinator,
 )
 from .install_retry import RetrySafetyHold
+from .issue_ids import adb_authorization_issue_id
 from .native import NativeEntity, async_setup_native_platform
 from .panel_names import panel_display_name
 from .panel_operations import (
@@ -407,6 +408,13 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
             # and however a check ends, so no reason is shown, and a Repair
             # already raised waits for the read that settles it.
             self._withdraw_route_reason()
+        elif api_capability(self.coordinator.data) == "api" and self._route_observed():
+            # A panel that installs for itself needs no ADB approval, whether or
+            # not the offered build could be downloaded. A failed update that
+            # asks for one keeps its own Repair.
+            ir.async_delete_issue(
+                self.hass, DOMAIN, adb_authorization_issue_id(self._entry_id)
+            )
         artifact = self._offer.host_release()
         build = self._offer.selected_feed_build(artifact)
         needs_verification = (
