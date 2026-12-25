@@ -105,7 +105,7 @@ async function mount({ rooms = ROOMS, secure = true, open = true } = {}) {
     letGo: async (name = 'pointerup') => { talk.fire(name); await tick(); },
     speak: (samples = 4096) => contexts.at(-1).processor.onaudioprocess({ inputBuffer: { getChannelData: () => new Float32Array(samples).fill(0.5) } }),
     ready: () => connection.subs.at(-1).callback({ kind: 'ready', handler: 7, rate: RATE, max_seconds: 60 }),
-    end: async results => { connection.subs.at(-1).callback({ kind: 'end', rooms: results }); await tick(); },
+    end: async (results, heard) => { connection.subs.at(-1).callback({ kind: 'end', rooms: results, heard }); await tick(); },
     results: () => $('results').children.map(line => line.textContent),
   };
 }
@@ -279,6 +279,14 @@ test('an end while holding stops the microphone and gives each room its own resu
   await page.end({ d: 'failed', c: 'interrupted', b: 'offline', a: 'played' });
   assert.ok(page.microphone.track.stopped);
   assert.deepEqual(page.results(), ['a: Sent', 'b: Offline', 'c: Interrupted', 'd: Did not play']);
+});
+
+test('a room whose panel confirmed the sound says Played, a muted one says so, and an unconfirmed one stays Sent', async () => {
+  const page = await mount({ rooms: ['a', 'b', 'c'].map(id => ({ id, name: id, available: true })) });
+  await page.press();
+  page.speak();
+  await page.end({ a: 'played', b: 'muted', c: 'played' }, ['a']);
+  assert.deepEqual(page.results(), ['a: Played', 'b: Muted', 'c: Sent']);
 });
 
 test('an offline room cannot be chosen, and with no room chosen a press only asks for one', async () => {

@@ -1090,7 +1090,9 @@
     "limitReached": "De limiet van {seconds} seconden is bereikt.",
     "noResult": "Er kwam geen reactie uit de kamers.",
     "result": "{room}: {result}",
-    "resultPlayed": "Verzonden",
+    "resultPlayed": "Played",
+    "resultSent": "Verzonden",
+    "resultMuted": "Muted",
     "resultOffline": "Offline",
     "resultInterrupted": "Onderbroken",
     "resultFailed": "Niet afgespeeld"

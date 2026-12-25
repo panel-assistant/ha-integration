@@ -9,8 +9,11 @@ const TAG = 'panel-assistant-broadcast';
 export const PANEL_APP_GLOBALS = ['__panelAssistantWebView', '__panelMicrophone', '__panelMicrophoneState',
   '__panelNotifications', '__panelNotificationAdmission'];
 const MAX_PENDING = 3 * RATE / FRAME_SAMPLES;
-const RESULT_WAIT_MS = 10000;
-const RESULT_TEXT = { played: 'resultPlayed', offline: 'resultOffline', interrupted: 'resultInterrupted', failed: 'resultFailed' };
+// Longer than Home Assistant's own deadline: it sends the end within 13 s of the sender's last sound, with
+// what each room has reported by then, however many rooms stall.
+const RESULT_WAIT_MS = 15000;
+// `played` is Home Assistant's own view; `heard` is a room whose panel confirmed the sound came out.
+const RESULT_TEXT = { heard: 'resultPlayed', played: 'resultSent', muted: 'resultMuted', offline: 'resultOffline', interrupted: 'resultInterrupted', failed: 'resultFailed' };
 
 const MARKUP = `<style>
   .box{padding:0 16px 16px;color:var(--primary-text-color)}
@@ -224,7 +227,7 @@ class BroadcastCard extends HTMLElement {
       live.maxSeconds = event.max_seconds;
       this.#send(live);
     } else if (event.kind === 'end') {
-      this.#results = live.rooms.map(room => ({ id: room.id, name: room.name, result: event.rooms[room.id] }));
+      this.#results = live.rooms.map(room => ({ id: room.id, name: room.name, result: event.heard?.includes(room.id) ? 'heard' : event.rooms[room.id] }));
       this.#close(this.#message);
     }
   }

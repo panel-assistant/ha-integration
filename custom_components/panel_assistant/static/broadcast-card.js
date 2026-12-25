@@ -21,7 +21,9 @@ var e = Object.freeze({
 		limitReached: "The {seconds}-second limit was reached.",
 		noResult: "No result came back from the rooms.",
 		result: "{room}: {result}",
-		resultPlayed: "Sent",
+		resultPlayed: "Played",
+		resultSent: "Sent",
+		resultMuted: "Muted",
 		resultOffline: "Offline",
 		resultInterrupted: "Interrupted",
 		resultFailed: "Did not play"
@@ -47,7 +49,9 @@ var e = Object.freeze({
 		limitReached: "Vypršel časový limit ({seconds} s).",
 		noResult: "Z místností nepřišel žádný výsledek.",
 		result: "{room}: {result}",
-		resultPlayed: "Odesláno",
+		resultPlayed: "Played",
+		resultSent: "Odesláno",
+		resultMuted: "Muted",
 		resultOffline: "Offline",
 		resultInterrupted: "Přerušeno",
 		resultFailed: "Nepřehrálo se"
@@ -73,7 +77,9 @@ var e = Object.freeze({
 		limitReached: "Tidsgrænsen på {seconds} sekunder er nået.",
 		noResult: "Der kom ingen resultater fra rummene.",
 		result: "{room}: {result}",
-		resultPlayed: "Sendt",
+		resultPlayed: "Played",
+		resultSent: "Sendt",
+		resultMuted: "Muted",
 		resultOffline: "Offline",
 		resultInterrupted: "Afbrudt",
 		resultFailed: "Ikke afspillet"
@@ -99,7 +105,9 @@ var e = Object.freeze({
 		limitReached: "Die Höchstdauer von {seconds} Sekunden wurde erreicht.",
 		noResult: "Aus den Räumen kam keine Rückmeldung.",
 		result: "{room}: {result}",
-		resultPlayed: "Gesendet",
+		resultPlayed: "Played",
+		resultSent: "Gesendet",
+		resultMuted: "Muted",
 		resultOffline: "Offline",
 		resultInterrupted: "Unterbrochen",
 		resultFailed: "Nicht abgespielt"
@@ -125,7 +133,9 @@ var e = Object.freeze({
 		limitReached: "Se alcanzó el límite de {seconds} segundos.",
 		noResult: "Ninguna habitación devolvió un resultado.",
 		result: "{room}: {result}",
-		resultPlayed: "Enviado",
+		resultPlayed: "Played",
+		resultSent: "Enviado",
+		resultMuted: "Muted",
 		resultOffline: "Sin conexión",
 		resultInterrupted: "Interrumpido",
 		resultFailed: "No se reprodujo"
@@ -151,7 +161,9 @@ var e = Object.freeze({
 		limitReached: "{seconds} sekunnin aikaraja täyttyi.",
 		noResult: "Huoneista ei saatu tuloksia.",
 		result: "{room}: {result}",
-		resultPlayed: "Lähetetty",
+		resultPlayed: "Played",
+		resultSent: "Lähetetty",
+		resultMuted: "Muted",
 		resultOffline: "Ei yhteyttä",
 		resultInterrupted: "Keskeytyi",
 		resultFailed: "Ei toistettu"
@@ -177,7 +189,9 @@ var e = Object.freeze({
 		limitReached: "La limite de {seconds} secondes a été atteinte.",
 		noResult: "Aucune pièce n’a renvoyé de résultat.",
 		result: "{room} : {result}",
-		resultPlayed: "Envoyée",
+		resultPlayed: "Played",
+		resultSent: "Envoyée",
+		resultMuted: "Muted",
 		resultOffline: "Hors ligne",
 		resultInterrupted: "Interrompue",
 		resultFailed: "Lecture impossible"
@@ -203,7 +217,9 @@ var e = Object.freeze({
 		limitReached: "Lejárt az időkeret ({seconds} másodperc).",
 		noResult: "Egyik helyiségből sem érkezett visszajelzés.",
 		result: "{room}: {result}",
-		resultPlayed: "Elküldve",
+		resultPlayed: "Played",
+		resultSent: "Elküldve",
+		resultMuted: "Muted",
 		resultOffline: "Offline",
 		resultInterrupted: "Megszakítva",
 		resultFailed: "Nem sikerült lejátszani"
@@ -229,7 +245,9 @@ var e = Object.freeze({
 		limitReached: "È stato raggiunto il limite di {seconds} secondi.",
 		noResult: "Nessuna stanza ha restituito un risultato.",
 		result: "{room}: {result}",
-		resultPlayed: "Inviato",
+		resultPlayed: "Played",
+		resultSent: "Inviato",
+		resultMuted: "Muted",
 		resultOffline: "Offline",
 		resultInterrupted: "Interrotto",
 		resultFailed: "Non riprodotto"
@@ -255,7 +273,9 @@ var e = Object.freeze({
 		limitReached: "Tidsgrensen på {seconds} sekunder er nådd.",
 		noResult: "Ingen resultater kom tilbake fra rommene.",
 		result: "{room}: {result}",
-		resultPlayed: "Sendt",
+		resultPlayed: "Played",
+		resultSent: "Sendt",
+		resultMuted: "Muted",
 		resultOffline: "Frakoblet",
 		resultInterrupted: "Avbrutt",
 		resultFailed: "Ikke avspilt"
@@ -281,7 +301,9 @@ var e = Object.freeze({
 		limitReached: "De limiet van {seconds} seconden is bereikt.",
 		noResult: "Er kwam geen reactie uit de kamers.",
 		result: "{room}: {result}",
-		resultPlayed: "Verzonden",
+		resultPlayed: "Played",
+		resultSent: "Verzonden",
+		resultMuted: "Muted",
 		resultOffline: "Offline",
 		resultInterrupted: "Onderbroken",
 		resultFailed: "Niet afgespeeld"
@@ -307,7 +329,9 @@ var e = Object.freeze({
 		limitReached: "Osiągnięto limit czasu ({seconds} s).",
 		noResult: "Nie otrzymano wyników z pomieszczeń.",
 		result: "{room}: {result}",
-		resultPlayed: "Wysłano",
+		resultPlayed: "Played",
+		resultSent: "Wysłano",
+		resultMuted: "Muted",
 		resultOffline: "Offline",
 		resultInterrupted: "Przerwano",
 		resultFailed: "Nie odtworzono"
@@ -333,7 +357,9 @@ var e = Object.freeze({
 		limitReached: "Foi atingido o limite de {seconds} segundos.",
 		noResult: "Nenhuma divisão devolveu um resultado.",
 		result: "{room}: {result}",
-		resultPlayed: "Enviada",
+		resultPlayed: "Played",
+		resultSent: "Enviada",
+		resultMuted: "Muted",
 		resultOffline: "Offline",
 		resultInterrupted: "Interrompida",
 		resultFailed: "Não reproduzida"
@@ -359,7 +385,9 @@ var e = Object.freeze({
 		limitReached: "Foi atingido o limite de {seconds} segundos.",
 		noResult: "Nenhum cômodo retornou um resultado.",
 		result: "{room}: {result}",
-		resultPlayed: "Enviada",
+		resultPlayed: "Played",
+		resultSent: "Enviada",
+		resultMuted: "Muted",
 		resultOffline: "Offline",
 		resultInterrupted: "Interrompida",
 		resultFailed: "Não reproduzida"
@@ -385,7 +413,9 @@ var e = Object.freeze({
 		limitReached: "S-a atins limita de timp ({seconds} s).",
 		noResult: "Nu s-a primit niciun rezultat din camere.",
 		result: "{room}: {result}",
-		resultPlayed: "Trimis",
+		resultPlayed: "Played",
+		resultSent: "Trimis",
+		resultMuted: "Muted",
 		resultOffline: "Offline",
 		resultInterrupted: "Întrerupt",
 		resultFailed: "Nu s-a redat"
@@ -411,7 +441,9 @@ var e = Object.freeze({
 		limitReached: "Tidsgränsen på {seconds} sekunder nåddes.",
 		noResult: "Inga resultat kom tillbaka från rummen.",
 		result: "{room}: {result}",
-		resultPlayed: "Skickat",
+		resultPlayed: "Played",
+		resultSent: "Skickat",
+		resultMuted: "Muted",
 		resultOffline: "Utan anslutning",
 		resultInterrupted: "Avbrutet",
 		resultFailed: "Spelades inte upp"
@@ -437,7 +469,9 @@ var e = Object.freeze({
 		limitReached: "Досягнуто обмеження часу ({seconds} с).",
 		noResult: "З кімнат не надійшло жодного результату.",
 		result: "{room}: {result}",
-		resultPlayed: "Надіслано",
+		resultPlayed: "Played",
+		resultSent: "Надіслано",
+		resultMuted: "Muted",
 		resultOffline: "Поза мережею",
 		resultInterrupted: "Перервано",
 		resultFailed: "Не відтворено"
@@ -463,7 +497,9 @@ var e = Object.freeze({
 		limitReached: "已达到 {seconds} 秒的时限。",
 		noResult: "未收到任何房间的播放结果。",
 		result: "{room}：{result}",
-		resultPlayed: "已发送",
+		resultPlayed: "Played",
+		resultSent: "已发送",
+		resultMuted: "Muted",
 		resultOffline: "离线",
 		resultInterrupted: "已中断",
 		resultFailed: "未播放"
@@ -489,7 +525,9 @@ var e = Object.freeze({
 		limitReached: "已達 {seconds} 秒的時間限制。",
 		noResult: "未收到任何房間的播放結果。",
 		result: "{room}：{result}",
-		resultPlayed: "已傳送",
+		resultPlayed: "Played",
+		resultSent: "已傳送",
+		resultMuted: "Muted",
 		resultOffline: "離線",
 		resultInterrupted: "已中斷",
 		resultFailed: "未播放"
@@ -590,8 +628,10 @@ var _ = "panel-assistant-broadcast", v = [
 	"__panelMicrophoneState",
 	"__panelNotifications",
 	"__panelNotificationAdmission"
-], y = 3 * p / 640, b = 1e4, x = {
-	played: "resultPlayed",
+], y = 3 * p / 640, b = 15e3, x = {
+	heard: "resultPlayed",
+	played: "resultSent",
+	muted: "resultMuted",
 	offline: "resultOffline",
 	interrupted: "resultInterrupted",
 	failed: "resultFailed"
@@ -734,7 +774,7 @@ var E = class extends HTMLElement {
 		this.#s === e && (t.kind === "ready" ? (e.handler = t.handler, e.maxSeconds = t.max_seconds, this.#S(e)) : t.kind === "end" && (this.#l = e.rooms.map((e) => ({
 			id: e.id,
 			name: e.name,
-			result: t.rooms[e.id]
+			result: t.heard?.includes(e.id) ? "heard" : t.rooms[e.id]
 		})), this.#T(this.#c)));
 	}
 	#w = () => {

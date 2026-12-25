@@ -1090,7 +1090,9 @@
     "limitReached": "Tidsgrensen på {seconds} sekunder er nådd.",
     "noResult": "Ingen resultater kom tilbake fra rommene.",
     "result": "{room}: {result}",
-    "resultPlayed": "Sendt",
+    "resultPlayed": "Played",
+    "resultSent": "Sendt",
+    "resultMuted": "Muted",
     "resultOffline": "Frakoblet",
     "resultInterrupted": "Avbrutt",
     "resultFailed": "Ikke avspilt"

@@ -1105,7 +1105,9 @@
     "limitReached": "S-a atins limita de timp ({seconds} s).",
     "noResult": "Nu s-a primit niciun rezultat din camere.",
     "result": "{room}: {result}",
-    "resultPlayed": "Trimis",
+    "resultPlayed": "Played",
+    "resultSent": "Trimis",
+    "resultMuted": "Muted",
     "resultOffline": "Offline",
     "resultInterrupted": "Întrerupt",
     "resultFailed": "Nu s-a redat"

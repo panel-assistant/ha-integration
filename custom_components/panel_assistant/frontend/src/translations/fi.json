@@ -1090,7 +1090,9 @@
     "limitReached": "{seconds} sekunnin aikaraja täyttyi.",
     "noResult": "Huoneista ei saatu tuloksia.",
     "result": "{room}: {result}",
-    "resultPlayed": "Lähetetty",
+    "resultPlayed": "Played",
+    "resultSent": "Lähetetty",
+    "resultMuted": "Muted",
     "resultOffline": "Ei yhteyttä",
     "resultInterrupted": "Keskeytyi",
     "resultFailed": "Ei toistettu"

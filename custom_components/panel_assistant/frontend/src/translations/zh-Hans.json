@@ -1090,7 +1090,9 @@
     "limitReached": "已达到 {seconds} 秒的时限。",
     "noResult": "未收到任何房间的播放结果。",
     "result": "{room}：{result}",
-    "resultPlayed": "已发送",
+    "resultPlayed": "Played",
+    "resultSent": "已发送",
+    "resultMuted": "Muted",
     "resultOffline": "离线",
     "resultInterrupted": "已中断",
     "resultFailed": "未播放"

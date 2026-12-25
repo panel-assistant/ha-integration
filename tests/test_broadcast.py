@@ -15,20 +15,25 @@ from custom_components.panel_assistant import broadcast, voice_stream
 from custom_components.panel_assistant.build import INTEGRATION_BUILD
 from custom_components.panel_assistant.const import DOMAIN
 
-from .test_transport import OTHER_DID, WsClientFactory
+from .test_transport import OTHER_DID, WsClientFactory, _send
 from .test_transport_commands import Panel as NativePanel
 from .test_transport_commands import native  # noqa: F401  # the fixture
 from .test_voice_stream import (
+    CAPABILITY,
     LINGERING,
     Speaker,
     Wire,
     _native_voice_panel,
+    _ready,
     _second_entry,
+    _speaker_ready,
     _stream_command,
+    _until,
     wires,  # noqa: F401  # the fixture
 )
 
 FRAME_MS = 20
+RECEIPT = {"playback_receipt": True}
 CHIME_SECONDS = len(broadcast.CHIME) / 2 / broadcast.RATE
 
 
@@ -82,11 +87,14 @@ class Sender:
     async def let_go(self) -> None:
         await self.client.send_bytes(self.handler)
 
-    async def results(self) -> dict[str, str]:
+    async def end(self) -> dict[str, Any]:
         async with asyncio.timeout(15):
-            end = (await self.client.receive_json())["event"]
-        assert end["kind"] == "end", end
-        rooms: dict[str, str] = end["rooms"]
+            end: dict[str, Any] = (await self.client.receive_json())["event"]
+        assert end.pop("kind") == "end", end
+        return end
+
+    async def results(self) -> dict[str, str]:
+        rooms: dict[str, str] = (await self.end())["rooms"]
         return rooms
 
 
@@ -95,12 +103,27 @@ async def _room(
     hass_ws_client: WsClientFactory,
     panel_token: str,
     wires: list[tuple[Wire, Speaker]],  # noqa: F811
-    **which: str,
+    **which: Any,
 ) -> tuple[NativePanel, Speaker]:
     panel, _wire, speaker = await _native_voice_panel(
         hass, hass_ws_client, panel_token, wires, **which
     )
     return panel, speaker
+
+
+async def _report(
+    panel: NativePanel, stream_id: str, outcome: str, client: Any = None
+) -> dict[str, Any]:
+    """The panel's own word on a stream, from its session unless ``client`` says."""
+    return await _send(
+        client or panel.client,
+        {
+            "type": f"{DOMAIN}/voice_stream_result",
+            "session": panel.token,
+            "stream_id": stream_id,
+            "outcome": outcome,
+        },
+    )
 
 
 def _absent_panel(hass: HomeAssistant, title: str) -> str:
@@ -258,9 +281,12 @@ async def test_a_panel_that_will_not_take_the_broadcast_did_not_play(
     hass_read_only_access_token: str,
     hass_access_token: str,
     wires: list[tuple[Wire, Speaker]],  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    # A panel that played nothing has nothing to report, and is not waited for.
+    monkeypatch.setattr(broadcast, "RECEIPT_WAIT", 60)
     panel, _speaker = await _room(
-        hass, hass_ws_client, hass_read_only_access_token, wires
+        hass, hass_ws_client, hass_read_only_access_token, wires, offer=RECEIPT
     )
     sender = Sender(await hass_ws_client(hass, hass_access_token))
     await sender.press([native.entry_id])
@@ -339,6 +365,345 @@ async def test_two_rooms_hear_one_broadcast_and_a_room_taken_away_does_not_end_i
     assert abs(kitchen.seconds(0) - (CHIME_SECONDS + 0.6)) < 0.05
     # The study heard the start of it before it was taken away.
     assert 0 < study.seconds(0) < kitchen.seconds(0)
+
+
+@LINGERING
+@pytest.mark.parametrize(
+    ("reported", "result", "heard"),
+    [
+        ("played", "played", True),
+        ("silent", "muted", False),
+        ("failed", "failed", False),
+    ],
+)
+async def test_a_room_whose_panel_reports_gets_the_panels_own_result(
+    hass: HomeAssistant,
+    native: MockConfigEntry,  # noqa: F811
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    hass_access_token: str,
+    wires: list[tuple[Wire, Speaker]],  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+    reported: str,
+    result: str,
+    heard: bool,
+) -> None:
+    # The end comes because the panel answered, not because the wait ran out.
+    monkeypatch.setattr(broadcast, "RECEIPT_WAIT", 60)
+    # As the app offers it: it also says when its speaker is ready.
+    panel, _speaker = await _room(
+        hass,
+        hass_ws_client,
+        hass_read_only_access_token,
+        wires,
+        offer=RECEIPT | {"speaker_ready": True},
+    )
+    sender = Sender(await hass_ws_client(hass, hass_access_token))
+    await sender.press([native.entry_id])
+    await sender.speak(200)
+    await sender.let_go()
+    stream_id = (await _stream_command(panel))["stream_id"]
+    await _speaker_ready(panel, stream_id)
+    await _until(lambda: bool(wires[0][0].ends))
+    assert (await _report(panel, stream_id, reported))["success"]
+
+    assert await sender.end() == {
+        "rooms": {native.entry_id: result},
+        "heard": [native.entry_id] if heard else [],
+    }
+
+
+@LINGERING
+async def test_a_panel_that_was_not_asked_to_report_is_not_waited_for(
+    hass: HomeAssistant,
+    native: MockConfigEntry,  # noqa: F811
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    hass_access_token: str,
+    wires: list[tuple[Wire, Speaker]],  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(broadcast, "RECEIPT_WAIT", 60)
+    panel, _speaker = await _room(
+        hass, hass_ws_client, hass_read_only_access_token, wires
+    )
+    sender = Sender(await hass_ws_client(hass, hass_access_token))
+    await sender.press([native.entry_id])
+    await sender.speak(200)
+    await sender.let_go()
+    await _stream_command(panel)
+
+    assert await sender.end() == {"rooms": {native.entry_id: "played"}, "heard": []}
+
+
+@LINGERING
+async def test_two_silent_panels_are_waited_for_together_and_a_late_report_is_ignored(
+    hass: HomeAssistant,
+    native: MockConfigEntry,  # noqa: F811
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    hass_read_only_user: Any,
+    hass_access_token: str,
+    wires: list[tuple[Wire, Speaker]],  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(broadcast, "RECEIPT_WAIT", 1.5)
+    token = hass_read_only_access_token
+    kitchen, _ = await _room(hass, hass_ws_client, token, wires, offer=RECEIPT)
+    study_entry = await _second_entry(hass, hass_read_only_user.id)
+    study, _ = await _room(
+        hass, hass_ws_client, token, wires, did=OTHER_DID, offer=RECEIPT
+    )
+    sender = Sender(await hass_ws_client(hass, hass_access_token))
+    await sender.press([native.entry_id, study_entry.entry_id])
+    await sender.speak(200)
+    await sender.let_go()
+    stream_id = (await _stream_command(kitchen))["stream_id"]
+    await _stream_command(study)
+    await _until(lambda: all(wire.ends for wire, _speaker in wires))
+    loop = asyncio.get_running_loop()
+    ended = loop.time()
+
+    assert await sender.end() == {
+        "rooms": {native.entry_id: "played", study_entry.entry_id: "played"},
+        "heard": [],
+    }
+    assert 1 < loop.time() - ended < 2.5
+    assert (await _report(kitchen, stream_id, "failed"))["success"]
+
+
+@LINGERING
+async def test_the_rooms_share_one_deadline_from_the_last_sound_and_keep_their_results(
+    hass: HomeAssistant,
+    native: MockConfigEntry,  # noqa: F811
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    hass_read_only_user: Any,
+    hass_access_token: str,
+    wires: list[tuple[Wire, Speaker]],  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # A wait that alone outlasts the card's patience: only the deadline ends it.
+    monkeypatch.setattr(broadcast, "RECEIPT_WAIT", 60.0)
+    monkeypatch.setattr(broadcast, "END_TIMEOUT", 4.0)
+    token = hass_read_only_access_token
+    # The kitchen is asked to report and never does; the study is not asked.
+    await _room(hass, hass_ws_client, token, wires, offer=RECEIPT)
+    study_entry = await _second_entry(hass, hass_read_only_user.id)
+    await _room(hass, hass_ws_client, token, wires, did=OTHER_DID)
+    sender = Sender(await hass_ws_client(hass, hass_access_token))
+    await sender.press([native.entry_id, study_entry.entry_id])
+    await sender.speak(200)
+    await sender.let_go()
+    loop = asyncio.get_running_loop()
+    let_go = loop.time()
+
+    async with asyncio.timeout(15):
+        end = await sender.end()
+    # Both rooms keep what Home Assistant saw; neither is confirmed.
+    assert end == {
+        "rooms": {native.entry_id: "played", study_entry.entry_id: "played"},
+        "heard": [],
+    }
+    assert loop.time() - let_go < 6
+
+
+@LINGERING
+async def test_the_deadline_runs_from_the_let_go_not_from_when_the_rooms_started(
+    hass: HomeAssistant,
+    native: MockConfigEntry,  # noqa: F811
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    hass_read_only_user: Any,
+    hass_access_token: str,
+    wires: list[tuple[Wire, Speaker]],  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(voice_stream, "SPEAKER_READY_TIMEOUT", 3.0)
+    monkeypatch.setattr(broadcast, "RECEIPT_WAIT", 60.0)
+    monkeypatch.setattr(broadcast, "END_TIMEOUT", 4.0)
+    token = hass_read_only_access_token
+    # The kitchen never says its speaker is ready, so the start waits for it
+    # long after the sender has let go. The study plays, and never reports.
+    await _room(hass, hass_ws_client, token, wires, offer={"speaker_ready": True})
+    study_entry = await _second_entry(hass, hass_read_only_user.id)
+    await _room(hass, hass_ws_client, token, wires, did=OTHER_DID, offer=RECEIPT)
+    sender = Sender(await hass_ws_client(hass, hass_access_token))
+    await sender.press([native.entry_id, study_entry.entry_id])
+    await sender.speak(200)
+    await sender.let_go()
+    loop = asyncio.get_running_loop()
+    let_go = loop.time()
+
+    async with asyncio.timeout(15):
+        end = await sender.end()
+    # Every room has a result, 4 s after the let-go: not 3 s of waiting plus 4.
+    assert set(end["rooms"]) == {native.entry_id, study_entry.entry_id}
+    assert loop.time() - let_go < 5.5
+
+
+@LINGERING
+@pytest.mark.parametrize(
+    ("reported", "result", "heard"),
+    [("silent", "muted", False), ("played", "played", True)],
+)
+async def test_a_report_that_has_come_counts_when_the_deadline_ends_the_wait(
+    hass: HomeAssistant,
+    native: MockConfigEntry,  # noqa: F811
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    hass_read_only_user: Any,
+    hass_access_token: str,
+    wires: list[tuple[Wire, Speaker]],  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+    reported: str,
+    result: str,
+    heard: bool,
+) -> None:
+    # The study never reports, so only the deadline ends the wait.
+    monkeypatch.setattr(broadcast, "RECEIPT_WAIT", 60.0)
+    monkeypatch.setattr(broadcast, "END_TIMEOUT", 4.0)
+    token = hass_read_only_access_token
+    kitchen, _ = await _room(hass, hass_ws_client, token, wires, offer=RECEIPT)
+    study_entry = await _second_entry(hass, hass_read_only_user.id)
+    study, _ = await _room(
+        hass, hass_ws_client, token, wires, did=OTHER_DID, offer=RECEIPT
+    )
+    sender = Sender(await hass_ws_client(hass, hass_access_token))
+    await sender.press([native.entry_id, study_entry.entry_id])
+    await sender.speak(200)
+    await sender.let_go()
+    stream_id = (await _stream_command(kitchen))["stream_id"]
+    await _stream_command(study)
+    await _until(lambda: all(wire.ends for wire, _speaker in wires))
+    assert (await _report(kitchen, stream_id, reported))["success"]
+
+    # The kitchen's word came in time: it is not lost with the study's.
+    assert await sender.end() == {
+        "rooms": {native.entry_id: result, study_entry.entry_id: "played"},
+        "heard": [native.entry_id] if heard else [],
+    }
+
+
+@LINGERING
+async def test_only_the_panels_own_first_report_on_the_stream_counts(
+    hass: HomeAssistant,
+    native: MockConfigEntry,  # noqa: F811
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    hass_read_only_user: Any,
+    hass_access_token: str,
+    wires: list[tuple[Wire, Speaker]],  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(broadcast, "RECEIPT_WAIT", 60)
+    token = hass_read_only_access_token
+    kitchen, _ = await _room(hass, hass_ws_client, token, wires, offer=RECEIPT)
+    await _second_entry(hass, hass_read_only_user.id)
+    study, _ = await _room(
+        hass, hass_ws_client, token, wires, did=OTHER_DID, offer=RECEIPT
+    )
+    sender = Sender(await hass_ws_client(hass, hass_access_token))
+    await sender.press([native.entry_id])
+    await sender.speak(200)
+    await sender.let_go()
+    stream_id = (await _stream_command(kitchen))["stream_id"]
+    await _until(lambda: bool(wires[0][0].ends))
+
+    # Another stream, another panel, and a stranger using this panel's session.
+    assert (await _report(kitchen, "another_stream", "failed"))["success"]
+    assert (await _report(study, stream_id, "failed"))["success"]
+    stranger = await hass_ws_client(hass, hass_access_token)
+    refused = await _report(kitchen, stream_id, "failed", client=stranger)
+    assert refused["error"]["code"] == "session_unknown", refused
+
+    assert (await _report(kitchen, stream_id, "played"))["success"]
+    assert (await _report(kitchen, stream_id, "failed"))["success"]
+    assert await sender.end() == {
+        "rooms": {native.entry_id: "played"},
+        "heard": [native.entry_id],
+    }
+
+
+@LINGERING
+async def test_a_panel_still_reports_after_its_player_reconnects(
+    hass: HomeAssistant,
+    native: MockConfigEntry,  # noqa: F811
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    hass_access_token: str,
+    wires: list[tuple[Wire, Speaker]],  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(broadcast, "RECEIPT_WAIT", 60)
+    panel, speaker = await _room(
+        hass, hass_ws_client, hass_read_only_access_token, wires, offer=RECEIPT
+    )
+    wire = wires[0][0]
+    await speaker.close()
+    reset: dict[str, Any] = {
+        "type": f"{DOMAIN}/voice_stream_reset",
+        "session": panel.token,
+    }
+    await panel.client.send_json_auto_id(reset)
+    async with asyncio.timeout(5):
+        while (reply := await panel.client.receive_json()).get("id") != reset["id"]:
+            pass
+    assert reply["success"], reply
+    await speaker.connect(wire, panel.result[CAPABILITY])
+    await _ready(hass, speaker)
+    sender = Sender(await hass_ws_client(hass, hass_access_token))
+    await sender.press([native.entry_id])
+    await sender.speak(200)
+    await sender.let_go()
+    stream_id = (await _stream_command(panel))["stream_id"]
+    await _until(lambda: bool(wire.ends))
+    assert (await _report(panel, stream_id, "played"))["success"]
+
+    assert (await sender.end())["heard"] == [native.entry_id]
+
+
+@LINGERING
+@pytest.mark.parametrize(
+    ("name", "sender_name"),
+    [
+        ("  Alex ", {"sender": "Alex"}),
+        ("\N{PARTY POPPER}" * 70, {"sender": "\N{PARTY POPPER}" * 64}),
+        ("  ", {}),
+        (None, {}),
+    ],
+    ids=["a name", "a long name", "a blank name", "no name"],
+)
+async def test_the_panel_is_told_who_is_speaking_and_nothing_else_about_them(
+    hass: HomeAssistant,
+    native: MockConfigEntry,  # noqa: F811
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    hass_access_token: str,
+    hass_admin_user: Any,
+    wires: list[tuple[Wire, Speaker]],  # noqa: F811
+    name: str | None,
+    sender_name: dict[str, str],
+) -> None:
+    panel, _speaker = await _room(
+        hass, hass_ws_client, hass_read_only_access_token, wires
+    )
+    hass_admin_user.name = name
+    sender = Sender(await hass_ws_client(hass, hass_access_token))
+    await sender.press([native.entry_id])
+    await sender.speak(200)
+    await sender.let_go()
+
+    command = await _stream_command(panel)
+    assert command == {
+        "action": "play",
+        "url": "/panel_assistant/broadcast",
+        "announce": True,
+        "stream": True,
+        "stream_id": command["stream_id"],
+        **sender_name,
+    }
+    assert await sender.results() == {native.entry_id: "played"}
 
 
 async def test_the_broadcast_card_is_loaded_on_every_dashboard(

@@ -742,6 +742,11 @@ async def test_a_session_without_the_grant_cannot_send_frames(
         {"type": "panel_assistant/voice_stream_frame", "frame": "AA==", "text": False},
         {"type": "panel_assistant/voice_stream_stop", "stream_id": "abc"},
         {"type": "panel_assistant/voice_stream_ready", "stream_id": "abc"},
+        {
+            "type": "panel_assistant/voice_stream_result",
+            "stream_id": "abc",
+            "outcome": "played",
+        },
         {"type": "panel_assistant/voice_stream_reset"},
     ):
         await client.send_json_auto_id(message | {"session": token})
@@ -1956,6 +1961,44 @@ async def test_native_announcement_waits_for_the_exact_speaker_ready_receipt(
     assert (
         wire.progress == [{"kind": "voice_stream_progress", "stream_id": stream_id}] * 3
     )
+
+
+@LINGERING
+async def test_an_announcement_ends_without_waiting_for_the_panels_report(
+    hass: HomeAssistant,
+    native: MockConfigEntry,  # noqa: F811
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    base: str,
+    wires: list[tuple[Wire, Speaker]],
+) -> None:
+    """A panel that offers to report is told so; only a broadcast uses it."""
+    panel, wire, _speaker = await _native_voice_panel(
+        hass,
+        hass_ws_client,
+        hass_read_only_access_token,
+        wires,
+        offer={"playback_receipt": True},
+    )
+    grant = panel.result[CAPABILITY]
+    assert set(grant) == {"server_id", "psk", "playback_receipt"}
+    assert grant["playback_receipt"] is True
+    call = _play_native_announcement(hass, base, "speech")
+    value = await _stream_command(panel)
+    async with asyncio.timeout(5):
+        await call
+    await _until(lambda: bool(wire.ends))
+    answer = await _send(
+        panel.client,
+        {
+            "type": "panel_assistant/voice_stream_result",
+            "session": panel.token,
+            "stream_id": value["stream_id"],
+            "outcome": "failed",
+        },
+    )
+    assert answer["success"], answer
+    assert [end["outcome"] for end in wire.ends] == ["played"]
 
 
 @LINGERING

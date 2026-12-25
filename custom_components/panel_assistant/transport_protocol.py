@@ -652,6 +652,7 @@ HELLO_SCHEMA: Final = vol.Schema(
             {
                 vol.Required("client_id"): _pattern(_SENDSPIN_KEY),
                 vol.Optional("speaker_ready"): vol.All(_strict_bool, True),
+                vol.Optional("playback_receipt"): vol.All(_strict_bool, True),
             },
             extra=vol.REMOVE_EXTRA,
         ),

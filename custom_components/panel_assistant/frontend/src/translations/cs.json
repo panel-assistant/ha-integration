@@ -1105,7 +1105,9 @@
     "limitReached": "Vypršel časový limit ({seconds} s).",
     "noResult": "Z místností nepřišel žádný výsledek.",
     "result": "{room}: {result}",
-    "resultPlayed": "Odesláno",
+    "resultPlayed": "Played",
+    "resultSent": "Odesláno",
+    "resultMuted": "Muted",
     "resultOffline": "Offline",
     "resultInterrupted": "Přerušeno",
     "resultFailed": "Nepřehrálo se"

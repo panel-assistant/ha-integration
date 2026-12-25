@@ -1090,7 +1090,9 @@
     "limitReached": "È stato raggiunto il limite di {seconds} secondi.",
     "noResult": "Nessuna stanza ha restituito un risultato.",
     "result": "{room}: {result}",
-    "resultPlayed": "Inviato",
+    "resultPlayed": "Played",
+    "resultSent": "Inviato",
+    "resultMuted": "Muted",
     "resultOffline": "Offline",
     "resultInterrupted": "Interrotto",
     "resultFailed": "Non riprodotto"

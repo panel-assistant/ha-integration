@@ -28,8 +28,10 @@ from .const import DOMAIN
 from .panel_names import panel_display_name
 from .transport_sessions import PanelSession, async_get_sessions, async_send_command
 from .voice_stream import (
+    OUTCOME_FAILED,
     OUTCOME_PLAYED,
     OUTCOME_PREEMPTED,
+    OUTCOME_SILENT,
     Listener,
     LiveAudio,
     VoiceStream,
@@ -40,9 +42,16 @@ _LOGGER = logging.getLogger(__name__)
 
 RATE: Final = 16_000
 MAX_SECONDS: Final = 60
-# After the sender's last sound: what is already queued plays out, then each
-# panel reports. A panel that has said nothing by then did not play.
-END_TIMEOUT: Final = 10.0
+# From the sender's last sound the rooms have this long in all: what is already
+# queued plays out, then each panel reports. It is one deadline for every room
+# and shorter than the card's own wait (15 s), so however many rooms stall the
+# card hears the end with what is known. A room not done by then did not play.
+END_TIMEOUT: Final = 13.0
+# A panel that said it reports what came of a stream does so once its speaker is
+# done, usually within 1.5 s of the stream's end. The speech usually ends about
+# 1.5 s after the let-go, and 6.5 s after it when a panel in the broadcast used
+# up SPEAKER_READY_TIMEOUT.
+RECEIPT_WAIT: Final = 2.5
 MEDIA_CHANNEL: Final = "media"
 # The panel wants an address beside a stream. It never plays this one.
 STREAM_ADDRESS: Final = f"/{DOMAIN}/broadcast"
@@ -51,7 +60,15 @@ RESULT_PLAYED: Final = "played"
 RESULT_OFFLINE: Final = "offline"
 RESULT_INTERRUPTED: Final = "interrupted"
 RESULT_FAILED: Final = "failed"
-_RESULTS: Final = {OUTCOME_PLAYED: RESULT_PLAYED, OUTCOME_PREEMPTED: RESULT_INTERRUPTED}
+RESULT_MUTED: Final = "muted"
+_RESULTS: Final = {
+    OUTCOME_PLAYED: RESULT_PLAYED,
+    OUTCOME_PREEMPTED: RESULT_INTERRUPTED,
+    OUTCOME_SILENT: RESULT_MUTED,
+    OUTCOME_FAILED: RESULT_FAILED,
+}
+# The longest name a panel shows as the sender.
+MAX_SENDER: Final = 64
 
 
 def _chime() -> bytes:
@@ -134,6 +151,14 @@ def ws_start(
     outcomes: dict[str, str] = {}  # how the stream ended in each room it reached
     playing: set[str] | None = None  # the rooms it reached, once that is known
     ended = asyncio.Event()
+    command: dict[str, Any] = {
+        "action": "play",
+        "url": STREAM_ADDRESS,
+        "announce": True,
+        "stream": True,
+    }
+    if name := (connection.user.name or "").strip()[:MAX_SENDER]:
+        command["sender"] = name
 
     def _listener(room: str, session: PanelSession) -> Listener:
         def _play(stream_id: str) -> bool:
@@ -144,13 +169,7 @@ def ws_start(
                     hass,
                     session,
                     MEDIA_CHANNEL,
-                    {
-                        "action": "play",
-                        "url": STREAM_ADDRESS,
-                        "announce": True,
-                        "stream": True,
-                        "stream_id": stream_id,
-                    },
+                    command | {"stream_id": stream_id},
                 ),
                 eager_start=True,
             )
@@ -199,24 +218,62 @@ def ws_start(
         unregister()
         audio.feed(None)
 
+    def _receipts() -> dict[asyncio.Future[str], str]:
+        """The panels' own reports that are awaited or in, and their rooms."""
+        return {
+            listener.receipt: room
+            for room, listener in listeners.items()
+            if listener.receipt is not None and room not in refused
+        }
+
     async def _run() -> None:
         nonlocal playing
+        heard: set[str] = set()  # rooms whose panel says the sound came out
         try:
-            if voice_stream is not None and listeners:
-                reached = await voice_stream.async_play_live(
-                    list(listeners.values()), audio
-                )
-                playing = {
-                    room
-                    for room, listener in listeners.items()
-                    if listener.client_id in reached
-                }
-                if not outcomes.keys() >= playing:
-                    async with asyncio.timeout(MAX_SECONDS + END_TIMEOUT):
+            async with asyncio.timeout(MAX_SECONDS + END_TIMEOUT) as wait:
+
+                @callback
+                def _last_sound() -> None:
+                    """Give the rooms END_TIMEOUT from the speech's end, in all.
+
+                    Counted from the let-go itself, not from when the rooms
+                    were admitted: however slowly they start or however many
+                    stall, the card hears the end inside its own wait, with
+                    what is known by then.
+                    """
+                    assert audio.ended_at is not None
+                    end = audio.ended_at + END_TIMEOUT
+                    wait.reschedule(min(wait.when() or end, end))
+
+                if audio.ended_at is None:
+                    audio.on_end = _last_sound
+                else:
+                    _last_sound()
+                if voice_stream is not None and listeners:
+                    reached = await voice_stream.async_play_live(
+                        list(listeners.values()), audio
+                    )
+                    playing = {
+                        room
+                        for room, listener in listeners.items()
+                        if listener.client_id in reached
+                    }
+                    if not outcomes.keys() >= playing:
                         await ended.wait()
+                    if receipts := _receipts():
+                        # One wait for them all: a silent panel delays the
+                        # others' results by no more than its own.
+                        await asyncio.wait(receipts, timeout=RECEIPT_WAIT)
         except TimeoutError:
             _LOGGER.debug("A broadcast ended without every room reporting")
         finally:
+            audio.on_end = None
+            # However the wait ended, a panel's own word that has come counts.
+            for receipt, room in _receipts().items():
+                if receipt.done() and not receipt.cancelled():
+                    outcomes[room] = _RESULTS[receipt.result()]
+                    if outcomes[room] == RESULT_PLAYED:
+                        heard.add(room)
             # One result for every room asked for. A panel that left between
             # the list and the start is offline, like one that was never there.
             results = {
@@ -230,7 +287,14 @@ def ws_start(
             if connection.subscriptions.pop(msg_id, None) is not None:
                 _stop()
                 connection.send_message(
-                    event_message(msg_id, {"kind": "end", "rooms": results})
+                    event_message(
+                        msg_id,
+                        {
+                            "kind": "end",
+                            "rooms": results,
+                            "heard": [room for room in msg["rooms"] if room in heard],
+                        },
+                    )
                 )
 
     connection.subscriptions[msg_id] = _stop

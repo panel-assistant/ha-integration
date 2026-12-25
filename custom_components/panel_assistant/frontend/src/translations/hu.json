@@ -1090,7 +1090,9 @@
     "limitReached": "Lejárt az időkeret ({seconds} másodperc).",
     "noResult": "Egyik helyiségből sem érkezett visszajelzés.",
     "result": "{room}: {result}",
-    "resultPlayed": "Elküldve",
+    "resultPlayed": "Played",
+    "resultSent": "Elküldve",
+    "resultMuted": "Muted",
     "resultOffline": "Offline",
     "resultInterrupted": "Megszakítva",
     "resultFailed": "Nem sikerült lejátszani"

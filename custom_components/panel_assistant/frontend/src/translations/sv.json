@@ -1090,7 +1090,9 @@
     "limitReached": "Tidsgränsen på {seconds} sekunder nåddes.",
     "noResult": "Inga resultat kom tillbaka från rummen.",
     "result": "{room}: {result}",
-    "resultPlayed": "Skickat",
+    "resultPlayed": "Played",
+    "resultSent": "Skickat",
+    "resultMuted": "Muted",
     "resultOffline": "Utan anslutning",
     "resultInterrupted": "Avbrutet",
     "resultFailed": "Spelades inte upp"

@@ -41,8 +41,9 @@ These requests and events carry it, all on the panel's session:
   counts down to show it.
 - ``voice_stream_frame`` carries one Sendspin message from a panel granted
   ``voice_stream_session``. ``voice_stream_ready`` admits audio after the
-  panel has reserved its speaker, and ``voice_stream_stop`` takes it off the
-  stream it names (see ``voice_stream.py``).
+  panel has reserved its speaker, ``voice_stream_stop`` takes it off the
+  stream it names, and ``voice_stream_result`` says what came of a stream that
+  played to its end (see ``voice_stream.py``).
 
 A binary handler lives for one turn, never a session, because a connection has
 only 255 of them.
@@ -90,7 +91,13 @@ from .transport_protocol import (
 from .transport_sessions import (
     async_get_sessions,
 )
-from .voice_stream import VoiceStream, async_get_voice_stream
+from .voice_stream import (
+    OUTCOME_FAILED,
+    OUTCOME_PLAYED,
+    OUTCOME_SILENT,
+    VoiceStream,
+    async_get_voice_stream,
+)
 from .wake_words import async_get_shared_wake_words
 
 if TYPE_CHECKING:
@@ -105,6 +112,7 @@ OUTCOME_STOPPED: Final = "stopped"
 COMMAND_VOICE_STREAM_FRAME: Final = f"{DOMAIN}/voice_stream_frame"
 COMMAND_VOICE_STREAM_RESET: Final = f"{DOMAIN}/voice_stream_reset"
 COMMAND_VOICE_STREAM_READY: Final = f"{DOMAIN}/voice_stream_ready"
+COMMAND_VOICE_STREAM_RESULT: Final = f"{DOMAIN}/voice_stream_result"
 COMMAND_VOICE_STREAM_STOP: Final = f"{DOMAIN}/voice_stream_stop"
 EVENT_VOICE_ANNOUNCE: Final = "voice_announce"
 EVENT_VOICE_VERIFICATION: Final = "voice_verification"
@@ -335,6 +343,15 @@ VOICE_STREAM_STOP_SCHEMA: Final = vol.Schema(
 
 VOICE_STREAM_READY_SCHEMA: Final = VOICE_STREAM_STOP_SCHEMA.extend(
     {vol.Required("type"): COMMAND_VOICE_STREAM_READY}
+)
+
+VOICE_STREAM_RESULT_SCHEMA: Final = VOICE_STREAM_STOP_SCHEMA.extend(
+    {
+        vol.Required("type"): COMMAND_VOICE_STREAM_RESULT,
+        vol.Required("outcome"): vol.In(
+            (OUTCOME_PLAYED, OUTCOME_SILENT, OUTCOME_FAILED)
+        ),
+    }
 )
 
 VOICE_PLAYED_SCHEMA: Final = vol.Schema(
@@ -676,6 +693,19 @@ def ws_voice_stream_ready(
     connection.send_result(msg["id"], {})
 
 
+@callback
+@websocket_command(vol.All(VOICE_STREAM_RESULT_SCHEMA))
+def ws_voice_stream_result(
+    hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Take the panel's own word on a stream it played to its end."""
+    if (found := _stream_session(hass, connection, msg)) is None:
+        return
+    voice_stream, token = found
+    voice_stream.take_receipt(token, msg["stream_id"], msg["outcome"])
+    connection.send_result(msg["id"], {})
+
+
 @websocket_command(vol.All(VOICE_STREAM_STOP_SCHEMA))
 @async_response
 async def ws_voice_stream_stop(
@@ -697,6 +727,7 @@ def async_setup_voice(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_voice_played)
     websocket_api.async_register_command(hass, ws_voice_stream_frame)
     websocket_api.async_register_command(hass, ws_voice_stream_ready)
+    websocket_api.async_register_command(hass, ws_voice_stream_result)
     websocket_api.async_register_command(hass, ws_voice_stream_stop)
     websocket_api.async_register_command(hass, ws_voice_stream_reset)
 

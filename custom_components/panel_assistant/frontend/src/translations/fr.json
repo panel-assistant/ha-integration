@@ -1090,7 +1090,9 @@
     "limitReached": "La limite de {seconds} secondes a été atteinte.",
     "noResult": "Aucune pièce n’a renvoyé de résultat.",
     "result": "{room} : {result}",
-    "resultPlayed": "Envoyée",
+    "resultPlayed": "Played",
+    "resultSent": "Envoyée",
+    "resultMuted": "Muted",
     "resultOffline": "Hors ligne",
     "resultInterrupted": "Interrompue",
     "resultFailed": "Lecture impossible"

@@ -1090,7 +1090,9 @@
     "limitReached": "Die Höchstdauer von {seconds} Sekunden wurde erreicht.",
     "noResult": "Aus den Räumen kam keine Rückmeldung.",
     "result": "{room}: {result}",
-    "resultPlayed": "Gesendet",
+    "resultPlayed": "Played",
+    "resultSent": "Gesendet",
+    "resultMuted": "Muted",
     "resultOffline": "Offline",
     "resultInterrupted": "Unterbrochen",
     "resultFailed": "Nicht abgespielt"

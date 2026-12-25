@@ -1123,7 +1123,9 @@
     "limitReached": "Досягнуто обмеження часу ({seconds} с).",
     "noResult": "З кімнат не надійшло жодного результату.",
     "result": "{room}: {result}",
-    "resultPlayed": "Надіслано",
+    "resultPlayed": "Played",
+    "resultSent": "Надіслано",
+    "resultMuted": "Muted",
     "resultOffline": "Поза мережею",
     "resultInterrupted": "Перервано",
     "resultFailed": "Не відтворено"

@@ -1123,7 +1123,9 @@
     "limitReached": "The {seconds}-second limit was reached.",
     "noResult": "No result came back from the rooms.",
     "result": "{room}: {result}",
-    "resultPlayed": "Sent",
+    "resultPlayed": "Played",
+    "resultSent": "Sent",
+    "resultMuted": "Muted",
     "resultOffline": "Offline",
     "resultInterrupted": "Interrupted",
     "resultFailed": "Did not play"
