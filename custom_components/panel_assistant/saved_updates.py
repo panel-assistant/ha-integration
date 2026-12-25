@@ -78,9 +78,38 @@ def saved_typed_update(events: object) -> dict[str, Any] | None:
 
 
 def saved_apk_update(events: object) -> dict[str, Any] | None:
-    """Find the APK whose submission or saved terminal result requires proof."""
+    """Find the APK whose submission or saved terminal result requires proof.
+
+    What the owner cleared asks for none once an update to another build follows.
+    """
     if not isinstance(events, list):
         return None
+    # A failure that names no build, such as a WebView step's, replaces none.
+    latest = next(
+        (
+            event
+            for event in reversed(events)
+            if isinstance(event, dict)
+            and event.get("kind") == "update"
+            and isinstance(event.get("target_version"), str)
+        ),
+        None,
+    )
+    newest = (
+        _saved_app_build(latest["target_version"], latest.get("artifact"))
+        if latest is not None and not latest.get("owner_cleared")
+        else None
+    )
+
+    def dismissed(event: dict[str, Any]) -> bool:
+        if newest is None or event.get("owner_cleared") is not True:
+            return False
+        build = _saved_app_build(event["target_version"], event.get("artifact"))
+        return build.version != newest.version or any(
+            None not in known and known[0] != known[1]
+            for known in ((build.code, newest.code), (build.sha256, newest.sha256))
+        )
+
     return next(
         (
             event
@@ -88,6 +117,7 @@ def saved_apk_update(events: object) -> dict[str, Any] | None:
             if isinstance(event, dict)
             and event.get("kind") == "update"
             and isinstance(event.get("target_version"), str)
+            and not dismissed(event)
             and (
                 event.get("apk_submission") is True
                 or _verified_app_bundle(event)
@@ -213,6 +243,18 @@ def _unresolved_apk_updates(
     return retained
 
 
+def _only_cleared_left(events: list[Any]) -> bool:
+    """Whether all that is left was sent before the owner's Clear error.
+
+    An APK the panel refused after it leaves nothing outstanding either.
+    """
+    saved = [event for event in events if isinstance(event, dict)]
+    return any(event.get("owner_cleared") is True for event in saved) and all(
+        event.get("owner_cleared") is True or event.get("apk_refused") is True
+        for event in saved
+    )
+
+
 def _matches_failed_app(
     event: dict[str, Any],
     version: str,
@@ -243,7 +285,7 @@ def _matches_failed_app(
             isinstance(artifact, dict)
             and is_install_release_tag(artifact.get("tag"))
             and version != target_version
-            and not is_newer_stable_version(version, target_version)
+            and is_version_at_least(version, target_version) is not True
         ):
             return False
         return code is not None and code > target_code
@@ -262,10 +304,10 @@ def update_target_reached(
     verified_current_code: int | None = None,
 ) -> bool:
     """Whether the panel's app reached the build a saved update event names."""
-    target = event.get("target_version") if event is not None else None
+    if event is None:
+        return verified_success
+    target = event.get("target_version")
     if not isinstance(target, str):
-        if event is None:
-            return verified_success
         before = event.get("observed_before")
         if "observed_before" in event:
             if isinstance(before, list) and len(before) == 2:
@@ -289,7 +331,17 @@ def update_target_reached(
     target_code = parse_build_request(target)
     if target_code is not None:
         return installed_code is not None and installed_code >= target_code
-    return is_version_at_least(installed_version, target.removeprefix("v")) is True
+    version = target.removeprefix("v")
+    if is_version_at_least(installed_version, version) is not True:
+        return False
+    # A release can be built again under its name: its descriptor says which build.
+    code = _saved_target_code(target, event.get("artifact"))
+    return (
+        installed_version != version
+        or code is None
+        or installed_code is None
+        or installed_code >= code
+    )
 
 
 def names_app_build(event: dict[str, Any]) -> bool:
