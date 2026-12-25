@@ -91,14 +91,26 @@ def hass_storage() -> dict[str, Any]:
 
 
 @contextmanager
-def _observe_store_write(hass: HomeAssistant, key: str) -> Iterator[asyncio.Event]:
+def _observe_store_write(
+    hass: HomeAssistant, key: str, *, without: str | None = None
+) -> Iterator[asyncio.Event]:
+    """Set the event once `key` is saved, with nothing in it naming `without`.
+
+    Core saves a second after a change, so a save the test's own setup asked for
+    can still land while an entry is being removed, and hold that entry.
+    """
     written = asyncio.Event()
     write = Store._async_write_data
 
     async def observe(store: Store, data: dict) -> None:
         await write(store, data)
-        if store.hass is hass and store.key == key:
-            written.set()
+        if store.hass is not hass or store.key != key:
+            return
+        if without is not None:
+            saved = await hass.async_add_executor_job(Path(store.path).read_text)
+            if without in saved:
+                return
+        written.set()
 
     with patch.object(Store, "_async_write_data", observe):
         yield written
@@ -538,7 +550,9 @@ async def test_last_remove_retries_auth_save_before_config_entry_only_restart(
     fail_initial_save = fail_receipt_save if receipt_fault else fail_auth_save
     with (
         patch.object(Store, "_async_write_data", fail_initial_save),
-        _observe_store_write(hass, "core.config_entries") as saved,
+        _observe_store_write(
+            hass, "core.config_entries", without=entry.entry_id
+        ) as saved,
     ):
         removal = await hass.config_entries.async_remove(entry.entry_id)
         assert not removal["require_restart"]
@@ -564,7 +578,12 @@ async def test_last_remove_retries_auth_save_before_config_entry_only_restart(
             if receipt_blocked
             else nullcontext()
         )
-        with final_fault, _observe_store_write(hass, "core.config_entries") as saved:
+        with (
+            final_fault,
+            _observe_store_write(
+                hass, "core.config_entries", without=final_entry.entry_id
+            ) as saved,
+        ):
             removal = await hass.config_entries.async_remove(final_entry.entry_id)
             assert not removal["require_restart"]
             await asyncio.wait_for(saved.wait(), timeout=10)
@@ -613,7 +632,9 @@ async def test_remove_keeps_managed_grant_when_core_cannot_write_recovery(
 
     with (
         patch.object(storage, "write_utf8_file_atomic", fail_recovery_write),
-        _observe_store_write(hass, "core.config_entries") as saved,
+        _observe_store_write(
+            hass, "core.config_entries", without=entry.entry_id
+        ) as saved,
     ):
         assert not (await hass.config_entries.async_remove(entry.entry_id))[
             "require_restart"
@@ -718,7 +739,9 @@ async def test_legacy_managed_grant_survives_restart_when_remove_writes_fail(
         assert loaded is not None and loaded.state is ConfigEntryState.LOADED
         with (
             patch.object(storage, "write_utf8_file_atomic", fail_remove_write),
-            _observe_store_write(core, "core.config_entries") as saved,
+            _observe_store_write(
+                core, "core.config_entries", without=entry.entry_id
+            ) as saved,
         ):
             removal = await core.config_entries.async_remove(entry.entry_id)
             assert not removal["require_restart"]
