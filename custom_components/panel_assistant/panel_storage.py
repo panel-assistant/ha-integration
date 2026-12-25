@@ -13,6 +13,7 @@ from .const import DOMAIN, MAX_STATUS_INTEGER
 from .store_save import async_save_or_log
 
 _STORAGE_KEY = f"{DOMAIN}.panel_storage"
+_LATEST_SAVE_DELAY = 3600
 # Maximum epoch milliseconds representable by datetime's UTC calendar.
 _MAX_MEASURED_AT_MS = 253402300799999
 _DAY_MS = 86_400_000
@@ -318,6 +319,7 @@ class PanelStorage:
             hass, 1, _STORAGE_KEY, atomic_writes=True, serialize_in_event_loop=True
         )
         self._panels: dict[str, tuple[str | None, StorageHistory]] = {}
+        self._save_pending = False
 
     async def async_load(self, hass: HomeAssistant) -> None:
         """Keep valid data for current entries."""
@@ -387,29 +389,39 @@ class PanelStorage:
         starts = _with_counter_baselines(
             sample, previous.counter_baselines if previous is not None else {}
         )
-        writes = _with_write_point(
-            sample, previous.write_points if previous is not None else ()
-        )
+        points = previous.write_points if previous is not None else ()
+        writes = _with_write_point(sample, points)
         self._panels[entry_id] = (
             identity,
             StorageHistory(baseline, sample, starts, writes),
         )
-        # Coalesce one event loop turn. A longer trailing delay can keep moving
-        # as staggered panel polls arrive, leaving no recent baseline on disk.
-        self._store.async_delay_save(self._serialize)
+        # Only the start of a comparison cannot be reported again, so a new one
+        # is saved at once. So is a write count that fell: once it has passed the
+        # old one, nothing shows that the days before it no longer compare.
+        # The latest report waits up to an hour: after a crash the panel's next
+        # poll replaces it and repeats its write count. While a save is pending
+        # the delay is not asked for again, because each request would move the
+        # save later. Core writes a pending save when it stops.
+        if (
+            previous is None
+            or starts != previous.counter_baselines
+            or (points and writes[-1].value < points[-1].value)
+        ):
+            self._save_pending = True
+            self._store.async_delay_save(self._serialize, 0)
+        elif not self._save_pending:
+            self._save_pending = True
+            self._store.async_delay_save(self._serialize, _LATEST_SAVE_DELAY)
 
     async def async_forget(self, entry_id: str) -> None:
         """Drop storage history when the owner removes its config entry."""
         if self._panels.pop(entry_id, None) is not None:
             await async_save_or_log(self._store, self._serialize())
 
-    async def async_flush(self, entry_id: str) -> None:
-        """Save the latest observations before an entry unloads."""
-        if entry_id in self._panels:
-            await async_save_or_log(self._store, self._serialize())
-
     @callback
     def _serialize(self) -> dict[str, Any]:
+        # Every write passes through here and takes over the pending save.
+        self._save_pending = False
         return {
             entry_id: {
                 "identity": identity,

@@ -140,7 +140,13 @@ async def test_domain_start_save_and_authenticated_reconnect_follow_real_store(
     await restored.async_load()
     desired = await restored.async_follow_intent(entry.entry_id, None)
     assert desired is not None and desired["yaml"] == latest
-    assert desired["state"] == "applying"
+    assert library.convergence(entry.entry_id)["state"] == "applying"
+    # Progress stays in memory; the token the panel was sent is on disk.
+    assert desired["dispatched_intent"] == {
+        "intent_id": native.applies[-1]["intent_id"],
+        "sequence": native.applies[-1]["sequence"],
+        "ref": desired["ref"],
+    }
 
 
 async def test_shutdown_cancels_a_current_discovery_lookup(

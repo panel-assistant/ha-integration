@@ -176,7 +176,7 @@ class _FakeStore:
     async def async_load(self):
         return self.data
 
-    def async_delay_save(self, producer):
+    def async_delay_save(self, producer, delay=0):
         self.saved.append(producer())
 
     async def async_save(self, data):
@@ -187,6 +187,7 @@ def _storage(data=None) -> PanelStorage:
     storage = object.__new__(PanelStorage)
     storage._store = _FakeStore(data)
     storage._panels = {}
+    storage._save_pending = False
     return storage
 
 

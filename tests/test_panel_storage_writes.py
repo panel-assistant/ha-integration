@@ -1,5 +1,6 @@
 """How much a panel writes to its flash storage, shown daily and warned about."""
 
+import asyncio
 from typing import Any
 
 import pytest
@@ -49,6 +50,21 @@ class _Panel:
         """One day, read by the panel every six hours."""
         for _ in range(4):
             await self.report(hours=6, mib=mib // 4)
+
+    async def save(self) -> None:
+        """Let Home Assistant write what is still to be saved."""
+        self.hass.bus.async_fire(EVENT_HOMEASSISTANT_FINAL_WRITE)
+        await self.hass.async_block_till_done()
+
+    async def restart(self) -> None:
+        """Start again from what is on disk, as after a crash unless saved first."""
+        # A save asked for at once is on disk a moment later.
+        await asyncio.sleep(0)
+        await self.hass.async_block_till_done()
+        assert await self.hass.config_entries.async_unload(self.entry.entry_id)
+        await async_setup_panel_storage(self.hass)
+        assert await self.hass.config_entries.async_setup(self.entry.entry_id)
+        await self.hass.async_block_till_done()
 
     @property
     def shown(self) -> str | None:
@@ -173,13 +189,8 @@ async def test_the_days_are_kept_over_a_home_assistant_restart(panel: _Panel) ->
         await panel.day(4000)
 
     # Home Assistant stops, which writes what is still to be saved, and starts.
-    hass, entry_id = panel.hass, panel.entry.entry_id
-    hass.bus.async_fire(EVENT_HOMEASSISTANT_FINAL_WRITE)
-    await hass.async_block_till_done()
-    assert await hass.config_entries.async_unload(entry_id)
-    await async_setup_panel_storage(hass)
-    assert await hass.config_entries.async_setup(entry_id)
-    await hass.async_block_till_done()
+    await panel.save()
+    await panel.restart()
     assert panel.shown == "4000"
 
     await panel.day(4000)
@@ -201,6 +212,26 @@ async def test_a_count_that_starts_over_starts_the_days_over(panel: _Panel) -> N
     for _ in range(2):
         await panel.day(300)
     assert panel.warning is None
+
+
+async def test_a_crash_does_not_bring_back_days_a_new_count_ended(
+    panel: _Panel,
+) -> None:
+    for _ in range(3):
+        await panel.day(4000)
+    await panel.save()
+    before = panel.written_kb
+    panel.written_kb = before - 10 * 1024
+    await panel.report(hours=6)
+    assert panel.warning is None
+
+    await panel.restart()
+    # The panel returns with a count that has passed the one it had before.
+    panel.written_kb = before
+    await panel.report(hours=6, mib=10)
+    assert panel.warning is None
+    # No figure either, until the new count covers a day.
+    assert panel.shown == "unavailable"
 
 
 async def test_a_panel_that_cannot_count_its_writes_gets_neither(

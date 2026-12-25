@@ -170,6 +170,8 @@ class EntityFilterDocuments:
         self._published_analyses: dict[str, tuple[Any, ...]] = {}
         self._pending_analyses: set[str] = set()
         self._raw_dirty: set[str] = set()
+        # The evidence times last queued for saving, by dashboard and entity id.
+        self.activity_saved: dict[str, dict[str, str]] = {}
         self._consumption_write_done: asyncio.Event | None = None
         self._raw_expiry_at: Any = None
         self.observation_drops = {"capacity": 0, "invalid_stored": 0}
@@ -1619,7 +1621,15 @@ class EntityFilterDocuments:
                 previous = self.documents.get(key)
                 if previous and key in self._awaiting_reanalysis:
                     previous = previous | {"analysis_available": True}
-                if doc != previous or key in self._raw_dirty:
+                # A renewed audit of an unchanged analysis only voids reads made in
+                # this run. A restart voids those anyway (new context epoch), so
+                # its count is kept live and saved with the next real change.
+                if (
+                    previous is None
+                    or doc | {"audit_generation": previous["audit_generation"]}
+                    != previous
+                    or key in self._raw_dirty
+                ):
                     # The live config_reads clock tracks unchanged checks.
                     if analyzed_manual is not None:
                         doc["analyzed_at"] = now.isoformat()

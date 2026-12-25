@@ -745,8 +745,6 @@ async def async_unload_entry(hass: HomeAssistant, entry: HaPaneldConfigEntry) ->
 
         if (search := async_get_known_panel_search(hass)) is not None:
             search.entry_unloaded(entry.entry_id)
-        if (storage := async_get_panel_storage(hass)) is not None:
-            await storage.async_flush(entry.entry_id)
     return unloaded
 
 

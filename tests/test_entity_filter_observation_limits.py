@@ -10,6 +10,8 @@ from homeassistant.helpers.storage import Store
 
 from custom_components.panel_assistant import entity_filter_documents as documents
 from custom_components.panel_assistant import entity_filter_evidence as evidence
+from tests.test_entity_filter_documents import _settle
+from tests.test_entity_filter_documents import filter_writes as filter_writes
 from tests.test_entity_filter_observations import (
     _PROMOTED_FIELDS,
     Core,
@@ -308,3 +310,146 @@ async def test_source_only_and_raw_dashboards_share_capacity_until_calendar_expi
     scoped = await core.service.async_get_document("lovelace")
     assert "raw_observations" not in scoped
     assert scoped["static"] == ["light.static"]
+
+
+async def test_reloading_panel_does_not_rewrite_unchanged_evidence(
+    core: Core, filter_writes: list[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Repeated renders save new evidence at once and bare times at intervals."""
+    key = documents.storage_key("lovelace")
+    core.hass.states.async_set("sensor.named", "1")
+    # Only the wall clock moves; a frozen event loop could not settle.
+    utcnow, elapsed = documents.dt_util.utcnow, timedelta(0)
+    monkeypatch.setattr(documents.dt_util, "utcnow", lambda: utcnow() + elapsed)
+
+    async def render(*reads: str) -> dict[str, Any]:
+        nonlocal elapsed
+        elapsed += timedelta(minutes=3)
+        context = await _begin(core.admin)
+        await _settle(core.hass)
+        for _ in range(3):
+            await _report(core.admin, read=list(reads), **_binding(context))
+            await _settle(core.hass)
+        return await core.service.async_get_document("lovelace")
+
+    async def stored() -> dict[str, Any]:
+        saved = await Store[dict[str, Any]](core.hass, 1, key).async_load()
+        assert saved is not None
+        return saved
+
+    first = await render("sensor.named")
+    assert (await stored())["raw_observations"]["ids"].keys() == {"sensor.named"}
+
+    filter_writes.clear()
+    for _ in range(5):
+        repeated = await render("sensor.named")
+    assert filter_writes == []
+    raw, was = repeated["raw_observations"], first["raw_observations"]
+    assert raw["last_activity"] > was["last_activity"]
+    assert raw["ids"]["sensor.named"]["last_seen"] == raw["last_activity"]
+
+    elapsed += evidence.ACTIVITY_SAVE_INTERVAL
+    await render("sensor.named")
+    assert filter_writes == [key]
+    # The stamps gathered since the last save went with it.
+    saved = (await stored())["raw_observations"]
+    assert saved["last_activity"] >= raw["last_activity"]
+
+    # A new id is evidence, so it is saved whatever the interval.
+    filter_writes.clear()
+    core.hass.states.async_set("sensor.new", "1")
+    await render("sensor.named", "sensor.new")
+    assert filter_writes == [key]
+    assert "sensor.new" in (await stored())["raw_observations"]["ids"]
+
+
+@pytest.mark.parametrize("pattern", ["app", "views", "streams"])
+async def test_reports_that_only_describe_the_same_ids_differently_are_not_written(
+    core: Core, filter_writes: list[str], pattern: str
+) -> None:
+    """One load can report the same ids in several shapes; none is new evidence."""
+    key = documents.storage_key("lovelace")
+    core.hass.states.async_set("sensor.named", "1")
+
+    async def load() -> None:
+        bound = _binding(await _begin(core.admin))
+        # The app's unfiltered load: one frame with its context, then one without.
+        reports: list[dict[str, Any]] = [bound, {}]
+        if pattern == "views":
+            reports = [{"view": "room"}, {"view": "0"}]
+        elif pattern == "streams":
+            reports = [bound | {"stream": "held"}, bound | {"stream": "filtered"}]
+        for report in reports:
+            await _report(core.admin, read=["sensor.named"], **report)
+            await _settle(core.hass)
+
+    await load()
+    filter_writes.clear()
+    for _ in range(3):
+        await load()
+    assert filter_writes == []
+
+    # An id that is now missing is a finding, so it is saved at once.
+    await _report(core.admin, missing=["sensor.named"])
+    await _settle(core.hass)
+    assert filter_writes == [key]
+    saved = await Store[dict[str, Any]](core.hass, 1, key).async_load()
+    assert saved is not None
+    assert saved["raw_observations"]["ids"]["sensor.named"]["missing"] is True
+
+
+@pytest.mark.parametrize("before", ["render", "other-report", "restart"])
+async def test_an_id_seen_again_after_weeks_survives_a_restart(
+    core: Core,
+    filter_writes: list[str],
+    monkeypatch: pytest.MonkeyPatch,
+    before: str,
+) -> None:
+    """No other activity may use up the save that an idle id's new time needs."""
+    for name in ("sensor.idle", "sensor.busy"):
+        core.hass.states.async_set(name, "1")
+    start, now = documents.dt_util.utcnow(), timedelta(0)
+    monkeypatch.setattr(documents.dt_util, "utcnow", lambda: start + now)
+
+    async def load(*reads: str) -> None:
+        context = await _begin(core.admin)
+        # Whatever the render itself saves is on disk before any report arrives.
+        await _settle(core.hass)
+        if reads:
+            await _report(core.admin, read=list(reads), **_binding(context))
+            await _settle(core.hass)
+
+    await load("sensor.idle", "sensor.busy")
+    now = timedelta(days=29, hours=22)
+    if before == "restart":
+        await core.reload()
+    await load(*(["sensor.busy"] if before == "other-report" else []))
+
+    now = timedelta(days=29, hours=23)
+    filter_writes.clear()
+    await load("sensor.idle")
+    assert filter_writes == [documents.storage_key("lovelace")]
+    await load("sensor.idle")
+    assert len(filter_writes) == 1
+
+    now = timedelta(days=30, hours=1)
+    await core.reload()
+    kept = await core.service.async_get_document("lovelace")
+    assert "sensor.idle" in kept["raw_observations"]["ids"]
+
+
+async def test_renders_without_reports_are_saved_at_intervals(
+    core: Core, filter_writes: list[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A dashboard known only from its renders is kept as long as they go on."""
+    start, now = documents.dt_util.utcnow(), timedelta(0)
+    monkeypatch.setattr(documents.dt_util, "utcnow", lambda: start + now)
+    key = documents.storage_key("lovelace")
+    await _begin(core.admin)
+    await _settle(core.hass)
+    for passed, writes in ((timedelta(hours=5), []), (timedelta(hours=7), [key])):
+        now = passed
+        filter_writes.clear()
+        await _begin(core.admin)
+        await _settle(core.hass)
+        assert filter_writes == writes

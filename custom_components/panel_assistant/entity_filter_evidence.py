@@ -10,7 +10,7 @@ import copy
 import json
 import re
 from collections.abc import Callable
-from datetime import timedelta
+from datetime import datetime, timedelta
 from typing import TYPE_CHECKING, Any, cast
 
 from homeassistant.auth.permissions.const import POLICY_READ
@@ -32,6 +32,7 @@ RAW_DASHBOARD_LIMIT = 128
 RAW_GLOBAL_ID_LIMIT = 65_536
 RAW_GLOBAL_BYTE_LIMIT = 67_108_864
 RAW_RETENTION_DAYS = 30
+ACTIVITY_SAVE_INTERVAL = timedelta(hours=6)
 _MAX_COUNTER = 2**53 - 1
 
 
@@ -220,6 +221,62 @@ async def async_restore_evidence(documents: EntityFilterDocuments) -> None:
                 diagnostic_count += 1
 
 
+def _findings(raw: dict[str, Any] | None) -> dict[str, bool]:
+    """Return which ids were reported, and whether each was missing.
+
+    The rest of a row describes its latest report: the view, stream, context and
+    time. One page load can send several shapes of report for the same ids.
+    """
+    return {
+        entity_id: row["missing"]
+        for entity_id, row in (raw or {}).get("ids", {}).items()
+    }
+
+
+def _activity(doc: dict[str, Any]) -> dict[str, str]:
+    """Return each time that decides when evidence expires, by id.
+
+    The empty id stands for the dashboard. Its renders count only while it holds
+    no reports, because retained reports keep it whatever its last render was.
+    """
+    raw = doc.get("raw_observations")
+    if raw is None:
+        return {"": doc["diagnostic_activity"]}
+    rows = {entity_id: row["last_seen"] for entity_id, row in raw["ids"].items()}
+    return {"": raw["last_activity"], **rows}
+
+
+def mark_activity(
+    documents: EntityFilterDocuments, dashboard: str, *, changed: bool
+) -> None:
+    """Save new evidence at once, and a repeated time once its saved one is old.
+
+    A panel that keeps reloading reports the same ids every few minutes. How and
+    when they were last reported stays current in memory and joins any other save.
+    No saved time falls a whole interval behind, so a restart moves the 30-day
+    expiry of any id forward by less than that, however long it was idle before.
+    """
+    live = _activity(documents.documents[dashboard])
+    saved = documents.activity_saved.get(dashboard)
+    if changed or saved is None or _behind(saved, live):
+        documents.activity_saved[dashboard] = live
+        documents._raw_dirty.add(dashboard)
+
+
+def _behind(saved: dict[str, str], live: dict[str, str]) -> bool:
+    """Return whether a saved time is an interval old, or ahead of a clock set back."""
+    # One report gives all its ids the same time, so few pairs differ.
+    moved = {(saved.get(key), time) for key, time in live.items()}
+    return any(
+        before is None
+        or not timedelta(0)
+        <= datetime.fromisoformat(time) - datetime.fromisoformat(before)
+        < ACTIVITY_SAVE_INTERVAL
+        for before, time in moved
+        if before != time
+    )
+
+
 async def async_record_observation(
     documents: EntityFilterDocuments,
     user: Any,
@@ -371,7 +428,11 @@ async def async_record_observation(
         doc["raw_observations"] = raw
         documents.documents[dashboard] = doc
         doc["diagnostic_activity"] = dt_util.utcnow().isoformat()
-        documents._raw_dirty.add(dashboard)
+        mark_activity(
+            documents,
+            dashboard,
+            changed=previous is None or _findings(raw) != _findings(previous),
+        )
         documents.schedule("raw_observation")
         if admitted is not None:
             admitted.extend(accepted_ids)

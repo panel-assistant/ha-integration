@@ -493,15 +493,17 @@ class EntityFilterObservations:
                 "version": loaded.source.version,
                 "hash": loaded.source.hash,
             }
-            if prior is None or any(prior.get(k) != v for k, v in source.items()):
+            changed = prior is None or any(prior.get(k) != v for k, v in source.items())
+            if changed:
                 source["revision"] = (prior or {}).get("revision", 0) + 1
                 doc["source_binding"] = source
                 doc["audit_generation"] += 1
                 # The retained static set belongs to the previous analysis.
                 # Only the normal analyzer may make this new source current.
                 doc["analysis_available"] = False
+            changed |= "diagnostic_activity" not in doc
             doc["diagnostic_activity"] = dt_util.utcnow().isoformat()
-            self.documents._raw_dirty.add(dashboard)
+            evidence.mark_activity(self.documents, dashboard, changed=changed)
             self.documents.schedule("source_context")
             return {
                 "dashboard": dashboard,
