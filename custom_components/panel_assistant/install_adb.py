@@ -1835,7 +1835,8 @@ class MoveObservation:
     successor_installed: bool
     #: The package HOME resolves to now, or None when nothing single answers.
     home: str | None
-    #: The vendor's own firmware number (``ro.build.display.id``), or None
+    #: The vendor's own firmware number (the Shelly app's version on a Shelly,
+    #: whose ``ro.build.display.id`` does not change; else that), or None
     #: when the panel reports none a help page could match.
     firmware: str | None = None
     shelly_installed: bool = False
@@ -1929,7 +1930,13 @@ def _move_command(nonce: str, step: MoveStep, home_target: str | None = None) ->
                 if step is MoveStep.HAND_BACK_HOME
                 else f'echo "home:$({_HOME_QUERY})"'
             ),
-            'echo "firmware:$(getprop ro.build.display.id 2>/dev/null)"',
+            # The loop above ended on the Shelly app. Where it is installed, only
+            # its version will do: Android's build ID never changes there.
+            f'case "$packages" in "package:{SHELLY_LAUNCHER}") '
+            f'hp_fw="$(dumpsys package {SHELLY_LAUNCHER} 2>/dev/null '
+            "| sed -n 's/^ *versionName=//p' | head -n 1)\" ;; "
+            '*) hp_fw="$(getprop ro.build.display.id 2>/dev/null)" ;; esac; '
+            'echo "firmware:$hp_fw"',
             f"echo HAPANELD_MOVE_END:{nonce}:0",
         )
     )
@@ -1962,7 +1969,7 @@ def _parse_move(body: bytes, nonce: str) -> MoveObservation:
         successor_installed=PACKAGE_ID in installed,
         # The system chooser and an empty answer are not a HOME.
         home=package if slash and package and package != "android" else None,
-        firmware=_firmware(firmwares[0]) if firmwares else None,
+        firmware=firmware_number(firmwares[0]) if firmwares else None,
     )
 
 
@@ -1987,11 +1994,11 @@ def _fields_to_move(fields: dict[str, str], *, handback: bool) -> MoveObservatio
         # The system chooser and an empty answer are not a HOME.
         home=package if component and slash and package != "android" else None,
         # The helper answers ``unknown`` for a value it could not read.
-        firmware=None if firmware == "unknown" else _firmware(firmware),
+        firmware=None if firmware == "unknown" else firmware_number(firmware),
     )
 
 
-def _firmware(value: str) -> str | None:
+def firmware_number(value: str) -> str | None:
     """Keep a firmware number a help page could match, and nothing else."""
     value = value.strip()
     return value if _FIRMWARE_PATTERN.fullmatch(value) else None

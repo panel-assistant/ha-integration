@@ -155,6 +155,9 @@ case "${0##*/} $1 $2" in
         n=$(($(cat "$f") - 1))
         if [ "$n" -le 0 ]; then rm "$f"; else echo "$n" > "$f"; fi
     done ;;
+"dumpsys package cloud.shelly.stargate")
+    [ ! -f "$s/shelly_version" ] || { echo "    versionName=$(cat "$s/shelly_version")"
+        echo "Hidden system packages:"; echo "    versionName=1.0.0"; } ;;
 "am "*|"dumpsys "*) ;;
 *) exit 1 ;;
 esac
@@ -575,6 +578,76 @@ async def test_the_risks_link_names_the_panel_make_model_and_firmware(
     assert "Lounge" not in str(link)
     assert "Test" not in str(link)
     assert fake.installed == [PACKAGE_ID]
+
+
+@pytest.mark.parametrize("version", ["2.8.4", None], ids=["readable", "unreadable"])
+async def test_the_risks_link_names_a_shellys_own_firmware(
+    hass: HomeAssistant, panel: tuple[FakePanel, TestServer], version: str | None
+) -> None:
+    """Android's build ID never changes on a Shelly; its app's version does."""
+    fake, server = panel
+    fake.set(
+        installed=[PACKAGE_ID, "cloud.shelly.stargate"], firmware="RD2A.211001.002"
+    )
+    if version is not None:
+        fake.set(shelly_version=version)
+
+    form = await _open_form(hass, _entry(hass, server))
+
+    link = URL(form["description_placeholders"]["risks_url"])
+    assert link.query.get("fw") == version
+
+
+@pytest.mark.parametrize(
+    ("shelly", "build", "reported", "named"),
+    [
+        (True, "RD2A.211001.002", "2.8.4", "2.8.4"),
+        (True, "RD2A.211001.002", "RD2A.211001.002", None),
+        (True, None, "RD2A.211001.002", None),
+        (True, "RD2A.211001.002", None, None),
+        (True, "RD2A.211001.002", "2" * 81, None),
+        (False, "RD2A.211001.002", "2.8.4", "RD2A.211001.002"),
+    ],
+    ids=["shelly", "older-app", "build-unread", "no-status", "too-long", "other-panel"],
+)
+async def test_the_risks_link_over_the_session_names_no_android_build(
+    hass: HomeAssistant,
+    panel: tuple[FakePanel, TestServer],
+    monkeypatch: pytest.MonkeyPatch,
+    shelly: bool,
+    build: str | None,
+    reported: str | None,
+    named: str | None,
+) -> None:
+    """The app's helper reads Android's build ID; the app's status knows better."""
+    _fake, server = panel
+    status = PanelStatus(
+        warning_count=0,
+        capability_count=0,
+        panel_assistant_hardware={"firmware": reported} if reported else None,
+    )
+    target = SimpleNamespace(address="127.0.0.1", local_commands=object())
+    monkeypatch.setattr(
+        removal, "async_app_target", AsyncMock(return_value=(target, None))
+    )
+    monkeypatch.setattr(
+        removal,
+        "async_move_step",
+        AsyncMock(
+            return_value=install_adb.MoveObservation(
+                legacy_installed=False,
+                successor_installed=True,
+                home=PACKAGE_ID,
+                firmware=build,
+                shelly_installed=shelly,
+            )
+        ),
+    )
+
+    form = await _open_form(hass, _entry(hass, server, status))
+
+    link = URL(form["description_placeholders"]["risks_url"])
+    assert link.query.get("fw") == named
 
 
 @pytest.mark.parametrize(
