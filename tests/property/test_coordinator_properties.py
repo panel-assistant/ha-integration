@@ -167,6 +167,7 @@ batches = st.lists(
     st.tuples(
         st.lists(small_addresses, max_size=40),
         st.lists(small_addresses, max_size=40),
+        st.lists(small_addresses, max_size=40),
     ),
     min_size=1,
     max_size=12,
@@ -179,12 +180,17 @@ def test_rejected_memory_is_bounded_and_forgets_accepted(steps):
 
     Promised by the comments on ``_MAX_REJECTED_ENDPOINTS`` and by
     ``_record_endpoint_results`` in coordinator.py: accepted endpoints are
-    removed, and the oldest entries are evicted first.
+    removed, and the oldest entries are evicted first. An endpoint that did not
+    answer once is remembered within the same bound.
     """
     coordinator, entry = _coordinator()
-    for rejected, accepted in steps:
+    for rejected, unanswered, accepted in steps:
         coordinator._record_endpoint_results(
-            entry, rejected=rejected, accepted=accepted, notify=False
+            entry,
+            rejected=rejected,
+            unanswered=unanswered,
+            accepted=accepted,
+            notify=False,
         )
         remembered = set(coordinator._rejected_endpoints)
         assert len(remembered) <= _MAX_REJECTED_ENDPOINTS
