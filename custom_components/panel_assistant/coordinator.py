@@ -71,6 +71,7 @@ from .const import (
 from .device_setup import async_confirm_awaited_update, async_observe_completion
 from .failure_store import async_awaited_replacement_pending, async_setup_update_pending
 from .feed_coordinator import DATA_STABLE_RELEASE, StableReleaseCoordinator
+from .foreign_ha import async_retire_left_ha
 from .ha_facts import async_get_ha_facts
 from .identity import accept_health, reinstalled
 from .identity_records import _panel_did, has_local_account_custody, is_installation
@@ -98,6 +99,7 @@ from .repairs_permission import (
 )
 from .repairs_proximity import async_reconcile_proximity_issue
 from .repairs_root import async_reconcile_root_issue
+from .repairs_storage import async_reconcile_storage_issue
 from .repairs_upgrade import runs_old_app, speaks_this_protocol
 from .repairs_webview import async_reconcile_webview_issue
 from .runtime import PanelSnapshot, async_get_feed_coordinator
@@ -105,8 +107,12 @@ from .saved_account import SavedAccount
 from .session_carrier import SessionCarrier
 from .session_loss import SessionLossLog
 from .status import PanelStatus, parse_status_response, running_renderer
-from .transport_binding import async_binding_request
-from .transport_protocol import ERR_PANEL_UNAVAILABLE, MANAGE_SNAPSHOT
+from .transport_binding import async_binding_request, binding_issue_id
+from .transport_protocol import (
+    ERR_PANEL_UNAVAILABLE,
+    ERR_PANEL_USER_MISMATCH,
+    MANAGE_SNAPSHOT,
+)
 from .transport_sessions import (
     SIGNAL_SIDEBAR,
     PanelSession,
@@ -264,6 +270,7 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
             and (storage := async_get_panel_storage(self.hass)) is not None
         ):
             storage.async_observe(entry.entry_id, entry.unique_id, sample)
+            async_reconcile_storage_issue(self.hass, entry, sample)
         super().async_update_listeners()
         if self._entry_id is not None:
             async_dispatcher_send(self.hass, SIGNAL_SIDEBAR, self._entry_id, None)
@@ -569,6 +576,25 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
             speaks_this_protocol(health)
             and not runs_old_app(health)
             and not async_binding_request(self.hass, _panel_did(entry))
+        )
+
+    def _asks_for_new_account(self, snapshot: PanelSnapshot) -> bool:
+        """Return whether the panel waits for its new account to be confirmed.
+
+        Its own word that it was refused, and the open Repair that can help it.
+        An account no administrator can confirm is refused without a Repair.
+        """
+        return (
+            self._entry_id is not None
+            and snapshot.status is not None
+            and snapshot.status.transport_refusal == ERR_PANEL_USER_MISMATCH
+            and (
+                issue := ir.async_get(self.hass).async_get_issue(
+                    DOMAIN, binding_issue_id(self._entry_id)
+                )
+            )
+            is not None
+            and issue.active
         )
 
     @property
@@ -979,10 +1005,18 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
         # stays current until the poll actually loses proof.
         self._reachability = self._address_revision, False
         snapshot = await self._async_poll_address()
+        if self._no_session_since is not None and self._asks_for_new_account(snapshot):
+            # Home Assistant answered it, and an administrator has its Repair.
+            # The wait starts again, so a fault that follows is still reported.
+            self._no_session_since = dt_util.utcnow()
         if self._awaiting_session() and (entry := self._entry()) is not None:
-            await self._saved_account.async_read(
+            answered = await self._saved_account.async_read(
                 self.client, entry.title, snapshot.status
             )
+            if answered:
+                async_retire_left_ha(
+                    self.hass, entry.entry_id, self._saved_account.address
+                )
         self._vendor_recovery.observe(snapshot)
         await self._async_keep_recovery(snapshot)
         return snapshot

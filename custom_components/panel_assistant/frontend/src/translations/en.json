@@ -982,6 +982,7 @@
     "restoreUnknown": "The connection to Home Assistant was lost, so the result is not known. {panel} may have been restored: check it before trying again.",
     "restoreStarted": "{panel} is restoring the backup now.",
     "restoreNotBackedUp": "The panel could not be backed up first, so nothing was restored. Check that it is connected to Home Assistant, then try again. If the panel asks for approval, approve it on its screen.",
+    "restoreNoSpace": "The panel does not have enough free storage to restore this backup, so nothing was changed. Restart the panel, unlock it if it asks, then try again. If there is still not enough room, remove apps you do not use in the panel’s Android settings.",
     "restoreRefused": "The panel did not restore the backup: {reason}",
     "restoreFailed": "Panel Assistant could not confirm whether the restore started. Wait a few minutes, then look at the panel. If its settings were not restored, try again.",
     "notConnected": "The panel needs to be connected to Home Assistant to restore, so nothing was changed. Check that it is switched on and connected, then try again.",

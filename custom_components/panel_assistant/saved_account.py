@@ -31,6 +31,8 @@ class SavedAccount:
         self._connected = connected
         # Whether the panel has been asked at all, by a read that came back.
         self.read = False
+        # The address the panel last said it holds an account for, or None.
+        self.address: str | None = None
         # The Home Assistant address the panel is trying: it holds an account
         # and no other server answers there. None without an account.
         self.trying: str | None = None
@@ -39,20 +41,24 @@ class SavedAccount:
 
     async def async_read(
         self, client: HaPaneldClient, panel: str, status: PanelStatus | None
-    ) -> None:
-        """Ask the panel; a read that fails keeps the last answer and never raises."""
+    ) -> bool:
+        """Ask the panel; a read that fails keeps the last answer and never raises.
+
+        Return whether the panel answered and still has not connected.
+        """
         try:
             saved = await client.async_get_configured_ha_url()
         except HaPaneldError:
             self.read = True
-            return
+            return False
         origin = _connection_origin(saved) if saved is not None else None
         if origin is not None and origin != self._compared:
             elsewhere = await async_other_ha_serves(self._hass, origin)
             self._compared, self._elsewhere = origin, elsewhere
         if self._connected():
             # The panel connected while it was being asked.
-            return
+            return False
+        self.address = origin
         refusal = status.transport_refusal if status is not None else None
         trying = (
             None
@@ -74,3 +80,4 @@ class SavedAccount:
             )
         self.trying = trying
         self.read = True
+        return True

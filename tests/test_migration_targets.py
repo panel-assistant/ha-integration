@@ -1,7 +1,7 @@
 """Panels other integrations already know: offered in the add-panel form and
 raised under Discovered with no Panel Assistant entry, searched for when
-someone opens Add integration. The background search an owner may turn on is
-in test_known_panel_search."""
+someone opens Add integration. The background search made some time after start
+is in test_known_panel_search."""
 
 import asyncio
 import json
@@ -405,8 +405,7 @@ async def test_starting_home_assistant_looks_for_no_known_panels(
 ) -> None:
     """Start reads no other integration and contacts none of its devices.
 
-    The panels those integrations know are searched for only when someone opens
-    Add integration; that search then offers them as before.
+    Opening Add integration then searches for the panels they know at once.
     """
     _companion(hass, "Wall screen", "192.168.1.30", "a")
     _host_entry(hass, "fully_kiosk", "Stairs tablet", "192.168.1.11")

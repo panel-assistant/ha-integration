@@ -2,8 +2,8 @@
 
 Fully Kiosk, Shelly, ESPHome and the mobile app integration may already know a
 wall panel. Opening Add integration always looks for them (`discovery.py`).
-With the owner's consent, this module also looks once in the background, so
-their Discovered cards are waiting without anyone opening Add integration:
+Unless the owner turned it off, this module also looks once in the background,
+so their Discovered cards are waiting without anyone opening Add integration:
 
 - never during startup: the search waits `START_DELAY` after Home Assistant has
   started, then until the event loop is idle (`BUSY_LAG_SECONDS`), checking
@@ -61,11 +61,8 @@ DATA_KNOWN_PANEL_SEARCH: Final = "known_panel_search"
 STORAGE_KEY: Final = f"{DOMAIN}.known_panel_search"
 STORAGE_VERSION: Final = 1
 
-# Off while Panel Assistant awaits admission to the HACS default list
-# (hacs/default pull request 11105), whose review asked that other
-# integrations' devices are not contacted unprompted; on once it is included
-# (maintainer, 2026-11-14). Only an owner who never chose follows this default.
-DEFAULT_ENABLED: Final = False
+# Only an owner who never chose follows this; a stored choice, on or off, wins.
+DEFAULT_ENABLED: Final = True
 
 # On production, the rate of state writes after `homeassistant_started` fell
 # back within 1.5x its pre-restart baseline by minute 1 (median), minute 13

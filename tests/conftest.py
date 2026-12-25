@@ -24,6 +24,7 @@ from custom_components.panel_assistant import (
     config_flow,
     failure_store,
     feed_coordinator,
+    known_panel_search,
     profile_discovery_runtime,
     profile_library,
     update_policy,
@@ -51,6 +52,20 @@ def _no_multicast_sockets(mock_async_zeroconf: object) -> Generator[None]:
         return_value=browser,
     ):
         yield
+
+
+@pytest.fixture(autouse=True)
+def _no_background_panel_search(
+    monkeypatch: pytest.MonkeyPatch, request: pytest.FixtureRequest
+) -> None:
+    """Never arm the background search for known panels, except in its own tests.
+
+    It is on by default and runs 15 minutes after start. A test that moves a
+    frozen clock past that would wait forever for its idle test, whose short
+    sleeps never end while the clock stands still.
+    """
+    if request.path.name != "test_known_panel_search.py":
+        monkeypatch.setattr(known_panel_search, "async_at_started", lambda *_: None)
 
 
 _stock_profiles = cache(profile_library._stock)

@@ -1509,6 +1509,56 @@ async def test_a_clear_saved_before_the_upgrade_keeps_finish_setting_up_hidden(
     assert panel.visible() == set()
 
 
+async def _confirmed_then_send_withdrawn(panel: Panel) -> None:
+    """The next update saved its goal, then stopped before anything was sent."""
+    await panel.panel_reports_target()
+    submission = await async_record_apk_submission(
+        panel.hass, panel.entry.entry_id, TARGET, APK
+    )
+    await submission.discard()
+
+
+@pytest.mark.parametrize(
+    ("ends", "ignored", "shown"),
+    [
+        (Panel.panel_reports_target, False, {SETUP}),
+        (Panel.panel_reports_target, True, {SETUP}),
+        (Panel.clear_error, False, set()),
+        (_confirmed_then_send_withdrawn, False, {SETUP}),
+    ],
+    ids=[
+        "confirmed",
+        "ignored then confirmed",
+        "cleared by the owner",
+        "confirmed, then a new send withdrawn",
+    ],
+)
+async def test_a_power_cut_never_brings_back_an_ended_update_repair(
+    hass_storage: dict[str, Any],
+    panel: Panel,
+    ends: Callable[[Panel], Awaitable[None]],
+    ignored: bool,
+    shown: set[str],
+) -> None:
+    """The report's end is saved at once, the Repair's only after a delay."""
+    await panel.fails_after_delivery()
+    issue_id = panel_failure_issue_id(f"update:{panel.entry.entry_id}")
+    registry = ir.async_get(panel.hass)
+    if ignored:
+        ir.async_ignore_issue(panel.hass, DOMAIN, issue_id, True)
+    on_disk = registry.issues[(DOMAIN, issue_id)]
+    await ends(panel)
+    assert registry.async_get_issue(DOMAIN, issue_id) is None
+
+    # Power is lost before the issue registry's delayed save.
+    registry.issues[(DOMAIN, issue_id)] = on_disk
+    del panel.hass.data[f"{DOMAIN}.failure_repair_store"]
+    await panel.restart()
+
+    assert registry.async_get_issue(DOMAIN, issue_id) is None
+    assert panel.visible() == shown
+
+
 async def test_an_apk_proof_never_confirms_a_later_update_build(panel: Panel) -> None:
     device_setup.async_mark_owed(panel.hass, panel.entry, device_setup.OWED_UPDATE)
     await async_record_update_failure(

@@ -112,8 +112,22 @@ class UpdateOffer:
             abis=abis,
             sdk=webview.android_sdk if webview else None,
             available_bytes=storage.available_bytes if storage else None,
+            max_update_bytes=storage.max_app_update_bytes if storage else None,
             staged_sha256=staged_sha256,
         )
+
+    def fits(self, artifact: ReleaseArtifact) -> bool | None:
+        """Whether the panel's latest report leaves room to install this build.
+
+        None while nothing says: an older app reports no limit, and a panel
+        that just restarted has not measured yet.
+        """
+        usage = self._coordinator.reported_storage_usage
+        limit = usage.max_app_update_bytes if usage else None
+        descriptor = artifact.descriptor
+        if limit is None or descriptor is None:
+            return None
+        return descriptor.apk_size <= limit
 
     def allowed(self, artifact: ReleaseArtifact, *, staged: bool = False) -> bool:
         """Revalidate the pinned bytes against the current choice before delivery."""

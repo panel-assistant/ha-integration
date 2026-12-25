@@ -154,6 +154,7 @@ def _loaded_panel(
     if paired:
         attempt = feed._STAGED_ATTEMPT_ID
         session = SimpleNamespace(
+            token="session",
             capabilities=frozenset({"management"}),
             did=entry.unique_id,
             user_id="owner",
@@ -216,6 +217,7 @@ def _loaded_panel(
     elif mode == "session-ordinary":
         entity.coordinator.reachable = False
         session = SimpleNamespace(
+            token="session",
             capabilities=frozenset({"management"}),
             did=entry.unique_id,
             user_id="owner",

@@ -336,12 +336,17 @@ def async_start(
 def async_request(hass: HomeAssistant, entry: ConfigEntry, reason: str) -> None:
     """An owner-started install or update: record the pass, then run it."""
     async_mark_owed(hass, entry, reason)
+    if entry.state is ConfigEntryState.UNLOAD_IN_PROGRESS and entry.unique_id:
+        # The reinstalled app's new identity is reloading the entry, and the
+        # unload would cancel a pass started now.
+        async_request_at_setup(hass, entry.unique_id)
+        return
     async_start(hass, entry)
 
 
 @callback
 def async_request_at_setup(hass: HomeAssistant, unique_id: str) -> None:
-    """An install replacing an Ignored entry: its pass starts at entry setup."""
+    """An install whose entry is replaced or reloading: its pass starts at setup."""
     pending: set[str] = hass.data.setdefault(DOMAIN, {}).setdefault(
         _DATA_START_AT_SETUP, set()
     )
@@ -353,7 +358,7 @@ def async_reconcile(hass: HomeAssistant, entry: ConfigEntry) -> None:
     """Resolve an interrupted pass from current evidence or offer the Repair.
 
     Entry setup itself sends nothing, except when handing off an owner-started
-    install that created an entry over an Ignored one.
+    install that created an entry over an Ignored one or that reloaded its own.
     """
     pending: set[str] | None = hass.data.get(DOMAIN, {}).get(_DATA_START_AT_SETUP)
     if pending and entry.unique_id in pending:

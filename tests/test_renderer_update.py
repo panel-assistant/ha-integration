@@ -53,7 +53,9 @@ def _renderer_panel(hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch):
         coordinator.data, status=replace(coordinator.data.status, webview=webview)
     )
     entity._offer.feed._verified_apks[gecko.apk_sha256] = GECKO_APK
-    storage = SimpleNamespace(available_bytes=2 * len(GECKO_APK))
+    storage = SimpleNamespace(
+        available_bytes=2 * len(GECKO_APK), max_app_update_bytes=None
+    )
     monkeypatch.setattr(
         HaPaneldDataUpdateCoordinator,
         "reported_storage_usage",

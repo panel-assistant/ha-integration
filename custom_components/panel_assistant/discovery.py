@@ -6,11 +6,10 @@ network ADB announcement, and the panels other integrations already know.
 
 Those known panels are offered in the add-panel form so nobody has to look up an
 address, and each is raised as a discovery under Discovered when someone opens
-Add integration. They are never searched for as Panel Assistant starts; only
-when the owner turns it on does `known_panel_search` also look once, some time
-after Home Assistant has started and while it is idle. A device is a definite
-target when its network ADB port answers, because that is what the installer
-needs.
+Add integration. They are never searched for as Panel Assistant starts; unless
+the owner turned it off, `known_panel_search` also looks once, some time after
+Home Assistant has started and while it is idle. A device is a definite target
+when its network ADB port answers, because that is what the installer needs.
 Otherwise it is listed only when its integration runs on nothing but Android
 screens; a relay with ADB closed is left out, and a phone never appears.
 """

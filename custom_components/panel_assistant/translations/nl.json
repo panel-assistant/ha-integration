@@ -13,7 +13,7 @@
     "webview_recovery_retry": "De WebView-update is onderbroken of kon niet worden geïnstalleerd. Controleer de verbinding en de beschikbare opslagruimte van het paneel en selecteer vervolgens Opnieuw proberen. Als dit weer gebeurt, selecteer je Naar de ontwikkelaar sturen.",
     "webview_recovery_download": "Het paneel kon de WebView-update niet downloaden. De update is daarom niet geïnstalleerd. Controleer of je internetverbinding werkt en of Home Assistant of het paneel {webview_site} kan bereiken. Selecteer vervolgens Opnieuw proberen. Als het nog steeds niet lukt, probeer het dan later opnieuw. In het logboek van Home Assistant staat waardoor de download is gestopt.",
     "panel_install_recovery_daemon_busy": "The panel is busy with another install or maintenance job. Wait a few minutes, then select Try again. If it keeps failing, select Send to the developer.",
-    "panel_install_recovery_no_space": "Android heeft niet genoeg ruimte om de update te installeren. Maak wat interne opslagruimte vrij op het paneel en selecteer daarna Opnieuw proberen. Laat Panel Assistant en de bijbehorende gegevens op het paneel staan.",
+    "panel_install_recovery_no_space": "The panel does not have enough free storage for this update. Restart the panel, unlock it if it asks, then select Try again. If there is still not enough room, remove apps you do not use in the panel’s Android settings. Keep Panel Assistant and its data on the panel.",
     "panel_install_recovery_staging_failed": "The panel could not prepare the update file. Check the panel’s internal storage, then select Try again. If it keeps failing, select Send to the developer.",
     "panel_install_recovery_upload_failed": "The update file did not reach the panel’s installer intact. Keep the panel connected, then select Try again. If it keeps failing, select Send to the developer.",
     "panel_install_recovery_signature_mismatch": "Android refused the update because it is signed differently from the software already on the panel. Trying the same update again will not help. Keep Panel Assistant and its data on the panel, and select Send to the developer.",
@@ -1335,6 +1335,9 @@
     },
     "update_failed_on_panel": {
       "message": "The update on {panel} did not complete. Open the Repair for this panel to see what to do next. Details: {reason}"
+    },
+    "update_no_space": {
+      "message": "{panel} does not have enough free storage for this update. Restart the panel, unlock it if it asks, then try again. If there is still not enough room, remove apps you do not use in the panel’s Android settings."
     }
   },
   "issues": {
@@ -3638,6 +3641,10 @@
           "update_not_confirmed": "Home Assistant could not confirm that {panel} now has the newer WebView, so it may still get the older dashboard. If the panel is switched off or disconnected, the update may not have started.\n\nTo fix:\n1. Check that {panel} is switched on and connected to Home Assistant.\n2. If **Settings** > **Updates** offers an update for {panel}, install it.\n3. If not, there is nothing more to do now. This Repair may close for now, and can come back when a suitable update is ready.\n\n[Learn more]({learn_more_url})"
         }
       }
+    },
+    "panel_storage_low": {
+      "title": "{panel} is running out of storage",
+      "description": "{panel} keeps working, but its next app update may not fit.\n\nTo fix:\n1. Restart the panel, and unlock it if it asks. A restart can give back space that earlier versions of the app still take up.\n2. If this warning is still here ten minutes later, remove apps you do not use in the panel’s Android settings. Keep Panel Assistant and its data on the panel.\n\nThis warning clears by itself once there is enough room.\n\n[Learn more]({learn_more_url})"
     }
   },
   "options": {

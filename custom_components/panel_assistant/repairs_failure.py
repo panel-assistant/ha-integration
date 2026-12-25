@@ -36,7 +36,11 @@ from .failure_issues import _issue
 from .failure_store import _failure_store
 from .install_jobs import async_get_install_job_manager
 from .install_receipt import InstallPhase
-from .issue_ids import ISSUE_UPDATE_PANEL_FAILURE, panel_failure_issue_id
+from .issue_ids import (
+    ISSUE_INSTALLER_FAILURE,
+    ISSUE_UPDATE_PANEL_FAILURE,
+    panel_failure_issue_id,
+)
 from .saved_updates import (
     _BUNDLE_UNFINISHED,
     _awaited_builds,
@@ -745,6 +749,45 @@ def _await_cleared_before_upgrade(
     async_await_update(
         hass, entry, _awaited_builds(updates), bool(_unresolved_apk_updates(events))
     )
+
+
+async def async_delete_ended_failures(hass: HomeAssistant) -> None:
+    """Delete a Repair that outlived its report through the registry's delayed save.
+
+    These Repairs are raised only once their report is saved. An install's
+    first Repair is raised before that, so it is never judged here. Reports
+    that could not be read say nothing about a Repair, so it stays unless its
+    panel is gone. A retry hold can be an install's, which names no entry.
+    """
+    store = _failure_store(hass)
+    panels = {
+        panel_failure_issue_id(f"update:{entry.entry_id}")
+        for entry in hass.config_entries.async_entries(DOMAIN)
+    }
+    async with store.lock:
+        records = await store.load()
+        for (domain, issue_id), issue in list(ir.async_get(hass).issues.items()):
+            record = records.get(issue_id, {})
+            if (
+                domain == DOMAIN
+                and not record.get("events")
+                and not record.get("report_lost")
+                and (issue.translation_key or "").startswith(
+                    (
+                        f"{ISSUE_INSTALLER_FAILURE}_update",
+                        f"{ISSUE_INSTALLER_FAILURE}_retry_hold",
+                        f"{ISSUE_INSTALLER_FAILURE}_adb_authorization",
+                    )
+                )
+            ):
+                if store.unread and (
+                    issue_id in panels
+                    or issue.translation_key == f"{ISSUE_INSTALLER_FAILURE}_retry_hold"
+                ):
+                    # Saved with the next report, so a later start keeps it too.
+                    records[issue_id] = {"report_lost": True}
+                else:
+                    ir.async_delete_issue(hass, DOMAIN, issue_id)
 
 
 async def async_restore_update_failure(hass: HomeAssistant, entry_id: str) -> None:

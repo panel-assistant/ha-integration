@@ -1096,11 +1096,6 @@ async def test_upload_disabled_is_reported(
     ("stage", "commit", "reason"),
     [
         (
-            (507, b'{"ok":false,"error":"insufficient-storage"}'),
-            None,
-            "it does not have enough free storage (insufficient-storage)",
-        ),
-        (
             (500, b'{"ok":false,"error":"upload-staging-failed"}'),
             None,
             "it could not prepare storage for the update (upload-staging-failed)",

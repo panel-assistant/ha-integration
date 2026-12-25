@@ -167,6 +167,10 @@ const operationDetails = view => {
 };
 const freshYaml = 'schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Paste or adapt a complete hardware profile here.\n';
 
+// Home Assistant drops the whole page when its browser tab has been hidden for five minutes or another of its
+// pages opens, and builds a new one on return. Unsaved text waits here, for as long as its connection lives.
+const drafts = new WeakMap();
+
 export class ProfilesLibrary {
   #root; #host; #shown=false; #key=''; #target='';
   #dirty=false; #busy=false; #loadingKey=null; #edits=0; #status=''; #error=false; #detail=''; #request=0;
@@ -219,7 +223,7 @@ export class ProfilesLibrary {
       }
     });
     this.#$('new').addEventListener('click',()=>{if(this.#dirty||this.#busy||this.#loadingKey!==null)return;this.#request++;this.#status='';this.#error=false;this.#key='';this.#editKey='';this.#copy=true;this.#setText(freshYaml,true);this.#dirty=true;this.#edits++;this.#editor.focus();this.render();});
-    this.#$('fork').addEventListener('click',()=>{if(this.#busy||this.#loadingKey!==null)return;this.#copy=true;this.#editKey='';this.#editor.unlock();this.#editor.focus();this.#dirty=true;this.#edits++;this.#status='forkHelp';this.render();});
+    this.#$('fork').addEventListener('click',()=>{if(this.#busy||this.#loadingKey!==null)return;this.#copy=true;this.#editKey='';this.#editor.startCopy();this.#editor.focus();this.#dirty=true;this.#edits++;this.#status='forkHelp';this.render();});
     this.#$('discard').addEventListener('click',()=>{this.#dirty=false;this.#edits++;this.#status='';this.#error=false;this.#copy=false;this.#editKey='';this.#setText('',false);
       // Discard loads the current version: for a custom profile that is its logical head, even if the open revision was replaced.
       const open=this.#library.profile(this.#key),logical=p=>p.profile_id??`${p.source}:${p.ref.id}`;
@@ -273,21 +277,39 @@ export class ProfilesLibrary {
   show() {
     if (!this.#shown) {
       this.#shown = true;
+      this.#restoreDraft();
       this.#editor.start();
       this.load();
     }
     this.render();
   }
 
+  // The draft a page Home Assistant has since dropped left behind, with the identity its Save needs.
+  #restoreDraft() {
+    const draft=drafts.get(this.#host.hass()?.connection);
+    if(!draft||draft.owner===this)return;
+    this.#key=draft.key;this.#editKey=draft.editKey;this.#copy=draft.copy;this.#loadedLatest=draft.loadedLatest;
+    this.#setText(draft.text,true,draft.loadedKey);
+    this.#dirty=true;this.#edits++;this.#status='unsaved';
+  }
+  // Only the page being shown, or the last one that was, may change what is kept: an older one can still draw late.
+  #keepDraft(text) {
+    const connection=this.#host.hass()?.connection;
+    if(!connection||!this.#shown&&drafts.get(connection)?.owner!==this)return;
+    if(this.#dirty)drafts.set(connection,{owner:this,text,key:this.#key,editKey:this.#editKey,copy:this.#copy,loadedKey:this.#loadedKey,loadedLatest:this.#loadedLatest});
+    else drafts.delete(connection);
+  }
+
   // Text arriving from the library, a save or a capture. Supplied profiles stay read-only until
   // Edit a copy; old issues no longer describe the new text.
   // `loaded` names the profile whose text this is; Send acts only on a profile whose text the editor holds.
-  #setText(value, editable, loaded = '') {
+  // `same`: it is still the profile that was open, as after its own Save.
+  #setText(value, editable, loaded = '', same = false) {
     this.#loadedKey = loaded;
     // A Check result describes the text it checked: new text drops it, its status and any reply still on its way.
     this.#validating++;
     if (this.#checkedKey) { this.#checkedKey = ''; if (this.#statusFor === this.#target) { this.#status = ''; this.#error = false; this.#statusFor = ''; } }
-    this.#editor.setText(value, editable);
+    this.#editor.setText(value, editable, same);
   }
 
   #changed() {
@@ -425,7 +447,7 @@ export class ProfilesLibrary {
       this.#key='';this.#editKey='';this.#copy=false;this.#setText('',false);
     }
     // A clean latest revision that another save has replaced is now history: read-only, with nothing to save over.
-    if(this.#editKey&&!this.#dirty&&this.#library.profile(this.#editKey)?.is_head===false){this.#editKey='';this.#loadedLatest=false;this.#setText(this.#editor.text,false,this.#loadedKey);}
+    if(this.#editKey&&!this.#dirty&&this.#library.profile(this.#editKey)?.is_head===false){this.#editKey='';this.#loadedLatest=false;this.#setText(this.#editor.text,false,this.#loadedKey,true);}
   }
   // Reads every online panel's catalogue, or only those in `only`. Each answer lands as it arrives (PanelObservations);
   // the tab is drawn once the sweep ends.
@@ -614,7 +636,7 @@ export class ProfilesLibrary {
         // deleted it: the next Save then conflicts and says so (sharedReplaced); only Edit a copy makes a new profile.
         const pending=action==='save'&&edits!==this.#edits;
         if(action==='save'||edits===this.#edits){this.#key=view.profile.key;this.#copy=false;this.#editKey=head||pending?view.profile.key:'';this.#loadedLatest=head;}
-        if(edits===this.#edits){this.#setText(view.profile.yaml,head,view.profile.key);this.#dirty=false;}
+        if(edits===this.#edits){this.#setText(view.profile.yaml,head,view.profile.key,action==='save');this.#dirty=false;}
         else if(action==='save')this.#loadedKey=view.profile.key;
         this.#status=edits!==this.#edits?'unsaved':!head?'revisionHistory':editsShared?'savedFollowing':'saved';
         await this.load();
@@ -774,7 +796,8 @@ export class ProfilesLibrary {
     const editingShared=!!this.#editKey;
     const help=this.#copy?(selected?m.copyHelp:m.saveNew):selected?.is_head===false&&!editingShared?m.revisionHistory:this.#dirty?m.unsaved:selected?.source==='stock'?m.stockHelp:selected?m.customHelp:'';
     setText(this.#$('source'),[users.length?formatFrontendMessage(m.usedBy,{panels:users.join(', ')}):'',help].filter(Boolean).join(' '));
-    const lines=this.#editor.text.split('\n').length;
+    const text=this.#editor.text,lines=text.split('\n').length;
+    this.#keepDraft(text);
     setText(this.#$('yaml-label'),formatFrontendMessage(m.yamlLines,{count:lines}));
     setHidden(this.#$('library-size'),this.#library.storedYamlBytes===null);
     if(this.#library.storedYamlBytes!==null)setText(this.#$('library-size'),formatFrontendMessage(m.librarySize,{size:backupSize(this.#library.storedYamlBytes,this.#host.hass()?.language)}));

@@ -38,6 +38,7 @@ from custom_components.panel_assistant.const import (
     CONF_DEVICE_SETUP_OWED,
     DEVICE_SETUP_ADOPT,
     DOMAIN,
+    SOURCE_USB_INSTALL,
 )
 from custom_components.panel_assistant.panel_operations import (
     claim_panel_operation,
@@ -741,3 +742,85 @@ async def test_a_panel_that_keeps_its_launcher_finishes_and_tells_the_owner_once
     assert (await confirm())["type"] == "create_entry"
     assert registry.async_get_issue(DOMAIN, notice) is None
     assert "home_screen" not in panel.entry.data[CONF_DEVICE_SETUP]
+
+
+@pytest.mark.parametrize("first_to_see_it", ["poll", "usb_installer"])
+async def test_a_usb_reinstall_finishes_the_panels_setup_without_a_repair(
+    hass: HomeAssistant,
+    panel: Any,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+    first_to_see_it: str,
+) -> None:
+    """The app was uninstalled and put back over USB on a panel already added.
+
+    The new app has a new identity, so its entry reloads. ``poll`` is the
+    control: that reload is over before the USB installer registers the panel.
+    With ``usb_installer`` the registration itself starts the reload.
+    """
+    # Twelve tries still outlast this test's wizard, in seconds, not minutes.
+    monkeypatch.setattr(device_setup, "SETUP_RETRY_SECONDS", 1)
+    link, new_did = "c" * 64, "e" * 64
+    _prepare(panel, "no_record")
+    entry = panel.entry
+    hass.config_entries.async_update_entry(
+        entry, data={**entry.data, "legacy_did": link}
+    )
+    panel.state.health = replace(panel.state.health, legacy_discovery_id=link)
+    executor = SimpleNamespace(async_reconcile_entry=AsyncMock(return_value=False))
+    with (
+        patch(
+            "custom_components.panel_assistant.async_resume_loaded_install_jobs",
+            AsyncMock(return_value=()),
+        ),
+        patch(
+            "custom_components.panel_assistant.async_get_install_executor",
+            AsyncMock(return_value=executor),
+        ),
+    ):
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+        assert entry.state is ConfigEntryState.LOADED
+        before = entry.runtime_data
+
+        # The new app answers; its own setup wizard is still open.
+        panel.state.health = replace(
+            panel.state.health, discovery_id=new_did, setup_complete=False
+        )
+        if first_to_see_it == "poll":
+            await entry.runtime_data.coordinator.async_refresh()
+            await hass.async_block_till_done()
+            assert entry.unique_id == new_did
+        result = await hass.config_entries.flow.async_init(
+            DOMAIN,
+            context={"source": SOURCE_USB_INSTALL},
+            data={CONF_ADDRESS: entry.data[CONF_ADDRESS]},
+        )
+        assert (result["type"], result["reason"]) == ("abort", "already_configured")
+        await hass.async_block_till_done()
+        # Either way the entry took the new identity and reloaded.
+        assert entry.unique_id == new_did
+        assert entry.state is ConfigEntryState.LOADED
+        assert entry.runtime_data is not before
+        repair_during_wizard = _issue(hass, entry) is not None
+
+        # The owner finishes the wizard, which leaves the app as the home
+        # screen, and the panel is polled again.
+        (panel.directory / "home").write_text(f"{PACKAGE}/.DashboardActivity\n")
+        panel.state.health = replace(panel.state.health, setup_complete=True)
+        await entry.runtime_data.coordinator.async_refresh()
+        await hass.async_block_till_done(wait_background_tasks=True)
+        seen = {
+            "Finish setting up shown during the wizard": repair_during_wizard,
+            "Finish setting up shown afterwards": _issue(hass, entry) is not None,
+            "device admin claimed": (panel.directory / "admin").exists(),
+            "model setup runs": panel.state.vendor_passes,
+            "setup still owed": _owed(entry),
+        }
+        await hass.config_entries.async_unload(entry.entry_id)
+    assert seen == {
+        "Finish setting up shown during the wizard": False,
+        "Finish setting up shown afterwards": False,
+        "device admin claimed": True,
+        "model setup runs": 1,
+        "setup still owed": None,
+    }

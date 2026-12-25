@@ -226,7 +226,8 @@ export class PanelBackups {
       this.#phase(restore, { phase: 'preview', lines: previewLines(result, this.#m) });
     } catch (error) {
       if (this.#restore !== restore) return;
-      this.#phase(restore, { phase: 'error', ...(error?.code === 'panel_backup_not_found' ? { key: 'restoreBackupUnusable', values: {} } : error?.code === 'panel_busy' ? { key: 'panelBusy', values: {} } : { key: 'previewFailed', values: {} }) });
+      const key = { panel_backup_not_found: 'restoreBackupUnusable', panel_busy: 'panelBusy', panel_storage_full: 'restoreNoSpace' }[error?.code] ?? 'previewFailed';
+      this.#phase(restore, { phase: 'error', key, values: {} });
     }
     this.render();
   }
@@ -254,6 +255,7 @@ export class PanelBackups {
     if (error?.code === 'panel_backup_failed') return { key: 'restoreNotBackedUp', values: {} };
     if (error?.code === 'panel_not_connected') return { key: 'notConnected', values: {} };
     if (error?.code === 'panel_busy') return { key: 'panelBusy', values: {} };
+    if (error?.code === 'panel_storage_full') return { key: 'restoreNoSpace', values: {} };
     if (error?.code === 'panel_restore_failed' && error?.message) return { key: 'restoreRefused', values: { reason: error.message } };
     if (replyLost(error)) return { key: 'restoreUnknown', values: {} };
     return { key: 'restoreFailed', values: {} };

@@ -338,8 +338,8 @@ async def test_adb_update_result_fences_only_unresolved_builds_in_finish_setup(
             hass, entry.entry_id, f"{health.version} build {prior_build}", prior
         )
 
-    async def complete_adb_attempt(*args, before_install, before_stage=None):
-        assert before_stage is None
+    async def complete_adb_attempt(*args, before_install, before_stage):
+        before_stage()
         await before_install()
         assert await async_setup_update_pending(hass, entry.entry_id, health)
         if refused:
@@ -399,8 +399,8 @@ async def test_adb_refusal_preserves_earlier_same_build_after_concurrent_dismiss
     entry = route.entry
     health = _adb_update_with_owed_setup(hass, route)
 
-    async def lost_result(*args, before_install, before_stage=None):
-        assert before_stage is None
+    async def lost_result(*args, before_install, before_stage):
+        before_stage()
         await before_install()
         raise InstallAdbError(InstallAdbErrorCode.INSTALL_AMBIGUOUS)
 
@@ -412,8 +412,8 @@ async def test_adb_refusal_preserves_earlier_same_build_after_concurrent_dismiss
 
     admitted, resume = asyncio.Event(), asyncio.Event()
 
-    async def refused_attempt(*args, before_install, before_stage=None):
-        assert before_stage is None
+    async def refused_attempt(*args, before_install, before_stage):
+        before_stage()
         await before_install()
         admitted.set()
         await resume.wait()

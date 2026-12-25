@@ -103,10 +103,9 @@ def clock(hass: HomeAssistant, freezer: Any) -> _Clock:
 
 
 async def test_search_waits_past_startup_then_offers_the_known_panels(
-    hass: HomeAssistant, hass_storage, adb_open: SimpleNamespace, lag, clock
+    hass: HomeAssistant, adb_open: SimpleNamespace, lag, clock
 ) -> None:
-    """Nothing is contacted while Home Assistant starts or for the delay after."""
-    _owner_chose(hass_storage, True)
+    """On for an owner who never chose, but not during start or the delay after."""
     _known_panels(hass, adb_open)
 
     await _start(hass)
@@ -161,10 +160,11 @@ async def test_search_gives_up_when_home_assistant_stays_busy(
     assert adb_open.asked == []
 
 
-async def test_search_is_off_unless_the_owner_turns_it_on(
-    hass: HomeAssistant, adb_open: SimpleNamespace, lag, clock
+async def test_search_stays_off_for_an_owner_who_turned_it_off(
+    hass: HomeAssistant, hass_storage, adb_open: SimpleNamespace, lag, clock
 ) -> None:
-    """Off by default while Panel Assistant awaits the HACS default list."""
+    """The stored choice outlives a restart and wins over the default."""
+    _owner_chose(hass_storage, False)
     _known_panels(hass, adb_open)
 
     await _start(hass)
@@ -366,7 +366,7 @@ async def test_search_skips_added_panels_and_runs_once(
     assert lag.await_count == 1
 
 
-async def test_owner_turns_the_search_on_and_off(
+async def test_owner_turns_the_search_off_and_on(
     hass: HomeAssistant,
     hass_ws_client,
     hass_storage,
@@ -374,46 +374,33 @@ async def test_owner_turns_the_search_on_and_off(
     lag,
     clock,
 ) -> None:
+    """On with nothing stored; turning it off cancels the wait and is kept."""
     _known_panels(hass, adb_open)
     await _start(hass)
     client = await hass_ws_client(hass)
 
     await client.send_json_auto_id({"type": f"{DOMAIN}/known_panel_search"})
     assert (await client.receive_json())["result"] == {
-        "enabled": False,
-        "default": False,
+        "enabled": True,
+        "default": True,
     }
+    await client.send_json_auto_id(
+        {"type": f"{DOMAIN}/known_panel_search/set", "enabled": False}
+    )
+    assert (await client.receive_json())["result"]["enabled"] is False
+    assert hass_storage[STORAGE_KEY]["data"] == {"enabled": False}
+    await clock.advance(START_DELAY * 2)
+    lag.assert_not_called()
+    assert adb_open.asked == []
+
     await client.send_json_auto_id(
         {"type": f"{DOMAIN}/known_panel_search/set", "enabled": True}
     )
     assert (await client.receive_json())["result"]["enabled"] is True
     assert hass_storage[STORAGE_KEY]["data"] == {"enabled": True}
     # Turned on after the delay passed: it looks once Home Assistant is idle.
-    await clock.advance(START_DELAY)
+    await clock.advance(1)
     assert set(_discovered(hass)) == {"Wall screen", "Stairs tablet"}
-
-
-async def test_turning_the_search_off_cancels_its_wait(
-    hass: HomeAssistant,
-    hass_ws_client,
-    hass_storage,
-    adb_open: SimpleNamespace,
-    lag,
-    clock,
-) -> None:
-    _owner_chose(hass_storage, True)
-    _known_panels(hass, adb_open)
-    await _start(hass)
-    client = await hass_ws_client(hass)
-
-    await client.send_json_auto_id(
-        {"type": f"{DOMAIN}/known_panel_search/set", "enabled": False}
-    )
-    assert (await client.receive_json())["result"]["enabled"] is False
-    await clock.advance(START_DELAY * 2)
-
-    lag.assert_not_called()
-    assert adb_open.asked == []
 
 
 async def test_a_choice_that_cannot_be_saved_is_refused_and_changes_nothing(

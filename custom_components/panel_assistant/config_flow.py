@@ -369,16 +369,18 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
     ) -> ResultT:
         """Ask the receipt store; an install nobody is advancing never refuses.
 
-        When an unfinished install of the same panel stands in the way, the
-        ones whose time is up, or whose worker cannot run again, are ended and
-        the question is asked once more. One still being advanced is raised to
+        When an unfinished install of the same panel stands in the way, it is
+        ended if its worker cannot run again, as is every install whose time is
+        up, and the question is asked once more. One still being advanced is raised to
         the caller, which offers to carry on with it or cancel it.
         """
         try:
             return await attempt()
-        except InstallJobConflictError:
+        except InstallJobConflictError as err:
             executor = await async_get_install_executor(self.hass)
-            if not await executor.async_end_stalled_jobs(stopped_now=True):
+            if not await executor.async_end_stalled_jobs(
+                stopped_serial=err.receipt.target.adb_serial if err.receipt else None
+            ):
                 raise
             return await attempt()
 
@@ -1807,7 +1809,9 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
             # here would loop. A job it will never advance is ended instead,
             # so its result is shown and the panel is free for a new attempt.
             try:
-                ended = await executor.async_end_stalled_jobs(stopped_now=True)
+                ended = await executor.async_end_stalled_jobs(
+                    stopped_serial=receipt.target.adb_serial
+                )
             except InstallJobError as err:
                 self._refusal_cause = err
                 ended = ()
@@ -2188,9 +2192,10 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
             client = HaPaneldClient(
                 async_get_clientsession(self.hass), normalize_address(address)
             )
-            if await async_connected_to_other_ha(
-                self.hass, client
-            ) and async_raise_foreign_ha_issue(self.hass, entry):
+            other = await async_connected_to_other_ha(self.hass, client)
+            if other is not None and async_raise_foreign_ha_issue(
+                self.hass, entry, other
+            ):
                 result["description"] = "another_home_assistant"
         # No options flow follows: Home Assistant's dialog opens a new options
         # flow for one, so the owner met the panel's menu, and the flow made
