@@ -79,7 +79,10 @@ class BroadcastCard extends HTMLElement {
       event.preventDefault();
       if (!event.repeat) this.#press();
     });
-    talk.addEventListener('keyup', event => { if (event.key === ' ' || event.key === 'Enter') this.#release(); });
+    // With a second mouse button down, letting go of the first arrives as a move alone.
+    talk.addEventListener('pointermove', event => { if (event.pointerType !== 'touch' && !(event.buttons & 1)) this.#release(); });
+    // Any key: one let go while Command is held never reports itself.
+    talk.addEventListener('keyup', this.#release);
     talk.addEventListener('contextmenu', event => event.preventDefault());
   }
 

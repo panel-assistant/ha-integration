@@ -181,9 +181,9 @@ var E = class extends HTMLElement {
 		]) e.addEventListener(t, this.#w);
 		e.addEventListener("keydown", (e) => {
 			(e.key === " " || e.key === "Enter") && (e.preventDefault(), e.repeat || this.#v());
-		}), e.addEventListener("keyup", (e) => {
-			(e.key === " " || e.key === "Enter") && this.#w();
-		}), e.addEventListener("contextmenu", (e) => e.preventDefault());
+		}), e.addEventListener("pointermove", (e) => {
+			e.pointerType !== "touch" && !(e.buttons & 1) && this.#w();
+		}), e.addEventListener("keyup", this.#w), e.addEventListener("contextmenu", (e) => e.preventDefault());
 	}
 	setConfig(e) {
 		this.#t = typeof e?.title == "string" ? e.title : void 0, this.#D();

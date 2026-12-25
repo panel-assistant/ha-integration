@@ -31,6 +31,25 @@ globalThis.AudioContext = class {
 };
 
 // A card on a dashboard, with a microphone the test opens (or refuses) itself.
+test('moving while the main button or a finger is still down keeps the hold', async () => {
+  const page = await mount();
+  await page.press();
+  page.speak();
+  page.ready();
+  for (const event of [
+    { pointerType: 'mouse', button: -1, buttons: 1 },
+    { pointerType: 'mouse', button: 2, buttons: 3 },
+    { pointerType: 'pen', button: -1, buttons: 1 },
+    { pointerType: 'touch', button: -1, buttons: 1 },
+  ]) page.talk.fire('pointermove', event);
+  await tick();
+  assert.ok(!page.microphone.track.stopped && !contexts[0].closed);
+  page.speak();
+  assert.ok(page.connection.sent.at(-1).length > 1, 'speech is still going out');
+  await page.letGo();
+  assert.ok(page.microphone.track.stopped);
+});
+
 async function mount({ rooms = ROOMS, secure = true, open = true } = {}) {
   contexts = [];
   window.isSecureContext = secure;
@@ -171,6 +190,10 @@ test('a let-go before any sound starts nothing in the rooms', async () => {
 
 const LET_GO = {
   pointercancel: page => page.letGo('pointercancel'),
+  // With a second mouse button down, letting go of the first arrives as a move alone.
+  'the main button let go while another is held': page => page.talk.fire('pointermove', { pointerType: 'mouse', button: 0, buttons: 2 }),
+  // A key let go while Command is held never reports itself; the next key up is the first news of it.
+  'another key coming up': page => page.talk.fire('keyup', { key: 'Meta' }),
   'a lost focus': page => page.letGo('blur'),
   // A browser menu opened mid-hold takes the pointer: the release then arrives as this alone.
   'a lost pointer capture': page => page.letGo('lostpointercapture'),
