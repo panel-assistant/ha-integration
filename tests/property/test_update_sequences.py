@@ -155,6 +155,12 @@ class UpdateSequences(RuleBasedStateMachine):
         self.world.start(self.world.install(panel))
         self.world.home.pass_time(1)
 
+    @precondition(lambda self: not self.world.automatic)
+    @panel_rule(_offered)
+    def owner_skips_the_release(self, panel: FakePanel) -> None:
+        self.world.start(self.world.skip(panel))
+        self.world.home.pass_time(1)
+
     # Time, the network and power.
 
     @rule(seconds=st.sampled_from((5, 45, 130, 300, 700)))
@@ -386,6 +392,21 @@ def test_each_way_an_update_ends(machine: type[UpdateSequences], fate: Fate) -> 
         if any(_repair_shown(sequence.world, panel) for panel in sequence.world.panels):
             sequence.owner_tries_again(index=0, fate=Fate.REFUSED)
             rules_hold(45)
+    finally:
+        sequence.teardown()
+
+
+def test_a_release_its_owner_skipped_is_installed_all_the_same(
+    machine: type[UpdateSequences],
+) -> None:
+    """Core allows Skip only while automatic updates are off."""
+    sequence = machine()
+    try:
+        # A release offered after the skip would replace it.
+        sequence.begin(len(RELEASES), automatic=False, fates=(Fate.INSTALLS,) * 2)
+        sequence.owner_skips_the_release(index=0)
+        assert len(list(filter(sequence.world.offers, sequence.world.panels))) == 1
+        sequence.owner_switches_automatic_updates()
     finally:
         sequence.teardown()
 

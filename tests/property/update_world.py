@@ -901,6 +901,12 @@ class World:
             self._owner_done(panel)
         return None
 
+    async def skip(self, panel: FakePanel) -> None:
+        """Press Skip, which Core allows only while automatic updates are off."""
+        await self.hass.services.async_call(
+            "update", "skip", {"entity_id": self.entity_id(panel)}, blocking=True
+        )
+
     def _owner_done(self, panel: FakePanel) -> None:
         # A restart of Home Assistant has already ended them all.
         if panel.entry_id in self.owner_installs:
