@@ -31,6 +31,7 @@ from .saved_updates import (
     _verified_app_bundle,
     names_app_build,
     saved_apk_update,
+    saved_attempt,
     saved_typed_update,
     update_failure_entry_id,
 )
@@ -244,11 +245,13 @@ class _FailureStore:
                 ]
             recent = [*events, event]
             if len(recent) > _MAX_EVENTS:
-                # Drop the oldest diagnostics first. Keep unresolved goals,
-                # the last concrete panel reason and the new observation.
+                # Drop the oldest diagnostics first. Keep unresolved goals, what
+                # Try again starts from, the last concrete panel reason and the
+                # new observation.
                 pending = self.submissions.get(issue_id)
                 pinned = {
                     id(event),
+                    id(saved_attempt(events)),
                     id(saved_apk_update(events)),
                     id(saved_typed_update(events)),
                     id(

@@ -61,6 +61,20 @@ def saved_panel_install_reason(event: dict[str, Any]) -> str | None:
     return None
 
 
+def saved_attempt(events: object) -> dict[str, Any] | None:
+    """Find the newest failed install or update: what Try again starts from."""
+    if not isinstance(events, list):
+        return None
+    return next(
+        (
+            event
+            for event in reversed(events)
+            if isinstance(event, dict) and event.get("kind") in {"install", "update"}
+        ),
+        None,
+    )
+
+
 def saved_typed_update(events: object) -> dict[str, Any] | None:
     """Find the latest concrete APK result independently of Retry diagnostics."""
     if not isinstance(events, list):

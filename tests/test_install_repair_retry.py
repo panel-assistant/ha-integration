@@ -19,7 +19,11 @@ from homeassistant.util.file import WriteError
 from pytest_homeassistant_custom_component.common import async_fire_time_changed
 from yarl import URL
 
-from custom_components.panel_assistant import install_retry, update_policy
+from custom_components.panel_assistant import (
+    failure_store,
+    install_retry,
+    update_policy,
+)
 from custom_components.panel_assistant.adb_protocol import (
     InstallAdbError,
     InstallAdbErrorCode,
@@ -559,7 +563,7 @@ async def _failed_install(
     hass: HomeAssistant,
     monkeypatch: pytest.MonkeyPatch,
     panel: InstallTarget | None = None,
-) -> tuple[Harness, Callable[[], Awaitable[Any]]]:
+) -> tuple[Harness, Callable[..., Awaitable[Any]]]:
     """An install that failed before it sent anything, and a press of its Retry.
 
     With several panels, the harness of the last call answers for all of them.
@@ -604,7 +608,7 @@ async def _failed_install(
     flow.hass = hass
     bind_issue(flow, panel_failure_issue_id(f"install:{panel.adb_serial}"))
 
-    async def press_retry() -> Any:
+    async def press_retry(*, panel_off: bool = False) -> Any:
         for name, answer in (
             ("async_pin_install_target", pin),
             ("async_revalidate_install_target", pin),
@@ -613,6 +617,11 @@ async def _failed_install(
             ("async_resolve_install_choice", release),
         ):
             monkeypatch.setattr(install_retry, name, AsyncMock(return_value=answer))
+        if panel_off:
+            off = InstallAdbError(InstallAdbErrorCode.TARGET_UNREACHABLE)
+            monkeypatch.setattr(
+                install_retry, "async_probe_install_target", AsyncMock(side_effect=off)
+            )
         await flow.async_step_retry()
         await hass.async_block_till_done()
         return await flow.async_step_retry_result()
@@ -659,6 +668,27 @@ async def test_retry_first_says_the_panel_may_still_be_installing(
 
     assert (await press_retry())["type"] is FlowResultType.CREATE_ENTRY
     assert harness.events.count("install") == 2
+
+
+@pytest.mark.parametrize(("report_saved", "refused"), [(True, 20), (False, 1)])
+async def test_retry_works_after_refused_ones(
+    hass: HomeAssistant,
+    monkeypatch: pytest.MonkeyPatch,
+    report_saved: bool,
+    refused: int,
+) -> None:
+    """The panel is back on after many presses, or after its report was not saved."""
+    with monkeypatch.context() as disk:
+        if not report_saved:
+            disk.setattr(failure_store._FailureStore, "append", AsyncMock())
+        harness, press_retry = await _failed_install(hass, monkeypatch)
+    for _ in range(refused):
+        assert (await press_retry(panel_off=True))["step_id"] == "retry_error"
+    assert "install" not in harness.events
+
+    assert (await press_retry())["type"] is FlowResultType.CREATE_ENTRY
+
+    assert harness.events.count("install") == 1
 
 
 async def test_retry_on_one_panel_keeps_the_warning_of_another(
