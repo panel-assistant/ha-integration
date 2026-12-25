@@ -33,7 +33,7 @@ from hypothesis.stateful import (
 
 from custom_components.panel_assistant.panel_operations import panel_operation_active
 
-from .update_world import NEWER, NEWEST, PAIRED, FakePanel, Fate, World
+from .update_world import NEWER, NEWEST, PAIRED, FakePanel, Fate, Room, World
 
 PANELS = st.integers(0, 1)
 FATES = st.sampled_from(Fate)
@@ -192,6 +192,10 @@ class UpdateSequences(RuleBasedStateMachine):
             Trouble.WEBVIEW_REFUSED: "refused",
         }.get(trouble)
 
+    @panel_rule(_present, room=st.sampled_from(Room))
+    def panel_has_room_for(self, panel: FakePanel, room: Room) -> None:
+        panel.room = room
+
     @rule(clean=st.booleans(), seconds=st.sampled_from((5, 120)))
     def home_assistant_restarts(self, clean: bool, seconds: int) -> None:
         before = self.settled_repairs()
@@ -343,7 +347,10 @@ class UpdateSequences(RuleBasedStateMachine):
         assert world.holds() == []
 
     def every_waiting_panel_is_updated(self) -> None:
-        """Automatic updates reach each panel that nothing holds back."""
+        """Automatic updates reach each panel that nothing holds back.
+
+        One without room for the build waits, unharmed, until it has.
+        """
         world = self.world
         if not world.automatic or PAIRED not in world.releases:
             return
@@ -354,18 +361,39 @@ class UpdateSequences(RuleBasedStateMachine):
             if not panel.online:
                 world.call(partial(panel.restart, panel.build, away=3))
 
+        full = [panel for panel in world.present() if panel.room is Room.NONE]
+        well = [
+            panel
+            for panel in full
+            if panel.waits_for_room_for(PAIRED)
+            and world.issue(world.update_issue_id(panel)) is None
+        ]
+
         def waiting() -> list[str]:
             held = any(PAIRED in panel.unproven for panel in world.present())
             return [
                 panel.name
                 for panel in world.present()
                 if panel.build < PAIRED
+                and panel.room is not Room.NONE
                 and not held
                 and world.issue(world.update_issue_id(panel)) is None
             ]
 
-        world.settle(lambda: not waiting() and all(map(world.idle, world.present())))
+        def settled() -> bool:
+            return not waiting() and all(map(world.idle, world.present()))
+
+        world.settle(settled)
         assert waiting() == []
+        for panel in well:
+            assert world.issue(world.update_issue_id(panel)) is None, (
+                f"{panel.name} only waits for room and got a Repair"
+            )
+        if full:
+            for panel in full:
+                panel.room = Room.ENOUGH
+            world.settle(settled)
+            assert waiting() == []
 
 
 @pytest.fixture
@@ -407,6 +435,71 @@ def test_a_release_its_owner_skipped_is_installed_all_the_same(
         sequence.owner_skips_the_release(index=0)
         assert len(list(filter(sequence.world.offers, sequence.world.panels))) == 1
         sequence.owner_switches_automatic_updates()
+    finally:
+        sequence.teardown()
+
+
+def test_a_panel_without_room_waits_and_the_other_is_updated(
+    machine: type[UpdateSequences],
+) -> None:
+    """It gets no Repair, a report that is missing is not room, and room is enough.
+
+    An app that reports no limit at all is no reason to wait.
+    """
+    sequence = machine()
+    world = sequence.world
+    full, other = world.panels
+
+    def after(seconds: int) -> tuple[bool, bool]:
+        sequence.time_passes(seconds=seconds)
+        for check in sequence.invariants:
+            check.function(sequence)
+        assert not _repair_shown(world, full)
+        return full.build == PAIRED, other.build == PAIRED
+
+    try:
+        full.room, other.room = Room.NONE, Room.UNSAID
+        sequence.time_passes(seconds=45)
+        sequence.begin(released=1, automatic=True, fates=(Fate.INSTALLS,) * 2)
+        assert after(130) == (False, True)
+        # Long enough for an update that was put off to be tried again.
+        full.measures_after = 700
+        sequence.panel_restarts_on_its_build(index=0, away=90)
+        assert after(850) == (False, True)
+        full.room = Room.DECLARED
+        assert after(130) == (True, True)
+    finally:
+        sequence.teardown()
+
+
+def test_an_owner_is_told_there_is_no_room_and_nothing_begins(
+    machine: type[UpdateSequences],
+) -> None:
+    """Also when the room goes while the build is downloaded."""
+    sequence = machine()
+    world = sequence.world
+    full, filling = world.panels
+    try:
+        full.room = Room.DECLARED
+        sequence.time_passes(seconds=45)
+        sequence.begin(released=2, automatic=False, fates=(Fate.INSTALLS,) * 2)
+        refused = world.home.run(world.install(full))
+        assert refused is not None
+        assert "does not have enough free storage" in refused
+        assert not _repair_shown(world, full)
+
+        world.download_takes = 100
+        world.start(world.install(filling))
+        world.home.pass_time(5)
+        filling.room = Room.DECLARED
+        world.home.pass_time(130)
+        # What was begun and could not be finished has its Repair.
+        assert _repair_shown(world, filling)
+        assert not full.sent
+        assert not filling.sent
+        for check in sequence.invariants:
+            check.function(sequence)
+        world.download_takes = 2
     finally:
         sequence.teardown()
 

@@ -12,8 +12,8 @@ from __future__ import annotations
 
 import asyncio
 import json
-from collections.abc import Callable, Coroutine
-from contextlib import ExitStack
+from collections.abc import Callable, Coroutine, Iterator
+from contextlib import ExitStack, contextmanager
 from dataclasses import dataclass, field
 from enum import Enum
 from functools import partial
@@ -26,7 +26,7 @@ from uuid import UUID
 
 from homeassistant.components.repairs import repairs_flow_manager
 from homeassistant.config_entries import SOURCE_USER, ConfigEntry
-from homeassistant.const import CONF_ADDRESS
+from homeassistant.const import CONF_ADDRESS, EVENT_STATE_CHANGED
 from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
@@ -95,6 +95,11 @@ class Build:
     def tag(self) -> str:
         return f"v{self.version}"
 
+    @property
+    def size(self) -> int:
+        """Each build is a little larger than the one before it."""
+        return self.code * 100_000
+
     def artifact(self) -> ReleaseArtifact:
         sha = f"{self.code:064x}"
         name = f"panel-assistant-{self.tag}.apk"
@@ -110,7 +115,7 @@ class Build:
                 version_name=self.version,
                 version_code=self.code,
                 apk_name=name,
-                apk_size=3,
+                apk_size=self.size,
                 apk_sha256=sha,
                 package_id=PACKAGE_ID,
                 signer_certificate_sha256=_RELEASE_SIGNER_CERTIFICATE_SHA256,
@@ -130,6 +135,15 @@ PAIRED = Build(900, "1.1.0")
 # A newer release of the app alone, which only the owner installs.
 NEWER = Build(950, "1.2.0")
 NEWEST = Build(990, "1.3.0")
+
+
+class Room(Enum):
+    """The largest app build a panel says it can take."""
+
+    UNSAID = None  # An older app reports no limit, and takes what it is sent.
+    NONE = PAIRED.size - 1
+    DECLARED = PAIRED.size
+    ENOUGH = NEWEST.size
 
 
 class Fate(Enum):
@@ -201,6 +215,15 @@ class FakePanel:
         self.webview_reason: str | None = None
         self.webview_unfinished = False
         self.setup_ready = True
+        self.room = Room.ENOUGH
+        # An app that has just started has not measured its storage for this long.
+        self.measures_after = 45
+        self._measured = True
+        # The room its last report left on this connection, and since when, if
+        # that report said so.
+        self._said: tuple[float, int] | None = None
+        # The same, whatever it has left unsaid since: what an update waits for.
+        self._last_said: tuple[float, int] | None = None
         self.present = True
         self.sent: list[Sent] = []
         # Builds it was sent and has neither shown, nor refused, nor had
@@ -248,6 +271,7 @@ class FakePanel:
             return
         user = hass.auth._store._users[USER_ID]
         connection = _Connection(self, user)
+        # What it is asked before its hello is answered is lost: the app drops it.
         ws_hello(
             hass,
             connection,  # type: ignore[arg-type]
@@ -277,6 +301,7 @@ class FakePanel:
         self._wants_connection = False
 
     def disconnect(self) -> None:
+        self._said = None
         connection, self._connection = self._connection, None
         if connection is None:
             return
@@ -288,6 +313,7 @@ class FakePanel:
         self._life += 1
         life = self._life
         self.disconnect()
+        self._measured = False
         self.build = build
         self._refused = None
         self._slot = {"running": False, "component": "", "message": ""}
@@ -297,7 +323,11 @@ class FakePanel:
             if life == self._life:
                 self.connect()
 
+        def measured() -> None:
+            self._measured = self._measured or life == self._life
+
         self.world.later(away, back)
+        self.world.later(away + self.measures_after, measured)
 
     def may_still_install(self) -> Build | None:
         """The newest build it was sent, which Android may yet have installed."""
@@ -319,6 +349,7 @@ class FakePanel:
         """Home Assistant went away: its socket is gone, the app runs on."""
         self._wants_connection = self._wants_connection or self.online
         self._connection = None
+        self._said = self._last_said = None
 
     def come_back(self, seconds: float) -> None:
         """Reconnect once Home Assistant is up again, if the app is running."""
@@ -329,6 +360,37 @@ class FakePanel:
                     seconds, lambda: self.connect() if life == self._life else None
                 )
             )
+
+    # The room it has for an update.
+
+    def says_too_little_room_for(self, build: Build) -> bool:
+        """Whether its latest report leaves too little, and has been read."""
+        return self._too_little(self._said, build)
+
+    def waits_for_room_for(self, build: Build) -> bool:
+        """The same of the last report that said anything: silence is not room."""
+        return self._too_little(self._last_said, build)
+
+    def _too_little(self, said: tuple[float, int] | None, build: Build) -> bool:
+        return said is not None and said[1] < build.size and said[0] < self.world.now
+
+    def _reports_storage(self) -> dict[str, Any]:
+        if not self._measured:
+            self._said = None
+            return {}
+        limit = self.room.value
+        if limit is None:
+            self._said = None
+        elif self._said is None or self._said[1] != limit:
+            # Home Assistant acts on what it read a moment before.
+            self._said = self._last_said = self.world.now + 0.5, limit
+        return {
+            "storage_usage": {
+                "measured_at_ms": 1_000 + int(self.world.now * 1000),
+                "max_app_update_bytes": limit,
+                "categories": {"apk": self.build.size},
+            }
+        }
 
     # What the panel answers.
 
@@ -393,6 +455,7 @@ class FakePanel:
         if op in ("snapshot", "health"):
             self.told.setdefault(self.build, self.world.now)
         if op == "snapshot":
+            status |= self._reports_storage()
             self.shows_its_build()
             return (
                 "applied",
@@ -443,7 +506,15 @@ class FakePanel:
 
     def _stage(self, args: dict[str, Any]) -> tuple[str, str | None, Any]:
         build = self.world.builds[args["blob"]["sha256"]]
-        if self.fate is Fate.REFUSED_STAGE:
+        by_owner = self.entry_id in self.world.owner_installs
+        if self.says_too_little_room_for(build) or (
+            not by_owner and self.waits_for_room_for(build)
+        ):
+            self.world.broken.append(
+                f"{build.version} was sent to {self.name}, which had no room for it"
+            )
+        full = self.room.value is not None and self.room.value < build.size
+        if full or self.fate is Fate.REFUSED_STAGE:
             self.fate = Fate.INSTALLS
             return "refused", "refused", {"error": "insufficient-storage"}
         self._staged = build
@@ -542,6 +613,8 @@ class World:
     retrying: set[str] = field(default_factory=set)
     # Every rule an install or a setup pass broke, in words.
     broken: list[str] = field(default_factory=list)
+    # How long Home Assistant takes to download a build.
+    download_takes: float = 2
     _stack: ExitStack[Any] = field(default_factory=ExitStack)
     # What the panels do next, by the simulated time it is due.
     _planned: dict[int, tuple[float, Callable[[], None]]] = field(default_factory=dict)
@@ -616,7 +689,7 @@ class World:
     async def _download(
         self, _hass: HomeAssistant, _session: Any, artifact: ReleaseArtifact
     ) -> bytes:
-        await asyncio.sleep(2)
+        await asyncio.sleep(self.download_takes)
         assert artifact.descriptor is not None
         build = Build(artifact.descriptor.version_code, artifact.version)
         apk = f"APK {build.code}".encode()
@@ -684,6 +757,7 @@ class World:
         hass.bus.async_listen(
             ir.EVENT_REPAIRS_ISSUE_REGISTRY_UPDATED, self._repair_changed
         )
+        hass.bus.async_listen(EVENT_STATE_CHANGED, self._state_changed)
         assert await async_setup_component(hass, DOMAIN, {})
 
     @callback
@@ -694,6 +768,20 @@ class World:
                 event.data["action"] != "remove"
             ):
                 panel.may_set_up = False
+
+    @callback
+    def _state_changed(self, event: Event[Any]) -> None:
+        """An update that does not fit is not begun: no backup and no download."""
+        new, old = event.data["new_state"], event.data["old_state"]
+        if new is None or not new.attributes.get("in_progress"):
+            return
+        if old is not None and old.attributes.get("in_progress"):
+            return
+        for panel in self.present():
+            if new.entity_id == self.entity_id(
+                panel
+            ) and panel.says_too_little_room_for(PAIRED):
+                self.broken.append(f"{panel.name} has no room and began an update")
 
     async def _add_panels(self) -> None:
         for panel in self.panels:
@@ -888,6 +976,9 @@ class World:
         """Press Install on the panel's update; what it was refused with, if it was."""
         self.owner_installs.append(panel.entry_id)
         panel.may_set_up = True
+        # Nothing is wrong with a panel that is only full, so nothing to repair.
+        well = self.idle(panel) and not self.issue(self.update_issue_id(panel))
+        full = well and panel.says_too_little_room_for(max(self.releases))
         try:
             await self.hass.services.async_call(
                 "update",
@@ -896,6 +987,8 @@ class World:
                 blocking=True,
             )
         except HomeAssistantError as err:
+            if full and self.issue(self.update_issue_id(panel)):
+                self.broken.append(f"{panel.name} has no room and got a Repair")
             return str(err) or type(err).__name__
         finally:
             self._owner_done(panel)
@@ -1036,10 +1129,23 @@ class World:
         state = self.hass.states.get(self.entity_id(panel))
         return state is not None and bool(state.attributes.get("in_progress"))
 
-    def stopped_by(self) -> list[str]:
+    @contextmanager
+    def _only_looking(self) -> Iterator[Any]:
+        """Automatic updates, asked what they would do without moving them on.
+
+        Each look notes which panels wait for room, as a pass does.
+        """
         updates = async_get_panel_updates(self.hass)
         assert updates is not None
-        return self.home.run(updates.async_stopped_by())
+        entities = list(updates._entities.values())
+        waits = [entity._waits_for_space for entity in entities]
+        yield updates
+        for entity, waited in zip(entities, waits, strict=True):
+            entity._waits_for_space = waited
+
+    def stopped_by(self) -> list[str]:
+        with self._only_looking() as updates:
+            return self.home.run(updates.async_stopped_by())
 
     def holds(self) -> list[str]:
         """The builds held back anywhere, whether automatic updates are on or not."""
@@ -1050,7 +1156,6 @@ class World:
 
     def waits_for_the_declared_build(self, panel: FakePanel) -> bool:
         """Whether automatic updates would install it now, if nothing held it."""
-        updates = async_get_panel_updates(self.hass)
-        assert updates is not None
-        # The product's own list: it knows of a try that failed just now.
-        return panel.entry_id in {entry_id for _, entry_id, *_ in updates._due()}
+        with self._only_looking() as updates:
+            # The product's own list: it knows of a try that failed just now.
+            return panel.entry_id in {entry_id for _, entry_id, *_ in updates._due()}
