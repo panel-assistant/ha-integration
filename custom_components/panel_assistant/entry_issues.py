@@ -12,7 +12,11 @@ from homeassistant.helpers import issue_registry as ir
 from .const import DOMAIN, help_url
 from .failure_store import async_update_failure_entry_ids
 from .issue_ids import ISSUE_UPDATE_PANEL_FAILURE, panel_failure_issue_id
-from .repairs_failure import async_delete_issue_and_report, async_restore_update_failure
+from .repairs_failure import (
+    async_delete_ended_failures,
+    async_delete_issue_and_report,
+    async_restore_update_failure,
+)
 from .repairs_send import REPORT_ONLY_ISSUES
 
 
@@ -44,6 +48,8 @@ async def async_reconcile_issues(hass: HomeAssistant) -> None:
             await async_delete_entry_issues(hass, entry_id)
         else:
             await async_restore_update_failure(hass, entry_id)
+    # Last: one of these can be all that names a removed panel's other Repairs.
+    await async_delete_ended_failures(hass)
     # These issues can outlive the observation that raised them (for example,
     # the retired volume entity no longer exists). An upgrade must refresh
     # their presentation without retrying an operation or changing its record.

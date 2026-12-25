@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Any
 
 import pytest
 from homeassistant.const import CONF_ADDRESS
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.translation import async_get_translations
 from homeassistant.setup import async_setup_component
@@ -14,14 +16,20 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.panel_assistant import repairs_failure
 from custom_components.panel_assistant.const import DOMAIN
+from custom_components.panel_assistant.entry_issues import async_reconcile_issues
 from custom_components.panel_assistant.failure_issues import (
     async_clear_adb_authorization,
     async_request_adb_authorization,
 )
 from custom_components.panel_assistant.issue_ids import panel_failure_issue_id
 from custom_components.panel_assistant.repairs_failure import (
+    async_clear_failure,
     async_failure_events,
     async_record_update_failure,
+)
+from custom_components.panel_assistant.repairs_update_route import (
+    async_reconcile_update_route_issue,
+    no_update_route_issue_id,
 )
 from tests.test_support_report_send import report_field
 
@@ -246,6 +254,140 @@ async def test_repairs_of_panels_removed_earlier_are_cleared_at_start(
     assert f"adb_update_authorization_{GONE}" not in remaining
     assert stale_failure not in remaining
     assert await async_failure_events(hass, stale_failure) == []
+
+
+@pytest.mark.parametrize(
+    "key",
+    [
+        "installer_failure_update",
+        "installer_failure_update_panel",
+        "installer_failure_retry_hold",
+        "installer_failure_adb_authorization",
+    ],
+)
+async def test_an_update_repair_with_no_report_is_cleared_at_start(
+    hass: HomeAssistant, hass_storage: dict[str, Any], key: str
+) -> None:
+    """Its report's end was saved, then power was lost before its own was.
+
+    An install's Repair is raised before its report is saved, so it stays.
+    """
+    install = panel_failure_issue_id("install:SERIAL-1")
+    raised = {install: ("installer_failure_install_failed", {"key": install})}
+    for entry_id in (_entry(hass, "Hall").entry_id, GONE):
+        issue_id = panel_failure_issue_id(f"update:{entry_id}")
+        data = {"key": issue_id}
+        if key == "installer_failure_adb_authorization":
+            data["entry_id"] = entry_id
+        raised[issue_id] = (key, data)
+    for issue_id, (kind, data) in raised.items():
+        _raise(hass, issue_id, kind, is_fixable=True, is_persistent=True, data=data)
+    store = {"version": 1, "key": f"{DOMAIN}.failure_repairs", "data": {}}
+    hass_storage[f"{DOMAIN}.failure_repairs"] = store
+
+    assert await async_setup_component(hass, DOMAIN, {})
+    await hass.async_block_till_done()
+
+    assert {issue_id for issue_id in raised if _issue(hass, issue_id)} == {install}
+
+
+async def test_a_power_cut_after_removal_leaves_no_repair_about_the_panel(
+    hass: HomeAssistant, hass_storage: dict[str, Any], repairs_ready: None
+) -> None:
+    """The reworded update Repair alone names the entry the other one is about."""
+    entry = _entry(hass)
+    await async_record_update_failure(
+        hass, entry.entry_id, entry.title, "1.0.0", RuntimeError("download failed")
+    )
+    async_request_adb_authorization(hass, entry.entry_id)
+    async_reconcile_update_route_issue(hass, entry, has_route=False, status=None)
+    issues = ir.async_get(hass).issues
+    about = {
+        (DOMAIN, panel_failure_issue_id(f"update:{entry.entry_id}")),
+        (DOMAIN, no_update_route_issue_id(entry.entry_id)),
+    }
+    on_disk = {key: issues[key] for key in about}
+
+    assert await hass.config_entries.async_remove(entry.entry_id)
+    await hass.async_block_till_done()
+    assert not about & set(issues)
+
+    # Power is lost before the issue registry's delayed save.
+    issues.update(on_disk)
+    del hass.data[f"{DOMAIN}.failure_repair_store"]
+    await async_reconcile_issues(hass)
+
+    assert not about & set(issues)
+
+
+async def test_reports_that_cannot_be_read_clear_no_repair(
+    hass: HomeAssistant, hass_storage: dict[str, Any]
+) -> None:
+    issue_id = panel_failure_issue_id(f"update:{GONE}")
+    _raise(hass, issue_id, "installer_failure_update", data={"key": issue_id})
+    # Written by a later version than this one reads.
+    store = {"version": 99, "key": f"{DOMAIN}.failure_repairs", "data": {}}
+    hass_storage[f"{DOMAIN}.failure_repairs"] = store
+
+    with pytest.raises(HomeAssistantError):
+        await async_reconcile_issues(hass)
+
+    assert _issue(hass, issue_id) is not None
+
+
+# Replaces the in-memory storage, so the reports are a real file Core reads.
+@pytest.mark.parametrize("hass_storage", [{}])
+async def test_reports_a_power_cut_damaged_clear_no_repair(
+    hass: HomeAssistant, hass_storage: dict[str, Any]
+) -> None:
+    """Core moves the half-written file aside, then answers "nothing saved"."""
+    entry, other = _entry(hass, "Hall"), _entry(hass, "Office")
+    await async_record_update_failure(
+        hass, entry.entry_id, entry.title, "1.0.0", RuntimeError("download failed")
+    )
+    issue_id = panel_failure_issue_id(f"update:{entry.entry_id}")
+    removed_panel = panel_failure_issue_id(f"update:{GONE}")
+    _raise(hass, removed_panel, "installer_failure_update", is_fixable=True)
+    path = Path(hass.config.path(".storage", f"{DOMAIN}.failure_repairs"))
+
+    def cut_short() -> None:
+        path.write_bytes(path.read_bytes()[:60])
+
+    def on_disk() -> list[str]:
+        return [file.name for file in path.parent.glob(f"{path.name}*")]
+
+    await hass.async_add_executor_job(cut_short)
+    del hass.data[f"{DOMAIN}.failure_repair_store"]
+
+    assert await async_setup_component(hass, DOMAIN, {})
+    await hass.async_block_till_done()
+
+    (moved_aside,) = on_disk()
+    assert moved_aside.startswith(f"{path.name}.corrupt.")
+    assert _issue(hass, issue_id) is not None
+    assert _issue(hass, removed_panel) is None
+
+    # The next start finds no file, and the one after it another panel's report.
+    del hass.data[f"{DOMAIN}.failure_repair_store"]
+    await async_reconcile_issues(hass)
+    assert _issue(hass, issue_id) is not None
+
+    await async_record_update_failure(
+        hass, other.entry_id, other.title, "1.0.0", RuntimeError("download failed")
+    )
+    assert path.name in on_disk()
+    del hass.data[f"{DOMAIN}.failure_repair_store"]
+    await async_reconcile_issues(hass)
+    kept = _issue(hass, issue_id)
+    assert kept is not None
+
+    # Its owner ends it, and a power cut before the registry's save does not
+    # bring it back.
+    await async_clear_failure(hass, issue_id)
+    ir.async_get(hass).issues[(DOMAIN, issue_id)] = kept
+    del hass.data[f"{DOMAIN}.failure_repair_store"]
+    await async_reconcile_issues(hass)
+    assert _issue(hass, issue_id) is None
 
 
 @pytest.mark.parametrize(

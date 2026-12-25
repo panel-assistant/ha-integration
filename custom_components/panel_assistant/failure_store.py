@@ -164,6 +164,7 @@ class _FailureStore:
         )
         self.lock = asyncio.Lock()
         self.records: dict[str, dict[str, Any]] | None = None
+        self.unread = False
         self.submissions: dict[str, tuple[dict[str, Any], asyncio.Task[Any]]] = {}
 
     def mark_submission(
@@ -182,6 +183,9 @@ class _FailureStore:
     async def load(self) -> dict[str, dict[str, Any]]:
         if self.records is None:
             saved = await self.store.async_load()
+            # Core answers None for a damaged file it moved aside, and for no
+            # file. When every report has ended, the file holds an empty set.
+            self.unread = not isinstance(saved, dict)
             self.records = saved if isinstance(saved, dict) else {}
             if _PENDING_CLEAR in self.records:
                 self.records = self.records.copy()
