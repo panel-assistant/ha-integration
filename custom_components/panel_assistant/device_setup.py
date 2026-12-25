@@ -1,13 +1,14 @@
-"""The device setup pass, run only inside an operation the owner started.
+"""The device setup pass, run only when the owner asked for it.
 
 The pass finishes what the panel's first-run setup asked of Home Assistant:
 the home-screen request it left pending (``home_pending``), the device admin
 the app locks the screen with, and the panel model's own setup
 (``vendor_provisioning.py``). It changes panel settings, so it runs only when
 the owner asked for it: at the end of an install (the add-panel flow, once the
-panel reports its setup complete), at the end of an update the owner started,
-or when the owner confirms its Repair. A poll or entry setup can observe that
-the panel finished on its own and settle the debt without sending a command.
+panel reports its setup complete), at the end of an update the owner started or
+switched automatic updates on for, or when the owner confirms its Repair. A
+poll or entry setup can observe that the panel finished on its own and settle
+the debt without sending a command.
 
 An operation records that it owes the pass (``CONF_DEVICE_SETUP_OWED``) before
 it starts it, and the pass removes that record when it finishes. A pass the
