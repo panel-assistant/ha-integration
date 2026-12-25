@@ -3655,7 +3655,7 @@
         "step": {
           "init": {
             "title": "Risolvi l'errore del pannello",
-            "description": "{panel} funziona normalmente, ma ultimamente ha scritto circa {written} MiB al giorno nella sua memoria. Più di {limit} MiB al giorno possono usurarla prima del tempo.\n\n1. Installa ogni aggiornamento dell’app che Home Assistant propone per questo pannello.\n2. Nelle impostazioni Android del pannello, rimuovi le app che non usi. Mantieni Panel Assistant e i suoi dati sul pannello.\n3. Se questo avviso è ancora presente dopo una settimana, seleziona **Invia allo sviluppatore**.\n\nQuesto avviso scompare da solo quando il pannello scrive meno.\n\n[Learn more]({learn_more_url})",
+            "description": "{panel} funziona normalmente, ma ultimamente ha scritto circa {written} MiB al giorno nella sua memoria. Più di {limit} MiB al giorno possono usurarla prima del tempo.\n\n1. Installa ogni aggiornamento dell’app che Home Assistant propone per questo pannello.\n2. Nelle impostazioni Android del pannello, rimuovi le app che non usi. Mantieni Panel Assistant e i suoi dati sul pannello.\n3. Se questo avviso è ancora presente dopo una settimana, seleziona **Invia allo sviluppatore**.\n\nQuesto avviso scompare da solo quando il pannello scrive meno.\n\n[Scopri di più]({learn_more_url})",
             "menu_options": {
               "send_report": "Invia allo sviluppatore",
               "support_report": "Rapporto di assistenza",

@@ -3655,7 +3655,7 @@
         "step": {
           "init": {
             "title": "Remediază eroarea panoului",
-            "description": "{panel} funcționează normal, dar în ultima vreme a scris aproximativ {written} MiB pe zi în spațiul de stocare. Mai mult de {limit} MiB pe zi îl pot uza prematur.\n\n1. Instalați orice actualizare a aplicației pe care Home Assistant o oferă pentru acest panou.\n2. În setările Android ale panoului, eliminați aplicațiile pe care nu le folosiți. Păstrați Panel Assistant și datele sale pe panou.\n3. Dacă acest avertisment este tot aici după o săptămână, selectați **Trimite dezvoltatorului**.\n\nAcest avertisment dispare de la sine când panoul scrie mai puțin.\n\n[Learn more]({learn_more_url})",
+            "description": "{panel} funcționează normal, dar în ultima vreme a scris aproximativ {written} MiB pe zi în spațiul de stocare. Mai mult de {limit} MiB pe zi îl pot uza prematur.\n\n1. Instalați orice actualizare a aplicației pe care Home Assistant o oferă pentru acest panou.\n2. În setările Android ale panoului, eliminați aplicațiile pe care nu le folosiți. Păstrați Panel Assistant și datele sale pe panou.\n3. Dacă acest avertisment este tot aici după o săptămână, selectați **Trimite dezvoltatorului**.\n\nAcest avertisment dispare de la sine când panoul scrie mai puțin.\n\n[Află mai multe]({learn_more_url})",
             "menu_options": {
               "send_report": "Trimite dezvoltatorului",
               "support_report": "Raport pentru asistență",

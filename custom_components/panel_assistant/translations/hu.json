@@ -3655,7 +3655,7 @@
         "step": {
           "init": {
             "title": "Panelhiba elhárítása",
-            "description": "{panel} rendesen működik, de az utóbbi időben naponta körülbelül {written} MiB-ot írt a tárhelyére. A napi {limit} MiB feletti írás idő előtt elhasználhatja a tárhelyet.\n\n1. Telepítsd az összes alkalmazásfrissítést, amelyet a Home Assistant ehhez a panelhez kínál.\n2. A panel Android-beállításaiban távolítsd el a nem használt alkalmazásokat. A Panel Assistant és az adatai maradjanak a panelen.\n3. Ha ez a figyelmeztetés egy hét múlva is itt van, válaszd ezt: **Küldés a fejlesztőnek**.\n\nEz a figyelmeztetés magától eltűnik, amint a panel kevesebbet ír.\n\n[Learn more]({learn_more_url})",
+            "description": "{panel} rendesen működik, de az utóbbi időben naponta körülbelül {written} MiB-ot írt a tárhelyére. A napi {limit} MiB feletti írás idő előtt elhasználhatja a tárhelyet.\n\n1. Telepítsd az összes alkalmazásfrissítést, amelyet a Home Assistant ehhez a panelhez kínál.\n2. A panel Android-beállításaiban távolítsd el a nem használt alkalmazásokat. A Panel Assistant és az adatai maradjanak a panelen.\n3. Ha ez a figyelmeztetés egy hét múlva is itt van, válaszd ezt: **Küldés a fejlesztőnek**.\n\nEz a figyelmeztetés magától eltűnik, amint a panel kevesebbet ír.\n\n[További információ]({learn_more_url})",
             "menu_options": {
               "send_report": "Küldés a fejlesztőnek",
               "support_report": "Támogatási jelentés",

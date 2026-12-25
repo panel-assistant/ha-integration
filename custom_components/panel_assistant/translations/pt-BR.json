@@ -3655,7 +3655,7 @@
         "step": {
           "init": {
             "title": "Resolver erro do painel",
-            "description": "{panel} funciona normalmente, mas ultimamente gravou cerca de {written} MiB por dia no armazenamento. Mais de {limit} MiB por dia podem desgastá-lo antes do tempo.\n\n1. Instale qualquer atualização do aplicativo que o Home Assistant oferecer para este painel.\n2. Nas configurações do Android do painel, remova os aplicativos que você não usa. Mantenha o Panel Assistant e os dados dele no painel.\n3. Se este aviso ainda estiver aqui uma semana depois, selecione **Enviar ao desenvolvedor**.\n\nEste aviso some sozinho quando o painel gravar menos.\n\n[Learn more]({learn_more_url})",
+            "description": "{panel} funciona normalmente, mas ultimamente gravou cerca de {written} MiB por dia no armazenamento. Mais de {limit} MiB por dia podem desgastá-lo antes do tempo.\n\n1. Instale qualquer atualização do aplicativo que o Home Assistant oferecer para este painel.\n2. Nas configurações do Android do painel, remova os aplicativos que você não usa. Mantenha o Panel Assistant e os dados dele no painel.\n3. Se este aviso ainda estiver aqui uma semana depois, selecione **Enviar ao desenvolvedor**.\n\nEste aviso some sozinho quando o painel gravar menos.\n\n[Saiba mais]({learn_more_url})",
             "menu_options": {
               "send_report": "Enviar ao desenvolvedor",
               "support_report": "Relatório de suporte",

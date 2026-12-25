@@ -3655,7 +3655,7 @@
         "step": {
           "init": {
             "title": "Resolver el error del panel",
-            "description": "{panel} funciona con normalidad, pero últimamente ha escrito unos {written} MiB al día en su almacenamiento. Más de {limit} MiB al día pueden desgastarlo antes de tiempo.\n\n1. Instala cualquier actualización de la aplicación que Home Assistant ofrezca para este panel.\n2. En los ajustes de Android del panel, elimina las aplicaciones que no uses. Conserva Panel Assistant y sus datos en el panel.\n3. Si este aviso sigue aquí una semana después, selecciona **Enviar al desarrollador**.\n\nEste aviso desaparece solo cuando el panel escribe menos.\n\n[Learn more]({learn_more_url})",
+            "description": "{panel} funciona con normalidad, pero últimamente ha escrito unos {written} MiB al día en su almacenamiento. Más de {limit} MiB al día pueden desgastarlo antes de tiempo.\n\n1. Instala cualquier actualización de la aplicación que Home Assistant ofrezca para este panel.\n2. En los ajustes de Android del panel, elimina las aplicaciones que no uses. Conserva Panel Assistant y sus datos en el panel.\n3. Si este aviso sigue aquí una semana después, selecciona **Enviar al desarrollador**.\n\nEste aviso desaparece solo cuando el panel escribe menos.\n\n[Más información]({learn_more_url})",
             "menu_options": {
               "send_report": "Enviar al desarrollador",
               "support_report": "Informe de soporte",

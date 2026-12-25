@@ -3655,7 +3655,7 @@
         "step": {
           "init": {
             "title": "Résoudre l'erreur du panneau",
-            "description": "{panel} fonctionne normalement, mais il a écrit récemment environ {written} Mio par jour sur son stockage. Au-delà de {limit} Mio par jour, le stockage peut s’user prématurément.\n\n1. Installez toute mise à jour de l’application que Home Assistant propose pour ce panneau.\n2. Dans les paramètres Android du panneau, supprimez les applications que vous n’utilisez pas. Gardez Panel Assistant et ses données sur le panneau.\n3. Si cet avertissement est toujours là une semaine plus tard, sélectionnez **Envoyer au développeur**.\n\nCet avertissement disparaît de lui-même dès que le panneau écrit moins.\n\n[Learn more]({learn_more_url})",
+            "description": "{panel} fonctionne normalement, mais il a écrit récemment environ {written} Mio par jour sur son stockage. Au-delà de {limit} Mio par jour, le stockage peut s’user prématurément.\n\n1. Installez toute mise à jour de l’application que Home Assistant propose pour ce panneau.\n2. Dans les paramètres Android du panneau, supprimez les applications que vous n’utilisez pas. Gardez Panel Assistant et ses données sur le panneau.\n3. Si cet avertissement est toujours là une semaine plus tard, sélectionnez **Envoyer au développeur**.\n\nCet avertissement disparaît de lui-même dès que le panneau écrit moins.\n\n[En savoir plus]({learn_more_url})",
             "menu_options": {
               "send_report": "Envoyer au développeur",
               "support_report": "Rapport d'assistance",

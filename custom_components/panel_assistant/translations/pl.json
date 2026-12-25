@@ -3655,7 +3655,7 @@
         "step": {
           "init": {
             "title": "Rozwiąż błąd panelu",
-            "description": "{panel} działa normalnie, ale ostatnio zapisuje w pamięci około {written} MiB na dobę. Ponad {limit} MiB na dobę może przedwcześnie zużyć pamięć.\n\n1. Zainstaluj każdą aktualizację aplikacji, którą Home Assistant proponuje dla tego panelu.\n2. W ustawieniach Androida na panelu usuń aplikacje, których nie używasz. Pozostaw na panelu Panel Assistant i jego dane.\n3. Jeśli po tygodniu to ostrzeżenie nadal tu jest, wybierz **Wyślij do dewelopera**.\n\nTo ostrzeżenie zniknie samo, gdy panel zacznie zapisywać mniej.\n\n[Learn more]({learn_more_url})",
+            "description": "{panel} działa normalnie, ale ostatnio zapisuje w pamięci około {written} MiB na dobę. Ponad {limit} MiB na dobę może przedwcześnie zużyć pamięć.\n\n1. Zainstaluj każdą aktualizację aplikacji, którą Home Assistant proponuje dla tego panelu.\n2. W ustawieniach Androida na panelu usuń aplikacje, których nie używasz. Pozostaw na panelu Panel Assistant i jego dane.\n3. Jeśli po tygodniu to ostrzeżenie nadal tu jest, wybierz **Wyślij do dewelopera**.\n\nTo ostrzeżenie zniknie samo, gdy panel zacznie zapisywać mniej.\n\n[Dowiedz się więcej]({learn_more_url})",
             "menu_options": {
               "send_report": "Wyślij do dewelopera",
               "support_report": "Raport dla wsparcia",

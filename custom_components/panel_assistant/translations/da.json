@@ -3655,7 +3655,7 @@
         "step": {
           "init": {
             "title": "Løs fejl på panelet",
-            "description": "{panel} fungerer normalt, men har på det seneste skrevet omkring {written} MiB om dagen til sit lager. Mere end {limit} MiB om dagen kan slide lageret op før tid.\n\n1. Installer alle appopdateringer, som Home Assistant tilbyder til dette panel.\n2. Fjern apps, du ikke bruger, i panelets Android-indstillinger. Behold Panel Assistant og dens data på panelet.\n3. Hvis advarslen stadig er her efter en uge, skal du vælge **Send til udvikleren**.\n\nAdvarslen forsvinder af sig selv, når panelet skriver mindre.\n\n[Learn more]({learn_more_url})",
+            "description": "{panel} fungerer normalt, men har på det seneste skrevet omkring {written} MiB om dagen til sit lager. Mere end {limit} MiB om dagen kan slide lageret op før tid.\n\n1. Installer alle appopdateringer, som Home Assistant tilbyder til dette panel.\n2. Fjern apps, du ikke bruger, i panelets Android-indstillinger. Behold Panel Assistant og dens data på panelet.\n3. Hvis advarslen stadig er her efter en uge, skal du vælge **Send til udvikleren**.\n\nAdvarslen forsvinder af sig selv, når panelet skriver mindre.\n\n[Læs mere]({learn_more_url})",
             "menu_options": {
               "send_report": "Send til udvikleren",
               "support_report": "Supportrapport",

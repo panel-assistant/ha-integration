@@ -3655,7 +3655,7 @@
         "step": {
           "init": {
             "title": "Resolver o erro do painel",
-            "description": "{panel} funciona normalmente, mas ultimamente escreveu cerca de {written} MiB por dia no armazenamento. Mais de {limit} MiB por dia podem desgastá-lo antes do tempo.\n\n1. Instale qualquer atualização da aplicação que o Home Assistant ofereça para este painel.\n2. Nas definições do Android do painel, remova as aplicações que não utiliza. Mantenha o Panel Assistant e os seus dados no painel.\n3. Se este aviso ainda aqui estiver uma semana depois, selecione **Enviar ao programador**.\n\nEste aviso desaparece sozinho quando o painel escrever menos.\n\n[Learn more]({learn_more_url})",
+            "description": "{panel} funciona normalmente, mas ultimamente escreveu cerca de {written} MiB por dia no armazenamento. Mais de {limit} MiB por dia podem desgastá-lo antes do tempo.\n\n1. Instale qualquer atualização da aplicação que o Home Assistant ofereça para este painel.\n2. Nas definições do Android do painel, remova as aplicações que não utiliza. Mantenha o Panel Assistant e os seus dados no painel.\n3. Se este aviso ainda aqui estiver uma semana depois, selecione **Enviar ao programador**.\n\nEste aviso desaparece sozinho quando o painel escrever menos.\n\n[Saber mais]({learn_more_url})",
             "menu_options": {
               "send_report": "Enviar ao programador",
               "support_report": "Relatório de suporte",

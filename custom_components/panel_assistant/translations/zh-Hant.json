@@ -3655,7 +3655,7 @@
         "step": {
           "init": {
             "title": "解決面板錯誤",
-            "description": "{panel} 運作正常，但最近每天寫入儲存空間約 {written} MiB。每天超過 {limit} MiB 可能使儲存空間過早耗損。\n\n1. 安裝 Home Assistant 為此面板提供的所有應用程式更新。\n2. 在面板的 Android 設定中移除不使用的應用程式。請在面板上保留 Panel Assistant 及其資料。\n3. 如果一週後仍有此警告，請選取 **傳送給開發者**。\n\n面板寫入量減少後，此警告會自動消失。\n\n[Learn more]({learn_more_url})",
+            "description": "{panel} 運作正常，但最近每天寫入儲存空間約 {written} MiB。每天超過 {limit} MiB 可能使儲存空間過早耗損。\n\n1. 安裝 Home Assistant 為此面板提供的所有應用程式更新。\n2. 在面板的 Android 設定中移除不使用的應用程式。請在面板上保留 Panel Assistant 及其資料。\n3. 如果一週後仍有此警告，請選取 **傳送給開發者**。\n\n面板寫入量減少後，此警告會自動消失。\n\n[瞭解詳情]({learn_more_url})",
             "menu_options": {
               "send_report": "傳送給開發者",
               "support_report": "支援報告",

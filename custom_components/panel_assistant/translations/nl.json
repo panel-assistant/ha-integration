@@ -3655,7 +3655,7 @@
         "step": {
           "init": {
             "title": "Paneelfout oplossen",
-            "description": "{panel} werkt normaal, maar heeft de laatste tijd ongeveer {written} MiB per dag naar de opslag geschreven. Meer dan {limit} MiB per dag kan de opslag vroegtijdig verslijten.\n\n1. Installeer elke app-update die Home Assistant voor dit paneel aanbiedt.\n2. Verwijder in de Android-instellingen van het paneel apps die je niet gebruikt. Laat Panel Assistant en de gegevens ervan op het paneel staan.\n3. Als deze waarschuwing er een week later nog is, selecteer dan **Naar de ontwikkelaar sturen**.\n\nDeze waarschuwing verdwijnt vanzelf zodra het paneel minder schrijft.\n\n[Learn more]({learn_more_url})",
+            "description": "{panel} werkt normaal, maar heeft de laatste tijd ongeveer {written} MiB per dag naar de opslag geschreven. Meer dan {limit} MiB per dag kan de opslag vroegtijdig verslijten.\n\n1. Installeer elke app-update die Home Assistant voor dit paneel aanbiedt.\n2. Verwijder in de Android-instellingen van het paneel apps die je niet gebruikt. Laat Panel Assistant en de gegevens ervan op het paneel staan.\n3. Als deze waarschuwing er een week later nog is, selecteer dan **Naar de ontwikkelaar sturen**.\n\nDeze waarschuwing verdwijnt vanzelf zodra het paneel minder schrijft.\n\n[Meer informatie]({learn_more_url})",
             "menu_options": {
               "send_report": "Naar de ontwikkelaar sturen",
               "support_report": "Ondersteuningsrapport",

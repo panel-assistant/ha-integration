@@ -3655,7 +3655,7 @@
         "step": {
           "init": {
             "title": "Løs panelproblemet",
-            "description": "{panel} fungerer som normalt, men har i det siste skrevet omtrent {written} MiB om dagen til lagringen. Mer enn {limit} MiB om dagen kan slite ut lagringen før tiden.\n\n1. Installer alle appoppdateringer Home Assistant tilbyr for dette panelet.\n2. Fjern apper du ikke bruker, i panelets Android-innstillinger. Behold Panel Assistant og dataene på panelet.\n3. Hvis advarselen fortsatt er her etter en uke, velger du **Send til utvikleren**.\n\nAdvarselen forsvinner av seg selv når panelet skriver mindre.\n\n[Learn more]({learn_more_url})",
+            "description": "{panel} fungerer som normalt, men har i det siste skrevet omtrent {written} MiB om dagen til lagringen. Mer enn {limit} MiB om dagen kan slite ut lagringen før tiden.\n\n1. Installer alle appoppdateringer Home Assistant tilbyr for dette panelet.\n2. Fjern apper du ikke bruker, i panelets Android-innstillinger. Behold Panel Assistant og dataene på panelet.\n3. Hvis advarselen fortsatt er her etter en uke, velger du **Send til utvikleren**.\n\nAdvarselen forsvinner av seg selv når panelet skriver mindre.\n\n[Les mer]({learn_more_url})",
             "menu_options": {
               "send_report": "Send til utvikleren",
               "support_report": "Støtterapport",

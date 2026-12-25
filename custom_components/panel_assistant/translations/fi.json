@@ -3655,7 +3655,7 @@
         "step": {
           "init": {
             "title": "Ratkaise paneelin ongelma",
-            "description": "{panel} toimii normaalisti, mutta on viime aikoina kirjoittanut tallennustilaansa noin {written} MiB päivässä. Yli {limit} MiB päivässä voi kuluttaa tallennustilan ennenaikaisesti loppuun.\n\n1. Asenna kaikki sovelluspäivitykset, joita Home Assistant tarjoaa tälle paneelille.\n2. Poista paneelin Android-asetuksista sovellukset, joita et käytä. Säilytä Panel Assistant ja sen tiedot paneelissa.\n3. Jos varoitus näkyy vielä viikon kuluttua, valitse **Lähetä kehittäjälle**.\n\nVaroitus poistuu itsestään, kun paneeli kirjoittaa vähemmän.\n\n[Learn more]({learn_more_url})",
+            "description": "{panel} toimii normaalisti, mutta on viime aikoina kirjoittanut tallennustilaansa noin {written} MiB päivässä. Yli {limit} MiB päivässä voi kuluttaa tallennustilan ennenaikaisesti loppuun.\n\n1. Asenna kaikki sovelluspäivitykset, joita Home Assistant tarjoaa tälle paneelille.\n2. Poista paneelin Android-asetuksista sovellukset, joita et käytä. Säilytä Panel Assistant ja sen tiedot paneelissa.\n3. Jos varoitus näkyy vielä viikon kuluttua, valitse **Lähetä kehittäjälle**.\n\nVaroitus poistuu itsestään, kun paneeli kirjoittaa vähemmän.\n\n[Lisätietoja]({learn_more_url})",
             "menu_options": {
               "send_report": "Lähetä kehittäjälle",
               "support_report": "Tukiraportti",

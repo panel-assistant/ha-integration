@@ -3655,7 +3655,7 @@
         "step": {
           "init": {
             "title": "解决面板错误",
-            "description": "{panel} 工作正常，但最近每天向存储写入约 {written} MiB。每天超过 {limit} MiB 可能使存储过早磨损。\n\n1. 安装 Home Assistant 为此面板提供的所有应用更新。\n2. 在面板的 Android 设置中移除不使用的应用。请在面板上保留 Panel Assistant 及其数据。\n3. 如果一周后仍有此警告，请选择 **发送给开发者**。\n\n面板写入量减少后，此警告会自动消失。\n\n[Learn more]({learn_more_url})",
+            "description": "{panel} 工作正常，但最近每天向存储写入约 {written} MiB。每天超过 {limit} MiB 可能使存储过早磨损。\n\n1. 安装 Home Assistant 为此面板提供的所有应用更新。\n2. 在面板的 Android 设置中移除不使用的应用。请在面板上保留 Panel Assistant 及其数据。\n3. 如果一周后仍有此警告，请选择 **发送给开发者**。\n\n面板写入量减少后，此警告会自动消失。\n\n[了解更多]({learn_more_url})",
             "menu_options": {
               "send_report": "发送给开发者",
               "support_report": "支持报告",

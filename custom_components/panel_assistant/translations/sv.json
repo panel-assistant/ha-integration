@@ -3655,7 +3655,7 @@
         "step": {
           "init": {
             "title": "Åtgärda panelfel",
-            "description": "{panel} fungerar som vanligt men har på sistone skrivit ungefär {written} MiB per dag till sin lagring. Mer än {limit} MiB per dag kan slita ut lagringen i förtid.\n\n1. Installera alla appuppdateringar som Home Assistant erbjuder för panelen.\n2. Ta bort appar som du inte använder i panelens Android-inställningar. Behåll Panel Assistant och dess data på panelen.\n3. Om varningen fortfarande finns kvar efter en vecka väljer du **Skicka till utvecklaren**.\n\nVarningen försvinner av sig själv när panelen skriver mindre.\n\n[Learn more]({learn_more_url})",
+            "description": "{panel} fungerar som vanligt men har på sistone skrivit ungefär {written} MiB per dag till sin lagring. Mer än {limit} MiB per dag kan slita ut lagringen i förtid.\n\n1. Installera alla appuppdateringar som Home Assistant erbjuder för panelen.\n2. Ta bort appar som du inte använder i panelens Android-inställningar. Behåll Panel Assistant och dess data på panelen.\n3. Om varningen fortfarande finns kvar efter en vecka väljer du **Skicka till utvecklaren**.\n\nVarningen försvinner av sig själv när panelen skriver mindre.\n\n[Läs mer]({learn_more_url})",
             "menu_options": {
               "send_report": "Skicka till utvecklaren",
               "support_report": "Supportrapport",

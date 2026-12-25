@@ -3655,7 +3655,7 @@
         "step": {
           "init": {
             "title": "Vyřešit chybu panelu",
-            "description": "{panel} funguje normálně, ale v poslední době zapisuje do úložiště asi {written} MiB denně. Více než {limit} MiB denně může úložiště předčasně opotřebovat.\n\n1. Nainstalujte každou aktualizaci aplikace, kterou Home Assistant pro tento panel nabídne.\n2. V nastavení Androidu na panelu odeberte aplikace, které nepoužíváte. Panel Assistant a jeho data na panelu ponechte.\n3. Pokud je toto varování po týdnu stále zde, vyberte **Odeslat vývojáři**.\n\nToto varování samo zmizí, jakmile bude panel zapisovat méně.\n\n[Learn more]({learn_more_url})",
+            "description": "{panel} funguje normálně, ale v poslední době zapisuje do úložiště asi {written} MiB denně. Více než {limit} MiB denně může úložiště předčasně opotřebovat.\n\n1. Nainstalujte každou aktualizaci aplikace, kterou Home Assistant pro tento panel nabídne.\n2. V nastavení Androidu na panelu odeberte aplikace, které nepoužíváte. Panel Assistant a jeho data na panelu ponechte.\n3. Pokud je toto varování po týdnu stále zde, vyberte **Odeslat vývojáři**.\n\nToto varování samo zmizí, jakmile bude panel zapisovat méně.\n\n[Další informace]({learn_more_url})",
             "menu_options": {
               "send_report": "Odeslat vývojáři",
               "support_report": "Zpráva pro podporu",
