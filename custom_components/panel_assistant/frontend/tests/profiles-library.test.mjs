@@ -404,19 +404,20 @@ test('the coloured editor replaces the textarea, takes the panel schema, marks i
   globalThis.ProfileCodeEditor={create(host,options){
     const editor={host,options,value:options.value,readOnly:options.readOnly,schema:null,diagnostics:[],
       getValue:()=>editor.value,setValue:v=>{editor.value=v;options.onChange(v);},setReadOnly:v=>{editor.readOnly=v;},
-      setSchema:v=>{editor.schema=v;},setDiagnostics:v=>{editor.diagnostics=v;},focus(){}};
+      setSchema:v=>{editor.schema=v;},setDiagnostics:v=>{editor.diagnostics=v;},focus(){},destroy(){}};
     made.push(editor);return editor;
   }};
   try {
     const {$}=await mount(hass,false,'/all/profiles');await tick();await tick();await tick();
-    assert.equal(made.length,1);const editor=made[0];
+    let editor=made.at(-1);
     assert.equal(editor.host,$('#pr-editor'));assert.equal($('#pr-editor').hidden,false);assert.equal($('#pr-yaml').hidden,true);
     assert.equal(editor.value,profile.yaml);
     assert.equal(editor.readOnly,true,'a supplied profile is read-only');
     assert.deepEqual(editor.schema,fields);
     assert.deepEqual(calls(hass).find(m=>m.action==='schema'),{type:'panel_assistant/profiles',action:'schema',entry_id:'one'});
     assert.equal($('#pr-save').disabled,true,'loading text is not an edit');
-    click($,'fork');assert.equal(editor.readOnly,false);
+    click($,'fork');editor=made.at(-1);
+    assert.deepEqual([editor.value,editor.readOnly,editor.schema],[profile.yaml,false,fields],'the copy has an editor of its own');
     click($,'validate');await tick();await tick();
     assert.equal(calls(hass).find(m=>m.action==='validate').yaml,profile.yaml);
     const at=profile.yaml.indexOf('id: panel');
@@ -433,13 +434,13 @@ test('the coloured editor takes Home Assistant\'s light or dark choice at creati
   const made=[];
   globalThis.ProfileCodeEditor={create(host,options){
     const editor={options,value:options.value,themes:[],getValue:()=>editor.value,setValue:v=>{editor.value=v;},setReadOnly(){},
-      setSchema(){},setDiagnostics(){},setTheme:v=>{editor.themes.push(v);},focus(){}};
+      setSchema(){},setDiagnostics(){},setTheme:v=>{editor.themes.push(v);},focus(){},destroy(){}};
     made.push(editor);return editor;
   }};
   try {
     hass.themes={darkMode:true};
     const {panel}=await mount(hass,false,'/all/profiles');await tick();await tick();await tick();
-    assert.equal(made.length,1);const editor=made[0];
+    const editor=made.at(-1);
     assert.equal(editor.options.theme,'dark','created in Home Assistant\'s dark mode, whatever the browser prefers');
     panel.hass={...hass,themes:{darkMode:false}};await tick();await tick();
     assert.deepEqual(editor.themes,['light']);

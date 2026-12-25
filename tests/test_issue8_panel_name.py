@@ -61,7 +61,7 @@ async def test_another_home_assistant_repair_uses_the_rename(
     entry = await availability._load(hass, hass_read_only_user.id)
     _rename(hass, entry)
 
-    assert async_raise_foreign_ha_issue(hass, entry)
+    assert async_raise_foreign_ha_issue(hass, entry, "https://another-ha.example")
 
     issue = _issue(hass, foreign_ha_issue_id(entry.entry_id))
     assert issue.translation_placeholders["panel"] == RENAMED
