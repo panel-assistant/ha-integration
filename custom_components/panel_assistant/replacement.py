@@ -317,7 +317,7 @@ async def async_finish_identity(hass: HomeAssistant, entry: ConfigEntry) -> bool
     library = async_get_profile_library(hass)
     if library is not None and "profile_left" not in move:
         try:
-            await library.async_remove_panel(entry)
+            await library.async_remove_panel(entry.entry_id, did)
         except Exception:
             _LOGGER.exception("Could not prune the replaced panel's profile data")
         else:
