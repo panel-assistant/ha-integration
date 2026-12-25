@@ -16,9 +16,9 @@ from dataclasses import dataclass, replace
 from datetime import timedelta
 from pathlib import Path
 from typing import Any
+from unittest.mock import patch
 
 import pytest
-from freezegun import freeze_time
 from homeassistant import bootstrap, loader
 from homeassistant.auth import auth_manager_from_config
 from homeassistant.auth.const import GROUP_ID_ADMIN, GROUP_ID_READ_ONLY
@@ -123,24 +123,31 @@ async def until(done: Callable[[], object], what: str) -> None:
 
 
 async def _receive(
-    client: Any, wanted: Callable[[dict[str, Any]], bool]
+    client: Any, wanted: Callable[[dict[str, Any]], bool], what: str
 ) -> dict[str, Any]:
     """The first message that is wanted, past whatever else Core sends."""
-    async with asyncio.timeout(15):
-        while not wanted(message := await client.receive_json()):
-            pass
+    try:
+        async with asyncio.timeout(15):
+            while not wanted(message := await client.receive_json()):
+                pass
+    except TimeoutError:
+        raise AssertionError(f"Home Assistant never sent {what}") from None
     return message
 
 
 async def _ask(client: Any, message: dict[str, Any]) -> dict[str, Any]:
     """Send one message and wait for its answer."""
     await client.send_json_auto_id(message)
-    return await _receive(client, lambda answer: answer["type"] == "result")
+    return await _receive(
+        client, lambda answer: answer["type"] == "result", "an answer"
+    )
 
 
 async def _asked(client: Any, op: str) -> dict[str, Any]:
     """Wait until Home Assistant asks the panel for this."""
-    message = await _receive(client, lambda sent: sent.get("event", {}).get("op") == op)
+    message = await _receive(
+        client, lambda sent: sent.get("event", {}).get("op") == op, op
+    )
     return message["event"]
 
 
@@ -427,7 +434,7 @@ class Home:
             entities.async_update_entity(
                 row.entity_id,
                 new_entity_id=f"{row.domain}.study_{number}",
-                name=f"Mine {number}",
+                name=f"Mine {number}" if number % 4 else None,
                 icon=f"mdi:numeric-{number % 9}",
                 labels={label},
                 aliases=[f"alias {number}"],
@@ -541,5 +548,6 @@ def ignored(panel: Panel) -> MockConfigEntry:
 
 
 def days_later(days: int) -> AbstractContextManager[object]:
-    """The clock on the wall this many days on, with every wait still working."""
-    return freeze_time(dt_util.utcnow() + timedelta(days=days), real_asyncio=True)
+    """The date this many days on. No timer comes due, so nothing else happens."""
+    then = dt_util.utcnow() + timedelta(days=days)
+    return patch.object(dt_util, "utcnow", lambda: then)

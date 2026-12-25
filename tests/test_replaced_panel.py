@@ -249,9 +249,10 @@ async def test_controls_a_panel_lacks_return_on_a_later_one(
     await home.saved(entry_id)
 
     assert changes(was, home.place(entry_id, without=EXTRA)) == {}
+    # One step back is all the entry carries, however often it is handed on.
+    assert json.dumps(dict(home.entry(entry_id).data)).count('"entities"') == 1
     await home.undo(entry_id)
     assert changes(on_the_smaller, home.place(entry_id)) == {}
-    # Only the newest replacement can be undone.
     assert not await home.offers_undo(entry_id)
 
 
@@ -261,7 +262,10 @@ async def test_an_entity_id_taken_meanwhile_stays_with_its_new_owner(
     """The returning entity gets a readable id beside it and keeps its settings."""
     entry_id, was, _ = await _broken(home, deleted=True)
     entities = er.async_get(home.hass)
-    by_entity, by_state = sorted(was["entities"])[:2]
+    # The owner's own name for an entity would be in its new id. These have none.
+    by_entity, by_state = [
+        entity_id for entity_id, row in was["entities"].items() if row["name"] is None
+    ][:2]
     domain, name = by_entity.split(".")
     other = entities.async_get_or_create(domain, "demo", "x", suggested_object_id=name)
     assert other.entity_id == by_entity
@@ -666,9 +670,7 @@ async def test_a_refused_undo_changes_nothing(
     with days_later(31) if why == "thirty days ago" else nullcontext():
         before = await home.stored()
         assert await home.press_undo(form) == answer
-        after = await home.stored()
-    # A clock that jumps has other parts of Panel Assistant write a first file.
-    assert {name: after.get(name) for name in before} == before
+        assert await home.stored() == before
 
 
 async def test_an_ignored_panel_can_take_a_place(home: Home) -> None:
@@ -811,11 +813,11 @@ async def test_closing_the_window_does_not_stop_the_change(
 
 
 @pytest.mark.parametrize("undo", [False, True], ids=["replaced", "undone"])
-@pytest.mark.parametrize("own_address", [True, False], ids=["its own", "the other's"])
+@pytest.mark.parametrize("where", ["its own", "the other's", "a new one"])
 async def test_the_panel_that_gave_the_place_up_never_takes_it_back(
-    home: Home, undo: bool, own_address: bool
+    home: Home, undo: bool, where: str
 ) -> None:
-    """Two panels with the same factory link: not at either address, unasked."""
+    """Two panels with the same factory link: not at any address, unasked."""
     twin = replace(FRESH, link=BROKEN.link)
     entry_id, was, _ = await _broken(home)
     await home.give(entry_id, twin)
@@ -826,8 +828,10 @@ async def test_the_panel_that_gave_the_place_up_never_takes_it_back(
         await home.undo(entry_id)
         await home.saved(entry_id)
         stays, gone = BROKEN, twin
-    returned = replace(gone, address=gone.address if own_address else stays.address)
+    addresses = {"its own": gone.address, "the other's": stays.address}
+    returned = replace(gone, address=addresses.get(where, "192.0.2.77"))
     home.switch_off(gone)
+    home.switch_off(stays)
     home.switch_on(returned)
 
     await home.poll(entry_id)
