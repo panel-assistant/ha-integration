@@ -386,3 +386,71 @@ async def test_offline_paired_removal_checks_the_saved_target_after_uninstall(
         assert hass.config_entries.async_get_entry(entry.entry_id) is entry
     assert fake.hand_back_requests == 0
     assert fake.read()["events"] == []
+
+
+@pytest.mark.parametrize("outcome", ["applied", "failed"])
+async def test_removal_first_gives_back_the_timeout_and_volumes_the_app_replaced(
+    hass: HomeAssistant,
+    hass_ws_client: Any,
+    hass_read_only_user: Any,
+    hass_read_only_access_token: str,
+    panel: tuple[FakePanel, TestServer],
+    outcome: str,
+) -> None:
+    """Only settings that are on are turned off, and a failure keeps nothing."""
+    from .test_native import _report, _setup
+    from .test_transport import _send
+    from .test_transport_commands import _connect
+
+    fake, _server = panel
+    entry = await _setup(hass, hass_read_only_user.id)
+    session = await _connect(
+        hass,
+        hass_ws_client,
+        hass_read_only_access_token,
+        capabilities=["state", "events", "commands", "management"],
+    )
+    fake.did = entry.unique_id
+    reported = {"prevent_idle_dim": True, "silence_boot_chime": outcome == "applied"}
+    observations = [
+        {"channel": channel, "state": "known", "value": value}
+        for channel, value in reported.items()
+    ]
+    answer = await _send(session.client, _report(session.token, "delta", observations))
+    assert answer["success"], answer
+
+    removing = asyncio.create_task(removal.async_remove_app(hass, entry))
+    event = await _hand_back_event(session)
+    fake.set(home=VENDOR_HOME)
+    await session.answer(
+        event["command_id"],
+        "applied",
+        result={
+            "ok": True,
+            "restored": [],
+            "adopted": [],
+            "outstanding": [],
+            "home_handed_to": VENDOR_HOME.split("/")[0],
+        },
+    )
+    asked = []
+
+    async def _answer_commands() -> None:
+        code = {} if outcome == "applied" else {"code": "hardware_unavailable"}
+        while True:
+            command = await session.command()
+            asked.append((command["channel"], command["value"], fake.installed))
+            await session.answer(command["command_id"], outcome, **code)
+
+    answering = asyncio.create_task(_answer_commands())
+    try:
+        async with asyncio.timeout(10):
+            await removing
+    finally:
+        answering.cancel()
+
+    # Asked while the app was still installed, or nothing could do it.
+    assert asked == [
+        (channel, False, [PACKAGE_ID]) for channel, value in reported.items() if value
+    ] + [("screen", {"on": True}, [PACKAGE_ID])]
+    assert fake.installed == []
