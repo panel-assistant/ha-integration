@@ -715,7 +715,7 @@ async def test_a_declared_build_behind_an_unchanged_newer_offer_is_installed(
 
     monkeypatch.setattr(update_policy, "PAIRED_APP", ("1.1.0", 900))
     entity._handle_offer_refresh()
-    await hass.async_block_till_done()
+    await hass.async_block_till_done(wait_background_tasks=True)
     assert (entity.state, entity.latest_version) == state
     assert len(calls) == 1
     domain, service, pin = calls[0]
@@ -1589,5 +1589,5 @@ async def test_automatic_updates_wait_for_room_and_then_go_ahead(
 
     report.return_value = StorageUsage(1, None, None, {}, 10**9)
     entity._handle_coordinator_update()
-    await hass.async_block_till_done()
+    await hass.async_block_till_done(wait_background_tasks=True)
     assert [pin[1].version for pin in pins] == ["1.1.0"]

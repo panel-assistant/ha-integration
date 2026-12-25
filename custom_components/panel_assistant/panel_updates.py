@@ -453,8 +453,10 @@ class PanelUpdates:
                     self._schedule_retry(entry_id)
                 finally:
                     stable_retry_artifact.reset(token)
+        except Exception:
+            # The saved reports could not be read: the next poke tries again.
+            _LOGGER.exception("The check for automatic panel updates stopped early")
         finally:
-            # Also when the saved reports cannot be read: the next poke tries again.
             self._task = None
         if self._again:
             self.poke()
