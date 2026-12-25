@@ -230,6 +230,15 @@ def _running(hass: HomeAssistant, entry_id: str) -> _Run | None:
     return run if run is not None and run.task is not None else None
 
 
+@callback
+def running_task(hass: HomeAssistant, entry_id: str) -> asyncio.Task[Any] | None:
+    """Return this panel's in-flight device setup task, if any."""
+    run = _running(hass, entry_id)
+    if run is None or run.task is None or run.task.done():
+        return None
+    return run.task
+
+
 def _coordinator(entry: ConfigEntry) -> Any:
     """The loaded entry's panel coordinator, or None before setup or after unload."""
     return getattr(getattr(entry, "runtime_data", None), "coordinator", None)

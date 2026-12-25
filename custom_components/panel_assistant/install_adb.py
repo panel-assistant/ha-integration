@@ -68,6 +68,7 @@ from .adb_protocol import (
     _boot_port_command,
     _bounded_uid,
     _cleanup_command,
+    _compile_app_command,
     _decode_lines,
     _identity_root_command,
     _install_command,
@@ -78,6 +79,7 @@ from .adb_protocol import (
     _parse_artifact_observation,
     _parse_boot_port,
     _parse_cleanup,
+    _parse_compile_app,
     _parse_identity_root,
     _parse_install_outcome,
     _parse_installed_apk_path,
@@ -168,6 +170,9 @@ _SLOW_TRANSFER_BYTES_PER_SECOND = 100 * 1024
 
 
 _INSTALL_TIMEOUT_SECONDS = 180.0
+
+
+_COMPILE_TIMEOUT_SECONDS = 180.0
 
 
 _LAUNCH_TIMEOUT_SECONDS = 30.0
@@ -1657,6 +1662,50 @@ async def async_repair_installed_app_permissions(
                 keep_shelly_overlay=keep_shelly_overlay,
                 on_shelly_overlay=on_shelly_overlay,
             )
+    except InstallAdbError:
+        raise
+    except (
+        TimeoutError,
+        _MalformedAdbResponse,
+        _UnsafeAdbPacket,
+        *_ADB_EXCEPTIONS,
+    ):
+        raise InstallAdbError(InstallAdbErrorCode.TARGET_UNREACHABLE) from None
+    finally:
+        await _async_close(device)
+
+
+async def async_compile_installed_app(
+    target: AdbInstallTarget,
+    signer: PythonRSASigner,
+    descriptor: InstallDescriptor,
+    *,
+    expected_root_mode: AdbRootMode,
+    may_start: Callable[[], bool] | None = None,
+) -> bool:
+    """Compile the installed app once over an authorized rootless ADB route.
+
+    Runs only when the live ADB posture is ``ROOTLESS`` and no local helper
+    route is attached; rooted and helper-backed panels compile themselves.
+    """
+    _validate_request(target, descriptor)
+    _validate_expected_root_mode(expected_root_mode)
+    if expected_root_mode is not AdbRootMode.ROOTLESS or target.local_shell is not None:
+        return False
+    device: AdbDeviceAsync | None = None
+    try:
+        async with asyncio.timeout(_COMPILE_TIMEOUT_SECONDS + _READ_TIMEOUT_SECONDS):
+            device = await _async_connect(target, signer, authorize=False)
+            await _async_require_identity_root(device, target, AdbRootMode.ROOTLESS)
+            if may_start is not None and not may_start():
+                return False
+            nonce = token_hex(16)
+            body = await _async_shell(
+                device,
+                _compile_app_command(nonce, descriptor.package_id),
+                read_timeout=_COMPILE_TIMEOUT_SECONDS,
+            )
+            return _parse_compile_app(body, nonce)
     except InstallAdbError:
         raise
     except (

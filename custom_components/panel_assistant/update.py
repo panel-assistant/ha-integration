@@ -51,6 +51,9 @@ from .device_setup import (
     async_start,
     async_withdraw_owed,
 )
+from .device_setup import (
+    running_task as running_setup_task,
+)
 from .failure_store import async_setup_update_pending
 from .feed_coordinator import (
     BuildFeedCoordinator,
@@ -101,7 +104,10 @@ from .update_errors import (
     route_unavailable_reason,
 )
 from .update_offer import UpdateOffer, api_capability, stable_retry_artifact, unpinned
-from .update_panel_install import async_repair_update_permissions
+from .update_panel_install import (
+    async_compile_updated_app,
+    async_repair_update_permissions,
+)
 from .update_policy import feed_build_newer
 from .update_progress import UpdateProgress
 from .update_route import (
@@ -209,6 +215,8 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
         # Set when this install delivered the app: the device setup pass it
         # owes runs once the install has ended, after this grant repair.
         self._setup_owed: asyncio.Task[None] | bool = False
+        self._compile_artifact: ReleaseArtifact | None = None
+        self._compile_task: asyncio.Task[bool] | None = None
         self._recovery_started = False
         self._attr_extra_state_attributes = {}
         self._delivered_route: str = ""
@@ -241,6 +249,7 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
             )
         )
         self.async_on_remove(self._cancel_observer)
+        self.async_on_remove(self._cancel_post_update_compile)
         if self._offer.feed is not None:
             self.async_on_remove(
                 self._offer.feed.async_add_listener(self._handle_offer_refresh)
@@ -907,11 +916,78 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
             raise _update_error(
                 "update_busy", "The panel is busy with another operation"
             )
+        self._cancel_post_update_compile()
+        self._compile_artifact = None
         try:
             await self._async_install_claimed(version)
         finally:
             release_panel_operation(self.hass, self._entry_id)
+            repair_task = (
+                self._setup_owed if isinstance(self._setup_owed, asyncio.Task) else None
+            )
             self._start_owed_setup()
+            self._start_post_update_compile(repair_task)
+
+    @callback
+    def _cancel_post_update_compile(self) -> None:
+        task, self._compile_task = self._compile_task, None
+        if task is not None and not task.done():
+            task.cancel()
+
+    @callback
+    def _post_update_compile_finished(self, task: asyncio.Task[bool]) -> None:
+        if self._compile_task is task:
+            self._compile_task = None
+
+    @callback
+    def _start_post_update_compile(
+        self, repair_task: asyncio.Task[None] | None
+    ) -> None:
+        """Compile the app once over existing ADB after a rootless update finishes."""
+        artifact, self._compile_artifact = self._compile_artifact, None
+        owner = self.hass.config_entries.async_get_entry(self._entry_id)
+        if (
+            artifact is None
+            or artifact.descriptor is None
+            or owner is None
+            or owner.state is not ConfigEntryState.LOADED
+            or getattr(getattr(owner, "runtime_data", None), "coordinator", None)
+            is not self.coordinator
+        ):
+            return
+        setup_task = running_setup_task(self.hass, self._entry_id)
+        after = tuple(
+            task
+            for task in (repair_task, setup_task)
+            if task is not None and not task.done()
+        )
+        task = owner.async_create_background_task(
+            self.hass,
+            async_compile_updated_app(
+                self.hass,
+                self.coordinator,
+                artifact,
+                admit_adb_target=partial(
+                    async_admit_adb_target,
+                    self.hass,
+                    self._entry_id,
+                    self.coordinator,
+                    panel_name=self._panel_name,
+                    authorize=False,
+                ),
+                panel_name=self._panel_name,
+                after=after,
+                update_running=self._panel_update_running,
+            ),
+            f"compile app after updating {owner.title}",
+        )
+        self._compile_task = task
+        task.add_done_callback(self._post_update_compile_finished)
+
+    def _panel_update_running(self) -> bool:
+        snapshot = self._update_coordinator.data
+        operation = snapshot.operation if snapshot is not None else None
+        return self.in_progress or (operation is not None and operation.running)
 
     @callback
     def _start_owed_setup(self) -> None:
@@ -1175,6 +1251,7 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
                 webview_completed=True,
                 installed_artifact=repair_artifact,
             )
+            self._compile_artifact = repair_artifact
         finally:
             self._progress.end()
             self.async_write_ha_state()
