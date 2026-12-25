@@ -546,7 +546,7 @@ async def async_clear_update_failure_if_installed(
             # The APK's proof is its own build's alone: every update recorded
             # before it still needs its build, and so does a later one that
             # sent no APK. A later APK attempt is the saved APK's to govern,
-            # unless the owner has cleared an update since this report began.
+            # unless the owner has cleared an update that was still unanswered.
             at = updates.index(previous)
             after_clear = any(
                 isinstance(event, dict) and event.get("owner_cleared") is True
