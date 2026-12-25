@@ -393,7 +393,7 @@
     "gestureOff": "关闭",
     "gestureIgnoreNote": "手势会被拦截并忽略，仪表盘不会收到该手势。",
     "gestureAdd": "添加手势",
-    "gestureAddDesc": "这些手势在所有面板上都是固定的。从底部边缘向上滑动可显示导航栏，在左上角点按七次可解锁，触摸屏幕可将其唤醒。",
+    "gestureAddDesc": "Fixed on every panel: bottom edge swipe up (navigation bar) and seven taps top-left (unlock). Touch to wake is fixed too, on panels that support it.",
     "gestureChoose": "选择…",
     "gestureAddButton": "添加",
     "gestureRunsInHa": "在 Home Assistant 中运行，并附带此面板的名称和所在区域。",

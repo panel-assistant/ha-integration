@@ -1456,7 +1456,7 @@
     },
     "panel_proximity_setup": {
       "title": "Facultatif : configurez la proximité sur {panel}.",
-      "description": "Vous pouvez toujours réveiller {panel} en touchant l’écran. La configuration peut donc attendre que vous souhaitiez le réveiller d’un geste de la main.\n\n1. Ouvrez [la configuration du capteur de proximité]({configure_url}) et démarrez la configuration sur le panneau.\n2. Placez-vous devant le panneau et suivez les instructions à l’écran (environ une minute). Cette réparation disparaît lorsque l’étalonnage est enregistré.\n3. Si vous ne souhaitez pas réveiller le panneau d’un geste de la main, désactivez cette fonction ou ignorez cette réparation.\n\n[En savoir plus]({learn_more_url})"
+      "description": "Setup is only for waking {panel} with a wave, so it can wait until you want that.\n\n1. Open [proximity setup]({configure_url}) and start setup on the panel.\n2. Stand in front of the panel and follow its screen instructions (about a minute). This Repair clears itself when the calibration is saved.\n3. If you don't want to wake the panel with a wave, turn that feature off or ignore this Repair.\n\n[Learn more]({learn_more_url})"
     },
     "shelly_update_stuck": {
       "title": "Une mise à jour Shelly est bloquée sur {panel}.",

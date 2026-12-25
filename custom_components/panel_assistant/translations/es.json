@@ -1456,7 +1456,7 @@
     },
     "panel_proximity_setup": {
       "title": "Opcional: configura la proximidad en {panel}.",
-      "description": "Puedes seguir reactivando {panel} al tocar la pantalla, así que puedes esperar a configurarlo hasta que quieras reactivarlo con un gesto de la mano.\n\n1. Abre [la configuración de proximidad]({configure_url}) e inicia la configuración en el panel.\n2. Ponte delante del panel y sigue las instrucciones de la pantalla (aproximadamente un minuto). La reparación desaparece en cuanto se guarda la calibración.\n3. Si no quieres reactivar el panel con un gesto de la mano, desactiva esa función o ignora esta reparación.\n\n[Más información]({learn_more_url})"
+      "description": "Setup is only for waking {panel} with a wave, so it can wait until you want that.\n\n1. Open [proximity setup]({configure_url}) and start setup on the panel.\n2. Stand in front of the panel and follow its screen instructions (about a minute). This Repair clears itself when the calibration is saved.\n3. If you don't want to wake the panel with a wave, turn that feature off or ignore this Repair.\n\n[Learn more]({learn_more_url})"
     },
     "shelly_update_stuck": {
       "title": "Una actualización de Shelly en {panel} está atascada.",

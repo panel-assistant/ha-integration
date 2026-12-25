@@ -393,7 +393,7 @@
     "gestureOff": "Désactivé",
     "gestureIgnoreNote": "Le geste est intercepté puis ignoré. Le tableau de bord ne le reçoit pas.",
     "gestureAdd": "Ajouter un geste",
-    "gestureAddDesc": "Ces gestes sont fixes sur tous les panneaux. Glissez vers le haut depuis le bord inférieur pour afficher la barre de navigation, touchez sept fois le coin supérieur gauche pour déverrouiller et touchez l’écran pour le rallumer.",
+    "gestureAddDesc": "Fixed on every panel: bottom edge swipe up (navigation bar) and seven taps top-left (unlock). Touch to wake is fixed too, on panels that support it.",
     "gestureChoose": "Choisir…",
     "gestureAddButton": "Ajouter",
     "gestureRunsInHa": "S’exécute dans Home Assistant avec le nom et la pièce de ce panneau.",

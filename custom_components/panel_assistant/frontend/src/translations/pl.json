@@ -393,7 +393,7 @@
     "gestureOff": "Wył.",
     "gestureIgnoreNote": "Przechwycony i zignorowany. Gest nie trafia do pulpitu.",
     "gestureAdd": "Dodaj gest",
-    "gestureAddDesc": "Stałe gesty na każdym panelu: przesunięcie palcem w górę od dolnej krawędzi (pasek nawigacji), siedem stuknięć w lewym górnym rogu (odblokowanie) i dotknięcie ekranu, aby go wybudzić.",
+    "gestureAddDesc": "Fixed on every panel: bottom edge swipe up (navigation bar) and seven taps top-left (unlock). Touch to wake is fixed too, on panels that support it.",
     "gestureChoose": "Wybierz…",
     "gestureAddButton": "Dodaj",
     "gestureRunsInHa": "Home Assistant wykonuje tę akcję, korzystając z nazwy i obszaru tego panelu.",

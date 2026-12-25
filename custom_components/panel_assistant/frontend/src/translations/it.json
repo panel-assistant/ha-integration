@@ -393,7 +393,7 @@
     "gestureOff": "Disattivato",
     "gestureIgnoreNote": "Il gesto viene intercettato e ignorato. La plancia non lo riceve.",
     "gestureAdd": "Aggiungi un gesto",
-    "gestureAddDesc": "Questi gesti sono fissi su tutti i pannelli. Scorri verso l’alto dal bordo inferiore per mostrare la barra di navigazione, tocca sette volte l’angolo in alto a sinistra per sbloccare e tocca lo schermo per riattivarlo.",
+    "gestureAddDesc": "Fixed on every panel: bottom edge swipe up (navigation bar) and seven taps top-left (unlock). Touch to wake is fixed too, on panels that support it.",
     "gestureChoose": "Scegli…",
     "gestureAddButton": "Aggiungi",
     "gestureRunsInHa": "Viene eseguito in Home Assistant con il nome e l’area di questo pannello.",

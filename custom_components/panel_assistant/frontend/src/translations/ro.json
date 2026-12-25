@@ -393,7 +393,7 @@
     "gestureOff": "Dezactivat",
     "gestureIgnoreNote": "Gestul este interceptat și ignorat. Tabloul de bord nu îl primește.",
     "gestureAdd": "Adaugă un gest",
-    "gestureAddDesc": "Gesturi fixe pe fiecare panou: glisare în sus de la marginea de jos (bara de navigare), șapte atingeri în colțul din stânga sus (deblocare) și atingere pentru activarea ecranului.",
+    "gestureAddDesc": "Fixed on every panel: bottom edge swipe up (navigation bar) and seven taps top-left (unlock). Touch to wake is fixed too, on panels that support it.",
     "gestureChoose": "Alege…",
     "gestureAddButton": "Adaugă",
     "gestureRunsInHa": "Se execută în Home Assistant, cu numele și zona acestui panou.",

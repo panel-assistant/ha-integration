@@ -1456,7 +1456,7 @@
     },
     "panel_proximity_setup": {
       "title": "Valgfritt: Konfigurer nærhetssensoren på {panel}.",
-      "description": "Du kan fortsatt vekke {panel} ved å berøre skjermen. Oppsettet kan vente til du vil vekke panelet med en håndbevegelse.\n\n1. Åpne [oppsettet for nærhetssensoren]({configure_url}) og start oppsettet på panelet.\n2. Stå foran panelet og følg instruksjonene på skjermen (omtrent ett minutt). Denne reparasjonen forsvinner av seg selv når kalibreringen er lagret.\n3. Hvis du ikke vil vekke panelet med en håndbevegelse, kan du slå av funksjonen eller ignorere denne reparasjonen.\n\n[Les mer]({learn_more_url})"
+      "description": "Setup is only for waking {panel} with a wave, so it can wait until you want that.\n\n1. Open [proximity setup]({configure_url}) and start setup on the panel.\n2. Stand in front of the panel and follow its screen instructions (about a minute). This Repair clears itself when the calibration is saved.\n3. If you don't want to wake the panel with a wave, turn that feature off or ignore this Repair.\n\n[Learn more]({learn_more_url})"
     },
     "shelly_update_stuck": {
       "title": "En Shelly-oppdatering på {panel} sitter fast.",

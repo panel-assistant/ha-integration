@@ -396,7 +396,7 @@
     "gestureOff": "Off",
     "gestureIgnoreNote": "Caught and ignored: the dashboard does not see it.",
     "gestureAdd": "Add a gesture",
-    "gestureAddDesc": "Fixed on every panel: bottom edge swipe up (navigation bar), seven taps top-left (unlock) and touch to wake.",
+    "gestureAddDesc": "Fixed on every panel: bottom edge swipe up (navigation bar) and seven taps top-left (unlock). Touch to wake is fixed too, on panels that support it.",
     "gestureChoose": "Choose…",
     "gestureAddButton": "Add",
     "gestureRunsInHa": "Runs in Home Assistant with this panel's name and area.",

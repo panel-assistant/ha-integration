@@ -1,10 +1,10 @@
 """Tell the owner how to set up proximity when the panel says it needs it.
 
 A panel whose proximity sensor has never been calibrated cannot wake on a
-wave. Proximity is optional: touch always wakes the panel, and a panel asks
-for setup only while its Wake on wave is on. Calibration needs a person in
-front of the panel, so it cannot be done for them; it starts from the panel's
-own Presence & wake card, which Panel Assistant's sidebar opens.
+wave. Proximity is optional: a panel asks for setup only while its Wake on
+wave is on. Calibration needs a person in front of the panel, so it cannot be
+done for them; it starts from the panel's own Presence & wake card, which
+Panel Assistant's sidebar opens.
 
 The Repair has no fix flow, so Home Assistant offers Ignore on it, and it
 clears itself once the panel reports a saved calibration or stops asking.

@@ -1456,7 +1456,7 @@
     },
     "panel_proximity_setup": {
       "title": "Opțional: configurează proximitatea pe {panel}.",
-      "description": "Poți trezi în continuare panoul {panel} atingând ecranul. Configurarea poate aștepta până când vrei să-l trezești cu un gest al mâinii.\n\n1. Deschide [configurarea senzorului de proximitate]({configure_url}) și pornește configurarea pe panou.\n2. Stai în fața panoului și urmează instrucțiunile de pe ecran (aproximativ un minut). Această remediere dispare când se salvează calibrarea.\n3. Dacă nu vrei să trezești panoul cu un gest al mâinii, dezactivează funcția sau ignoră remedierea.\n\n[Află mai multe]({learn_more_url})"
+      "description": "Setup is only for waking {panel} with a wave, so it can wait until you want that.\n\n1. Open [proximity setup]({configure_url}) and start setup on the panel.\n2. Stand in front of the panel and follow its screen instructions (about a minute). This Repair clears itself when the calibration is saved.\n3. If you don't want to wake the panel with a wave, turn that feature off or ignore this Repair.\n\n[Learn more]({learn_more_url})"
     },
     "shelly_update_stuck": {
       "title": "O actualizare Shelly pe {panel} este blocată.",

@@ -1456,7 +1456,7 @@
     },
     "panel_proximity_setup": {
       "title": "Näherung auf {panel} einrichten (optional).",
-      "description": "Du kannst {panel} weiterhin durch Berühren des Bildschirms aktivieren. Die Einrichtung kann warten, bis du das Panel per Handbewegung wecken möchtest.\n\n1. Öffne die [Einrichtung des Näherungssensors]({configure_url}) und starte die Einrichtung auf dem Panel.\n2. Stell dich vor das Panel und folge den Anweisungen auf dem Bildschirm. Das dauert etwa eine Minute. Diese Reparatur verschwindet automatisch, sobald die Kalibrierung gespeichert ist.\n3. Wenn du das Panel nicht per Handbewegung wecken möchtest, schalte diese Funktion aus oder ignoriere diese Reparatur.\n\n[Mehr erfahren]({learn_more_url})"
+      "description": "Setup is only for waking {panel} with a wave, so it can wait until you want that.\n\n1. Open [proximity setup]({configure_url}) and start setup on the panel.\n2. Stand in front of the panel and follow its screen instructions (about a minute). This Repair clears itself when the calibration is saved.\n3. If you don't want to wake the panel with a wave, turn that feature off or ignore this Repair.\n\n[Learn more]({learn_more_url})"
     },
     "shelly_update_stuck": {
       "title": "Ein Shelly-Update auf {panel} hängt fest.",

@@ -393,7 +393,7 @@
     "gestureOff": "Fra",
     "gestureIgnoreNote": "Bevægelsen opfanges og ignoreres, så betjeningspanelet ikke modtager den.",
     "gestureAdd": "Tilføj en bevægelse",
-    "gestureAddDesc": "Disse bevægelser er faste på alle paneler: stryg op fra underkanten (navigationsbjælke), tryk syv gange øverst til venstre (lås op), eller berør skærmen for at vække den.",
+    "gestureAddDesc": "Fixed on every panel: bottom edge swipe up (navigation bar) and seven taps top-left (unlock). Touch to wake is fixed too, on panels that support it.",
     "gestureChoose": "Vælg…",
     "gestureAddButton": "Tilføj",
     "gestureRunsInHa": "Udføres i Home Assistant med dette panels navn og område.",

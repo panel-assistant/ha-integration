@@ -393,7 +393,7 @@
     "gestureOff": "Aus",
     "gestureIgnoreNote": "Abgefangen und ignoriert. Die Geste erreicht das Dashboard nicht.",
     "gestureAdd": "Geste hinzufügen",
-    "gestureAddDesc": "Auf jedem Panel fest vorgegeben: vom unteren Rand nach oben wischen (Navigationsleiste), siebenmal in die obere linke Ecke tippen (entsperren) und den Bildschirm durch Berühren aufwecken.",
+    "gestureAddDesc": "Fixed on every panel: bottom edge swipe up (navigation bar) and seven taps top-left (unlock). Touch to wake is fixed too, on panels that support it.",
     "gestureChoose": "Auswählen…",
     "gestureAddButton": "Hinzufügen",
     "gestureRunsInHa": "Wird in Home Assistant mit dem Namen und dem Bereich dieses Panels ausgeführt.",

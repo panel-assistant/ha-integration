@@ -1456,7 +1456,7 @@
     },
     "panel_proximity_setup": {
       "title": "Valfritt: konfigurera närhet på {panel}.",
-      "description": "Du kan fortfarande väcka {panel} genom att trycka på skärmen. Konfigurationen kan vänta tills du vill väcka panelen med en handrörelse.\n\n1. Öppna [konfigurationen av närhetssensorn]({configure_url}) och starta konfigurationen på panelen.\n2. Ställ dig framför panelen och följ instruktionerna på skärmen (ungefär en minut). Lagningen försvinner automatiskt när kalibreringen har sparats.\n3. Om du inte vill väcka panelen med en handrörelse, stäng av funktionen eller ignorera lagningen.\n\n[Läs mer]({learn_more_url})"
+      "description": "Setup is only for waking {panel} with a wave, so it can wait until you want that.\n\n1. Open [proximity setup]({configure_url}) and start setup on the panel.\n2. Stand in front of the panel and follow its screen instructions (about a minute). This Repair clears itself when the calibration is saved.\n3. If you don't want to wake the panel with a wave, turn that feature off or ignore this Repair.\n\n[Learn more]({learn_more_url})"
     },
     "shelly_update_stuck": {
       "title": "En Shelly-uppdatering på {panel} har fastnat.",

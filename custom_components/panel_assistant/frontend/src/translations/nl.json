@@ -393,7 +393,7 @@
     "gestureOff": "Uit",
     "gestureIgnoreNote": "Onderschept en genegeerd. Het dashboard ontvangt het gebaar niet.",
     "gestureAdd": "Gebaar toevoegen",
-    "gestureAddDesc": "Vast op elk paneel: veeg vanaf de onderrand omhoog (navigatiebalk), tik zeven keer in de linkerbovenhoek (ontgrendelen) en raak het scherm aan om het aan te zetten.",
+    "gestureAddDesc": "Fixed on every panel: bottom edge swipe up (navigation bar) and seven taps top-left (unlock). Touch to wake is fixed too, on panels that support it.",
     "gestureChoose": "Kiezen…",
     "gestureAddButton": "Toevoegen",
     "gestureRunsInHa": "Wordt in Home Assistant uitgevoerd met de naam en ruimte van dit paneel.",

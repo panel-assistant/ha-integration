@@ -393,7 +393,7 @@
     "gestureOff": "Av",
     "gestureIgnoreNote": "Fångas upp och ignoreras. Kontrollpanelen tar inte emot gesten.",
     "gestureAdd": "Lägg till en gest",
-    "gestureAddDesc": "De här gesterna går inte att ändra på någon panel: svep uppåt från nederkanten (navigeringsfältet), tryck sju gånger uppe till vänster (lås upp) och tryck på skärmen för att väcka den.",
+    "gestureAddDesc": "Fixed on every panel: bottom edge swipe up (navigation bar) and seven taps top-left (unlock). Touch to wake is fixed too, on panels that support it.",
     "gestureChoose": "Välj…",
     "gestureAddButton": "Lägg till",
     "gestureRunsInHa": "Körs i Home Assistant med panelens namn och område.",

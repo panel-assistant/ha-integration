@@ -1456,7 +1456,7 @@
     },
     "panel_proximity_setup": {
       "title": "Nastavte detekci přiblížení na panelu {panel} (volitelné).",
-      "description": "Panel {panel} můžete dál probouzet dotykem obrazovky. Nastavení může počkat, dokud ho nebudete chtít probouzet mávnutím.\n\n1. Otevřete [nastavení snímače přiblížení]({configure_url}) a spusťte nastavení na panelu.\n2. Postavte se před panel a postupujte podle pokynů na obrazovce (asi minutu). Po uložení kalibrace tato oprava zmizí.\n3. Pokud panel nechcete probouzet mávnutím, funkci vypněte nebo tuto opravu ignorujte.\n\n[Další informace]({learn_more_url})"
+      "description": "Setup is only for waking {panel} with a wave, so it can wait until you want that.\n\n1. Open [proximity setup]({configure_url}) and start setup on the panel.\n2. Stand in front of the panel and follow its screen instructions (about a minute). This Repair clears itself when the calibration is saved.\n3. If you don't want to wake the panel with a wave, turn that feature off or ignore this Repair.\n\n[Learn more]({learn_more_url})"
     },
     "shelly_update_stuck": {
       "title": "Aktualizace Shelly na panelu {panel} se zasekla.",

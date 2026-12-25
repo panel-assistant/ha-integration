@@ -393,7 +393,7 @@
     "gestureOff": "Вимкнено",
     "gestureIgnoreNote": "Жест перехоплюється й ігнорується. Інформаційна панель його не отримує.",
     "gestureAdd": "Додати жест",
-    "gestureAddDesc": "Ці жести незмінні на всіх панелях. Проведіть угору від нижнього краю, щоб відкрити панель навігації, сім разів торкніться верхнього лівого кута, щоб розблокувати інформаційну панель, і торкніться екрана, щоб пробудити його.",
+    "gestureAddDesc": "Fixed on every panel: bottom edge swipe up (navigation bar) and seven taps top-left (unlock). Touch to wake is fixed too, on panels that support it.",
     "gestureChoose": "Вибрати…",
     "gestureAddButton": "Додати",
     "gestureRunsInHa": "Виконується в Home Assistant із назвою цієї панелі та її приміщенням.",
