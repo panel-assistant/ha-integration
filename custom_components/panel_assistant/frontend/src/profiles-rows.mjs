@@ -85,12 +85,15 @@ export function panelRowFacts(panel, {library, observations, observed, messages:
   const automatic=fallback&&resolved.scope==='type'?formatFrontendMessage(m.everyType,{profile:fallback.display_name,type:library.typeName(resolved.target)}):fallback?formatFrontendMessage(m.automaticNamed,{profile:fallback.display_name}):m.automatic;
   // Supplied profiles count only in the exact version this panel's app holds and can run: another version of the
   // same profile can use rules the app does not know, and is refused. An imported profile can share the id.
-  const held=(catalog?.profiles??[]).filter(p=>p.origin==='bundled'&&p.compatible===true);
+  // After an app update it can also keep an older version, which it refuses where the newer one fixes its relays to
+  // another board. Its list does not say so, so a version beside one that does not match is left out.
+  const bundled=(catalog?.profiles??[]).filter(p=>p.origin==='bundled');
+  const held=bundled.filter(p=>p.compatible===true&&!bundled.some(q=>q.ref.id===p.ref.id&&!sameRef(q.ref,p.ref)&&q.matches_this_device!==true));
   const matching=new Set(held.filter(p=>p.matches_this_device===true).map(p=>matchRefKey(p.ref)));
   const heads=library.profiles.filter(p=>p.is_head!==false);
   // For a panel matched to the wrong hardware: the app takes a supplied profile on any hardware unless it fixes the relays.
-  const elsewhere=new Set(held.filter(p=>p.matches_this_device!==true).map(p=>matchRefKey(p.ref)));
-  const others=heads.filter(p=>p.source==='stock'&&!p.own_board_only&&elsewhere.has(matchRefKey(p.ref)))
+  const usable=new Set(held.map(p=>matchRefKey(p.ref))),elsewhere=new Set(bundled.filter(p=>p.matches_this_device!==true).map(p=>matchRefKey(p.ref)));
+  const others=heads.filter(p=>p.source==='stock'&&elsewhere.has(matchRefKey(p.ref))&&(p.key===stored?.key||!p.own_board_only&&usable.has(matchRefKey(p.ref))))
     .sort((a,b)=>a.display_name.localeCompare(b.display_name));
   // One already saved stays under its label, so reopening the page does not make it look like a match.
   const choices=heads.filter(p=>!others.includes(p)&&(p.source==='custom'||matching.has(matchRefKey(p.ref))||p.key===stored?.key));
