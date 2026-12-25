@@ -547,7 +547,7 @@ def ignored(panel: Panel) -> MockConfigEntry:
     )
 
 
-def days_later(days: int) -> AbstractContextManager[object]:
-    """The date this many days on. No timer comes due, so nothing else happens."""
-    then = dt_util.utcnow() + timedelta(days=days)
+def later(by: timedelta) -> AbstractContextManager[object]:
+    """The time this much on. No timer comes due, so nothing else happens."""
+    then = dt_util.utcnow() + by
     return patch.object(dt_util, "utcnow", lambda: then)

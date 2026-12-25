@@ -7,6 +7,7 @@ import json
 from collections.abc import AsyncGenerator, Callable, Coroutine
 from contextlib import nullcontext
 from dataclasses import replace
+from datetime import timedelta
 from io import BytesIO
 from itertools import chain, combinations
 from pathlib import Path
@@ -83,8 +84,8 @@ from .replaced_panel_helpers import (
     Place,
     added_data,
     changes,
-    days_later,
     ignored,
+    later,
     less,
     until,
 )
@@ -219,9 +220,9 @@ async def test_undo_is_offered_for_thirty_days(home: Home) -> None:
     assert not await home.offers_undo(entry_id)
     await home.give(entry_id, FRESH)
 
-    with days_later(29):
+    with later(timedelta(days=29)):
         assert await home.offers_undo(entry_id)
-    with days_later(31):
+    with later(timedelta(days=31)):
         assert not await home.offers_undo(entry_id)
 
 
@@ -667,7 +668,7 @@ async def test_a_refused_undo_changes_nothing(
         await home.give(entry_id, THIRD)
         await home.saved(entry_id)
 
-    with days_later(31) if why == "thirty days ago" else nullcontext():
+    with later(timedelta(days=31)) if why == "thirty days ago" else nullcontext():
         before = await home.stored()
         assert await home.press_undo(form) == answer
         assert await home.stored() == before
@@ -907,9 +908,9 @@ async def test_a_deleted_panels_place_is_remembered_without_its_sign_in(
     assert "Study wall" in saved
     assert [name for name, secret in secrets.items() if secret in saved] == []
 
-    with days_later(29):
+    with later(timedelta(days=29)):
         assert await home.places() == [place]
-    with days_later(31):
+    with later(timedelta(days=31)):
         assert await home.places() == []
         removed = await async_load_removed_panels(home.hass)
         # Any later removal clears it from the file as well.
@@ -974,7 +975,7 @@ async def test_a_returned_panel_keeps_its_backups(home: Home) -> None:
     await home.saved(entry_id)
     assert backups.delete_after(entry_id) is None
     second = await async_store_panel_backup(home.hass, entry_id, 11, _archive("second"))
-    with days_later(31):
+    with later(timedelta(days=31)):
         await backups.async_prune()
 
     assert {kept.id for kept in backups.snapshots(entry_id)} == {first.id, second.id}
