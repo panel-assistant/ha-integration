@@ -324,7 +324,9 @@ var E = class extends HTMLElement {
 		})));
 	}
 };
-if (customElements.get(_) || customElements.define(_, E), window.customCards ??= [], !window.customCards.some((e) => e.type === _)) {
+if (customElements.whenDefined("home-assistant").then(() => {
+	customElements.get(_) || customElements.define(_, E);
+}), window.customCards ??= [], !window.customCards.some((e) => e.type === _)) {
 	let { heading: e, description: t } = o("broadcast", document.documentElement?.lang);
 	window.customCards.push({
 		type: _,

@@ -299,7 +299,11 @@ class BroadcastCard extends HTMLElement {
   }
 }
 
-if (!customElements.get(TAG)) customElements.define(TAG, BroadcastCard);
+// The frontend replaces the page's element registry when it starts, and an element defined before that is
+// unknown to the one the dashboard asks. So wait for the frontend's own root element, then define.
+customElements.whenDefined('home-assistant').then(() => {
+  if (!customElements.get(TAG)) customElements.define(TAG, BroadcastCard);
+});
 window.customCards ??= [];
 if (!window.customCards.some(card => card.type === TAG)) {
   const { heading, description } = frontendMessages('broadcast', document.documentElement?.lang);

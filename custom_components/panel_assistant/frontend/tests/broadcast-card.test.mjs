@@ -7,14 +7,24 @@ import { RATE, FRAME_SAMPLES, createDownsampler, createFramer, packet } from '..
 
 const M = ENGLISH_MESSAGES.broadcast;
 const TAG = 'panel-assistant-broadcast';
-const defined = [];
-globalThis.customElements = {
-  get: name => defined.find(entry => entry[0] === name)?.[1],
-  define: (...entry) => defined.push(entry),
-};
+// The page starts with one element registry and the frontend puts its own in place when it starts.
+const early = [], defined = [];
+let frontendStarted;
+const started = new Promise(resolve => { frontendStarted = resolve; });
+const registry = entries => ({
+  get: name => entries.find(entry => entry[0] === name)?.[1],
+  define: (...entry) => entries.push(entry),
+  whenDefined: name => (name === 'home-assistant' ? started : new Promise(() => {})),
+});
+globalThis.customElements = registry(early);
 globalThis.document = Object.assign(new EventTarget(), { createElement: document.createElement, visibilityState: 'visible' });
 const { PANEL_APP_GLOBALS } = await import('../src/broadcast-card.mjs');
 await import('../src/broadcast-card.mjs?again');
+await tick();
+const definedBeforeTheFrontend = early.map(entry => entry[0]);
+globalThis.customElements = registry(defined);
+frontendStarted();
+await tick();
 const Card = globalThis.customElements.get(TAG);
 
 const ROOMS = [{ id: 'k', name: '<b>Kitchen</b>', available: true }, { id: 'l', name: 'Landing', available: true }, { id: 'o', name: 'Office', available: false }];
@@ -385,6 +395,11 @@ test('an insecure page and the panel app never ask for the microphone', async ()
       assert.equal(page.$('rooms').children.length, 3);
     } finally { delete window[name]; }
   }
+});
+
+test('a card file that runs before the frontend starts defines the card in the registry the frontend put in place', () => {
+  assert.deepEqual(definedBeforeTheFrontend, []);
+  assert.equal(typeof Card, 'function');
 });
 
 test('the card is defined and listed once however often its file loads, and stays small', async () => {
