@@ -816,6 +816,71 @@ test('a list with an older library still brings the panels it carries up to date
   assert.ok(all($('#pr-library')).some(n=>n.tagName==='option'&&n.value===stock.key),'the newer library stays');
 });
 
+// Home Assistant drops the page element when its tab has been hidden for five minutes or another of its pages
+// opens, and builds a new one on return.
+const leave=async page=>{page.panel.isConnected=false;page.panel.disconnectedCallback();await settle();};
+
+test('an edit of a shared profile that comes back with the page still saves over that profile, and says so when it was replaced meanwhile',async()=>{
+  for(const replaced of [false,true]){
+    const f=fixture();
+    const head={key:'custom:head',profile_id:'shared',is_head:true,source:'custom',ref:ref('panel','h'),display_name:'Shared',yaml:'schema: 2\nid: panel\n'};
+    f.state.profiles.push(head);const first=await open(f);
+    await pick(first.$,head.key);type(first.$,'schema: 2\nid: panel\n# mine\n');
+    await leave(first);
+    if(replaced){head.is_head=false;f.state.profiles.push({...head,key:'custom:newer',is_head:true,ref:ref('panel','n')});f.state.generation++;f.hold.save=()=>{throw Object.assign(Error('conflict'),{code:'profile_conflict'});};}
+    const {$}=await open(f);
+    assert.equal($('#pr-yaml').value,'schema: 2\nid: panel\n# mine\n');
+    assert.equal($('#pr-yaml').readOnly,false);
+    assert.equal($('#pr-library').value,head.key,'the menu names the profile being edited');
+    assert.equal($('#pr-status').textContent,M.unsaved);
+    click($,'save');await settle();
+    assert.deepEqual(writes(f.hass).filter(m=>m.action==='save').map(m=>[m.edit_key,m.yaml]),[[head.key,'schema: 2\nid: panel\n# mine\n']]);
+    assert.equal($('#pr-status').textContent,replaced?M.sharedReplaced:M.savedFollowing);
+  }
+});
+
+test('a draft that comes back with the page offers the same actions as before',async()=>{
+  const offered=$=>{$('#pr-type').value='panel';$('#pr-type').fire('change');return Object.fromEntries(['source','save-impact','assign-panel-help','assign-type','assign-type-help','save','fork','new','delete'].map(id=>[id,[$(`#pr-${id}`).textContent,$(`#pr-${id}`).disabled]]));};
+  for(const start of ['edit','fork','new']){
+    const f=fixture();
+    const head={key:'custom:head',profile_id:'shared',is_head:true,source:'custom',ref:ref('panel','h'),display_name:'Shared',yaml:'schema: 2\nid: panel\n'};
+    f.state.profiles.push(head);f.state.assignments=[{scope:'type',target:'panel',key:head.key}];
+    const first=await open(f);
+    if(start!=='new')await pick(first.$,head.key);
+    if(start!=='edit')click(first.$,start);
+    type(first.$,'schema: 2\nid: panel\n# mine\n');
+    const before=offered(first.$);
+    await leave(first);
+    assert.deepEqual(offered((await open(f)).$),before,start);
+  }
+});
+
+test('text that was saved or discarded does not come back with the page, even when the Save ends after the page is gone',async()=>{
+  for(const end of ['save','discard','save after leaving']){
+    const f=fixture();const first=await open(f);
+    click(first.$,'new');type(first.$,'schema: 2\nid: mine\n');
+    let release;
+    if(end==='save after leaving')f.hold.save=m=>{delete f.hold.save;return new Promise(resolve=>{release=()=>resolve(f.hass.handlers['panel_assistant/profiles'](m));});};
+    click(first.$,end==='discard'?'discard':'save');await settle();
+    await leave(first);release?.();await settle();
+    const {$}=await open(f);
+    assert.equal($('#pr-discard').disabled,true,`${end}: nothing is unsaved`);
+    assert.notEqual($('#pr-yaml').value,'schema: 2\nid: mine\n',`${end}: the text is not back`);
+  }
+});
+
+test('a page that is gone cannot bring back a draft the new page has saved',async()=>{
+  const f=fixture();const first=await open(f);
+  click(first.$,'new');type(first.$,'schema: 2\nid: mine\n');
+  await leave(first);
+  const second=await open(f);
+  click(second.$,'save');await settle();
+  first.$('#pr-recovery').fire('change'); // the old page draws once more
+  await leave(second);
+  const {$}=await open(f);
+  assert.equal($('#pr-discard').disabled,true);
+});
+
 // The app's coloured editor as the page sees it: like the real one, it reports every text change, its own included.
 function colouredEditor(made) {
   return {create(host,options){
