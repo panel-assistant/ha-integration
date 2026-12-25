@@ -43,7 +43,7 @@ export class ProfilesEditor {
   // changed: the person edited the text. moved: the editor went into the full window or came back.
   constructor(root,host,{changed,moved}) {
     this.#root=root; this.#host=host; this.#changedByHand=changed; this.#moved=moved;
-    // The page's textarea is the editor until the app's coloured editor loads, and stays if it never
+    // The page's textarea is the editor until the coloured editor loads, and stays if it never
     // does. Everything reads and writes the text through this object.
     this.#editor = this.#plain = createProfileEditor(this.#$('editor'), {
       textarea: this.#$('yaml'),
@@ -145,7 +145,7 @@ export class ProfilesEditor {
     });
   }
 
-  // Swaps the textarea for the app's coloured editor once its script loads. The sidebar is attached by
+  // Swaps the textarea for the coloured editor once its script loads. The sidebar is attached by
   // the time a tab is shown, which CodeMirror needs to find the shadow root it styles.
   async start() {
     if (this.#started) return;

@@ -1,11 +1,9 @@
-// The profile editor: the Android app's CodeMirror build, served beside ha-panel.js and loaded only
+// The profile editor: built from profile-editor/ with CodeMirror, served beside ha-panel.js and loaded only
 // when it is first needed, so the sidebar module stays small. Without it, a plain textarea takes its
-// place with the same methods, as the app's own page did.
-import { PROFILE_EDITOR_SOURCE } from './profile-editor-source.mjs';
+// place with the same methods.
+import { PROFILE_EDITOR_VERSION } from './profile-editor-version.mjs';
 
-// The content hash names the copy, so a browser never keeps an older editor after a sync.
-export const PROFILE_EDITOR_URL = '/panel_assistant/usb/profile-editor/codemirror.js'
-  + `?v=${PROFILE_EDITOR_SOURCE.sha256['codemirror.js'].slice(0, 16)}`;
+export const PROFILE_EDITOR_URL = `/panel_assistant/usb/profile-editor/codemirror.js?v=${PROFILE_EDITOR_VERSION}`;
 
 let loading = null;
 
