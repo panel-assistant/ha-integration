@@ -16,6 +16,7 @@ from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
 from homeassistant.exceptions import ConfigEntryNotReady
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.start import async_at_started
 from homeassistant.helpers.typing import ConfigType
@@ -74,7 +75,11 @@ from .install_executor import (
     async_get_install_executor,
     async_resume_loaded_install_jobs,
 )
-from .issue_ids import async_clear_foreign_ha_issue, async_dismiss_removal_notification
+from .issue_ids import (
+    async_clear_foreign_ha_issue,
+    async_dismiss_removal_notification,
+    foreign_ha_issue_id,
+)
 from .known_panel_search import (
     async_get_known_panel_search,
     async_setup_known_panel_search,
@@ -642,7 +647,12 @@ async def _async_setup_entry(hass: HomeAssistant, entry: HaPaneldConfigEntry) ->
     entry.async_on_unload(async_get_ha_certificates(hass).attach(entry.entry_id))
 
     def clear_foreign_ha_warning() -> None:
-        if coordinator.connected:
+        issue = ir.async_get(hass).async_get_issue(
+            DOMAIN, foreign_ha_issue_id(entry.entry_id)
+        )
+        # A restart keeps the record of the warning but not the warning, which
+        # would then hide every other reason the panel is not connected.
+        if issue is not None and (coordinator.connected or not issue.active):
             async_clear_foreign_ha_issue(hass, entry.entry_id)
 
     clear_foreign_ha_warning()
