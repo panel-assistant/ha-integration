@@ -948,9 +948,21 @@ class InstallJobManager:
             return receipt
 
     async def async_list(self) -> tuple[InstallJobReceipt, ...]:
-        """Return bounded receipt snapshots in deterministic order."""
+        """Return bounded receipt snapshots in deterministic order.
+
+        One failed read is read again, afresh: only a start resumes installs,
+        and every later look ends them.
+        """
         async with self._lock:
-            jobs = await self._async_load_locked(refresh=True)
+            try:
+                jobs = await self._async_load_locked(refresh=True)
+            except InstallJobStoreError as err:
+                jobs = await self._async_load_locked(refresh=True)
+                _LOGGER.warning(
+                    "Panel Assistant read its saved installs at the second try: "
+                    "cause=%s",
+                    type(err.__cause__ or err).__name__,
+                )
             return tuple(
                 sorted(jobs.values(), key=lambda item: (item.created_at, item.job_id))
             )

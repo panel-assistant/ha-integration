@@ -349,8 +349,9 @@ class InstallExecutor:
         # Jobs being ended right now. Ending awaits the removal of the job's
         # private download, and no finalizer may take the job in that gap.
         self._ending: set[str] = set()
-        # The next look at unfinished jobs nobody is advancing.
+        # The next look at unfinished jobs nobody is advancing, and its time.
         self._end_timer: CALLBACK_TYPE | None = None
+        self._next_look: datetime | None = None
         self._stop_listener: CALLBACK_TYPE | None = None
 
     def _feed_url(self) -> URL | None:
@@ -422,47 +423,37 @@ class InstallExecutor:
         async with self._resume_lock:
             resumed: list[str] = []
             for receipt in await self._manager.async_list():
+                # A running worker is never duplicated nor has its artifact
+                # cleaned, even when a failed read or save dropped its claim.
                 if (
                     receipt.is_terminal
                     or receipt.phase is InstallPhase.HEALTHY_UNCLAIMED
+                    or receipt.job_id in self._tasks
                 ):
                     continue
-                if receipt.phase in _RESTART_INTERRUPTED_PHASES:
-                    try:
-                        await self._async_claim(receipt)
-                    except _PauseJob:
-                        _LOGGER.warning(
-                            "Install resume paused: panel=%s stage=%s job=%s",
-                            receipt.target.address,
-                            receipt.phase.value,
-                            receipt.job_id,
-                        )
-                        continue
-                    except InstallJobRevisionError:
-                        current = await self._manager.async_get(receipt.job_id)
-                        if (
-                            not current.is_terminal
-                            and current.phase in _RESTART_INTERRUPTED_PHASES
-                        ):
-                            try:
-                                await self._async_claim(current)
-                            except _PauseJob:
-                                _LOGGER.warning(
-                                    "Install resume paused: panel=%s stage=%s job=%s",
-                                    current.target.address,
-                                    current.phase.value,
-                                    current.job_id,
-                                )
-                                continue
-                            except InstallJobRevisionError:
-                                continue
-                    # An active same-manager worker retains its claim. It must
-                    # never be duplicated or have its live artifact cleaned.
-                    continue
-                if receipt.phase not in _SAFE_RESUME_PHASES:
-                    continue
-                if await self.async_ensure_job(receipt.job_id) is not None:
-                    resumed.append(receipt.job_id)
+                try:
+                    if receipt.phase in _RESTART_INTERRUPTED_PHASES:
+                        try:
+                            await self._async_claim(receipt)
+                        except InstallJobRevisionError:
+                            receipt = await self._manager.async_get(receipt.job_id)
+                            if receipt.phase in _RESTART_INTERRUPTED_PHASES:
+                                await self._async_claim(receipt)
+                    elif (
+                        receipt.phase in _SAFE_RESUME_PHASES
+                        and await self.async_ensure_job(receipt.job_id) is not None
+                    ):
+                        resumed.append(receipt.job_id)
+                except (_PauseJob, InstallJobError) as err:
+                    # Left as it is for the look that ends stalled jobs; the
+                    # others are still resumed.
+                    _LOGGER.warning(
+                        "Install resume paused: panel=%s stage=%s cause=%s job=%s",
+                        receipt.target.address,
+                        receipt.phase.value,
+                        type(err).__name__,
+                        receipt.job_id,
+                    )
             return tuple(resumed)
 
     async def _async_acquire_finalizer(
@@ -767,6 +758,16 @@ class InstallExecutor:
             self._nonrestartable_workers.add(job_id)
         # A worker that left its job unfinished is nobody's now: end it when
         # its time is up, without waiting for someone to add the panel again.
+        self.async_look_soon()
+
+    @callback
+    def async_look_soon(self) -> None:
+        """Look at the unfinished jobs without making the caller wait.
+
+        Also for whoever stores an approval, however that goes: the receipt can
+        be saved although its caller met an error or was cancelled, and then no
+        worker starts for it.
+        """
         if not self._hass.is_stopping:
             self._hass.async_create_task(
                 self._async_end_stalled_quietly(),
@@ -863,7 +864,9 @@ class InstallExecutor:
             return ()
         ended: list[InstallJobReceipt] = []
         next_look: datetime | None = None
-        async with self._lock:
+        # Not while a start is still resuming jobs: the ones it has yet to reach
+        # look as if nobody is advancing them, for as long as it was off.
+        async with self._resume_lock, self._lock:
             now = dt_util.utcnow()
             for receipt in await self._manager.async_list():
                 if receipt.is_terminal or receipt.job_id in self._tasks:
@@ -886,8 +889,11 @@ class InstallExecutor:
         self._async_look_again(next_look)
         return tuple(ended)
 
-    async def _async_end_stalled_quietly(self, _now: datetime | None = None) -> None:
-        """The look nobody is waiting on: a failure is logged, never raised."""
+    async def _async_end_stalled_quietly(self, fired: datetime | None = None) -> None:
+        """The look nobody is waiting on: a failure is logged and tried again."""
+        if fired is not None:
+            # The timer called, so no look is arranged any more.
+            self._next_look = None
         try:
             await self.async_end_stalled_jobs()
         except InstallJobError as err:
@@ -896,6 +902,8 @@ class InstallExecutor:
                 type(err).__name__,
                 exc_info=True,
             )
+            again = dt_util.utcnow() + _STALLED_AFTER
+            self._async_look_again(min(again, self._next_look or again))
 
     @callback
     def _async_look_again(self, when: datetime | None) -> None:
@@ -903,6 +911,7 @@ class InstallExecutor:
         if self._end_timer is not None:
             self._end_timer()
             self._end_timer = None
+        self._next_look = when
         if when is None or self._hass.is_stopping:
             return
         if self._stop_listener is None:
@@ -2320,6 +2329,7 @@ async def async_resume_loaded_install_jobs(hass: HomeAssistant) -> tuple[str, ..
     rest are looked at again when their time is up.
     """
     executor = await async_get_install_executor(hass)
-    resumed = await executor.async_resume_loaded_jobs()
-    await executor.async_end_stalled_jobs()
-    return resumed
+    try:
+        return await executor.async_resume_loaded_jobs()
+    finally:
+        await executor._async_end_stalled_quietly()

@@ -19,7 +19,7 @@ from .failure_evidence import _async_failure_webview
 from .failure_issues import _issue
 from .failure_store import _failure_store
 from .install_adb import async_installed_artifact_size, async_preflight_install
-from .install_executor import _adb_target
+from .install_executor import _adb_target, async_get_install_executor
 from .install_jobs import async_get_install_job_manager
 from .install_network import async_pin_install_target, async_revalidate_install_target
 from .install_plan import _build_artifact, build_install_plan
@@ -187,9 +187,13 @@ async def async_retry_install_job(
         if plan.target != previous.target or plan.artifact != previous.artifact:
             raise RetrySafetyHold("retry_target_changed")
         manager = await async_get_install_job_manager(hass)
-        receipt, _created = await manager.async_create_or_join(
-            plan.target, plan.artifact, plan.plan_sha256, plan.adb_credential_id
-        )
+        executor = await async_get_install_executor(hass)
+        try:
+            receipt, _created = await manager.async_create_or_join(
+                plan.target, plan.artifact, plan.plan_sha256, plan.adb_credential_id
+            )
+        finally:
+            executor.async_look_soon()
         return receipt
     except RetrySafetyHold:
         raise

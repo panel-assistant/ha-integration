@@ -1645,15 +1645,19 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
                 expected_rc_tag=self._pending_rc_tag,
             )
             manager = await async_get_install_job_manager(self.hass)
-            receipt, _created = await self._async_unblocked(
-                partial(
-                    manager.async_create_or_join,
-                    plan.target,
-                    plan.artifact,
-                    plan.plan_sha256,
-                    plan.adb_credential_id,
+            executor = await async_get_install_executor(self.hass)
+            try:
+                receipt, _created = await self._async_unblocked(
+                    partial(
+                        manager.async_create_or_join,
+                        plan.target,
+                        plan.artifact,
+                        plan.plan_sha256,
+                        plan.adb_credential_id,
+                    )
                 )
-            )
+            finally:
+                executor.async_look_soon()
         except InstallJobConflictError as err:
             # The panel's serial is known only now, so this is where a second
             # card, or another address of the same panel, meets its install.
