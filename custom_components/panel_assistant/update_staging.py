@@ -73,6 +73,7 @@ from .update_errors import UPDATE_LOGGER as _LOGGER
 from .update_errors import (
     PanelInstallFailureError,
     PanelInstallOutcomeUnknownError,
+    PanelNoSpaceError,
     _update_error,
     _UpdateRefusalError,
     _verification_error,
@@ -226,6 +227,23 @@ class BuildDelivery:
         """The session for paired panels, with HTTP available to legacy panels."""
         return SessionFirst(hass, self._entry_id, lambda: self._coordinator.client)
 
+    def _require_room(self, artifact: ReleaseArtifact) -> None:
+        """Check again: a backup or download before this can take minutes."""
+        if self._offer.fits(artifact) is False:
+            raise PanelNoSpaceError(self._panel_name())
+
+    def _before_transfer(
+        self, artifact: ReleaseArtifact, retry_guard: Callable[[], None] | None
+    ) -> Callable[[], None]:
+        """The last check on every route, run as the transfer is asked for."""
+
+        def check() -> None:
+            if retry_guard is not None:
+                retry_guard()
+            self._require_room(artifact)
+
+        return check
+
     async def async_deliver_build(
         self,
         hass: HomeAssistant,
@@ -280,8 +298,12 @@ class BuildDelivery:
                 )
             if retry_guard is not None:
                 retry_guard()
+            # First, because a renderer that lost its room is no longer allowed.
+            self._require_room(artifact)
             await self._offer.async_admit(artifact)
-            staged = await carrier.async_stage_apk(apk, before_dispatch=retry_guard)
+            staged = await carrier.async_stage_apk(
+                apk, before_dispatch=self._before_transfer(artifact, retry_guard)
+            )
             if retry_guard is not None:
                 retry_guard()
 
@@ -714,6 +736,7 @@ class BuildDelivery:
             expected_build=expected_build,
         )
         fresh_target, fresh_credential = fresh if fresh else (None, None)
+        self._require_room(artifact)
         if (
             rechecked_entry is not entry
             or rechecked_did != did
@@ -774,7 +797,7 @@ class BuildDelivery:
                     credential.signer,
                     descriptor,
                     apk_path,
-                    before_stage=retry_guard,
+                    before_stage=self._before_transfer(artifact, retry_guard),
                     before_install=admit_install,
                 )
         except InstallAdbError as err:

@@ -15,7 +15,7 @@ from collections.abc import Callable
 from dataclasses import replace
 from types import SimpleNamespace
 from typing import Any
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, PropertyMock
 
 import pytest
 from freezegun.api import FrozenDateTimeFactory
@@ -39,9 +39,11 @@ from custom_components.panel_assistant.app_identity import PACKAGE_ID
 from custom_components.panel_assistant.client import normalize_address
 from custom_components.panel_assistant.client_errors import CannotConnectError
 from custom_components.panel_assistant.const import DOMAIN, LOADED_AT
+from custom_components.panel_assistant.coordinator import HaPaneldDataUpdateCoordinator
 from custom_components.panel_assistant.failure_store import _DATA_KEY, _failure_store
 from custom_components.panel_assistant.install_retry import RetrySafetyHold
 from custom_components.panel_assistant.issue_ids import panel_failure_issue_id
+from custom_components.panel_assistant.panel_storage import StorageUsage
 from custom_components.panel_assistant.panel_updates import (
     RETRY_AFTER,
     STORAGE_KEY,
@@ -1527,3 +1529,45 @@ async def test_a_delivery_still_in_flight_is_not_reported_as_a_stop(
         ir.async_delete_issue(hass, DOMAIN, panel_failure_issue_id("update:a"))
     await hass.async_block_till_done()
     assert [panel.installs for panel in panels] == [["1.1.0"]] * 3
+
+
+async def test_automatic_updates_wait_for_room_and_then_go_ahead(
+    hass: HomeAssistant,
+    hass_storage: dict[str, Any],
+    monkeypatch: pytest.MonkeyPatch,
+    trust: None,
+    key: Any,
+) -> None:
+    report = PropertyMock(return_value=StorageUsage(1, None, None, {}, 1))
+    monkeypatch.setattr(HaPaneldDataUpdateCoordinator, "reported_storage_usage", report)
+    _choice(hass_storage, True)
+    await async_setup_panel_updates(hass)
+    updates = module.async_get_panel_updates(hass)
+    assert updates is not None
+    github, _ = _public_pool(key, monkeypatch, [("1.1.0", 900, (5, 5))])
+    entity, _ = await _panel(
+        hass, monkeypatch, github, installed=("1.0.0", 800), with_feed=False
+    )
+    answering(entity)
+    pins: list[Any] = []
+
+    async def record(_call: Any) -> None:
+        pins.append(stable_retry_artifact.get())
+
+    hass.services.async_register("update", "install", record)
+    updates.add(entity._entry_id, entity)
+    await hass.async_block_till_done()
+    entity._handle_coordinator_update()
+    await hass.async_block_till_done()
+    assert pins == []
+
+    # A panel that just restarted has not measured yet: that is not room.
+    report.return_value = None
+    entity._handle_coordinator_update()
+    await hass.async_block_till_done()
+    assert pins == []
+
+    report.return_value = StorageUsage(1, None, None, {}, 10**9)
+    entity._handle_coordinator_update()
+    await hass.async_block_till_done()
+    assert [pin[1].version for pin in pins] == ["1.1.0"]

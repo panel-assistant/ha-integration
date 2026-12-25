@@ -55,6 +55,8 @@ INFORMATIONAL = {
     # Clears by itself when the panel answers; there is nothing to report.
     "panel_offline",
     "panel_proximity_setup",
+    # Clears by itself when the panel has room; nothing has failed yet.
+    "panel_storage_low",
     "permissions_turned_off",
     "remove_previous_apps",
     "restart_required",

@@ -35,6 +35,8 @@ class StorageUsage:
     available_bytes: int | None
     total_bytes: int | None
     categories: dict[str, int | None]
+    # The largest app build the panel says it can take now; its app owns the rule.
+    max_app_update_bytes: int | None = None
 
     @property
     def has_measurement(self) -> bool:
@@ -52,6 +54,7 @@ class StorageUsage:
             "available_bytes": self.available_bytes,
             "total_bytes": self.total_bytes,
             "categories": dict(self.categories),
+            "max_app_update_bytes": self.max_app_update_bytes,
         }
 
 
@@ -86,6 +89,7 @@ def parse_storage_usage(value: object) -> StorageUsage | None:
         categories={
             key: _byte_count(categories.get(key)) for key in STORAGE_CATEGORIES
         },
+        max_app_update_bytes=_byte_count(value.get("max_app_update_bytes")),
     )
 
 

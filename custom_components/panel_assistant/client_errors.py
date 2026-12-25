@@ -55,6 +55,10 @@ class UpdateRejectedError(HaPaneldError):
     """Raised when the panel refuses a requested component update."""
 
 
+class PanelStorageFullError(UpdateRejectedError):
+    """Raised when the panel has no room for the file it was offered."""
+
+
 class UpdateBusyError(UpdateRejectedError):
     """Raised when another panel-owned destructive operation is active."""
 

@@ -192,6 +192,7 @@ async def test_every_issue_has_a_repair_map_entry(hass: HomeAssistant) -> None:
         "panel_root_lost",
         # Uses the generic /go/repair destination until its page is added.
         "camera_stream",
+        "panel_storage_low",
         "panel_offline",
         "not_signed_in",
         "managed_user_deleted",

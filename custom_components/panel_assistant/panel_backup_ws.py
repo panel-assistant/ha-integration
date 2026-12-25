@@ -23,6 +23,7 @@ from homeassistant.components.websocket_api.decorators import (
 )
 from homeassistant.core import HomeAssistant, callback
 
+from .client import INSUFFICIENT_STORAGE
 from .client_errors import PanelSessionRequiredError, UpdateBusyError
 from .const import DOMAIN
 from .panel_backup import TRIGGER_BEFORE_RESTORE, TRIGGER_MANUAL, PanelBackupStore
@@ -318,9 +319,10 @@ async def ws_restore(
         return
     except PanelRestoreRefusedError as err:
         _LOGGER.info("Restoring %s was refused: %r", entry_id, err)
-        connection.send_error(
-            msg["id"], "panel_restore_failed", str(err) or "The panel refused it."
-        )
+        reason = str(err) or "The panel refused it."
+        full = reason == INSUFFICIENT_STORAGE
+        code = "panel_storage_full" if full else "panel_restore_failed"
+        connection.send_error(msg["id"], code, reason)
         return
     except Exception as err:  # no answer: the panel may still be restoring
         _LOGGER.info("Restoring %s was not confirmed: %r", entry_id, err)

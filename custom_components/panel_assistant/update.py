@@ -93,6 +93,7 @@ from .status import PanelCachedUpdate
 from .transport_sessions import async_get_sessions, session_manages
 from .update_coordinator import PanelUpdateCoordinator
 from .update_errors import (
+    PanelNoSpaceError,
     _update_error,
     panel_session_error,
     refusal_error,
@@ -210,6 +211,7 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
         self._recovery_started = False
         self._attr_extra_state_attributes = {}
         self._delivered_route: str = ""
+        self._waits_for_space = False
         self._adb_ready_key: tuple[object, ...] | None = None
         self._route_checked_key: tuple[object, ...] | None = None
         self._route_refresh_stopped = False
@@ -294,6 +296,13 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
         artifact = self._offer.paired_release()
         if artifact is None:
             return None
+        # Not a failure: it is offered again once the panel reports room. A
+        # report that is merely missing, as after a restart, ends no wait.
+        fits = self._offer.fits(artifact)
+        if fits is not None:
+            self._waits_for_space = not fits
+        if self._waits_for_space:
+            return None
         return self._offer.label(artifact), artifact
 
     async def async_read_panel(self) -> bool:
@@ -307,6 +316,13 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
         self._refresh_installed_code()
         self._schedule_route_refresh()
         super()._handle_coordinator_update()
+        if (
+            self._waits_for_space
+            and self.auto_install_offer() is not None
+            and (updates := async_get_panel_updates(self.hass)) is not None
+        ):
+            # Free space alone changes nothing in this entity's state.
+            updates.poke()
 
     def _handle_offer_refresh(self) -> None:
         self._route_checked_key = None
@@ -1021,6 +1037,10 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
             target_version = offer.target_version
             release = self._offer.host_release()
             repair_artifact = release
+        wanted = pinned_artifact or repair_artifact
+        if wanted is not None and self._offer.fits(wanted) is False:
+            # Before the backup and the transfer, and with no failure to clear.
+            raise PanelNoSpaceError(self._panel_name())
         if pinned_artifact is not None and repair_artifact != pinned_artifact:
             raise RetrySafetyHold("retry_release_changed")
         descriptor = repair_artifact.descriptor if repair_artifact else None
