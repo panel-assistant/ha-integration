@@ -114,9 +114,7 @@ async def test_view_marks_supplied_profiles_only_their_own_board_may_use(
     """The panel app refuses these on other hardware, so no menu may offer them."""
     library = ProfileLibrary(hass)
     await library.async_load()
-    marked = {
-        p["ref"]["id"] for p in library.view()["profiles"] if p["own_board_only"]
-    }
+    marked = {p["ref"]["id"] for p in library.view()["profiles"] if p["own_board_only"]}
     assert {"nspanel-pro-gen2", "s9e", "zx-smt156"} <= marked
     assert not {"nspanel-pro", "generic"} & marked
 
