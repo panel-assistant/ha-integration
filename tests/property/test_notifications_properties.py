@@ -75,6 +75,8 @@ _DATA = st.fixed_dictionaries(
             },
         ),
         "image": _PATHS,
+        "entity_id": _JSON
+        | st.sampled_from(["camera.porch", "camera.", "camera.A b", "light.porch"]),
         "actions": st.lists(_ACTION, max_size=5),
         "tag": st.sampled_from(
             ["t1", "", "a\x7fb", "t" * 128, "t" * 129, "\u00e9" * 64]
