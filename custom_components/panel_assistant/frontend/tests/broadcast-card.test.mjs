@@ -251,6 +251,48 @@ test('an offline room cannot be chosen, and with no room chosen a press only ask
   assert.equal(page.microphone.asked, 0);
 });
 
+test('while speaking, the chips show where the broadcast is going and cannot be changed', async () => {
+  const rooms = structuredClone(ROOMS);
+  const page = await mount({ rooms });
+  const chips = page.$('rooms').children;
+  await page.press();
+  page.speak();
+  await tick();
+  chips[1].fire('click');
+  // Landing drops and the list is read again mid-broadcast: it is still being spoken to.
+  rooms[1].available = false;
+  await page.listeners.ready();
+  const during = page.$('rooms').children;
+  assert.deepEqual(during.map(chip => [chip.getAttribute('aria-pressed'), chip.disabled]), [['true', true], ['true', true], ['false', true]]);
+  assert.deepEqual(page.connection.subs[0].message.rooms, ['k', 'l']);
+  await page.end({ k: 'played', l: 'interrupted' });
+  assert.deepEqual(page.results(), ['<b>Kitchen</b>: Sent', 'Landing: Interrupted']);
+  assert.deepEqual(page.$('rooms').children.map(chip => [chip.getAttribute('aria-pressed'), chip.disabled]), [['true', false], ['false', true], ['false', true]]);
+});
+
+test('a room that comes back is offered after a press that found none, and when the page returns to the front', async () => {
+  const rooms = [{ id: 'k', name: 'Kitchen', available: false }, { id: 'l', name: 'Landing', available: false }];
+  const page = await mount({ rooms });
+  const pressed = () => page.$('rooms').children.map(chip => chip.getAttribute('aria-pressed'));
+  await page.press();
+  assert.equal(page.$('status').textContent, M.pickRoom);
+  rooms[0].available = true;
+  await page.press();
+  assert.deepEqual(pressed(), ['true', 'false']);
+  assert.equal(page.$('status').textContent, '');
+  assert.equal(page.microphone.asked, 0);
+  await page.press();
+  page.speak();
+  assert.deepEqual(page.connection.subs[0].message.rooms, ['k']);
+  await page.end({ k: 'played' });
+  rooms[1].available = true;
+  const reads = page.hass.reads;
+  document.dispatchEvent(new Event('visibilitychange'));
+  await tick();
+  assert.equal(page.hass.reads, reads + 1);
+  assert.deepEqual(pressed(), ['true', 'true']);
+});
+
 test('Space and Enter hold to talk, and a repeating key starts nothing', async () => {
   const page = await mount();
   const key = (name, value, repeat = false) => page.talk.fire(name, { key: value, repeat, preventDefault() {} });

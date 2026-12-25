@@ -145,7 +145,7 @@ var _ = "panel-assistant-broadcast", v = [
 	offline: "resultOffline",
 	interrupted: "resultInterrupted",
 	failed: "resultFailed"
-}, S = "<style>\n  .box{padding:0 16px 16px;color:var(--primary-text-color)}\n  button{font:inherit;min-height:48px;border-radius:12px;cursor:pointer}\n  button:disabled{opacity:.5;cursor:default}\n  button:focus-visible{outline:2px solid var(--primary-text-color);outline-offset:2px}\n  #rooms{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}\n  #rooms button{padding:0 16px;background:none;border:1px solid var(--divider-color);color:var(--secondary-text-color);overflow-wrap:anywhere}\n  #rooms button[aria-pressed=true]{border-color:var(--primary-color);color:var(--primary-text-color)}\n  #rooms button[aria-pressed=true]::before{content:\"✓ \";color:var(--primary-color)}\n  #talk{width:100%;min-height:72px;border:0;font-weight:600;background:var(--primary-color);color:var(--text-primary-color,#fff);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}\n  #talk.live{background:var(--error-color)}\n  #status{margin:12px 0 0}\n  #status:empty{display:none}\n  #status.spoken{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%)}\n  #results{list-style:none;margin:12px 0 0;padding:0;color:var(--secondary-text-color)}\n  #results:empty{display:none}\n</style>\n<ha-card id=\"card\"><div class=\"box\">\n  <div id=\"rooms\" role=\"group\"></div>\n  <button id=\"talk\" type=\"button\"></button>\n  <div aria-live=\"polite\"><p id=\"status\"></p><ul id=\"results\"></ul></div>\n</div></ha-card>", C = () => v.some((e) => e in window), w = () => window.isSecureContext && !!navigator.mediaDevices?.getUserMedia;
+}, S = "<style>\n  .box{padding:0 16px 16px;color:var(--primary-text-color)}\n  button{font:inherit;min-height:48px;border-radius:12px;cursor:pointer}\n  button:disabled{opacity:.5;cursor:default}\n  #rooms button[aria-pressed=true]:disabled{opacity:1}\n  button:focus-visible{outline:2px solid var(--primary-text-color);outline-offset:2px}\n  #rooms{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}\n  #rooms button{padding:0 16px;background:none;border:1px solid var(--divider-color);color:var(--secondary-text-color);overflow-wrap:anywhere}\n  #rooms button[aria-pressed=true]{border-color:var(--primary-color);color:var(--primary-text-color)}\n  #rooms button[aria-pressed=true]::before{content:\"✓ \";color:var(--primary-color)}\n  #talk{width:100%;min-height:72px;border:0;font-weight:600;background:var(--primary-color);color:var(--text-primary-color,#fff);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}\n  #talk.live{background:var(--error-color)}\n  #status{margin:12px 0 0}\n  #status:empty{display:none}\n  #status.spoken{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%)}\n  #results{list-style:none;margin:12px 0 0;padding:0;color:var(--secondary-text-color)}\n  #results:empty{display:none}\n</style>\n<ha-card id=\"card\"><div class=\"box\">\n  <div id=\"rooms\" role=\"group\"></div>\n  <button id=\"talk\" type=\"button\"></button>\n  <div aria-live=\"polite\"><p id=\"status\"></p><ul id=\"results\"></ul></div>\n</div></ha-card>", C = () => v.some((e) => e in window), w = () => window.isSecureContext && !!navigator.mediaDevices?.getUserMedia;
 function T(e) {
 	e.processor && (e.processor.onaudioprocess = null, e.processor.disconnect());
 	for (let t of e.stream?.getTracks() ?? []) t.stop();
@@ -208,7 +208,7 @@ var E = class extends HTMLElement {
 		this.#e.connection[e]("ready", this.#g), this.#e.connection[e]("disconnected", this.#h), document[e]("visibilitychange", this.#m), window[e]("pagehide", this.#w);
 	}
 	#m = () => {
-		document.visibilityState === "hidden" && this.#w();
+		document.visibilityState === "hidden" ? this.#w() : this.#s || this.#g();
 	};
 	#h = () => {
 		this.#s && this.#T(["connectionLost"]);
@@ -219,7 +219,7 @@ var E = class extends HTMLElement {
 		} catch {
 			this.#a = !0;
 		}
-		this.#D();
+		this.#c?.[0] === "pickRoom" && this.#i?.some((e) => this.#_(e)) && (this.#c = null), this.#D();
 	};
 	#_(e) {
 		return e.available && !this.#o.has(e.id);
@@ -231,7 +231,7 @@ var E = class extends HTMLElement {
 			return;
 		}
 		let e = this.#i.filter((e) => this.#_(e)), { connection: t } = this.#e;
-		this.#l = [], this.#c = e.length ? t.connected === !1 ? ["connectionLost"] : null : ["pickRoom"], this.#c || (this.#s = {
+		this.#l = [], this.#c = e.length ? t.connected === !1 ? ["connectionLost"] : null : ["pickRoom"], this.#c ? e.length || this.#g() : (this.#s = {
 			phase: "starting",
 			rooms: e,
 			connection: t,
@@ -308,14 +308,14 @@ var E = class extends HTMLElement {
 		let t = d(this.#d("rooms"), this.#i ?? [], (e) => e.id, (e) => JSON.stringify([e, this.#n]), (t) => {
 			let n = f("button", t.available ? t.name : s(e.roomOffline, { room: t.name }));
 			return n.setAttribute("type", "button"), n.addEventListener("click", () => {
-				t.available && (this.#o.delete(t.id) || this.#o.add(t.id), this.#s || (this.#c = null), this.#D());
+				!t.available || this.#s || (this.#o.delete(t.id) || this.#o.add(t.id), this.#s || (this.#c = null), this.#D());
 			}), n;
-		});
-		for (let e of t) l(e, "aria-pressed", String(this.#_(e.item))), u(e, !e.item.available);
-		let n = this.#d("talk"), r = this.#s?.phase;
-		c(n, e[r ?? "idle"]), l(n, "class", r), u(n, C() || !w());
-		let i = this.#E();
-		c(this.#d("status"), i || e[r]), l(this.#d("status"), "class", !i && r ? "spoken" : null), d(this.#d("results"), this.#l, (e) => e.id, (e) => JSON.stringify([e, this.#n]), (t) => f("li", s(e.result, {
+		}), n = this.#s?.rooms;
+		for (let e of t) l(e, "aria-pressed", String(n ? n.some((t) => t.id === e.item.id) : this.#_(e.item))), u(e, !!n || !e.item.available);
+		let r = this.#d("talk"), i = this.#s?.phase;
+		c(r, e[i ?? "idle"]), l(r, "class", i), u(r, C() || !w());
+		let a = this.#E();
+		c(this.#d("status"), a || e[i]), l(this.#d("status"), "class", !a && i ? "spoken" : null), d(this.#d("results"), this.#l, (e) => e.id, (e) => JSON.stringify([e, this.#n]), (t) => f("li", s(e.result, {
 			room: t.name,
 			result: e[x[t.result] ?? x.failed]
 		})));

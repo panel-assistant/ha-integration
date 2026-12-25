@@ -95,8 +95,9 @@ def ws_rooms(
     """List the panels a broadcast can go to, by name."""
     voice_stream = async_get_voice_stream(hass)
     sessions = async_get_sessions(hass)
+    # A panel the owner has disabled is not a room to choose.
     entries = sorted(
-        hass.config_entries.async_entries(DOMAIN),
+        hass.config_entries.async_entries(DOMAIN, include_disabled=False),
         key=lambda entry: (panel_display_name(hass, entry).casefold(), entry.entry_id),
     )
     connection.send_result(

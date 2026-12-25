@@ -7,6 +7,7 @@ from typing import Any
 
 import pytest
 from homeassistant.components import frontend
+from homeassistant.config_entries import ConfigEntryDisabler
 from homeassistant.core import HomeAssistant
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
@@ -121,12 +122,21 @@ async def test_a_held_button_plays_in_the_room_and_every_room_asked_for_gets_a_r
         hass, hass_ws_client, hass_read_only_access_token, wires
     )
     study = _absent_panel(hass, "Study")
+    loft = MockConfigEntry(
+        domain=DOMAIN,
+        title="Loft",
+        unique_id="Loft",
+        disabled_by=ConfigEntryDisabler.USER,
+    )
+    loft.add_to_hass(hass)
     # Any signed-in user may broadcast, not only an administrator.
     sender = Sender(await hass_ws_client(hass, hass_read_only_access_token))
 
     rooms = {room["id"]: room for room in await sender.rooms()}
     assert rooms[native.entry_id]["available"] is True
     assert rooms[study] == {"id": study, "name": "Study", "available": False}
+    # A panel the owner has disabled is not offered as a room.
+    assert loft.entry_id not in rooms
 
     await sender.press([native.entry_id, study, "no such panel"])
     await sender.speak(1000)

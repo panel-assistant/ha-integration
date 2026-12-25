@@ -16,6 +16,7 @@ const MARKUP = `<style>
   .box{padding:0 16px 16px;color:var(--primary-text-color)}
   button{font:inherit;min-height:48px;border-radius:12px;cursor:pointer}
   button:disabled{opacity:.5;cursor:default}
+  #rooms button[aria-pressed=true]:disabled{opacity:1}
   button:focus-visible{outline:2px solid var(--primary-text-color);outline-offset:2px}
   #rooms{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
   #rooms button{padding:0 16px;background:none;border:1px solid var(--divider-color);color:var(--secondary-text-color);overflow-wrap:anywhere}
@@ -121,7 +122,11 @@ class BroadcastCard extends HTMLElement {
     window[method]('pagehide', this.#release);
   }
 
-  #visibility = () => { if (document.visibilityState === 'hidden') this.#release(); };
+  // A page that comes back to the front may have missed panels coming and going.
+  #visibility = () => {
+    if (document.visibilityState === 'hidden') this.#release();
+    else if (!this.#live) this.#loadRooms();
+  };
   #disconnected = () => { if (this.#live) this.#close(['connectionLost']); };
 
   #loadRooms = async () => {
@@ -129,6 +134,7 @@ class BroadcastCard extends HTMLElement {
       this.#rooms = await this.#hass.callWS({ type: 'panel_assistant/broadcast/rooms' });
       this.#roomsFailed = false;
     } catch { this.#roomsFailed = true; }
+    if (this.#message?.[0] === 'pickRoom' && this.#rooms?.some(room => this.#selected(room))) this.#message = null;
     this.#render();
   };
 
@@ -147,7 +153,8 @@ class BroadcastCard extends HTMLElement {
       this.#live.context = new AudioContext();
       this.#live.context.resume().catch(() => {});
       this.#start(this.#live);
-    }
+    // The list may be older than a panel that has since connected: read it again for the next press.
+    } else if (!rooms.length) this.#loadRooms();
     this.#render();
   }
 
@@ -256,16 +263,18 @@ class BroadcastCard extends HTMLElement {
       const chip = node('button', room.available ? room.name : formatFrontendMessage(messages.roomOffline, { room: room.name }));
       chip.setAttribute('type', 'button');
       chip.addEventListener('click', () => {
-        if (!room.available) return;
+        if (!room.available || this.#live) return;
         if (!this.#unselected.delete(room.id)) this.#unselected.add(room.id);
         if (!this.#live) this.#message = null;
         this.#render();
       });
       return chip;
     });
+    // While a broadcast runs the chips show where it is going, which was fixed at the press.
+    const going = this.#live?.rooms;
     for (const chip of chips) {
-      setAttr(chip, 'aria-pressed', String(this.#selected(chip.item)));
-      setDisabled(chip, !chip.item.available);
+      setAttr(chip, 'aria-pressed', String(going ? going.some(room => room.id === chip.item.id) : this.#selected(chip.item)));
+      setDisabled(chip, Boolean(going) || !chip.item.available);
     }
     const talk = this.#$('talk');
     const phase = this.#live?.phase;
