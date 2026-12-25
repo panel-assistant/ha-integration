@@ -176,6 +176,7 @@ var E = class extends HTMLElement {
 		for (let t of [
 			"pointerup",
 			"pointercancel",
+			"lostpointercapture",
 			"blur"
 		]) e.addEventListener(t, this.#w);
 		e.addEventListener("keydown", (e) => {
@@ -205,7 +206,8 @@ var E = class extends HTMLElement {
 		this.#u || !this.#e || !this.isConnected || (this.#u = !0, this.#p("addEventListener"), this.#g());
 	}
 	#p(e) {
-		this.#e.connection[e]("ready", this.#g), this.#e.connection[e]("disconnected", this.#h), document[e]("visibilitychange", this.#m), window[e]("pagehide", this.#w);
+		this.#e.connection[e]("ready", this.#g), this.#e.connection[e]("disconnected", this.#h), document[e]("visibilitychange", this.#m);
+		for (let t of ["pagehide", "blur"]) window[e](t, this.#w);
 	}
 	#m = () => {
 		document.visibilityState === "hidden" ? this.#w() : this.#s || this.#g();

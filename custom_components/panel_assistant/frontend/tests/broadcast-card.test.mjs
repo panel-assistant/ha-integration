@@ -172,8 +172,12 @@ test('a let-go before any sound starts nothing in the rooms', async () => {
 const LET_GO = {
   pointercancel: page => page.letGo('pointercancel'),
   'a lost focus': page => page.letGo('blur'),
+  // A browser menu opened mid-hold takes the pointer: the release then arrives as this alone.
+  'a lost pointer capture': page => page.letGo('lostpointercapture'),
   'a hidden page': () => { document.visibilityState = 'hidden'; document.dispatchEvent(new Event('visibilitychange')); },
   pagehide: () => window.dispatchEvent(new Event('pagehide')),
+  // A button released over another window is never seen here.
+  'a window that loses focus': () => window.dispatchEvent(new Event('blur')),
   'leaving the dashboard': page => page.card.disconnectedCallback(),
 };
 for (const [name, act] of Object.entries(LET_GO)) test(`${name} lets go and closes the microphone`, async () => {

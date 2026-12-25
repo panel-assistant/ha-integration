@@ -71,8 +71,9 @@ class BroadcastCard extends HTMLElement {
       talk.setPointerCapture(event.pointerId);
       this.#press();
     });
-    // A button that loses focus never hears the key come up.
-    for (const name of ['pointerup', 'pointercancel', 'blur']) talk.addEventListener(name, this.#release);
+    // A button that loses focus never hears the key come up, and a browser menu opened
+    // mid-hold takes the pointer: the release then arrives as lostpointercapture alone.
+    for (const name of ['pointerup', 'pointercancel', 'lostpointercapture', 'blur']) talk.addEventListener(name, this.#release);
     talk.addEventListener('keydown', event => {
       if (event.key !== ' ' && event.key !== 'Enter') return;
       event.preventDefault();
@@ -119,7 +120,8 @@ class BroadcastCard extends HTMLElement {
     this.#hass.connection[method]('ready', this.#loadRooms);
     this.#hass.connection[method]('disconnected', this.#disconnected);
     document[method]('visibilitychange', this.#visibility);
-    window[method]('pagehide', this.#release);
+    // A button let go over another window is never seen here.
+    for (const name of ['pagehide', 'blur']) window[method](name, this.#release);
   }
 
   // A page that comes back to the front may have missed panels coming and going.
