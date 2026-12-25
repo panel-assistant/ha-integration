@@ -53,6 +53,8 @@ test('an immediate one-ID edit survives reload and uses edit_revision, not analy
   assert.equal($('#ef-status').getAttribute('data-kind'), 'ok');
   assert.match($('#ef-status').textContent, /stored|saved/i);
   assert.doesNotMatch($('#ef-status').textContent, /applied|serving/i);
+  // The choice goes on to the panels, so neither the result nor the notice may say their filters stay as they were.
+  for (const said of [$('#ef-status').textContent, $('#ef-notice').textContent]) assert.doesNotMatch(said, /unchanged|do not change/i);
   const again = await mount(hass, false, '/all/entities'); await settle();
   assert.equal(mode(again.$, 'sensor.future').value, 'pinned');
   changeMode(again.$, 'sensor.future', 'automatic'); await settle();
@@ -204,6 +206,14 @@ test('page-local search is honest and keeps matching later-page results reachabl
   assert.equal(reads(hass).length, 1, 'there is no unsupported server search');
   click($('#ef-next')); await settle();
   assert.ok(mode($, 'sensor.item_100'));
+});
+
+test('the help above the choices says what each one does on the panels, with About closed', async () => {
+  const { hass } = server(); const { $ } = await mount(hass, false, '/all/entities'); await settle();
+  assert.ok(!$('#ef-about').open);
+  const help = $('#ef-entities-help').textContent;
+  assert.match(help, /panels that use this dashboard with Entity filtering on/i);
+  assert.match(help, /Excluded stops sending it/);
 });
 
 test('unavailable analysis stays explicit, findings readable and exclusion cannot claim success', async () => {

@@ -544,7 +544,7 @@ class EntityFilterManual:
         inactive_snapshot: str | None = None,
         authorize: Callable[[], Awaitable[bool]],
     ) -> dict[str, Any]:
-        """Persist one manual intent; acceptance never applies anything to a panel."""
+        """Persist one manual intent, then tell the publishers that serve the panels."""
         if (
             not isinstance(entity_id, str)
             or not is_entity_id(entity_id)
