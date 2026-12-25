@@ -35,8 +35,18 @@ const LIST_LINE = /^\s*(\d+)\s+(.*?)\s+\S+\s*$/;
 const CONNECT_OK = /\bConnection initiated\b/i;
 const CONNECT_FAIL = /(?:Error|Exception|SecurityException|Permission Denial|Invalid|Failure|not supported|Unknown command)/i;
 const WRONG_PASSWORD = /DISABLED_BY_WRONG_PASSWORD|\bWRONG_PASSWORD\b|DISABLED_AUTHENTICATION_FAILURE|\bAUTHENTICATION_FAILURE\b|DISABLED_AUTHENTICATION_NO_CREDENTIALS|\bWRONG_KEY\b/i;
+const DISABLE_REASON_LINE = /^\s*(?:m?NetworkSelectionDisableReason|Disable\s*Reason)(?:\s*:\s*|\s+)(.*)$/i;
 const CONNECTED_PREFIX = 'Wifi is connected to "';
+const DISCONNECTED_STATUS = /^Wifi is (?:not connected|disabled)\b/i;
 const SUPPLICANT_STATE = /Supplicant state:\s*([A-Z0-9_]+)/;
+const EMPTY_JOIN_STATUS = Object.freeze({
+  statusOk: false,
+  wrongPassword: false,
+  connected: false,
+  disconnected: false,
+  connectedSsid: null,
+  supplicant: null,
+});
 
 function parseConnectedSsid(lines) {
   for (const rawLine of lines) {
@@ -355,23 +365,34 @@ export function buildWifiJoinStatusCommand(nonce, netId = null) {
 }
 
 export function parseWifiJoinStatus(text, nonce, { hasConfig = false } = {}) {
-  const empty = Object.freeze({ wrongPassword: false, connected: false, connectedSsid: null, supplicant: null });
-  if (typeof text !== 'string' || !/^[0-9a-f]{32}$/.test(nonce)) return empty;
+  if (typeof text !== 'string' || !/^[0-9a-f]{32}$/.test(nonce)) return EMPTY_JOIN_STATUS;
   const fail = () => { throw new Error('malformed'); };
   const names = hasConfig ? ['STATUS', 'CONFIG'] : ['STATUS'];
   let sections;
   try {
     sections = readSections(decodeLines(text, MAX_STATUS_BYTES, fail, 'unicode'), nonce, STATUS_PREFIX, names, fail);
   } catch {
-    return empty;
+    return EMPTY_JOIN_STATUS;
   }
   const statusLines = sections.STATUS.status === 0 ? sections.STATUS.values : [];
   const statusBody = statusLines.join('\n');
   const connectedSsid = parseConnectedSsid(statusLines);
+  const disconnected = connectedSsid === null && statusLines.some(line => DISCONNECTED_STATUS.test(line.trim()));
+  const statusOk = sections.STATUS.status === 0 && (connectedSsid !== null || disconnected);
   const supplicant = SUPPLICANT_STATE.exec(statusBody)?.[1] ?? null;
-  const configBody = hasConfig ? sections.CONFIG.values.join('\n') : '';
-  const wrongPassword = Boolean(configBody && WRONG_PASSWORD.test(configBody));
-  return Object.freeze({ wrongPassword, connected: connectedSsid !== null, connectedSsid, supplicant });
+  const configLines = hasConfig && sections.CONFIG.status === 0 ? sections.CONFIG.values : [];
+  const wrongPassword = configLines.some(rawLine => {
+    const match = DISABLE_REASON_LINE.exec(rawLine);
+    return Boolean(match && WRONG_PASSWORD.test(match[1]));
+  });
+  return Object.freeze({
+    statusOk,
+    wrongPassword,
+    connected: connectedSsid !== null,
+    disconnected,
+    connectedSsid,
+    supplicant,
+  });
 }
 
 export async function joinPanelWifiNetwork(adb, newNonce, port, {
@@ -480,13 +501,14 @@ export async function joinPanelWifiNetwork(adb, newNonce, port, {
       return parseWifiJoinStatus(statusText, statusNonce, { hasConfig });
     } catch (error) {
       rethrowSessionError(error);
-      return Object.freeze({ wrongPassword: false, connected: false, connectedSsid: null, supplicant: null });
+      return EMPTY_JOIN_STATUS;
     }
   };
 
   // A LAN address can arrive from Ethernet or another Wi-Fi network while this
-  // attempt fails. Keep setup available, but prove association to the selected
-  // SSID before marking credentials verified, and clean up unverified entries.
+  // attempt fails. Keep setup available, prove association to the selected SSID
+  // before marking credentials verified, and forget the newly added entry only
+  // on conclusive evidence that the panel is not joined to it.
   const finalizeReady = async addressResult => {
     if (!await discoverAddedNetId()) {
       return Object.freeze({ status: 'aborted', addressResult: null, wifiVerified: false });
@@ -495,8 +517,9 @@ export async function joinPanelWifiNetwork(adb, newNonce, port, {
     if (!status) {
       return Object.freeze({ status: 'aborted', addressResult: null, wifiVerified: false });
     }
-    const wifiVerified = status.connectedSsid === valid.ssid && !status.wrongPassword;
-    if (!wifiVerified) {
+    const wifiVerified = status.statusOk && status.connectedSsid === valid.ssid && !status.wrongPassword;
+    const confirmedMismatch = status.wrongPassword || (status.statusOk && status.connectedSsid !== valid.ssid);
+    if (confirmedMismatch) {
       await forgetAdded(addedNetId);
     }
     return Object.freeze({ status: 'ready', addressResult, wifiVerified });

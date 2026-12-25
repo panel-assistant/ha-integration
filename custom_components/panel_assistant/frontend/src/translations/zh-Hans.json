@@ -208,7 +208,6 @@
     "wifiErrorWrongPassword": "{ssid} 的密码不正确。请检查后再试一次。",
     "wifiErrorJoinFailed": "面板未能连接到 {ssid}。请检查网络名称和信号后重试，或改为在面板上设置。",
     "wifiErrorUnsupported": "该网络使用企业级或旧版安全协议，必须在面板上进行设置。",
-    "wifiErrorHiddenAndroid11": "此面板上的隐藏网络必须在面板屏幕上连接。请点击改为在面板上设置。",
     "openSetup": "打开面板设置",
     "errorHeading": "未能完成",
     "tryAgain": "重试",

@@ -208,7 +208,6 @@
     "wifiErrorWrongPassword": "Ce mot de passe n’a pas fonctionné pour {ssid}. Vérifiez-le et réessayez.",
     "wifiErrorJoinFailed": "Le panneau n’a pas pu se connecter à {ssid}. Vérifiez le nom du réseau et le signal, puis réessayez ou configurez-le sur le panneau.",
     "wifiErrorUnsupported": "Ce réseau utilise une sécurité d’entreprise ou ancienne qui doit être configurée sur le panneau.",
-    "wifiErrorHiddenAndroid11": "Les réseaux masqués sur ce panneau doivent être rejoints depuis son propre écran. Cliquez sur Configurer sur le panneau.",
     "openSetup": "Ouvrir la configuration du panneau",
     "errorHeading": "Cela n’a pas fonctionné",
     "tryAgain": "Réessayer",

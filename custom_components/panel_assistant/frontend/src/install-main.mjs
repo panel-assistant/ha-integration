@@ -440,6 +440,9 @@ async function connectPanelWifiForm(initialResult, androidSdk) {
     }
     return { ssid: (ssidInput.value ?? '').trim(), security: securitySelect.value || 'wpa2', hidden: true };
   };
+  const matchesSavedWifi = choice => Boolean(
+    savedWifi && choice.ssid === savedWifi.ssid && choice.security === savedWifi.security,
+  );
   const syncFields = ({ prefillSaved = false } = {}) => {
     const isManual = networkSelect.value === '__other__';
     manualFields.hidden = !isManual;
@@ -448,11 +451,19 @@ async function connectPanelWifiForm(initialResult, androidSdk) {
     passwordRow.hidden = !needsPassword;
     if (!needsPassword) {
       passwordInput.value = '';
-    } else if (prefillSaved && savedWifi && choice.ssid === savedWifi.ssid) {
+    } else if (prefillSaved && matchesSavedWifi(choice)) {
       passwordInput.value = savedWifi.password;
     }
   };
-  const populateNetworks = ({ preferSaved = false } = {}) => {
+  const selectionSnapshot = () => {
+    if (networkSelect.value === '__other__') {
+      return { manual: true, ssid: (ssidInput.value ?? '').trim(), security: securitySelect.value || 'wpa2' };
+    }
+    const picked = typeof networkSelect.value === 'string' && networkSelect.value.startsWith('net:')
+      ? networks[Number(networkSelect.value.slice(4))] : null;
+    return picked ? { manual: false, ssid: picked.ssid, security: picked.security } : null;
+  };
+  const populateNetworks = ({ preferSaved = false, preserve = null } = {}) => {
     if (otherOption) bindings.delete(otherOption);
     const items = networks.map((net, index) => {
       const option = document.createElement('option');
@@ -466,19 +477,46 @@ async function connectPanelWifiForm(initialResult, androidSdk) {
     bind(otherOption, ['wifiOtherNetwork']);
     items.push(otherOption);
     networkSelect.replaceChildren(...items);
+    if (preserve) {
+      if (preserve.manual && (preserve.ssid || passwordInput.value)) {
+        networkSelect.value = '__other__';
+        syncFields({ prefillSaved: false });
+        return;
+      }
+      if (!preserve.manual) {
+        const keptIndex = networks.findIndex(net => net.ssid === preserve.ssid && net.security === preserve.security);
+        if (keptIndex >= 0) {
+          networkSelect.value = `net:${keptIndex}`;
+          syncFields({ prefillSaved: false });
+          return;
+        }
+      }
+      passwordInput.value = '';
+    }
     if (preferSaved && savedWifi) {
-      const matchIndex = networks.findIndex(net => net.ssid === savedWifi.ssid);
-      if (matchIndex >= 0) {
-        networkSelect.value = `net:${matchIndex}`;
-      } else {
+      const exactIndex = networks.findIndex(net => matchesSavedWifi(net));
+      if (exactIndex >= 0) {
+        networkSelect.value = `net:${exactIndex}`;
+        syncFields({ prefillSaved: true });
+        return;
+      }
+      const sameSsidIndex = networks.findIndex(net => net.ssid === savedWifi.ssid);
+      if (sameSsidIndex >= 0) {
+        networkSelect.value = `net:${sameSsidIndex}`;
+        syncFields({ prefillSaved: false });
+        return;
+      }
+      if (!preserve) {
         networkSelect.value = '__other__';
         ssidInput.value = savedWifi.ssid;
         securitySelect.value = savedWifi.security === 'owe' ? 'open' : savedWifi.security;
+        syncFields({ prefillSaved: true });
+        return;
       }
-      syncFields({ prefillSaved: true });
-    } else if (networks.length > 0) {
+    }
+    if (networks.length > 0) {
       networkSelect.value = 'net:0';
-      syncFields({ prefillSaved: true });
+      syncFields({ prefillSaved: !preserve });
     } else {
       networkSelect.value = '__other__';
       syncFields({ prefillSaved: false });
@@ -503,7 +541,7 @@ async function connectPanelWifiForm(initialResult, androidSdk) {
   const onNetworkChange = () => {
     clearError();
     const choice = currentChoice();
-    if (savedWifi && choice.ssid === savedWifi.ssid) {
+    if (matchesSavedWifi(choice)) {
       passwordInput.value = savedWifi.password;
     } else {
       passwordInput.value = '';
@@ -530,9 +568,10 @@ async function connectPanelWifiForm(initialResult, androidSdk) {
       if (formAbort.signal.aborted) return;
       ensureCurrent();
       if (!scan.ok) { finishForm({ fallback: true }); return; }
+      const previous = selectionSnapshot();
       networks = scan.networks;
       support('wifiSettings', `scan:${networks.length}`);
-      populateNetworks({ preferSaved: Boolean(savedWifi) });
+      populateNetworks({ preferSaved: Boolean(savedWifi), preserve: previous });
       if (networks.length === 0) showStatus('wifiNoNetworksFound');
       else clearStatus();
     } catch (error) {
@@ -635,11 +674,6 @@ async function connectPanelWifiForm(initialResult, androidSdk) {
         clearStatus();
         showError('wifiErrorWrongPassword', { ssid: choice.ssid });
         passwordInput.focus?.();
-        return;
-      }
-      if (joined.status === 'hidden_unsupported') {
-        clearStatus();
-        showError('wifiErrorHiddenAndroid11');
         return;
       }
       if (joined.status === 'unsupported') {

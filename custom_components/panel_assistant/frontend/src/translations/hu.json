@@ -208,7 +208,6 @@
     "wifiErrorWrongPassword": "Ez a jelszó nem működött a(z) {ssid} hálózathoz. Ellenőrizd, és próbáld újra.",
     "wifiErrorJoinFailed": "A panel nem tudott csatlakozni a(z) {ssid} hálózathoz. Ellenőrizd a hálózat nevét és a jelerősséget, majd próbáld újra vagy állítsd be a panelen.",
     "wifiErrorUnsupported": "Ez a hálózat vállalati vagy régebbi biztonságot használ, amelyet a panelen kell beállítani.",
-    "wifiErrorHiddenAndroid11": "A rejtett hálózatokhoz ezen a panelen a panel saját képernyőjén kell csatlakozni. Kattints az Inkább a panelen állítom be gombra.",
     "openSetup": "A panel beállítófelületének megnyitása",
     "errorHeading": "A művelet nem sikerült",
     "tryAgain": "Próbálja újra",

@@ -208,7 +208,6 @@
     "wifiErrorWrongPassword": "Dieses Passwort hat für {ssid} nicht funktioniert. Prüfe es und versuche es erneut.",
     "wifiErrorJoinFailed": "Das Panel konnte sich nicht mit {ssid} verbinden. Prüfe Netzwerkname und Signal und versuche es erneut oder richte es am Panel ein.",
     "wifiErrorUnsupported": "Dieses Netzwerk verwendet Enterprise- oder ältere Sicherheit und muss direkt am Panel eingerichtet werden.",
-    "wifiErrorHiddenAndroid11": "Versteckte Netzwerke müssen auf diesem Panel direkt auf dem Bildschirm des Panels verbunden werden. Wähle Stattdessen am Panel einrichten.",
     "openSetup": "Panel-Einrichtung öffnen",
     "errorHeading": "Das hat nicht geklappt",
     "tryAgain": "Erneut versuchen",

@@ -208,7 +208,6 @@
     "wifiErrorWrongPassword": "Essa palavra-passe não funcionou para {ssid}. Verifique-a e tente novamente.",
     "wifiErrorJoinFailed": "O painel não conseguiu ligar-se a {ssid}. Verifique o nome da rede e o sinal e tente novamente ou configure no painel.",
     "wifiErrorUnsupported": "Esta rede utiliza segurança empresarial ou antiga e tem de ser configurada no painel.",
-    "wifiErrorHiddenAndroid11": "Neste painel, as redes ocultas têm de ser ligadas no ecrã do painel. Prima Configurar antes no painel.",
     "openSetup": "Abrir a configuração do painel",
     "errorHeading": "Não foi possível concluir",
     "tryAgain": "Tentar novamente",

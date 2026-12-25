@@ -208,7 +208,6 @@
     "wifiErrorWrongPassword": "Dat wachtwoord werkte niet voor {ssid}. Controleer het en probeer opnieuw.",
     "wifiErrorJoinFailed": "Het paneel kon niet verbinden met {ssid}. Controleer de netwerknaam en het signaal en probeer opnieuw, of stel het in op het paneel.",
     "wifiErrorUnsupported": "Dit netwerk gebruikt zakelijke of oudere beveiliging en moet op het paneel worden ingesteld.",
-    "wifiErrorHiddenAndroid11": "Verborgen netwerken moeten op dit paneel via het eigen scherm worden verbonden. Druk op In plaats daarvan op het paneel instellen.",
     "openSetup": "Paneelconfiguratie openen",
     "errorHeading": "Dat is niet gelukt",
     "tryAgain": "Opnieuw proberen",
