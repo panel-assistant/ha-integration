@@ -1674,7 +1674,10 @@ class EntityFilterDocuments:
                     self._published_analyses[key] = basis
                     self._pending_analyses.discard(key)
                 else:
+                    # Something changed while this was saved, and may have
+                    # asked for nothing itself. The repeat has less to save.
                     self._fence_context(key)
+                    self.schedule("refresh")
             self._notify_documents()
 
     async def async_start(self) -> None:
