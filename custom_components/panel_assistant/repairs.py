@@ -908,6 +908,11 @@ class InstallerFailureFlow(RepairsFlow):
         events = await async_failure_events(self.hass, self.issue_id)
         self._retry_judged = list(events)
         previous = saved_attempt(events)
+        if previous is None and events and "entry_id" not in events[-1]:
+            # The install's own report was not saved, but a refused Try again
+            # names the install it was for.
+            hold = events[-1]
+            previous = {**hold, "kind": "install", "job_id": hold.get("previous")}
         if previous is None:
             return "retry_cannot_prove_safe"
         try:
