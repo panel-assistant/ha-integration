@@ -508,6 +508,43 @@ async def test_typed_repair_without_a_vendor_skips_vendor_setup() -> None:
 
 
 @pytest.mark.parametrize(
+    ("vendor", "device", "deferred_setup", "expected_vendor"),
+    [
+        ("shelly", "Jenna", False, True),
+        ("shelly", "Jenna", True, False),
+        ("meta", "omni", False, False),
+        ("meta", "omni", True, False),
+    ],
+)
+async def test_typed_deferred_home_runs_shelly_vendor_setup_only_on_explicit_repair(
+    vendor: str, device: str, deferred_setup: bool, expected_vendor: bool
+) -> None:
+    shelly_home = "cloud.shelly.stargate/.activities.MainActivity"
+    commands = FakeCommands(
+        {
+            "PA_REPAIR": {**GRANTED, "vendor": vendor, "device": device},
+            "PA_HOME": {"policy": "none", "chooser": "deferred", "home": shelly_home},
+            "PA_VENDOR": {"device": vendor, "converged": "1"},
+        }
+    )
+    target = _target(commands)
+    chooser = await install_adb._async_repair_app_permissions(
+        target.local_shell,  # type: ignore[arg-type]
+        target,
+        PACKAGE_ID,
+        LAUNCH,
+        deferred_setup=deferred_setup,
+    )
+    assert chooser == "deferred"
+    expected = (
+        ["PA_REPAIR", "PA_HOME", "PA_VENDOR"]
+        if expected_vendor
+        else ["PA_REPAIR", "PA_HOME"]
+    )
+    assert [verb for verb, _args in commands.calls] == expected
+
+
+@pytest.mark.parametrize(
     ("fields", "done", "home"),
     [
         (

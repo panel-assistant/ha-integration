@@ -890,3 +890,36 @@ async def test_a_pending_home_android_did_not_refuse_stays_unfinished(
     assert tries[-1]["home_readback"] == (
         (panel.directory / "home").read_text().strip()
     )
+
+
+@pytest.mark.parametrize(
+    "home_pending", [False, True], ids=["settled", "stale_pending"]
+)
+async def test_shelly_deliberate_handback_is_never_undone_by_device_setup(
+    panel: Any, home_pending: bool
+) -> None:
+    """A deliberate hand-back to Shelly's home screen stays untouched by setup."""
+    shelly = "cloud.shelly.stargate"
+    shelly_home = f"{shelly}/.activities.MainActivity"
+    (panel.directory / "prop.ro.product.device").write_text("Jenna\n")
+    (panel.directory / f"package.{shelly}").touch()
+    (panel.directory / f"appop.{shelly}.SYSTEM_ALERT_WINDOW").write_text("allow\n")
+    (panel.directory / "home").write_text(shelly_home + "\n")
+    if home_pending:
+        # Stale pending snapshot racing with a hand-back already committed on panel.
+        (panel.directory / "handback.after.shell.offer").write_text(shelly_home + "\n")
+    panel.state.health = replace(
+        panel.state.health, setup_complete=True, home_pending=home_pending
+    )
+
+    await _pass(panel)
+
+    assert (panel.directory / "home").read_text().strip() == shelly_home
+    assert panel.state.vendor_passes == 0
+    assert (
+        panel.directory / f"appop.{shelly}.SYSTEM_ALERT_WINDOW"
+    ).read_text().strip() == "allow"
+    assert not any(
+        line.startswith("cmd package set-home-activity")
+        for line in (panel.directory / "calls").read_text().splitlines()
+    )

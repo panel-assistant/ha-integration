@@ -281,6 +281,7 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
     _setup_watch: asyncio.Task[None] | None = None
     _setup_waiter: asyncio.Task[bool] | None = None
     _setup_waited = False
+    _device_setup_owed = False
     _release_catalog_error: str | None = None
     _migration_targets: list[MigrationTarget] | None = None
     _migration_target: MigrationTarget | None = None
@@ -1093,6 +1094,8 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
         self._pending_job_id = None
         self._authorization_errors = None
         self._typed_address = None
+        self._setup_waited = False
+        self._device_setup_owed = False
 
     async def async_step_add_panel(
         self, user_input: dict[str, Any] | None = None
@@ -2187,7 +2190,9 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
             self._finalizer_job_id = None
         result = await super().async_on_create_entry(result)
         if isinstance(entry, ConfigEntry) and (
-            job_id is not None or self.source == SOURCE_USB_INSTALL
+            job_id is not None
+            or self.source == SOURCE_USB_INSTALL
+            or self._device_setup_owed
         ):
             self._owe_device_setup(entry)
         if isinstance(entry, ConfigEntry) and isinstance(
@@ -2232,6 +2237,21 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
                 self._finalizer_job_id, self.flow_id
             )
         super().async_remove()
+
+    def _owes_device_setup(self, health: PanelHealth | None = None) -> bool:
+        """Whether adding this panel owes it the post-install setup pass.
+
+        Covers network installs, USB handover, and a panel added by its
+        address whose first-run install setup never finished (pending HOME
+        takeover from an offline USB install, or walked through first-run
+        setup in this flow). Never fires for a Zeroconf discovery card,
+        which promises no panel settings will change.
+        """
+        if self._finalizer_job_id is not None or self.source == SOURCE_USB_INSTALL:
+            return True
+        if self.source != SOURCE_USER:
+            return False
+        return self._setup_waited or (health is not None and health.home_pending)
 
     def _owe_device_setup(self, entry: ConfigEntry | None) -> None:
         """The install the owner started owes its panel the device setup pass.
@@ -2443,13 +2463,12 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
             if self.unique_id is not None
             else None
         )
+        self._device_setup_owed = self._owes_device_setup(health)
         if known is not None and known.source == SOURCE_IGNORE:
             # Core skips async_on_create_entry when it replaces Ignore. The
             # explicit flow is committing now, so its other cards can close.
             close_offers(self.hass, address.stored_value, self.flow_id, pressed=True)
-            if known.unique_id is not None and (
-                self._finalizer_job_id is not None or self.source == SOURCE_USB_INSTALL
-            ):
+            if known.unique_id is not None and self._device_setup_owed:
                 # The install still owes the panel its pass, which the new
                 # entry's first setup starts.
                 async_request_device_setup_at_setup(self.hass, known.unique_id)

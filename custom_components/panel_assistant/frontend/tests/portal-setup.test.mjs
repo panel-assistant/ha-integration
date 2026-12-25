@@ -347,6 +347,25 @@ test('a Shelly Wall Display has its launcher overlay denied once, with the mode 
   } finally { p.cleanup(); }
 });
 
+test('deferred first USB setup on a Shelly Wall Display still denies its overlay and records the old mode without claiming HOME', async () => {
+  const shellyHome = `${SHELLY_LAUNCHER}/.activities.MainActivity`;
+  const p = panel({shelly: true});
+  try {
+    writeFileSync(join(p.state, 'home'), `${shellyHome}\n`);
+    writeFileSync(join(p.state, 'incomplete.setup'), '');
+    const result = await p.commission();
+    assert.equal(result.permissionsVerified, true);
+    assert.equal(result.homeChooser, 'deferred');
+    assert.equal(result.home, false);
+    assert.equal(p.read('home'), shellyHome);
+    assert.ok(!p.calls().some(call => call.startsWith('cmd package set-home-activity')));
+    assert.deepEqual(result.vendor,
+      {vendor: 'shelly', record: 'allow', launcherOverlay: 'deny', converged: true});
+    assert.equal(p.read(`appop.${SHELLY_LAUNCHER}.SYSTEM_ALERT_WINDOW`), 'deny');
+    assert.equal(p.read('shelly-record'), 'stargate_overlay=allow');
+  } finally { p.cleanup(); }
+});
+
 
 test('incomplete USB setup keeps the previous HOME and vendor settings until durable completion', async () => {
   for (const refusal of ['incomplete.setup', 'legacy.receiver', 'package.unreadable', 'receiver.query.error', 'receiver.disabled']) {

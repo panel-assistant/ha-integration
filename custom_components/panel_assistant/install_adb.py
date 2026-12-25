@@ -1384,10 +1384,9 @@ async def _async_finish_grant(
             package_id,
             grant.chooser or "unread",
         )
-    if (
-        grant.vendor_setup
-        and grant.chooser != "deferred"
-        and (not deferred_setup or grant.home)
+    if grant.vendor_setup and (
+        (not deferred_setup and (grant.chooser != "deferred" or grant.vendor_shelly))
+        or (deferred_setup and grant.chooser != "deferred" and grant.home)
     ):
         if before_write is not None:
             before_write()

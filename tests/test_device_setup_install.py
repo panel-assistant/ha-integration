@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
+from dataclasses import replace
 from types import SimpleNamespace
 from typing import Any
 from unittest.mock import AsyncMock, patch
@@ -26,6 +27,7 @@ from homeassistant.data_entry_flow import FlowResultType
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.panel_assistant import device_setup, install_executor
+from custom_components.panel_assistant.client import PanelSetupState
 from custom_components.panel_assistant.const import (
     CONF_DEVICE_SETUP,
     CONF_DEVICE_SETUP_OWED,
@@ -39,7 +41,7 @@ from custom_components.panel_assistant.const import (
 from custom_components.panel_assistant.install_jobs import InstallPhase
 from custom_components.panel_assistant.status import PanelStatus
 
-from .config_flow_helpers import _zeroconf_info
+from .config_flow_helpers import HEALTH, _connect_found, _start_step, _zeroconf_info
 from .install_executor_harness import Harness, seed_phase
 from .test_install_unfinished import (  # noqa: F401
     FLOW,
@@ -361,3 +363,274 @@ async def test_companion_install_keeps_ignore_when_host_is_claimed_during_setup(
     ).phase is InstallPhase.HEALTHY_UNCLAIMED
     executor = await install_executor.async_get_install_executor(hass)
     assert not executor.is_finalizer_active(receipt.job_id)
+
+
+@pytest.mark.parametrize("over_ignore", [False, True], ids=["new", "over_ignore"])
+async def test_adding_by_address_with_pending_home_after_offline_usb_install_owes_setup(
+    hass: HomeAssistant, passes: AsyncMock, over_ignore: bool
+) -> None:
+    """An offline USB install still owes setup when added by its address."""
+    if over_ignore:
+        MockConfigEntry(
+            domain=DOMAIN, source=SOURCE_IGNORE, unique_id=PANEL_DID, data={}
+        ).add_to_hass(hass)
+
+    async def setup_entry(hass: HomeAssistant, entry: Any) -> bool:
+        device_setup.async_reconcile(hass, entry)
+        return True
+
+    pending_health = replace(
+        HEALTH,
+        discovery_id=PANEL_DID,
+        installation_identity=True,
+        setup_complete=True,
+        home_pending=True,
+        home_pending_known=True,
+    )
+    with (
+        patch(
+            f"{FLOW}.HaPaneldClient.async_get_health",
+            AsyncMock(return_value=pending_health),
+        ),
+        patch(f"{FLOW}.HaPaneldClient.async_get_status", AsyncMock()),
+        patch(SETUP, side_effect=setup_entry),
+    ):
+        form = await _start_step(hass, "add_panel")
+        found = await hass.config_entries.flow.async_configure(
+            form["flow_id"], {CONF_ADDRESS: SEEDED_IP}
+        )
+        assert found["step_id"] == "found_panel"
+        result = await _connect_found(hass, found)
+        await hass.async_block_till_done(wait_background_tasks=True)
+
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    _assert_one_pass(passes, result["result"])
+
+
+async def test_offline_usb_panel_added_by_address_keeps_setup_owed_when_adb_unavailable(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """When ADB cannot be reached yet, setup stays owed and raises the Repair."""
+    from homeassistant.helpers import issue_registry as ir
+
+    monkeypatch.setattr(device_setup, "SETUP_RETRY_SECONDS", 0)
+    attempt = AsyncMock(return_value=None)
+    monkeypatch.setattr(device_setup, "async_attempt", attempt)
+    monkeypatch.setattr(
+        device_setup,
+        "_coordinator",
+        lambda _entry: SimpleNamespace(
+            async_refresh=AsyncMock(), reports_device_setup_complete=False
+        ),
+    )
+    pending_health = replace(
+        HEALTH,
+        discovery_id=PANEL_DID,
+        installation_identity=True,
+        setup_complete=True,
+        home_pending=True,
+        home_pending_known=True,
+    )
+    with (
+        patch(
+            f"{FLOW}.HaPaneldClient.async_get_health",
+            AsyncMock(return_value=pending_health),
+        ),
+        patch(f"{FLOW}.HaPaneldClient.async_get_status", AsyncMock()),
+        patch(SETUP, return_value=True),
+    ):
+        form = await _start_step(hass, "add_panel")
+        found = await hass.config_entries.flow.async_configure(
+            form["flow_id"], {CONF_ADDRESS: SEEDED_IP}
+        )
+        assert found["step_id"] == "found_panel"
+        result = await _connect_found(hass, found)
+        await hass.async_block_till_done(wait_background_tasks=True)
+
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    entry = result["result"]
+    assert attempt.await_count == device_setup.SETUP_ATTEMPTS
+    assert entry.data[CONF_DEVICE_SETUP_OWED] == device_setup.OWED_INSTALL
+    issue = ir.async_get(hass).async_get_issue(
+        DOMAIN, device_setup.device_setup_issue_id(entry.entry_id)
+    )
+    assert issue is not None and issue.is_fixable
+
+
+async def test_adding_unconfigured_panel_by_address_owes_setup_after_wizard(
+    hass: HomeAssistant, passes: AsyncMock
+) -> None:
+    """First-run wizard in Add panel owes setup even if home_pending cleared."""
+    initial_health = replace(
+        HEALTH,
+        discovery_id=PANEL_DID,
+        installation_identity=True,
+        setup_complete=False,
+        home_pending=True,
+        home_pending_known=True,
+    )
+    finished_health = replace(initial_health, setup_complete=True, home_pending=False)
+    states = iter(
+        [
+            PanelSetupState(complete=False, needs_user=True),
+            PanelSetupState(complete=True, needs_user=False),
+        ]
+    )
+    with (
+        patch(
+            f"{FLOW}.HaPaneldClient.async_get_health",
+            AsyncMock(side_effect=[initial_health, finished_health]),
+        ),
+        patch(
+            f"{FLOW}.HaPaneldClient.async_get_setup_state",
+            AsyncMock(side_effect=lambda: next(states)),
+        ),
+        patch(
+            f"{FLOW}.HaPaneldClient.async_get_setup_complete",
+            AsyncMock(return_value=True),
+        ),
+        patch(f"{FLOW}.async_offer_ha_url", AsyncMock()),
+        patch(f"{FLOW}.HaPaneldClient.async_get_status", AsyncMock()),
+        patch(SETUP, return_value=True),
+    ):
+        form = await _start_step(hass, "add_panel")
+        found = await hass.config_entries.flow.async_configure(
+            form["flow_id"], {CONF_ADDRESS: SEEDED_IP}
+        )
+        assert found["step_id"] == "found_unconfigured"
+        result = await hass.config_entries.flow.async_configure(
+            found["flow_id"], {"next_step_id": "panel_setup"}
+        )
+        await hass.async_block_till_done(wait_background_tasks=True)
+
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    _assert_one_pass(passes, result["result"])
+
+
+async def test_adding_already_set_up_panel_by_address_runs_no_pass(
+    hass: HomeAssistant, passes: AsyncMock
+) -> None:
+    """An already-set-up (or handed-back) panel added by address owes no pass."""
+    settled_health = replace(
+        HEALTH,
+        discovery_id=PANEL_DID,
+        installation_identity=True,
+        setup_complete=True,
+        home_pending=False,
+        home_pending_known=True,
+    )
+    with (
+        patch(
+            f"{FLOW}.HaPaneldClient.async_get_health",
+            AsyncMock(return_value=settled_health),
+        ),
+        patch(f"{FLOW}.HaPaneldClient.async_get_status", AsyncMock()),
+        patch(SETUP, return_value=True),
+    ):
+        form = await _start_step(hass, "add_panel")
+        found = await hass.config_entries.flow.async_configure(
+            form["flow_id"], {CONF_ADDRESS: SEEDED_IP}
+        )
+        assert found["step_id"] == "found_panel"
+        result = await _connect_found(hass, found)
+        await hass.async_block_till_done(wait_background_tasks=True)
+
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    entry = result["result"]
+    passes.assert_not_awaited()
+    assert CONF_DEVICE_SETUP_OWED not in entry.data
+
+
+async def test_zeroconf_discovery_still_runs_no_pass_even_with_home_pending(
+    hass: HomeAssistant, passes: AsyncMock
+) -> None:
+    """Confirm discovered panel promises no panel settings will change."""
+    pending_health = replace(
+        HEALTH,
+        discovery_id=PANEL_DID,
+        installation_identity=True,
+        setup_complete=True,
+        home_pending=True,
+        home_pending_known=True,
+    )
+    with (
+        patch(
+            f"{FLOW}.HaPaneldClient.async_get_health",
+            AsyncMock(return_value=pending_health),
+        ),
+        patch(f"{FLOW}.HaPaneldClient.async_get_status", AsyncMock()),
+        patch(SETUP, return_value=True),
+        patch(f"{DISCOVERY}._SERIAL_RECHECK_SECONDS", 0.05),
+    ):
+        card = await hass.config_entries.flow.async_init(
+            DOMAIN,
+            context={"source": SOURCE_ZEROCONF},
+            data=_zeroconf_info(discovery_id=PANEL_DID, host=SEEDED_IP),
+        )
+        assert card["step_id"] == "confirm_discovery"
+        result = await hass.config_entries.flow.async_configure(card["flow_id"], {})
+        await hass.async_block_till_done(wait_background_tasks=True)
+
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    entry = result["result"]
+    passes.assert_not_awaited()
+    assert CONF_DEVICE_SETUP_OWED not in entry.data
+
+
+async def test_backing_out_of_unconfigured_panel_resets_setup_wait_flag(
+    hass: HomeAssistant, passes: AsyncMock
+) -> None:
+    """Going back from an unconfigured panel to a settled panel runs no setup pass."""
+    unconfigured = replace(
+        HEALTH,
+        discovery_id=PANEL_DID,
+        installation_identity=True,
+        setup_complete=False,
+        home_pending=True,
+        home_pending_known=True,
+    )
+    settled = replace(
+        HEALTH,
+        discovery_id="e" * 64,
+        installation_identity=True,
+        setup_complete=True,
+        home_pending=False,
+        home_pending_known=True,
+    )
+    with (
+        patch(
+            f"{FLOW}.HaPaneldClient.async_get_health",
+            AsyncMock(side_effect=[unconfigured, settled, settled]),
+        ),
+        patch(
+            f"{FLOW}.HaPaneldClient.async_get_setup_state",
+            AsyncMock(
+                side_effect=[
+                    PanelSetupState(complete=False, needs_user=True),
+                    PanelSetupState(complete=True, needs_user=False),
+                    PanelSetupState(complete=True, needs_user=False),
+                ]
+            ),
+        ),
+        patch(f"{FLOW}.HaPaneldClient.async_get_status", AsyncMock()),
+        patch(SETUP, return_value=True),
+    ):
+        form = await _start_step(hass, "add_panel")
+        first = await hass.config_entries.flow.async_configure(
+            form["flow_id"], {CONF_ADDRESS: SEEDED_IP}
+        )
+        assert first["step_id"] == "found_unconfigured"
+        back = await hass.config_entries.flow.async_configure(
+            first["flow_id"], {"next_step_id": "add_panel"}
+        )
+        assert back["step_id"] == "add_panel"
+        second = await hass.config_entries.flow.async_configure(
+            back["flow_id"], {CONF_ADDRESS: SEEDED_IP}
+        )
+        assert second["step_id"] == "found_panel"
+        result = await _connect_found(hass, second)
+        await hass.async_block_till_done(wait_background_tasks=True)
+
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    passes.assert_not_awaited()
+    assert CONF_DEVICE_SETUP_OWED not in result["result"].data
