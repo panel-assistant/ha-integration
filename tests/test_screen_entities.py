@@ -1,7 +1,9 @@
 # ruff: noqa: F811 -- imported pytest fixtures are also test arguments.
 """The panel's screenshot and current page, through a real panel session."""
 
+from collections.abc import Iterator
 from typing import Any
+from unittest.mock import patch
 
 import pytest
 from homeassistant.components.camera import async_get_image
@@ -9,6 +11,7 @@ from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.entity import Entity
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.panel_assistant.const import DOMAIN
@@ -95,8 +98,10 @@ async def test_both_stay_off_until_the_owner_turns_them_on(
 
 
 @pytest.fixture
-def enabled(entity_registry_enabled_by_default: None) -> None:
-    """Both entities, as an owner who turned them on has them."""
+def enabled() -> Iterator[None]:
+    """The owner's choice to use both entities, made before they are added."""
+    with patch.object(Entity, "entity_registry_enabled_default", True):
+        yield
 
 
 async def test_the_page_follows_the_panel(
