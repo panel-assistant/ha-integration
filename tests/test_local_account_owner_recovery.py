@@ -232,7 +232,11 @@ async def test_fresh_installation_requires_owner_to_remove_old_entry_at_same_add
         found = await hass.config_entries.flow.async_configure(
             form["flow_id"], {CONF_ADDRESS: STORED}
         )
-        added = await _connect_found(hass, found)
+        asked = await _connect_found(hass, found)
+        assert asked["step_id"] == "replaces"
+        added = await hass.config_entries.flow.async_configure(
+            asked["flow_id"], {"replaces": "none"}
+        )
         assert added["type"] is FlowResultType.CREATE_ENTRY
         await hass.async_block_till_done()
 
