@@ -1,13 +1,17 @@
 """How much a panel writes to its flash storage, shown daily and warned about."""
 
 import asyncio
+from datetime import timedelta
 from typing import Any
+from unittest.mock import patch
 
 import pytest
+from homeassistant.config_entries import ConfigEntryDisabler
 from homeassistant.const import EVENT_HOMEASSISTANT_FINAL_WRITE
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import issue_registry as ir
+from homeassistant.util import dt as dt_util
 
 from custom_components.panel_assistant.const import DOMAIN
 from custom_components.panel_assistant.panel_storage import async_setup_panel_storage
@@ -32,6 +36,7 @@ class _Panel:
     def __init__(self, hass: HomeAssistant, entry: Any, total_bytes: int) -> None:
         self.hass, self.entry, self.total_bytes = hass, entry, total_bytes
         self.now, self.written_kb = FIRST, START_KB
+        self.room: int | None = None
 
     async def report(
         self, *, hours: float = 0, mib: int = 0, count_only: bool = False
@@ -40,6 +45,7 @@ class _Panel:
         self.written_kb += mib * 1024
         usage = _usage(self.now, 400_000_000)
         usage["total_bytes"] = self.total_bytes
+        usage["max_app_update_bytes"] = self.room
         if count_only:
             usage = _unknown_usage(self.now)
         usage["emmc"] = {"ext4_lifetime_write_kbytes": self.written_kb}
@@ -255,3 +261,58 @@ async def test_the_warning_goes_with_the_panel(panel: _Panel) -> None:
 
     await panel.hass.config_entries.async_remove(panel.entry.entry_id)
     assert panel.warning is None
+
+
+@pytest.mark.parametrize("reading", [False, True], ids=["idle", "mid-poll"])
+async def test_disabling_the_panel_withdraws_the_warning_until_it_is_enabled(
+    panel: _Panel, reading: bool
+) -> None:
+    """A poll that outlasts the disabling must not raise either warning again."""
+    hass, entry_id = panel.hass, panel.entry.entry_id
+
+    def listed() -> set[str | None]:
+        return {
+            issue.translation_key
+            for (domain, _), issue in ir.async_get(hass).issues.items()
+            if domain == DOMAIN and issue.active
+        }
+
+    warnings = {"panel_storage_writes", "panel_storage_low"}
+    panel.room = 0
+    for _ in range(3):
+        await panel.day(4000)
+    assert warnings <= listed()
+    kept = listed() - warnings
+    ir.async_create_issue(
+        hass,
+        DOMAIN,
+        "unrelated",
+        is_fixable=False,
+        severity=ir.IssueSeverity.WARNING,
+        translation_key="unrelated",
+    )
+    coordinator = panel.entry.runtime_data.coordinator
+
+    async def disable() -> None:
+        await hass.config_entries.async_set_disabled_by(
+            entry_id, ConfigEntryDisabler.USER
+        )
+        await hass.async_block_till_done()
+
+    if reading:
+        # A panel without a session is asked for its account at the end of a poll.
+        coordinator._no_session_since = dt_util.utcnow() - timedelta(days=1)
+        with patch.object(
+            coordinator.client, "async_get_configured_ha_url", side_effect=disable
+        ) as late:
+            await panel.report(hours=6, mib=1000)
+        assert panel.entry.disabled_by is ConfigEntryDisabler.USER
+        late.assert_awaited()
+    else:
+        await disable()
+    assert listed() == kept | {"unrelated"}
+
+    await hass.config_entries.async_set_disabled_by(entry_id, None)
+    await hass.async_block_till_done()
+    await panel.report(hours=6, mib=1000)
+    assert warnings <= listed()
