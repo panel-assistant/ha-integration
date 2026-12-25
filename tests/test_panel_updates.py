@@ -39,7 +39,12 @@ from custom_components.panel_assistant.app_identity import PACKAGE_ID
 from custom_components.panel_assistant.client import normalize_address
 from custom_components.panel_assistant.client_errors import CannotConnectError
 from custom_components.panel_assistant.const import DOMAIN, LOADED_AT
-from custom_components.panel_assistant.failure_store import _DATA_KEY, _failure_store
+from custom_components.panel_assistant.failure_reports import async_support_report
+from custom_components.panel_assistant.failure_store import (
+    _DATA_KEY,
+    _failure_store,
+    async_unproven_app_builds,
+)
 from custom_components.panel_assistant.install_retry import RetrySafetyHold
 from custom_components.panel_assistant.issue_ids import panel_failure_issue_id
 from custom_components.panel_assistant.panel_updates import (
@@ -1327,14 +1332,8 @@ async def test_the_others_continue_once_the_unproven_build_is_dealt_with(
     assert (garage.installs, porch.installs) == ([installed], [installed])
 
 
-async def test_a_newer_build_proven_on_the_held_panel_lets_the_others_have_the_older(
-    hass: HomeAssistant, hass_storage: dict[str, Any]
-) -> None:
-    """A decision, not a consequence: no panel has shown it runs the older build."""
-    _, (attic, garage, porch) = await _three(hass, hass_storage, "unproven")
-    assert (garage.installs, porch.installs) == ([], [])
-
-    # The owner installs a newer release there, and the panel comes back on it.
+async def _comes_back_on_a_newer_build(hass: HomeAssistant, attic: _SentPanel) -> None:
+    """The owner installs a newer release there, and the panel comes back on it."""
     attic._attr_installed_version = attic._attr_latest_version = "1.2.0"
     newer = ReleaseArtifact("v1.2.0", "1.2.0", "a.apk", "https://x.invalid", "2" * 64)
     await async_record_apk_submission(hass, "a", "1.2.0", newer)
@@ -1352,7 +1351,39 @@ async def test_a_newer_build_proven_on_the_held_panel_lets_the_others_have_the_o
         installed_artifact=newer,
     )
     await hass.async_block_till_done()
+
+
+async def test_a_newer_build_proven_on_the_held_panel_lets_the_others_have_the_older(
+    hass: HomeAssistant, hass_storage: dict[str, Any]
+) -> None:
+    """A decision, not a consequence: no panel has shown it runs the older build."""
+    _, (attic, garage, porch) = await _three(hass, hass_storage, "unproven")
+    assert (garage.installs, porch.installs) == ([], [])
+    await _comes_back_on_a_newer_build(hass, attic)
     assert (garage.installs, porch.installs) == (["1.1.0"], ["1.1.0"])
+
+
+@pytest.mark.parametrize("sent", [False, True], ids=["not-downloaded", "unanswered"])
+async def test_a_newer_update_still_failed_keeps_its_repair_but_not_the_older_hold(
+    hass: HomeAssistant, hass_storage: dict[str, Any], sent: bool
+) -> None:
+    """The panel runs 1.2.0: that settles 1.1.0, and says nothing about 1.3.0."""
+    _, (attic, garage, porch) = await _three(hass, hass_storage, "unproven")
+    if sent:
+        newest = ReleaseArtifact("v1.3.0", "1.3.0", "a.apk", "https://x", "3" * 64)
+        await async_record_apk_submission(hass, "a", "1.3.0", newest)
+    await async_record_update_failure(
+        hass, "a", "Attic", "1.3.0", HomeAssistantError("The update failed")
+    )
+    assert (garage.installs, porch.installs) == ([], [])
+    await _comes_back_on_a_newer_build(hass, attic)
+    assert (garage.installs, porch.installs) == (["1.1.0"], ["1.1.0"])
+
+    issue_id = panel_failure_issue_id("update:a")
+    assert ir.async_get(hass).async_get_issue(DOMAIN, issue_id) is not None
+    assert "1.3.0" in await async_support_report(hass, issue_id)
+    held = (await async_unproven_app_builds(hass, ["a"])).get("a", set())
+    assert {build.version for build in held} == ({"1.3.0"} if sent else set())
 
 
 async def test_a_build_unproven_again_after_the_owner_cleared_it_stops_the_others_again(
