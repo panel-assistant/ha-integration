@@ -815,6 +815,7 @@
     "groupEarlier": "Starší verze profilu {profile}",
     "groupCustom": "Další vlastní profily",
     "groupSupplied": "Další dodané profily",
+    "groupOtherHardware": "Does not match this panel",
     "readOnlyVersion": "Verze {label} (pouze pro čtení)",
     "usedBy": "Používají jej: {panels}.",
     "yamlLines": "YAML profilu · počet řádků: {count}",

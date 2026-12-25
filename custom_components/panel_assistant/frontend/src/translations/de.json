@@ -815,6 +815,7 @@
     "groupEarlier": "Frühere Versionen von {profile}",
     "groupCustom": "Andere benutzerdefinierte Profile",
     "groupSupplied": "Andere mitgelieferte Profile",
+    "groupOtherHardware": "Does not match this panel",
     "readOnlyVersion": "Version {label} (schreibgeschützt)",
     "usedBy": "Wird von {panels} verwendet.",
     "yamlLines": "Profil-YAML · {count} Zeilen",
