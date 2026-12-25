@@ -1,4 +1,4 @@
-"""Panels that opened a session that no entry accepts.
+"""Panels that opened a session but have no entry to accept it.
 
 Such a panel can reach Home Assistant. When adding it at the same address then
 fails on its app port, the firewall stops Home Assistant reaching the panel,
@@ -13,7 +13,6 @@ from datetime import datetime, timedelta
 from ipaddress import IPv4Address, IPv6Address, ip_address
 from typing import Final
 
-from homeassistant.config_entries import SOURCE_IGNORE
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.util import dt as dt_util
 
@@ -27,6 +26,8 @@ DATA_REFUSED_HELLOS: Final = "refused_hellos"
 # panel has stopped calling in, and an add attempt is not explained by it.
 REFUSED_HELLO_TTL: Final = timedelta(minutes=30)
 MAX_REFUSED_HELLOS: Final = 16
+_DATA_REFUSED_CALLS: Final = "refused_calls"
+_MAX_REFUSED_CALLS: Final = 64
 
 
 @dataclass(frozen=True, slots=True)
@@ -90,8 +91,6 @@ def async_record_refused_hello(
     # A removed panel keeps calling until it is reset; that was the owner's
     # choice, so it is noted once a window, not raised as a warning.
     removed = code == ERR_ENTRY_REMOVED
-    entry = hass.config_entries.async_entry_for_domain_unique_id(DOMAIN, did)
-    listed = entry is not None and entry.source != SOURCE_IGNORE
     _LOGGER.log(
         logging.INFO if removed else logging.WARNING,
         "Panel Assistant refused a panel session: error=%s panel=%s "
@@ -100,11 +99,7 @@ def async_record_refused_hello(
         did,
         ",".join(addresses) or "none reported",
         peer or "unknown",
-        "its entry was removed"
-        if removed
-        else "add the panel to accept it"
-        if not listed
-        else "its entry does not accept it as it is now",
+        "its entry was removed" if removed else "add the panel to accept it",
     )
 
 
@@ -112,12 +107,30 @@ def async_record_refused_hello(
 def async_forget_refused_hello(hass: HomeAssistant, did: str) -> None:
     """Forget a panel whose session is now accepted."""
     hass.data.get(DOMAIN, {}).get(DATA_REFUSED_HELLOS, {}).pop(did, None)
+    _refused_calls(hass).pop(did, None)
+
+
+def _refused_calls(hass: HomeAssistant) -> dict[str, datetime]:
+    calls: dict[str, datetime] = hass.data.setdefault(DOMAIN, {}).setdefault(
+        _DATA_REFUSED_CALLS, {}
+    )
+    return calls
 
 
 @callback
-def async_refused_hello_of(hass: HomeAssistant, did: str) -> RefusedHello | None:
-    """Return this panel's latest refused hello."""
-    return _sightings(hass).get(did)
+def async_note_call(hass: HomeAssistant, did: str) -> None:
+    """Count a hello as refused, for whatever reason, until it is accepted."""
+    calls = _refused_calls(hass)
+    calls.pop(did, None)
+    calls[did] = dt_util.utcnow()
+    if len(calls) > _MAX_REFUSED_CALLS:
+        del calls[next(iter(calls))]
+
+
+@callback
+def async_last_refused_call(hass: HomeAssistant, did: str) -> datetime | None:
+    """When this panel last called without being accepted since."""
+    return _refused_calls(hass).get(did)
 
 
 @callback

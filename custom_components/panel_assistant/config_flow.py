@@ -151,15 +151,16 @@ from .release_catalog import async_list_install_choices, async_resolve_install_c
 from .removed_panels import PanelPlace, RemovedPanels, async_load_removed_panels
 from .repairs_upgrade import ISSUE_OLD_APP_NEEDS_090, runs_old_app
 from .replacement import (
-    REASON_ALIVE,
+    REASON_BUSY,
     REASON_CHANGED,
     ReplaceRefusedError,
     async_replace,
 )
 from .replacement_offer import (
-    async_place_labels,
+    async_common_texts,
     async_replaceable,
     async_sign_of_life,
+    place_labels,
     place_name,
     same_device,
     taken_entity_ids,
@@ -1153,8 +1154,6 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
         self._setup_waited = False
         self._setup_incomplete_panel = None
         self._device_setup_owed = False
-        self._replaces = None
-        self._asked = None
 
     async def async_step_add_panel(
         self, user_input: dict[str, Any] | None = None
@@ -2143,11 +2142,7 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
 
         health = result.health
         did = health.discovery_id
-        known = (
-            self.hass.config_entries.async_entry_for_domain_unique_id(DOMAIN, did)
-            if did is not None
-            else None
-        )
+        known = self._entry_of(health)
         if known is None or known.source == SOURCE_IGNORE:
             try:
                 step = await self._async_replacement_step(self._pending_address, health)
@@ -2161,6 +2156,7 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
                 executor.release_finalizer(receipt.job_id, self.flow_id)
                 self._finalizer_job_id = None
                 return step
+            known = self._entry_of(health)
         data: dict[str, Any] = {CONF_ADDRESS: receipt.target.address}
         # Determine account handoff eligibility while historical Ignore still
         # exists and the flow still carries its original discovery identity.
@@ -2181,7 +2177,7 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
         ):
             data[CONF_LOCAL_ACCOUNT_SETUP_DID] = did
 
-        if self._takes_place:
+        if self._takes_place and not self._is_listed_elsewhere(known):
             data[CONF_INSTALL_IDENTITY] = True
             self._device_setup_owed = True
             return await self._async_take_place(self._pending_address, data)
@@ -2513,38 +2509,50 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
         """Whether the owner chose a place for this panel."""
         return self._replaces not in (None, _EXTRA_PANEL)
 
-    async def _async_may_replace(self, health: PanelHealth) -> bool:
-        """Whether to ask: a window is open, and some panel is silent or deleted."""
-        asked = self._asked
-        return (
-            (
-                asked is None
-                or self._replaces is None
-                or asked.did != health.discovery_id
-            )
-            and self.source not in (SOURCE_USB_INSTALL, "repair_finalize")
-            and health.installation_identity
-            and health.discovery_id is not None
-            and bool(await async_replaceable(self.hass, health.discovery_id))
+    def _entry_of(self, health: PanelHealth) -> ConfigEntry | None:
+        """The entry with this panel's identity, which may be an ignored card's."""
+        if health.discovery_id is None:
+            return None
+        return self.hass.config_entries.async_entry_for_domain_unique_id(
+            DOMAIN, health.discovery_id
         )
+
+    def _is_listed_elsewhere(self, known: ConfigEntry | None) -> bool:
+        """Whether the panel was added meanwhile, and not to the chosen place."""
+        return (
+            known is not None
+            and known.source != SOURCE_IGNORE
+            and known.entry_id != self._replaces
+        )
+
+    async def _async_places_for(self, health: PanelHealth) -> dict[str, PanelPlace]:
+        """What this panel could replace; nothing where no window can ask."""
+        if (
+            self.source in (SOURCE_USB_INSTALL, "repair_finalize")
+            or not health.installation_identity
+            or health.discovery_id is None
+        ):
+            return {}
+        return await async_replaceable(self.hass, health.discovery_id)
 
     async def async_is_silent(self, entry: ConfigEntry, health: PanelHealth) -> bool:
         """Whether this entry's own panel is gone from the address it had."""
         return (
-            self.source not in (SOURCE_USB_INSTALL, "repair_finalize")
-            and health.installation_identity
-            and health.discovery_id not in (None, entry.unique_id)
+            health.discovery_id != entry.unique_id
             and not reinstalled(self.hass, entry, health)
-            and entry.entry_id
-            in await async_replaceable(self.hass, str(health.discovery_id))
+            and entry.entry_id in await self._async_places_for(health)
         )
 
     async def _async_replacement_step(
         self, address: PanelAddress, health: PanelHealth
     ) -> ConfigFlowResult | None:
         """The question, or why the chosen place cannot be taken; None to go on."""
-        if await self._async_may_replace(health):
-            return await self._async_ask_replaces(address, health)
+        if self._asked is None or self._asked.did != health.discovery_id:
+            self._replaces = None
+        if self._replaces is None:
+            places = await self._async_places_for(health)
+            if places:
+                return await self._async_ask_replaces(address, health, places)
         if self._asked is None or not self._takes_place:
             return None
         place = await self._async_chosen_place(self._asked)
@@ -2555,18 +2563,16 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
         return None
 
     async def _async_ask_replaces(
-        self, address: PanelAddress, health: PanelHealth
+        self, address: PanelAddress, health: PanelHealth, places: dict[str, PanelPlace]
     ) -> ConfigFlowResult:
         """Ask whether this panel is an extra one or takes another's place."""
-        did = health.discovery_id
-        assert did is not None
-        places = await async_replaceable(self.hass, did)
+        assert health.discovery_id is not None
         self._pending_address = address
-        self._replaces = None
-        self._asked = _Question(did, places)
+        self._asked = _Question(health.discovery_id, places)
+        texts = await async_common_texts(self.hass)
         labels = {
-            _EXTRA_PANEL: await self._async_common_text("replace_none"),
-            **await async_place_labels(self.hass, places),
+            _EXTRA_PANEL: texts["replace_none"],
+            **place_labels(self.hass, places, texts),
         }
         # The same device under a new identity can only be replacing itself.
         likely = next(
@@ -2599,8 +2605,11 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         """Take the answer; a place needs the owner's consent first."""
-        if self._asked is None or user_input is None:
+        if self._asked is None:
             return self.async_abort(reason="unknown")
+        if user_input is None:
+            # Home Assistant opens a card again without an answer.
+            return await self._async_look_again()
         self._replaces = user_input["replaces"]
         if self._takes_place:
             return await self.async_step_replace_confirm()
@@ -2650,7 +2659,7 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
         self, place: PanelPlace, error: str | None = None
     ) -> ConfigFlowResult:
         taken = taken_entity_ids(self.hass, place)
-        note = await self._async_common_text("replace_taken") if taken else ""
+        note = (await async_common_texts(self.hass))["replace_taken"]
         return self.async_show_form(
             step_id="replace_confirm",
             data_schema=vol.Schema({}),
@@ -2663,18 +2672,12 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
             errors={"base": error} if error is not None else None,
         )
 
-    async def _async_common_text(self, key: str) -> str:
-        strings = await async_get_translations(
-            self.hass, self.hass.config.language, "common", [DOMAIN]
-        )
-        return strings[f"component.{DOMAIN}.common.{key}"]
-
     async def _async_take_place(
         self, address: PanelAddress, data: dict[str, Any]
     ) -> ConfigFlowResult:
         """Give this panel the place its owner chose, and end what the flow owes."""
         assert self._asked is not None
-        place = await self._async_chosen_place(self._asked)
+        asked, place = self._asked, await self._async_chosen_place(self._asked)
         job_id, executor = self._finalizer_job_id, self._install_executor
         # The move hands the lease back itself: closing the window must not.
         self._finalizer_job_id = None
@@ -2687,23 +2690,23 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
                 )
             await self._async_panel_added(entry)
 
-        try:
-            if place is None:
-                raise ReplaceRefusedError(REASON_CHANGED)
-            await async_replace(self.hass, place, self._asked.did, data, added)
-        except Exception as err:
-            if job_id is not None and executor is not None:
-                executor.release_finalizer(job_id, self.flow_id)
-            if not isinstance(err, ReplaceRefusedError):
+        async def move() -> None:
+            try:
+                if place is None:
+                    raise ReplaceRefusedError(REASON_CHANGED)
+                await async_replace(self.hass, place, asked.did, data, added)
+            except Exception:
+                if job_id is not None and executor is not None:
+                    executor.release_finalizer(job_id, self.flow_id)
                 raise
-            if place is None or err.reason == REASON_CHANGED:
-                return self._place_is_gone(self._asked)
-            return await self._async_show_replace_confirm(
-                place,
-                "old_panel_answers"
-                if err.reason == REASON_ALIVE
-                else "replacement_busy",
-            )
+
+        try:
+            # The browser can drop the request at any moment.
+            await asyncio.shield(self.hass.async_create_task(move()))
+        except ReplaceRefusedError as err:
+            if place is not None and err.reason == REASON_BUSY:
+                return await self._async_show_replace_confirm(place, "replacement_busy")
+            return self._place_is_gone(asked)
         return self.async_abort(reason="replacement_successful")
 
     async def _async_confirm_readd_request(
@@ -2797,6 +2800,9 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
             if self.unique_id is not None
             else None
         )
+        if self._is_listed_elsewhere(known):
+            # Core would delete that entry to make way for this one.
+            return self.async_abort(reason="already_configured")
         self._device_setup_owed = self._owes_device_setup(address, health)
         if known is not None and known.source == SOURCE_IGNORE:
             # Core skips async_on_create_entry when it replaces Ignore. The

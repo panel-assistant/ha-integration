@@ -16,10 +16,15 @@ from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import CONF_ADDRESS
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.translation import async_get_translations
 from homeassistant.util import dt as dt_util
 
-from custom_components.panel_assistant import config_flow, transport_sessions
+from custom_components.panel_assistant import (
+    config_flow,
+    replacement,
+    transport_sessions,
+)
 from custom_components.panel_assistant.client import (
     HaPaneldClient,
     PanelHealth,
@@ -30,6 +35,7 @@ from custom_components.panel_assistant.discovery import markdown_literal
 from custom_components.panel_assistant.install_jobs import InstallPhase
 from custom_components.panel_assistant.install_network import PinnedPanelTarget
 
+from . import replaced_panel_helpers
 from .config_flow_helpers import _start_step, _zeroconf_info
 from .config_flow_helpers import install_network_pin as install_network_pin
 from .config_flow_helpers import install_release_catalog as install_release_catalog
@@ -38,6 +44,7 @@ from .replaced_panel_helpers import (
     EXTRA,
     FRESH,
     THIRD,
+    CoreFile,
     Home,
     changes,
     ignored,
@@ -53,7 +60,7 @@ from .test_config_flow import (
 from .test_local_account_transport import hass_storage as hass_storage
 from .test_reinstalled_panel import _health
 from .test_reinstalled_panel import network as network
-from .test_replaced_panel import LISTED_OR_DELETED, _broken, _loaded
+from .test_replaced_panel import LISTED_OR_DELETED, SIGN_IN, _broken, _loaded
 from .test_replaced_panel import expected_lingering_timers as expected_lingering_timers
 from .test_replaced_panel import home as home
 from .test_transport import forced_socket_cleanup as forced_socket_cleanup
@@ -204,6 +211,9 @@ async def test_a_discovered_panel_asks_too(home: Home, new) -> None:
     assert card["step_id"] == "confirm_discovery"
     question = await _send(home, card)
     assert set(_offered(question)) == {NONE, entry_id}
+    # Closed at the question and opened again, the card asks it again.
+    question = await home.hass.config_entries.flow.async_configure(card["flow_id"])
+    assert set(_offered(question)) == {NONE, entry_id}
 
     end = await _send(home, await _send(home, question, replaces=entry_id))
 
@@ -212,9 +222,45 @@ async def test_a_discovered_panel_asks_too(home: Home, new) -> None:
     assert not home.hass.config_entries.flow.async_progress_by_handler(DOMAIN)
 
 
-async def test_nothing_is_asked_while_every_panel_answers(home: Home) -> None:
-    """A household without a silent or deleted panel meets no new step."""
-    await home.add(BROKEN)
+async def test_a_card_is_closed_when_its_panel_takes_a_place_by_address(
+    home: Home,
+) -> None:
+    """The owner saw the card, and typed the address all the same."""
+    entry_id, _, _ = await _broken(home)
+    await _silent(home, entry_id)
+    home.switch_on(NEXT)
+    await home.hass.config_entries.flow.async_init(
+        DOMAIN,
+        context={"source": "zeroconf"},
+        data=_zeroconf_info(host=NEXT.address),
+    )
+
+    await _send(
+        home, await _send(home, await _add_by_address(home, NEXT), replaces=entry_id)
+    )
+
+    assert home.entry(entry_id).unique_id == NEXT.did
+    assert not home.hass.config_entries.flow.async_progress_by_handler(DOMAIN)
+
+
+@pytest.mark.parametrize("why", ["it answers", "unfinished", "no lasting identity"])
+async def test_a_panel_that_cannot_give_its_place_is_not_offered(
+    home: Home, why: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """With nothing to offer, the window has no new step."""
+    entry_id, _ = await home.add(BROKEN)
+    if why == "unfinished":
+        monkeypatch.setattr(replacement, "_SAVE_POLL", 60)
+        await home.give(entry_id, THIRD)
+        home.switch_off(THIRD)
+    elif why == "no lasting identity":
+        entry = home.entry(entry_id)
+        data = {**entry.data, "installation_identity": False}
+        home.hass.config_entries.async_update_entry(entry, data=data)
+        home.switch_off(BROKEN)
+    if why != "it answers":
+        await home.poll(entry_id)
+        await _silent(home, entry_id)
 
     end = await _add_by_address(home, NEXT)
 
@@ -257,15 +303,28 @@ async def test_an_old_panel_that_answers_keeps_its_place(
     assert end["reason"] == "replacement_successful"
 
 
-async def test_a_deleted_panel_that_still_calls_keeps_its_place(home: Home) -> None:
-    """Home Assistant cannot reach it, but it opened a connection just now."""
-    entry_id, _, _ = await _broken(home, deleted=True)
+@pytest.mark.parametrize("why", ["deleted", "deleted, answers", "app too old"])
+async def test_an_old_panel_that_still_calls_keeps_its_place(
+    home: Home, why: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Whatever it was told when it opened a connection just now."""
+    entry_id, _, _ = await _broken(home, deleted=why != "app too old")
+    await _silent(home, entry_id)
     consent = await _send(home, await _add_by_address(home, NEXT), replaces=entry_id)
+    if why == "app too old":
+        hello = replaced_panel_helpers._hello
+        old = {"protocol": {"min": 99, "max": 99}}
+        monkeypatch.setattr(
+            replaced_panel_helpers, "_hello", lambda channels: hello(channels) | old
+        )
+    elif why == "deleted, answers":
+        home.switch_on(BROKEN)
     assert await home.call(BROKEN) != "accepted"
     before = await home.stored()
 
     refused = await _send(home, consent)
 
+    # It is told how long to wait for one that calls, also when it answers too.
     assert refused["errors"] == {"base": "old_panel_called"}
     assert await home.stored() == before
 
@@ -311,11 +370,21 @@ async def test_a_place_given_away_in_another_window_stays_there(
     assert changes(was, home.place(entry_id, without=EXTRA)) == {}
 
 
-async def test_the_consent_names_the_entity_ids_that_are_gone(home: Home) -> None:
+@pytest.mark.parametrize("by", ["a state", "an entity"])
+async def test_the_consent_names_the_entity_ids_that_are_gone(
+    home: Home, by: str
+) -> None:
     """Something else took one of a deleted panel's entity IDs."""
     entry_id, was, _ = await _broken(home, deleted=True)
     taken = sorted(was["entities"])[0]
-    home.hass.states.async_set(taken, "on")
+    if by == "a state":
+        home.hass.states.async_set(taken, "on")
+    else:
+        domain, name = taken.split(".")
+        other = er.async_get(home.hass).async_get_or_create(
+            domain, "demo", "x", suggested_object_id=name
+        )
+        assert other.entity_id == taken
 
     consent = await _send(home, await _add_by_address(home, NEXT), replaces=entry_id)
 
@@ -345,6 +414,36 @@ async def test_a_window_left_at_the_question_cannot_add_the_panel_twice(
     await home.saved(entry_id)
     assert changes(was, home.place(entry_id, without=EXTRA)) == {}
     assert await home.offers_undo(entry_id)
+
+
+async def test_an_extra_panel_never_deletes_a_finished_replacement(home: Home) -> None:
+    """Both answers were given while the other window still looked at the panel."""
+    entry_id, was, _ = await _broken(home)
+    await _silent(home, entry_id)
+    extra = await _add_by_address(home, NEXT)
+    consent = await _send(home, await _add_by_address(home, NEXT), replaces=entry_id)
+    reads, answer = [], asyncio.Event()
+
+    async def setup_state(*_: Any) -> PanelSetupState:
+        reads.append(1)
+        if len(reads) == 1:
+            await answer.wait()
+        return PanelSetupState(complete=True, accepts_handover=True)
+
+    with patch.object(HaPaneldClient, "async_get_setup_state", setup_state):
+        slow = asyncio.ensure_future(_send(home, extra, replaces=NONE))
+        await until(lambda: reads, "the first window reads the panel")
+        configure = home.hass.config_entries.flow.async_configure
+        assert (await configure(consent["flow_id"], {}))["reason"] == (
+            "replacement_successful"
+        )
+        answer.set()
+        end = await slow
+
+    assert (end["type"], end["reason"]) == ("abort", "already_configured")
+    assert _listed(home) == [entry_id]
+    assert await home.call(NEXT) == "accepted"
+    assert changes(was, home.place(entry_id, without=EXTRA)) == {}
 
 
 @LISTED_OR_DELETED
@@ -395,9 +494,12 @@ async def test_the_new_panel_is_looked_at_again_after_the_answer(
     assert home.place(entry_id) == was
 
 
-async def test_a_listed_panel_that_still_calls_keeps_its_place(home: Home) -> None:
+@SIGN_IN
+async def test_a_listed_panel_that_still_calls_keeps_its_place(
+    home: Home, managed: bool
+) -> None:
     """The new panel has its old address, so its entry refuses its calls."""
-    entry_id, was, grant = await _broken(home, managed=False)
+    entry_id, was, grant = await _broken(home, managed=managed)
     await _silent(home, entry_id)
     new = replace(FRESH, address=BROKEN.address)
     consent = await _send(home, await _add_by_address(home, new), replaces=entry_id)
@@ -422,6 +524,9 @@ async def test_the_wait_the_window_asks_for_is_long_enough(home: Home) -> None:
     text = strings[f"component.{DOMAIN}.config.error.old_panel_called"]
     minutes = re.search(r"wait (\d+) minutes", text)
     assert minutes is not None
+    with later(timedelta(minutes=15)):  # its next call may be a moment away
+        refused = await _send(home, refused)
+    assert refused["errors"] == {"base": "old_panel_called"}
 
     with later(timedelta(minutes=int(minutes[1]))):
         end = await _send(home, refused)
@@ -429,17 +534,21 @@ async def test_the_wait_the_window_asks_for_is_long_enough(home: Home) -> None:
     assert end["reason"] == "replacement_successful"
 
 
-@pytest.mark.parametrize("where", ["its card", "installed again"])
+@pytest.mark.parametrize(
+    "where", ["its card", "installed again", "installed again, its card"]
+)
 async def test_a_deleted_panel_is_looked_for_where_it_may_be(
     home: Home, where: str
 ) -> None:
     """A waiting card says where; a new identity is still the same device."""
     entry_id, _, _ = await _broken(home, deleted=True)
-    alive = replace(BROKEN, address="192.168.1.99")
-    if where == "installed again":
-        alive = replace(BROKEN, did="e" * 64)
+    alive = BROKEN
+    if where.startswith("installed again"):
+        alive = replace(alive, did="e" * 64)
+    if where.endswith("its card"):
+        alive = replace(alive, address="192.168.1.99")
     home.switch_on(alive)
-    if where == "its card":
+    if where.endswith("its card"):
         card = await home.hass.config_entries.flow.async_init(
             DOMAIN,
             context={"source": "zeroconf"},
@@ -571,6 +680,8 @@ async def test_a_finished_install_asks_and_ends_its_own_work(
             assert joined.entry_id != entry_id
         elif case == "window closed":
             consent = await _send(home, question, replaces=entry_id)
+            disk = CoreFile(monkeypatch)
+            disk.writable.clear()
             request = asyncio.ensure_future(_send(home, consent))
             await until(
                 lambda: home.entry(entry_id).unique_id == new.did, "the change begins"
@@ -578,6 +689,9 @@ async def test_a_finished_install_asks_and_ends_its_own_work(
             request.cancel()
             await asyncio.gather(request, return_exceptions=True)
             home.hass.config_entries.flow.async_abort(consent["flow_id"])
+            # Until the change has ended, no other window may claim the install.
+            assert install.is_held
+            disk.writable.set()
             await _loaded(home, entry_id)
             await until(lambda: install.setup.called, "the follow-up")
             joined = home.entry(entry_id)
@@ -621,8 +735,48 @@ async def test_the_old_panel_is_looked_for_again_after_a_failed_check(
     assert not _listed(home)
 
 
-async def test_an_unexpected_failure_leaves_the_install_free(
+async def test_an_install_ends_at_the_entry_its_panel_got_meanwhile(
     home: Home, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The panel was added another way while the consent was open."""
+    entry_id, _, _ = await _broken(home, deleted=True)
+    install = Install(home, monkeypatch, FRESH)
+    with install.proven():
+        consent = await _send(home, await install.finish(), replaces=entry_id)
+        other, _ = await home.add(replace(FRESH, address="192.0.2.50"))
+
+        end = await _send(home, consent)
+
+    assert (end["type"], end["reason"]) == ("abort", "already_configured")
+    transition = install.manager.async_transition
+    transition.assert_awaited_once()
+    assert transition.await_args.kwargs["consumed_entry_id"] == other
+    assert install.setup.call_args.args[1] is home.entry(other)
+    assert not install.is_held
+    assert [place.entry_id for place in await home.places()] == [entry_id]
+
+
+async def test_a_repair_that_finishes_an_install_does_not_ask(
+    home: Home, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Repairs shows no such form."""
+    entry_id, _, _ = await _broken(home)
+    await _silent(home, entry_id)
+    install = Install(home, monkeypatch, FRESH)
+    with install.proven():
+        end = await home.hass.config_entries.flow.async_init(
+            DOMAIN,
+            context={"source": "repair_finalize"},
+            data={"job_id": install.receipt.job_id},
+        )
+
+    assert end["type"] == "create_entry"
+    assert home.entry(entry_id).unique_id == BROKEN.did
+
+
+@pytest.mark.parametrize("closed", [False, True], ids=["open", "closed"])
+async def test_an_unexpected_failure_leaves_the_install_free(
+    home: Home, monkeypatch: pytest.MonkeyPatch, closed: bool
 ) -> None:
     """Another window can then add the panel without a restart."""
     entry_id, _, _ = await _broken(home)
@@ -630,14 +784,33 @@ async def test_an_unexpected_failure_leaves_the_install_free(
     install = Install(home, monkeypatch, FRESH)
     with install.proven():
         consent = await _send(home, await install.finish(), replaces=entry_id)
-        broken = AsyncMock(side_effect=HomeAssistantError("disk"))
-        with (
-            patch.object(home.hass.config_entries, "async_reload", broken),
-            pytest.raises(HomeAssistantError),
-        ):
-            await _send(home, consent)
+        begun, fail = asyncio.Event(), asyncio.Event()
+        loop, reported = asyncio.get_running_loop(), []
+        handler = loop.get_exception_handler()
+        loop.set_exception_handler(lambda _, what: reported.append(what["exception"]))
 
-    assert not install.is_held
+        async def reload(_: str) -> None:
+            begun.set()
+            await fail.wait()
+            raise HomeAssistantError("disk")
+
+        with patch.object(home.hass.config_entries, "async_reload", reload):
+            request = asyncio.ensure_future(_send(home, consent))
+            await begun.wait()
+            if closed:
+                request.cancel()
+            else:
+                fail.set()
+            with pytest.raises(
+                asyncio.CancelledError if closed else HomeAssistantError
+            ):
+                await request
+            fail.set()
+            await until(lambda: not install.is_held, "the install is free")
+        await home.hass.async_block_till_done()
+        loop.set_exception_handler(handler)
+    # With nobody left to tell, it is in Home Assistant's log.
+    assert [str(error) for error in reported] == (["disk"] if closed else [])
 
 
 @pytest.mark.parametrize("same_ip", [False, True])

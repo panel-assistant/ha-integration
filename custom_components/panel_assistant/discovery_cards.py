@@ -108,13 +108,12 @@ def _card_hosts(hass: HomeAssistant, flow: Any) -> frozenset[str]:
     )
 
 
-def announced_addresses(hass: HomeAssistant, discovery_id: str) -> set[str]:
-    """Where the waiting cards for the panel known by this identity found it."""
+def announced_addresses(hass: HomeAssistant) -> set[str]:
+    """Where the panels on waiting cards were found."""
     return {
         address
         for flow in hass.config_entries.flow.async_progress_by_handler(DOMAIN)
-        if flow["context"].get("unique_id") == discovery_id
-        and (address := flow["context"].get("title_placeholders", {}).get("address"))
+        if (address := flow["context"].get("title_placeholders", {}).get("address"))
     }
 
 

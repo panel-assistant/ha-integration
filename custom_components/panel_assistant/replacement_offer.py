@@ -17,7 +17,7 @@ from .client import PanelHealth, normalize_address
 from .const import DOMAIN
 from .discovery_cards import announced_addresses
 from .identity_records import CONF_LEGACY_DID, CONF_MOVE, is_installation
-from .refused_hellos import async_refused_hello_of
+from .refused_hellos import async_last_refused_call
 from .removed_panels import PanelPlace, async_load_removed_panels, panel_place
 
 # A panel that Home Assistant told it was removed asks again every 15 minutes, so
@@ -46,19 +46,24 @@ def place_name(place: PanelPlace) -> str:
     return " ".join(name.split())
 
 
-async def async_place_labels(
-    hass: HomeAssistant, places: dict[str, PanelPlace]
+async def async_common_texts(hass: HomeAssistant) -> dict[str, str]:
+    """The window's words that are not a form's own, in the owner's language."""
+    prefix = f"component.{DOMAIN}.common."
+    texts = await async_get_translations(hass, hass.config.language, "common", [DOMAIN])
+    return {key.removeprefix(prefix): text for key, text in texts.items()}
+
+
+def place_labels(
+    hass: HomeAssistant, places: dict[str, PanelPlace], texts: dict[str, str]
 ) -> dict[str, str]:
     """Tell the places apart by name, area and what became of the panel."""
-    strings = await async_get_translations(
-        hass, hass.config.language, "common", [DOMAIN]
-    )
     labels = {}
     for entry_id, place in places.items():
         listed = hass.config_entries.async_get_entry(entry_id) is not None
-        key = "replace_silent" if listed else "replace_deleted"
         at = dt_util.parse_datetime(place.given_up_at)
-        labels[entry_id] = strings[f"component.{DOMAIN}.common.{key}"].format(
+        labels[entry_id] = texts[
+            "replace_silent" if listed else "replace_deleted"
+        ].format(
             panel=place_name(place),
             date=dt_util.as_local(at).date().isoformat() if at is not None else "",
         )
@@ -76,10 +81,14 @@ async def async_sign_of_life(
 ) -> str | None:
     """The error that says the old panel is alive. Silence proves nothing."""
     did = place.unique_id
-    addresses = {place.data[CONF_ADDRESS], *announced_addresses(hass, did)}
+    addresses = {place.data[CONF_ADDRESS], *announced_addresses(hass)}
     answers = await async_probe_addresses(
         hass, tuple(normalize_address(address) for address in sorted(addresses))
     )
+    # One that calls is refused, and must stop for longer than one that answers.
+    call = async_last_refused_call(hass, did)
+    if call is not None and dt_util.utcnow() - call < _LAST_CALL:
+        return "old_panel_called"
     if any(
         health is not None
         and health.discovery_id != joining
@@ -87,10 +96,6 @@ async def async_sign_of_life(
         for health in answers
     ):
         return "old_panel_answers"
-    # One that Home Assistant cannot reach still calls, and is refused.
-    call = async_refused_hello_of(hass, did)
-    if call is not None and dt_util.utcnow() - call.at < _LAST_CALL:
-        return "old_panel_called"
     return None
 
 

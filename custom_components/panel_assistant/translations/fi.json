@@ -150,14 +150,14 @@
       },
       "replaces": {
         "title": "Is this panel replacing another one?",
-        "description": "The panel at {address} can take over from a panel that is broken or gone. It then keeps that panel's name, area, entities, history and automations in Home Assistant.",
+        "description": "The panel at {address} can take over from a panel that is broken or gone. The new panel then gets that panel's name, area, entities, history and automations in Home Assistant.",
         "data": {
-          "replaces": "This panel"
+          "replaces": "Your answer"
         }
       },
       "replace_confirm": {
         "title": "Let this panel take over",
-        "description": "The new panel takes over from **{old_panel}**: its name, area, entities, history and automations stay as they are.\n\n- Only do this if the old panel is broken or gone. Home Assistant cannot tell a broken panel from one that is switched off. Look at its screen if you can.\n- The old panel can no longer connect. If you repair it, you can add it as an extra panel.\n- Settings on the old panel itself, such as brightness and wake words, are not copied. Restore them from its backup afterwards. A profile you chose for it by hand is not copied either.\n- You can undo this for 30 days: open the panel in Panel Assistant's device list, select **Configure**, then **Undo the replacement**.{taken}"
+        "description": "The new panel takes over from **{old_panel}**: its name, area, entities, history and automations stay as they are. If the new panel lacks something the old one had, such as a relay, the entities for it go away.\n\n- Only do this if the old panel is broken or gone. Home Assistant cannot tell a broken panel from one that is switched off. Look at its screen if you can.\n- The old panel can no longer connect. If you repair it, you can add it as an extra panel.\n- Settings on the old panel itself, such as brightness and wake words, are not copied. Restore them from its backup afterwards, if you have one. A profile you chose for it by hand is not copied either.\n- You can undo this for 30 days: open the panel in Panel Assistant's device list, select **Configure**, then **Undo the replacement**.{taken}"
       }
     },
     "progress": {
@@ -204,8 +204,8 @@
       "unknown": "Tapahtui odottamaton virhe. Yritä uudelleen. Jos ongelma toistuu, tarkista Home Assistantin loki.",
       "release_catalog_unavailable": "Home Assistant ei voinut ladata versioluetteloa. Tarkista sen internetyhteys ja yritä uudelleen valitsemalla Lähetä.",
       "release_catalog_empty": "Home Assistant found no version it can install. If an update for Panel Assistant is waiting in Home Assistant, install it first. Otherwise, select Submit to check again.",
-      "old_panel_answers": "The old panel is still on and connected to your network, so nothing was changed. If this panel really replaces it, switch the old one off, wait a minute, then select Submit.",
-      "old_panel_called": "The old panel tried to connect in the last few minutes, so nothing was changed. If this panel really replaces it, switch the old one off, wait 20 minutes, then select Submit.",
+      "old_panel_answers": "The old panel is still on and connected to your network, so nothing was changed. If this panel really replaces it, switch the old one off, wait a minute, then select Submit. Otherwise close this window and add the panel again as an extra one.",
+      "old_panel_called": "The old panel tried to connect in the last few minutes, so nothing was changed. If this panel really replaces it, switch the old one off, wait 20 minutes, then select Submit. Otherwise close this window and add the panel again as an extra one.",
       "replacement_busy": "Home Assistant is still saving the last change to the old panel, or an update of it is running. Wait a minute, then select Submit."
     },
     "abort": {

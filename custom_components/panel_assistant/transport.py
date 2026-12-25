@@ -101,7 +101,11 @@ from .native import shown_elsewhere
 from .panel_names import panel_display_name
 from .presence_sources import async_get_presence_sources
 from .profile_convergence import async_get_profile_convergence
-from .refused_hellos import async_forget_refused_hello, async_record_refused_hello
+from .refused_hellos import (
+    async_forget_refused_hello,
+    async_note_call,
+    async_record_refused_hello,
+)
 from .repairs_not_signed_in import async_check_managed_users
 from .rest_api_fallback import async_fallback_public_key
 from .runtime import (
@@ -335,6 +339,7 @@ def ws_hello(
         )
         return
 
+    async_note_call(hass, did)
     requested = msg["protocol"]
     high = min(requested["max"], PROTOCOL_MAX)
     if not overlaps(requested["min"], requested["max"]):
@@ -392,7 +397,13 @@ def ws_hello(
             )
         if not held:
             # An entry that is not loaded yet, or is disabled, is not news.
-            _record_refusal(hass, connection, msg, code)
+            async_record_refused_hello(
+                hass,
+                did,
+                code,
+                tuple(msg.get("addresses", ())),
+                connection.remote if isinstance(connection.remote, str) else None,
+            )
         if code == ERR_ENTRY_REMOVED:
             connection.send_error(
                 msg["id"], ERR_ENTRY_REMOVED, "The panel's entry was removed."
@@ -418,7 +429,6 @@ def ws_hello(
         or (endpoint_mismatch and not recover_endpoint)
         or not is_installation(entry)
     ):
-        _record_refusal(hass, connection, msg, ERR_UNKNOWN_PANEL)
         connection.send_error(
             msg["id"],
             ERR_UNKNOWN_PANEL,
@@ -454,7 +464,6 @@ def ws_hello(
                 async_raise_binding_issue(
                     hass, entry, user_id, former_setup=former_setup
                 )
-            _record_refusal(hass, connection, msg, ERR_PANEL_USER_MISMATCH)
             connection.send_error(
                 msg["id"],
                 ERR_PANEL_USER_MISMATCH,
@@ -608,19 +617,6 @@ async def _accept_pending_hello(
     )
     if accepted and removed is not None and removal_record is not None:
         await removed.async_retire_replacement(msg["did"], removal_record)
-
-
-@callback
-def _record_refusal(
-    hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any], code: str
-) -> None:
-    async_record_refused_hello(
-        hass,
-        msg["did"],
-        code,
-        tuple(msg.get("addresses", ())),
-        connection.remote if isinstance(connection.remote, str) else None,
-    )
 
 
 @callback
