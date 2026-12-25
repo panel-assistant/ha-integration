@@ -26,7 +26,9 @@ from .identity_records import (
     CONF_IDENTITY_PENDING,
     CONF_INSTALL_IDENTITY,
     CONF_LEGACY_DID,
+    CONF_MOVE,
     CONF_PREVIOUS_IDENTITY,
+    CONF_REPLACED,
     _native_identities,
     has_local_account_custody,
     identity_available,
@@ -112,6 +114,7 @@ def _linked_reinstall(
         and did != entry.unique_id
         and link is not None
         and entry.data.get(CONF_LEGACY_DID) == link
+        and did not in entry.data.get(CONF_REPLACED, {}).get("refuse", ())
         and identity_available(hass, entry, did)
     )
 
@@ -571,9 +574,10 @@ def _answers_as_itself(entry: ConfigEntry) -> bool:
 @callback
 def _adopt_reinstalled(hass: HomeAssistant, entry: ConfigEntry, did: str) -> bool:
     """Take the reinstalled panel's identity, unless an update holds the panel."""
-    if not claim_panel_operation(hass, entry.entry_id):
+    if CONF_MOVE in entry.data or not claim_panel_operation(hass, entry.entry_id):
         # An update or a removal is changing the panel's app and proves the
-        # result itself; the next poll adopts what it finds.
+        # result itself, or the entry's last replacement is not saved in full;
+        # the next poll adopts what it finds.
         _withdraw_authority(hass, entry)
         return False
     try:

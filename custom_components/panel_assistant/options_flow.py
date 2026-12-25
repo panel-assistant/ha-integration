@@ -44,6 +44,7 @@ from .removal import (
 )
 from .repairs_removal import async_request_removal
 from .repairs_update_route import help_parameters
+from .replacement import REASON_BUSY, ReplaceRefusedError, async_undo, undoable
 from .status import PanelStatus
 from .store_prerelease import store_prerelease
 from .support_links import REPORT_ISSUE_URL, SUPPORT_REPORT_GUIDE_URL, report_issue_url
@@ -57,6 +58,7 @@ class HaPaneldOptionsFlow(OptionsFlow):
     _removal_risks_url: str | None = None
     _onboarding_waiter: asyncio.Task[None] | None = None
     _panel_report_reference: str | None = None
+    _replacement: str | None = None
 
     def __init__(self) -> None:
         self._adb_authorization = AdbAuthorization()
@@ -87,6 +89,8 @@ class HaPaneldOptionsFlow(OptionsFlow):
             options.append("authorize_adb")
         if CONF_TRANSPORT_USER_ID not in self.config_entry.data:
             options.insert(0, "onboarding")
+        if undoable(self.config_entry) is not None:
+            options.append("undo_replacement")
         # Offered whether or not the app answers: a run cut short may already
         # have removed it, and the retry finishes over ADB.
         options.append("remove_app")
@@ -321,6 +325,37 @@ class HaPaneldOptionsFlow(OptionsFlow):
         """Stop waiting for the panel when the dialog closes."""
         if self._onboarding_waiter is not None and not self._onboarding_waiter.done():
             self._onboarding_waiter.cancel()
+
+    async def async_step_undo_replacement(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Give the place back to the panel this one took it from."""
+        if self._replacement is None:
+            # The one this form shows, whatever happens while it is open.
+            self._replacement = self.config_entry.unique_id
+        errors: dict[str, str] = {}
+        if user_input is not None and self._replacement is not None:
+            try:
+                await async_undo(self.hass, self.config_entry, self._replacement)
+            except ReplaceRefusedError as err:
+                if err.reason != REASON_BUSY:
+                    return self.async_abort(reason="replacement_changed")
+                errors["base"] = "replacement_busy"
+            else:
+                return self.async_abort(
+                    reason="replacement_undone",
+                    description_placeholders={
+                        "panel": panel_display_name(self.hass, self.config_entry)
+                    },
+                )
+        return self.async_show_form(
+            step_id="undo_replacement",
+            data_schema=vol.Schema({}),
+            description_placeholders={
+                "panel": panel_display_name(self.hass, self.config_entry)
+            },
+            errors=errors,
+        )
 
     async def async_step_remove_app(
         self, user_input: dict[str, Any] | None = None

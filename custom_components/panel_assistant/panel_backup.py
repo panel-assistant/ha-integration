@@ -947,6 +947,16 @@ class PanelBackupStore:
             panel["name"] = name
             await self._async_save(panels)
 
+    async def async_mark_returned(self, entry_id: str) -> None:
+        """Keep the backups of a removed panel whose entry was put back."""
+        async with self._lock:
+            if self.removed(entry_id)[0] is None:
+                return
+            panels = self._copy_panels()
+            for key in ("removed_at", "removed_at_discovered", "legacy_removed_at"):
+                panels[entry_id].pop(key, None)
+            await self._async_save(panels)
+
     async def async_note(self, entry_id: str, event: str, detail: str = "") -> None:
         """Log an attempt that kept nothing (a check, a failure, an inclusion)."""
         async with self._lock:

@@ -766,6 +766,14 @@ class LocalAccounts:
                 return False
             return await self._discard(entry_id, row)
 
+    async def async_discard_former(self, entry_id: str, did: str) -> bool:
+        """Revoke the sign-in of the panel whose entry the panel `did` now has."""
+        async with self._lock:
+            row = self._bindings.get(entry_id)
+            if row is None or row.did == did:
+                return self._available
+            return await self._discard(entry_id, row)
+
     async def async_discard_setup_offer(
         self, entry_id: str, setup_refresh: RefreshToken
     ) -> bool:

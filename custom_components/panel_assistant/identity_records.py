@@ -20,6 +20,12 @@ CONF_IDENTITY_PENDING = "identity_pending"
 # identity, so it is what links a reinstalled panel back to its entry.
 CONF_LEGACY_DID = "legacy_did"
 
+# A panel took this entry over from another one: the identities that never get
+# it back unasked, and the note that undoes the newest replacement.
+CONF_REPLACED = "replaced"
+# What that change still owes. Present until all of it is on disk.
+CONF_MOVE = "identity_move"
+
 
 def is_installation(entry: ConfigEntry) -> bool:
     """Whether the saved identity was established by the installation protocol."""

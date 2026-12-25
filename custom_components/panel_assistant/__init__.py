@@ -73,7 +73,6 @@ from .gesture_actions import async_follow_gestures, async_setup_gestures
 from .ha_certificate import async_get_ha_certificates
 from .ha_facts import async_get_ha_facts
 from .ha_url import async_setup_connection_info
-from .identity import reconcile_identity
 from .identity_records import _panel_did
 from .install_artifacts import register_feed_download_host
 from .install_executor import (
@@ -131,6 +130,7 @@ from .repairs_upgrade import (
     async_evaluate_app_too_old,
     async_evaluate_old_app,
 )
+from .replacement import async_finish_identity
 from .rest_api_fallback import current_fallback_credentials, paired_session_required
 from .runtime import (
     DATA_BUILD_FEED,
@@ -550,7 +550,7 @@ async def _async_setup_entry(hass: HomeAssistant, entry: HaPaneldConfigEntry) ->
         f"{DOMAIN} {entry.title} first read",
     )
     answered = await _async_wait_first_read(first_read)
-    if not reconcile_identity(hass, entry):
+    if not await async_finish_identity(hass, entry):
         raise ConfigEntryNotReady(
             translation_domain=DOMAIN, translation_key="panel_identity_conflict"
         )
