@@ -259,6 +259,7 @@ for (const codename of ['omni', 'aloha', 'cipher', 'terry']) {
     try {
       const result = await p.commission();
       assert.equal(result.home, true);
+      assert.ok(result.vendor, `${codename} got no Meta setup`);
       assert.equal(result.vendor.converged, true);
       assert.deepEqual(result.vendor.record,
         [META_SCREENSAVER_COMPONENTS, META_SCREENSAVER_DEFAULT_COMPONENT, 'default']);
