@@ -192,6 +192,11 @@ const LET_GO = {
   pointercancel: page => page.letGo('pointercancel'),
   // With a second mouse button down, letting go of the first arrives as a move alone.
   'the main button let go while another is held': page => page.talk.fire('pointermove', { pointerType: 'mouse', pointerId: 1, button: 0, buttons: 2 }),
+  // A second pointer pressing Talk mid-hold starts nothing, so the hold stays the first one's to let go.
+  'the main button let go after a finger pressed Talk too': page => {
+    page.talk.fire('pointerdown', { pointerType: 'touch', pointerId: 2, button: 0, preventDefault() {} });
+    page.talk.fire('pointermove', { pointerType: 'mouse', pointerId: 1, button: 0, buttons: 2 });
+  },
   // A key let go while Command is held never reports itself; the next key up is the first news of it.
   'another key coming up': page => page.talk.fire('keyup', { key: 'Meta' }),
   'a lost focus': page => page.letGo('blur'),

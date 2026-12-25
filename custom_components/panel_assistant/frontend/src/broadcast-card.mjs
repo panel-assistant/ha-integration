@@ -52,8 +52,6 @@ class BroadcastCard extends HTMLElement {
   #unselected = new Set();
   // The one broadcast that is starting, live or finishing; those phases are also their texts' keys.
   #live = null;
-  // The pointer holding Talk down, if a pointer is.
-  #pointer = null;
   // [message key, values] for the status line.
   #message = null;
   #results = [];
@@ -71,8 +69,7 @@ class BroadcastCard extends HTMLElement {
       if (event.button !== 0) return;
       event.preventDefault();
       talk.setPointerCapture(event.pointerId);
-      this.#pointer = event.pointerId;
-      this.#press();
+      this.#press(event.pointerId);
     });
     // A button that loses focus never hears the key come up, and a browser menu opened
     // mid-hold takes the pointer: the release then arrives as lostpointercapture alone.
@@ -83,9 +80,9 @@ class BroadcastCard extends HTMLElement {
       if (!event.repeat) this.#press();
     });
     // With a second mouse button down, letting go of the first arrives as a move alone.
-    // Only the pointer that pressed: one passing over a keyboard hold lets nothing go.
+    // Only the pointer whose press began the hold: one passing over a keyboard hold lets nothing go.
     talk.addEventListener('pointermove', event => {
-      if (event.pointerType !== 'touch' && !(event.buttons & 1) && event.pointerId === this.#pointer) this.#release();
+      if (event.pointerType !== 'touch' && !(event.buttons & 1) && this.#live && event.pointerId === this.#live.pointer) this.#release();
     });
     // Any key: one let go while Command is held never reports itself.
     talk.addEventListener('keyup', this.#release);
@@ -151,7 +148,8 @@ class BroadcastCard extends HTMLElement {
 
   #selected(room) { return room.available && !this.#unselected.has(room.id); }
 
-  #press() {
+  // `pointer` is the pointer holding Talk down, or null for a key.
+  #press(pointer = null) {
     if (this.#live || !this.#hass || inPanelApp() || !hasMicrophone()) return;
     if (!this.#rooms?.length) { this.#loadRooms(); return; }
     const rooms = this.#rooms.filter(room => this.#selected(room));
@@ -159,7 +157,7 @@ class BroadcastCard extends HTMLElement {
     this.#results = [];
     this.#message = !rooms.length ? ['pickRoom'] : connection.connected === false ? ['connectionLost'] : null;
     if (!this.#message) {
-      this.#live = { phase: 'starting', rooms, connection, pending: [], framer: createFramer(), frames: 0, maxSeconds: 60 };
+      this.#live = { phase: 'starting', pointer, rooms, connection, pending: [], framer: createFramer(), frames: 0, maxSeconds: 60 };
       // Made inside the press itself: a touch browser lets sound run only from a gesture.
       this.#live.context = new AudioContext();
       this.#live.context.resume().catch(() => {});
@@ -232,7 +230,6 @@ class BroadcastCard extends HTMLElement {
   }
 
   #release = () => {
-    this.#pointer = null;
     const live = this.#live;
     if (!live || live.phase === 'finishing') return;
     if (live.phase === 'starting') { this.#close(['nothingSent']); return; }
