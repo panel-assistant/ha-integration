@@ -511,7 +511,9 @@ class InstallPhaseMachine(RuleBasedStateMachine):
         """End a job nobody advances: what the panel may hold decides how."""
         job_id, job = self._pick(pick)
         changes: dict[str, Any] = {"stage": job.phase, "reason": f"job:{reason}"}
-        if job.phase in UNTOUCHED and reason is InstallEndReason.OWNER_CANCELLED:
+        if job.phase in UNTOUCHED and (
+            job.cancel or reason is InstallEndReason.OWNER_CANCELLED
+        ):
             changes = {
                 "phase": P.CANCELLED,
                 "cancel": True,

@@ -12,6 +12,7 @@ Each section is what Home Assistant shows in its update dialog: a short, friendl
 - **Panels add far less to Home Assistant's history.** CPU, memory, temperature, humidity, Wi-Fi signal and proximity readings are stored when they really move, and light level whenever it changes; otherwise the stored value is repeated once every five minutes, instead of up to twice a minute. "Unknown" is stored once. Panel available storage moves in steps of 50 MB, and keeps its figure through a short connection drop. This works with every installed version of the app. Graphs of these sensors are a little coarser, and an automation that relies on a panel sensor reporting the same value again every minute now runs about every five minutes.
 - **Panel Assistant holds up Home Assistant less.** Panel Assistant worked through a panel's whole device profile each time it wrote the panel's status, and up to 15 times over when an update was on offer. That could hold up everything else on the server for a quarter of a second or more. It now does this only after a restart or when the profile changes.
 - **Panels that were offline update as soon as they are back.** With automatic updates on, a panel that reconnected got a waiting update about ten minutes late.
+- **Closing the install dialog leaves the install running.** Closing it at the wrong moment stopped a running install, and 15 minutes later a Repair asked you to check the panel.
 
 ## 1.1.0-rc1
 

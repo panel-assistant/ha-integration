@@ -21,7 +21,10 @@ from homeassistant.exceptions import HomeAssistantError
 
 from .const import DOMAIN
 from .profile_catalog import ProfileConflict
-from .profile_convergence import follow_target_supported
+from .profile_convergence import (
+    async_get_profile_convergence,
+    follow_target_supported,
+)
 from .profile_library import MAX_DOCUMENT_BYTES, ProfileLibrary, _profile
 from .profile_migration import async_inventory
 from .runtime import DATA_PROFILES
@@ -194,11 +197,18 @@ async def _reconcile(
     result = await _deliver(
         hass, connection, entry_id, desired["profile"], catalog, check_assignment
     )
+    delivered = result["outcome"] == "applied"
+    if (
+        delivered
+        and library.generation == generation
+        and (worker := async_get_profile_convergence(hass)) is not None
+    ):
+        await worker.async_send_again(entry_id)
     return {
         "entry_id": entry_id,
         "assignment": desired["assignment"],
         "ref": desired["profile"]["ref"],
-        "state": "delivered" if result["outcome"] == "applied" else "refused",
+        "state": "delivered" if delivered else "refused",
         "assignment_changed": library.generation != generation,
         **result,
     }

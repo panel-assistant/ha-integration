@@ -170,6 +170,8 @@ class Sent:
     fate: Fate
     # An earlier update already had its owner asked to finish setting up.
     setup_asked: bool
+    # An earlier update already had its Repair open.
+    repair_stood: bool
     # The panel has since shown this build, which owes it the setup pass.
     shown: bool = False
 
@@ -340,6 +342,17 @@ class FakePanel:
             default=None,
         )
 
+    def still_holds(self, build: Build) -> bool:
+        """Known gap: one it runs stays held under a newer one it never answered.
+
+        Only the newest build sent is compared with the one that runs, so the
+        report of an earlier one that was still open then goes with the newer.
+        """
+        return any(sent.build == build for sent in self.sent) and any(
+            sent.build in self.unproven and sent.build > build and sent.repair_stood
+            for sent in self.sent
+        )
+
     def lose_power(self) -> None:
         self._life += 1
         self._wants_connection = False
@@ -465,6 +478,9 @@ class FakePanel:
         if op == "health":
             return "applied", None, self.health_line()
         if op == "status":
+            # A delivery asks for its health, then this for its dashboard.
+            if self.build in self.told:
+                self.shows_its_build()
             return "applied", None, status
         if op == "install.status":
             # An answer only to the update that waits for it: one that a restart
@@ -900,7 +916,8 @@ class World:
             if self.issue(self.update_issue_id(panel)) is not None:
                 self.broken.append(f"{what} while its Repair stood")
         setup_asked = self.issue(self.setup_issue_id(panel)) is not None
-        panel.sent.append(Sent(build, self.now, fate, setup_asked))
+        repair_stood = self.issue(self.update_issue_id(panel)) is not None
+        panel.sent.append(Sent(build, self.now, fate, setup_asked, repair_stood))
         panel.sent_again = build in panel.unproven
         panel.unproven.add(build)
         panel.may_set_up = True

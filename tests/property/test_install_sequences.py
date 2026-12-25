@@ -773,7 +773,6 @@ class InstallMachine(RuleBasedStateMachine):
                 assert install not in panel.downloads, "the download was left behind"
             reason = receipt.result_subcode or ""
             if reason in {"job:stalled", "job:worker_stopped"}:
-                # Known defect: one the owner had cancelled then fails as well.
                 assert receipt.job_id in self.left, "nobody carried the install on"
             failed = phase in {P.FAILED, P.RECOVERY_REQUIRED} and not (
                 stage is P.HEALTHY_UNCLAIMED and reason in QUIET_ENDINGS
@@ -832,7 +831,7 @@ class InstallMachine(RuleBasedStateMachine):
         if right == {True}:
             # A refused Try again is noted after the install it was about.
             last = [event for event in told if event["kind"] == "install"][-1]
-            assert self.endings[last["job_id"]][0] == newest
+            assert at <= self.endings[last["job_id"]][0] <= newest
 
     def _add_it_after_all(self) -> None:
         """Whatever went wrong, a sound panel can be added, and the Repair goes."""

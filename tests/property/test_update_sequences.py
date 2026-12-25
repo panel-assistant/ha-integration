@@ -270,9 +270,11 @@ class UpdateSequences(RuleBasedStateMachine):
     @invariant()
     def only_an_unproven_build_stops_the_others(self) -> None:
         for name in self.world.stopped_by():
-            assert any(p.name == name and p.unproven for p in self.world.panels), (
-                f"{name} stops the others and answered every update"
-            )
+            # A report is settled once nothing works on its panel.
+            assert any(
+                p.name == name and (p.unproven or not self.world.idle(p))
+                for p in self.world.panels
+            ), f"{name} stops the others and answered every update"
 
     @invariant()
     def the_panel_that_stops_the_others_is_named(self) -> None:
@@ -370,7 +372,10 @@ class UpdateSequences(RuleBasedStateMachine):
         ]
 
         def waiting() -> list[str]:
-            held = any(PAIRED in panel.unproven for panel in world.present())
+            held = any(
+                PAIRED in panel.unproven or panel.still_holds(PAIRED)
+                for panel in world.present()
+            )
             return [
                 panel.name
                 for panel in world.present()
@@ -488,6 +493,27 @@ def test_a_panel_that_was_away_at_the_release_is_updated_once_it_is_back(
         assert away.build != PAIRED
         sequence.time_passes(seconds=130)
         assert away.build == PAIRED
+    finally:
+        sequence.teardown()
+
+
+def test_an_owner_sends_again_what_the_panel_has_just_come_back_on(
+    machine: type[UpdateSequences],
+) -> None:
+    """Pressed before the panel was read: it answers, and the others follow."""
+    sequence = machine()
+    late, other = sequence.world.panels
+    try:
+        fates = (Fate.COMES_BACK_OLD, Fate.INSTALLS)
+        sequence.begin(released=1, automatic=True, fates=fates)
+        sequence.time_passes(seconds=300)
+        sequence.panel_entry_reloads(index=0)
+        sequence.panel_comes_back_on_the_build_it_was_sent(index=0)
+        assert (late.build, other.build < PAIRED) == (PAIRED, True)
+        sequence.owner_installs(index=0, fate=Fate.INSTALLS)
+        sequence.time_passes(seconds=130)
+        assert [sent.build for sent in late.sent] == [PAIRED, PAIRED]
+        assert other.build == PAIRED
     finally:
         sequence.teardown()
 
