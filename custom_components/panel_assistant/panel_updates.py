@@ -124,7 +124,6 @@ class PanelUpdates:
         self._attempted: dict[str, tuple[str, float]] = {}
         self._task: asyncio.Task[None] | None = None
         self._again = False
-        self._running = False
         # entry id -> the wake for its retry after RETRY_AFTER.
         self._timers: dict[str, Callable[[], None]] = {}
         # The state listener on the panels' update entities, while it is on.
@@ -279,17 +278,18 @@ class PanelUpdates:
         """Start a pass, or ask the running one to look again when it ends."""
         if not self._can_run():
             return
-        # A flag, not the task: the task starts eagerly, and a state write in
-        # its first step calls back here before it is assigned.
-        if self._running:
+        if self._task is not None:
             self._again = True
             return
         # Whether a build is unproven is read by the pass itself, from disk.
         if self._next(held=False) is None:
             return
-        self._running = True
         self._task = self._hass.async_create_background_task(
-            self._run(), "panel_assistant update every panel"
+            self._run(),
+            "panel_assistant update every panel",
+            # A panel that connects is ready before its hello is answered, and
+            # drops what it is asked until then.
+            eager_start=False,
         )
 
     def _repair_open(self, entry_id: str) -> bool:
@@ -456,7 +456,6 @@ class PanelUpdates:
         finally:
             # Also when the saved reports cannot be read: the next poke tries again.
             self._task = None
-            self._running = False
         if self._again:
             self.poke()
 
