@@ -23,6 +23,7 @@ from custom_components.panel_assistant.failure_issues import (
 )
 from custom_components.panel_assistant.issue_ids import panel_failure_issue_id
 from custom_components.panel_assistant.repairs_failure import (
+    async_clear_failure,
     async_failure_events,
     async_record_update_failure,
 )
@@ -324,6 +325,8 @@ async def test_reports_a_power_cut_damaged_clear_no_repair(
         hass, entry.entry_id, entry.title, "1.0.0", RuntimeError("download failed")
     )
     issue_id = panel_failure_issue_id(f"update:{entry.entry_id}")
+    removed_panel = panel_failure_issue_id(f"update:{GONE}")
+    _raise(hass, removed_panel, "installer_failure_update", is_fixable=True)
     path = Path(hass.config.path(".storage", f"{DOMAIN}.failure_repairs"))
 
     def cut_short() -> None:
@@ -341,6 +344,7 @@ async def test_reports_a_power_cut_damaged_clear_no_repair(
     (moved_aside,) = on_disk()
     assert moved_aside.startswith(f"{path.name}.corrupt.")
     assert _issue(hass, issue_id) is not None
+    assert _issue(hass, removed_panel) is None
 
     # The next start finds no file, and the one after it another panel's report.
     del hass.data[f"{DOMAIN}.failure_repair_store"]
@@ -353,7 +357,16 @@ async def test_reports_a_power_cut_damaged_clear_no_repair(
     assert path.name in on_disk()
     del hass.data[f"{DOMAIN}.failure_repair_store"]
     await async_reconcile_issues(hass)
-    assert _issue(hass, issue_id) is not None
+    kept = _issue(hass, issue_id)
+    assert kept is not None
+
+    # Its owner ends it, and a power cut before the registry's save does not
+    # bring it back.
+    await async_clear_failure(hass, issue_id)
+    ir.async_get(hass).issues[(DOMAIN, issue_id)] = kept
+    del hass.data[f"{DOMAIN}.failure_repair_store"]
+    await async_reconcile_issues(hass)
+    assert _issue(hass, issue_id) is None
 
 
 @pytest.mark.parametrize(

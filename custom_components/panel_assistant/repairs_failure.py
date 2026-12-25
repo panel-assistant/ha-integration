@@ -746,9 +746,14 @@ async def async_delete_ended_failures(hass: HomeAssistant) -> None:
 
     These Repairs are raised only once their report is saved. An install's
     first Repair is raised before that, so it is never judged here. Reports
-    that could not be read say nothing about a Repair, so it stays.
+    that could not be read say nothing about a Repair, so it stays unless its
+    panel is gone. A retry hold can be an install's, which names no entry.
     """
     store = _failure_store(hass)
+    panels = {
+        panel_failure_issue_id(f"update:{entry.entry_id}")
+        for entry in hass.config_entries.async_entries(DOMAIN)
+    }
     async with store.lock:
         records = await store.load()
         for (domain, issue_id), issue in list(ir.async_get(hass).issues.items()):
@@ -765,7 +770,10 @@ async def async_delete_ended_failures(hass: HomeAssistant) -> None:
                     )
                 )
             ):
-                if store.unread:
+                if store.unread and (
+                    issue_id in panels
+                    or issue.translation_key == f"{ISSUE_INSTALLER_FAILURE}_retry_hold"
+                ):
                     # Saved with the next report, so a later start keeps it too.
                     records[issue_id] = {"report_lost": True}
                 else:
