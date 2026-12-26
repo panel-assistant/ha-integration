@@ -408,33 +408,83 @@ def _code_path_contains(code_path: str, apk_path: str) -> bool:
     return apk_path == code_path or apk_path.startswith(code_path.rstrip("/") + "/")
 
 
+def _fallback_paths_match(
+    obs: WebViewRollbackObservation,
+    fallback: Mapping[str, Any],
+    code_path: str,
+    *,
+    allow_uninstalled_empty: bool = False,
+) -> bool:
+    """Return whether observed APK paths and hashes match the recorded fallback."""
+    expected_count = 1 + len(fallback["split_sha256"])
+    if not obs.active_paths:
+        if not allow_uninstalled_empty:
+            return False
+        return bool(
+            obs.fallback_digests.get(fallback["code_path"]) == fallback["apk_sha256"]
+            and _split_digests_from_paths(obs.fallback_digests, fallback["code_path"])
+            == fallback["split_sha256"]
+        )
+    if (
+        len(obs.active_paths) != expected_count
+        or len(set(obs.active_paths)) != expected_count
+        or fallback["code_path"] not in obs.active_paths
+        or any(
+            not is_system_path(path) or not _code_path_contains(code_path, path)
+            for path in obs.active_paths
+        )
+        or set(obs.active_digests) != set(obs.active_paths)
+    ):
+        return False
+    return bool(
+        obs.active_digests.get(fallback["code_path"]) == fallback["apk_sha256"]
+        and _split_digests_from_paths(obs.active_digests, fallback["code_path"])
+        == fallback["split_sha256"]
+    )
+
+
+def _fallback_is_exposed(
+    obs: WebViewRollbackObservation, record: Mapping[str, Any]
+) -> bool:
+    """Return whether the unmodified recorded system fallback is the active package."""
+    fallback = record["system_fallback"]
+    active = obs.active
+    return (
+        active is not None
+        and obs.build_fingerprint_sha256 == record["build_fingerprint_sha256"]
+        and obs.single_user is True
+        and active.system_app
+        and not active.updated_system_app
+        and active.version_code == fallback["version_code"]
+        and active.version_name == fallback["version_name"]
+        and _code_path_contains(active.code_path, fallback["code_path"])
+        and _fallback_paths_match(
+            obs,
+            fallback,
+            active.code_path,
+            allow_uninstalled_empty=not active.user_installed,
+        )
+    )
+
+
 def _fallback_matches_active(
     obs: WebViewRollbackObservation, record: Mapping[str, Any]
 ) -> bool:
-    """Return whether the live active package is the recorded system fallback."""
+    """Return whether the recorded system fallback is active, current, and usable."""
     fallback = record["system_fallback"]
     active = obs.active
     wvu = obs.webview_service
     if (
-        active is None
+        not _fallback_is_exposed(obs, record)
+        or active is None
         or wvu is None
-        or obs.build_fingerprint_sha256 != record["build_fingerprint_sha256"]
-        or obs.single_user is not True
-        or not active.system_app
-        or active.updated_system_app
         or not active.user_installed
         or active.user_hidden
         or not active.user_enabled
-        or active.version_code != fallback["version_code"]
-        or active.version_name != fallback["version_name"]
-        or not _code_path_contains(active.code_path, fallback["code_path"])
-        or fallback["code_path"] not in obs.active_paths
-        or any(path.startswith("/data/") for path in obs.active_paths)
-        or obs.active_digests.get(fallback["code_path"]) != fallback["apk_sha256"]
-        or _split_digests_from_paths(obs.active_digests, fallback["code_path"])
-        != fallback["split_sha256"]
+        or not obs.active_paths
         or not wvu.package_configured
         or not wvu.package_valid
+        or wvu.current_package != record["provider_package"]
     ):
         return False
     if (
@@ -444,8 +494,7 @@ def _fallback_matches_active(
         return False
     return not (
         wvu.min_target_sdk is not None
-        and active.target_sdk is not None
-        and active.target_sdk < wvu.min_target_sdk
+        and (active.target_sdk is None or active.target_sdk < wvu.min_target_sdk)
     )
 
 
@@ -472,14 +521,17 @@ def _pre_mutation_skip_reason(
         or not source_path.startswith("/data/")
         or active.version_code != committed["version_code"]
         or active.version_name != committed["version_name"]
-        or source_path not in obs.active_paths
-        or obs.active_digests.get(source_path) != committed["apk_sha256"]
+        or not _code_path_contains(active.code_path, source_path)
+        or obs.active_paths != (source_path,)
+        or dict(obs.active_digests) != {source_path: committed["apk_sha256"]}
     ):
         return "live_update_foreign"
 
     fallback = record["system_fallback"]
     hidden = obs.hidden_system
     wvu = obs.webview_service
+    if wvu is not None and wvu.current_package != record["provider_package"]:
+        return "provider_changed"
     if (
         hidden is None
         or wvu is None
@@ -632,6 +684,25 @@ async def async_rollback_owned_webview(
                     panel_name,
                 )
                 return WebViewRollbackOutcome.ALREADY_RESTORED, "already_restored"
+            if _fallback_is_exposed(observed, record):
+                _LOGGER.warning(
+                    "Recorded system WebView fallback for %s on %s is exposed "
+                    "but not currently usable",
+                    pkg,
+                    panel_name,
+                )
+                raise WebViewRollbackError(
+                    "webview_rollback_failed", "fallback_unusable"
+                )
+            if (
+                observed.active is None
+                and observed.build_fingerprint_sha256
+                == record["build_fingerprint_sha256"]
+                and observed.single_user is True
+            ):
+                raise WebViewRollbackError(
+                    "webview_rollback_unknown", "active_package_missing"
+                )
 
             live_skip = _pre_mutation_skip_reason(observed, record)
             if live_skip is not None:
@@ -713,6 +784,10 @@ async def async_rollback_owned_webview(
                     panel_name,
                 )
                 return WebViewRollbackOutcome.ROLLED_BACK, "rolled_back_after_reconnect"
+            if _fallback_is_exposed(after, record):
+                raise WebViewRollbackError(
+                    "webview_rollback_failed", "fallback_unusable"
+                )
     except adb_protocol.InstallAdbError as err:
         if err.code is adb_protocol.InstallAdbErrorCode.TARGET_CHANGED:
             raise WebViewRollbackError("panel_changed", err.code.value) from err

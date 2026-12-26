@@ -442,3 +442,44 @@ test('USB WebView provisioning mirrors committed ownership to Home Assistant and
   });
   handoff.cancel();
 });
+
+test('provisionUsbWebView skips mirror and ACK when discovery_id is absent or mirror fails', async () => {
+  const committed = {
+    ...state({ state: 'installed' }),
+    ownership: {
+      schema: 1,
+      state: 'committed',
+      revision: 2,
+      mirror_acked_revision: 0,
+      mirror_pending: true,
+      panel_id: sampleIdentity.discovery_id,
+    },
+  };
+  let mirrorCalls = 0;
+  let ackCalls = 0;
+  const outcomeNullId = await provisionUsbWebView({}, 'pa-usb-no-did', {
+    quarantine: () => {},
+    admit: async () => ({ admitted: true, reason: null }),
+    mirror: async () => { mirrorCalls += 1; return { mirrored: true, revision: 2, panel_id: sampleIdentity.discovery_id }; },
+  }, {
+    read: async () => committed,
+    readIdentity: async () => ({ discovery_id: null, legacy_discovery_id: null }),
+    ack: async () => { ackCalls += 1; return true; },
+  });
+  assert.equal(outcomeNullId, 'installed');
+  assert.equal(mirrorCalls, 0);
+  assert.equal(ackCalls, 0);
+
+  const outcomeFailedMirror = await provisionUsbWebView({}, 'pa-usb-mirror-503', {
+    quarantine: () => {},
+    admit: async () => ({ admitted: true, reason: null }),
+    mirror: async () => { mirrorCalls += 1; return { mirrored: false, revision: 0, panel_id: null }; },
+  }, {
+    read: async () => committed,
+    readIdentity: async () => sampleIdentity,
+    ack: async () => { ackCalls += 1; return true; },
+  });
+  assert.equal(outcomeFailedMirror, 'installed');
+  assert.equal(mirrorCalls, 1);
+  assert.equal(ackCalls, 0);
+});

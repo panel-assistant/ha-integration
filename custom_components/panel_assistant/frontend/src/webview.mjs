@@ -23,7 +23,8 @@ export async function provisionUsbWebView(adb, requestId, options, {
     if (rev <= lastMirroredRevision && ownership.mirror_pending !== true) return;
     try {
       const identity = cachedIdentity ?? await readIdentity(adb, options);
-      if (!identity || typeof identity !== 'object' || Array.isArray(identity)) return;
+      if (!identity || typeof identity !== 'object' || Array.isArray(identity) ||
+          typeof identity.discovery_id !== 'string' || !SHA256.test(identity.discovery_id)) return;
       cachedIdentity = identity;
       const result = await mirrorFn(observation, identity);
       if (result?.mirrored === true &&

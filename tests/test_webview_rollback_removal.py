@@ -272,13 +272,18 @@ def _make_wvu(
     pkg: str,
     *,
     current_version: str,
+    current_pkg: str | None = None,
     valid: bool = True,
     min_version_code: int = 530410503,
     min_target_sdk: int | None = None,
 ) -> str:
+    selected_pkg = pkg if current_pkg is None else current_pkg
     lines = [
         "Current WebView Update Service state",
-        f"  Current WebView package (name, version): ({pkg}, {current_version})",
+        (
+            f"  Current WebView package (name, version): "
+            f"({selected_pkg}, {current_version})"
+        ),
         f"  Minimum WebView version code: {min_version_code}",
     ]
     if min_target_sdk is not None:
@@ -429,7 +434,15 @@ class RollbackFakePanel:
             )
         )
 
-    def set_active_restored(self, *, stale_current_version: str | None = None) -> None:
+    def set_active_restored(
+        self,
+        *,
+        stale_current_version: str | None = None,
+        current_pkg: str | None = None,
+        wvu_valid: bool = True,
+        user_enabled: int = 0,
+        extra_paths: tuple[str, ...] = (),
+    ) -> None:
         (self.state / "wv_dumpsys").write_text(
             _make_dumpsys_package(
                 self.pkg,
@@ -437,17 +450,23 @@ class RollbackFakePanel:
                 active_version_code=self.fallback_vc,
                 active_version_name=self.fallback_vn,
                 active_pkg_flags="SYSTEM",
+                active_user_line=(
+                    f"User 0: ceDataInode=1 installed=true hidden=false "
+                    f"suspended=false enabled={user_enabled}"
+                ),
                 hidden_code_path=None,
             )
         )
+        paths = (self.fallback_apk_path, *extra_paths)
         (self.state / "wv_active_paths").write_text(
-            f"package:{self.fallback_apk_path}\n"
+            "".join(f"package:{path}\n" for path in paths)
         )
         (self.state / "wvu").write_text(
             _make_wvu(
                 self.pkg,
                 current_version=stale_current_version or self.fallback_vn,
-                valid=True,
+                current_pkg=current_pkg,
+                valid=wvu_valid,
                 min_version_code=self.fallback_vc,
             )
         )
@@ -456,6 +475,7 @@ class RollbackFakePanel:
         self,
         *,
         stale_current_version: str | None = None,
+        current_pkg: str | None = None,
         wvu_valid: bool = True,
         user_enabled: int = 0,
     ) -> None:
@@ -478,6 +498,7 @@ class RollbackFakePanel:
             _make_wvu(
                 self.pkg,
                 current_version=stale_current_version or self.fallback_vn,
+                current_pkg=current_pkg,
                 valid=wvu_valid,
                 min_version_code=self.fallback_vc,
             )
@@ -1684,3 +1705,461 @@ def test_android_81_hidden_system_package_prefers_pkgflags_over_live_flags() -> 
     )
     assert bad_hidden is not None
     assert bad_hidden.updated_system_app is True
+
+
+async def test_unrecorded_split_on_matching_base_never_uninstalls_update(
+    hass: HomeAssistant, tmp_path: Path, socket_enabled: None
+) -> None:
+    """Matching base.apk plus an unrecorded split is foreign and must not be removed."""
+    fake, server, pin = await _start_panel(tmp_path, android_sdk=27)
+    try:
+        split_path = "/data/app/com.android.webview-1/split_config.arm64_v8a.apk"
+        fake.write_apk(split_path, b"foreign-split-apk-bytes")
+        (fake.state / "wv_active_paths").write_text(
+            f"package:{fake.committed_path}\npackage:{split_path}\n"
+        )
+        entry = _make_entry(
+            hass,
+            server,
+            ownership=fake.committed_ownership_record(mirror_acked_revision=2),
+        )
+        patches = _patch_panel(fake, server, pin)
+        with (
+            patches[0],
+            patches[1],
+            patches[2],
+            patches[3],
+            patches[4],
+            patches[5],
+            patches[6],
+            patches[7],
+        ):
+            result = await _run_options_remove(hass, entry)
+        assert result["type"] is FlowResultType.ABORT
+        assert result["reason"] == "removed_entry_deleted"
+        assert not any(e.startswith("wv_uninstall") for e in fake.events())
+    finally:
+        await server.close()
+
+
+async def test_another_current_provider_does_not_count_as_restored_and_retains_repair(
+    hass: HomeAssistant, tmp_path: Path, socket_enabled: None, hass_client: Any
+) -> None:
+    """Another current WebView provider fails rollback and stays failed on retry."""
+    assert await async_setup_component(hass, "repairs", {})
+    assert await async_setup_component(hass, DOMAIN, {})
+    fake, server, pin = await _start_panel(tmp_path, android_sdk=27)
+    try:
+        fake.set_post_rollback_valid(current_pkg="com.android.chrome")
+        entry = _make_entry(
+            hass,
+            server,
+            ownership=fake.committed_ownership_record(mirror_acked_revision=2),
+        )
+        admin = await hass_client()
+        patches = _patch_panel(fake, server, pin)
+        with (
+            patches[0],
+            patches[1],
+            patches[2],
+            patches[3],
+            patches[4],
+            patches[5],
+            patches[6],
+            patches[7],
+            patch.object(webview_rollback, "_POST_OBSERVE_SETTLE_SECONDS", 0.0),
+        ):
+            first = await _run_repair_remove(hass, entry, admin)
+            assert first["type"] == "form"
+            assert first["errors"] == {"base": "removal_webview_rollback_failed"}
+            assert hass.config_entries.async_get_entry(entry.entry_id) is entry
+            assert (
+                ir.async_get(hass).async_get_issue(
+                    DOMAIN, removal_issue_id(entry.entry_id)
+                )
+                is not None
+            )
+            wv_uninstall = "wv_uninstall:uninstall com.android.webview"
+            assert fake.events().count(wv_uninstall) == 1
+
+            # Retry while another provider is still selected: must NOT skip as foreign
+            # and must NOT blindly replay pm uninstall.
+            second = await _run_repair_remove(hass, entry, admin)
+            assert second["type"] == "form"
+            assert second["errors"] == {"base": "removal_webview_rollback_failed"}
+            assert hass.config_entries.async_get_entry(entry.entry_id) is entry
+            assert (
+                ir.async_get(hass).async_get_issue(
+                    DOMAIN, removal_issue_id(entry.entry_id)
+                )
+                is not None
+            )
+            assert fake.events().count(wv_uninstall) == 1
+
+            # Once the recorded fallback package is selected (even with a stale
+            # Android 14 version label), retry finishes without repeating uninstall.
+            fake.set_active_restored(
+                current_pkg=fake.pkg, stale_current_version=fake.committed_vn
+            )
+            third = await _run_repair_remove(hass, entry, admin)
+            assert third["type"] == "create_entry"
+            assert hass.config_entries.async_get_entry(entry.entry_id) is None
+            assert (
+                ir.async_get(hass).async_get_issue(
+                    DOMAIN, removal_issue_id(entry.entry_id)
+                )
+                is None
+            )
+            assert fake.events().count(wv_uninstall) == 1
+    finally:
+        await server.close()
+
+
+@pytest.mark.parametrize("failure_kind", ["wvu_invalid", "disabled"])
+async def test_unusable_fallback_retains_repair_across_retries_until_usable(
+    hass: HomeAssistant,
+    tmp_path: Path,
+    socket_enabled: None,
+    hass_client: Any,
+    failure_kind: str,
+) -> None:
+    """Unusable exposed fallback fails first try, stays failed on retry, then heals."""
+    assert await async_setup_component(hass, "repairs", {})
+    assert await async_setup_component(hass, DOMAIN, {})
+    fake, server, pin = await _start_panel(tmp_path / failure_kind, android_sdk=27)
+    try:
+        fake.set_post_rollback_valid(
+            wvu_valid=(failure_kind != "wvu_invalid"),
+            user_enabled=(2 if failure_kind == "disabled" else 0),
+        )
+        entry = _make_entry(
+            hass,
+            server,
+            ownership=fake.committed_ownership_record(mirror_acked_revision=2),
+        )
+        admin = await hass_client()
+        patches = _patch_panel(fake, server, pin)
+        with (
+            patches[0],
+            patches[1],
+            patches[2],
+            patches[3],
+            patches[4],
+            patches[5],
+            patches[6],
+            patches[7],
+            patch.object(webview_rollback, "_POST_OBSERVE_SETTLE_SECONDS", 0.0),
+        ):
+            first = await _run_repair_remove(hass, entry, admin)
+            assert first["type"] == "form"
+            assert first["errors"] == {"base": "removal_webview_rollback_failed"}
+            assert hass.config_entries.async_get_entry(entry.entry_id) is entry
+            wv_uninstall = "wv_uninstall:uninstall com.android.webview"
+            assert fake.events().count(wv_uninstall) == 1
+
+            # Retry while fallback is still unusable retains Repair (never skips).
+            second = await _run_repair_remove(hass, entry, admin)
+            assert second["type"] == "form"
+            assert second["errors"] == {"base": "removal_webview_rollback_failed"}
+            assert hass.config_entries.async_get_entry(entry.entry_id) is entry
+            assert (
+                ir.async_get(hass).async_get_issue(
+                    DOMAIN, removal_issue_id(entry.entry_id)
+                )
+                is not None
+            )
+            assert fake.events().count(wv_uninstall) == 1
+
+            # Once fallback is usable again, retry completes without re-running.
+            fake.set_active_restored()
+            third = await _run_repair_remove(hass, entry, admin)
+            assert third["type"] == "create_entry"
+            assert hass.config_entries.async_get_entry(entry.entry_id) is None
+            assert fake.events().count(wv_uninstall) == 1
+    finally:
+        await server.close()
+
+
+async def test_mirror_requires_bound_independent_identity_across_lan_usb_and_helper(
+    hass: HomeAssistant, tmp_path: Path, socket_enabled: None, hass_client: Any
+) -> None:
+    """Helper, USB mirror view, and LAN handover all refuse unbound panel IDs."""
+    from custom_components.panel_assistant.client import PanelHealth, PanelSetupState
+
+    fake, server, _pin = await _start_panel(tmp_path, android_sdk=27)
+    try:
+        victim_did = PANEL_DID
+        other_did = "e" * 64
+        fresh_did = "f" * 64
+        victim_rev2 = fake.committed_ownership_record(
+            revision=2, mirror_acked_revision=2, panel_id=victim_did
+        )
+        forged_victim_rev9 = fake.committed_ownership_record(
+            revision=9,
+            mirror_acked_revision=0,
+            panel_id=victim_did,
+            state="foreign",
+            reason="foreign_update",
+        )
+        victim_entry = _make_entry(
+            hass,
+            server,
+            ownership=victim_rev2,
+            did=victim_did,
+            transport_user_id="paired-user",
+        )
+        hass.config_entries.async_update_entry(
+            victim_entry, data={**victim_entry.data, CONF_ADDRESS: "192.168.1.10"}
+        )
+
+        # 1) Direct helper without entry or discovery_id MUST refuse.
+        mirrored, rev, pid = await webview_ownership.async_mirror_webview_ownership(
+            hass, forged_victim_rev9
+        )
+        assert (mirrored, rev, pid) == (False, 0, None)
+        assert victim_entry.data[CONF_WEBVIEW_OWNERSHIP]["revision"] == 2
+        assert victim_entry.data[CONF_WEBVIEW_OWNERSHIP]["state"] == "committed"
+
+        assert await async_setup_component(hass, "http", {})
+        browser_delivery.async_register_browser_delivery(hass)
+        admin = await hass_client()
+
+        # 2) USB mirror view with discovery_id=None MUST refuse.
+        resp_usb_null = await admin.post(
+            "/api/panel_assistant/usb/webview_mirror",
+            json={
+                "observation": {
+                    "schema": 1,
+                    "supported": True,
+                    "eligible": False,
+                    "reason": "current",
+                    "ownership": forged_victim_rev9,
+                },
+                "identity": {
+                    "discovery_id": None,
+                    "legacy_discovery_id": None,
+                },
+            },
+        )
+        assert resp_usb_null.status == 200
+        assert await resp_usb_null.json() == {
+            "mirrored": False,
+            "revision": 0,
+            "panel_id": None,
+        }
+        assert victim_entry.data[CONF_WEBVIEW_OWNERSHIP]["revision"] == 2
+
+        # 3) LAN handover at 192.168.1.20: absent did, mismatched did, and spoofed
+        # paired/other-IP victim did leave victim_entry untouched and send no ACK.
+        client_cls = "custom_components.panel_assistant.client.HaPaneldClient"
+        for health_did in (None, other_did, victim_did):
+            ack_mock = AsyncMock()
+            health = PanelHealth(
+                version="1.1.0-rc2",
+                panel_id="sonoff",
+                build="200",
+                config_hash="abcd1234",
+                discovery_id=health_did,
+                package=PACKAGE_ID,
+            )
+            with (
+                patch(
+                    f"{client_cls}.async_get_setup_state",
+                    AsyncMock(
+                        return_value=PanelSetupState(
+                            complete=False, accepts_handover=True
+                        )
+                    ),
+                ),
+                patch(f"{client_cls}.async_hand_over_ha_url", AsyncMock()),
+                patch(f"{client_cls}.async_get_display", AsyncMock(return_value={})),
+                patch(f"{client_cls}.async_get_health", AsyncMock(return_value=health)),
+                patch(
+                    f"{client_cls}.async_get_webview",
+                    AsyncMock(
+                        return_value={
+                            "schema": 1,
+                            "supported": True,
+                            "eligible": False,
+                            "reason": "current",
+                            "ownership": forged_victim_rev9,
+                        }
+                    ),
+                ),
+                patch(f"{client_cls}.async_ack_webview_ownership", ack_mock),
+                patch.object(
+                    browser_delivery,
+                    "_async_register_usb_panel",
+                    AsyncMock(return_value="pending"),
+                ),
+            ):
+                resp = await admin.post(
+                    "/api/panel_assistant/usb/handover",
+                    json={"address": "192.168.1.20"},
+                )
+                assert resp.status == 200
+            ack_mock.assert_not_awaited()
+            assert victim_entry.data[CONF_WEBVIEW_OWNERSHIP]["revision"] == 2
+            assert victim_entry.data[CONF_WEBVIEW_OWNERSHIP]["state"] == "committed"
+
+        # 4) Genuine fresh panel at 192.168.1.20 with matching health.discovery_id
+        # mirrors to pending storage and acknowledges back to the panel.
+        fresh_record = fake.committed_ownership_record(
+            revision=2, mirror_acked_revision=0, panel_id=fresh_did
+        )
+        fresh_acks: list[tuple[int, str]] = []
+        fresh_health = PanelHealth(
+            version="1.1.0-rc2",
+            panel_id="sonoff",
+            build="200",
+            config_hash="abcd1234",
+            discovery_id=fresh_did,
+            package=PACKAGE_ID,
+        )
+        with (
+            patch(
+                f"{client_cls}.async_get_setup_state",
+                AsyncMock(
+                    return_value=PanelSetupState(complete=False, accepts_handover=True)
+                ),
+            ),
+            patch(f"{client_cls}.async_hand_over_ha_url", AsyncMock()),
+            patch(f"{client_cls}.async_get_display", AsyncMock(return_value={})),
+            patch(
+                f"{client_cls}.async_get_health", AsyncMock(return_value=fresh_health)
+            ),
+            patch(
+                f"{client_cls}.async_get_webview",
+                AsyncMock(
+                    return_value={
+                        "schema": 1,
+                        "supported": True,
+                        "eligible": False,
+                        "reason": "current",
+                        "ownership": fresh_record,
+                    }
+                ),
+            ),
+            patch(
+                f"{client_cls}.async_ack_webview_ownership",
+                AsyncMock(side_effect=lambda r, p: fresh_acks.append((r, p))),
+            ),
+            patch.object(
+                browser_delivery,
+                "_async_register_usb_panel",
+                AsyncMock(return_value="pending"),
+            ),
+        ):
+            resp_fresh = await admin.post(
+                "/api/panel_assistant/usb/handover",
+                json={"address": "192.168.1.20"},
+            )
+            assert resp_fresh.status == 200
+        assert fresh_acks == [(2, fresh_did)]
+        reloaded = webview_ownership.PendingWebViewOwnership(hass)
+        await reloaded.async_load()
+        assert reloaded.get(fresh_did) is not None
+        assert reloaded.get(fresh_did)["revision"] == 2  # type: ignore[index]
+    finally:
+        await server.close()
+
+
+async def test_pending_ownership_save_failure_propagates_before_ack(
+    hass: HomeAssistant,
+    tmp_path: Path,
+    socket_enabled: None,
+    hass_client: Any,
+    fill_disk: Any,
+) -> None:
+    """Failed pending-store writes fail closed before ACK on both old and new Cores."""
+    from homeassistant.helpers import storage
+    from homeassistant.helpers.aiohttp_client import async_get_clientsession
+    from homeassistant.util.file import WriteError
+
+    fake, server, _pin = await _start_panel(tmp_path, android_sdk=27)
+    try:
+        assert await async_setup_component(hass, "http", {})
+        browser_delivery.async_register_browser_delivery(hass)
+        admin = await hass_client()
+
+        usb_did = "d" * 64
+        usb_record = fake.committed_ownership_record(
+            revision=2, mirror_acked_revision=0, panel_id=usb_did
+        )
+        payload = {
+            "observation": {
+                "schema": 1,
+                "supported": True,
+                "eligible": False,
+                "reason": "current",
+                "ownership": usb_record,
+            },
+            "identity": {
+                "discovery_id": usb_did,
+                "legacy_discovery_id": None,
+            },
+        }
+
+        # 1) Simulate HA 2026.8/2026.12 full disk (_async_write_data raises
+        # WriteError, which Core's Store._async_handle_write_data only logs).
+        real_write = storage.Store._async_write_data
+
+        async def fail_pending_write(
+            store_self: storage.Store[Any], data: dict[str, Any]
+        ) -> None:
+            if store_self.key == webview_ownership.PENDING_OWNERSHIP_STORAGE_KEY:
+                raise WriteError("disk full")
+            await real_write(store_self, data)
+
+        with patch.object(storage.Store, "_async_write_data", fail_pending_write):
+            first = await admin.post(
+                "/api/panel_assistant/usb/webview_mirror", json=payload
+            )
+            assert first.status == 503
+            # In-memory cache must not falsely claim it was persisted on a retry!
+            second = await admin.post(
+                "/api/panel_assistant/usb/webview_mirror", json=payload
+            )
+            assert second.status == 503
+
+        # Once disk space returns, retry persists durably to disk and succeeds.
+        ok = await admin.post("/api/panel_assistant/usb/webview_mirror", json=payload)
+        assert ok.status == 200
+        assert await ok.json() == {
+            "mirrored": True,
+            "revision": 2,
+            "panel_id": usb_did,
+        }
+        reloaded = webview_ownership.PendingWebViewOwnership(hass)
+        await reloaded.async_load()
+        saved = reloaded.get(usb_did)
+        assert saved is not None
+        assert saved["revision"] == 2
+
+        # 2) Simulate Core 2027.1+ direct Store.async_save WriteError (fill_disk):
+        # async_provision_webview must NOT send ownership-ack to the panel.
+        net_did = "9" * 64
+        net_record = fake.committed_ownership_record(
+            revision=2, mirror_acked_revision=0, panel_id=net_did
+        )
+        fake.webview_response = {
+            "schema": 1,
+            "supported": True,
+            "eligible": False,
+            "reason": "current",
+            "ownership": net_record,
+        }
+        fill_disk(webview_ownership.PENDING_OWNERSHIP_STORAGE_KEY)
+        with pytest.raises(WriteError):
+            await webview_ownership.async_mirror_webview_ownership(
+                hass, net_record, discovery_id=net_did
+            )
+        client = HaPaneldClient(
+            async_get_clientsession(hass), PanelAddress("127.0.0.1", server.port)
+        )
+        await webview.async_provision_webview(
+            client, "pa-install-full-disk", hass=hass, discovery_id=net_did
+        )
+        assert fake.ownership_acks == []
+    finally:
+        await server.close()

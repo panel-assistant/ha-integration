@@ -20,9 +20,9 @@ from typing import TYPE_CHECKING, Any, Final, TypeGuard
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.storage import Store
+from homeassistant.util.file import WriteError
 
 from .const import CONF_WEBVIEW_OWNERSHIP, DOMAIN
-from .store_save import async_save_or_log
 from .transport_sessions import async_get_sessions, async_manage, session_manages
 from .wire_values import is_valid_discovery_id
 
@@ -413,12 +413,33 @@ def _covers_mirrored(
     )
 
 
+class _DurablePendingStore(Store[dict[str, Any]]):
+    """Store whose ``async_save`` proves the write completed instead of only logging."""
+
+    _written: dict[str, Any] | None = None
+
+    async def async_save(self, data: dict[str, Any]) -> None:
+        if self.hass.is_stopping:
+            raise WriteError(f"Cannot persist {self.key} while stopping")
+        self._written = None
+        try:
+            await super().async_save(data)
+            if self._written is not data:
+                raise WriteError(f"Failed to persist {self.key}")
+        finally:
+            self._written = None
+
+    async def _async_write_data(self, data: dict[str, Any]) -> None:
+        await super()._async_write_data(data)
+        self._written = data["data"]
+
+
 class PendingWebViewOwnership:
     """Bounded durable store for ownership mirrored before a config entry exists."""
 
     def __init__(self, hass: HomeAssistant) -> None:
         self._hass = hass
-        self._store: Store[dict[str, Any]] = Store(
+        self._store: Store[dict[str, Any]] = _DurablePendingStore(
             hass,
             PENDING_OWNERSHIP_STORAGE_VERSION,
             PENDING_OWNERSHIP_STORAGE_KEY,
@@ -426,6 +447,11 @@ class PendingWebViewOwnership:
         )
         self._lock = asyncio.Lock()
         self._records: dict[str, dict[str, Any]] = {}
+
+    def get(self, panel_id: str) -> dict[str, Any] | None:
+        """Return a copy of the pending record for ``panel_id``, if any."""
+        record = self._records.get(panel_id)
+        return dict(record) if record is not None else None
 
     async def async_load(self) -> None:
         data = await self._store.async_load()
@@ -442,7 +468,7 @@ class PendingWebViewOwnership:
                     and parsed["panel_id"] == panel_id
                 ):
                     self._records[panel_id] = _stored_mirror_copy(parsed)
-        self._trim()
+        self._trim(self._records)
 
     async def async_put(self, record: Mapping[str, Any]) -> bool:
         panel_id = record["panel_id"]
@@ -450,27 +476,34 @@ class PendingWebViewOwnership:
         async with self._lock:
             existing = self._records.get(panel_id)
             if _should_replace_mirrored(existing, record):
-                self._records.pop(panel_id, None)
-                self._records[panel_id] = _stored_mirror_copy(record)
-                self._trim()
-                await self._async_save()
+                updated = dict(self._records)
+                updated.pop(panel_id, None)
+                updated[panel_id] = _stored_mirror_copy(record)
+                self._trim(updated)
+                await self._async_save(updated)
                 return True
             return _covers_mirrored(existing, record)
 
-    async def async_pop(self, panel_id: str) -> dict[str, Any] | None:
+    async def async_pop(
+        self, panel_id: str, *, expected: Mapping[str, Any] | None = None
+    ) -> dict[str, Any] | None:
         async with self._lock:
-            record = self._records.pop(panel_id, None)
-            if record is not None:
-                await self._async_save()
+            current = self._records.get(panel_id)
+            if current is None or (expected is not None and current != expected):
+                return None
+            updated = dict(self._records)
+            record = updated.pop(panel_id)
+            await self._async_save(updated)
             return record
 
-    def _trim(self) -> None:
-        while len(self._records) > MAX_PENDING_OWNERSHIP_PANELS:
-            del self._records[next(iter(self._records))]
+    @staticmethod
+    def _trim(records: dict[str, dict[str, Any]]) -> None:
+        while len(records) > MAX_PENDING_OWNERSHIP_PANELS:
+            del records[next(iter(records))]
 
-    async def _async_save(self) -> None:
-        data = {"panels": dict(self._records)}
-        task = self._hass.async_create_task(async_save_or_log(self._store, data))
+    async def _async_save(self, records: dict[str, dict[str, Any]]) -> None:
+        data = {"panels": dict(records)}
+        task = self._hass.async_create_task(self._store.async_save(data))
         cancelled = None
         while not task.done():
             try:
@@ -478,6 +511,7 @@ class PendingWebViewOwnership:
             except asyncio.CancelledError as err:
                 cancelled = err
         task.result()
+        self._records = records
         if cancelled is not None:
             raise cancelled
 
@@ -512,11 +546,15 @@ async def async_mirror_webview_ownership(
     entry: ConfigEntry | None = None,
     discovery_id: str | None = None,
 ) -> tuple[bool, int, str | None]:
-    """Durably mirror a validated ownership record against its exact panel."""
+    """Durably mirror a validated ownership record against its bound panel identity."""
     parsed = parse_webview_ownership(ownership)
     if parsed is None or parsed["revision"] < 1 or parsed["panel_id"] is None:
         return False, 0, None
     panel_id: str = parsed["panel_id"]
+    if entry is None and (
+        discovery_id is None or not is_valid_discovery_id(discovery_id)
+    ):
+        return False, 0, None
     if discovery_id is not None and discovery_id != panel_id:
         return False, 0, None
     target_entry = entry if entry is not None else _entry_for_panel_id(hass, panel_id)
@@ -555,7 +593,7 @@ async def async_adopt_pending_webview_ownership(
         return False
     try:
         store = await async_load_pending_webview_ownership(hass)
-        pending = await store.async_pop(panel_id)
+        pending = store.get(panel_id)
     except Exception:
         _LOGGER.debug(
             "Could not adopt pending WebView ownership for %s",
@@ -566,6 +604,15 @@ async def async_adopt_pending_webview_ownership(
     if pending is None:
         return False
     mirrored, _, _ = await async_mirror_webview_ownership(hass, pending, entry=entry)
+    if mirrored:
+        try:
+            await store.async_pop(panel_id, expected=pending)
+        except Exception:
+            _LOGGER.debug(
+                "Could not clear adopted pending WebView ownership for %s",
+                entry.title,
+                exc_info=True,
+            )
     return mirrored
 
 

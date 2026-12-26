@@ -22,6 +22,7 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.http import HomeAssistantView
 
 from .adb_credentials import AdbCredentialError, async_get_adb_credential
+from .app_identity import LEGACY_PACKAGE_ID, PACKAGE_ID
 from .browser_artifacts import async_read_browser_artifact
 from .browser_release_cache import (
     BrowserReleaseCache,
@@ -31,7 +32,7 @@ from .browser_release_cache import (
 from .build_feed import FeedInstallBundle
 from .client import HaPaneldClient, PanelAddress, normalize_address
 from .client_errors import InvalidAddressError, InvalidResponseError
-from .const import DEFAULT_PORT, DOMAIN, SOURCE_USB_INSTALL
+from .const import CONF_TRANSPORT_USER_ID, DEFAULT_PORT, DOMAIN, SOURCE_USB_INSTALL
 from .discovery import has_verified_discovery_address
 from .display_provisioning import async_read_recommended_sizing
 from .ha_url import async_offer_ha_url
@@ -423,13 +424,31 @@ class BrowserSetupHandoverView(HomeAssistantView):
                     )
                     if outcome != "setup_state_unreadable":
                         try:
-                            observed = parse_webview(await client.async_get_webview())
-                            if observed.ownership is not None:
-                                await async_mirror_and_ack_webview_ownership(
-                                    self.service.hass,
-                                    observed.ownership,
-                                    client=client,
+                            health = await client.async_get_health()
+                            if health.discovery_id is not None and health.package in (
+                                PACKAGE_ID,
+                                LEGACY_PACKAGE_ID,
+                            ):
+                                entries = self.service.hass.config_entries
+                                existing = entries.async_entry_for_domain_unique_id(
+                                    DOMAIN, health.discovery_id
                                 )
+                                if existing is None or (
+                                    CONF_TRANSPORT_USER_ID not in existing.data
+                                    and existing.data.get(CONF_ADDRESS)
+                                    == address.stored_value
+                                ):
+                                    observed = parse_webview(
+                                        await client.async_get_webview()
+                                    )
+                                    if observed.ownership is not None:
+                                        await async_mirror_and_ack_webview_ownership(
+                                            self.service.hass,
+                                            observed.ownership,
+                                            entry=existing,
+                                            discovery_id=health.discovery_id,
+                                            client=client,
+                                        )
                         except Exception:
                             _LOGGER.debug(
                                 "USB handover WebView ownership mirror skipped for %s",
@@ -609,7 +628,7 @@ class BrowserWebViewMirrorView(HomeAssistantView):
                         raise ValueError
                 except ValueError, InvalidResponseError, TimeoutError, ConnectionError:
                     return _error("browser_webview_invalid_request", 400)
-                if status.ownership is None:
+                if status.ownership is None or discovery_id is None:
                     return web.json_response(
                         {"mirrored": False, "revision": 0, "panel_id": None},
                         headers=_HEADERS,
