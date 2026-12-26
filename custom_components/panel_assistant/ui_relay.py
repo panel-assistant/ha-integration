@@ -30,6 +30,7 @@ import re
 import secrets
 import time
 import zipfile
+import zlib
 from collections.abc import Awaitable, Callable
 from pathlib import PurePosixPath
 from typing import TYPE_CHECKING, Any, Final
@@ -1293,7 +1294,14 @@ def _unzip(data: bytes) -> dict[str, bytes] | None:
                 ):
                     return None
                 files["/".join(parts)] = archive.read(info)
-    except zipfile.BadZipFile, ValueError, OSError:
+    except (
+        zipfile.BadZipFile,
+        zlib.error,
+        ValueError,
+        OSError,
+        EOFError,
+        RuntimeError,
+    ):
         return None
     return files
 
@@ -1315,8 +1323,9 @@ class BundleStore:
         # Keep that page's token across socket reconnects; only a live response
         # may replace it, so delayed answers from retired sessions cannot win.
         self._answered: dict[str, tuple[str | None, str]] = {}
-        # When a fetch of a build last failed (monotonic seconds).
-        self._failed: dict[tuple[str, str], float] = {}
+        # Builds whose last fetch failed: when the next may start (monotonic
+        # seconds), and whether the fetch before that had failed too.
+        self._failed: dict[tuple[str, str], tuple[float, bool]] = {}
 
     def _build(self, entry: ConfigEntry) -> str | None:
         """Return the build whose bundle serves the entry's pages now."""
@@ -1346,82 +1355,114 @@ class BundleStore:
         for key in set(self._bundles) - kept:
             del self._bundles[key]
 
+    @callback
+    def page_status(self, entry: ConfigEntry, session: PanelSession) -> int | None:
+        """Say whether the entry's page may be sent, asking for its bundle if not.
+
+        200 once the bundle is here, 503 while it is awaited, 502 once fetching
+        it failed twice running, and None while the build is not known. A page
+        sent before its bundle shows without its styling and never asks again.
+        """
+        if (build := self._build(entry)) is None:
+            return None
+        if (entry.entry_id, build) in self._bundles:
+            return 200
+        self._start_fetch(entry, session, build)
+        _, again = self._failed.get((entry.entry_id, build), (0.0, False))
+        return 502 if again else 503
+
     async def async_file(
-        self, entry: ConfigEntry, session: PanelSession, path: str
+        self, entry: ConfigEntry, session: PanelSession | None, path: str
     ) -> bytes | None:
-        """Return one file of the entry's build, fetching its bundle once."""
-        reported = reported_build(entry)
-        build = self._build(entry)
-        if reported is None or build is None:
+        """Return one file of the entry's build, fetching its bundle once.
+
+        A bundle already here serves the page it came with after the session
+        that sent both has gone.
+        """
+        if (build := self._build(entry)) is None:
             return None
         self._prune()
         files = self._bundles.get((entry.entry_id, build))
-        if files is None:
-            key = (entry.entry_id, build, session.token)
-            fetch = self._fetching.get(key)
-            failed = self._failed.get((entry.entry_id, build))
-            if (
-                fetch is None
-                and failed is not None
-                and time.monotonic() - failed < BUNDLE_RETRY_SECONDS
-            ):
-                return None
-            if fetch is None:
-                fetch = self._fetching[key] = self._hass.async_create_task(
-                    self._fetch(entry.entry_id, session, build),
-                    f"{DOMAIN} fetch page bundle",
-                )
-                fetch.add_done_callback(lambda _: self._fetching.pop(key, None))
+        if (
+            files is None
+            and session is not None
+            and (fetch := self._start_fetch(entry, session, build)) is not None
+        ):
             files = await asyncio.shield(fetch)
         return None if files is None else files.get(path)
 
-    async def _fetch(
-        self, entry_id: str, session: PanelSession, build: str
-    ) -> dict[str, bytes] | None:
-        files = await self._fetch_once(entry_id, session, build)
-        if live_ui_session(self._hass, entry_id) is not session:
+    @callback
+    def _start_fetch(
+        self, entry: ConfigEntry, session: PanelSession, build: str
+    ) -> asyncio.Task[dict[str, bytes] | None] | None:
+        """Return the session's one fetch of a build, or None in a failure's pause."""
+        key = (entry.entry_id, build, session.token)
+        if (fetch := self._fetching.get(key)) is not None:
+            return fetch
+        retry_at, _ = self._failed.get((entry.entry_id, build), (0.0, False))
+        if time.monotonic() < retry_at:
             return None
-        if files is None:
-            self._failed[(entry_id, build)] = time.monotonic()
-        else:
-            self._failed.pop((entry_id, build), None)
+        fetch = self._fetching[key] = self._hass.async_create_task(
+            self._fetch(entry, session, build), f"{DOMAIN} fetch page bundle"
+        )
+        fetch.add_done_callback(lambda _: self._fetching.pop(key, None))
+        return fetch
+
+    async def _fetch(
+        self, entry: ConfigEntry, session: PanelSession, build: str
+    ) -> dict[str, bytes] | None:
+        key = (entry.entry_id, build)
+        try:
+            files = await self._fetch_once(entry.entry_id, session, build)
+        except HomeAssistantError as err:
+            reason, retry_at = str(err), time.monotonic() + BUNDLE_RETRY_SECONDS
+            if live_ui_session(self._hass, entry.entry_id) is not session:
+                # The panel's next session is asked at once.
+                reason, retry_at = "its connection ended first", 0.0
+            again = key in self._failed
+            if not again:
+                _LOGGER.warning(
+                    "%s did not send the scripts and styles of its pages, so "
+                    "the sidebar waits and asks again: %s",
+                    entry.title,
+                    reason,
+                )
+            self._failed[key] = (retry_at, again)
+            return None
+        self._failed.pop(key, None)
         return files
 
     async def _fetch_once(
         self, entry_id: str, session: PanelSession, build: str
-    ) -> dict[str, bytes] | None:
-        try:
-            # A panel on slow Wi-Fi needs time to upload the bundle once.
-            outcome, data = await async_manage(
-                self._hass,
-                session,
-                OP_BUNDLE,
-                {"build": build},
-                None,
-                deadline_ms=MAX_DEADLINE_MS,
-            )
-        except HomeAssistantError:
-            return None
+    ) -> dict[str, bytes]:
+        """Fetch a bundle into the store, or raise with the reason it did not come."""
+        # A panel on slow Wi-Fi needs time to upload the bundle once.
+        outcome, data = await async_manage(
+            self._hass,
+            session,
+            OP_BUNDLE,
+            {"build": build},
+            None,
+            deadline_ms=MAX_DEADLINE_MS,
+        )
         answered = (
             outcome.result.get("build") if isinstance(outcome.result, dict) else None
         )
-        if (
-            outcome.outcome != OUTCOME_APPLIED
-            or data is None
-            or not isinstance(answered, str)
-        ):
-            return None
-        files = await self._hass.async_add_executor_job(_unzip, data)
-        if live_ui_session(self._hass, entry_id) is not session:
-            return None
-        if (
-            files is not None
-            and (entry := self._hass.config_entries.async_get_entry(entry_id))
-            is not None
-        ):
-            self._bundles[(entry_id, answered)] = files
-            self.observe_build(entry, session, answered)
-            self._prune()
+        if outcome.outcome != OUTCOME_APPLIED or not isinstance(answered, str):
+            raise HomeAssistantError(f"it answered {outcome.outcome} ({outcome.code})")
+        files = (
+            None
+            if data is None
+            else await self._hass.async_add_executor_job(_unzip, data)
+        )
+        if files is None:
+            raise HomeAssistantError("what it sent was not a complete bundle")
+        entry = self._hass.config_entries.async_get_entry(entry_id)
+        if entry is None or live_ui_session(self._hass, entry_id) is not session:
+            raise HomeAssistantError("its connection ended first")
+        self._bundles[(entry_id, answered)] = files
+        self.observe_build(entry, session, answered)
+        self._prune()
         return files
 
 

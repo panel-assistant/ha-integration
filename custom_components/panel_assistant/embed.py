@@ -757,6 +757,14 @@ def _retry(session: EmbedSession, status: int = 503) -> web.Response:
     )
 
 
+def _hold(session: EmbedSession, status: int | None) -> web.Response:
+    """Answer for a page whose bundle is not here: wait for it, or say it failed.
+
+    The bare 502 is no page and no wait, so the sidebar shows its failure.
+    """
+    return _respond(502) if status == 502 else _retry(session)
+
+
 # Every served page says, from its own load, that it is a page to show. The
 # sidebar shows the frame on that message, never on the frame's load event:
 # WebKit delivers the retry document's message after that document's load, so
@@ -868,11 +876,8 @@ class EmbedView(HomeAssistantView):
         if (name := PAGES.get(path)) is not None:
             return await self._page(request, session, entry, name)
         if path in BUNDLE_FILES or path.startswith("assets/"):
-            panel = live_ui_session(self.hass, entry.entry_id)
-            data = (
-                None
-                if panel is None
-                else await async_get_bundles(self.hass).async_file(entry, panel, path)
+            data = await async_get_bundles(self.hass).async_file(
+                entry, live_ui_session(self.hass, entry.entry_id), path
             )
             if data is None:
                 return _respond(404)
@@ -933,6 +938,11 @@ class EmbedView(HomeAssistantView):
         name: str,
         panel: PanelSession,
     ) -> web.Response:
+        bundles = async_get_bundles(self.hass)
+        # Checked before the panel draws a page nobody would see, and again once
+        # the page has named its build, which only the page knows after an update.
+        if (status := bundles.page_status(entry, panel)) not in (None, 200):
+            return _hold(session, status)
         args: dict[str, Any] = {"embed": session.embed_header}
         for key in ("lang", "ha_lang"):
             if (value := request.query.get(key)) and _valid_language(value):
@@ -968,7 +978,9 @@ class EmbedView(HomeAssistantView):
             if live_ui_session(self.hass, entry.entry_id) is not panel:
                 return _retry(session)
             if shell.build is not None:
-                async_get_bundles(self.hass).observe_build(entry, panel, shell.build)
+                bundles.observe_build(entry, panel, shell.build)
+            if (status := bundles.page_status(entry, panel)) != 200:
+                return _hold(session, status)
             if name != "info" and shell.has_nav and not shell.active_tab:
                 return _respond(
                     302, headers={"Location": f"{EMBED_PREFIX}/{session.token}/"}
