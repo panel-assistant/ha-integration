@@ -955,7 +955,7 @@ async def test_open_repair_renders_current_retry_result(
     else:
         assert storage_advice not in description
         assert "Check how much internal storage is free" not in description
-        assert "**Support** and **Manual**" in description
+        assert "**Ask the developer** and **Manual**" in description
         client.async_commit_apk.assert_not_awaited()
         assert (
             "still busy"
@@ -995,7 +995,7 @@ async def test_open_repair_renders_current_retry_result(
     ]
     assert (
         strings[f"{prefix}.step.{returned['step_id']}.menu_options.support"]
-        == "Support"
+        == "Ask the developer"
     )
     await admin.post(url, json={"next_step_id": "support"})
     report = await admin.post(url, json={"how_to_report": "manual"})

@@ -1,5 +1,5 @@
-// The Support dialog of an unreachable panel, as in Repairs: Automatic sends the report Panel Assistant prepared, Manual
-// shows the text to copy. Nothing is sent before the owner selects Submit. Manual is one step, so it can be deleted.
+// Ask the developer: an optional message, then Automatic, which sends it with a report on the panel shown, or Manual,
+// which shows both as one text to copy. Nothing is read or sent before Submit. Manual is one step, so it can be deleted.
 import { formatFrontendMessage } from './frontend-localization.mjs';
 
 const GUIDE_URL = 'https://panel-assistant.io/go/support-report';
@@ -13,37 +13,42 @@ export const REPORT_CSS = `#report-dialog{box-sizing:border-box;width:min(560px,
       #report-dialog fieldset{border:0;margin:0;padding:0}
       #report-dialog legend{padding:0;font-weight:500}
       #report-dialog label{display:flex;gap:12px;align-items:flex-start;padding:10px 0;cursor:pointer}
+      #report-dialog #report-message-label{padding:12px 0 0;font-weight:500}
       #report-dialog input{flex:none;width:20px;height:20px;margin:0;accent-color:var(--primary-color)}
-      #report-dialog textarea{box-sizing:border-box;width:100%;margin:8px 0;font:inherit;color:inherit;background:var(--primary-background-color);resize:vertical}
+      #report-dialog textarea{box-sizing:border-box;width:100%;margin:8px 0;padding:8px;font:inherit;color:inherit;background:var(--primary-background-color);resize:vertical}
       #report-dialog .pbtn{min-height:44px}
       #report-dialog [hidden]{display:none}
+      #report-hint{margin:2px 0 0;color:var(--secondary-text-color,#727272)}
       #report-error{border:1px solid var(--error-color,#db4437);border-radius:6px;padding:10px 12px}
       .report-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-top:12px}
-      .report-button{font:inherit;padding:8px 12px;border:1px solid var(--divider-color);border-radius:6px;color:inherit;background:var(--primary-background-color)}
-      .report-button:not(:disabled){cursor:pointer}
-      .report-button:disabled{opacity:.6}`;
+      .report-button{font:inherit;padding:8px 12px;border:1px solid var(--divider-color);border-radius:6px;color:inherit;background:var(--primary-background-color);cursor:pointer}`;
 
 export const REPORT_MARKUP = `<dialog id="report-dialog" aria-labelledby="report-title">
         <h2 id="report-title" tabindex="-1"></h2>
         <div id="report-support">
-          <p data-message="reportDisclosure"></p>
-          <p><a href="${GUIDE_URL}" target="_blank" rel="noopener" data-message="reportGuide"></a></p>
           <p id="report-error" role="alert" hidden></p>
+          <label id="report-message-label" for="report-message"></label>
+          <p id="report-hint" data-message="reportHint"></p>
+          <textarea id="report-message" maxlength="4000" rows="4" aria-describedby="report-hint" autofocus></textarea>
+          <p id="report-disclosure"></p>
+          <p><a href="${GUIDE_URL}" target="_blank" rel="noopener" data-message="reportGuide"></a></p>
           <fieldset id="report-how">
             <legend data-message="reportHow"></legend>
-            <label><input id="report-automatic" type="radio" name="report-how" checked autofocus><span data-message="reportAutomatic"></span></label>
+            <label><input id="report-automatic" type="radio" name="report-how" checked><span data-message="reportAutomatic"></span></label>
             <label><input id="report-manual" type="radio" name="report-how"><span data-message="reportManual"></span></label>
           </fieldset>
         </div>
         <div id="report-copy" hidden>
           <p data-message="reportManualIntro"></p>
-          <ol><li data-message="reportReview"></li><li><a href="${NEW_ISSUE_URL}" target="_blank" rel="noopener" data-message="reportNewIssue"></a></li></ol>
+          <p id="report-fuller" data-message="reportManualFuller"></p>
+          <p><a href="${NEW_ISSUE_URL}" target="_blank" rel="noopener" data-message="reportNewIssue"></a></p>
           <textarea id="report-text" readonly rows="8" aria-labelledby="report-title"></textarea>
         </div>
         <div id="report-result" hidden>
           <p id="report-receipt"></p>
-          <p><a id="report-issue" target="_blank" rel="noopener noreferrer" data-message="reportIssue"></a></p>
           <p id="report-quote"></p>
+          <p><a id="report-issue" target="_blank" rel="noopener noreferrer" data-message="reportIssue"></a></p>
+          <p data-message="reportIssueHint"></p>
         </div>
         <p id="report-status" role="status"></p>
         <div class="report-actions">
@@ -57,15 +62,15 @@ export const REPORT_MARKUP = `<dialog id="report-dialog" aria-labelledby="report
 const TITLES = { support: 'reportOpen', manual: 'reportCopyTitle', sent: 'reportSentTitle' };
 
 export class ReportDialog {
-  // The open report (entryId, step, status, error, token, text, reference, issue), or null while the dialog is closed.
+  // The open report (entryId, step, status, error, text, reference, issue), or null while the dialog is closed.
   #root; #host; #report = null;
 
-  // host: hass(), messages() and entry(), the selected panel's config entry id while the sidebar is on the page.
+  // host: hass(), messages(), entry(), the panel shown or null for All panels, and connection(), true while that
+  // panel's page does not open: Home Assistant then reports what it knows about the connection.
   constructor(root, host) {
     this.#root = root;
     this.#host = host;
     const get = id => root.querySelector(id);
-    get('#open-report').addEventListener('click', () => this.#open());
     get('#close-report').addEventListener('click', () => this.close());
     get('#send-report').addEventListener('click', () => this.#submit());
     get('#copy-report').addEventListener('click', () => this.#copy(this.#report?.text, () => get('#report-text').select()));
@@ -74,81 +79,64 @@ export class ReportDialog {
       const at = sentence.data.indexOf(this.#report.reference);
       getSelection().setBaseAndExtent(sentence, at, sentence, at + this.#report.reference.length);
     }));
-    for (const id of ['#report-automatic', '#report-manual']) get(id).addEventListener('change', () => this.#draw());
+    get('#report-message').addEventListener('input', () => this.render());
     get('#report-dialog').addEventListener('cancel', event => {
       event.preventDefault();
-      if (this.#report?.status !== 'reportSending') this.close();
+      if (!this.#busy()) this.close();
     });
   }
 
-  async #open() {
+  open() {
+    if (this.#report) return;
     const root = this.#root;
-    if (this.#report || root.querySelector('#open-report').hidden) return;
-    const entryId = this.#host.entry();
-    if (!entryId) return;
-    const report = { entryId, step: 'support', status: 'reportLoading' };
-    this.#report = report;
+    this.#report = { entryId: this.#host.entry(), step: 'support' };
     root.querySelector('#report-automatic').checked = true;
     root.querySelector('#report-manual').checked = false;
-    this.#draw();
+    this.render();
     root.querySelector('#report-dialog').showModal();
-    try {
-      const reply = await this.#host.hass().callWS({ type: 'panel_assistant/sidebar_report', entry_id: report.entryId });
-      if (this.#report !== report) return;
-      if (typeof reply?.token !== 'string' || !reply.token || typeof reply?.report !== 'string' || !reply.report) {
-        throw new Error('Invalid report');
-      }
-      report.token = reply.token;
-      report.text = reply.report;
-    } catch (error) {
-      if (this.#report !== report) return;
-      report.error = ['stale_report', 'not_available'].includes(error?.code) ? 'reportRefresh' : 'reportLoadFailed';
-    }
-    report.status = '';
-    this.#draw();
   }
 
-  // Manual needs the text; Automatic needs the token that names the prepared report.
-  #ready() {
-    const report = this.#report;
-    return report.status !== 'reportSending' && Boolean(this.#root.querySelector('#report-manual').checked ? report.text : report.token);
-  }
+  #busy() { return ['reportSending', 'reportLoading'].includes(this.#report?.status); }
+
+  // Without a panel there is only the message to send.
+  #ready() { return !this.#busy() && Boolean(this.#report.entryId || this.#root.querySelector('#report-message').value.trim()); }
 
   async #submit() {
     const report = this.#report;
     if (!report || !this.#ready()) return;
+    const get = id => this.#root.querySelector(id);
+    const manual = get('#report-manual').checked;
+    // As drawn, so that what is sent is what the page says.
+    const request = {
+      type: `panel_assistant/sidebar_report/${manual ? 'copy' : 'send'}`,
+      message: get('#report-message').value.trim(),
+      ...(report.entryId ? { entry_id: report.entryId, connection: report.connection } : {}),
+    };
     report.error = '';
-    if (this.#root.querySelector('#report-manual').checked) {
-      report.step = 'manual';
-      this.#draw();
-      this.#root.querySelector('#copy-report').focus();
-      return;
-    }
-    report.status = 'reportSending';
-    this.#draw();
+    report.status = manual ? 'reportLoading' : 'reportSending';
+    this.render();
     try {
-      const reply = await this.#host.hass().callWS({
-        type: 'panel_assistant/sidebar_report/send', entry_id: report.entryId, token: report.token,
-      });
+      const reply = await this.#host.hass().callWS(request);
       if (this.#report !== report) return;
-      if (!/^PA-[1-9][0-9]{5}$/.test(reply?.reference) || !String(reply.issue_url).startsWith(FILLED_ISSUE)) {
-        throw new Error('Invalid report receipt');
+      if (manual) {
+        if (typeof reply?.report !== 'string' || !reply.report) throw new Error('Invalid report');
+        report.text = reply.report;
+      } else {
+        if (!/^PA-[1-9][0-9]{5}$/.test(reply?.reference) || !String(reply.issue_url).startsWith(FILLED_ISSUE)) {
+          throw new Error('Invalid report receipt');
+        }
+        report.reference = reply.reference;
+        report.issue = reply.issue_url;
       }
-      report.reference = reply.reference;
-      report.issue = reply.issue_url;
-      report.step = 'sent';
-    } catch (error) {
+      report.step = manual ? 'manual' : 'sent';
+    } catch {
       if (this.#report !== report) return;
-      report.error = 'reportFailed';
-      if (['stale_report', 'not_available'].includes(error?.code)) {
-        report.token = null;
-        report.error = 'reportRefresh';
-      }
+      report.error = manual ? 'reportLoadFailed' : 'reportFailed';
     }
     report.status = '';
-    this.#draw();
-    // Submit was disabled while sending, which drops the keyboard focus.
-    this.#root.querySelector(report.step === 'sent' ? '#report-title' : report.token ? '#send-report' : '#close-report').focus();
+    this.render();
+    // Submit was disabled meanwhile, which drops the keyboard focus.
+    get({ support: '#send-report', manual: '#copy-report', sent: '#report-title' }[report.step]).focus();
   }
 
   async #copy(text, select) {
@@ -163,39 +151,40 @@ export class ReportDialog {
       select();
       report.status = 'reportSelected';
     }
-    this.#draw();
+    this.render();
   }
 
-  // Also the page's own reasons: another panel, another account, the connection lost, the page left.
+  // Also when the page moves on. A message not sent or copied yet stays for the next time.
   close() {
     if (!this.#report) return;
+    const used = this.#report.step !== 'support';
     this.#report = null;
-    const root = this.#root;
-    root.querySelector('#report-dialog').close();
-    root.querySelector('#report-text').value = '';
-    root.querySelector('#report-receipt').textContent = '';
-    root.querySelector('#report-quote').textContent = '';
+    this.#root.querySelector('#report-dialog').close();
+    for (const id of ['#report-receipt', '#report-quote']) this.#root.querySelector(id).textContent = '';
+    this.#root.querySelector('#report-text').value = '';
+    if (used) this.forget();
   }
 
-  // The page was drawn for this panel; a report on another one closes.
-  render(entryId) {
-    if (this.#report && this.#report.entryId !== entryId) this.close();
-    this.#draw();
-  }
+  forget() { this.#root.querySelector('#report-message').value = ''; }
 
-  #draw() {
+  render() {
     const report = this.#report;
     if (!report) return;
+    // The page went on to another panel, which this report is not about.
+    if (report.entryId !== this.#host.entry()) { this.close(); return; }
     const get = id => this.#root.querySelector(id);
     const messages = this.#host.messages();
     const { step } = report;
-    const sending = report.status === 'reportSending';
+    const busy = this.#busy();
+    if (step === 'support' && !busy) report.connection = this.#host.connection();
     // Written only when it changes: a redraw must not repeat an announcement or drop a selection.
     const write = (id, text) => { if (get(id).textContent !== text) get(id).textContent = text; };
     const filled = key => report.reference ? formatFrontendMessage(messages[key], { reference: report.reference }) : '';
     write('#report-title', messages[TITLES[step]]);
     write('#report-error', messages[report.error] ?? '');
     write('#report-status', messages[report.status] ?? '');
+    write('#report-message-label', messages[report.entryId ? 'reportMessageOptional' : 'reportMessage']);
+    write('#report-disclosure', messages[!report.entryId ? 'reportSendsMessage' : report.connection ? 'reportSendsConnection' : 'reportSendsPanel']);
     write('#report-receipt', filled('reportReceipt'));
     write('#report-quote', filled('reportQuote'));
     write('#close-report', messages[step === 'support' ? 'reportCancel' : 'reportClose']);
@@ -204,9 +193,10 @@ export class ReportDialog {
     if (get('#report-text').value !== text) get('#report-text').value = text;
     get('#report-support').hidden = step !== 'support';
     get('#report-copy').hidden = get('#copy-report').hidden = step !== 'manual';
+    get('#report-fuller').hidden = !report.entryId || report.connection;
     get('#report-result').hidden = get('#copy-reference').hidden = step !== 'sent';
     get('#report-error').hidden = !report.error;
-    get('#report-how').disabled = get('#close-report').disabled = sending;
+    get('#report-how').disabled = get('#close-report').disabled = get('#report-message').disabled = busy;
     get('#send-report').hidden = step !== 'support';
     get('#send-report').disabled = !this.#ready();
   }

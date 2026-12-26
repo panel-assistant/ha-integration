@@ -3,25 +3,25 @@
   "common": {
     "remove_from_panel_notification_title": "Usuń Panel Assistant z panelu {panel}",
     "remove_from_panel_notification_message": "Aby usunąć Panel Assistant z panelu {panel}, otwórz [Problemy]({repairs_url}) i tam potwierdź. Na panelu nic się jeszcze nie zmieniło.",
-    "webview_recovery_unknown": "Home Assistant could not tell why the WebView update did not finish. Keep the panel connected, then select Try again. If it still fails, select Support.",
+    "webview_recovery_unknown": "Home Assistant could not tell why the WebView update did not finish. Keep the panel connected, then select Try again. If it still fails, select Ask the developer.",
     "webview_retry_guide": "Postępuj zgodnie z [poradnikiem aktualizacji WebView dla swojego modelu]({webview_guide_url}).",
     "webview_recovery_current": "Panel zgłasza teraz, że WebView jest aktualny. Wybierz Spróbuj ponownie, aby to sprawdzić i usunąć ten błąd bez ponownej instalacji WebView.",
     "webview_recovery_installer": "Aplikacja na tym panelu nie może obecnie zaktualizować WebView. Wybierz raz „Spróbuj ponownie”. Jeśli ten komunikat nie zniknie, postępuj zgodnie z instrukcją dla tego modelu panelu dostępną pod poniższym linkiem. Następnie wybierz „Spróbuj ponownie”, aby Home Assistant mógł sprawdzić wynik.",
-    "webview_recovery_refused": "Android refused the WebView update, and trying the same update again is unlikely to help. Follow the guide linked below for this panel model, then select Try again. If it is still refused, select Support.",
-    "webview_recovery_mismatch": "The downloaded WebView did not match the expected file, so that file was not installed. Keep the panel connected and select Try again to download it again. If this repeats, select Support.",
+    "webview_recovery_refused": "Android refused the WebView update, and trying the same update again is unlikely to help. Follow the guide linked below for this panel model, then select Try again. If it is still refused, select Ask the developer.",
+    "webview_recovery_mismatch": "The downloaded WebView did not match the expected file, so that file was not installed. Keep the panel connected and select Try again to download it again. If this repeats, select Ask the developer.",
     "webview_recovery_uncertain": "Nie udało się potwierdzić wyniku instalacji. Pozostaw panel podłączony i wybierz Spróbuj ponownie: najpierw zostanie sprawdzony zainstalowany WebView, a nowa próba rozpocznie się tylko wtedy, gdy aktualizacja nadal spełnia wymagane warunki.",
-    "webview_recovery_retry": "The WebView update was interrupted or could not be installed. Check the panel's connection and available storage, then select Try again. If it repeats, select Support.",
+    "webview_recovery_retry": "The WebView update was interrupted or could not be installed. Check the panel's connection and available storage, then select Try again. If it repeats, select Ask the developer.",
     "webview_recovery_download": "Panel nie mógł pobrać aktualizacji WebView, dlatego nie została zainstalowana. Sprawdź, czy połączenie z internetem działa i czy Home Assistant lub panel ma dostęp do witryny {webview_site}. Następnie wybierz „Spróbuj ponownie”. Jeśli pobieranie znów się nie powiedzie, spróbuj później. W dzienniku Home Assistant znajdziesz informację o tym, co zatrzymało pobieranie.",
-    "panel_install_recovery_daemon_busy": "The panel is busy with another install or maintenance job. Wait a few minutes, then select Try again. If it keeps failing, select Support.",
+    "panel_install_recovery_daemon_busy": "The panel is busy with another install or maintenance job. Wait a few minutes, then select Try again. If it keeps failing, select Ask the developer.",
     "panel_install_recovery_no_space": "Na panelu nie ma wystarczająco dużo wolnego miejsca na tę aktualizację. Uruchom ponownie panel i odblokuj go, jeśli pojawi się taka prośba. Następnie wybierz „Spróbuj ponownie”. Jeśli nadal brakuje miejsca, w ustawieniach Androida na panelu odinstaluj aplikacje, których nie używasz. Pozostaw Panel Assistant i jego dane na panelu.",
-    "panel_install_recovery_staging_failed": "The panel could not prepare the update file. Check the panel’s internal storage, then select Try again. If it keeps failing, select Support.",
-    "panel_install_recovery_upload_failed": "The update file did not reach the panel’s installer intact. Keep the panel connected, then select Try again. If it keeps failing, select Support.",
-    "panel_install_recovery_signature_mismatch": "Android refused the update because it is signed differently from the software already on the panel. Trying the same update again will not help. Keep Panel Assistant and its data on the panel, and select Support.",
+    "panel_install_recovery_staging_failed": "The panel could not prepare the update file. Check the panel’s internal storage, then select Try again. If it keeps failing, select Ask the developer.",
+    "panel_install_recovery_upload_failed": "The update file did not reach the panel’s installer intact. Keep the panel connected, then select Try again. If it keeps failing, select Ask the developer.",
+    "panel_install_recovery_signature_mismatch": "Android refused the update because it is signed differently from the software already on the panel. Trying the same update again will not help. Keep Panel Assistant and its data on the panel, and select Ask the developer.",
     "panel_install_recovery_version_downgrade": "The panel already has a newer version than this update, so Android did not install it. Select Try again to check the panel. If this error comes back, select Clear error and wait for a newer update.",
-    "panel_install_recovery_invalid_apk": "The panel rejected the update file, so the update was not installed. Select Try again once. If it is rejected again, more tries will not help: select Support.",
-    "panel_install_recovery_pm_failed": "Android could not install the update. Check that the panel has free internal storage, then select Try again. If it keeps failing, select Support.",
-    "panel_install_recovery_unknown_reply": "The panel could not say whether the update was installed. Keep it connected, then select Try again: Home Assistant checks the installed version before it tries the update again. If it keeps failing, select Support.",
-    "panel_install_recovery_helper_failure": "The panel’s installer reported a failure without a reason. Check how much internal storage is free on the panel, then select Try again. If it keeps failing, select Support.",
+    "panel_install_recovery_invalid_apk": "The panel rejected the update file, so the update was not installed. Select Try again once. If it is rejected again, more tries will not help: select Ask the developer.",
+    "panel_install_recovery_pm_failed": "Android could not install the update. Check that the panel has free internal storage, then select Try again. If it keeps failing, select Ask the developer.",
+    "panel_install_recovery_unknown_reply": "The panel could not say whether the update was installed. Keep it connected, then select Try again: Home Assistant checks the installed version before it tries the update again. If it keeps failing, select Ask the developer.",
+    "panel_install_recovery_helper_failure": "The panel’s installer reported a failure without a reason. Check how much internal storage is free on the panel, then select Try again. If it keeps failing, select Ask the developer.",
     "install_portal_verifier": "Na urządzeniu Meta Portal Panel Assistant wyłącza weryfikację pakietów w Androidzie, aby jego aplikacja mogła aktualizować się samodzielnie. Portal przestaje wtedy sprawdzać przed instalacją nowych aplikacji, czy zostały podpisane przez Meta. Aby ponownie włączyć weryfikację, wybierz „Usuń z tego panelu” w opcjach Panel Assistant dla tego panelu.",
     "panel_updates_held": "Automatyczne aktualizacje do tej kompilacji są wstrzymane na pozostałych panelach. Wybierz „Spróbuj ponownie”, aby sprawdzić ten panel, lub „Usuń błąd”, aby wznowić aktualizacje.",
     "replace_none": "No, it is an extra panel",
@@ -1283,7 +1283,7 @@
       "message": "Home Assistant could not download the update. Check Home Assistant's internet connection, then try again."
     },
     "staged_app_mismatch": {
-      "message": "The file the panel received did not match this update, so nothing was installed. Try again. If it happens again, choose Support in the Repair for this panel."
+      "message": "The file the panel received did not match this update, so nothing was installed. Try again. If it happens again, choose Ask the developer in the Repair for this panel."
     },
     "update_not_accepted": {
       "message": "Home Assistant did not get a clear answer from the panel, so the update may not have started. Check that the panel is on and connected. If the update is still offered after a few minutes, try again."
@@ -1298,10 +1298,10 @@
       "message": "The panel could not be backed up, so nothing was installed. In Panel Assistant, open All panels, choose the Backups tab and select Back up now. When that works, start the update again."
     },
     "build_verification_failed": {
-      "message": "The downloaded update did not pass its security check, so nothing was installed. Try again. If it happens again, choose Support in the Repair for this panel."
+      "message": "The downloaded update did not pass its security check, so nothing was installed. Try again. If it happens again, choose Ask the developer in the Repair for this panel."
     },
     "release_verification_failed": {
-      "message": "The downloaded update did not pass its security check, so nothing was installed. Try again. If it happens again, choose Support in the Repair for this panel."
+      "message": "The downloaded update did not pass its security check, so nothing was installed. Try again. If it happens again, choose Ask the developer in the Repair for this panel."
     },
     "upload_disabled": {
       "message": "App installs are turned off on this panel. On the panel's Install tab, turn on \"Enable APK install on this panel\", then try again."
@@ -1418,14 +1418,14 @@
           },
           "init": {
             "title": "Uprawnienia wymagają uwagi",
-            "description": "If the dashboard on {panel} is working, you can leave this until you need a feature that is affected by a missing Android permission.\n\n1. Choose the option to check permissions for the steps on your panel and to check again after you make changes.\n2. Select **Support** if the steps do not help.\n\n[Learn more]({learn_more_url})",
+            "description": "If the dashboard on {panel} is working, you can leave this until you need a feature that is affected by a missing Android permission.\n\n1. Choose the option to check permissions for the steps on your panel and to check again after you make changes.\n2. Select **Ask the developer** if the steps do not help.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "commission_permissions": "Sprawdź uprawnienia",
-              "support": "Support"
+              "support": "Ask the developer"
             }
           },
           "support": {
-            "title": "Support",
+            "title": "Ask the developer",
             "description": "Automatic sends the Panel Assistant developer this Repair, the panel's name, address, model and identifiers, its last known status, the Panel Assistant and Home Assistant versions, and the details of this problem. Only the developer can read it.\n\n1. Read [how support reports are used]({guide_url}).\n2. Choose how to report, then select **Submit**.\n\n[Learn more]({learn_more_url})",
             "data": {
               "how_to_report": "How to report"
@@ -1465,12 +1465,12 @@
             "title": "Rozwiąż błąd panelu",
             "description": "Jeśli panel {panel} nadal działa w potrzebnym Ci zakresie, możesz poczekać, aż zechcesz przywrócić resztę kopii zapasowej.\n\nAplikacja na panelu {panel} zatrzymała się podczas przywracania kopii zapasowej, więc części ustawień lub stanu panelu z tej kopii może brakować.\n\nAby rozwiązać problem:\n1. Otwórz [kartę Instalacja]({install_url}) na stronie panelu na pasku bocznym Panel Assistant.\n2. Przywróć ponownie tę samą kopię zapasową.\n\n[Dowiedz się więcej]({learn_more_url})",
             "menu_options": {
-              "support": "Support",
+              "support": "Ask the developer",
               "ignore": "Ignoruj"
             }
           },
           "support": {
-            "title": "Support",
+            "title": "Ask the developer",
             "description": "Automatic sends the Panel Assistant developer this Repair, the panel's name, address, model and identifiers, its last known status, the Panel Assistant and Home Assistant versions, and the details of this problem. Only the developer can read it.\n\n1. Read [how support reports are used]({guide_url}).\n2. Choose how to report, then select **Submit**.\n\n[Learn more]({learn_more_url})",
             "data": {
               "how_to_report": "How to report"
@@ -1524,12 +1524,12 @@
             "title": "Rozwiąż błąd panelu",
             "description": "Jeśli nadal możesz obsługiwać pulpit panelu {panel} dotykiem, możesz poczekać, aż będzie Ci potrzebny asystent głosowy.\n\nAsystent głosowy przestał nasłuchiwać. Podczas sprawdzania mikrofonu nagrano tylko ciszę.\n\nAby rozwiązać problem:\n1. Otwórz [ustawienia głosu]({configure_url}).\n2. Wyłącz i włącz asystenta głosowego, aby sprawdzić ponownie.\n3. Jeśli problem się powtarza, wypróbuj inne [źródło dźwięku]({audio_source_url}).\n\n[Dowiedz się więcej]({learn_more_url})",
             "menu_options": {
-              "support": "Support",
+              "support": "Ask the developer",
               "ignore": "Ignoruj"
             }
           },
           "support": {
-            "title": "Support",
+            "title": "Ask the developer",
             "description": "Automatic sends the Panel Assistant developer this Repair, the panel's name, address, model and identifiers, its last known status, the Panel Assistant and Home Assistant versions, and the details of this problem. Only the developer can read it.\n\n1. Read [how support reports are used]({guide_url}).\n2. Choose how to report, then select **Submit**.\n\n[Learn more]({learn_more_url})",
             "data": {
               "how_to_report": "How to report"
@@ -1567,12 +1567,12 @@
             "title": "Rozwiąż błąd panelu",
             "description": "Jeśli nadal możesz obsługiwać pulpit panelu {panel} dotykiem, możesz poczekać, aż będzie Ci potrzebny asystent głosowy.\n\nAsystent głosowy przestał nasłuchiwać. Podczas sprawdzania mikrofonu nie odebrano dźwięku.\n\nAby rozwiązać problem:\n1. Otwórz [ustawienia głosu]({configure_url}).\n2. Wyłącz i włącz asystenta głosowego, aby sprawdzić ponownie.\n3. Jeśli problem się powtarza, wypróbuj inne [źródło dźwięku]({audio_source_url}).\n\n[Dowiedz się więcej]({learn_more_url})",
             "menu_options": {
-              "support": "Support",
+              "support": "Ask the developer",
               "ignore": "Ignoruj"
             }
           },
           "support": {
-            "title": "Support",
+            "title": "Ask the developer",
             "description": "Automatic sends the Panel Assistant developer this Repair, the panel's name, address, model and identifiers, its last known status, the Panel Assistant and Home Assistant versions, and the details of this problem. Only the developer can read it.\n\n1. Read [how support reports are used]({guide_url}).\n2. Choose how to report, then select **Submit**.\n\n[Learn more]({learn_more_url})",
             "data": {
               "how_to_report": "How to report"
@@ -1610,12 +1610,12 @@
             "title": "Rozwiąż błąd panelu",
             "description": "Jeśli nadal możesz obsługiwać pulpit panelu {panel} dotykiem, możesz poczekać, aż będzie Ci potrzebny asystent głosowy.\n\nAsystent głosowy przestał nasłuchiwać. Podczas sprawdzania mikrofonu nie odebrano dźwięku ({detail}).\n\nAby rozwiązać problem:\n1. Otwórz [ustawienia głosu]({configure_url}).\n2. Wyłącz i włącz asystenta głosowego, aby sprawdzić ponownie.\n3. Jeśli problem się powtarza, wypróbuj inne [źródło dźwięku]({audio_source_url}).\n\n[Dowiedz się więcej]({learn_more_url})",
             "menu_options": {
-              "support": "Support",
+              "support": "Ask the developer",
               "ignore": "Ignoruj"
             }
           },
           "support": {
-            "title": "Support",
+            "title": "Ask the developer",
             "description": "Automatic sends the Panel Assistant developer this Repair, the panel's name, address, model and identifiers, its last known status, the Panel Assistant and Home Assistant versions, and the details of this problem. Only the developer can read it.\n\n1. Read [how support reports are used]({guide_url}).\n2. Choose how to report, then select **Submit**.\n\n[Learn more]({learn_more_url})",
             "data": {
               "how_to_report": "How to report"
@@ -1655,14 +1655,14 @@
         "step": {
           "init": {
             "title": "Rozwiąż błąd panelu",
-            "description": "If your current wake word on {panel} still works, this can wait until you need the shared wake word.\n\n{panel} could not add the shared wake word {wake_word}. It reported “{reason}”.\n\nTo fix:\n1. Check that the .json manifest and .tflite model came from the same microWakeWord download.\n2. [Open wake words]({configure_url}), show the **Voice** card's advanced settings, then import the two files again. If the message says the name is already in use, check the wake words already on that panel first. Importing here replaces the shared copy and can update other panels.\n3. If the page shows **Change in All panels** and no import button, you need the shared model's .json and .tflite files. Without them, leave this as it is. Give the .json file a new name. Open **All panels** and choose **Settings**, then import both files in the advanced settings of the **Voice assistant** card. Both wake words can show the same name, with the old one above the new one. Give the new one the same choice under **Starts**, then untick the old one. When the new one works on {panel} and your other panels, select **Remove** for the old one, which removes it from every panel. If it does not work, tick the old one again and set its choice under **Starts** again.\n4. If the files match and the panel still refuses the model, select **Support** in this Repair.\n\n[Learn more]({learn_more_url})",
+            "description": "If your current wake word on {panel} still works, this can wait until you need the shared wake word.\n\n{panel} could not add the shared wake word {wake_word}. It reported “{reason}”.\n\nTo fix:\n1. Check that the .json manifest and .tflite model came from the same microWakeWord download.\n2. [Open wake words]({configure_url}), show the **Voice** card's advanced settings, then import the two files again. If the message says the name is already in use, check the wake words already on that panel first. Importing here replaces the shared copy and can update other panels.\n3. If the page shows **Change in All panels** and no import button, you need the shared model's .json and .tflite files. Without them, leave this as it is. Give the .json file a new name. Open **All panels** and choose **Settings**, then import both files in the advanced settings of the **Voice assistant** card. Both wake words can show the same name, with the old one above the new one. Give the new one the same choice under **Starts**, then untick the old one. When the new one works on {panel} and your other panels, select **Remove** for the old one, which removes it from every panel. If it does not work, tick the old one again and set its choice under **Starts** again.\n4. If the files match and the panel still refuses the model, select **Ask the developer** in this Repair.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
-              "support": "Support",
+              "support": "Ask the developer",
               "ignore": "Ignoruj"
             }
           },
           "support": {
-            "title": "Support",
+            "title": "Ask the developer",
             "description": "Automatic sends the Panel Assistant developer this Repair, the panel's name, address, model and identifiers, its last known status, the Panel Assistant and Home Assistant versions, and the details of this problem. Only the developer can read it.\n\n1. Read [how support reports are used]({guide_url}).\n2. Choose how to report, then select **Submit**.\n\n[Learn more]({learn_more_url})",
             "data": {
               "how_to_report": "How to report"
@@ -1721,15 +1721,15 @@
           },
           "init": {
             "title": "Potwierdź użytkownika panelu",
-            "description": "You can leave this request alone if {panel} already works with the account you want, but the account asking to connect needs an administrator’s approval.\n\n1. Choose the option to review and confirm to see which account is asking.\n2. Confirm only if you recognise the account and set it up for this panel.\n3. If something looks wrong, close the request or select **Support**.\n\n[Learn more]({learn_more_url})",
+            "description": "You can leave this request alone if {panel} already works with the account you want, but the account asking to connect needs an administrator’s approval.\n\n1. Choose the option to review and confirm to see which account is asking.\n2. Confirm only if you recognise the account and set it up for this panel.\n3. If something looks wrong, close the request or select **Ask the developer**.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "confirm_bind": "Sprawdź i potwierdź",
               "confirm_rebind": "Sprawdź i potwierdź",
-              "support": "Support"
+              "support": "Ask the developer"
             }
           },
           "support": {
-            "title": "Support",
+            "title": "Ask the developer",
             "description": "Automatic sends the Panel Assistant developer this Repair, the panel's name, address, model and identifiers, its last known status, the Panel Assistant and Home Assistant versions, and the details of this problem. Only the developer can read it.\n\n1. Read [how support reports are used]({guide_url}).\n2. Choose how to report, then select **Submit**.\n\n[Learn more]({learn_more_url})",
             "data": {
               "how_to_report": "How to report"
@@ -1769,12 +1769,12 @@
             "title": "Rozwiąż błąd panelu",
             "description": "To zgłoszenie w Problemach dotyczy aktualizacji aplikacji na panelu {panel}. Jeśli panel działa tak, jak oczekujesz, możesz poczekać, aż zechcesz go zaktualizować.\n\n1. Sprawdź, czy panel jest w swojej zwykłej sieci i czy jego adres w Home Assistant odpowiada adresowi na liście urządzeń połączonych z routerem.\n2. Postępuj zgodnie z [instrukcją przywrócenia aktualizacji dla tego panelu]({recovery_url}). Dowiesz się z niej, czy kontynuować w Home Assistant, czy podłączyć panel przez USB.\n3. Gdy panel znów będzie mógł otrzymywać aktualizacje, zgłoszenie zniknie. Wróć wtedy do Aktualizacji w Home Assistant.\n\n[Dowiedz się więcej]({learn_more_url})",
             "menu_options": {
-              "support": "Support",
+              "support": "Ask the developer",
               "ignore": "Ignoruj"
             }
           },
           "support": {
-            "title": "Support",
+            "title": "Ask the developer",
             "description": "Automatic sends the Panel Assistant developer this Repair, the panel's name, address, model and identifiers, its last known status, the Panel Assistant and Home Assistant versions, and the details of this problem. Only the developer can read it.\n\n1. Read [how support reports are used]({guide_url}).\n2. Choose how to report, then select **Submit**.\n\n[Learn more]({learn_more_url})",
             "data": {
               "how_to_report": "How to report"
@@ -1812,12 +1812,12 @@
             "title": "Rozdziel panele",
             "description": "Jeśli pulpity na ścianie nadal działają, możesz zostawić panele uruchomione do czasu, gdy zechcesz sterować nimi w Home Assistant.\n\nHome Assistant traktuje panele {panels} jako jeden panel, więc odrzuca ich połączenia i pozostawia dotychczasowe encje na miejscu.\n\n1. [Otwórz listę urządzeń Panel Assistant]({integration_url}) i sprawdź, których paneli dotyczy problem.\n2. Zaktualizuj aplikację na każdym panelu objętym problemem, aby Home Assistant mógł je rozróżnić.\n3. Następnie usuń wspólne urządzenie z Home Assistant. Jeśli urządzenie jest na liście Panel Assistant, usuń jego konfigurację na stronie integracji. Spowoduje to usunięcie elementów sterujących i czujników urządzenia, jego ustawień w Home Assistant, listy pulpitów do filtrowania encji, historii pamięci i nagrań słów aktywujących. Jeśli Home Assistant zarządza kontem urządzenia, cofnie jego dostęp. Aplikacja i jej ustawienia pozostaną na panelu. Istniejące kopie zapasowe będą przechowywane przez 30 dni.\n4. Dodaj panele ponownie, każdy osobno. Gdy zostaną skonfigurowane i połączą się ponownie, Home Assistant odtworzy obsługiwane elementy sterujące i czujniki.\n\n[Dowiedz się więcej]({learn_more_url})",
             "menu_options": {
-              "support": "Support",
+              "support": "Ask the developer",
               "ignore": "Ignoruj"
             }
           },
           "support": {
-            "title": "Support",
+            "title": "Ask the developer",
             "description": "Automatic sends the Panel Assistant developer this Repair, the panel's name, address, model and identifiers, its last known status, the Panel Assistant and Home Assistant versions, and the details of this problem. Only the developer can read it.\n\n1. Read [how support reports are used]({guide_url}).\n2. Choose how to report, then select **Submit**.\n\n[Learn more]({learn_more_url})",
             "data": {
               "how_to_report": "How to report"
@@ -1853,15 +1853,15 @@
         "step": {
           "init": {
             "title": "Sprawdź instalację na panelu",
-            "description": "The panel keeps its existing apps, so installing Panel Assistant can wait until you need it.\n\nHome Assistant could not use its own saved key for connecting to panels, so it stopped before changing this one.\n\n1. Add the panel again in Panel Assistant with the same address. If the panel asks whether to allow Home Assistant, approve it.\n2. If that fails, select **Support** to ask for help.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
+            "description": "The panel keeps its existing apps, so installing Panel Assistant can wait until you need it.\n\nHome Assistant could not use its own saved key for connecting to panels, so it stopped before changing this one.\n\n1. Add the panel again in Panel Assistant with the same address. If the panel asks whether to allow Home Assistant, approve it.\n2. If that fails, select **Ask the developer**.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Spróbuj ponownie",
-              "support": "Support",
+              "support": "Ask the developer",
               "clear_error": "Usuń błąd"
             }
           },
           "support": {
-            "title": "Support",
+            "title": "Ask the developer",
             "description": "Automatic sends the Panel Assistant developer the full report: the panel's name, address and model, the Panel Assistant and Home Assistant versions, the error details and recent panel warnings. Only the developer can read it.\n\n1. Read [how support reports are used]({guide_url}).\n2. Choose how to report, then select **Submit**.\n\n[Learn more]({learn_more_url})",
             "data": {
               "how_to_report": "How to report"
@@ -1869,7 +1869,7 @@
           },
           "report_sent": {
             "title": "Raport wysłany",
-            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. [Open a GitHub issue with this reference filled in]({issue_url}) and add what you were doing. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.\n2. Select **Submit** to return to the menu. While this Repair is open, **Support** with **Automatic** shows the same reference again.\n\n[Learn more]({learn_more_url})"
+            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. [Open a GitHub issue with this reference filled in]({issue_url}) and add what you were doing. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.\n2. Select **Submit** to return to the menu. While this Repair is open, **Ask the developer** with **Automatic** shows the same reference again.\n\n[Learn more]({learn_more_url})"
           },
           "support_report": {
             "title": "Copy the report",
@@ -1883,11 +1883,11 @@
           },
           "clear_error": {
             "title": "Usuń błąd",
-            "description": "Clearing this error deletes its saved report without changing the panel.\n\nTo fix:\n1. If you need [the report]({guide_url}), close this dialog, open this Repair again and select **Support** first.\n2. Select **Submit** to remove this error and report.\n\n[Learn more]({learn_more_url})"
+            "description": "Clearing this error deletes its saved report without changing the panel.\n\nTo fix:\n1. If you need [the report]({guide_url}), close this dialog, open this Repair again and select **Ask the developer** first.\n2. Select **Submit** to remove this error and report.\n\n[Learn more]({learn_more_url})"
           },
           "retry_error": {
             "title": "Nie ukończono ponownej próby na panelu {panel}",
-            "description": "Retry could not finish, so this error and its report remain in Repairs.{retry_guidance}\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Select **Submit**, then **Support** and **Manual**, to read the cause before retrying.\n\n[Learn more]({learn_more_url})"
+            "description": "Retry could not finish, so this error and its report remain in Repairs.{retry_guidance}\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Select **Submit**, then **Ask the developer** and **Manual**, to read the cause before retrying.\n\n[Learn more]({learn_more_url})"
           }
         },
         "progress": {
@@ -1901,7 +1901,7 @@
           "retry_cannot_prove_safe": "Home Assistant nie mógł sprawdzić wszystkich warunków potrzebnych do bezpiecznego ponowienia próby. Sprawdź, czy panel jest włączony i połączony z Twoją siecią oraz czy Home Assistant ma dostęp do internetu. Następnie spróbuj ponownie.",
           "retry_update_unavailable": "Opcja aktualizacji panelu jest niedostępna. W sekcji Ustawienia → Urządzenia oraz usługi otwórz Panel Assistant, wczytaj ten panel ponownie, a następnie spróbuj jeszcze raz.",
           "retry_finalization": "Aplikacja jest gotowa, ale Home Assistant nie mógł zakończyć dodawania panelu. Dokończ wszystkie kroki konfiguracji widoczne na panelu, a następnie spróbuj ponownie.",
-          "retry_failed": "The retry failed. To read the details, select Submit, then Support and Manual.",
+          "retry_failed": "The retry failed. To read the details, select Submit, then Ask the developer and Manual.",
           "retry_failed_reason": "{retry_reason} Jeśli ponowienie próby nie może pomóc, wybierz Zatwierdź, a następnie Usuń błąd.",
           "retry_panel_busy": "Ten panel jest nadal zajęty aktualizacją lub innym zadaniem. Poczekaj, aż się zakończy, i spróbuj ponownie. Jeśli aktualizacja się powiedzie, ta naprawa zamknie się sama.",
           "send_failed": "The report could not be sent. Select Submit to try again, or choose Manual to copy the report yourself."
@@ -1914,15 +1914,15 @@
         "step": {
           "init": {
             "title": "Sprawdź instalację na panelu",
-            "description": "The panel keeps its existing apps, so installing Panel Assistant can wait until you need it.\n\nHome Assistant stopped before installation because a check on the panel failed.\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, and that it is the panel you meant to install on.\n2. Select **Support**, then **Manual**, and look for the check that stopped installation. If the report does not tell you what to do, select **Support**, then **Automatic**, to ask for help.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
+            "description": "The panel keeps its existing apps, so installing Panel Assistant can wait until you need it.\n\nHome Assistant stopped before installation because a check on the panel failed.\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, and that it is the panel you meant to install on.\n2. Select **Ask the developer**, then **Manual**, and look for the check that stopped installation. If the report does not tell you what to do, select **Ask the developer**, then **Automatic**, to ask for help.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Spróbuj ponownie",
-              "support": "Support",
+              "support": "Ask the developer",
               "clear_error": "Usuń błąd"
             }
           },
           "support": {
-            "title": "Support",
+            "title": "Ask the developer",
             "description": "Automatic sends the Panel Assistant developer the full report: the panel's name, address and model, the Panel Assistant and Home Assistant versions, the error details and recent panel warnings. Only the developer can read it.\n\n1. Read [how support reports are used]({guide_url}).\n2. Choose how to report, then select **Submit**.\n\n[Learn more]({learn_more_url})",
             "data": {
               "how_to_report": "How to report"
@@ -1930,7 +1930,7 @@
           },
           "report_sent": {
             "title": "Raport wysłany",
-            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. [Open a GitHub issue with this reference filled in]({issue_url}) and add what you were doing. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.\n2. Select **Submit** to return to the menu. While this Repair is open, **Support** with **Automatic** shows the same reference again.\n\n[Learn more]({learn_more_url})"
+            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. [Open a GitHub issue with this reference filled in]({issue_url}) and add what you were doing. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.\n2. Select **Submit** to return to the menu. While this Repair is open, **Ask the developer** with **Automatic** shows the same reference again.\n\n[Learn more]({learn_more_url})"
           },
           "support_report": {
             "title": "Copy the report",
@@ -1944,11 +1944,11 @@
           },
           "clear_error": {
             "title": "Usuń błąd",
-            "description": "Clearing this error deletes its saved report without changing the panel.\n\nTo fix:\n1. If you need [the report]({guide_url}), close this dialog, open this Repair again and select **Support** first.\n2. Select **Submit** to remove this error and report.\n\n[Learn more]({learn_more_url})"
+            "description": "Clearing this error deletes its saved report without changing the panel.\n\nTo fix:\n1. If you need [the report]({guide_url}), close this dialog, open this Repair again and select **Ask the developer** first.\n2. Select **Submit** to remove this error and report.\n\n[Learn more]({learn_more_url})"
           },
           "retry_error": {
             "title": "Nie ukończono ponownej próby na panelu {panel}",
-            "description": "Retry could not finish, so this error and its report remain in Repairs.{retry_guidance}\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Select **Submit**, then **Support** and **Manual**, to read the cause before retrying.\n\n[Learn more]({learn_more_url})"
+            "description": "Retry could not finish, so this error and its report remain in Repairs.{retry_guidance}\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Select **Submit**, then **Ask the developer** and **Manual**, to read the cause before retrying.\n\n[Learn more]({learn_more_url})"
           }
         },
         "progress": {
@@ -1962,7 +1962,7 @@
           "retry_cannot_prove_safe": "Home Assistant nie mógł sprawdzić wszystkich warunków potrzebnych do bezpiecznego ponowienia próby. Sprawdź, czy panel jest włączony i połączony z Twoją siecią oraz czy Home Assistant ma dostęp do internetu. Następnie spróbuj ponownie.",
           "retry_update_unavailable": "Opcja aktualizacji panelu jest niedostępna. W sekcji Ustawienia → Urządzenia oraz usługi otwórz Panel Assistant, wczytaj ten panel ponownie, a następnie spróbuj jeszcze raz.",
           "retry_finalization": "Aplikacja jest gotowa, ale Home Assistant nie mógł zakończyć dodawania panelu. Dokończ wszystkie kroki konfiguracji widoczne na panelu, a następnie spróbuj ponownie.",
-          "retry_failed": "The retry failed. To read the details, select Submit, then Support and Manual.",
+          "retry_failed": "The retry failed. To read the details, select Submit, then Ask the developer and Manual.",
           "retry_failed_reason": "{retry_reason} Jeśli ponowienie próby nie może pomóc, wybierz Zatwierdź, a następnie Usuń błąd.",
           "retry_panel_busy": "Ten panel jest nadal zajęty aktualizacją lub innym zadaniem. Poczekaj, aż się zakończy, i spróbuj ponownie. Jeśli aktualizacja się powiedzie, ta naprawa zamknie się sama.",
           "send_failed": "The report could not be sent. Select Submit to try again, or choose Manual to copy the report yourself."
@@ -1975,15 +1975,15 @@
         "step": {
           "init": {
             "title": "Sprawdź instalację na panelu",
-            "description": "The panel keeps its existing apps, so installing Panel Assistant can wait until you need it.\n\nHome Assistant could not download, check or save the installation file, or could not copy it safely to the panel.\n\n1. Check that Home Assistant has internet access and free storage space, then choose the retry option here.\n2. If it fails again, select **Support** to ask for help.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
+            "description": "The panel keeps its existing apps, so installing Panel Assistant can wait until you need it.\n\nHome Assistant could not download, check or save the installation file, or could not copy it safely to the panel.\n\n1. Check that Home Assistant has internet access and free storage space, then choose the retry option here.\n2. If it fails again, select **Ask the developer**.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Spróbuj ponownie",
-              "support": "Support",
+              "support": "Ask the developer",
               "clear_error": "Usuń błąd"
             }
           },
           "support": {
-            "title": "Support",
+            "title": "Ask the developer",
             "description": "Automatic sends the Panel Assistant developer the full report: the panel's name, address and model, the Panel Assistant and Home Assistant versions, the error details and recent panel warnings. Only the developer can read it.\n\n1. Read [how support reports are used]({guide_url}).\n2. Choose how to report, then select **Submit**.\n\n[Learn more]({learn_more_url})",
             "data": {
               "how_to_report": "How to report"
@@ -1991,7 +1991,7 @@
           },
           "report_sent": {
             "title": "Raport wysłany",
-            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. [Open a GitHub issue with this reference filled in]({issue_url}) and add what you were doing. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.\n2. Select **Submit** to return to the menu. While this Repair is open, **Support** with **Automatic** shows the same reference again.\n\n[Learn more]({learn_more_url})"
+            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. [Open a GitHub issue with this reference filled in]({issue_url}) and add what you were doing. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.\n2. Select **Submit** to return to the menu. While this Repair is open, **Ask the developer** with **Automatic** shows the same reference again.\n\n[Learn more]({learn_more_url})"
           },
           "support_report": {
             "title": "Copy the report",
@@ -2005,11 +2005,11 @@
           },
           "clear_error": {
             "title": "Usuń błąd",
-            "description": "Clearing this error deletes its saved report without changing the panel.\n\nTo fix:\n1. If you need [the report]({guide_url}), close this dialog, open this Repair again and select **Support** first.\n2. Select **Submit** to remove this error and report.\n\n[Learn more]({learn_more_url})"
+            "description": "Clearing this error deletes its saved report without changing the panel.\n\nTo fix:\n1. If you need [the report]({guide_url}), close this dialog, open this Repair again and select **Ask the developer** first.\n2. Select **Submit** to remove this error and report.\n\n[Learn more]({learn_more_url})"
           },
           "retry_error": {
             "title": "Nie ukończono ponownej próby na panelu {panel}",
-            "description": "Retry could not finish, so this error and its report remain in Repairs.{retry_guidance}\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Select **Submit**, then **Support** and **Manual**, to read the cause before retrying.\n\n[Learn more]({learn_more_url})"
+            "description": "Retry could not finish, so this error and its report remain in Repairs.{retry_guidance}\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Select **Submit**, then **Ask the developer** and **Manual**, to read the cause before retrying.\n\n[Learn more]({learn_more_url})"
           }
         },
         "progress": {
@@ -2023,7 +2023,7 @@
           "retry_cannot_prove_safe": "Home Assistant nie mógł sprawdzić wszystkich warunków potrzebnych do bezpiecznego ponowienia próby. Sprawdź, czy panel jest włączony i połączony z Twoją siecią oraz czy Home Assistant ma dostęp do internetu. Następnie spróbuj ponownie.",
           "retry_update_unavailable": "Opcja aktualizacji panelu jest niedostępna. W sekcji Ustawienia → Urządzenia oraz usługi otwórz Panel Assistant, wczytaj ten panel ponownie, a następnie spróbuj jeszcze raz.",
           "retry_finalization": "Aplikacja jest gotowa, ale Home Assistant nie mógł zakończyć dodawania panelu. Dokończ wszystkie kroki konfiguracji widoczne na panelu, a następnie spróbuj ponownie.",
-          "retry_failed": "The retry failed. To read the details, select Submit, then Support and Manual.",
+          "retry_failed": "The retry failed. To read the details, select Submit, then Ask the developer and Manual.",
           "retry_failed_reason": "{retry_reason} Jeśli ponowienie próby nie może pomóc, wybierz Zatwierdź, a następnie Usuń błąd.",
           "retry_panel_busy": "Ten panel jest nadal zajęty aktualizacją lub innym zadaniem. Poczekaj, aż się zakończy, i spróbuj ponownie. Jeśli aktualizacja się powiedzie, ta naprawa zamknie się sama.",
           "send_failed": "The report could not be sent. Select Submit to try again, or choose Manual to copy the report yourself."
@@ -2039,12 +2039,12 @@
             "description": "If your panel still works as expected, you can keep using it and leave this installation Repair until convenient.\n\nHome Assistant could not connect to the panel, or could not finish downloading Panel Assistant or sending it to the panel.\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, and that Home Assistant has internet access. Then choose the retry option here.\n2. If it fails again, add the panel again in Panel Assistant with the same address. If the panel asks whether to allow Home Assistant, approve it.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Spróbuj ponownie",
-              "support": "Support",
+              "support": "Ask the developer",
               "clear_error": "Usuń błąd"
             }
           },
           "support": {
-            "title": "Support",
+            "title": "Ask the developer",
             "description": "Automatic sends the Panel Assistant developer the full report: the panel's name, address and model, the Panel Assistant and Home Assistant versions, the error details and recent panel warnings. Only the developer can read it.\n\n1. Read [how support reports are used]({guide_url}).\n2. Choose how to report, then select **Submit**.\n\n[Learn more]({learn_more_url})",
             "data": {
               "how_to_report": "How to report"
@@ -2052,7 +2052,7 @@
           },
           "report_sent": {
             "title": "Raport wysłany",
-            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. [Open a GitHub issue with this reference filled in]({issue_url}) and add what you were doing. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.\n2. Select **Submit** to return to the menu. While this Repair is open, **Support** with **Automatic** shows the same reference again.\n\n[Learn more]({learn_more_url})"
+            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. [Open a GitHub issue with this reference filled in]({issue_url}) and add what you were doing. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.\n2. Select **Submit** to return to the menu. While this Repair is open, **Ask the developer** with **Automatic** shows the same reference again.\n\n[Learn more]({learn_more_url})"
           },
           "support_report": {
             "title": "Copy the report",
@@ -2066,11 +2066,11 @@
           },
           "clear_error": {
             "title": "Usuń błąd",
-            "description": "Clearing this error deletes its saved report without changing the panel.\n\nTo fix:\n1. If you need [the report]({guide_url}), close this dialog, open this Repair again and select **Support** first.\n2. Select **Submit** to remove this error and report.\n\n[Learn more]({learn_more_url})"
+            "description": "Clearing this error deletes its saved report without changing the panel.\n\nTo fix:\n1. If you need [the report]({guide_url}), close this dialog, open this Repair again and select **Ask the developer** first.\n2. Select **Submit** to remove this error and report.\n\n[Learn more]({learn_more_url})"
           },
           "retry_error": {
             "title": "Nie ukończono ponownej próby na panelu {panel}",
-            "description": "Retry could not finish, so this error and its report remain in Repairs.{retry_guidance}\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Select **Submit**, then **Support** and **Manual**, to read the cause before retrying.\n\n[Learn more]({learn_more_url})"
+            "description": "Retry could not finish, so this error and its report remain in Repairs.{retry_guidance}\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Select **Submit**, then **Ask the developer** and **Manual**, to read the cause before retrying.\n\n[Learn more]({learn_more_url})"
           }
         },
         "progress": {
@@ -2084,7 +2084,7 @@
           "retry_cannot_prove_safe": "Home Assistant nie mógł sprawdzić wszystkich warunków potrzebnych do bezpiecznego ponowienia próby. Sprawdź, czy panel jest włączony i połączony z Twoją siecią oraz czy Home Assistant ma dostęp do internetu. Następnie spróbuj ponownie.",
           "retry_update_unavailable": "Opcja aktualizacji panelu jest niedostępna. W sekcji Ustawienia → Urządzenia oraz usługi otwórz Panel Assistant, wczytaj ten panel ponownie, a następnie spróbuj jeszcze raz.",
           "retry_finalization": "Aplikacja jest gotowa, ale Home Assistant nie mógł zakończyć dodawania panelu. Dokończ wszystkie kroki konfiguracji widoczne na panelu, a następnie spróbuj ponownie.",
-          "retry_failed": "The retry failed. To read the details, select Submit, then Support and Manual.",
+          "retry_failed": "The retry failed. To read the details, select Submit, then Ask the developer and Manual.",
           "retry_failed_reason": "{retry_reason} Jeśli ponowienie próby nie może pomóc, wybierz Zatwierdź, a następnie Usuń błąd.",
           "retry_panel_busy": "Ten panel jest nadal zajęty aktualizacją lub innym zadaniem. Poczekaj, aż się zakończy, i spróbuj ponownie. Jeśli aktualizacja się powiedzie, ta naprawa zamknie się sama.",
           "send_failed": "The report could not be sent. Select Submit to try again, or choose Manual to copy the report yourself."
@@ -2097,15 +2097,15 @@
         "step": {
           "init": {
             "title": "Sprawdź instalację na panelu",
-            "description": "If the panel still shows your previous screen, you can keep using it and leave this installation error until convenient.\n\nThe Panel Assistant installation was refused before it completed.\n\n1. Check the panel's screen for an installation message and open its Android storage settings to check for free space.\n2. Select **Support**, then **Manual**, to see what Home Assistant recorded. If it does not explain what to do next, select **Support**, then **Automatic**, to ask for help.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
+            "description": "If the panel still shows your previous screen, you can keep using it and leave this installation error until convenient.\n\nThe Panel Assistant installation was refused before it completed.\n\n1. Check the panel's screen for an installation message and open its Android storage settings to check for free space.\n2. Select **Ask the developer**, then **Manual**, to see what Home Assistant recorded. If it does not explain what to do next, select **Ask the developer**, then **Automatic**, to ask for help.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Spróbuj ponownie",
-              "support": "Support",
+              "support": "Ask the developer",
               "clear_error": "Usuń błąd"
             }
           },
           "support": {
-            "title": "Support",
+            "title": "Ask the developer",
             "description": "Automatic sends the Panel Assistant developer the full report: the panel's name, address and model, the Panel Assistant and Home Assistant versions, the error details and recent panel warnings. Only the developer can read it.\n\n1. Read [how support reports are used]({guide_url}).\n2. Choose how to report, then select **Submit**.\n\n[Learn more]({learn_more_url})",
             "data": {
               "how_to_report": "How to report"
@@ -2113,7 +2113,7 @@
           },
           "report_sent": {
             "title": "Raport wysłany",
-            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. [Open a GitHub issue with this reference filled in]({issue_url}) and add what you were doing. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.\n2. Select **Submit** to return to the menu. While this Repair is open, **Support** with **Automatic** shows the same reference again.\n\n[Learn more]({learn_more_url})"
+            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. [Open a GitHub issue with this reference filled in]({issue_url}) and add what you were doing. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.\n2. Select **Submit** to return to the menu. While this Repair is open, **Ask the developer** with **Automatic** shows the same reference again.\n\n[Learn more]({learn_more_url})"
           },
           "support_report": {
             "title": "Copy the report",
@@ -2127,11 +2127,11 @@
           },
           "clear_error": {
             "title": "Usuń błąd",
-            "description": "Clearing this error deletes its saved report without changing the panel.\n\nTo fix:\n1. If you need [the report]({guide_url}), close this dialog, open this Repair again and select **Support** first.\n2. Select **Submit** to remove this error and report.\n\n[Learn more]({learn_more_url})"
+            "description": "Clearing this error deletes its saved report without changing the panel.\n\nTo fix:\n1. If you need [the report]({guide_url}), close this dialog, open this Repair again and select **Ask the developer** first.\n2. Select **Submit** to remove this error and report.\n\n[Learn more]({learn_more_url})"
           },
           "retry_error": {
             "title": "Nie ukończono ponownej próby na panelu {panel}",
-            "description": "Retry could not finish, so this error and its report remain in Repairs.{retry_guidance}\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Select **Submit**, then **Support** and **Manual**, to read the cause before retrying.\n\n[Learn more]({learn_more_url})"
+            "description": "Retry could not finish, so this error and its report remain in Repairs.{retry_guidance}\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Select **Submit**, then **Ask the developer** and **Manual**, to read the cause before retrying.\n\n[Learn more]({learn_more_url})"
           }
         },
         "progress": {
@@ -2145,7 +2145,7 @@
           "retry_cannot_prove_safe": "Home Assistant nie mógł sprawdzić wszystkich warunków potrzebnych do bezpiecznego ponowienia próby. Sprawdź, czy panel jest włączony i połączony z Twoją siecią oraz czy Home Assistant ma dostęp do internetu. Następnie spróbuj ponownie.",
           "retry_update_unavailable": "Opcja aktualizacji panelu jest niedostępna. W sekcji Ustawienia → Urządzenia oraz usługi otwórz Panel Assistant, wczytaj ten panel ponownie, a następnie spróbuj jeszcze raz.",
           "retry_finalization": "Aplikacja jest gotowa, ale Home Assistant nie mógł zakończyć dodawania panelu. Dokończ wszystkie kroki konfiguracji widoczne na panelu, a następnie spróbuj ponownie.",
-          "retry_failed": "The retry failed. To read the details, select Submit, then Support and Manual.",
+          "retry_failed": "The retry failed. To read the details, select Submit, then Ask the developer and Manual.",
           "retry_failed_reason": "{retry_reason} Jeśli ponowienie próby nie może pomóc, wybierz Zatwierdź, a następnie Usuń błąd.",
           "retry_panel_busy": "Ten panel jest nadal zajęty aktualizacją lub innym zadaniem. Poczekaj, aż się zakończy, i spróbuj ponownie. Jeśli aktualizacja się powiedzie, ta naprawa zamknie się sama.",
           "send_failed": "The report could not be sent. Select Submit to try again, or choose Manual to copy the report yourself."
@@ -2158,15 +2158,15 @@
         "step": {
           "init": {
             "title": "Sprawdź instalację na panelu",
-            "description": "If the panel still shows your dashboard, you can keep using it and leave this Repair until convenient.\n\nPanel Assistant was installed, but Home Assistant could not start it.\n\n1. On the panel, open Panel Assistant from the app list.\n2. If it opens, choose the retry option here. If it will not open, select **Support**, then **Manual**, to read the recorded error.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
+            "description": "If the panel still shows your dashboard, you can keep using it and leave this Repair until convenient.\n\nPanel Assistant was installed, but Home Assistant could not start it.\n\n1. On the panel, open Panel Assistant from the app list.\n2. If it opens, choose the retry option here. If it will not open, select **Ask the developer**, then **Manual**, to read the recorded error.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Spróbuj ponownie",
-              "support": "Support",
+              "support": "Ask the developer",
               "clear_error": "Usuń błąd"
             }
           },
           "support": {
-            "title": "Support",
+            "title": "Ask the developer",
             "description": "Automatic sends the Panel Assistant developer the full report: the panel's name, address and model, the Panel Assistant and Home Assistant versions, the error details and recent panel warnings. Only the developer can read it.\n\n1. Read [how support reports are used]({guide_url}).\n2. Choose how to report, then select **Submit**.\n\n[Learn more]({learn_more_url})",
             "data": {
               "how_to_report": "How to report"
@@ -2174,7 +2174,7 @@
           },
           "report_sent": {
             "title": "Raport wysłany",
-            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. [Open a GitHub issue with this reference filled in]({issue_url}) and add what you were doing. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.\n2. Select **Submit** to return to the menu. While this Repair is open, **Support** with **Automatic** shows the same reference again.\n\n[Learn more]({learn_more_url})"
+            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. [Open a GitHub issue with this reference filled in]({issue_url}) and add what you were doing. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.\n2. Select **Submit** to return to the menu. While this Repair is open, **Ask the developer** with **Automatic** shows the same reference again.\n\n[Learn more]({learn_more_url})"
           },
           "support_report": {
             "title": "Copy the report",
@@ -2188,11 +2188,11 @@
           },
           "clear_error": {
             "title": "Usuń błąd",
-            "description": "Clearing this error deletes its saved report without changing the panel.\n\nTo fix:\n1. If you need [the report]({guide_url}), close this dialog, open this Repair again and select **Support** first.\n2. Select **Submit** to remove this error and report.\n\n[Learn more]({learn_more_url})"
+            "description": "Clearing this error deletes its saved report without changing the panel.\n\nTo fix:\n1. If you need [the report]({guide_url}), close this dialog, open this Repair again and select **Ask the developer** first.\n2. Select **Submit** to remove this error and report.\n\n[Learn more]({learn_more_url})"
           },
           "retry_error": {
             "title": "Nie ukończono ponownej próby na panelu {panel}",
-            "description": "Retry could not finish, so this error and its report remain in Repairs.{retry_guidance}\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Select **Submit**, then **Support** and **Manual**, to read the cause before retrying.\n\n[Learn more]({learn_more_url})"
+            "description": "Retry could not finish, so this error and its report remain in Repairs.{retry_guidance}\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Select **Submit**, then **Ask the developer** and **Manual**, to read the cause before retrying.\n\n[Learn more]({learn_more_url})"
           }
         },
         "progress": {
@@ -2206,7 +2206,7 @@
           "retry_cannot_prove_safe": "Home Assistant nie mógł sprawdzić wszystkich warunków potrzebnych do bezpiecznego ponowienia próby. Sprawdź, czy panel jest włączony i połączony z Twoją siecią oraz czy Home Assistant ma dostęp do internetu. Następnie spróbuj ponownie.",
           "retry_update_unavailable": "Opcja aktualizacji panelu jest niedostępna. W sekcji Ustawienia → Urządzenia oraz usługi otwórz Panel Assistant, wczytaj ten panel ponownie, a następnie spróbuj jeszcze raz.",
           "retry_finalization": "Aplikacja jest gotowa, ale Home Assistant nie mógł zakończyć dodawania panelu. Dokończ wszystkie kroki konfiguracji widoczne na panelu, a następnie spróbuj ponownie.",
-          "retry_failed": "The retry failed. To read the details, select Submit, then Support and Manual.",
+          "retry_failed": "The retry failed. To read the details, select Submit, then Ask the developer and Manual.",
           "retry_failed_reason": "{retry_reason} Jeśli ponowienie próby nie może pomóc, wybierz Zatwierdź, a następnie Usuń błąd.",
           "retry_panel_busy": "Ten panel jest nadal zajęty aktualizacją lub innym zadaniem. Poczekaj, aż się zakończy, i spróbuj ponownie. Jeśli aktualizacja się powiedzie, ta naprawa zamknie się sama.",
           "send_failed": "The report could not be sent. Select Submit to try again, or choose Manual to copy the report yourself."
@@ -2219,15 +2219,15 @@
         "step": {
           "init": {
             "title": "Sprawdź instalację na panelu",
-            "description": "If the panel still shows your dashboard, you can keep using it and leave this Repair until convenient.\n\nHome Assistant lost track of the installation, so the panel may already have been changed.\n\n1. Check whether the panel shows Panel Assistant, its setup screen or an Android installation message. Finish any setup or installation it shows.\n2. Choose the retry option here, which checks the panel before installing anything. Do not reinstall, uninstall or reset the app yourself.\n3. If the retry fails, select **Support** to ask for help.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
+            "description": "If the panel still shows your dashboard, you can keep using it and leave this Repair until convenient.\n\nHome Assistant lost track of the installation, so the panel may already have been changed.\n\n1. Check whether the panel shows Panel Assistant, its setup screen or an Android installation message. Finish any setup or installation it shows.\n2. Choose the retry option here, which checks the panel before installing anything. Do not reinstall, uninstall or reset the app yourself.\n3. If the retry fails, select **Ask the developer**.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Spróbuj ponownie",
-              "support": "Support",
+              "support": "Ask the developer",
               "clear_error": "Usuń błąd"
             }
           },
           "support": {
-            "title": "Support",
+            "title": "Ask the developer",
             "description": "Automatic sends the Panel Assistant developer the full report: the panel's name, address and model, the Panel Assistant and Home Assistant versions, the error details and recent panel warnings. Only the developer can read it.\n\n1. Read [how support reports are used]({guide_url}).\n2. Choose how to report, then select **Submit**.\n\n[Learn more]({learn_more_url})",
             "data": {
               "how_to_report": "How to report"
@@ -2235,7 +2235,7 @@
           },
           "report_sent": {
             "title": "Raport wysłany",
-            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. [Open a GitHub issue with this reference filled in]({issue_url}) and add what you were doing. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.\n2. Select **Submit** to return to the menu. While this Repair is open, **Support** with **Automatic** shows the same reference again.\n\n[Learn more]({learn_more_url})"
+            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. [Open a GitHub issue with this reference filled in]({issue_url}) and add what you were doing. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.\n2. Select **Submit** to return to the menu. While this Repair is open, **Ask the developer** with **Automatic** shows the same reference again.\n\n[Learn more]({learn_more_url})"
           },
           "support_report": {
             "title": "Copy the report",
@@ -2249,11 +2249,11 @@
           },
           "clear_error": {
             "title": "Usuń błąd",
-            "description": "Clearing this error deletes its saved report without changing the panel.\n\nTo fix:\n1. If you need [the report]({guide_url}), close this dialog, open this Repair again and select **Support** first.\n2. Select **Submit** to remove this error and report.\n\n[Learn more]({learn_more_url})"
+            "description": "Clearing this error deletes its saved report without changing the panel.\n\nTo fix:\n1. If you need [the report]({guide_url}), close this dialog, open this Repair again and select **Ask the developer** first.\n2. Select **Submit** to remove this error and report.\n\n[Learn more]({learn_more_url})"
           },
           "retry_error": {
             "title": "Nie ukończono ponownej próby na panelu {panel}",
-            "description": "Retry could not finish, so this error and its report remain in Repairs.{retry_guidance}\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Select **Submit**, then **Support** and **Manual**, to read the cause before retrying.\n\n[Learn more]({learn_more_url})"
+            "description": "Retry could not finish, so this error and its report remain in Repairs.{retry_guidance}\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Select **Submit**, then **Ask the developer** and **Manual**, to read the cause before retrying.\n\n[Learn more]({learn_more_url})"
           }
         },
         "progress": {
@@ -2267,7 +2267,7 @@
           "retry_cannot_prove_safe": "Home Assistant nie mógł sprawdzić wszystkich warunków potrzebnych do bezpiecznego ponowienia próby. Sprawdź, czy panel jest włączony i połączony z Twoją siecią oraz czy Home Assistant ma dostęp do internetu. Następnie spróbuj ponownie.",
           "retry_update_unavailable": "Opcja aktualizacji panelu jest niedostępna. W sekcji Ustawienia → Urządzenia oraz usługi otwórz Panel Assistant, wczytaj ten panel ponownie, a następnie spróbuj jeszcze raz.",
           "retry_finalization": "Aplikacja jest gotowa, ale Home Assistant nie mógł zakończyć dodawania panelu. Dokończ wszystkie kroki konfiguracji widoczne na panelu, a następnie spróbuj ponownie.",
-          "retry_failed": "The retry failed. To read the details, select Submit, then Support and Manual.",
+          "retry_failed": "The retry failed. To read the details, select Submit, then Ask the developer and Manual.",
           "retry_failed_reason": "{retry_reason} Jeśli ponowienie próby nie może pomóc, wybierz Zatwierdź, a następnie Usuń błąd.",
           "retry_panel_busy": "Ten panel jest nadal zajęty aktualizacją lub innym zadaniem. Poczekaj, aż się zakończy, i spróbuj ponownie. Jeśli aktualizacja się powiedzie, ta naprawa zamknie się sama.",
           "send_failed": "The report could not be sent. Select Submit to try again, or choose Manual to copy the report yourself."
@@ -2280,15 +2280,15 @@
         "step": {
           "init": {
             "title": "Sprawdź instalację na panelu",
-            "description": "If Panel Assistant still shows your dashboard, you can keep using it and leave this Repair until convenient.\n\nHome Assistant could not confirm that Panel Assistant was installed and ready after the last attempt.\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network. If Panel Assistant is on it, open it and finish any setup shown.\n2. Choose the retry option here, which checks the panel before installing anything. Do not reinstall, uninstall or reset the app yourself.\n3. If the retry fails, select **Support** to ask for help.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
+            "description": "If Panel Assistant still shows your dashboard, you can keep using it and leave this Repair until convenient.\n\nHome Assistant could not confirm that Panel Assistant was installed and ready after the last attempt.\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network. If Panel Assistant is on it, open it and finish any setup shown.\n2. Choose the retry option here, which checks the panel before installing anything. Do not reinstall, uninstall or reset the app yourself.\n3. If the retry fails, select **Ask the developer**.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Spróbuj ponownie",
-              "support": "Support",
+              "support": "Ask the developer",
               "clear_error": "Usuń błąd"
             }
           },
           "support": {
-            "title": "Support",
+            "title": "Ask the developer",
             "description": "Automatic sends the Panel Assistant developer the full report: the panel's name, address and model, the Panel Assistant and Home Assistant versions, the error details and recent panel warnings. Only the developer can read it.\n\n1. Read [how support reports are used]({guide_url}).\n2. Choose how to report, then select **Submit**.\n\n[Learn more]({learn_more_url})",
             "data": {
               "how_to_report": "How to report"
@@ -2296,7 +2296,7 @@
           },
           "report_sent": {
             "title": "Raport wysłany",
-            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. [Open a GitHub issue with this reference filled in]({issue_url}) and add what you were doing. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.\n2. Select **Submit** to return to the menu. While this Repair is open, **Support** with **Automatic** shows the same reference again.\n\n[Learn more]({learn_more_url})"
+            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. [Open a GitHub issue with this reference filled in]({issue_url}) and add what you were doing. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.\n2. Select **Submit** to return to the menu. While this Repair is open, **Ask the developer** with **Automatic** shows the same reference again.\n\n[Learn more]({learn_more_url})"
           },
           "support_report": {
             "title": "Copy the report",
@@ -2310,11 +2310,11 @@
           },
           "clear_error": {
             "title": "Usuń błąd",
-            "description": "Clearing this error deletes its saved report without changing the panel.\n\nTo fix:\n1. If you need [the report]({guide_url}), close this dialog, open this Repair again and select **Support** first.\n2. Select **Submit** to remove this error and report.\n\n[Learn more]({learn_more_url})"
+            "description": "Clearing this error deletes its saved report without changing the panel.\n\nTo fix:\n1. If you need [the report]({guide_url}), close this dialog, open this Repair again and select **Ask the developer** first.\n2. Select **Submit** to remove this error and report.\n\n[Learn more]({learn_more_url})"
           },
           "retry_error": {
             "title": "Nie ukończono ponownej próby na panelu {panel}",
-            "description": "Retry could not finish, so this error and its report remain in Repairs.{retry_guidance}\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Select **Submit**, then **Support** and **Manual**, to read the cause before retrying.\n\n[Learn more]({learn_more_url})"
+            "description": "Retry could not finish, so this error and its report remain in Repairs.{retry_guidance}\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Select **Submit**, then **Ask the developer** and **Manual**, to read the cause before retrying.\n\n[Learn more]({learn_more_url})"
           }
         },
         "progress": {
@@ -2328,7 +2328,7 @@
           "retry_cannot_prove_safe": "Home Assistant nie mógł sprawdzić wszystkich warunków potrzebnych do bezpiecznego ponowienia próby. Sprawdź, czy panel jest włączony i połączony z Twoją siecią oraz czy Home Assistant ma dostęp do internetu. Następnie spróbuj ponownie.",
           "retry_update_unavailable": "Opcja aktualizacji panelu jest niedostępna. W sekcji Ustawienia → Urządzenia oraz usługi otwórz Panel Assistant, wczytaj ten panel ponownie, a następnie spróbuj jeszcze raz.",
           "retry_finalization": "Aplikacja jest gotowa, ale Home Assistant nie mógł zakończyć dodawania panelu. Dokończ wszystkie kroki konfiguracji widoczne na panelu, a następnie spróbuj ponownie.",
-          "retry_failed": "The retry failed. To read the details, select Submit, then Support and Manual.",
+          "retry_failed": "The retry failed. To read the details, select Submit, then Ask the developer and Manual.",
           "retry_failed_reason": "{retry_reason} Jeśli ponowienie próby nie może pomóc, wybierz Zatwierdź, a następnie Usuń błąd.",
           "retry_panel_busy": "Ten panel jest nadal zajęty aktualizacją lub innym zadaniem. Poczekaj, aż się zakończy, i spróbuj ponownie. Jeśli aktualizacja się powiedzie, ta naprawa zamknie się sama.",
           "send_failed": "The report could not be sent. Select Submit to try again, or choose Manual to copy the report yourself."
@@ -2344,12 +2344,12 @@
             "description": "If the dashboard still works on the panel, you can keep using it and leave this Repair until you need Home Assistant to manage the panel.\n\nPanel Assistant is installed, but Home Assistant could not reach it.\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Find the panel in your router's list of connected devices, and check that its address is the one you entered in Home Assistant.\n3. Home Assistant opens the connection to the panel on TCP port 8888. If the address is right, check whether your network allows that connection ([help]({repair_url})).\n4. Add the panel again with that address, then clear the error here.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Spróbuj ponownie",
-              "support": "Support",
+              "support": "Ask the developer",
               "clear_error": "Usuń błąd"
             }
           },
           "support": {
-            "title": "Support",
+            "title": "Ask the developer",
             "description": "Automatic sends the Panel Assistant developer the full report: the panel's name, address and model, the Panel Assistant and Home Assistant versions, the error details and recent panel warnings. Only the developer can read it.\n\n1. Read [how support reports are used]({guide_url}).\n2. Choose how to report, then select **Submit**.\n\n[Learn more]({learn_more_url})",
             "data": {
               "how_to_report": "How to report"
@@ -2357,7 +2357,7 @@
           },
           "report_sent": {
             "title": "Raport wysłany",
-            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. [Open a GitHub issue with this reference filled in]({issue_url}) and add what you were doing. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.\n2. Select **Submit** to return to the menu. While this Repair is open, **Support** with **Automatic** shows the same reference again.\n\n[Learn more]({learn_more_url})"
+            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. [Open a GitHub issue with this reference filled in]({issue_url}) and add what you were doing. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.\n2. Select **Submit** to return to the menu. While this Repair is open, **Ask the developer** with **Automatic** shows the same reference again.\n\n[Learn more]({learn_more_url})"
           },
           "support_report": {
             "title": "Copy the report",
@@ -2371,11 +2371,11 @@
           },
           "clear_error": {
             "title": "Usuń błąd",
-            "description": "Clearing this error deletes its saved report without changing the panel.\n\nTo fix:\n1. If you need [the report]({guide_url}), close this dialog, open this Repair again and select **Support** first.\n2. Select **Submit** to remove this error and report.\n\n[Learn more]({learn_more_url})"
+            "description": "Clearing this error deletes its saved report without changing the panel.\n\nTo fix:\n1. If you need [the report]({guide_url}), close this dialog, open this Repair again and select **Ask the developer** first.\n2. Select **Submit** to remove this error and report.\n\n[Learn more]({learn_more_url})"
           },
           "retry_error": {
             "title": "Nie ukończono ponownej próby na panelu {panel}",
-            "description": "Retry could not finish, so this error and its report remain in Repairs.{retry_guidance}\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Select **Submit**, then **Support** and **Manual**, to read the cause before retrying.\n\n[Learn more]({learn_more_url})"
+            "description": "Retry could not finish, so this error and its report remain in Repairs.{retry_guidance}\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Select **Submit**, then **Ask the developer** and **Manual**, to read the cause before retrying.\n\n[Learn more]({learn_more_url})"
           }
         },
         "progress": {
@@ -2389,7 +2389,7 @@
           "retry_cannot_prove_safe": "Home Assistant nie mógł sprawdzić wszystkich warunków potrzebnych do bezpiecznego ponowienia próby. Sprawdź, czy panel jest włączony i połączony z Twoją siecią oraz czy Home Assistant ma dostęp do internetu. Następnie spróbuj ponownie.",
           "retry_update_unavailable": "Opcja aktualizacji panelu jest niedostępna. W sekcji Ustawienia → Urządzenia oraz usługi otwórz Panel Assistant, wczytaj ten panel ponownie, a następnie spróbuj jeszcze raz.",
           "retry_finalization": "Aplikacja jest gotowa, ale Home Assistant nie mógł zakończyć dodawania panelu. Dokończ wszystkie kroki konfiguracji widoczne na panelu, a następnie spróbuj ponownie.",
-          "retry_failed": "The retry failed. To read the details, select Submit, then Support and Manual.",
+          "retry_failed": "The retry failed. To read the details, select Submit, then Ask the developer and Manual.",
           "retry_failed_reason": "{retry_reason} Jeśli ponowienie próby nie może pomóc, wybierz Zatwierdź, a następnie Usuń błąd.",
           "retry_panel_busy": "Ten panel jest nadal zajęty aktualizacją lub innym zadaniem. Poczekaj, aż się zakończy, i spróbuj ponownie. Jeśli aktualizacja się powiedzie, ta naprawa zamknie się sama.",
           "send_failed": "The report could not be sent. Select Submit to try again, or choose Manual to copy the report yourself."
@@ -2402,26 +2402,26 @@
         "step": {
           "init": {
             "title": "Sprawdź instalację na panelu",
-            "description": "If the panel still shows your dashboard, you can keep using it and leave the unfinished update until convenient.\n\nHome Assistant could not confirm that Panel Assistant finished updating.\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. To read the recorded error, select **Support**, then **Manual**. Retry after checking it.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url}){stopped_guidance}",
+            "description": "If the panel still shows your dashboard, you can keep using it and leave the unfinished update until convenient.\n\nHome Assistant could not confirm that Panel Assistant finished updating.\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. To read the recorded error, select **Ask the developer**, then **Manual**. Retry after checking it.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url}){stopped_guidance}",
             "menu_options": {
               "retry": "Spróbuj ponownie",
               "authorize_adb": "Zezwól na aktualizacje",
-              "support": "Support",
+              "support": "Ask the developer",
               "clear_error": "Usuń błąd"
             }
           },
           "retry_menu": {
             "title": "Rozwiąż błąd panelu",
-            "description": "If {panel} still shows your dashboard, you can keep using it and leave this unfinished install or update until convenient.{retry_guidance}\n\n1. Check that {panel} is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. To read the recorded error, select **Support**, then **Manual**. Follow any guidance shown above before retrying.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
+            "description": "If {panel} still shows your dashboard, you can keep using it and leave this unfinished install or update until convenient.{retry_guidance}\n\n1. Check that {panel} is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. To read the recorded error, select **Ask the developer**, then **Manual**. Follow any guidance shown above before retrying.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Spróbuj ponownie",
               "authorize_adb": "Zezwól na aktualizacje",
-              "support": "Support",
+              "support": "Ask the developer",
               "clear_error": "Usuń błąd"
             }
           },
           "support": {
-            "title": "Support",
+            "title": "Ask the developer",
             "description": "Automatic sends the Panel Assistant developer the full report: the panel's name, address and model, the Panel Assistant and Home Assistant versions, the error details and recent panel warnings. Only the developer can read it.\n\n1. Read [how support reports are used]({guide_url}).\n2. Choose how to report, then select **Submit**.\n\n[Learn more]({learn_more_url})",
             "data": {
               "how_to_report": "How to report"
@@ -2429,7 +2429,7 @@
           },
           "report_sent": {
             "title": "Raport wysłany",
-            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. [Open a GitHub issue with this reference filled in]({issue_url}) and add what you were doing. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.\n2. Select **Submit** to return to the menu. While this Repair is open, **Support** with **Automatic** shows the same reference again.\n\n[Learn more]({learn_more_url})"
+            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. [Open a GitHub issue with this reference filled in]({issue_url}) and add what you were doing. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.\n2. Select **Submit** to return to the menu. While this Repair is open, **Ask the developer** with **Automatic** shows the same reference again.\n\n[Learn more]({learn_more_url})"
           },
           "support_report": {
             "title": "Copy the report",
@@ -2443,11 +2443,11 @@
           },
           "clear_error": {
             "title": "Usuń błąd",
-            "description": "Clearing this error deletes its saved report without changing the panel.\n\nTo fix:\n1. If you need [the report]({guide_url}), close this dialog, open this Repair again and select **Support** first.\n2. Select **Submit** to remove this error and report.\n\n[Learn more]({learn_more_url})"
+            "description": "Clearing this error deletes its saved report without changing the panel.\n\nTo fix:\n1. If you need [the report]({guide_url}), close this dialog, open this Repair again and select **Ask the developer** first.\n2. Select **Submit** to remove this error and report.\n\n[Learn more]({learn_more_url})"
           },
           "retry_error": {
             "title": "Nie ukończono ponownej próby na panelu {panel}",
-            "description": "Retry could not finish, so this error and its report remain in Repairs.{retry_guidance}\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Select **Submit**, then **Support** and **Manual**, to read the cause before retrying.\n\n[Learn more]({learn_more_url})"
+            "description": "Retry could not finish, so this error and its report remain in Repairs.{retry_guidance}\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Select **Submit**, then **Ask the developer** and **Manual**, to read the cause before retrying.\n\n[Learn more]({learn_more_url})"
           },
           "authorize_adb": {
             "title": "Zezwól na aktualizacje",
@@ -2472,7 +2472,7 @@
           "retry_cannot_prove_safe": "Home Assistant nie mógł sprawdzić wszystkich warunków potrzebnych do bezpiecznego ponowienia próby. Sprawdź, czy panel jest włączony i połączony z Twoją siecią oraz czy Home Assistant ma dostęp do internetu. Następnie spróbuj ponownie.",
           "retry_update_unavailable": "Opcja aktualizacji panelu jest niedostępna. W sekcji Ustawienia → Urządzenia oraz usługi otwórz Panel Assistant, wczytaj ten panel ponownie, a następnie spróbuj jeszcze raz.",
           "retry_finalization": "Aplikacja jest gotowa, ale Home Assistant nie mógł zakończyć dodawania panelu. Dokończ wszystkie kroki konfiguracji widoczne na panelu, a następnie spróbuj ponownie.",
-          "retry_failed": "The retry failed. To read the details, select Submit, then Support and Manual.",
+          "retry_failed": "The retry failed. To read the details, select Submit, then Ask the developer and Manual.",
           "retry_failed_reason": "{retry_reason} Jeśli ponowienie próby nie może pomóc, wybierz Zatwierdź, a następnie Usuń błąd.",
           "retry_panel_busy": "Ten panel jest nadal zajęty aktualizacją lub innym zadaniem. Poczekaj, aż się zakończy, i spróbuj ponownie. Jeśli aktualizacja się powiedzie, ta naprawa zamknie się sama.",
           "cannot_connect": "Home Assistant nie uzyskał odpowiedzi od aplikacji Panel Assistant na panelu. Sprawdź, czy panel jest włączony, czy działa na nim Panel Assistant i czy żadna zapora sieciowa nie blokuje połączenia z Home Assistant do aplikacji na panelu (zwykle przez port 8888). Następnie spróbuj ponownie.",
@@ -2490,7 +2490,7 @@
           "adb_credential_error": "Home Assistant nie mógł odczytać lub zapisać klucza, którego używa do łączenia się z panelem. Problem leży po stronie Home Assistant, a nie panelu. Spróbuj ponownie. Jeśli nadal się nie udaje, sprawdź, czy Home Assistant ma wolne miejsce na dane, uruchom ponownie Home Assistant i spróbuj jeszcze raz.",
           "retained_or_ambiguous": "Home Assistant nie mógł sprawdzić aplikacji Panel Assistant na tym panelu. Być może pozostały na nim dane z wcześniejszej instalacji lub odpowiedź panelu była niejednoznaczna. Na panelu nie wprowadzono żadnych zmian. Spróbuj jeszcze raz. Jeśli komunikat pojawi się ponownie, wykonaj czynności opisane pod adresem {recovery_address}. Nie odinstalowuj aplikacji Panel Assistant ani nie resetuj panelu.",
           "unknown": "Wystąpił nieoczekiwany błąd. Spróbuj ponownie. Jeśli problem będzie się powtarzał, sprawdź dziennik Home Assistant.",
-          "panel_identity_changed": "Home Assistant could not confirm that the device at this address is still this panel. In your router's connected devices, check that the panel still has the address shown in Panel Assistant. If the address has changed, add the panel again at its current address, then try again. If it is the same, select Support in this Repair.",
+          "panel_identity_changed": "Home Assistant could not confirm that the device at this address is still this panel. In your router's connected devices, check that the panel still has the address shown in Panel Assistant. If the address has changed, add the panel again at its current address, then try again. If it is the same, select Ask the developer in this Repair.",
           "send_failed": "The report could not be sent. Select Submit to try again, or choose Manual to copy the report yourself."
         },
         "abort": {
@@ -2508,17 +2508,17 @@
             "menu_options": {
               "retry": "Spróbuj ponownie",
               "authorize_adb": "Zezwól na aktualizacje",
-              "support": "Support",
+              "support": "Ask the developer",
               "clear_error": "Usuń błąd"
             }
           },
           "retry_menu": {
             "title": "Rozwiąż błąd panelu",
-            "description": "If {panel} still shows your dashboard, you can keep using it and leave this unfinished install or update until convenient.{retry_guidance}\n\n1. Check that {panel} is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. To read the recorded error, select **Support**, then **Manual**. Follow any guidance shown above before retrying.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
+            "description": "If {panel} still shows your dashboard, you can keep using it and leave this unfinished install or update until convenient.{retry_guidance}\n\n1. Check that {panel} is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. To read the recorded error, select **Ask the developer**, then **Manual**. Follow any guidance shown above before retrying.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Spróbuj ponownie",
               "authorize_adb": "Zezwól na aktualizacje",
-              "support": "Support",
+              "support": "Ask the developer",
               "clear_error": "Usuń błąd"
             }
           },
@@ -2534,11 +2534,11 @@
           },
           "clear_error": {
             "title": "Usuń błąd",
-            "description": "Clearing this error deletes its saved report without changing the panel.\n\nTo fix:\n1. If you need [the report]({guide_url}), close this dialog, open this Repair again and select **Support** first.\n2. Select **Submit** to remove this error and report.\n\n[Learn more]({learn_more_url})"
+            "description": "Clearing this error deletes its saved report without changing the panel.\n\nTo fix:\n1. If you need [the report]({guide_url}), close this dialog, open this Repair again and select **Ask the developer** first.\n2. Select **Submit** to remove this error and report.\n\n[Learn more]({learn_more_url})"
           },
           "retry_error": {
             "title": "Nie ukończono ponownej próby na panelu {panel}",
-            "description": "Retry could not finish, so this error and its report remain in Repairs.{retry_guidance}\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Select **Submit**, then **Support** and **Manual**, to read the cause before retrying.\n\n[Learn more]({learn_more_url})"
+            "description": "Retry could not finish, so this error and its report remain in Repairs.{retry_guidance}\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Select **Submit**, then **Ask the developer** and **Manual**, to read the cause before retrying.\n\n[Learn more]({learn_more_url})"
           },
           "authorize_adb": {
             "title": "Zezwól na aktualizacje",
@@ -2551,7 +2551,7 @@
             }
           },
           "support": {
-            "title": "Support",
+            "title": "Ask the developer",
             "description": "Automatic sends the Panel Assistant developer the full report: the panel's name, address and model, the Panel Assistant and Home Assistant versions, the error details and recent panel warnings. Only the developer can read it.\n\n1. Read [how support reports are used]({guide_url}).\n2. Choose how to report, then select **Submit**.\n\n[Learn more]({learn_more_url})",
             "data": {
               "how_to_report": "How to report"
@@ -2559,7 +2559,7 @@
           },
           "report_sent": {
             "title": "Raport wysłany",
-            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. [Open a GitHub issue with this reference filled in]({issue_url}) and add what you were doing. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.\n2. Select **Submit** to return to the menu. While this Repair is open, **Support** with **Automatic** shows the same reference again.\n\n[Learn more]({learn_more_url})"
+            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. [Open a GitHub issue with this reference filled in]({issue_url}) and add what you were doing. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.\n2. Select **Submit** to return to the menu. While this Repair is open, **Ask the developer** with **Automatic** shows the same reference again.\n\n[Learn more]({learn_more_url})"
           }
         },
         "progress": {
@@ -2574,7 +2574,7 @@
           "retry_cannot_prove_safe": "Home Assistant nie mógł sprawdzić wszystkich warunków potrzebnych do bezpiecznego ponowienia próby. Sprawdź, czy panel jest włączony i połączony z Twoją siecią oraz czy Home Assistant ma dostęp do internetu. Następnie spróbuj ponownie.",
           "retry_update_unavailable": "Opcja aktualizacji panelu jest niedostępna. W sekcji Ustawienia → Urządzenia oraz usługi otwórz Panel Assistant, wczytaj ten panel ponownie, a następnie spróbuj jeszcze raz.",
           "retry_finalization": "Aplikacja jest gotowa, ale Home Assistant nie mógł zakończyć dodawania panelu. Dokończ wszystkie kroki konfiguracji widoczne na panelu, a następnie spróbuj ponownie.",
-          "retry_failed": "The retry failed. To read the details, select Submit, then Support and Manual.",
+          "retry_failed": "The retry failed. To read the details, select Submit, then Ask the developer and Manual.",
           "retry_failed_reason": "{retry_reason} Jeśli ponowienie próby nie może pomóc, wybierz Zatwierdź, a następnie Usuń błąd.",
           "retry_panel_busy": "Ten panel jest nadal zajęty aktualizacją lub innym zadaniem. Poczekaj, aż się zakończy, i spróbuj ponownie. Jeśli aktualizacja się powiedzie, ta naprawa zamknie się sama.",
           "cannot_connect": "Home Assistant nie uzyskał odpowiedzi od aplikacji Panel Assistant na panelu. Sprawdź, czy panel jest włączony, czy działa na nim Panel Assistant i czy żadna zapora sieciowa nie blokuje połączenia z Home Assistant do aplikacji na panelu (zwykle przez port 8888). Następnie spróbuj ponownie.",
@@ -2592,7 +2592,7 @@
           "adb_credential_error": "Home Assistant nie mógł odczytać lub zapisać klucza, którego używa do łączenia się z panelem. Problem leży po stronie Home Assistant, a nie panelu. Spróbuj ponownie. Jeśli nadal się nie udaje, sprawdź, czy Home Assistant ma wolne miejsce na dane, uruchom ponownie Home Assistant i spróbuj jeszcze raz.",
           "retained_or_ambiguous": "Home Assistant nie mógł sprawdzić aplikacji Panel Assistant na tym panelu. Być może pozostały na nim dane z wcześniejszej instalacji lub odpowiedź panelu była niejednoznaczna. Na panelu nie wprowadzono żadnych zmian. Spróbuj jeszcze raz. Jeśli komunikat pojawi się ponownie, wykonaj czynności opisane pod adresem {recovery_address}. Nie odinstalowuj aplikacji Panel Assistant ani nie resetuj panelu.",
           "unknown": "Wystąpił nieoczekiwany błąd. Spróbuj ponownie. Jeśli problem będzie się powtarzał, sprawdź dziennik Home Assistant.",
-          "panel_identity_changed": "Home Assistant could not confirm that the device at this address is still this panel. In your router's connected devices, check that the panel still has the address shown in Panel Assistant. If the address has changed, add the panel again at its current address, then try again. If it is the same, select Support in this Repair.",
+          "panel_identity_changed": "Home Assistant could not confirm that the device at this address is still this panel. In your router's connected devices, check that the panel still has the address shown in Panel Assistant. If the address has changed, add the panel again at its current address, then try again. If it is the same, select Ask the developer in this Repair.",
           "send_failed": "The report could not be sent. Select Submit to try again, or choose Manual to copy the report yourself."
         },
         "abort": {
@@ -2606,26 +2606,26 @@
         "step": {
           "init": {
             "title": "Sprawdź instalację na panelu",
-            "description": "If the panel still shows your dashboard, you can keep using it and leave the unfinished update until convenient.\n\nThe update transfer ran at about {transfer_rate} KB/s before it failed.\n\n1. Check the panel's Wi-Fi or wired network connection. Restart the panel, then choose the retry option. See the [recovery steps]({repair_url}).\n2. If it fails again, select **Support**, then **Manual**, to read the recorded error, and follow the [recovery steps]({repair_url}).\n\n[Learn more]({learn_more_url}){stopped_guidance}",
+            "description": "If the panel still shows your dashboard, you can keep using it and leave the unfinished update until convenient.\n\nThe update transfer ran at about {transfer_rate} KB/s before it failed.\n\n1. Check the panel's Wi-Fi or wired network connection. Restart the panel, then choose the retry option. See the [recovery steps]({repair_url}).\n2. If it fails again, select **Ask the developer**, then **Manual**, to read the recorded error, and follow the [recovery steps]({repair_url}).\n\n[Learn more]({learn_more_url}){stopped_guidance}",
             "menu_options": {
               "retry": "Spróbuj ponownie",
               "authorize_adb": "Zezwól na aktualizacje",
-              "support": "Support",
+              "support": "Ask the developer",
               "clear_error": "Usuń błąd"
             }
           },
           "retry_menu": {
             "title": "Rozwiąż błąd panelu",
-            "description": "If {panel} still shows your dashboard, you can keep using it and leave this unfinished install or update until convenient.{retry_guidance}\n\n1. Check that {panel} is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. To read the recorded error, select **Support**, then **Manual**. Follow any guidance shown above before retrying.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
+            "description": "If {panel} still shows your dashboard, you can keep using it and leave this unfinished install or update until convenient.{retry_guidance}\n\n1. Check that {panel} is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. To read the recorded error, select **Ask the developer**, then **Manual**. Follow any guidance shown above before retrying.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Spróbuj ponownie",
               "authorize_adb": "Zezwól na aktualizacje",
-              "support": "Support",
+              "support": "Ask the developer",
               "clear_error": "Usuń błąd"
             }
           },
           "support": {
-            "title": "Support",
+            "title": "Ask the developer",
             "description": "Automatic sends the Panel Assistant developer the full report: the panel's name, address and model, the Panel Assistant and Home Assistant versions, the error details and recent panel warnings. Only the developer can read it.\n\n1. Read [how support reports are used]({guide_url}).\n2. Choose how to report, then select **Submit**.\n\n[Learn more]({learn_more_url})",
             "data": {
               "how_to_report": "How to report"
@@ -2633,7 +2633,7 @@
           },
           "report_sent": {
             "title": "Raport wysłany",
-            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. [Open a GitHub issue with this reference filled in]({issue_url}) and add what you were doing. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.\n2. Select **Submit** to return to the menu. While this Repair is open, **Support** with **Automatic** shows the same reference again.\n\n[Learn more]({learn_more_url})"
+            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. [Open a GitHub issue with this reference filled in]({issue_url}) and add what you were doing. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.\n2. Select **Submit** to return to the menu. While this Repair is open, **Ask the developer** with **Automatic** shows the same reference again.\n\n[Learn more]({learn_more_url})"
           },
           "support_report": {
             "title": "Copy the report",
@@ -2647,11 +2647,11 @@
           },
           "clear_error": {
             "title": "Usuń błąd",
-            "description": "Clearing this error deletes its saved report without changing the panel.\n\nTo fix:\n1. If you need [the report]({guide_url}), close this dialog, open this Repair again and select **Support** first.\n2. Select **Submit** to remove this error and report.\n\n[Learn more]({learn_more_url})"
+            "description": "Clearing this error deletes its saved report without changing the panel.\n\nTo fix:\n1. If you need [the report]({guide_url}), close this dialog, open this Repair again and select **Ask the developer** first.\n2. Select **Submit** to remove this error and report.\n\n[Learn more]({learn_more_url})"
           },
           "retry_error": {
             "title": "Nie ukończono ponownej próby na panelu {panel}",
-            "description": "Retry could not finish, so this error and its report remain in Repairs.{retry_guidance}\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Select **Submit**, then **Support** and **Manual**, to read the cause before retrying.\n\n[Learn more]({learn_more_url})"
+            "description": "Retry could not finish, so this error and its report remain in Repairs.{retry_guidance}\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Select **Submit**, then **Ask the developer** and **Manual**, to read the cause before retrying.\n\n[Learn more]({learn_more_url})"
           },
           "authorize_adb": {
             "title": "Zezwól na aktualizacje",
@@ -2676,7 +2676,7 @@
           "retry_cannot_prove_safe": "Home Assistant nie mógł sprawdzić wszystkich warunków potrzebnych do bezpiecznego ponowienia próby. Sprawdź, czy panel jest włączony i połączony z Twoją siecią oraz czy Home Assistant ma dostęp do internetu. Następnie spróbuj ponownie.",
           "retry_update_unavailable": "Opcja aktualizacji panelu jest niedostępna. W sekcji Ustawienia → Urządzenia oraz usługi otwórz Panel Assistant, wczytaj ten panel ponownie, a następnie spróbuj jeszcze raz.",
           "retry_finalization": "Aplikacja jest gotowa, ale Home Assistant nie mógł zakończyć dodawania panelu. Dokończ wszystkie kroki konfiguracji widoczne na panelu, a następnie spróbuj ponownie.",
-          "retry_failed": "The retry failed. To read the details, select Submit, then Support and Manual.",
+          "retry_failed": "The retry failed. To read the details, select Submit, then Ask the developer and Manual.",
           "retry_failed_reason": "{retry_reason} Jeśli ponowienie próby nie może pomóc, wybierz Zatwierdź, a następnie Usuń błąd.",
           "retry_panel_busy": "Ten panel jest nadal zajęty aktualizacją lub innym zadaniem. Poczekaj, aż się zakończy, i spróbuj ponownie. Jeśli aktualizacja się powiedzie, ta naprawa zamknie się sama.",
           "cannot_connect": "Home Assistant nie uzyskał odpowiedzi od aplikacji Panel Assistant na panelu. Sprawdź, czy panel jest włączony, czy działa na nim Panel Assistant i czy żadna zapora sieciowa nie blokuje połączenia z Home Assistant do aplikacji na panelu (zwykle przez port 8888). Następnie spróbuj ponownie.",
@@ -2694,7 +2694,7 @@
           "adb_credential_error": "Home Assistant nie mógł odczytać lub zapisać klucza, którego używa do łączenia się z panelem. Problem leży po stronie Home Assistant, a nie panelu. Spróbuj ponownie. Jeśli nadal się nie udaje, sprawdź, czy Home Assistant ma wolne miejsce na dane, uruchom ponownie Home Assistant i spróbuj jeszcze raz.",
           "retained_or_ambiguous": "Home Assistant nie mógł sprawdzić aplikacji Panel Assistant na tym panelu. Być może pozostały na nim dane z wcześniejszej instalacji lub odpowiedź panelu była niejednoznaczna. Na panelu nie wprowadzono żadnych zmian. Spróbuj jeszcze raz. Jeśli komunikat pojawi się ponownie, wykonaj czynności opisane pod adresem {recovery_address}. Nie odinstalowuj aplikacji Panel Assistant ani nie resetuj panelu.",
           "unknown": "Wystąpił nieoczekiwany błąd. Spróbuj ponownie. Jeśli problem będzie się powtarzał, sprawdź dziennik Home Assistant.",
-          "panel_identity_changed": "Home Assistant could not confirm that the device at this address is still this panel. In your router's connected devices, check that the panel still has the address shown in Panel Assistant. If the address has changed, add the panel again at its current address, then try again. If it is the same, select Support in this Repair.",
+          "panel_identity_changed": "Home Assistant could not confirm that the device at this address is still this panel. In your router's connected devices, check that the panel still has the address shown in Panel Assistant. If the address has changed, add the panel again at its current address, then try again. If it is the same, select Ask the developer in this Repair.",
           "send_failed": "The report could not be sent. Select Submit to try again, or choose Manual to copy the report yourself."
         },
         "abort": {
@@ -2708,26 +2708,26 @@
         "step": {
           "init": {
             "title": "Sprawdź instalację na panelu",
-            "description": "Panel Assistant is installed, and the browser engine update can wait if your dashboard still loads and works.\n\nIts WebView (browser engine) update did not finish.\n\n{webview_guidance}\n\n1. Open Panel Assistant on the panel and check whether its dashboard loads.\n2. Follow the [model-specific WebView update guide]({webview_guide_url}) and select **Support**, then **Manual**, to read the recorded cause before retrying.\n\n[Learn more]({learn_more_url}){stopped_guidance}",
+            "description": "Panel Assistant is installed, and the browser engine update can wait if your dashboard still loads and works.\n\nIts WebView (browser engine) update did not finish.\n\n{webview_guidance}\n\n1. Open Panel Assistant on the panel and check whether its dashboard loads.\n2. Follow the [model-specific WebView update guide]({webview_guide_url}) and select **Ask the developer**, then **Manual**, to read the recorded cause before retrying.\n\n[Learn more]({learn_more_url}){stopped_guidance}",
             "menu_options": {
               "retry": "Spróbuj ponownie",
               "authorize_adb": "Zezwól na aktualizacje",
-              "support": "Support",
+              "support": "Ask the developer",
               "clear_error": "Usuń błąd"
             }
           },
           "retry_menu": {
             "title": "Rozwiąż błąd panelu",
-            "description": "If {panel} still shows your dashboard, you can keep using it and leave this unfinished install or update until convenient.{retry_guidance}\n\n1. Check that {panel} is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. To read the recorded error, select **Support**, then **Manual**. Follow any guidance shown above before retrying.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
+            "description": "If {panel} still shows your dashboard, you can keep using it and leave this unfinished install or update until convenient.{retry_guidance}\n\n1. Check that {panel} is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. To read the recorded error, select **Ask the developer**, then **Manual**. Follow any guidance shown above before retrying.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Spróbuj ponownie",
               "authorize_adb": "Zezwól na aktualizacje",
-              "support": "Support",
+              "support": "Ask the developer",
               "clear_error": "Usuń błąd"
             }
           },
           "support": {
-            "title": "Support",
+            "title": "Ask the developer",
             "description": "Automatic sends the Panel Assistant developer the full report: the panel's name, address and model, the Panel Assistant and Home Assistant versions, the error details and recent panel warnings. Only the developer can read it.\n\n1. Read [how support reports are used]({guide_url}).\n2. Choose how to report, then select **Submit**.\n\n[Learn more]({learn_more_url})",
             "data": {
               "how_to_report": "How to report"
@@ -2735,7 +2735,7 @@
           },
           "report_sent": {
             "title": "Raport wysłany",
-            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. [Open a GitHub issue with this reference filled in]({issue_url}) and add what you were doing. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.\n2. Select **Submit** to return to the menu. While this Repair is open, **Support** with **Automatic** shows the same reference again.\n\n[Learn more]({learn_more_url})"
+            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. [Open a GitHub issue with this reference filled in]({issue_url}) and add what you were doing. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.\n2. Select **Submit** to return to the menu. While this Repair is open, **Ask the developer** with **Automatic** shows the same reference again.\n\n[Learn more]({learn_more_url})"
           },
           "support_report": {
             "title": "Copy the report",
@@ -2749,11 +2749,11 @@
           },
           "clear_error": {
             "title": "Usuń błąd",
-            "description": "Clearing this error deletes its saved report without changing the panel.\n\nTo fix:\n1. If you need [the report]({guide_url}), close this dialog, open this Repair again and select **Support** first.\n2. Select **Submit** to remove this error and report.\n\n[Learn more]({learn_more_url})"
+            "description": "Clearing this error deletes its saved report without changing the panel.\n\nTo fix:\n1. If you need [the report]({guide_url}), close this dialog, open this Repair again and select **Ask the developer** first.\n2. Select **Submit** to remove this error and report.\n\n[Learn more]({learn_more_url})"
           },
           "retry_error": {
             "title": "Nie ukończono ponownej próby na panelu {panel}",
-            "description": "Retry could not finish, so this error and its report remain in Repairs.{retry_guidance}\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Select **Submit**, then **Support** and **Manual**, to read the cause before retrying.\n\n[Learn more]({learn_more_url})"
+            "description": "Retry could not finish, so this error and its report remain in Repairs.{retry_guidance}\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Select **Submit**, then **Ask the developer** and **Manual**, to read the cause before retrying.\n\n[Learn more]({learn_more_url})"
           },
           "authorize_adb": {
             "title": "Zezwól na aktualizacje",
@@ -2778,7 +2778,7 @@
           "retry_cannot_prove_safe": "Home Assistant nie mógł sprawdzić wszystkich warunków potrzebnych do bezpiecznego ponowienia próby. Sprawdź, czy panel jest włączony i połączony z Twoją siecią oraz czy Home Assistant ma dostęp do internetu. Następnie spróbuj ponownie.",
           "retry_update_unavailable": "Opcja aktualizacji panelu jest niedostępna. W sekcji Ustawienia → Urządzenia oraz usługi otwórz Panel Assistant, wczytaj ten panel ponownie, a następnie spróbuj jeszcze raz.",
           "retry_finalization": "Aplikacja jest gotowa, ale Home Assistant nie mógł zakończyć dodawania panelu. Dokończ wszystkie kroki konfiguracji widoczne na panelu, a następnie spróbuj ponownie.",
-          "retry_failed": "The retry failed. To read the details, select Submit, then Support and Manual.",
+          "retry_failed": "The retry failed. To read the details, select Submit, then Ask the developer and Manual.",
           "retry_failed_reason": "{retry_reason} Jeśli ponowienie próby nie może pomóc, wybierz Zatwierdź, a następnie Usuń błąd.",
           "retry_panel_busy": "Ten panel jest nadal zajęty aktualizacją lub innym zadaniem. Poczekaj, aż się zakończy, i spróbuj ponownie. Jeśli aktualizacja się powiedzie, ta naprawa zamknie się sama.",
           "cannot_connect": "Home Assistant nie uzyskał odpowiedzi od aplikacji Panel Assistant na panelu. Sprawdź, czy panel jest włączony, czy działa na nim Panel Assistant i czy żadna zapora sieciowa nie blokuje połączenia z Home Assistant do aplikacji na panelu (zwykle przez port 8888). Następnie spróbuj ponownie.",
@@ -2796,7 +2796,7 @@
           "adb_credential_error": "Home Assistant nie mógł odczytać lub zapisać klucza, którego używa do łączenia się z panelem. Problem leży po stronie Home Assistant, a nie panelu. Spróbuj ponownie. Jeśli nadal się nie udaje, sprawdź, czy Home Assistant ma wolne miejsce na dane, uruchom ponownie Home Assistant i spróbuj jeszcze raz.",
           "retained_or_ambiguous": "Home Assistant nie mógł sprawdzić aplikacji Panel Assistant na tym panelu. Być może pozostały na nim dane z wcześniejszej instalacji lub odpowiedź panelu była niejednoznaczna. Na panelu nie wprowadzono żadnych zmian. Spróbuj jeszcze raz. Jeśli komunikat pojawi się ponownie, wykonaj czynności opisane pod adresem {recovery_address}. Nie odinstalowuj aplikacji Panel Assistant ani nie resetuj panelu.",
           "unknown": "Wystąpił nieoczekiwany błąd. Spróbuj ponownie. Jeśli problem będzie się powtarzał, sprawdź dziennik Home Assistant.",
-          "panel_identity_changed": "Home Assistant could not confirm that the device at this address is still this panel. In your router's connected devices, check that the panel still has the address shown in Panel Assistant. If the address has changed, add the panel again at its current address, then try again. If it is the same, select Support in this Repair.",
+          "panel_identity_changed": "Home Assistant could not confirm that the device at this address is still this panel. In your router's connected devices, check that the panel still has the address shown in Panel Assistant. If the address has changed, add the panel again at its current address, then try again. If it is the same, select Ask the developer in this Repair.",
           "send_failed": "The report could not be sent. Select Submit to try again, or choose Manual to copy the report yourself."
         },
         "abort": {
@@ -2810,25 +2810,25 @@
         "step": {
           "init": {
             "title": "Sprawdź instalację na panelu",
-            "description": "If the panel still shows your dashboard, you can keep using it and leave this failed retry until convenient.\n\nThe last retry did not complete.{retry_guidance}\n\n1. Follow any guidance shown above. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, and open Panel Assistant on it if it is installed.\n2. Choose the retry option here. If it fails again, select **Support** to ask for help.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
+            "description": "If the panel still shows your dashboard, you can keep using it and leave this failed retry until convenient.\n\nThe last retry did not complete.{retry_guidance}\n\n1. Follow any guidance shown above. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, and open Panel Assistant on it if it is installed.\n2. Choose the retry option here. If it fails again, select **Ask the developer**.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Spróbuj ponownie",
-              "support": "Support",
+              "support": "Ask the developer",
               "clear_error": "Usuń błąd"
             }
           },
           "retry_menu": {
             "title": "Rozwiąż błąd panelu",
-            "description": "If {panel} still shows your dashboard, you can keep using it and leave this unfinished install or update until convenient.{retry_guidance}\n\n1. Check that {panel} is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. To read the recorded error, select **Support**, then **Manual**. Follow any guidance shown above before retrying.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
+            "description": "If {panel} still shows your dashboard, you can keep using it and leave this unfinished install or update until convenient.{retry_guidance}\n\n1. Check that {panel} is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. To read the recorded error, select **Ask the developer**, then **Manual**. Follow any guidance shown above before retrying.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Spróbuj ponownie",
               "authorize_adb": "Zezwól na aktualizacje",
-              "support": "Support",
+              "support": "Ask the developer",
               "clear_error": "Usuń błąd"
             }
           },
           "support": {
-            "title": "Support",
+            "title": "Ask the developer",
             "description": "Automatic sends the Panel Assistant developer the full report: the panel's name, address and model, the Panel Assistant and Home Assistant versions, the error details and recent panel warnings. Only the developer can read it.\n\n1. Read [how support reports are used]({guide_url}).\n2. Choose how to report, then select **Submit**.\n\n[Learn more]({learn_more_url})",
             "data": {
               "how_to_report": "How to report"
@@ -2836,7 +2836,7 @@
           },
           "report_sent": {
             "title": "Raport wysłany",
-            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. [Open a GitHub issue with this reference filled in]({issue_url}) and add what you were doing. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.\n2. Select **Submit** to return to the menu. While this Repair is open, **Support** with **Automatic** shows the same reference again.\n\n[Learn more]({learn_more_url})"
+            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. [Open a GitHub issue with this reference filled in]({issue_url}) and add what you were doing. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.\n2. Select **Submit** to return to the menu. While this Repair is open, **Ask the developer** with **Automatic** shows the same reference again.\n\n[Learn more]({learn_more_url})"
           },
           "support_report": {
             "title": "Copy the report",
@@ -2850,11 +2850,11 @@
           },
           "clear_error": {
             "title": "Usuń błąd",
-            "description": "Clearing this error deletes its saved report without changing the panel.\n\nTo fix:\n1. If you need [the report]({guide_url}), close this dialog, open this Repair again and select **Support** first.\n2. Select **Submit** to remove this error and report.\n\n[Learn more]({learn_more_url})"
+            "description": "Clearing this error deletes its saved report without changing the panel.\n\nTo fix:\n1. If you need [the report]({guide_url}), close this dialog, open this Repair again and select **Ask the developer** first.\n2. Select **Submit** to remove this error and report.\n\n[Learn more]({learn_more_url})"
           },
           "retry_error": {
             "title": "Nie ukończono ponownej próby na panelu {panel}",
-            "description": "Retry could not finish, so this error and its report remain in Repairs.{retry_guidance}\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Select **Submit**, then **Support** and **Manual**, to read the cause before retrying.\n\n[Learn more]({learn_more_url})"
+            "description": "Retry could not finish, so this error and its report remain in Repairs.{retry_guidance}\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Select **Submit**, then **Ask the developer** and **Manual**, to read the cause before retrying.\n\n[Learn more]({learn_more_url})"
           }
         },
         "progress": {
@@ -2868,7 +2868,7 @@
           "retry_cannot_prove_safe": "Home Assistant nie mógł sprawdzić wszystkich warunków potrzebnych do bezpiecznego ponowienia próby. Sprawdź, czy panel jest włączony i połączony z Twoją siecią oraz czy Home Assistant ma dostęp do internetu. Następnie spróbuj ponownie.",
           "retry_update_unavailable": "Opcja aktualizacji panelu jest niedostępna. W sekcji Ustawienia → Urządzenia oraz usługi otwórz Panel Assistant, wczytaj ten panel ponownie, a następnie spróbuj jeszcze raz.",
           "retry_finalization": "Aplikacja jest gotowa, ale Home Assistant nie mógł zakończyć dodawania panelu. Dokończ wszystkie kroki konfiguracji widoczne na panelu, a następnie spróbuj ponownie.",
-          "retry_failed": "The retry failed. To read the details, select Submit, then Support and Manual.",
+          "retry_failed": "The retry failed. To read the details, select Submit, then Ask the developer and Manual.",
           "retry_failed_reason": "{retry_reason} Jeśli ponowienie próby nie może pomóc, wybierz Zatwierdź, a następnie Usuń błąd.",
           "retry_panel_busy": "Ten panel jest nadal zajęty aktualizacją lub innym zadaniem. Poczekaj, aż się zakończy, i spróbuj ponownie. Jeśli aktualizacja się powiedzie, ta naprawa zamknie się sama.",
           "send_failed": "The report could not be sent. Select Submit to try again, or choose Manual to copy the report yourself."
@@ -2886,12 +2886,12 @@
             "title": "Rozwiąż błąd panelu",
             "description": "{panel} is connected to Home Assistant, but its camera stream did not open.\n\n1. Wake the panel so that its dashboard is showing, then open the camera again. This Repair clears when video arrives.\n2. If it still does not open, open {panel}'s page in the Panel Assistant sidebar and look at **Camera stream**. If it says what to do, such as granting the camera permission, do that first.\n3. If a firewall separates them, allow RTSP from Home Assistant to the panel on TCP 8554.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
-              "support": "Support",
+              "support": "Ask the developer",
               "ignore": "Ignoruj"
             }
           },
           "support": {
-            "title": "Support",
+            "title": "Ask the developer",
             "description": "Automatic sends the Panel Assistant developer this Repair, the panel's name, address, model and identifiers, its last known status, the Panel Assistant and Home Assistant versions, and the details of this problem. Only the developer can read it.\n\n1. Read [how support reports are used]({guide_url}).\n2. Choose how to report, then select **Submit**.\n\n[Learn more]({learn_more_url})",
             "data": {
               "how_to_report": "How to report"
@@ -2929,12 +2929,12 @@
             "title": "Rozwiąż błąd panelu",
             "description": "Panel {panel} jest nadal połączony z Home Assistant. Możesz poczekać, aż będzie Ci potrzebna funkcja używająca jego adresu sieciowego, na przykład bezpośrednie otwarcie ustawień.\n\n1. Sprawdź, czy panel jest włączony i połączony ze swoją zwykłą siecią Wi-Fi lub siecią przewodową. Odszukaj jego aktualny adres sieciowy na liście połączonych urządzeń w routerze i porównaj go z adresem {address}.\n2. Jeśli dzieli je zapora sieciowa, zezwól Home Assistant na połączenie z panelem na porcie TCP 8888 lub na innym porcie używanym przez panel.\n3. Jeśli adres się zmienił, [otwórz listę urządzeń Panel Assistant]({integration_url}) i dodaj panel ponownie pod aktualnym adresem. Jeśli adres jest ten sam, zgłoszenie zniknie, gdy Home Assistant znów będzie miał dostęp do panelu pod tym adresem.\n\n[Dowiedz się więcej]({learn_more_url})",
             "menu_options": {
-              "support": "Support",
+              "support": "Ask the developer",
               "ignore": "Ignoruj"
             }
           },
           "support": {
-            "title": "Support",
+            "title": "Ask the developer",
             "description": "Automatic sends the Panel Assistant developer this Repair, the panel's name, address, model and identifiers, its last known status, the Panel Assistant and Home Assistant versions, and the details of this problem. Only the developer can read it.\n\n1. Read [how support reports are used]({guide_url}).\n2. Choose how to report, then select **Submit**.\n\n[Learn more]({learn_more_url})",
             "data": {
               "how_to_report": "How to report"
@@ -2972,12 +2972,12 @@
             "title": "Rozwiąż błąd panelu",
             "description": "Panel {panel} jest nadal połączony z Home Assistant. Możesz poczekać, aż będzie Ci potrzebna funkcja używająca adresu sieciowego panelu, na przykład bezpośrednie otwarcie ustawień.\n\nHome Assistant nie mógł zweryfikować panelu pod zapisanym adresem {address}. Sprawdził także {session_address}, co może być tym samym adresem na innym porcie.\n\n1. Sprawdź, czy panel jest włączony i połączony ze swoją zwykłą siecią Wi-Fi lub siecią przewodową. Odszukaj jego aktualny adres sieciowy na liście połączonych urządzeń w routerze i porównaj go z powyższymi adresami.\n2. Jeśli dzieli je zapora sieciowa, zezwól Home Assistant na połączenie z panelem na porcie TCP 8888 lub na innym porcie używanym przez panel.\n3. Jeśli adres się zmienił, [otwórz listę urządzeń Panel Assistant]({integration_url}) i dodaj panel ponownie pod aktualnym adresem. Jeśli zapisany adres jest poprawny, zgłoszenie zniknie, gdy Home Assistant znów będzie miał dostęp do panelu pod tym adresem.\n\n[Dowiedz się więcej]({learn_more_url})",
             "menu_options": {
-              "support": "Support",
+              "support": "Ask the developer",
               "ignore": "Ignoruj"
             }
           },
           "support": {
-            "title": "Support",
+            "title": "Ask the developer",
             "description": "Automatic sends the Panel Assistant developer this Repair, the panel's name, address, model and identifiers, its last known status, the Panel Assistant and Home Assistant versions, and the details of this problem. Only the developer can read it.\n\n1. Read [how support reports are used]({guide_url}).\n2. Choose how to report, then select **Submit**.\n\n[Learn more]({learn_more_url})",
             "data": {
               "how_to_report": "How to report"
@@ -3013,14 +3013,14 @@
         "step": {
           "init": {
             "title": "Sprawdź adres sieciowy panelu",
-            "description": "If the wall dashboard still works, you can leave it running until you need {panel}’s controls in Home Assistant.\n\nHome Assistant paused those controls because it could not confirm that the device answering at {address} is this panel.\n\n1. Check the panel’s current network address in your router’s connected devices and compare it with {address}.\n2. If the address has changed, [open Panel Assistant devices]({integration_url}) and add the panel again at its current address.\n3. If the address is the same and this Repair persists, select **Support** to share what Home Assistant last saw.\n\n[Learn more]({learn_more_url})",
+            "description": "If the wall dashboard still works, you can leave it running until you need {panel}’s controls in Home Assistant.\n\nHome Assistant paused those controls because it could not confirm that the device answering at {address} is this panel.\n\n1. Check the panel’s current network address in your router’s connected devices and compare it with {address}.\n2. If the address has changed, [open Panel Assistant devices]({integration_url}) and add the panel again at its current address.\n3. If the address is the same and this Repair persists, select **Ask the developer** to share what Home Assistant last saw.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
-              "support": "Support",
+              "support": "Ask the developer",
               "ignore": "Ignoruj"
             }
           },
           "support": {
-            "title": "Support",
+            "title": "Ask the developer",
             "description": "Automatic sends the Panel Assistant developer this Repair, the panel's name, address, model and identifiers, its last known status, the Panel Assistant and Home Assistant versions, and the details of this problem. Only the developer can read it.\n\n1. Read [how support reports are used]({guide_url}).\n2. Choose how to report, then select **Submit**.\n\n[Learn more]({learn_more_url})",
             "data": {
               "how_to_report": "How to report"
@@ -3058,12 +3058,12 @@
             "title": "Sprawdź, która konfiguracja należy do panelu",
             "description": "Jeśli pulpit na ścianie nadal działa, możesz zostawić go uruchomiony do czasu, gdy zechcesz sterować panelem {panel} w Home Assistant.\n\nPo ponownej instalacji Home Assistant wstrzymał te elementy sterujące, ponieważ panel pod adresem {address} pasuje również do konfiguracji {others}.\n\n1. [Otwórz listę urządzeń Panel Assistant]({integration_url}) i sprawdź, czy panele {others} są nadal używane.\n2. Usuń konfiguracje tych urządzeń z Panel Assistant w Home Assistant tylko wtedy, gdy nie są już używane. Spowoduje to usunięcie urządzeń, ich elementów sterujących, czujników, ustawień w Home Assistant, list pulpitów do filtrowania encji, historii pamięci i nagrań słów aktywujących. Dostęp paneli przez konta zarządzane przez Home Assistant zostanie cofnięty. Aplikacje i ustawienia pozostaną na panelach, a istniejące kopie zapasowe będą przechowywane przez 30 dni. Panel {panel} połączy się wtedy ponownie automatycznie.\n3. Jeśli którykolwiek z tych paneli jest nadal używany, zamiast tego ponownie dodaj panel {panel}.\n\n[Dowiedz się więcej]({learn_more_url})",
             "menu_options": {
-              "support": "Support",
+              "support": "Ask the developer",
               "ignore": "Ignoruj"
             }
           },
           "support": {
-            "title": "Support",
+            "title": "Ask the developer",
             "description": "Automatic sends the Panel Assistant developer this Repair, the panel's name, address, model and identifiers, its last known status, the Panel Assistant and Home Assistant versions, and the details of this problem. Only the developer can read it.\n\n1. Read [how support reports are used]({guide_url}).\n2. Choose how to report, then select **Submit**.\n\n[Learn more]({learn_more_url})",
             "data": {
               "how_to_report": "How to report"
@@ -3109,14 +3109,14 @@
           },
           "init": {
             "title": "Potwierdź konfiguracje paneli w Home Assistant",
-            "description": "If the wall dashboards still work, you can leave them running until you need the listed panels’ controls in Home Assistant.\n\nHome Assistant paused those controls while it waits for you to confirm the panels’ setups.\n\nA panel app update can make a panel look like a new device to Home Assistant. Confirming lets each panel keep its existing setup and entities in Home Assistant.\n\n1. Choose the option to review and confirm to check which panels are affected.\n2. Select **Support** if something looks wrong.\n\n[Learn more]({learn_more_url})",
+            "description": "If the wall dashboards still work, you can leave them running until you need the listed panels’ controls in Home Assistant.\n\nHome Assistant paused those controls while it waits for you to confirm the panels’ setups.\n\nA panel app update can make a panel look like a new device to Home Assistant. Confirming lets each panel keep its existing setup and entities in Home Assistant.\n\n1. Choose the option to review and confirm to check which panels are affected.\n2. Select **Ask the developer** if something looks wrong.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "confirm_identity": "Sprawdź i potwierdź",
-              "support": "Support"
+              "support": "Ask the developer"
             }
           },
           "support": {
-            "title": "Support",
+            "title": "Ask the developer",
             "description": "Automatic sends the Panel Assistant developer this Repair, the panel's name, address, model and identifiers, its last known status, the Panel Assistant and Home Assistant versions, and the details of this problem. Only the developer can read it.\n\n1. Read [how support reports are used]({guide_url}).\n2. Choose how to report, then select **Submit**.\n\n[Learn more]({learn_more_url})",
             "data": {
               "how_to_report": "How to report"
@@ -3158,22 +3158,22 @@
             "menu_options": {
               "retry": "Spróbuj ponownie",
               "authorize_adb": "Zezwól na aktualizacje",
-              "support": "Support",
+              "support": "Ask the developer",
               "clear_error": "Usuń błąd"
             }
           },
           "retry_menu": {
             "title": "Rozwiąż błąd panelu",
-            "description": "If {panel} still shows your dashboard, you can keep using it and leave this unfinished install or update until convenient.{retry_guidance}\n\n1. Check that {panel} is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. To read the recorded error, select **Support**, then **Manual**. Follow any guidance shown above before retrying.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
+            "description": "If {panel} still shows your dashboard, you can keep using it and leave this unfinished install or update until convenient.{retry_guidance}\n\n1. Check that {panel} is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. To read the recorded error, select **Ask the developer**, then **Manual**. Follow any guidance shown above before retrying.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Spróbuj ponownie",
               "authorize_adb": "Zezwól na aktualizacje",
-              "support": "Support",
+              "support": "Ask the developer",
               "clear_error": "Usuń błąd"
             }
           },
           "support": {
-            "title": "Support",
+            "title": "Ask the developer",
             "description": "Automatic sends the Panel Assistant developer the full report: the panel's name, address and model, the Panel Assistant and Home Assistant versions, the error details and recent panel warnings. Only the developer can read it.\n\n1. Read [how support reports are used]({guide_url}).\n2. Choose how to report, then select **Submit**.\n\n[Learn more]({learn_more_url})",
             "data": {
               "how_to_report": "How to report"
@@ -3181,7 +3181,7 @@
           },
           "report_sent": {
             "title": "Raport wysłany",
-            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. [Open a GitHub issue with this reference filled in]({issue_url}) and add what you were doing. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.\n2. Select **Submit** to return to the menu. While this Repair is open, **Support** with **Automatic** shows the same reference again.\n\n[Learn more]({learn_more_url})"
+            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. [Open a GitHub issue with this reference filled in]({issue_url}) and add what you were doing. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.\n2. Select **Submit** to return to the menu. While this Repair is open, **Ask the developer** with **Automatic** shows the same reference again.\n\n[Learn more]({learn_more_url})"
           },
           "support_report": {
             "title": "Copy the report",
@@ -3195,11 +3195,11 @@
           },
           "clear_error": {
             "title": "Usuń błąd",
-            "description": "Clearing this error deletes its saved report without changing the panel.\n\nTo fix:\n1. If you need [the report]({guide_url}), close this dialog, open this Repair again and select **Support** first.\n2. Select **Submit** to remove this error and report.\n\n[Learn more]({learn_more_url})"
+            "description": "Clearing this error deletes its saved report without changing the panel.\n\nTo fix:\n1. If you need [the report]({guide_url}), close this dialog, open this Repair again and select **Ask the developer** first.\n2. Select **Submit** to remove this error and report.\n\n[Learn more]({learn_more_url})"
           },
           "retry_error": {
             "title": "Nie ukończono ponownej próby na panelu {panel}",
-            "description": "Retry could not finish, so this error and its report remain in Repairs.{retry_guidance}\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Select **Submit**, then **Support** and **Manual**, to read the cause before retrying.\n\n[Learn more]({learn_more_url})"
+            "description": "Retry could not finish, so this error and its report remain in Repairs.{retry_guidance}\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Select **Submit**, then **Ask the developer** and **Manual**, to read the cause before retrying.\n\n[Learn more]({learn_more_url})"
           },
           "authorize_adb": {
             "title": "Zezwól na aktualizacje",
@@ -3224,7 +3224,7 @@
           "retry_cannot_prove_safe": "Home Assistant nie mógł sprawdzić wszystkich warunków potrzebnych do bezpiecznego ponowienia próby. Sprawdź, czy panel jest włączony i połączony z Twoją siecią oraz czy Home Assistant ma dostęp do internetu. Następnie spróbuj ponownie.",
           "retry_update_unavailable": "Opcja aktualizacji panelu jest niedostępna. W sekcji Ustawienia → Urządzenia oraz usługi otwórz Panel Assistant, wczytaj ten panel ponownie, a następnie spróbuj jeszcze raz.",
           "retry_finalization": "Aplikacja jest gotowa, ale Home Assistant nie mógł zakończyć dodawania panelu. Dokończ wszystkie kroki konfiguracji widoczne na panelu, a następnie spróbuj ponownie.",
-          "retry_failed": "The retry failed. To read the details, select Submit, then Support and Manual.",
+          "retry_failed": "The retry failed. To read the details, select Submit, then Ask the developer and Manual.",
           "retry_failed_reason": "{retry_reason} Jeśli ponowienie próby nie może pomóc, wybierz Zatwierdź, a następnie Usuń błąd.",
           "retry_panel_busy": "Ten panel jest nadal zajęty aktualizacją lub innym zadaniem. Poczekaj, aż się zakończy, i spróbuj ponownie. Jeśli aktualizacja się powiedzie, ta naprawa zamknie się sama.",
           "cannot_connect": "Home Assistant nie uzyskał odpowiedzi od aplikacji Panel Assistant na panelu. Sprawdź, czy panel jest włączony, czy działa na nim Panel Assistant i czy żadna zapora sieciowa nie blokuje połączenia z Home Assistant do aplikacji na panelu (zwykle przez port 8888). Następnie spróbuj ponownie.",
@@ -3242,7 +3242,7 @@
           "adb_credential_error": "Home Assistant nie mógł odczytać lub zapisać klucza, którego używa do łączenia się z panelem. Problem leży po stronie Home Assistant, a nie panelu. Spróbuj ponownie. Jeśli nadal się nie udaje, sprawdź, czy Home Assistant ma wolne miejsce na dane, uruchom ponownie Home Assistant i spróbuj jeszcze raz.",
           "retained_or_ambiguous": "Home Assistant nie mógł sprawdzić aplikacji Panel Assistant na tym panelu. Być może pozostały na nim dane z wcześniejszej instalacji lub odpowiedź panelu była niejednoznaczna. Na panelu nie wprowadzono żadnych zmian. Spróbuj jeszcze raz. Jeśli komunikat pojawi się ponownie, wykonaj czynności opisane pod adresem {recovery_address}. Nie odinstalowuj aplikacji Panel Assistant ani nie resetuj panelu.",
           "unknown": "Wystąpił nieoczekiwany błąd. Spróbuj ponownie. Jeśli problem będzie się powtarzał, sprawdź dziennik Home Assistant.",
-          "panel_identity_changed": "Home Assistant could not confirm that the device at this address is still this panel. In your router's connected devices, check that the panel still has the address shown in Panel Assistant. If the address has changed, add the panel again at its current address, then try again. If it is the same, select Support in this Repair.",
+          "panel_identity_changed": "Home Assistant could not confirm that the device at this address is still this panel. In your router's connected devices, check that the panel still has the address shown in Panel Assistant. If the address has changed, add the panel again at its current address, then try again. If it is the same, select Ask the developer in this Repair.",
           "send_failed": "The report could not be sent. Select Submit to try again, or choose Manual to copy the report yourself."
         },
         "abort": {
@@ -3266,14 +3266,14 @@
           },
           "init": {
             "title": "Zezwól na aktualizacje",
-            "description": "This request affects updates to the Panel Assistant app on {panel}, so you can wait until you are ready to update if the panel is working as you expect.\n\n1. Choose the option to allow updates to review how to ask the panel to approve Home Assistant’s connection.\n2. Select **Support** if the panel does not show an approval request after you submit it or approval does not help.\n\n[Learn more]({learn_more_url})",
+            "description": "This request affects updates to the Panel Assistant app on {panel}, so you can wait until you are ready to update if the panel is working as you expect.\n\n1. Choose the option to allow updates to review how to ask the panel to approve Home Assistant’s connection.\n2. Select **Ask the developer** if the panel does not show an approval request after you submit it or approval does not help.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "authorize_adb": "Zezwól na aktualizacje",
-              "support": "Support"
+              "support": "Ask the developer"
             }
           },
           "support": {
-            "title": "Support",
+            "title": "Ask the developer",
             "description": "Automatic sends the Panel Assistant developer this Repair, the panel's name, address, model and identifiers, its last known status, the Panel Assistant and Home Assistant versions, and the details of this problem. Only the developer can read it.\n\n1. Read [how support reports are used]({guide_url}).\n2. Choose how to report, then select **Submit**.\n\n[Learn more]({learn_more_url})",
             "data": {
               "how_to_report": "How to report"
@@ -3310,7 +3310,7 @@
           "adb_credential_error": "Home Assistant nie mógł odczytać lub zapisać klucza, którego używa do łączenia się z panelem. Problem leży po stronie Home Assistant, a nie panelu. Spróbuj ponownie. Jeśli nadal się nie udaje, sprawdź, czy Home Assistant ma wolne miejsce na dane, uruchom ponownie Home Assistant i spróbuj jeszcze raz.",
           "retained_or_ambiguous": "Home Assistant nie mógł sprawdzić aplikacji Panel Assistant na tym panelu. Być może pozostały na nim dane z wcześniejszej instalacji lub odpowiedź panelu była niejednoznaczna. Na panelu nie wprowadzono żadnych zmian. Spróbuj jeszcze raz. Jeśli komunikat pojawi się ponownie, wykonaj czynności opisane pod adresem {recovery_address}. Nie odinstalowuj aplikacji Panel Assistant ani nie resetuj panelu.",
           "unknown": "Wystąpił nieoczekiwany błąd. Spróbuj ponownie. Jeśli problem będzie się powtarzał, sprawdź dziennik Home Assistant.",
-          "panel_identity_changed": "Home Assistant could not confirm that the device at this address is still this panel. In your router's connected devices, check that the panel still has the address shown in Panel Assistant. If the address has changed, add the panel again at its current address, then try again. If it is the same, select Support in this Repair.",
+          "panel_identity_changed": "Home Assistant could not confirm that the device at this address is still this panel. In your router's connected devices, check that the panel still has the address shown in Panel Assistant. If the address has changed, add the panel again at its current address, then try again. If it is the same, select Ask the developer in this Repair.",
           "send_failed": "The report could not be sent. Select Submit to try again, or choose Manual to copy the report yourself."
         },
         "abort": {
@@ -3335,7 +3335,7 @@
             "menu_options": {
               "confirm": "Usuń Panel Assistant",
               "keep_app": "Zachowaj Panel Assistant",
-              "support": "Support"
+              "support": "Ask the developer"
             },
             "description": "Samo zgłoszenie usunięcia nie zmienia stanu panelu {panel}, więc możesz zaczekać, aż zechcesz usunąć Panel Assistant.\n\nWybierz opcję usunięcia Panel Assistant, aby sprawdzić skutki usunięcia, lub opcję zachowania aplikacji, aby anulować zgłoszenie."
           },
@@ -3360,7 +3360,7 @@
             }
           },
           "support": {
-            "title": "Support",
+            "title": "Ask the developer",
             "description": "Automatic sends the Panel Assistant developer this Repair, the panel's name, address, model and identifiers, its last known status, the Panel Assistant and Home Assistant versions, and the details of this problem. Only the developer can read it.\n\n1. Read [how support reports are used]({guide_url}).\n2. Choose how to report, then select **Submit**.\n\n[Learn more]({learn_more_url})",
             "data": {
               "how_to_report": "How to report"
@@ -3400,19 +3400,19 @@
           "adb_credential_error": "Home Assistant nie mógł odczytać lub zapisać klucza, którego używa do łączenia się z panelem. Problem leży po stronie Home Assistant, a nie panelu. Spróbuj ponownie. Jeśli nadal się nie udaje, sprawdź, czy Home Assistant ma wolne miejsce na dane, uruchom ponownie Home Assistant i spróbuj jeszcze raz.",
           "retained_or_ambiguous": "Home Assistant nie mógł sprawdzić aplikacji Panel Assistant na tym panelu. Być może pozostały na nim dane z wcześniejszej instalacji lub odpowiedź panelu była niejednoznaczna. Na panelu nie wprowadzono żadnych zmian. Spróbuj jeszcze raz. Jeśli komunikat pojawi się ponownie, wykonaj czynności opisane pod adresem {recovery_address}. Nie odinstalowuj aplikacji Panel Assistant ani nie resetuj panelu.",
           "unknown": "Wystąpił nieoczekiwany błąd. Spróbuj ponownie. Jeśli problem będzie się powtarzał, sprawdź dziennik Home Assistant.",
-          "panel_identity_changed": "Home Assistant could not confirm that the device at this address is still this panel. In your router's connected devices, check that the panel still has the address shown in Panel Assistant. If the address has changed, add the panel again at its current address, then try again. If it is the same, select Support in this Repair.",
+          "panel_identity_changed": "Home Assistant could not confirm that the device at this address is still this panel. In your router's connected devices, check that the panel still has the address shown in Panel Assistant. If the address has changed, add the panel again at its current address, then try again. If it is the same, select Ask the developer in this Repair.",
           "removal_busy": "Inna operacja już zmienia ten panel. Nic nie zostało usunięte; spróbuj ponownie, gdy się zakończy.",
           "removal_adb_unreachable": "Home Assistant nie mógł połączyć się z panelem przez Android Debug Bridge (port 5555). Niczego nie usunięto. Sprawdź, czy panel jest włączony i połączony z Twoją siecią oraz czy włączono debugowanie przez sieć. Na panelu w ustawieniach aplikacji Panel Assistant w sekcji System poszukaj zaawansowanego ustawienia „ADB przez sieć”. Jeśli go tam nie ma, sprawdź Opcje programistyczne w systemie Android. Następnie spróbuj ponownie.",
           "removal_adb_lease": "Niczego nie usunięto. Aplikacja na panelu odpowiedziała, ale panel nie może połączyć się z Home Assistant, a Android Debug Bridge jest wyłączony. Uruchom ponownie panel, odblokuj go, jeśli ma blokadę ekranu, poczekaj, aż się uruchomi, a następnie spróbuj ponownie. Jeśli ten komunikat pojawi się ponownie, a panel działa w trybie „Hardened”, bezpośrednio na panelu ponownie wybierz „Tryb Relaxed”, następnie na stronie ustawień samego panelu (port 8888) włącz opcję „ADB przez sieć” i spróbuj ponownie.",
           "removal_adb_lease_switch_now": "Nic nie zostało usunięte. Aplikacja na panelu odpowiedziała, ale Android Debug Bridge jest na nim wyłączony, a panel nie może połączyć się z Home Assistant. Aby przywrócić dostęp przez ADB, włącz opcję „ADB przez sieć” w sekcji System na stronie ustawień panelu (port 8888). To ustawienie zaawansowane jest już dostępne. Jeśli opcja „Keep ADB off” jest tam włączona, włączenie ADB przez sieć ją wyłączy. Następnie spróbuj ponownie. Możesz też umożliwić panelowi ponowne połączenie z portem Home Assistant. Następnie spróbuj ponownie. Nie musisz robić nic więcej.",
           "removal_adb_lease_switch": "Niczego nie usunięto. Aplikacja na panelu odpowiedziała, ale panel nie może połączyć się z Home Assistant, a Android Debug Bridge jest wyłączony. Uruchom ponownie panel, odblokuj go, jeśli ma blokadę ekranu, poczekaj, aż się uruchomi, a następnie spróbuj ponownie. Jeśli wolisz nie uruchamiać panelu ponownie, poczekaj kilka minut (około {minutes}), na stronie ustawień samego panelu (port 8888) w sekcji System włącz zaawansowane ustawienie „ADB przez sieć”, a następnie spróbuj ponownie.",
           "removal_adb_authorization": "Panel nie zaakceptował tej instancji Home Assistant dla Android Debug Bridge. Niczego nie usunięto. Najpierw wybierz „Zezwól na aktualizacje”, a następnie spróbuj ponownie.",
-          "removal_panel_changed": "Home Assistant could not confirm that the device at this address is still this panel. Nothing was removed. In your router's connected devices, check that the panel still has the address shown in Panel Assistant. If the address has changed, add the panel again at its current address, then try again. If it is the same, select Support in this Repair.",
+          "removal_panel_changed": "Home Assistant could not confirm that the device at this address is still this panel. Nothing was removed. In your router's connected devices, check that the panel still has the address shown in Panel Assistant. If the address has changed, add the panel again at its current address, then try again. If it is the same, select Ask the developer in this Repair.",
           "removal_approval_required": "Ten panel wymaga zatwierdzenia, aby przekazać z powrotem kontrolę nad ekranem głównym. Niczego nie zmieniono i Panel Assistant nadal jest zainstalowany. Zatwierdź prośbę na panelu, a następnie ponownie wybierz Zatwierdź.",
           "removal_no_replacement_home": "Panel nie mógł oddać ekranu głównego innemu launcherowi: nie ma na nim innej aplikacji ekranu głównego, więc Panel Assistant to jedyne, co może wyświetlać. Nic nie zostało usunięte, a panel nadal działa. Zainstaluj launcher lub ponownie włącz launcher producenta i spróbuj ponownie.",
           "removal_original_home_missing": "Panel nie mógł oddać ekranu głównego: {launcher}, launcher używany przed Panel Assistant, nie jest już zainstalowany lub jest wyłączony. Nic nie zostało usunięte, a panel nadal działa. Zainstaluj ponownie {launcher} lub włącz go ponownie i spróbuj ponownie.",
           "removal_original_home_missing_unnamed": "Panel nie mógł oddać ekranu głównego: launcher używany przed Panel Assistant nie jest już zainstalowany lub jest wyłączony. Nic nie zostało usunięte, a panel nadal działa. Zainstaluj ponownie ten launcher lub włącz go ponownie i spróbuj ponownie.",
-          "removal_ownership_unreadable": "The panel could not read its own record of the vendor apps it switched off. Nothing was removed. Restart the panel, unlock it if it has a screen lock, wait for it to start, then try again. If this message comes back, select Support in this Repair.",
+          "removal_ownership_unreadable": "The panel could not read its own record of the vendor apps it switched off. Nothing was removed. Restart the panel, unlock it if it has a screen lock, wait for it to start, then try again. If this message comes back, select Ask the developer in this Repair.",
           "removal_package_state_unknown": "Panel nie mógł odczytać, które aplikacje są zainstalowane ani która jest jego ekranem głównym. Nic nie zostało usunięte. Spróbuj ponownie za chwilę.",
           "removal_home_not_handed": "Panel nie potwierdził, że inna aplikacja przejęła obsługę ekranu głównego, więc nie usunięto aplikacji Panel Assistant. Spróbuj ponownie. Jeśli ten komunikat pojawi się ponownie, otwórz na panelu ustawienia systemu Android, upewnij się, że inny program uruchamiający jest włączony i ustawiony jako aplikacja ekranu głównego, a następnie spróbuj ponownie.",
           "removal_brightness_not_restored": "Panel nie mógł przywrócić ustawień jasności sprzed instalacji aplikacji Panel Assistant, więc nie usunięto aplikacji Panel Assistant. Spróbuj ponownie. Jeśli ten komunikat pojawi się ponownie, uruchom ponownie panel, odblokuj go, jeśli ma blokadę ekranu, a następnie spróbuj ponownie.",
@@ -3439,12 +3439,12 @@
             "title": "Rozwiąż błąd panelu",
             "description": "Panel {panel} wyświetla pulpit bez ograniczania zbioru encji otrzymywanych z Home Assistant. Jeśli pulpit działa tak, jak potrzebujesz, możesz zająć się tym później.\n\nPanel otworzył pulpit, gdy upłynął czas na przygotowanie filtra. Nadal próbuje przygotować filtr i wróci do pulpitu z filtrowaniem, gdy filtr będzie gotowy.\n\n1. Otwórz [Encje]({entities_url}) i sprawdź, na co czeka panel.\n2. Jeśli panel prosi o decyzję lub ponowne zalogowanie, wykonaj podane tam kroki.\n\n[Dowiedz się więcej]({learn_more_url})",
             "menu_options": {
-              "support": "Support",
+              "support": "Ask the developer",
               "ignore": "Ignoruj"
             }
           },
           "support": {
-            "title": "Support",
+            "title": "Ask the developer",
             "description": "Automatic sends the Panel Assistant developer this Repair, the panel's name, address, model and identifiers, its last known status, the Panel Assistant and Home Assistant versions, and the details of this problem. Only the developer can read it.\n\n1. Read [how support reports are used]({guide_url}).\n2. Choose how to report, then select **Submit**.\n\n[Learn more]({learn_more_url})",
             "data": {
               "how_to_report": "How to report"
@@ -3484,14 +3484,14 @@
           },
           "init": {
             "title": "Utrata dostępu root",
-            "description": "If the dashboard on {panel} is working, you can wait to restart until you need a feature that relies on root access, such as some app installs.\n\n{panel} had root access earlier in this boot, but root has stopped answering.\n\nTo fix:\n1. Read [the restart guidance]({learn_more_url}).\n2. Choose the option to restart the panel to check whether root answers after a restart, or select **Support** if it keeps happening.\n\n[Learn more]({learn_more_url})",
+            "description": "If the dashboard on {panel} is working, you can wait to restart until you need a feature that relies on root access, such as some app installs.\n\n{panel} had root access earlier in this boot, but root has stopped answering.\n\nTo fix:\n1. Read [the restart guidance]({learn_more_url}).\n2. Choose the option to restart the panel to check whether root answers after a restart, or select **Ask the developer** if it keeps happening.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "confirm_restart": "Uruchom ponownie panel",
-              "support": "Support"
+              "support": "Ask the developer"
             }
           },
           "support": {
-            "title": "Support",
+            "title": "Ask the developer",
             "description": "Automatic sends the Panel Assistant developer this Repair, the panel's name, address, model and identifiers, its last known status, the Panel Assistant and Home Assistant versions, and the details of this problem. Only the developer can read it.\n\n1. Read [how support reports are used]({guide_url}).\n2. Choose how to report, then select **Submit**.\n\n[Learn more]({learn_more_url})",
             "data": {
               "how_to_report": "How to report"
@@ -3514,11 +3514,11 @@
         },
         "abort": {
           "restart_unavailable": "Home Assistant did not restart {panel}. It can do that only when the panel is connected and reports that it has no screen lock.\n\nTo fix:\n1. Restart {panel} by hand when someone is there to unlock it if needed.\n\n[Learn more]({learn_more_url})",
-          "root_unreadable": "Home Assistant could not check root access on {panel}, so it did not restart the panel.\n\nTo fix:\n1. Check that {panel} has power and is connected to Home Assistant.\n2. Open this Repair again. If this keeps happening, select **Support**.\n\n[Learn more]({learn_more_url})",
+          "root_unreadable": "Home Assistant could not check root access on {panel}, so it did not restart the panel.\n\nTo fix:\n1. Check that {panel} has power and is connected to Home Assistant.\n2. Open this Repair again. If this keeps happening, select **Ask the developer**.\n\n[Learn more]({learn_more_url})",
           "panel_busy": "Another operation is using {panel}, so Home Assistant did not restart it.\n\nTo fix:\n1. Wait for it to finish.\n2. Open this Repair again.\n\n[Learn more]({learn_more_url})",
           "restart_failed": "Home Assistant could not confirm that {panel} restarted.\n\nTo fix:\n1. Look at {panel} to see whether it restarted. If it did, wait for it to reconnect to Home Assistant.\n2. If it did not, restart it by hand.\n\n[Learn more]({learn_more_url})",
           "entry_removed": "This panel is no longer set up in Home Assistant.\n\nTo fix:\n1. [Open Panel Assistant devices](/config/integrations/integration/panel_assistant) if you want to add it again.\n2. Otherwise, close this dialog.\n\n[Learn more]({learn_more_url})",
-          "restart_started": "Home Assistant sent the restart to {panel}. This Repair clears when the panel reconnects and no longer reports lost root access.\n\nTo fix:\n1. Wait for {panel} to restart and reconnect to Home Assistant.\n2. If this Repair is still listed after that, open it again and select **Support**.\n\n[Learn more]({learn_more_url})",
+          "restart_started": "Home Assistant sent the restart to {panel}. This Repair clears when the panel reconnects and no longer reports lost root access.\n\nTo fix:\n1. Wait for {panel} to restart and reconnect to Home Assistant.\n2. If this Repair is still listed after that, open it again and select **Ask the developer**.\n\n[Learn more]({learn_more_url})",
           "report_cleared": "Ten problem ustąpił, więc nie ma już czego wysłać.\n\nAby rozwiązać problem:\n1. Przeczytaj, [jak wykorzystywane są raporty dla pomocy technicznej]({guide_url}).\n2. Jeśli problem powróci, otwórz ponownie sekcję Problemy.\n\n[Dowiedz się więcej]({learn_more_url})"
         },
         "error": {
@@ -3536,7 +3536,7 @@
             "menu_options": {
               "confirm_setup": "Dokończ konfigurację teraz",
               "stop_asking": "Nie pytaj ponownie",
-              "support": "Support"
+              "support": "Ask the developer"
             }
           },
           "confirm_setup": {
@@ -3560,7 +3560,7 @@
             }
           },
           "support": {
-            "title": "Support",
+            "title": "Ask the developer",
             "description": "Automatic sends the Panel Assistant developer this Repair, the panel's name, address, model and identifiers, its last known status, the Panel Assistant and Home Assistant versions, and the details of this problem. Only the developer can read it.\n\n1. Read [how support reports are used]({guide_url}).\n2. Choose how to report, then select **Submit**.\n\n[Learn more]({learn_more_url})",
             "data": {
               "how_to_report": "How to report"
@@ -3588,17 +3588,17 @@
           "panel_setup_incomplete": "Konfiguracja na panelu {panel} nadal trwa. Dokończ konfigurację na panelu, a następnie ponownie wybierz Zatwierdź, jeśli to zgłoszenie naprawy jest nadal otwarte.",
           "panel_identity_changed": "Home Assistant nie mógł potwierdzić, że połączył się z panelem {panel}. Sprawdź adres panelu w Panel Assistant, zanim ponownie wybierzesz Zatwierdź.",
           "panel_build_changed": "Aplikacja na panelu {panel} zmieniła się w trakcie konfiguracji. Poczekaj na zakończenie aktualizacji, a następnie ponownie wybierz Zatwierdź, jeśli to zgłoszenie naprawy jest nadal otwarte.",
-          "panel_app_unmanaged": "Home Assistant cannot finish setup with the app running on {panel}. If Repairs also says that {panel} still runs the old app, follow that Repair first. Otherwise, choose Support below to get help.",
+          "panel_app_unmanaged": "Home Assistant cannot finish setup with the app running on {panel}. If Repairs also says that {panel} still runs the old app, follow that Repair first. Otherwise, choose Ask the developer below.",
           "ha_stopping": "Home Assistant jest zamykany. Otwórz ponownie to zgłoszenie naprawy po ponownym uruchomieniu Home Assistant.",
           "panel_installing": "Na panelu {panel} wciąż trwa instalacja. Poczekaj, aż się zakończy, a następnie ponownie wybierz Zatwierdź, jeśli to zgłoszenie naprawy jest nadal otwarte.",
           "panel_update_unverified": "Home Assistant nie mógł zweryfikować aktualizacji na panelu {panel}. Otwórz zgłoszenie naprawy aktualizacji panelu {panel} i postępuj zgodnie z instrukcjami. Następnie wróć tutaj i ponownie wybierz Zatwierdź, jeśli to zgłoszenie naprawy jest nadal otwarte.",
           "panel_update_pending": "Home Assistant is waiting to verify an update on {panel}. Finish any Android installation or approval prompts on the panel. If the update did not finish, install it again from Home Assistant Updates. Then return here if this Repair is still open.",
-          "panel_connection_unavailable": "Home Assistant could not use the Android debugging connection it needs to finish setup on {panel}. On the panel, check that network debugging (Android Debug Bridge) is on, then select Submit again. If it still fails, choose Support below to get help.",
+          "panel_connection_unavailable": "Home Assistant could not use the Android debugging connection it needs to finish setup on {panel}. On the panel, check that network debugging (Android Debug Bridge) is on, then select Submit again. If it still fails, choose Ask the developer below.",
           "panel_approval": "Panel {panel} wciąż wymaga Twojej zgody. Będąc przy panelu, ponownie wybierz Zatwierdź, a następnie udziel zgody dla Home Assistant, gdy na ekranie panelu pojawi się prośba.",
-          "panel_admin_unconfirmed": "Home Assistant could not confirm that Panel Assistant is a device administrator on {panel}, which it needs to lock the screen. There is nothing to approve on the panel. Select Submit again. If it still fails, choose Support below to get help.",
+          "panel_admin_unconfirmed": "Home Assistant could not confirm that Panel Assistant is a device administrator on {panel}, which it needs to lock the screen. There is nothing to approve on the panel. Select Submit again. If it still fails, choose Ask the developer below.",
           "panel_home_pending": "Panel {panel} nie potwierdził jeszcze swojego ekranu głównego. Jeśli Android wyświetli okno wyboru ekranu głównego, wybierz w nim Panel Assistant. Poczekaj, aż panel powróci do ekranu głównego, a następnie ponownie wybierz Zatwierdź, jeśli to zgłoszenie naprawy jest nadal otwarte.",
           "panel_setup_timeout": "Upłynął czas oczekiwania Home Assistant na zakończenie operacji przez panel {panel}. Sprawdź, czy na panelu pozostały komunikaty dotyczące konfiguracji lub prośby o zgodę, a następnie ponownie wybierz Zatwierdź.",
-          "panel_setup_failed": "Home Assistant could not finish setup on {panel}. Check the panel’s screen for messages, then select Submit again. If it still fails, choose Support below to get help.",
+          "panel_setup_failed": "Home Assistant could not finish setup on {panel}. Check the panel’s screen for messages, then select Submit again. If it still fails, choose Ask the developer below.",
           "cannot_connect": "Home Assistant nie uzyskał odpowiedzi od aplikacji Panel Assistant na panelu. Sprawdź, czy panel jest włączony, czy działa na nim Panel Assistant i czy żadna zapora sieciowa nie blokuje połączenia z Home Assistant do aplikacji na panelu (zwykle przez port 8888). Następnie spróbuj ponownie.",
           "invalid_install_address": "Home Assistant nie może użyć tego adresu panelu. Podaj adres IP panelu, na przykład 192.168.1.20, lub nazwę hosta zawierającą wyłącznie litery, cyfry, łączniki i kropki.",
           "install_resolution_failed": "Home Assistant nie mógł znaleźć panelu w Twojej sieci na podstawie jego nazwy. Sprawdź, czy panel jest włączony i połączony z Twoją siecią, a następnie spróbuj ponownie. Jeśli problem będzie się powtarzał, uruchom ponownie router i spróbuj jeszcze raz.",
@@ -3650,12 +3650,12 @@
             "title": "Rozwiąż błąd panelu",
             "description": "Elementy sterujące panelem {panel} i jego strona na pasku bocznym są niedostępne w Home Assistant. Zaloguj się, zanim te funkcje będą Ci potrzebne.\n\nPanel odpowiada w sieci i czeka na połączenie z tą instancją Home Assistant.\n\n1. Zaloguj panel na konto Home Assistant, którego ma używać. Wykonaj kroki wyświetlane na ekranie panelu lub [otwórz stronę konfiguracji panelu]({panel_page}) w przeglądarce.\n2. Poczekaj na połączenie panelu. To zgłoszenie w Problemach wtedy zniknie.\n\n[Dowiedz się więcej]({learn_more_url})",
             "menu_options": {
-              "support": "Support",
+              "support": "Ask the developer",
               "ignore": "Ignoruj"
             }
           },
           "support": {
-            "title": "Support",
+            "title": "Ask the developer",
             "description": "Automatic sends the Panel Assistant developer this Repair, the panel's name, address, model and identifiers, its last known status, the Panel Assistant and Home Assistant versions, and the details of this problem. Only the developer can read it.\n\n1. Read [how support reports are used]({guide_url}).\n2. Choose how to report, then select **Submit**.\n\n[Learn more]({learn_more_url})",
             "data": {
               "how_to_report": "How to report"
@@ -3693,12 +3693,12 @@
             "title": "Rozwiąż błąd panelu",
             "description": "Elementy sterujące panelem {panel} i jego strona na pasku bocznym są niedostępne w Home Assistant. Napraw połączenie, zanim te funkcje będą Ci potrzebne.\n\nPanel jest zalogowany i próbuje połączyć się z {home_assistant}. Ponowne zalogowanie nie pomoże.\n\n1. Sprawdź, czy panel jest włączony i połączony ze swoją zwykłą siecią Wi-Fi lub siecią przewodową. Jeśli {home_assistant} nie jest poprawnym adresem tej instancji Home Assistant, [zmień go na panelu]({panel_connection}).\n2. Jeśli dzieli je zapora sieciowa lub są w różnych sieciach, zezwól panelowi na połączenie z Home Assistant pod adresem {host} na porcie TCP {port}.\n3. Poczekaj na połączenie panelu. To zgłoszenie w Problemach wtedy zniknie.\n\n[Dowiedz się więcej]({learn_more_url})",
             "menu_options": {
-              "support": "Support",
+              "support": "Ask the developer",
               "ignore": "Ignoruj"
             }
           },
           "support": {
-            "title": "Support",
+            "title": "Ask the developer",
             "description": "Automatic sends the Panel Assistant developer this Repair, the panel's name, address, model and identifiers, its last known status, the Panel Assistant and Home Assistant versions, and the details of this problem. Only the developer can read it.\n\n1. Read [how support reports are used]({guide_url}).\n2. Choose how to report, then select **Submit**.\n\n[Learn more]({learn_more_url})",
             "data": {
               "how_to_report": "How to report"
@@ -3772,14 +3772,14 @@
         "step": {
           "init": {
             "title": "Rozwiąż błąd panelu",
-            "description": "{panel} works normally, but it has written about {written} MiB a day to its storage lately. More than {limit} MiB a day can wear the storage out early.\n\n1. Install any app update that Home Assistant offers for this panel.\n2. Remove apps you do not use in the panel’s Android settings. Keep Panel Assistant and its data on the panel.\n3. If this warning is still here a week later, select **Support**.\n\nThis warning clears by itself once the panel writes less.\n\n[Learn more]({learn_more_url})",
+            "description": "{panel} works normally, but it has written about {written} MiB a day to its storage lately. More than {limit} MiB a day can wear the storage out early.\n\n1. Install any app update that Home Assistant offers for this panel.\n2. Remove apps you do not use in the panel’s Android settings. Keep Panel Assistant and its data on the panel.\n3. If this warning is still here a week later, select **Ask the developer**.\n\nThis warning clears by itself once the panel writes less.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
-              "support": "Support",
+              "support": "Ask the developer",
               "ignore": "Ignoruj"
             }
           },
           "support": {
-            "title": "Support",
+            "title": "Ask the developer",
             "description": "Automatic sends the Panel Assistant developer this Repair, the panel's name, address, model and identifiers, its last known status, the Panel Assistant and Home Assistant versions, and the details of this problem. Only the developer can read it.\n\n1. Read [how support reports are used]({guide_url}).\n2. Choose how to report, then select **Submit**.\n\n[Learn more]({learn_more_url})",
             "data": {
               "how_to_report": "How to report"
@@ -3871,7 +3871,7 @@
           "remove_app": "Usuń z tego panelu",
           "owner_report": "Share hardware details",
           "voice": "Głos",
-          "support": "Support",
+          "support": "Ask the developer",
           "undo_replacement": "Undo the replacement",
           "shelly_buttons": "Przyciski Shelly",
           "local_https": "Local HTTPS",
@@ -3923,7 +3923,7 @@
         "submit": "Gotowe"
       },
       "support": {
-        "title": "Support",
+        "title": "Ask the developer",
         "description": "Use this for a problem no Repair names, such as a sensor reading unknown, voice or the display.\n\nAutomatic sends the Panel Assistant developer the panel's name, address, model and identifiers, its last known status, the Panel Assistant and Home Assistant versions, the panel's own diagnostics and its recent log lines. Only the developer can read it. Nothing is read from the panel until you select **Submit**.\n\nRead [how support reports are used]({guide_url}).",
         "data": {
           "how_to_report": "How to report"
@@ -4003,7 +4003,7 @@
       "adb_credential_error": "Home Assistant nie mógł odczytać lub zapisać klucza, którego używa do łączenia się z panelem. Problem leży po stronie Home Assistant, a nie panelu. Spróbuj ponownie. Jeśli nadal się nie udaje, sprawdź, czy Home Assistant ma wolne miejsce na dane, uruchom ponownie Home Assistant i spróbuj jeszcze raz.",
       "retained_or_ambiguous": "Home Assistant nie mógł sprawdzić aplikacji Panel Assistant na tym panelu. Być może pozostały na nim dane z wcześniejszej instalacji lub odpowiedź panelu była niejednoznaczna. Na panelu nie wprowadzono żadnych zmian. Spróbuj jeszcze raz. Jeśli komunikat pojawi się ponownie, wykonaj czynności opisane pod adresem {recovery_address}. Nie odinstalowuj aplikacji Panel Assistant ani nie resetuj panelu.",
       "unknown": "Wystąpił nieoczekiwany błąd. Spróbuj ponownie. Jeśli problem będzie się powtarzał, sprawdź dziennik Home Assistant.",
-      "panel_identity_changed": "Home Assistant could not confirm that the device at this address is still this panel. In your router's connected devices, check that the panel still has the address shown in Panel Assistant. If the address has changed, add the panel again at its current address, then try again. If it is the same, select Support in this panel's Configure menu.",
+      "panel_identity_changed": "Home Assistant could not confirm that the device at this address is still this panel. In your router's connected devices, check that the panel still has the address shown in Panel Assistant. If the address has changed, add the panel again at its current address, then try again. If it is the same, select Ask the developer in this panel's Configure menu.",
       "removal_busy": "Inna operacja już zmienia ten panel. Nic nie zostało usunięte; spróbuj ponownie, gdy się zakończy.",
       "removal_adb_unreachable": "Home Assistant nie mógł połączyć się z panelem przez Android Debug Bridge (port 5555). Niczego nie usunięto. Sprawdź, czy panel jest włączony i połączony z Twoją siecią oraz czy włączono debugowanie przez sieć. Na panelu w ustawieniach aplikacji Panel Assistant w sekcji System poszukaj zaawansowanego ustawienia „ADB przez sieć”. Jeśli go tam nie ma, sprawdź Opcje programistyczne w systemie Android. Następnie spróbuj ponownie.",
       "removal_adb_lease": "Niczego nie usunięto. Aplikacja na panelu odpowiedziała, ale panel nie może połączyć się z Home Assistant, a Android Debug Bridge jest wyłączony. Uruchom ponownie panel, odblokuj go, jeśli ma blokadę ekranu, poczekaj, aż się uruchomi, a następnie spróbuj ponownie. Jeśli ten komunikat pojawi się ponownie, a panel działa w trybie „Hardened”, bezpośrednio na panelu ponownie wybierz „Tryb Relaxed”, następnie na stronie ustawień samego panelu (port 8888) włącz opcję „ADB przez sieć” i spróbuj ponownie.",
@@ -4011,12 +4011,12 @@
       "removal_adb_lease_switch": "Niczego nie usunięto. Aplikacja na panelu odpowiedziała, ale panel nie może połączyć się z Home Assistant, a Android Debug Bridge jest wyłączony. Uruchom ponownie panel, odblokuj go, jeśli ma blokadę ekranu, poczekaj, aż się uruchomi, a następnie spróbuj ponownie. Jeśli wolisz nie uruchamiać panelu ponownie, poczekaj kilka minut (około {minutes}), na stronie ustawień samego panelu (port 8888) w sekcji System włącz zaawansowane ustawienie „ADB przez sieć”, a następnie spróbuj ponownie.",
       "removal_adb_authorization": "Panel nie zaakceptował tej instancji Home Assistant dla Android Debug Bridge. Niczego nie usunięto. Najpierw wybierz „Zezwól na aktualizacje”, a następnie spróbuj ponownie.",
       "removal_adb_authorization_unavailable": "Panel nie zezwolił tej instancji Home Assistant na korzystanie z Android Debug Bridge. Niczego nie usunięto. Sprawdź, czy panel jest włączony i odpowiada, a następnie spróbuj ponownie.",
-      "removal_panel_changed": "Home Assistant could not confirm that the device at this address is still this panel. Nothing was removed. In your router's connected devices, check that the panel still has the address shown in Panel Assistant. If the address has changed, add the panel again at its current address, then try again. If it is the same, select Support in this panel's Configure menu.",
+      "removal_panel_changed": "Home Assistant could not confirm that the device at this address is still this panel. Nothing was removed. In your router's connected devices, check that the panel still has the address shown in Panel Assistant. If the address has changed, add the panel again at its current address, then try again. If it is the same, select Ask the developer in this panel's Configure menu.",
       "removal_approval_required": "Ten panel wymaga zatwierdzenia, aby przekazać z powrotem kontrolę nad ekranem głównym. Niczego nie zmieniono i Panel Assistant nadal jest zainstalowany. Zatwierdź prośbę na panelu, a następnie ponownie wybierz Zatwierdź.",
       "removal_no_replacement_home": "Panel nie mógł oddać ekranu głównego innemu launcherowi: nie ma na nim innej aplikacji ekranu głównego, więc Panel Assistant to jedyne, co może wyświetlać. Nic nie zostało usunięte, a panel nadal działa. Zainstaluj launcher lub ponownie włącz launcher producenta i spróbuj ponownie.",
       "removal_original_home_missing": "Panel nie mógł oddać ekranu głównego: {launcher}, launcher używany przed Panel Assistant, nie jest już zainstalowany lub jest wyłączony. Nic nie zostało usunięte, a panel nadal działa. Zainstaluj ponownie {launcher} lub włącz go ponownie i spróbuj ponownie.",
       "removal_original_home_missing_unnamed": "Panel nie mógł oddać ekranu głównego: launcher używany przed Panel Assistant nie jest już zainstalowany lub jest wyłączony. Nic nie zostało usunięte, a panel nadal działa. Zainstaluj ponownie ten launcher lub włącz go ponownie i spróbuj ponownie.",
-      "removal_ownership_unreadable": "The panel could not read its own record of the vendor apps it switched off. Nothing was removed. Restart the panel, unlock it if it has a screen lock, wait for it to start, then try again. If this message comes back, select Support in this panel's Configure menu.",
+      "removal_ownership_unreadable": "The panel could not read its own record of the vendor apps it switched off. Nothing was removed. Restart the panel, unlock it if it has a screen lock, wait for it to start, then try again. If this message comes back, select Ask the developer in this panel's Configure menu.",
       "removal_package_state_unknown": "Panel nie mógł odczytać, które aplikacje są zainstalowane ani która jest jego ekranem głównym. Nic nie zostało usunięte. Spróbuj ponownie za chwilę.",
       "removal_home_not_handed": "Panel nie potwierdził, że inna aplikacja przejęła obsługę ekranu głównego, więc nie usunięto aplikacji Panel Assistant. Spróbuj ponownie. Jeśli ten komunikat pojawi się ponownie, otwórz na panelu ustawienia systemu Android, upewnij się, że inny program uruchamiający jest włączony i ustawiony jako aplikacja ekranu głównego, a następnie spróbuj ponownie.",
       "removal_brightness_not_restored": "Panel nie mógł przywrócić ustawień jasności sprzed instalacji aplikacji Panel Assistant, więc nie usunięto aplikacji Panel Assistant. Spróbuj ponownie. Jeśli ten komunikat pojawi się ponownie, uruchom ponownie panel, odblokuj go, jeśli ma blokadę ekranu, a następnie spróbuj ponownie.",
@@ -4054,7 +4054,7 @@
     "after_failure": {
       "options": {
         "try_again": "Spróbuj ponownie",
-        "support": "Support"
+        "support": "Ask the developer"
       }
     },
     "how_to_report": {

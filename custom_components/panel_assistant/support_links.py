@@ -10,14 +10,16 @@ REPORT_ISSUE_URL = "https://panel-assistant.io/go/report-issue"
 NEW_ISSUE_URL = "https://github.com/panel-assistant/ha-integration/issues/new"
 
 
-def report_issue_url(reference: str, *, title: str = "Failed install or update") -> str:
+def report_issue_url(
+    reference: str,
+    *,
+    title: str = "Failed install or update",
+    questions: str = "What were you doing?\n\n\nWhat happened on the panel?\n",
+) -> str:
     """A new issue with the reference already in its title and body."""
     return f"{NEW_ISSUE_URL}?" + urlencode(
         {
             "title": f"{title} (support report {reference})",
-            "body": (
-                f"Support report reference: {reference}\n\n"
-                "What were you doing?\n\n\nWhat happened on the panel?\n"
-            ),
+            "body": f"Support report reference: {reference}\n\n{questions}",
         }
     )

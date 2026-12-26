@@ -1,4 +1,4 @@
-"""Every Repair that states a failure offers Support, and no other report option.
+"""Every Repair that states a failure offers Ask the developer, no other report option.
 
 The catalogue is the list of Repairs: each one either offers it
 or is named here as informational. Each flow is opened as Core opens it, and

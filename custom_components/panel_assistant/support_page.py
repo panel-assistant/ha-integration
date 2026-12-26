@@ -1,4 +1,4 @@
-"""The one Support page's choice, shared by Repairs and a panel's Configure menu.
+"""The choice on Ask the developer, shared by Repairs and a panel's Configure menu.
 
 Automatic sends the report when the page is submitted. Manual only opens the
 flow's own ``support_report`` step, which shows the text to copy: removing it

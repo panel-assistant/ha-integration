@@ -1,4 +1,4 @@
-"""A report about one panel, sent from its Configure menu.
+"""A report about one panel, sent from its Configure menu or the sidebar.
 
 For a problem no Repair names (a sensor reading unknown, voice, the display),
 the owner sends what Panel Assistant holds about the panel, the panel's own
@@ -55,7 +55,9 @@ async def _async_diag(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, Any]
     return {"status": "captured", "text": text}
 
 
-async def async_panel_report(hass: HomeAssistant, entry: ConfigEntry) -> str:
+async def async_panel_report(
+    hass: HomeAssistant, entry: ConfigEntry, message: str = ""
+) -> str:
     """The full report sent to the developer; read now, never redacted."""
     diag = await _async_diag(hass, entry)
     logs = await _async_panel_logs(
@@ -69,6 +71,7 @@ async def async_panel_report(hass: HomeAssistant, entry: ConfigEntry) -> str:
             "panel_logs": logs,
         },
         for_upload=True,
+        message=message,
     )
 
 

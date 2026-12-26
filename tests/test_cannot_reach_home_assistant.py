@@ -142,7 +142,7 @@ async def test_a_signed_in_panel_that_cannot_connect_is_told_what_to_allow(
             DOMAIN, f"cannot_reach_home_assistant_{entry.entry_id}"
         )
         assert issue is not None
-        # A failure Repair offers Support through its flow.
+        # A failure Repair offers Ask the developer through its flow.
         assert issue.is_fixable and not issue.is_persistent
         assert_repair_links(issue)
         strings = await async_get_translations(hass, "en", "issues", {DOMAIN})

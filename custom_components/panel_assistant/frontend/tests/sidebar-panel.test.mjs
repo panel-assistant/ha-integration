@@ -522,7 +522,7 @@ test('a connection change moves the ready listener and reloads the list', async 
   const next = fakeHass();
   panel.hass = next; await tick();
   assert.equal(hass.connection.listeners.size, 0);
-  assert.deepEqual([...next.connection.listeners.keys()].sort(), ['disconnected', 'ready']);
+  assert.deepEqual([...next.connection.listeners.keys()], ['ready']);
   assert.equal(subs[0].unsubscribed, 1);
   assert.equal(hass.lists[0].unsubscribed, 1, 'the old connection\'s list ends');
   assert.equal(next.calls, 1);
@@ -898,11 +898,10 @@ test('every SIDEBAR_MESSAGES key renders through the real component; nothing is 
     seen($('#next-step').textContent);
   }
 
-  for (const element of header.filter(e => e.dataset.message.startsWith('feedback'))) seen(element.textContent);
   for (const [key, value] of Object.entries(SIDEBAR_MESSAGES)) {
-    // The connection details and report dialog are exercised in their own cases.
+    // The connection details and Ask the developer are exercised in their own cases.
     if (key.startsWith('connection') || key.startsWith('report')) continue;
-    if (key === 'feedbackSent' || key === 'versionLabel' || key === 'opening' || key === 'restarting') continue;
+    if (key === 'versionLabel' || key === 'opening' || key === 'restarting') continue;
     assert.ok(observed.has(value), `SIDEBAR_MESSAGES.${key} ("${value}") was never rendered by the sidebar`);
   }
 });
@@ -913,9 +912,11 @@ const choose = ($, id) => {
   $(id).fire('change');
 };
 
-test('Support has Automatic marked, sends on one Submit and shows the reference with its issue', async t => {
-  const hass = fakeHass({ panels: [row('one', 'unreachable'), row('two')] });
-  const receipt = 'PA-123456';
+const write = ($, text) => { $('#report-message').value = text; $('#report-message').fire('input'); };
+const SEND = 'panel_assistant/sidebar_report/send', COPY = 'panel_assistant/sidebar_report/copy';
+
+test('Ask the developer sends the message with the shown panel on one Submit and shows its reference', async t => {
+  const hass = fakeHass();
   const copied = [];
   const clipboard = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
   Object.defineProperty(navigator, 'clipboard', { configurable: true, value: {
@@ -925,31 +926,26 @@ test('Support has Automatic marked, sends on one Submit and shows the reference 
     if (clipboard) Object.defineProperty(navigator, 'clipboard', clipboard);
     else delete navigator.clipboard;
   });
-  let ready;
-  hass.handlers['panel_assistant/sidebar_report'] = () => new Promise(resolve => { ready = resolve; });
   let complete;
-  hass.handlers['panel_assistant/sidebar_report/send'] = () => new Promise(resolve => { complete = resolve; });
+  hass.handlers[SEND] = () => new Promise(resolve => { complete = resolve; });
   const { $ } = await mount(hass);
-  assert.equal($('#open-report').textContent, 'Support');
-  assert.equal($('#open-report').hidden, false);
-  $('#open-report').fire('click');
+  hass.ws.length = 0;
+  assert.equal($('#ask').getAttribute('title'), 'Ask the developer');
+  $('#ask').fire('click');
   assert.equal($('#report-dialog').open, true);
-  assert.equal($('#report-title').textContent, 'Support');
+  assert.equal($('#report-title').textContent, 'Ask the developer');
   assert.equal($('#report-automatic').checked, true);
   assert.equal($('#report-manual').checked, false);
-  assert.equal($('#report-status').textContent, SIDEBAR_MESSAGES.reportLoading);
-  assert.equal($('#send-report').disabled, true);
-  ready({ token: 'reviewed', report: 'Panel connection report' }); await tick();
-  assert.deepEqual(hass.ws, [{ type: 'panel_assistant/sidebar_report', entry_id: 'one' }], 'opening the page sends nothing');
-  assert.equal($('#report-copy').hidden, true);
+  assert.equal($('#report-message-label').textContent, SIDEBAR_MESSAGES.reportMessageOptional);
+  assert.equal($('#report-disclosure').textContent, SIDEBAR_MESSAGES.reportSendsPanel);
+  write($, '  Lovely screensaver ');
+  assert.deepEqual(hass.ws, [], 'nothing is asked or sent before Submit');
   $('#send-report').fire('click');
   $('#send-report').fire('click');
   assert.equal($('#report-status').textContent, SIDEBAR_MESSAGES.reportSending);
   assert.equal($('#report-how').disabled, true);
-  assert.deepEqual(hass.ws.slice(1), [{
-    type: 'panel_assistant/sidebar_report/send', entry_id: 'one', token: 'reviewed',
-  }]);
-  complete({ reference: receipt, issue_url: ISSUE }); await tick();
+  assert.deepEqual(hass.ws, [{ type: SEND, message: 'Lovely screensaver', entry_id: 'one', connection: false }]);
+  complete({ reference: 'PA-123456', issue_url: ISSUE }); await tick();
   assert.equal($('#report-title').textContent, SIDEBAR_MESSAGES.reportSentTitle);
   assert.equal($('#report-support').hidden, true);
   assert.equal($('#report-result').hidden, false);
@@ -957,93 +953,144 @@ test('Support has Automatic marked, sends on one Submit and shows the reference 
   assert.match($('#report-quote').textContent, /PA-123456/);
   assert.equal($('#report-issue').getAttribute('href'), ISSUE);
   $('#copy-reference').fire('click'); await tick();
-  assert.deepEqual(copied, [receipt]);
+  assert.deepEqual(copied, ['PA-123456']);
   assert.equal($('#report-status').textContent, SIDEBAR_MESSAGES.reportCopied);
   $('#close-report').fire('click');
   assert.equal($('#report-dialog').open, false);
+  $('#ask').fire('click');
+  assert.equal($('#report-message').value, '', 'a message that was sent does not come back');
+});
+
+test('with All panels only a message can go, and the page says so', async () => {
+  const hass = fakeHass();
+  hass.handlers[SEND] = () => ({ reference: 'PA-123456', issue_url: ISSUE });
+  const { $ } = await mount(hass, false, '/all');
+  hass.ws.length = 0;
+  $('#ask').fire('click');
+  assert.equal($('#report-message-label').textContent, SIDEBAR_MESSAGES.reportMessage);
+  assert.equal($('#report-disclosure').textContent, SIDEBAR_MESSAGES.reportSendsMessage);
+  assert.equal($('#send-report').disabled, true);
+  write($, '   ');
+  assert.equal($('#send-report').disabled, true);
+  write($, 'An idea');
+  assert.equal($('#send-report').disabled, false);
+  $('#send-report').fire('click'); await tick();
+  assert.deepEqual(hass.ws.filter(({ type }) => type === SEND), [{ type: SEND, message: 'An idea' }]);
+  assert.equal($('#report-result').hidden, false);
+});
+
+test('a panel that does not open sends its connection report, also when that changes while writing', async () => {
+  const hass = fakeHass({ panels: [row('one', 'unreachable')] });
+  hass.handlers[SEND] = () => { throw new Error('offline'); };
+  const { $ } = await mount(hass);
+  assert.equal($('#open-report').textContent, 'Ask the developer');
+  assert.equal($('#open-report').hidden, false);
+  $('#open-report').fire('click');
+  assert.equal($('#report-disclosure').textContent, SIDEBAR_MESSAGES.reportSendsConnection);
+  $('#send-report').fire('click'); await tick();
+  await hass.push([row('one')]);
+  assert.equal($('#report-disclosure').textContent, SIDEBAR_MESSAGES.reportSendsPanel);
+  $('#send-report').fire('click'); await tick();
+  assert.deepEqual(hass.ws.filter(({ type }) => type === SEND).map(request => request.connection), [true, false]);
 });
 
 test('Manual shows the text to copy and sends nothing', async () => {
-  const hass = fakeHass({ panels: [row('one', 'unreachable')] });
-  hass.handlers['panel_assistant/sidebar_report'] = () => ({ token: 'reviewed', report: 'Panel connection report' });
+  const hass = fakeHass();
+  hass.handlers[COPY] = () => ({ report: 'Note and report' });
   const { $ } = await mount(hass);
-  $('#open-report').fire('click'); await tick();
+  $('#ask').fire('click');
+  write($, 'Note');
   choose($, '#report-manual');
   $('#send-report').fire('click'); await tick();
   assert.equal($('#report-title').textContent, SIDEBAR_MESSAGES.reportCopyTitle);
   assert.equal($('#report-copy').hidden, false);
+  assert.equal($('#report-fuller').hidden, false);
   assert.equal($('#report-support').hidden, true);
-  assert.equal($('#report-text').value, 'Panel connection report');
+  assert.equal($('#report-text').value, 'Note and report');
   assert.equal($('#send-report').hidden, true);
   $('#copy-report').fire('click'); await tick();
   assert.equal($('#report-text').selected, true, 'without a clipboard the text is selected instead');
   assert.equal($('#report-status').textContent, SIDEBAR_MESSAGES.reportSelected);
-  assert.deepEqual(hass.ws.map(message => message.type), ['panel_assistant/sidebar_report']);
+  assert.deepEqual(hass.ws.filter(({ type }) => type.includes('sidebar_report')),
+    [{ type: COPY, message: 'Note', entry_id: 'one', connection: false }]);
   $('#close-report').fire('click');
-  $('#open-report').fire('click'); await tick();
+  $('#ask').fire('click');
   assert.equal($('#report-automatic').checked, true, 'Automatic is marked again the next time');
   assert.equal($('#report-support').hidden, false);
 });
 
-test('a failed send stays on the page, where Submit tries again and Manual still works', async () => {
-  const hass = fakeHass({ panels: [row('one', 'unreachable')] });
+test('a failed send keeps the message, where Submit tries again and Manual still works', async () => {
+  const hass = fakeHass();
   const { $ } = await mount(hass);
-  $('#open-report').fire('click'); await tick();
-  assert.equal($('#report-error').textContent, SIDEBAR_MESSAGES.reportLoadFailed);
-  assert.equal($('#send-report').disabled, true);
-  $('#close-report').fire('click');
-  hass.handlers['panel_assistant/sidebar_report'] = () => ({ token: 'reviewed', report: 'Report' });
-  $('#open-report').fire('click'); await tick();
-  assert.equal($('#report-error').hidden, true);
-  const fail = code => { hass.handlers['panel_assistant/sidebar_report/send'] = () => { throw Object.assign(new Error(code), { code }); }; };
-  fail('send_failed');
-  $('#send-report').fire('click'); await tick();
-  assert.equal($('#report-error').hidden, false);
-  assert.equal($('#report-error').textContent, SIDEBAR_MESSAGES.reportFailed);
-  assert.equal($('#report-automatic').checked, true);
-  assert.equal($('#send-report').disabled, false);
-  // A receipt without a valid reference or GitHub's own address is a failed send too.
-  for (const reply of [{ reference: 'PA-012345', issue_url: ISSUE }, { reference: 'PA-123456', issue_url: 'https://evil.example/' }]) {
-    hass.handlers['panel_assistant/sidebar_report/send'] = () => reply;
+  $('#ask').fire('click');
+  write($, 'My draft');
+  // A refusal, or a receipt without a valid reference or GitHub's own address.
+  for (const answer of [() => { throw new Error('send_failed'); }, () => ({ reference: 'PA-012345', issue_url: ISSUE }),
+    () => ({ reference: 'PA-123456', issue_url: 'https://evil.example/' })]) {
+    hass.handlers[SEND] = answer;
     $('#send-report').fire('click'); await tick();
+    assert.equal($('#report-error').hidden, false);
     assert.equal($('#report-error').textContent, SIDEBAR_MESSAGES.reportFailed);
     assert.equal($('#report-result').hidden, true);
+    assert.equal($('#report-message').value, 'My draft');
+    assert.equal($('#report-automatic').checked, true);
+    assert.equal($('#send-report').disabled, false);
   }
-  fail('stale_report');
-  $('#send-report').fire('click'); await tick();
-  assert.equal($('#report-error').textContent, SIDEBAR_MESSAGES.reportRefresh);
-  assert.equal($('#send-report').disabled, true);
   choose($, '#report-manual');
-  assert.equal($('#send-report').disabled, false);
+  hass.handlers[COPY] = () => { throw new Error('offline'); };
   $('#send-report').fire('click'); await tick();
-  assert.equal($('#report-text').value, 'Report');
-  hass.connection.listeners.get('disconnected')();
-  assert.equal($('#report-dialog').open, false);
+  assert.equal($('#report-error').textContent, SIDEBAR_MESSAGES.reportLoadFailed);
+  $('#close-report').fire('click');
+  $('#ask').fire('click');
+  assert.equal($('#report-error').hidden, true);
+  assert.equal($('#report-message').value, 'My draft', 'closing does not lose what was not sent');
 });
 
-test('Escape waits for a report being sent, and a panel that leaves takes its report with it', async () => {
-  const hass = fakeHass({ panels: [row('one', 'unreachable'), row('two', 'unreachable')] });
-  hass.handlers['panel_assistant/sidebar_report'] = () => ({ token: 'reviewed', report: 'Report' });
+test('Escape waits for a message being sent, and a panel that leaves takes its report with it', async () => {
+  const hass = fakeHass();
   let complete;
-  hass.handlers['panel_assistant/sidebar_report/send'] = () => new Promise(resolve => { complete = resolve; });
-  const { $ } = await mount(hass);
+  hass.handlers[SEND] = () => new Promise(resolve => { complete = resolve; });
+  const { $, panel } = await mount(hass);
   let prevented = 0;
   const escape = () => $('#report-dialog').fire('cancel', { preventDefault() { prevented++; } });
-  $('#open-report').fire('click'); await tick();
+  $('#ask').fire('click');
+  write($, 'About one');
   $('#send-report').fire('click');
   escape();
   assert.equal(prevented, 1, 'the browser does not close the dialog itself');
   assert.equal($('#report-dialog').open, true, 'the reference is still to come');
-  await hass.push([row('two', 'unreachable')]);
-  assert.equal($('#report-dialog').open, false);
   $('#panels').fire('change', { target: { value: 'two' } }); await tick();
-  $('#open-report').fire('click'); await tick();
-  assert.equal($('#report-dialog').open, true);
+  assert.equal($('#report-dialog').open, false);
+  $('#ask').fire('click');
   complete({ reference: 'PA-123456', issue_url: ISSUE }); await tick();
   assert.equal($('#report-result').hidden, true, "the first panel's reference stays off the second panel's report");
   assert.equal($('#send-report').hidden, false);
   escape();
   assert.equal($('#report-dialog').open, false);
+  panel.hass = { ...hass, user: { ...hass.user, id: 'someone-else' } };
+  assert.equal($('#report-message').value, '', "another person does not see the first one's message");
+});
+
+test('both ways in open the same dialog, and only an administrator has them', async () => {
+  for (const narrow of [false, true]) {
+    const { $ } = await mount(fakeHass(), narrow);
+    for (const id of ['#ask', '#ask-menu']) {
+      if (narrow) $('#overflow').fire('click');
+      if (id === '#ask-menu') $('#github').fire('click');
+      assert.equal($(id).hidden, false);
+      assert.equal($(id).getAttribute('role'), narrow || id === '#ask-menu' ? 'menuitem' : null);
+      $(id).fire('click');
+      assert.equal($('#backdrop').hidden, true, 'the menu closes');
+      assert.equal($('#report-dialog').open, true);
+      $('#close-report').fire('click');
+    }
+    assert.equal($('#reportProblem').hidden, true);
+  }
+  const hass = fakeHass(); hass.user = { ...hass.user, is_admin: false };
+  const { $ } = await mount(hass);
+  assert.equal($('#ask').hidden, true);
+  assert.equal($('#ask-menu').hidden, true);
+  assert.equal($('#reportProblem').hidden, false, 'the plain GitHub link stays');
 });
 
 test('page failures show Pickles, a real diagnostic and a next step; recovery clears them', async () => {
@@ -1584,73 +1631,4 @@ test('storage refusal still retains Configure preferences while switching panels
   fromWindow(mounted.target, { type: 'panel-assistant-config-view', read: true });
   assert.deepEqual(mounted.target.posted.at(-1)?.[0], { type: 'panel-assistant-config-view', value });
   mounted.panel.disconnectedCallback();
-});
-
-test('feedback opens inline from the narrow menu and closing sends nothing', async t => {
-  const opened = signInWindows(t);
-  const hass = fakeHass();
-  const { $ } = await mount(hass, true);
-  hass.ws.length = 0;
-  $('#overflow').fire('click');
-  assert.equal($('#feedback').getAttribute('role'), 'menuitem');
-  $('#feedback').fire('click');
-  assert.equal($('#feedback-form').hidden, false);
-  $('#feedback-text').value = '   ';
-  $('#feedback-text').fire('input');
-  assert.equal($('#feedback-send').disabled, true);
-  $('#feedback-close').fire('click');
-  assert.equal($('#feedback-form').hidden, true);
-  assert.deepEqual(opened, []);
-  assert.deepEqual(hass.ws, []);
-});
-
-test('feedback sends selected details once and keeps a failed draft for retry without details', async t => {
-  const opened = signInWindows(t);
-  const hass = fakeHass();
-  hass.devices = { 'one-device': { model: 'Panel X', sw_version: '2.0', name: 'private' } };
-  const type = 'panel_assistant/feedback';
-  hass.handlers[type] = () => { throw Error('offline'); };
-  const { $, panel } = await mount(hass);
-  panel.panel = { config: { version: '1.2.3', build: 123 } };
-  $('#feedback').fire('click');
-  const details = ['#feedback-model', '#feedback-app', '#feedback-pa'];
-  for (const id of details) assert.equal($(id).checked, true, id);
-  $('#feedback-text').value = '  My draft  ';
-  $('#feedback-text').fire('input');
-  assert.equal($('#feedback-send').disabled, false);
-  assert.deepEqual(hass.ws, []);
-  $('#feedback-send').fire('click');
-  await tick();
-  const message = 'My draft';
-  assert.deepEqual(hass.ws, [{ type, message, model: 'Panel X', app_version: '2.0', include_integration: true }]);
-  assert.equal($('#feedback-text').value, '  My draft  ');
-  assert.equal($('#feedback-send').disabled, false);
-  for (const id of details) $(id).checked = false;
-  hass.handlers[type] = () => ({ reference: 'PA-123456' });
-  $('#feedback-send').fire('click');
-  await tick();
-  assert.deepEqual(hass.ws.slice(1), [{ type, message, include_integration: false }]);
-  assert.equal($('#feedback-status').textContent, SIDEBAR_MESSAGES.feedbackSent.replace('{reference}', 'PA-123456'));
-  assert.ok($('#feedback-send').disabled || $('#feedback-send').hidden);
-  assert.deepEqual(opened, []);
-});
-
-test('feedback picks up late device details without changing the draft or opt-outs', async () => {
-  const hass = fakeHass();
-  hass.holdList = true;
-  const { panel, $ } = await mount(hass, false, '/all');
-  $('#feedback').fire('click');
-  $('#feedback-text').value = 'Note';
-  await hass.push();
-  assert.equal($('#feedback-picker').hidden, false);
-  $('#panels').fire('change', { target: { value: 'two' } });
-  assert.equal($('#feedback-model-row').hidden, true);
-  panel.hass = { ...hass, devices: { 'two-device': { model: 'Second', sw_version: '1.0' } } };
-  assert.equal($('#feedback-model-value').textContent, 'Second');
-  $('#feedback-model').checked = false;
-  panel.hass = { ...hass, devices: { 'two-device': { model: 'Second', sw_version: '1.1' } } };
-  assert.equal($('#feedback-model').checked, false);
-  assert.equal($('#feedback-app-value').textContent, '1.1');
-  assert.equal($('#feedback-text').value, 'Note');
-  assert.deepEqual(hass.ws.filter(request => request.type === 'panel_assistant/feedback'), []);
 });
