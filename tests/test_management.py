@@ -16,7 +16,7 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 from homeassistant.const import CONF_ADDRESS
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from pytest_homeassistant_custom_component.common import MockConfigEntry
@@ -660,6 +660,7 @@ async def test_a_session_snapshot_ends_an_update_repair_once_its_webview_settles
 async def _until_closed(hass: HomeAssistant, entry_id: str) -> None:
     closed = asyncio.Event()
 
+    @callback  # asyncio.Event is not safe to set from a worker thread.
     def changed() -> None:
         if async_get_sessions(hass).get(entry_id) is None:
             closed.set()
