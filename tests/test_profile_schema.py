@@ -200,6 +200,26 @@ def test_supplied_profile_fits_the_schema(name: str) -> None:
             {"raster_mode": "vulkan"},
             "unknown value 'vulkan'",
         ),
+        (
+            ("hardware", "led", "sysfs"),
+            {"node": "/sys/class/adw/adwdev/adwred"},
+            "has the wrong form",
+        ),
+        (
+            ("hardware", "led", "sysfs"),
+            {"red": "/sys/class/leds/../backlight/brightness"},
+            "has the wrong form",
+        ),
+        (
+            ("hardware", "led", "sysfs"),
+            {"node": "/sys/class/leds/status/brightness", "max": 0},
+            "0 is out of range",
+        ),
+        (
+            ("hardware", "led", "sysfs"),
+            {"node": "/sys/class/leds/status/brightness", "on": "o n", "off": "c"},
+            "has the wrong form",
+        ),
     ],
 )
 def test_a_profile_outside_the_schema_is_named(
