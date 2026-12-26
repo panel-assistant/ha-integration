@@ -162,8 +162,9 @@ class BestHeard:
             (loop.time() - contest.opened) * 1000,
             claim,
         )
+        reported = self._reported(contest)
         if all(
-            other in contest.claims or self._satellites[other].in_turn
+            other in reported or self._satellites[other].in_turn
             for other, (area, phrases) in self._takes_part().items()
             if area == contest.area_id and phrase in phrases
         ):
@@ -172,31 +173,33 @@ class BestHeard:
 
     @callback
     def _decide(self, phrase: str) -> None:
-        """Let the best heard panel answer.
-
-        A panel that left cannot win, nor can one through a connection it has
-        since replaced: its turn ended with that connection.
-        """
+        """Let the best heard panel answer."""
         contest = self._contests.pop(phrase)
         if contest.timer is not None:
             contest.timer.cancel()
-        waiting = {
-            entry_id: claim
-            for entry_id, claim in contest.claims.items()
+        # A panel that gave way meanwhile has its answer already.
+        ranks = {
+            entry_id: claim.rank
+            for entry_id, claim in self._reported(contest).items()
             if not claim.verdict.done()
         }
-        best = max(
-            (
-                entry_id
-                for entry_id, claim in waiting.items()
-                if claim.session == self._session(entry_id)
-            ),
-            key=lambda entry_id: waiting[entry_id].rank,
-            default=None,
-        )
+        best = max(ranks, key=lambda entry_id: ranks[entry_id], default=None)
         _LOGGER.debug("%s answers %r", best, phrase)
-        for entry_id, claim in waiting.items():
-            claim.verdict.set_result(entry_id == best)
+        for entry_id, claim in contest.claims.items():
+            if not claim.verdict.done():
+                claim.verdict.set_result(entry_id == best)
+
+    def _reported(self, contest: _Contest) -> dict[str, _Claim]:
+        """The claims made on the connection their panel still has.
+
+        A turn ends with its connection, so an earlier claim says nothing for a
+        panel that has since reconnected.
+        """
+        return {
+            entry_id: claim
+            for entry_id, claim in contest.claims.items()
+            if claim.session == self._session(entry_id)
+        }
 
     def _session(self, entry_id: str) -> str | None:
         session = async_get_sessions(self._hass).get(entry_id)

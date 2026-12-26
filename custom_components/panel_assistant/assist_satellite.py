@@ -323,8 +323,17 @@ class PanelAssistSatellite(AssistSatelliteEntity):
 
     @property
     def in_turn(self) -> bool:
-        """Whether the panel is in a conversation or speaking, so claims nothing."""
-        return self._run is not None or self.state != AssistSatelliteState.IDLE
+        """Whether the panel is in a conversation or speaking, so claims nothing.
+
+        A turn left on a connection the panel has replaced does not count.
+        """
+        if self._run is None and self.state == AssistSatelliteState.IDLE:
+            return False
+        turn = self._run or self._reply_run
+        return turn is None or (
+            (session := self._session) is not None
+            and turn.connection is session.connection
+        )
 
     @callback
     def share_phrases(self, phrases: set[str]) -> None:

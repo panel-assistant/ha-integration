@@ -293,32 +293,43 @@ async def test_a_panel_that_left_cannot_win(add_panel: AddPanel, muted: bool) ->
     assert not await third.verdict()
 
 
-@pytest.mark.usefixtures("endless")
-@pytest.mark.parametrize("claims_again", [False, True])
 async def test_a_claim_on_a_replaced_connection_cannot_win(
     add_panel: AddPanel,
     pipeline: FakePipeline,  # noqa: F811
-    claims_again: bool,
 ) -> None:
     """A panel can reconnect before Home Assistant sees its old connection close."""
     replaced, other = await add_panel(), await add_panel(OTHER_DID)
-    third = await add_panel(THIRD_DID)
     await replaced.hears(40.0)
     await replaced.told()
-    live = await add_panel()
-    if claims_again:
-        await live.hears(5.0)
-        await live.told()
-        assert not await replaced.verdict()
+    await add_panel()
     await other.hears(20.0)
-    await third.hears(10.0)
     assert await other.verdict()
-    assert not await third.verdict()
-    if claims_again:
-        assert not await live.verdict()
-    else:
-        assert not await replaced.verdict()
+    assert not await replaced.verdict()
     assert len(pipeline.calls) == 1
+
+
+@pytest.mark.usefixtures("endless")
+@pytest.mark.parametrize("word", ["okay_nabu", "hey_jarvis"])
+async def test_a_panel_that_reconnected_is_waited_for(
+    add_panel: AddPanel,
+    word: str,
+) -> None:
+    """Neither a claim nor a turn on its old connection stands for the panel."""
+    replaced, other = await add_panel(), await add_panel(OTHER_DID)
+    claimed = word == "okay_nabu"
+    await replaced.hears(40.0 if claimed else None, word=word)
+    if claimed:
+        await replaced.told()
+    else:
+        assert await replaced.verdict()
+    live = await add_panel()
+    await other.hears(10.0)
+    await other.told()
+    await live.hears(30.0)
+    assert await live.verdict()
+    assert not await other.verdict()
+    if claimed:
+        assert not await replaced.verdict()
 
 
 @pytest.mark.usefixtures("endless")
