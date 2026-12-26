@@ -25,6 +25,7 @@ from custom_components.panel_assistant.client import HaPaneldClient
 from custom_components.panel_assistant.client_errors import CannotConnectError
 from custom_components.panel_assistant.const import DOMAIN
 from custom_components.panel_assistant.runtime import async_get_log_router
+from custom_components.panel_assistant.support_links import report_issue_url
 from custom_components.panel_assistant.support_report import (
     SUPPORT_REPORT_MARKER,
     SUPPORT_REPORT_SEND_URL,
@@ -55,6 +56,10 @@ from .test_transport import (
 PREVIEW = "panel_assistant/sidebar_report"
 SEND = "panel_assistant/sidebar_report/send"
 REFERENCE = "PA-482913"
+RECEIPT = {
+    "reference": REFERENCE,
+    "issue_url": report_issue_url(REFERENCE, title="Panel problem"),
+}
 
 
 @pytest.fixture(autouse=True)
@@ -155,7 +160,7 @@ async def test_preview_and_confirm_send_only_the_selected_panels_report(
     confirm = _request(entry_id, preview["token"])
     reply = await _send(client, confirm)
     assert reply["success"], reply
-    assert reply["result"] == {"reference": REFERENCE}
+    assert reply["result"] == RECEIPT
     assert len(aioclient_mock.mock_calls) == 1
     method, url, body, headers = aioclient_mock.mock_calls[0]
     assert method == "POST"
@@ -169,7 +174,7 @@ async def test_preview_and_confirm_send_only_the_selected_panels_report(
 
     repeated = await _send(client, confirm)
     assert repeated["success"], repeated
-    assert repeated["result"] == {"reference": REFERENCE}
+    assert repeated["result"] == RECEIPT
     assert len(aioclient_mock.mock_calls) == 1
 
 
@@ -307,7 +312,7 @@ async def test_concurrent_confirmations_share_one_upload(
             for connection in (client, resumed):
                 reply = await connection.receive_json()
                 assert reply["success"], reply
-                assert reply["result"] == {"reference": REFERENCE}
+                assert reply["result"] == RECEIPT
     finally:
         release.set()
     assert len(aioclient_mock.mock_calls) == 1
@@ -436,7 +441,7 @@ async def test_report_excludes_late_warnings_from_the_retired_installation(
         assert not aioclient_mock.mock_calls
         sent = await _send(admin, _request(entry.entry_id, preview["token"]))
         assert sent["success"], sent
-        assert sent["result"] == {"reference": REFERENCE}
+        assert sent["result"] == RECEIPT
         [(_, _, body, _)] = aioclient_mock.mock_calls
         assert "current warning" in preview["report"]
         assert "retired warning" not in preview["report"]

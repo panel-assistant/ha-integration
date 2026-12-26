@@ -25,18 +25,30 @@ var n = Object.freeze({
 			feedbackApp: "Panel app version",
 			feedbackIntegration: "Panel Assistant version",
 			feedbackSent: "Thanks for your feedback. Your reference is {reference}.",
-			reportOpen: "Send to the developer",
-			reportDisclosure: "Sending shares panel details and any available recent panel warnings with the developer through a private support service.",
-			reportPreview: "Report preview",
+			reportOpen: "Support",
+			reportDisclosure: "Automatic sends the Panel Assistant developer the panel’s name, address and model, its latest connection checks, the Panel Assistant and Home Assistant versions, and any recent warnings from the panel. Only the developer can read it.",
+			reportGuide: "How support reports are used",
+			reportHow: "How to report",
+			reportAutomatic: "Automatic: sends it privately to the developer and shows a reference",
+			reportManual: "Manual: shows the text to copy into a public GitHub issue",
+			reportSubmit: "Submit",
+			reportCancel: "Cancel",
+			reportCopyTitle: "Copy the report",
+			reportManualIntro: "This report describes what Home Assistant last knew about the panel.",
+			reportReview: "Review the report for private information.",
+			reportNewIssue: "Copy it into a new GitHub issue.",
 			reportCopy: "Copy report",
-			reportReference: "Report reference",
 			reportCopyReference: "Copy reference",
 			reportClose: "Close",
 			reportSend: "Send",
 			reportLoading: "Preparing the report…",
 			reportSending: "Sending the report…",
-			reportSent: "Report sent.",
-			reportRefresh: "The report is no longer available. Close this dialog. If the panel still does not open, select Send to the developer again.",
+			reportSentTitle: "Report sent",
+			reportReceipt: "The report was sent. Your reference is {reference}.",
+			reportIssue: "Open a GitHub issue with this reference filled in",
+			reportQuote: "Add what you were doing to the issue. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.",
+			reportFailed: "The report could not be sent. Select Submit to try again, or choose Manual to copy the report yourself.",
+			reportRefresh: "The report is no longer available. Close this dialog. If the panel still does not open, select Support again.",
 			reportLoadFailed: "The report could not be prepared. Close and reopen this dialog to try again.",
 			reportSendFailed: "The report could not be sent. Check that Home Assistant has internet access, then select Send to try again.",
 			reportCopied: "Copied to the clipboard.",
@@ -689,18 +701,30 @@ var n = Object.freeze({
 			feedbackApp: "Verze aplikace v panelu",
 			feedbackIntegration: "Verze Panel Assistant",
 			feedbackSent: "Děkujeme za zpětnou vazbu. Vaše referenční číslo je {reference}.",
-			reportOpen: "Odeslat vývojáři",
-			reportDisclosure: "Odesláním zprávy předáte vývojáři údaje o panelu a případná dostupná nedávná varování z panelu prostřednictvím neveřejné služby podpory.",
-			reportPreview: "Náhled zprávy",
+			reportOpen: "Support",
+			reportDisclosure: "Automatic sends the Panel Assistant developer the panel’s name, address and model, its latest connection checks, the Panel Assistant and Home Assistant versions, and any recent warnings from the panel. Only the developer can read it.",
+			reportGuide: "How support reports are used",
+			reportHow: "How to report",
+			reportAutomatic: "Automatic: sends it privately to the developer and shows a reference",
+			reportManual: "Manual: shows the text to copy into a public GitHub issue",
+			reportSubmit: "Submit",
+			reportCancel: "Cancel",
+			reportCopyTitle: "Copy the report",
+			reportManualIntro: "This report describes what Home Assistant last knew about the panel.",
+			reportReview: "Review the report for private information.",
+			reportNewIssue: "Copy it into a new GitHub issue.",
 			reportCopy: "Zkopírovat zprávu",
-			reportReference: "Referenční číslo zprávy",
 			reportCopyReference: "Zkopírovat referenční číslo",
 			reportClose: "Zavřít",
 			reportSend: "Odeslat",
 			reportLoading: "Připravuje se zpráva…",
 			reportSending: "Zpráva se odesílá…",
-			reportSent: "Zpráva byla odeslána.",
-			reportRefresh: "The report is no longer available. Close this dialog. If the panel still does not open, select Send to the developer again.",
+			reportSentTitle: "Report sent",
+			reportReceipt: "The report was sent. Your reference is {reference}.",
+			reportIssue: "Open a GitHub issue with this reference filled in",
+			reportQuote: "Add what you were doing to the issue. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.",
+			reportFailed: "The report could not be sent. Select Submit to try again, or choose Manual to copy the report yourself.",
+			reportRefresh: "The report is no longer available. Close this dialog. If the panel still does not open, select Support again.",
 			reportLoadFailed: "Zprávu se nepodařilo připravit. Pro další pokus zavřete a znovu otevřete toto dialogové okno.",
 			reportSendFailed: "The report could not be sent. Check that Home Assistant has internet access, then select Send to try again.",
 			reportCopied: "Zkopírováno do schránky.",
@@ -1183,18 +1207,30 @@ var n = Object.freeze({
 			feedbackApp: "Panelappens version",
 			feedbackIntegration: "Version af Panel Assistant",
 			feedbackSent: "Tak for din tilbagemelding. Din reference er {reference}.",
-			reportOpen: "Send til udvikleren",
-			reportDisclosure: "Når du sender, deler du oplysninger om panelet og eventuelle nyere paneladvarsler med udvikleren via en privat supporttjeneste.",
-			reportPreview: "Forhåndsvisning af rapport",
+			reportOpen: "Support",
+			reportDisclosure: "Automatic sends the Panel Assistant developer the panel’s name, address and model, its latest connection checks, the Panel Assistant and Home Assistant versions, and any recent warnings from the panel. Only the developer can read it.",
+			reportGuide: "How support reports are used",
+			reportHow: "How to report",
+			reportAutomatic: "Automatic: sends it privately to the developer and shows a reference",
+			reportManual: "Manual: shows the text to copy into a public GitHub issue",
+			reportSubmit: "Submit",
+			reportCancel: "Cancel",
+			reportCopyTitle: "Copy the report",
+			reportManualIntro: "This report describes what Home Assistant last knew about the panel.",
+			reportReview: "Review the report for private information.",
+			reportNewIssue: "Copy it into a new GitHub issue.",
 			reportCopy: "Kopiér rapport",
-			reportReference: "Rapportreference",
 			reportCopyReference: "Kopiér reference",
 			reportClose: "Luk",
 			reportSend: "Send",
 			reportLoading: "Forbereder rapporten…",
 			reportSending: "Sender rapporten…",
-			reportSent: "Rapporten er sendt.",
-			reportRefresh: "The report is no longer available. Close this dialog. If the panel still does not open, select Send to the developer again.",
+			reportSentTitle: "Report sent",
+			reportReceipt: "The report was sent. Your reference is {reference}.",
+			reportIssue: "Open a GitHub issue with this reference filled in",
+			reportQuote: "Add what you were doing to the issue. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.",
+			reportFailed: "The report could not be sent. Select Submit to try again, or choose Manual to copy the report yourself.",
+			reportRefresh: "The report is no longer available. Close this dialog. If the panel still does not open, select Support again.",
 			reportLoadFailed: "Rapporten kunne ikke forberedes. Luk og åbn dialogen igen for at prøve igen.",
 			reportSendFailed: "The report could not be sent. Check that Home Assistant has internet access, then select Send to try again.",
 			reportCopied: "Kopieret til udklipsholderen.",
@@ -1674,18 +1710,30 @@ var n = Object.freeze({
 			feedbackApp: "Version der Panel-App",
 			feedbackIntegration: "Version von Panel Assistant",
 			feedbackSent: "Danke für deine Rückmeldung. Deine Referenz ist {reference}.",
-			reportOpen: "An den Entwickler senden",
-			reportDisclosure: "Beim Senden werden Angaben zum Panel und vorhandene neuere Warnungen des Panels über einen privaten Supportdienst an den Entwickler übermittelt.",
-			reportPreview: "Berichtsvorschau",
+			reportOpen: "Support",
+			reportDisclosure: "Automatic sends the Panel Assistant developer the panel’s name, address and model, its latest connection checks, the Panel Assistant and Home Assistant versions, and any recent warnings from the panel. Only the developer can read it.",
+			reportGuide: "How support reports are used",
+			reportHow: "How to report",
+			reportAutomatic: "Automatic: sends it privately to the developer and shows a reference",
+			reportManual: "Manual: shows the text to copy into a public GitHub issue",
+			reportSubmit: "Submit",
+			reportCancel: "Cancel",
+			reportCopyTitle: "Copy the report",
+			reportManualIntro: "This report describes what Home Assistant last knew about the panel.",
+			reportReview: "Review the report for private information.",
+			reportNewIssue: "Copy it into a new GitHub issue.",
 			reportCopy: "Bericht kopieren",
-			reportReference: "Berichtsreferenz",
 			reportCopyReference: "Referenz kopieren",
 			reportClose: "Schließen",
 			reportSend: "Senden",
 			reportLoading: "Bericht wird vorbereitet…",
 			reportSending: "Bericht wird gesendet…",
-			reportSent: "Bericht wurde gesendet.",
-			reportRefresh: "The report is no longer available. Close this dialog. If the panel still does not open, select Send to the developer again.",
+			reportSentTitle: "Report sent",
+			reportReceipt: "The report was sent. Your reference is {reference}.",
+			reportIssue: "Open a GitHub issue with this reference filled in",
+			reportQuote: "Add what you were doing to the issue. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.",
+			reportFailed: "The report could not be sent. Select Submit to try again, or choose Manual to copy the report yourself.",
+			reportRefresh: "The report is no longer available. Close this dialog. If the panel still does not open, select Support again.",
 			reportLoadFailed: "Der Bericht konnte nicht vorbereitet werden. Schließe diesen Dialog und öffne ihn erneut, um es noch einmal zu versuchen.",
 			reportSendFailed: "The report could not be sent. Check that Home Assistant has internet access, then select Send to try again.",
 			reportCopied: "In die Zwischenablage kopiert.",
@@ -2165,18 +2213,30 @@ var n = Object.freeze({
 			feedbackApp: "Versión de la aplicación del panel",
 			feedbackIntegration: "Versión de Panel Assistant",
 			feedbackSent: "Gracias por tus comentarios. Tu referencia es {reference}.",
-			reportOpen: "Enviar al desarrollador",
-			reportDisclosure: "Al enviar el informe, se comparten con el desarrollador, a través de un servicio de soporte privado, los datos del panel y los avisos recientes del panel que estén disponibles.",
-			reportPreview: "Vista previa del informe",
+			reportOpen: "Support",
+			reportDisclosure: "Automatic sends the Panel Assistant developer the panel’s name, address and model, its latest connection checks, the Panel Assistant and Home Assistant versions, and any recent warnings from the panel. Only the developer can read it.",
+			reportGuide: "How support reports are used",
+			reportHow: "How to report",
+			reportAutomatic: "Automatic: sends it privately to the developer and shows a reference",
+			reportManual: "Manual: shows the text to copy into a public GitHub issue",
+			reportSubmit: "Submit",
+			reportCancel: "Cancel",
+			reportCopyTitle: "Copy the report",
+			reportManualIntro: "This report describes what Home Assistant last knew about the panel.",
+			reportReview: "Review the report for private information.",
+			reportNewIssue: "Copy it into a new GitHub issue.",
 			reportCopy: "Copiar informe",
-			reportReference: "Referencia del informe",
 			reportCopyReference: "Copiar referencia",
 			reportClose: "Cerrar",
 			reportSend: "Enviar",
 			reportLoading: "Preparando el informe…",
 			reportSending: "Enviando el informe…",
-			reportSent: "Informe enviado.",
-			reportRefresh: "The report is no longer available. Close this dialog. If the panel still does not open, select Send to the developer again.",
+			reportSentTitle: "Report sent",
+			reportReceipt: "The report was sent. Your reference is {reference}.",
+			reportIssue: "Open a GitHub issue with this reference filled in",
+			reportQuote: "Add what you were doing to the issue. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.",
+			reportFailed: "The report could not be sent. Select Submit to try again, or choose Manual to copy the report yourself.",
+			reportRefresh: "The report is no longer available. Close this dialog. If the panel still does not open, select Support again.",
 			reportLoadFailed: "No se pudo preparar el informe. Cierra y vuelve a abrir este cuadro de diálogo para intentarlo de nuevo.",
 			reportSendFailed: "The report could not be sent. Check that Home Assistant has internet access, then select Send to try again.",
 			reportCopied: "Copiado al portapapeles.",
@@ -2656,18 +2716,30 @@ var n = Object.freeze({
 			feedbackApp: "Paneelisovelluksen versio",
 			feedbackIntegration: "Panel Assistant ‑integraation versio",
 			feedbackSent: "Kiitos palautteestasi. Viitteesi on {reference}.",
-			reportOpen: "Lähetä kehittäjälle",
-			reportDisclosure: "Lähettäminen jakaa paneelin tiedot ja mahdolliset saatavilla olevat viimeaikaiset paneelin varoitukset kehittäjälle yksityisen tukipalvelun kautta.",
-			reportPreview: "Raportin esikatselu",
+			reportOpen: "Support",
+			reportDisclosure: "Automatic sends the Panel Assistant developer the panel’s name, address and model, its latest connection checks, the Panel Assistant and Home Assistant versions, and any recent warnings from the panel. Only the developer can read it.",
+			reportGuide: "How support reports are used",
+			reportHow: "How to report",
+			reportAutomatic: "Automatic: sends it privately to the developer and shows a reference",
+			reportManual: "Manual: shows the text to copy into a public GitHub issue",
+			reportSubmit: "Submit",
+			reportCancel: "Cancel",
+			reportCopyTitle: "Copy the report",
+			reportManualIntro: "This report describes what Home Assistant last knew about the panel.",
+			reportReview: "Review the report for private information.",
+			reportNewIssue: "Copy it into a new GitHub issue.",
 			reportCopy: "Kopioi raportti",
-			reportReference: "Raportin viite",
 			reportCopyReference: "Kopioi viite",
 			reportClose: "Sulje",
 			reportSend: "Lähetä",
 			reportLoading: "Valmistellaan raporttia…",
 			reportSending: "Lähetetään raporttia…",
-			reportSent: "Raportti lähetettiin.",
-			reportRefresh: "The report is no longer available. Close this dialog. If the panel still does not open, select Send to the developer again.",
+			reportSentTitle: "Report sent",
+			reportReceipt: "The report was sent. Your reference is {reference}.",
+			reportIssue: "Open a GitHub issue with this reference filled in",
+			reportQuote: "Add what you were doing to the issue. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.",
+			reportFailed: "The report could not be sent. Select Submit to try again, or choose Manual to copy the report yourself.",
+			reportRefresh: "The report is no longer available. Close this dialog. If the panel still does not open, select Support again.",
 			reportLoadFailed: "Raporttia ei voitu valmistella. Yritä uudelleen sulkemalla ja avaamalla tämä valintaikkuna uudelleen.",
 			reportSendFailed: "The report could not be sent. Check that Home Assistant has internet access, then select Send to try again.",
 			reportCopied: "Kopioitu leikepöydälle.",
@@ -3147,18 +3219,30 @@ var n = Object.freeze({
 			feedbackApp: "Version de l’application du panneau",
 			feedbackIntegration: "Version de Panel Assistant",
 			feedbackSent: "Merci pour votre avis. Votre référence est {reference}.",
-			reportOpen: "Envoyer au développeur",
-			reportDisclosure: "L’envoi transmet au développeur les informations sur le panneau et ses avertissements récents, s’ils sont disponibles, par l’intermédiaire d’un service d’assistance privé.",
-			reportPreview: "Aperçu du rapport",
+			reportOpen: "Support",
+			reportDisclosure: "Automatic sends the Panel Assistant developer the panel’s name, address and model, its latest connection checks, the Panel Assistant and Home Assistant versions, and any recent warnings from the panel. Only the developer can read it.",
+			reportGuide: "How support reports are used",
+			reportHow: "How to report",
+			reportAutomatic: "Automatic: sends it privately to the developer and shows a reference",
+			reportManual: "Manual: shows the text to copy into a public GitHub issue",
+			reportSubmit: "Submit",
+			reportCancel: "Cancel",
+			reportCopyTitle: "Copy the report",
+			reportManualIntro: "This report describes what Home Assistant last knew about the panel.",
+			reportReview: "Review the report for private information.",
+			reportNewIssue: "Copy it into a new GitHub issue.",
 			reportCopy: "Copier le rapport",
-			reportReference: "Référence du rapport",
 			reportCopyReference: "Copier la référence",
 			reportClose: "Fermer",
 			reportSend: "Envoyer",
 			reportLoading: "Préparation du rapport…",
 			reportSending: "Envoi du rapport…",
-			reportSent: "Rapport envoyé.",
-			reportRefresh: "The report is no longer available. Close this dialog. If the panel still does not open, select Send to the developer again.",
+			reportSentTitle: "Report sent",
+			reportReceipt: "The report was sent. Your reference is {reference}.",
+			reportIssue: "Open a GitHub issue with this reference filled in",
+			reportQuote: "Add what you were doing to the issue. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.",
+			reportFailed: "The report could not be sent. Select Submit to try again, or choose Manual to copy the report yourself.",
+			reportRefresh: "The report is no longer available. Close this dialog. If the panel still does not open, select Support again.",
 			reportLoadFailed: "Impossible de préparer le rapport. Fermez puis rouvrez cette boîte de dialogue pour réessayer.",
 			reportSendFailed: "The report could not be sent. Check that Home Assistant has internet access, then select Send to try again.",
 			reportCopied: "Copié dans le presse-papiers.",
@@ -3638,18 +3722,30 @@ var n = Object.freeze({
 			feedbackApp: "A panelalkalmazás verziója",
 			feedbackIntegration: "A Panel Assistant verziója",
 			feedbackSent: "Köszönjük visszajelzését. A hivatkozási azonosítója {reference}.",
-			reportOpen: "Küldés a fejlesztőnek",
-			reportDisclosure: "Küldéskor a panel adatai és az esetleg elérhető közelmúltbeli panelfigyelmeztetések privát támogatási szolgáltatáson keresztül jutnak el a fejlesztőhöz.",
-			reportPreview: "Jelentés előnézete",
+			reportOpen: "Support",
+			reportDisclosure: "Automatic sends the Panel Assistant developer the panel’s name, address and model, its latest connection checks, the Panel Assistant and Home Assistant versions, and any recent warnings from the panel. Only the developer can read it.",
+			reportGuide: "How support reports are used",
+			reportHow: "How to report",
+			reportAutomatic: "Automatic: sends it privately to the developer and shows a reference",
+			reportManual: "Manual: shows the text to copy into a public GitHub issue",
+			reportSubmit: "Submit",
+			reportCancel: "Cancel",
+			reportCopyTitle: "Copy the report",
+			reportManualIntro: "This report describes what Home Assistant last knew about the panel.",
+			reportReview: "Review the report for private information.",
+			reportNewIssue: "Copy it into a new GitHub issue.",
 			reportCopy: "Jelentés másolása",
-			reportReference: "Jelentés hivatkozási azonosítója",
 			reportCopyReference: "Azonosító másolása",
 			reportClose: "Bezárás",
 			reportSend: "Küldés",
 			reportLoading: "A jelentés előkészítése…",
 			reportSending: "A jelentés küldése…",
-			reportSent: "A jelentés elküldve.",
-			reportRefresh: "The report is no longer available. Close this dialog. If the panel still does not open, select Send to the developer again.",
+			reportSentTitle: "Report sent",
+			reportReceipt: "The report was sent. Your reference is {reference}.",
+			reportIssue: "Open a GitHub issue with this reference filled in",
+			reportQuote: "Add what you were doing to the issue. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.",
+			reportFailed: "The report could not be sent. Select Submit to try again, or choose Manual to copy the report yourself.",
+			reportRefresh: "The report is no longer available. Close this dialog. If the panel still does not open, select Support again.",
 			reportLoadFailed: "A jelentés előkészítése nem sikerült. Az újrapróbálkozáshoz zárja be, majd nyissa meg újra ezt a párbeszédablakot.",
 			reportSendFailed: "The report could not be sent. Check that Home Assistant has internet access, then select Send to try again.",
 			reportCopied: "A vágólapra másolva.",
@@ -4129,18 +4225,30 @@ var n = Object.freeze({
 			feedbackApp: "Versione dell’app del pannello",
 			feedbackIntegration: "Versione di Panel Assistant",
 			feedbackSent: "Grazie per i tuoi commenti. Il tuo riferimento è {reference}.",
-			reportOpen: "Invia allo sviluppatore",
-			reportDisclosure: "Con l’invio, i dati del pannello e gli avvisi recenti disponibili vengono condivisi con lo sviluppatore tramite un servizio di assistenza privato.",
-			reportPreview: "Anteprima del rapporto",
+			reportOpen: "Support",
+			reportDisclosure: "Automatic sends the Panel Assistant developer the panel’s name, address and model, its latest connection checks, the Panel Assistant and Home Assistant versions, and any recent warnings from the panel. Only the developer can read it.",
+			reportGuide: "How support reports are used",
+			reportHow: "How to report",
+			reportAutomatic: "Automatic: sends it privately to the developer and shows a reference",
+			reportManual: "Manual: shows the text to copy into a public GitHub issue",
+			reportSubmit: "Submit",
+			reportCancel: "Cancel",
+			reportCopyTitle: "Copy the report",
+			reportManualIntro: "This report describes what Home Assistant last knew about the panel.",
+			reportReview: "Review the report for private information.",
+			reportNewIssue: "Copy it into a new GitHub issue.",
 			reportCopy: "Copia rapporto",
-			reportReference: "Riferimento del rapporto",
 			reportCopyReference: "Copia riferimento",
 			reportClose: "Chiudi",
 			reportSend: "Invia",
 			reportLoading: "Preparazione del rapporto…",
 			reportSending: "Invio del rapporto…",
-			reportSent: "Rapporto inviato.",
-			reportRefresh: "The report is no longer available. Close this dialog. If the panel still does not open, select Send to the developer again.",
+			reportSentTitle: "Report sent",
+			reportReceipt: "The report was sent. Your reference is {reference}.",
+			reportIssue: "Open a GitHub issue with this reference filled in",
+			reportQuote: "Add what you were doing to the issue. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.",
+			reportFailed: "The report could not be sent. Select Submit to try again, or choose Manual to copy the report yourself.",
+			reportRefresh: "The report is no longer available. Close this dialog. If the panel still does not open, select Support again.",
 			reportLoadFailed: "Impossibile preparare il rapporto. Chiudi e riapri questa finestra di dialogo per riprovare.",
 			reportSendFailed: "The report could not be sent. Check that Home Assistant has internet access, then select Send to try again.",
 			reportCopied: "Copiato negli appunti.",
@@ -4620,18 +4728,30 @@ var n = Object.freeze({
 			feedbackApp: "Panelappens versjon",
 			feedbackIntegration: "Versjon av Panel Assistant",
 			feedbackSent: "Takk for tilbakemeldingen. Referansen din er {reference}.",
-			reportOpen: "Send til utvikleren",
-			reportDisclosure: "Når du sender rapporten, deles paneldetaljer og eventuelle nylige advarsler fra panelet med utvikleren via en privat støttetjeneste.",
-			reportPreview: "Forhåndsvisning av rapport",
+			reportOpen: "Support",
+			reportDisclosure: "Automatic sends the Panel Assistant developer the panel’s name, address and model, its latest connection checks, the Panel Assistant and Home Assistant versions, and any recent warnings from the panel. Only the developer can read it.",
+			reportGuide: "How support reports are used",
+			reportHow: "How to report",
+			reportAutomatic: "Automatic: sends it privately to the developer and shows a reference",
+			reportManual: "Manual: shows the text to copy into a public GitHub issue",
+			reportSubmit: "Submit",
+			reportCancel: "Cancel",
+			reportCopyTitle: "Copy the report",
+			reportManualIntro: "This report describes what Home Assistant last knew about the panel.",
+			reportReview: "Review the report for private information.",
+			reportNewIssue: "Copy it into a new GitHub issue.",
 			reportCopy: "Kopier rapport",
-			reportReference: "Rapportreferanse",
 			reportCopyReference: "Kopier referansen",
 			reportClose: "Lukk",
 			reportSend: "Send",
 			reportLoading: "Klargjør rapporten…",
 			reportSending: "Sender rapporten…",
-			reportSent: "Rapporten er sendt.",
-			reportRefresh: "The report is no longer available. Close this dialog. If the panel still does not open, select Send to the developer again.",
+			reportSentTitle: "Report sent",
+			reportReceipt: "The report was sent. Your reference is {reference}.",
+			reportIssue: "Open a GitHub issue with this reference filled in",
+			reportQuote: "Add what you were doing to the issue. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.",
+			reportFailed: "The report could not be sent. Select Submit to try again, or choose Manual to copy the report yourself.",
+			reportRefresh: "The report is no longer available. Close this dialog. If the panel still does not open, select Support again.",
 			reportLoadFailed: "Kunne ikke klargjøre rapporten. Lukk og åpne denne dialogen på nytt for å prøve igjen.",
 			reportSendFailed: "The report could not be sent. Check that Home Assistant has internet access, then select Send to try again.",
 			reportCopied: "Kopiert til utklippstavlen.",
@@ -5111,18 +5231,30 @@ var n = Object.freeze({
 			feedbackApp: "Versie van de paneelapp",
 			feedbackIntegration: "Versie van Panel Assistant",
 			feedbackSent: "Bedankt voor je feedback. Je referentie is {reference}.",
-			reportOpen: "Naar de ontwikkelaar sturen",
-			reportDisclosure: "Als je het rapport verstuurt, deel je via een besloten ondersteuningsdienst gegevens over het paneel en eventuele beschikbare recente waarschuwingen van het paneel met de ontwikkelaar.",
-			reportPreview: "Voorvertoning van het rapport",
+			reportOpen: "Support",
+			reportDisclosure: "Automatic sends the Panel Assistant developer the panel’s name, address and model, its latest connection checks, the Panel Assistant and Home Assistant versions, and any recent warnings from the panel. Only the developer can read it.",
+			reportGuide: "How support reports are used",
+			reportHow: "How to report",
+			reportAutomatic: "Automatic: sends it privately to the developer and shows a reference",
+			reportManual: "Manual: shows the text to copy into a public GitHub issue",
+			reportSubmit: "Submit",
+			reportCancel: "Cancel",
+			reportCopyTitle: "Copy the report",
+			reportManualIntro: "This report describes what Home Assistant last knew about the panel.",
+			reportReview: "Review the report for private information.",
+			reportNewIssue: "Copy it into a new GitHub issue.",
 			reportCopy: "Rapport kopiëren",
-			reportReference: "Rapportreferentie",
 			reportCopyReference: "Referentie kopiëren",
 			reportClose: "Sluiten",
 			reportSend: "Versturen",
 			reportLoading: "Rapport wordt voorbereid…",
 			reportSending: "Rapport wordt verstuurd…",
-			reportSent: "Rapport verstuurd.",
-			reportRefresh: "The report is no longer available. Close this dialog. If the panel still does not open, select Send to the developer again.",
+			reportSentTitle: "Report sent",
+			reportReceipt: "The report was sent. Your reference is {reference}.",
+			reportIssue: "Open a GitHub issue with this reference filled in",
+			reportQuote: "Add what you were doing to the issue. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.",
+			reportFailed: "The report could not be sent. Select Submit to try again, or choose Manual to copy the report yourself.",
+			reportRefresh: "The report is no longer available. Close this dialog. If the panel still does not open, select Support again.",
 			reportLoadFailed: "Het rapport kon niet worden voorbereid. Sluit dit venster en open het opnieuw om het nogmaals te proberen.",
 			reportSendFailed: "The report could not be sent. Check that Home Assistant has internet access, then select Send to try again.",
 			reportCopied: "Gekopieerd naar het klembord.",
@@ -5602,18 +5734,30 @@ var n = Object.freeze({
 			feedbackApp: "Wersja aplikacji panelu",
 			feedbackIntegration: "Wersja Panel Assistant",
 			feedbackSent: "Dziękujemy za opinię. Twój numer referencyjny to {reference}.",
-			reportOpen: "Wyślij do dewelopera",
-			reportDisclosure: "Wysyłając raport, udostępniasz deweloperowi za pośrednictwem prywatnej usługi wsparcia dane panelu oraz wszystkie dostępne niedawne ostrzeżenia z panelu.",
-			reportPreview: "Podgląd raportu",
+			reportOpen: "Support",
+			reportDisclosure: "Automatic sends the Panel Assistant developer the panel’s name, address and model, its latest connection checks, the Panel Assistant and Home Assistant versions, and any recent warnings from the panel. Only the developer can read it.",
+			reportGuide: "How support reports are used",
+			reportHow: "How to report",
+			reportAutomatic: "Automatic: sends it privately to the developer and shows a reference",
+			reportManual: "Manual: shows the text to copy into a public GitHub issue",
+			reportSubmit: "Submit",
+			reportCancel: "Cancel",
+			reportCopyTitle: "Copy the report",
+			reportManualIntro: "This report describes what Home Assistant last knew about the panel.",
+			reportReview: "Review the report for private information.",
+			reportNewIssue: "Copy it into a new GitHub issue.",
 			reportCopy: "Skopiuj raport",
-			reportReference: "Numer referencyjny raportu",
 			reportCopyReference: "Skopiuj numer referencyjny",
 			reportClose: "Zamknij",
 			reportSend: "Wyślij",
 			reportLoading: "Przygotowywanie raportu…",
 			reportSending: "Wysyłanie raportu…",
-			reportSent: "Raport został wysłany.",
-			reportRefresh: "The report is no longer available. Close this dialog. If the panel still does not open, select Send to the developer again.",
+			reportSentTitle: "Report sent",
+			reportReceipt: "The report was sent. Your reference is {reference}.",
+			reportIssue: "Open a GitHub issue with this reference filled in",
+			reportQuote: "Add what you were doing to the issue. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.",
+			reportFailed: "The report could not be sent. Select Submit to try again, or choose Manual to copy the report yourself.",
+			reportRefresh: "The report is no longer available. Close this dialog. If the panel still does not open, select Support again.",
 			reportLoadFailed: "Nie udało się przygotować raportu. Zamknij i otwórz ponownie to okno, aby spróbować jeszcze raz.",
 			reportSendFailed: "The report could not be sent. Check that Home Assistant has internet access, then select Send to try again.",
 			reportCopied: "Skopiowano do schowka.",
@@ -6099,18 +6243,30 @@ var n = Object.freeze({
 			feedbackApp: "Versão da aplicação do painel",
 			feedbackIntegration: "Versão do Panel Assistant",
 			feedbackSent: "Agradecemos os seus comentários. A sua referência é {reference}.",
-			reportOpen: "Enviar ao programador",
-			reportDisclosure: "Ao enviar o relatório, partilha os dados do painel e quaisquer avisos recentes disponíveis com o programador, através de um serviço de suporte privado.",
-			reportPreview: "Pré-visualização do relatório",
+			reportOpen: "Support",
+			reportDisclosure: "Automatic sends the Panel Assistant developer the panel’s name, address and model, its latest connection checks, the Panel Assistant and Home Assistant versions, and any recent warnings from the panel. Only the developer can read it.",
+			reportGuide: "How support reports are used",
+			reportHow: "How to report",
+			reportAutomatic: "Automatic: sends it privately to the developer and shows a reference",
+			reportManual: "Manual: shows the text to copy into a public GitHub issue",
+			reportSubmit: "Submit",
+			reportCancel: "Cancel",
+			reportCopyTitle: "Copy the report",
+			reportManualIntro: "This report describes what Home Assistant last knew about the panel.",
+			reportReview: "Review the report for private information.",
+			reportNewIssue: "Copy it into a new GitHub issue.",
 			reportCopy: "Copiar relatório",
-			reportReference: "Referência do relatório",
 			reportCopyReference: "Copiar referência",
 			reportClose: "Fechar",
 			reportSend: "Enviar",
 			reportLoading: "A preparar o relatório…",
 			reportSending: "A enviar o relatório…",
-			reportSent: "Relatório enviado.",
-			reportRefresh: "The report is no longer available. Close this dialog. If the panel still does not open, select Send to the developer again.",
+			reportSentTitle: "Report sent",
+			reportReceipt: "The report was sent. Your reference is {reference}.",
+			reportIssue: "Open a GitHub issue with this reference filled in",
+			reportQuote: "Add what you were doing to the issue. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.",
+			reportFailed: "The report could not be sent. Select Submit to try again, or choose Manual to copy the report yourself.",
+			reportRefresh: "The report is no longer available. Close this dialog. If the panel still does not open, select Support again.",
 			reportLoadFailed: "Não foi possível preparar o relatório. Feche e volte a abrir esta caixa de diálogo para tentar novamente.",
 			reportSendFailed: "The report could not be sent. Check that Home Assistant has internet access, then select Send to try again.",
 			reportCopied: "Copiado para a área de transferência.",
@@ -6590,18 +6746,30 @@ var n = Object.freeze({
 			feedbackApp: "Versão do aplicativo do painel",
 			feedbackIntegration: "Versão do Panel Assistant",
 			feedbackSent: "Agradecemos seus comentários. Sua referência é {reference}.",
-			reportOpen: "Enviar ao desenvolvedor",
-			reportDisclosure: "Ao enviar o relatório, você compartilha com o desenvolvedor os dados do painel e quaisquer avisos recentes do painel que estejam disponíveis, por meio de um serviço privado de suporte.",
-			reportPreview: "Prévia do relatório",
+			reportOpen: "Support",
+			reportDisclosure: "Automatic sends the Panel Assistant developer the panel’s name, address and model, its latest connection checks, the Panel Assistant and Home Assistant versions, and any recent warnings from the panel. Only the developer can read it.",
+			reportGuide: "How support reports are used",
+			reportHow: "How to report",
+			reportAutomatic: "Automatic: sends it privately to the developer and shows a reference",
+			reportManual: "Manual: shows the text to copy into a public GitHub issue",
+			reportSubmit: "Submit",
+			reportCancel: "Cancel",
+			reportCopyTitle: "Copy the report",
+			reportManualIntro: "This report describes what Home Assistant last knew about the panel.",
+			reportReview: "Review the report for private information.",
+			reportNewIssue: "Copy it into a new GitHub issue.",
 			reportCopy: "Copiar relatório",
-			reportReference: "Referência do relatório",
 			reportCopyReference: "Copiar referência",
 			reportClose: "Fechar",
 			reportSend: "Enviar",
 			reportLoading: "Preparando o relatório…",
 			reportSending: "Enviando o relatório…",
-			reportSent: "Relatório enviado.",
-			reportRefresh: "The report is no longer available. Close this dialog. If the panel still does not open, select Send to the developer again.",
+			reportSentTitle: "Report sent",
+			reportReceipt: "The report was sent. Your reference is {reference}.",
+			reportIssue: "Open a GitHub issue with this reference filled in",
+			reportQuote: "Add what you were doing to the issue. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.",
+			reportFailed: "The report could not be sent. Select Submit to try again, or choose Manual to copy the report yourself.",
+			reportRefresh: "The report is no longer available. Close this dialog. If the panel still does not open, select Support again.",
 			reportLoadFailed: "Não foi possível preparar o relatório. Feche e reabra esta janela para tentar novamente.",
 			reportSendFailed: "The report could not be sent. Check that Home Assistant has internet access, then select Send to try again.",
 			reportCopied: "Copiado para a área de transferência.",
@@ -7081,18 +7249,30 @@ var n = Object.freeze({
 			feedbackApp: "Versiunea aplicației de pe panou",
 			feedbackIntegration: "Versiunea Panel Assistant",
 			feedbackSent: "Îți mulțumim pentru părere. Referința ta este {reference}.",
-			reportOpen: "Trimite dezvoltatorului",
-			reportDisclosure: "Trimiterea pune la dispoziția dezvoltatorului detalii despre panou și eventualele avertismente recente ale acestuia printr-un serviciu privat de asistență.",
-			reportPreview: "Previzualizare raport",
+			reportOpen: "Support",
+			reportDisclosure: "Automatic sends the Panel Assistant developer the panel’s name, address and model, its latest connection checks, the Panel Assistant and Home Assistant versions, and any recent warnings from the panel. Only the developer can read it.",
+			reportGuide: "How support reports are used",
+			reportHow: "How to report",
+			reportAutomatic: "Automatic: sends it privately to the developer and shows a reference",
+			reportManual: "Manual: shows the text to copy into a public GitHub issue",
+			reportSubmit: "Submit",
+			reportCancel: "Cancel",
+			reportCopyTitle: "Copy the report",
+			reportManualIntro: "This report describes what Home Assistant last knew about the panel.",
+			reportReview: "Review the report for private information.",
+			reportNewIssue: "Copy it into a new GitHub issue.",
 			reportCopy: "Copiază raportul",
-			reportReference: "Referința raportului",
 			reportCopyReference: "Copiază referința",
 			reportClose: "Închide",
 			reportSend: "Trimite",
 			reportLoading: "Se pregătește raportul…",
 			reportSending: "Se trimite raportul…",
-			reportSent: "Raportul a fost trimis.",
-			reportRefresh: "The report is no longer available. Close this dialog. If the panel still does not open, select Send to the developer again.",
+			reportSentTitle: "Report sent",
+			reportReceipt: "The report was sent. Your reference is {reference}.",
+			reportIssue: "Open a GitHub issue with this reference filled in",
+			reportQuote: "Add what you were doing to the issue. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.",
+			reportFailed: "The report could not be sent. Select Submit to try again, or choose Manual to copy the report yourself.",
+			reportRefresh: "The report is no longer available. Close this dialog. If the panel still does not open, select Support again.",
 			reportLoadFailed: "Raportul nu a putut fi pregătit. Închide și redeschide această fereastră pentru a încerca din nou.",
 			reportSendFailed: "The report could not be sent. Check that Home Assistant has internet access, then select Send to try again.",
 			reportCopied: "Copiat în clipboard.",
@@ -7575,18 +7755,30 @@ var n = Object.freeze({
 			feedbackApp: "Panelappens version",
 			feedbackIntegration: "Version av Panel Assistant",
 			feedbackSent: "Tack för dina synpunkter. Din referens är {reference}.",
-			reportOpen: "Skicka till utvecklaren",
-			reportDisclosure: "När du skickar rapporten delas information om panelen och eventuella nyliga panelvarningar med utvecklaren via en privat supporttjänst.",
-			reportPreview: "Förhandsvisning av rapporten",
+			reportOpen: "Support",
+			reportDisclosure: "Automatic sends the Panel Assistant developer the panel’s name, address and model, its latest connection checks, the Panel Assistant and Home Assistant versions, and any recent warnings from the panel. Only the developer can read it.",
+			reportGuide: "How support reports are used",
+			reportHow: "How to report",
+			reportAutomatic: "Automatic: sends it privately to the developer and shows a reference",
+			reportManual: "Manual: shows the text to copy into a public GitHub issue",
+			reportSubmit: "Submit",
+			reportCancel: "Cancel",
+			reportCopyTitle: "Copy the report",
+			reportManualIntro: "This report describes what Home Assistant last knew about the panel.",
+			reportReview: "Review the report for private information.",
+			reportNewIssue: "Copy it into a new GitHub issue.",
 			reportCopy: "Kopiera rapport",
-			reportReference: "Rapportreferens",
 			reportCopyReference: "Kopiera referens",
 			reportClose: "Stäng",
 			reportSend: "Skicka",
 			reportLoading: "Förbereder rapporten…",
 			reportSending: "Skickar rapporten…",
-			reportSent: "Rapporten har skickats.",
-			reportRefresh: "The report is no longer available. Close this dialog. If the panel still does not open, select Send to the developer again.",
+			reportSentTitle: "Report sent",
+			reportReceipt: "The report was sent. Your reference is {reference}.",
+			reportIssue: "Open a GitHub issue with this reference filled in",
+			reportQuote: "Add what you were doing to the issue. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.",
+			reportFailed: "The report could not be sent. Select Submit to try again, or choose Manual to copy the report yourself.",
+			reportRefresh: "The report is no longer available. Close this dialog. If the panel still does not open, select Support again.",
 			reportLoadFailed: "Det gick inte att förbereda rapporten. Stäng och öppna dialogrutan igen för att försöka på nytt.",
 			reportSendFailed: "The report could not be sent. Check that Home Assistant has internet access, then select Send to try again.",
 			reportCopied: "Kopierat till urklipp.",
@@ -8066,18 +8258,30 @@ var n = Object.freeze({
 			feedbackApp: "Версія застосунку на панелі",
 			feedbackIntegration: "Версія Panel Assistant",
 			feedbackSent: "Дякуємо за відгук. Номер вашого відгуку — {reference}.",
-			reportOpen: "Надіслати розробнику",
-			reportDisclosure: "Надсилаючи звіт, ви передаєте розробнику через приватну службу підтримки відомості про панель і всі доступні нещодавні попередження від неї.",
-			reportPreview: "Попередній перегляд звіту",
+			reportOpen: "Support",
+			reportDisclosure: "Automatic sends the Panel Assistant developer the panel’s name, address and model, its latest connection checks, the Panel Assistant and Home Assistant versions, and any recent warnings from the panel. Only the developer can read it.",
+			reportGuide: "How support reports are used",
+			reportHow: "How to report",
+			reportAutomatic: "Automatic: sends it privately to the developer and shows a reference",
+			reportManual: "Manual: shows the text to copy into a public GitHub issue",
+			reportSubmit: "Submit",
+			reportCancel: "Cancel",
+			reportCopyTitle: "Copy the report",
+			reportManualIntro: "This report describes what Home Assistant last knew about the panel.",
+			reportReview: "Review the report for private information.",
+			reportNewIssue: "Copy it into a new GitHub issue.",
 			reportCopy: "Копіювати звіт",
-			reportReference: "Номер звіту",
 			reportCopyReference: "Копіювати номер звіту",
 			reportClose: "Закрити",
 			reportSend: "Надіслати",
 			reportLoading: "Підготовка звіту…",
 			reportSending: "Надсилання звіту…",
-			reportSent: "Звіт надіслано.",
-			reportRefresh: "The report is no longer available. Close this dialog. If the panel still does not open, select Send to the developer again.",
+			reportSentTitle: "Report sent",
+			reportReceipt: "The report was sent. Your reference is {reference}.",
+			reportIssue: "Open a GitHub issue with this reference filled in",
+			reportQuote: "Add what you were doing to the issue. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.",
+			reportFailed: "The report could not be sent. Select Submit to try again, or choose Manual to copy the report yourself.",
+			reportRefresh: "The report is no longer available. Close this dialog. If the panel still does not open, select Support again.",
 			reportLoadFailed: "Не вдалося підготувати звіт. Закрийте й знову відкрийте це вікно, щоб спробувати ще раз.",
 			reportSendFailed: "The report could not be sent. Check that Home Assistant has internet access, then select Send to try again.",
 			reportCopied: "Скопійовано до буфера обміну.",
@@ -8387,18 +8591,30 @@ var n = Object.freeze({
 			feedbackApp: "面板应用版本",
 			feedbackIntegration: "Panel Assistant 版本",
 			feedbackSent: "感谢您的反馈。您的反馈编号为 {reference}。",
-			reportOpen: "发送给开发者",
-			reportDisclosure: "发送后，面板详情以及可获取的近期面板警告将通过私有支持服务提供给开发者。",
-			reportPreview: "报告预览",
+			reportOpen: "Support",
+			reportDisclosure: "Automatic sends the Panel Assistant developer the panel’s name, address and model, its latest connection checks, the Panel Assistant and Home Assistant versions, and any recent warnings from the panel. Only the developer can read it.",
+			reportGuide: "How support reports are used",
+			reportHow: "How to report",
+			reportAutomatic: "Automatic: sends it privately to the developer and shows a reference",
+			reportManual: "Manual: shows the text to copy into a public GitHub issue",
+			reportSubmit: "Submit",
+			reportCancel: "Cancel",
+			reportCopyTitle: "Copy the report",
+			reportManualIntro: "This report describes what Home Assistant last knew about the panel.",
+			reportReview: "Review the report for private information.",
+			reportNewIssue: "Copy it into a new GitHub issue.",
 			reportCopy: "复制报告",
-			reportReference: "报告编号",
 			reportCopyReference: "复制编号",
 			reportClose: "关闭",
 			reportSend: "发送",
 			reportLoading: "正在准备报告…",
 			reportSending: "正在发送报告…",
-			reportSent: "报告已发送。",
-			reportRefresh: "The report is no longer available. Close this dialog. If the panel still does not open, select Send to the developer again.",
+			reportSentTitle: "Report sent",
+			reportReceipt: "The report was sent. Your reference is {reference}.",
+			reportIssue: "Open a GitHub issue with this reference filled in",
+			reportQuote: "Add what you were doing to the issue. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.",
+			reportFailed: "The report could not be sent. Select Submit to try again, or choose Manual to copy the report yourself.",
+			reportRefresh: "The report is no longer available. Close this dialog. If the panel still does not open, select Support again.",
 			reportLoadFailed: "无法准备报告。请关闭并重新打开此对话框以重试。",
 			reportSendFailed: "The report could not be sent. Check that Home Assistant has internet access, then select Send to try again.",
 			reportCopied: "已复制到剪贴板。",
@@ -8878,18 +9094,30 @@ var n = Object.freeze({
 			feedbackApp: "面板應用程式版本",
 			feedbackIntegration: "Panel Assistant 版本",
 			feedbackSent: "感謝你的回饋。你的回饋參考編號為 {reference}。",
-			reportOpen: "傳送給開發者",
-			reportDisclosure: "傳送後，開發者會透過私人支援服務收到面板詳細資料，以及任何可取得的近期面板警告。",
-			reportPreview: "預覽報告",
+			reportOpen: "Support",
+			reportDisclosure: "Automatic sends the Panel Assistant developer the panel’s name, address and model, its latest connection checks, the Panel Assistant and Home Assistant versions, and any recent warnings from the panel. Only the developer can read it.",
+			reportGuide: "How support reports are used",
+			reportHow: "How to report",
+			reportAutomatic: "Automatic: sends it privately to the developer and shows a reference",
+			reportManual: "Manual: shows the text to copy into a public GitHub issue",
+			reportSubmit: "Submit",
+			reportCancel: "Cancel",
+			reportCopyTitle: "Copy the report",
+			reportManualIntro: "This report describes what Home Assistant last knew about the panel.",
+			reportReview: "Review the report for private information.",
+			reportNewIssue: "Copy it into a new GitHub issue.",
 			reportCopy: "複製報告",
-			reportReference: "報告參考編號",
 			reportCopyReference: "複製參考編號",
 			reportClose: "關閉",
 			reportSend: "傳送",
 			reportLoading: "正在準備報告…",
 			reportSending: "正在傳送報告…",
-			reportSent: "報告已傳送。",
-			reportRefresh: "The report is no longer available. Close this dialog. If the panel still does not open, select Send to the developer again.",
+			reportSentTitle: "Report sent",
+			reportReceipt: "The report was sent. Your reference is {reference}.",
+			reportIssue: "Open a GitHub issue with this reference filled in",
+			reportQuote: "Add what you were doing to the issue. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.",
+			reportFailed: "The report could not be sent. Select Submit to try again, or choose Manual to copy the report yourself.",
+			reportRefresh: "The report is no longer available. Close this dialog. If the panel still does not open, select Support again.",
 			reportLoadFailed: "無法準備報告。請關閉後重新開啟此對話框，再試一次。",
 			reportSendFailed: "The report could not be sent. Check that Home Assistant has internet access, then select Send to try again.",
 			reportCopied: "已複製到剪貼簿。",
@@ -15573,12 +15801,52 @@ function X(e) {
 	history.pushState(null, "", e), window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace: !1 } }));
 }
 // src/report-dialog.mjs
-var Ni = "#report-dialog{box-sizing:border-box;width:min(520px,calc(100% - 32px));max-height:calc(100% - 32px);overflow:auto;border:1px solid var(--divider-color);border-radius:12px;padding:20px;background:var(--card-background-color);color:var(--primary-text-color)}\n      #report-dialog::backdrop{background:#0008}\n      #report-dialog h2{margin:0}\n      #report-dialog textarea,#report-dialog input{box-sizing:border-box;width:100%;margin:8px 0;font:inherit;color:inherit;background:var(--primary-background-color)}\n      #report-dialog textarea{resize:vertical}\n      #report-dialog label{display:block}\n      .report-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}\n      .report-button{font:inherit;padding:8px 12px;border:1px solid var(--divider-color);border-radius:6px;color:inherit;background:var(--primary-background-color)}\n      .report-button:not(:disabled){cursor:pointer}\n      .report-button:disabled{opacity:.6}", Pi = "<dialog id=\"report-dialog\" aria-labelledby=\"report-title\" aria-describedby=\"report-disclosure\">\n        <h2 id=\"report-title\" data-message=\"reportOpen\"></h2>\n        <p id=\"report-disclosure\" data-message=\"reportDisclosure\"></p>\n        <div id=\"report-preview\" hidden>\n          <label for=\"report-text\" data-message=\"reportPreview\"></label>\n          <textarea id=\"report-text\" readonly rows=\"6\"></textarea>\n          <button id=\"copy-report\" type=\"button\" class=\"report-button\" data-message=\"reportCopy\"></button>\n        </div>\n        <p id=\"report-status\" role=\"status\"></p>\n        <div id=\"report-result\" hidden>\n          <label for=\"report-reference\" data-message=\"reportReference\"></label>\n          <input id=\"report-reference\" type=\"text\" readonly>\n          <button id=\"copy-reference\" type=\"button\" class=\"report-button\" data-message=\"reportCopyReference\"></button>\n        </div>\n        <p id=\"report-copy-status\" role=\"status\"></p>\n        <div class=\"report-actions\">\n          <button id=\"close-report\" type=\"button\" class=\"report-button\" data-message=\"reportClose\" autofocus></button>\n          <button id=\"send-report\" type=\"button\" class=\"report-button\" data-message=\"reportSend\" disabled></button>\n        </div>\n      </dialog>", Fi = class {
+var Ni = "https://panel-assistant.io/go/support-report", Pi = "https://panel-assistant.io/go/report-issue", Fi = "https://github.com/panel-assistant/ha-integration/issues/new?", Ii = "#report-dialog{box-sizing:border-box;width:min(560px,calc(100% - 32px));max-height:calc(100% - 32px);overflow:auto;border:1px solid var(--divider-color);border-radius:12px;padding:20px;background:var(--card-background-color);color:var(--primary-text-color)}\n      #report-dialog::backdrop{background:#0008}\n      #report-dialog h2{margin:0;outline:none}\n      #report-dialog a{color:inherit;text-decoration:underline}\n      #report-dialog fieldset{border:0;margin:0;padding:0}\n      #report-dialog legend{padding:0;font-weight:500}\n      #report-dialog label{display:flex;gap:12px;align-items:flex-start;padding:10px 0;cursor:pointer}\n      #report-dialog input{flex:none;width:20px;height:20px;margin:0;accent-color:var(--primary-color)}\n      #report-dialog textarea{box-sizing:border-box;width:100%;margin:8px 0;font:inherit;color:inherit;background:var(--primary-background-color);resize:vertical}\n      #report-dialog .pbtn{min-height:44px}\n      #report-dialog [hidden]{display:none}\n      #report-error{border:1px solid var(--error-color,#db4437);border-radius:6px;padding:10px 12px}\n      .report-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-top:12px}\n      .report-button{font:inherit;padding:8px 12px;border:1px solid var(--divider-color);border-radius:6px;color:inherit;background:var(--primary-background-color)}\n      .report-button:not(:disabled){cursor:pointer}\n      .report-button:disabled{opacity:.6}", Li = `<dialog id="report-dialog" aria-labelledby="report-title">
+        <h2 id="report-title" tabindex="-1"></h2>
+        <div id="report-support">
+          <p data-message="reportDisclosure"></p>
+          <p><a href="${Ni}" target="_blank" rel="noopener" data-message="reportGuide"></a></p>
+          <p id="report-error" role="alert" hidden></p>
+          <fieldset id="report-how">
+            <legend data-message="reportHow"></legend>
+            <label><input id="report-automatic" type="radio" name="report-how" checked autofocus><span data-message="reportAutomatic"></span></label>
+            <label><input id="report-manual" type="radio" name="report-how"><span data-message="reportManual"></span></label>
+          </fieldset>
+        </div>
+        <div id="report-copy" hidden>
+          <p data-message="reportManualIntro"></p>
+          <ol><li data-message="reportReview"></li><li><a href="${Pi}" target="_blank" rel="noopener" data-message="reportNewIssue"></a></li></ol>
+          <textarea id="report-text" readonly rows="8" aria-labelledby="report-title"></textarea>
+        </div>
+        <div id="report-result" hidden>
+          <p id="report-receipt"></p>
+          <p><a id="report-issue" target="_blank" rel="noopener noreferrer" data-message="reportIssue"></a></p>
+          <p id="report-quote"></p>
+        </div>
+        <p id="report-status" role="status"></p>
+        <div class="report-actions">
+          <button id="close-report" type="button" class="pbtn"></button>
+          <button id="copy-report" type="button" class="pbtn primary" data-message="reportCopy" hidden></button>
+          <button id="copy-reference" type="button" class="pbtn primary" data-message="reportCopyReference" hidden></button>
+          <button id="send-report" type="button" class="pbtn primary" data-message="reportSubmit" disabled></button>
+        </div>
+      </dialog>`, Ri = {
+	support: "reportOpen",
+	manual: "reportCopyTitle",
+	sent: "reportSentTitle"
+}, zi = class {
 	#e;
 	#t;
 	#n = null;
 	constructor(e, t) {
-		this.#e = e, this.#t = t, e.querySelector("#open-report").addEventListener("click", () => this.#r()), e.querySelector("#close-report").addEventListener("click", () => this.close()), e.querySelector("#send-report").addEventListener("click", () => this.#i()), e.querySelector("#copy-report").addEventListener("click", () => this.#a("#report-text")), e.querySelector("#copy-reference").addEventListener("click", () => this.#a("#report-reference")), e.querySelector("#report-dialog").addEventListener("cancel", (e) => {
+		this.#e = e, this.#t = t;
+		let n = (t) => e.querySelector(t);
+		n("#open-report").addEventListener("click", () => this.#r()), n("#close-report").addEventListener("click", () => this.close()), n("#send-report").addEventListener("click", () => this.#a()), n("#copy-report").addEventListener("click", () => this.#o(this.#n?.text, () => n("#report-text").select())), n("#copy-reference").addEventListener("click", () => this.#o(this.#n?.reference, () => {
+			let e = n("#report-receipt").firstChild, t = e.data.indexOf(this.#n.reference);
+			getSelection().setBaseAndExtent(e, t, e, t + this.#n.reference.length);
+		}));
+		for (let e of ["#report-automatic", "#report-manual"]) n(e).addEventListener("change", () => this.#s());
+		n("#report-dialog").addEventListener("cancel", (e) => {
 			e.preventDefault(), this.#n?.status !== "reportSending" && this.close();
 		});
 	}
@@ -15589,83 +15857,91 @@ var Ni = "#report-dialog{box-sizing:border-box;width:min(520px,calc(100% - 32px)
 		if (!t) return;
 		let n = {
 			entryId: t,
+			step: "support",
 			status: "reportLoading"
 		};
-		this.#n = n, this.#o(), e.querySelector("#report-dialog").showModal();
+		this.#n = n, e.querySelector("#report-automatic").checked = !0, e.querySelector("#report-manual").checked = !1, this.#s(), e.querySelector("#report-dialog").showModal();
 		try {
 			let e = await this.#t.hass().callWS({
 				type: "panel_assistant/sidebar_report",
 				entry_id: n.entryId
 			});
 			if (this.#n !== n) return;
-			if (typeof e?.token != "string" || !e.token || typeof e?.report != "string" || !e.report) throw Error("Invalid report preview");
-			n.token = e.token, n.text = e.report, n.status = "";
+			if (typeof e?.token != "string" || !e.token || typeof e?.report != "string" || !e.report) throw Error("Invalid report");
+			n.token = e.token, n.text = e.report;
 		} catch (e) {
 			if (this.#n !== n) return;
-			n.status = ["stale_report", "not_available"].includes(e?.code) ? "reportRefresh" : "reportLoadFailed";
+			n.error = ["stale_report", "not_available"].includes(e?.code) ? "reportRefresh" : "reportLoadFailed";
 		}
-		this.#o();
+		n.status = "", this.#s();
 	}
-	async #i() {
+	#i() {
 		let e = this.#n;
-		if (e?.token && e.status !== "reportSending") {
-			e.status = "reportSending", e.copyStatus = "", this.#o();
-			try {
-				let t = await this.#t.hass().callWS({
-					type: "panel_assistant/sidebar_report/send",
-					entry_id: e.entryId,
-					token: e.token
-				});
-				if (this.#n !== e) return;
-				if (!/^PA-[1-9][0-9]{5}$/.test(t?.reference)) throw Error("Invalid report reference");
-				e.reference = t.reference, e.token = null, e.status = "reportSent";
-			} catch (t) {
-				if (this.#n !== e) return;
-				["stale_report", "not_available"].includes(t?.code) ? (e.token = null, e.status = "reportRefresh") : e.status = "reportSendFailed";
+		return e.status !== "reportSending" && !!(this.#e.querySelector("#report-manual").checked ? e.text : e.token);
+	}
+	async #a() {
+		let e = this.#n;
+		if (e && this.#i()) {
+			if (e.error = "", this.#e.querySelector("#report-manual").checked) e.step = "manual", this.#s(), this.#e.querySelector("#copy-report").focus();
+			else {
+				e.status = "reportSending", this.#s();
+				try {
+					let t = await this.#t.hass().callWS({
+						type: "panel_assistant/sidebar_report/send",
+						entry_id: e.entryId,
+						token: e.token
+					});
+					if (this.#n !== e) return;
+					if (!/^PA-[1-9][0-9]{5}$/.test(t?.reference) || !String(t.issue_url).startsWith(Fi)) throw Error("Invalid report receipt");
+					e.reference = t.reference, e.issue = t.issue_url, e.step = "sent";
+				} catch (t) {
+					if (this.#n !== e) return;
+					e.error = "reportFailed", ["stale_report", "not_available"].includes(t?.code) && (e.token = null, e.error = "reportRefresh");
+				}
+				e.status = "", this.#s(), this.#e.querySelector(e.step === "sent" ? "#report-title" : e.token ? "#send-report" : "#close-report").focus();
 			}
-			this.#o(), e.reference && this.#e.querySelector("#report-reference").focus();
 		}
 	}
-	async #a(e) {
-		let t = this.#n, n = this.#e.querySelector(e);
-		if (t && n.value) {
+	async #o(e, t) {
+		let n = this.#n;
+		if (e) {
 			try {
-				if (await navigator.clipboard.writeText(n.value), this.#n !== t) return;
-				t.copyStatus = "reportCopied";
+				if (await navigator.clipboard.writeText(e), this.#n !== n) return;
+				n.status = "reportCopied";
 			} catch {
-				if (this.#n !== t) return;
-				n.focus(), n.select(), t.copyStatus = "reportSelected";
+				if (this.#n !== n) return;
+				t(), n.status = "reportSelected";
 			}
-			this.#o();
+			this.#s();
 		}
 	}
 	close() {
 		if (!this.#n) return;
 		this.#n = null;
 		let e = this.#e;
-		e.querySelector("#report-dialog").close(), e.querySelector("#report-text").value = "", e.querySelector("#report-reference").value = "";
+		e.querySelector("#report-dialog").close(), e.querySelector("#report-text").value = "", e.querySelector("#report-receipt").textContent = "", e.querySelector("#report-quote").textContent = "";
 	}
 	render(e) {
-		this.#n && this.#n.entryId !== e && this.close(), this.#o();
+		this.#n && this.#n.entryId !== e && this.close(), this.#s();
 	}
-	#o() {
+	#s() {
 		let e = this.#n;
 		if (!e) return;
-		let t = this.#e, n = this.#t.messages(), r = e.status === "reportSending", i = t.querySelector("#report-text");
-		i.value !== (e.text ?? "") && (i.value = e.text ?? "");
-		let a = t.querySelector("#report-reference");
-		a.value !== (e.reference ?? "") && (a.value = e.reference ?? ""), t.querySelector("#report-preview").hidden = !e.text, t.querySelector("#report-result").hidden = !e.reference;
-		let o = t.querySelector("#report-status"), s = t.querySelector("#report-copy-status"), c = n[e.status] ?? "", l = n[e.copyStatus] ?? "";
-		o.textContent !== c && (o.textContent = c), s.textContent !== l && (s.textContent = l), t.querySelector("#close-report").disabled = r, t.querySelector("#send-report").disabled = r || !e.token, t.querySelector("#send-report").hidden = !!e.reference;
+		let t = (e) => this.#e.querySelector(e), n = this.#t.messages(), { step: r } = e, i = e.status === "reportSending", a = (e, n) => {
+			t(e).textContent !== n && (t(e).textContent = n);
+		}, o = (t) => e.reference ? f(n[t], { reference: e.reference }) : "";
+		a("#report-title", n[Ri[r]]), a("#report-error", n[e.error] ?? ""), a("#report-status", n[e.status] ?? ""), a("#report-receipt", o("reportReceipt")), a("#report-quote", o("reportQuote")), a("#close-report", n[r === "support" ? "reportCancel" : "reportClose"]), e.issue && t("#report-issue").setAttribute("href", e.issue);
+		let s = r === "manual" ? e.text : "";
+		t("#report-text").value !== s && (t("#report-text").value = s), t("#report-support").hidden = r !== "support", t("#report-copy").hidden = t("#copy-report").hidden = r !== "manual", t("#report-result").hidden = t("#copy-reference").hidden = r !== "sent", t("#report-error").hidden = !e.error, t("#report-how").disabled = t("#close-report").disabled = i, t("#send-report").hidden = r !== "support", t("#send-report").disabled = !this.#i();
 	}
-}, Ii = "panel_assistant_setup_feedback", Li = "M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12", Ri = "panel-assistant-config-view", zi = "panel-assistant-wait", Bi = "panel-assistant-ready", Vi = "panel-assistant-move", Hi = "panel-assistant-moves", Ui = "panel-assistant-open-all", Wi = 2e3, Gi = 15e4, Ki = "allow-scripts allow-forms allow-downloads allow-modals allow-popups allow-popups-to-escape-sandbox", qi = "panel_assistant/sidebar_updates", Ji = 5e3;
-function Yi(e) {
+}, Bi = "panel_assistant_setup_feedback", Vi = "M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12", Hi = "panel-assistant-config-view", Ui = "panel-assistant-wait", Wi = "panel-assistant-ready", Gi = "panel-assistant-move", Ki = "panel-assistant-moves", qi = "panel-assistant-open-all", Ji = 2e3, Yi = 15e4, Xi = "allow-scripts allow-forms allow-downloads allow-modals allow-popups allow-popups-to-escape-sandbox", Zi = "panel_assistant/sidebar_updates", Qi = 5e3;
+function $i(e) {
 	return typeof e == "string" ? e.match(/^\/api\/panel_assistant\/embed\/([A-Za-z0-9_-]{43})\/$/)?.[1] ?? null : null;
 }
-function Xi(e, t = "en") {
+function ea(e, t = "en") {
 	return f(u("sidebar", t).opening, { panel: typeof e == "string" ? e : "" });
 }
-var Zi = 0, Qi = () => `panel-assistant-${++Zi}`, $i = class extends HTMLElement {
+var ta = 0, na = () => `panel-assistant-${++ta}`, ra = class extends HTMLElement {
 	get #e() {
 		return u("sidebar", this.#t?.language);
 	}
@@ -15700,16 +15976,16 @@ var Zi = 0, Qi = () => `panel-assistant-${++Zi}`, $i = class extends HTMLElement
 		let t = this.shadowRoot.querySelector("#frame");
 		if (e.currentTarget !== t || !t.getAttribute("src")) return;
 		let n = ++this.#A;
-		this.#$(() => this.#j >= n, Wi);
+		this.#$(() => this.#j >= n, Ji);
 	};
 	#k = new mi();
 	#A = 0;
 	#j = 0;
 	#M = (e) => {
 		let t = this.shadowRoot.querySelector("#frame"), n = e.data?.type;
-		if (e.data?.type === Ri && e.source && e.source === t.contentWindow && this.#p?.state === "open") {
+		if (e.data?.type === Hi && e.source && e.source === t.contentWindow && this.#p?.state === "open") {
 			if (e.data.read === !0) this.#v.post({
-				type: Ri,
+				type: Hi,
 				value: this.#k.take()
 			});
 			else {
@@ -15717,13 +15993,13 @@ var Zi = 0, Qi = () => `panel-assistant-${++Zi}`, $i = class extends HTMLElement
 				if (!t) return;
 				this.#k.keep(t);
 			}
-		} else if (n === Vi && e.source && e.source === t.contentWindow) {
+		} else if (n === Gi && e.source && e.source === t.contentWindow) {
 			let t = this.#p, n = e.data.page, r = Ai.has(n) && ki.test(e.data.anchor ?? "") ? e.data.anchor : "";
 			if (t?.state !== "open" || !(n === "" || Ai.has(n)) || n === t.page && r === (t.anchor ?? "")) return;
 			t.page = this.#C = n, t.anchor = r, X(Mi(t.entryId, n, r));
-		} else n === Ui && e.source && e.source === t.contentWindow && ti.includes(e.data.tab) ? X(ri(e.data.tab)) : (n === zi || n === Bi) && e.source && e.source === t.contentWindow ? (t.getAttribute("src") && (t.dataset.ready = String(n === Bi), this.#j++, n === zi ? this.#ee() : (this.#Q(e.data.page), this.#v.post({
-			type: Hi,
-			opens: [Ui]
+		} else n === qi && e.source && e.source === t.contentWindow && ti.includes(e.data.tab) ? X(ri(e.data.tab)) : (n === Ui || n === Wi) && e.source && e.source === t.contentWindow ? (t.getAttribute("src") && (t.dataset.ready = String(n === Wi), this.#j++, n === Ui ? this.#ee() : (this.#Q(e.data.page), this.#v.post({
+			type: Ki,
+			opens: [qi]
 		}))), this.#ae()) : this.#v.take(e);
 	};
 	constructor() {
@@ -15769,7 +16045,7 @@ var Zi = 0, Qi = () => `panel-assistant-${++Zi}`, $i = class extends HTMLElement
       ${ui}
       #setup-feedback{display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px;margin:8px 12px;max-height:40%;overflow:auto;color:var(--text)}
       #setup-feedback h2{margin:0;margin-inline-end:auto}
-      ${Ni}
+      ${Ii}
       #connection-details h2{font-size:1rem;margin:0 0 6px}
       #connection-details ul{margin:0;padding-inline-start:1.35em;line-height:1.5}
       #pickles{width:180px;max-width:100%;height:180px;object-fit:contain;flex-shrink:0;align-self:center}
@@ -15813,7 +16089,7 @@ var Zi = 0, Qi = () => `panel-assistant-${++Zi}`, $i = class extends HTMLElement
       <a id="device"><svg class="wide-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.59,16.58L13.17,12L8.59,7.41L10,6L16,12L10,18L8.59,16.58Z"/></svg><svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19,18H5V6H19M21,4H3C1.89,4 1,4.89 1,6V18A2,2 0 0,0 3,20H21A2,2 0 0,0 23,18V6C23,4.89 22.1,4 21,4Z"/></svg><span class="item-label" data-message="showDevice"></span></a>
       <div id="spacer"></div>
       <button id="feedback" type="button" aria-controls="feedback-form" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h18v14H9l-6 5V3zm2 2v13l3-3h11V5H5zm2 3h10v2H7zm0 4h7v1H7z"/></svg><span class="item-label" data-message="feedback"></span></button>
-      <button id="github" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="community"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${Li}"/></svg><span class="item-label" data-message="community"></span></button>
+      <button id="github" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="community"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${Vi}"/></svg><span class="item-label" data-message="community"></span></button>
       <a id="add"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19,13H13V19H11V13H5V11H11V5H13V11H19V13Z"/></svg><span id="add-label" class="item-label" data-message="addPanel"></span></a>
       <a id="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12,15.5A3.5,3.5 0 0,1 8.5,12A3.5,3.5 0 0,1 12,8.5A3.5,3.5 0 0,1 15.5,12A3.5,3.5 0 0,1 12,15.5M19.43,12.97C19.47,12.65 19.5,12.33 19.5,12C19.5,11.67 19.47,11.34 19.43,11L21.54,9.37C21.73,9.22 21.78,8.95 21.66,8.73L19.66,5.27C19.54,5.05 19.27,4.96 19.05,5.05L16.56,6.05C16.04,5.66 15.5,5.32 14.87,5.07L14.5,2.42C14.46,2.18 14.25,2 14,2H10C9.75,2 9.54,2.18 9.5,2.42L9.13,5.07C8.5,5.32 7.96,5.66 7.44,6.05L4.95,5.05C4.73,4.96 4.46,5.05 4.34,5.27L2.34,8.73C2.22,8.95 2.27,9.22 2.46,9.37L4.57,11C4.53,11.34 4.5,11.67 4.5,12C4.5,12.33 4.53,12.65 4.57,12.97L2.46,14.63C2.27,14.78 2.22,15.05 2.34,15.27L4.34,18.73C4.46,18.95 4.73,19.03 4.95,18.95L7.44,17.94C7.96,18.34 8.5,18.68 9.13,18.93L9.5,21.58C9.54,21.82 9.75,22 10,22H14C14.25,22 14.46,21.82 14.5,21.58L14.87,18.93C15.5,18.68 16.04,18.34 16.56,17.94L19.05,18.95C19.27,19.03 19.54,18.95 19.66,18.73L21.66,15.27C21.78,15.05 21.73,14.78 21.54,14.63L19.43,12.97Z"/></svg><span class="item-label" data-message="integrationSettings"></span></a>
       </div>
@@ -15833,8 +16109,8 @@ var Zi = 0, Qi = () => `panel-assistant-${++Zi}`, $i = class extends HTMLElement
       <button id="setup-dismiss" type="button" class="linkbtn" data-message="setupDismiss"></button>
     </section>
     <p id="announce" role="status"></p>
-    <div id="failure" class="state" hidden><section class="card"><span id="failure-pill" class="pill dot"></span><img id="pickles" src="/panel_assistant/usb/pickles.svg" alt=""><p id="failure-status" class="title"></p><p id="pickles-story" data-message="picklesStory"></p><section id="connection-details" hidden><h2 data-message="connectionDetails"></h2><ul><li id="connection-poll"></li><li id="connection-session"></li><li id="connection-attempt"></li></ul></section><p id="next-step" class="dim"></p><button id="open-report" type="button" class="report-button" data-message="reportOpen" aria-haspopup="dialog" hidden></button></section></div><p id="status"></p><a id="empty-backups" href="${ri("backups")}" hidden></a><div id="loading" class="state" hidden><section class="card"><span id="loading-pill" class="pill dot" data-message="pillOpening"></span><p id="loading-text" class="title"></p><p id="loading-hint" class="wiz-status dim" data-message="loadingHint"></p></section></div>${ai}<iframe id="frame" sandbox="${Ki}"></iframe></div>
-      ${Pi}`;
+    <div id="failure" class="state" hidden><section class="card"><span id="failure-pill" class="pill dot"></span><img id="pickles" src="/panel_assistant/usb/pickles.svg" alt=""><p id="failure-status" class="title"></p><p id="pickles-story" data-message="picklesStory"></p><section id="connection-details" hidden><h2 data-message="connectionDetails"></h2><ul><li id="connection-poll"></li><li id="connection-session"></li><li id="connection-attempt"></li></ul></section><p id="next-step" class="dim"></p><button id="open-report" type="button" class="report-button" data-message="reportOpen" aria-haspopup="dialog" hidden></button></section></div><p id="status"></p><a id="empty-backups" href="${ri("backups")}" hidden></a><div id="loading" class="state" hidden><section class="card"><span id="loading-pill" class="pill dot" data-message="pillOpening"></span><p id="loading-text" class="title"></p><p id="loading-hint" class="wiz-status dim" data-message="loadingHint"></p></section></div>${ai}<iframe id="frame" sandbox="${Xi}"></iframe></div>
+      ${Li}`;
 		let e = this.shadowRoot;
 		this.#y = di(e, this, () => this.#e), e.querySelector("#feedback").addEventListener("click", () => {
 			this.#P(), this.#L() && this.#y.open();
@@ -15874,7 +16150,7 @@ var Zi = 0, Qi = () => `panel-assistant-${++Zi}`, $i = class extends HTMLElement
 		this.#g = new yi(e, () => this.isConnected), this.#_ = new Si(e.querySelector("#dot"), () => this.#F()), this.#v = new xi(e, {
 			hass: () => this.#t,
 			entry: () => this.#p?.state === "open" ? this.#p.entryId : null
-		}), this.#b = new Fi(e, {
+		}), this.#b = new zi(e, {
 			hass: () => this.#t,
 			messages: () => this.#e,
 			entry: () => this.isConnected ? this.#u : null
@@ -15887,7 +16163,7 @@ var Zi = 0, Qi = () => `panel-assistant-${++Zi}`, $i = class extends HTMLElement
 		let n = e.querySelector("#overflow");
 		n.setAttribute("aria-label", this.#e.more), n.setAttribute("title", this.#e.more), n.hidden = !0, e.querySelector("#backdrop").hidden = !0, e.querySelector("#dot").hidden = !0, this.#F(), n.addEventListener("click", () => this.#P(this.#i && !this.#N() ? "more" : null)), e.querySelector("#backdrop").addEventListener("click", () => this.#P()), e.querySelector("#root").addEventListener("keydown", (e) => {
 			e.key === "Escape" && this.#N() && (this.#P(), (this.#i ? n : i).focus());
-		}), e.querySelector("#frame").setAttribute("title", this.#e.frameTitle), e.querySelector("#frame").setAttribute("name", Qi()), e.querySelector("#frame").addEventListener("load", this.#O);
+		}), e.querySelector("#frame").setAttribute("title", this.#e.frameTitle), e.querySelector("#frame").setAttribute("name", na()), e.querySelector("#frame").addEventListener("load", this.#O);
 		let r = e.querySelector("#settings");
 		r.setAttribute("aria-label", this.#e.integrationSettings), r.setAttribute("title", this.#e.integrationSettings);
 		let i = e.querySelector("#github");
@@ -16025,7 +16301,7 @@ var Zi = 0, Qi = () => `panel-assistant-${++Zi}`, $i = class extends HTMLElement
 			connection: t,
 			unsubscribe: null
 		};
-		this.#h = n, n.unsubscribe = Promise.resolve().then(() => t.subscribeMessage((e) => this.#H(n, e), { type: qi }, { resubscribe: !1 })), n.unsubscribe.then(() => {
+		this.#h = n, n.unsubscribe = Promise.resolve().then(() => t.subscribeMessage((e) => this.#H(n, e), { type: Zi }, { resubscribe: !1 })), n.unsubscribe.then(() => {
 			this.#h === n && this.#I();
 		}, () => {
 			this.#h === n && e === this.#c && (this.#h = null, this.#o || (this.#s = "listFailed", this.#Z(), this.#ae()), this.#U());
@@ -16066,7 +16342,7 @@ var Zi = 0, Qi = () => `panel-assistant-${++Zi}`, $i = class extends HTMLElement
 	#U() {
 		this.#m === null && this.isConnected && (this.#m = setTimeout(() => {
 			this.#m = null, this.isConnected && (this.#h ? ["failed", "closed"].includes(this.#p?.state) && this.#K() : this.#B());
-		}, Ji));
+		}, Qi));
 	}
 	#W(e) {
 		this.#d?.entryId !== e && (this.#d = null), this.#o?.some((t) => t.entry_id === e) && (e !== this.#u || this.#d) && (this.#u = e, this.#Z(), this.#K());
@@ -16114,7 +16390,7 @@ var Zi = 0, Qi = () => `panel-assistant-${++Zi}`, $i = class extends HTMLElement
 		if (this.#p === e && t) {
 			if (t.kind === "ended") this.#J(e);
 			else if (t.kind === "opened") {
-				let n = Yi(t.url);
+				let n = $i(t.url);
 				if (!n) {
 					this.#Z(), this.#p = {
 						entryId: e.entryId,
@@ -16161,7 +16437,7 @@ var Zi = 0, Qi = () => `panel-assistant-${++Zi}`, $i = class extends HTMLElement
 	}
 	#ee() {
 		let e = this.#j;
-		this.#$(() => this.#j > e, Gi);
+		this.#$(() => this.#j > e, Yi);
 	}
 	#te(e, t) {
 		let n = this.shadowRoot.querySelector("#frame");
@@ -16173,7 +16449,7 @@ var Zi = 0, Qi = () => `panel-assistant-${++Zi}`, $i = class extends HTMLElement
 		let e = this.shadowRoot.querySelector("#frame");
 		delete e.dataset.ready, this.#f = null, this.#A = this.#j = 0, e.removeAttribute("src");
 		let t = e.cloneNode();
-		t.setAttribute("name", Qi()), t.addEventListener("load", this.#O), e.replaceWith(t);
+		t.setAttribute("name", na()), t.addEventListener("load", this.#O), e.replaceWith(t);
 	}
 	#re(e) {
 		let t = this.shadowRoot.querySelector("#setup-feedback"), n = e.find((e) => e.feedback)?.feedback;
@@ -16183,11 +16459,11 @@ var Zi = 0, Qi = () => `panel-assistant-${++Zi}`, $i = class extends HTMLElement
 				let e = this.#c;
 				this.#t.callWS({
 					type: "frontend/get_user_data",
-					key: Ii
+					key: Bi
 				}).then(({ value: t }) => {
 					if (e === this.#c && this.#L() && (this.#x = !!t, !t)) {
 						try {
-							if (localStorage.getItem(Ii + "." + this.#t.user.id)) return this.#ie();
+							if (localStorage.getItem(Bi + "." + this.#t.user.id)) return this.#ie();
 						} catch {}
 						this.#re(this.#o ?? []);
 					}
@@ -16199,11 +16475,11 @@ var Zi = 0, Qi = () => `panel-assistant-${++Zi}`, $i = class extends HTMLElement
 		if (this.#x === !1) {
 			this.#x = !0, this.shadowRoot.querySelector("#setup-feedback").hidden = !0;
 			try {
-				localStorage.setItem(Ii + "." + this.#t.user.id, "1");
+				localStorage.setItem(Bi + "." + this.#t.user.id, "1");
 			} catch {}
 			this.#t.callWS({
 				type: "frontend/set_user_data",
-				key: Ii,
+				key: Bi,
 				value: !0
 			}).catch(() => {});
 		}
@@ -16280,12 +16556,12 @@ var Zi = 0, Qi = () => `panel-assistant-${++Zi}`, $i = class extends HTMLElement
 		let x = e.querySelector("#loading"), S = m === "restarting";
 		x.hidden = !h && !S;
 		let C = e.querySelector("#loading-text");
-		C.hidden = !s, (h || S) && (C.textContent = S ? _.textContent : s ? Xi(s.title, t) : ""), P(e.querySelector("#announce"), h ? C.textContent : _.textContent), e.querySelector("#loading-hint").textContent = s && (h || S) ? n.restartingNext : n.loadingHint, e.querySelector("#loading-pill").textContent = S ? u("sidebarReason", t)[s.reason] : n.pillOpening, d.hidden = g || !!m || h || d.dataset.ready !== "true";
+		C.hidden = !s, (h || S) && (C.textContent = S ? _.textContent : s ? ea(s.title, t) : ""), P(e.querySelector("#announce"), h ? C.textContent : _.textContent), e.querySelector("#loading-hint").textContent = s && (h || S) ? n.restartingNext : n.loadingHint, e.querySelector("#loading-pill").textContent = S ? u("sidebarReason", t)[s.reason] : n.pillOpening, d.hidden = g || !!m || h || d.dataset.ready !== "true";
 	}
 };
-customElements.get("panel-assistant-sidebar") || customElements.define("panel-assistant-sidebar", $i);
+customElements.get("panel-assistant-sidebar") || customElements.define("panel-assistant-sidebar", ra);
 // src/display-provisioning.mjs
-function ea(e) {
+function ia(e) {
 	if (typeof e != "object" || !e) return null;
 	let { density: t, font_scale: n } = e;
 	return !(t === null || Number.isInteger(t) && t >= 80 && t <= 640) || !(n === null || typeof n == "number" && n >= .5 && n <= 1.5) || t === null && n === null ? null : Object.freeze({
@@ -16294,47 +16570,47 @@ function ea(e) {
 	});
 }
 // src/app-identity.mjs
-var ta = "io.panelassistant.android";
+var aa = "io.panelassistant.android";
 Object.freeze(["io.panelassistant.android.install.v1", "io.github.maxlyth.hapaneld.install.v1"]), Object.freeze(["io.panelassistant.android.buildfeed.v1", "io.github.maxlyth.hapaneld.buildfeed.v1"]);
-var na = "io.panelassistant.android/io.github.maxlyth.hapaneld.MainActivity", ra = "io.panelassistant.android/io.panelassistant.android.MainActivity";
-Object.freeze({ [ta]: Object.freeze([na, ra]) }), Object.freeze({
-	[na]: "io.panelassistant.android/io.github.maxlyth.hapaneld.DashboardActivity",
-	[ra]: "io.panelassistant.android/io.panelassistant.android.DashboardActivity"
+var oa = "io.panelassistant.android/io.github.maxlyth.hapaneld.MainActivity", sa = "io.panelassistant.android/io.panelassistant.android.MainActivity";
+Object.freeze({ [aa]: Object.freeze([oa, sa]) }), Object.freeze({
+	[oa]: "io.panelassistant.android/io.github.maxlyth.hapaneld.DashboardActivity",
+	[sa]: "io.panelassistant.android/io.panelassistant.android.DashboardActivity"
 }), Object.freeze({
-	[na]: Object.freeze(["io.panelassistant.android/io.github.maxlyth.hapaneld.DashboardActivity"]),
-	[ra]: Object.freeze(["io.panelassistant.android/.DashboardActivity", "io.panelassistant.android/io.panelassistant.android.DashboardActivity"])
+	[oa]: Object.freeze(["io.panelassistant.android/io.github.maxlyth.hapaneld.DashboardActivity"]),
+	[sa]: Object.freeze(["io.panelassistant.android/.DashboardActivity", "io.panelassistant.android/io.panelassistant.android.DashboardActivity"])
 });
-var ia = Object.freeze({
-	[na]: "io.panelassistant.android/io.github.maxlyth.hapaneld.input.PanelAccessibilityService",
-	[ra]: "io.panelassistant.android/io.panelassistant.android.input.PanelAccessibilityService"
+var ca = Object.freeze({
+	[oa]: "io.panelassistant.android/io.github.maxlyth.hapaneld.input.PanelAccessibilityService",
+	[sa]: "io.panelassistant.android/io.panelassistant.android.input.PanelAccessibilityService"
 });
 Object.freeze({
-	[na]: Object.freeze(["io.panelassistant.android/io.github.maxlyth.hapaneld.input.PanelAccessibilityService"]),
-	[ra]: Object.freeze(["io.panelassistant.android/.input.PanelAccessibilityService", "io.panelassistant.android/io.panelassistant.android.input.PanelAccessibilityService"])
-}), Object.freeze({ [ra]: Object.freeze([ia[na]]) });
-var aa = 262144, oa = 0x7fffffff, sa = /^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/, ca = /^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)-(?:rc|preview)[1-9][0-9]*$/, la = /^build-([1-9][0-9]{0,9})(-successor)?$/, ua = (e, t) => typeof t == "string" && t.length <= 64 && e.exec(t)?.[0] === t, da = (e) => ua(sa, e), fa = (e) => ua(ca, e), pa = (e) => da(e) || fa(e);
-function ma(e) {
-	if (!ua(la, e)) return null;
-	let t = Number(la.exec(e)[1]);
-	return t <= oa ? t : null;
+	[oa]: Object.freeze(["io.panelassistant.android/io.github.maxlyth.hapaneld.input.PanelAccessibilityService"]),
+	[sa]: Object.freeze(["io.panelassistant.android/.input.PanelAccessibilityService", "io.panelassistant.android/io.panelassistant.android.input.PanelAccessibilityService"])
+}), Object.freeze({ [sa]: Object.freeze([ca[oa]]) });
+var la = 262144, ua = 0x7fffffff, da = /^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/, fa = /^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)-(?:rc|preview)[1-9][0-9]*$/, pa = /^build-([1-9][0-9]{0,9})(-successor)?$/, ma = (e, t) => typeof t == "string" && t.length <= 64 && e.exec(t)?.[0] === t, ha = (e) => ma(da, e), ga = (e) => ma(fa, e), _a = (e) => ha(e) || ga(e);
+function va(e) {
+	if (!ma(pa, e)) return null;
+	let t = Number(pa.exec(e)[1]);
+	return t <= ua ? t : null;
 }
-var ha = (e) => ma(e) !== null, ga = 1048576, _a = 268435456, va = (e) => e === "arm64-v8a" || e === "armeabi-v7a", ya = (e) => Array.from(new Uint8Array(e), (e) => e.toString(16).padStart(2, "0")).join(""), ba = (e = crypto) => ya(e.getRandomValues(/* @__PURE__ */ new Uint8Array(16))), Z = (e, t) => typeof t == "string" && e.exec(t)?.[0] === t, Q = (e, t) => typeof e == "object" && !!e && !Array.isArray(e) && Object.keys(e).length === t.length && t.every((t) => Object.hasOwn(e, t)), xa = Object.freeze([
+var ya = (e) => va(e) !== null, ba = 1048576, xa = 268435456, Sa = (e) => e === "arm64-v8a" || e === "armeabi-v7a", Ca = (e) => Array.from(new Uint8Array(e), (e) => e.toString(16).padStart(2, "0")).join(""), wa = (e = crypto) => Ca(e.getRandomValues(/* @__PURE__ */ new Uint8Array(16))), Z = (e, t) => typeof t == "string" && e.exec(t)?.[0] === t, Q = (e, t) => typeof e == "object" && !!e && !Array.isArray(e) && Object.keys(e).length === t.length && t.every((t) => Object.hasOwn(e, t)), Ta = Object.freeze([
 	"open",
 	"owe",
 	"wpa2",
 	"wpa3"
-]), Sa = /* @__PURE__ */ new Set(["open", "owe"]), Ca = /[\x00-\x1f\x7f]/, wa = /^[\x20-\x7e]{8,63}$/;
-function Ta(e) {
+]), Ea = /* @__PURE__ */ new Set(["open", "owe"]), Da = /[\x00-\x1f\x7f]/, Oa = /^[\x20-\x7e]{8,63}$/;
+function ka(e) {
 	if (!Q(e, [
 		"ssid",
 		"security",
 		"password"
 	])) return null;
 	let { ssid: t, security: n, password: r } = e;
-	if (typeof t != "string" || !t || Ca.test(t) || new TextEncoder().encode(t).length > 32 || typeof n != "string" || !xa.includes(n) || typeof r != "string") return null;
-	if (Sa.has(n)) {
+	if (typeof t != "string" || !t || Da.test(t) || new TextEncoder().encode(t).length > 32 || typeof n != "string" || !Ta.includes(n) || typeof r != "string") return null;
+	if (Ea.has(n)) {
 		if (r !== "") return null;
-	} else if (!wa.test(r)) return null;
+	} else if (!Oa.test(r)) return null;
 	return Object.freeze({
 		ssid: t,
 		security: n,
@@ -16342,7 +16618,7 @@ function Ta(e) {
 	});
 }
 // src/ha-release-handoff.mjs
-var Ea = "/api/panel_assistant/usb/release", Da = "/api/panel_assistant/usb/handover", Oa = "/api/panel_assistant/usb/adb_key", ka = "/api/panel_assistant/usb/webview_admit", Aa = "/api/panel_assistant/usb/wifi", ja = 35e3, Ma = /(?:[0-9]{1,3}\.){3}[0-9]{1,3}(?::[1-9][0-9]{0,4})?/, Na = /[a-z_]{1,48}/, Pa = 67108864, Fa = 18e5, Ia = [
+var Aa = "/api/panel_assistant/usb/release", ja = "/api/panel_assistant/usb/handover", Ma = "/api/panel_assistant/usb/adb_key", Na = "/api/panel_assistant/usb/webview_admit", Pa = "/api/panel_assistant/usb/wifi", Fa = 35e3, Ia = /(?:[0-9]{1,3}\.){3}[0-9]{1,3}(?::[1-9][0-9]{0,4})?/, La = /[a-z_]{1,48}/, Ra = 67108864, za = 18e5, Ba = [
 	"id",
 	"tag",
 	"checksum",
@@ -16351,27 +16627,27 @@ var Ea = "/api/panel_assistant/usb/release", Da = "/api/panel_assistant/usb/hand
 	"descriptor_signature",
 	"apk_size",
 	"apk_sha256"
-], La = [
+], Va = [
 	"id",
 	"tag",
 	"feed",
 	"feed_signature",
 	"apk_size",
 	"apk_sha256"
-], Ra = 8192, za = Math.ceil(aa / 3) * 4 + Ra, Ba = class extends Error {
+], Ha = 8192, Ua = Math.ceil(la / 3) * 4 + Ha, Wa = class extends Error {
 	constructor(e) {
 		super(e), this.name = "HandoffError", this.code = e;
 	}
 };
 function $(e, t = "invalid_response") {
-	if (!e) throw new Ba(t);
+	if (!e) throw new Wa(t);
 }
-function Va(e, t, n = !1) {
+function Ga(e, t, n = !1) {
 	$(typeof e == "string" && e.length <= Math.ceil(t / 3) * 4 && Z(/(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?/, e));
 	let r = atob(e);
 	return $(btoa(r) === e && r.length > 0 && (n ? r.length === t : r.length <= t)), Uint8Array.from(r, (e) => e.charCodeAt(0));
 }
-async function Ha(e, t, n, r = null) {
+async function Ka(e, t, n, r = null) {
 	$(e.status === 200 && !e.redirected && e.body);
 	let i = e.headers.get("content-length");
 	if (i !== null) {
@@ -16396,7 +16672,7 @@ async function Ha(e, t, n, r = null) {
 		n.removeEventListener("abort", o), o(), a.releaseLock();
 	}
 }
-function Ua(e, t, n, r, i) {
+function qa(e, t, n, r, i) {
 	let a = () => {
 		try {
 			t.postMessage({
@@ -16410,26 +16686,26 @@ function Ua(e, t, n, r, i) {
 		e.source === t && e.origin === n && e.data?.type === "ha-paneld/usb-ready" && e.data.nonce === r && a();
 	}), a();
 }
-function Wa(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () => {}, windowObject: o = window, timeoutMs: s = 3e5 } = {}) {
+function Ja(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () => {}, windowObject: o = window, timeoutMs: s = 3e5 } = {}) {
 	let c, l, u = new Promise((e, t) => {
 		c = e, l = t;
 	}), d = new AbortController(), f = !1, p, m, h, g, _ = !1, v = !1, y, b, x, S, C, w = !1, T = !1, E = (e) => {
-		clearInterval(S), clearTimeout(C), y = void 0, o.removeEventListener("message", se), o.removeEventListener("pagehide", k), T || !p || p.closed || (T = !0, Ua(o, p, h, g, e));
+		clearInterval(S), clearTimeout(C), y = void 0, o.removeEventListener("message", se), o.removeEventListener("pagehide", k), T || !p || p.closed || (T = !0, qa(o, p, h, g, e));
 	}, D = (e) => {
 		try {
 			i(e);
 		} catch {}
 	}, O = (e = null) => {
-		f || (f = !0, d.abort(), clearTimeout(m), D(e ?? "verified"), e ? (E(e), l(new Ba(e))) : (S = setInterval(() => {
+		f || (f = !0, d.abort(), clearTimeout(m), D(e ?? "verified"), e ? (E(e), l(new Wa(e))) : (S = setInterval(() => {
 			p.closed && E("window_closed");
-		}, 2e3), C = setTimeout(() => E("expired"), Fa), c()));
+		}, 2e3), C = setTimeout(() => E("expired"), za), c()));
 	}, k = () => {
 		O("cancelled"), E("cancelled");
 	};
 	async function A() {
 		try {
 			D("preparing"), $(!f, "cancelled");
-			let t = await e.fetchWithAuth(Ea, {
+			let t = await e.fetchWithAuth(Aa, {
 				method: "POST",
 				headers: { "Content-Type": "application/json" },
 				body: JSON.stringify(n === null ? {} : { release_candidate: n }),
@@ -16437,33 +16713,33 @@ function Wa(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 				signal: d.signal
 			});
 			$(!f, "cancelled"), $(t.headers.get("content-type")?.split(";")[0].trim() === "application/json");
-			let r = await Ha(t, za, d.signal), i;
+			let r = await Ka(t, Ua, d.signal), i;
 			try {
 				i = JSON.parse(await r.text());
 			} catch {
-				throw new Ba("invalid_response");
+				throw new Wa("invalid_response");
 			}
-			let a = ha(i?.tag);
-			$(a || r.size <= Ra), $(!f, "cancelled"), $(Q(i, a ? La : Ia) && Z(/[0-9a-f]{32}/, i.id) && typeof i.tag == "string" && i.tag.length <= 64 && (n === null ? pa(i.tag) || ha(i.tag) : i.tag === n) && Z(/[0-9a-f]{64}/, i.apk_sha256) && Number.isSafeInteger(i.apk_size) && i.apk_size > 0 && i.apk_size <= Pa);
+			let a = ya(i?.tag);
+			$(a || r.size <= Ha), $(!f, "cancelled"), $(Q(i, a ? Va : Ba) && Z(/[0-9a-f]{32}/, i.id) && typeof i.tag == "string" && i.tag.length <= 64 && (n === null ? _a(i.tag) || ya(i.tag) : i.tag === n) && Z(/[0-9a-f]{64}/, i.apk_sha256) && Number.isSafeInteger(i.apk_size) && i.apk_size > 0 && i.apk_size <= Ra);
 			let o = a ? {
 				tag: i.tag,
-				feed: Va(i.feed, aa),
-				feedSignature: Va(i.feed_signature, 256, !0)
+				feed: Ga(i.feed, la),
+				feedSignature: Ga(i.feed_signature, 256, !0)
 			} : {
 				tag: i.tag,
-				checksum: Va(i.checksum, 512),
-				checksumSignature: Va(i.checksum_signature, 256, !0),
-				descriptor: Va(i.descriptor, 4096),
-				descriptorSignature: Va(i.descriptor_signature, 256, !0)
+				checksum: Ga(i.checksum, 512),
+				checksumSignature: Ga(i.checksum_signature, 256, !0),
+				descriptor: Ga(i.descriptor, 4096),
+				descriptorSignature: Ga(i.descriptor_signature, 256, !0)
 			};
 			D("downloading"), $(!f, "cancelled");
-			let s = await e.fetchWithAuth(`${Ea}/${i.id}/apk`, {
+			let s = await e.fetchWithAuth(`${Aa}/${i.id}/apk`, {
 				method: "GET",
 				redirect: "error",
 				signal: d.signal
 			});
 			$(!f, "cancelled");
-			let c = await Ha(s, Pa, d.signal, i.apk_size);
+			let c = await Ka(s, Ra, d.signal, i.apk_size);
 			$(!f && !p.closed, "window_closed"), v = !0, x = b = i.apk_sha256, y = {
 				type: "ha-paneld/usb-bundle",
 				nonce: g,
@@ -16471,7 +16747,7 @@ function Wa(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 				apk: c
 			}, p.postMessage(y, h), D("verifying");
 		} catch (e) {
-			O(e instanceof Ba ? e.code : "delivery_failed");
+			O(e instanceof Wa ? e.code : "delivery_failed");
 		}
 	}
 	let j, ee, M = !1;
@@ -16499,12 +16775,12 @@ function Wa(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 		try {
 			let r = AbortSignal.timeout(s), i = await te(t.panel, r), a = Object.hasOwn(i, "renderer_manifest");
 			if ($((a ? i.default_sha256 : i.apk_sha256) === x), a) {
-				$(va(i.renderer_abi) && i.renderer_abi === t.panel.abis[0] && Z(/[0-9a-f]{64}/, i.apk_sha256) && Number.isSafeInteger(i.apk_size) && i.apk_size > 0 && i.apk_size <= 268435456);
-				let a = Va(i.renderer_manifest, ga), o = Va(i.renderer_signature, 256, !0), s = await Ha(await e.fetchWithAuth(`${Ea}/${i.id}/apk`, {
+				$(Sa(i.renderer_abi) && i.renderer_abi === t.panel.abis[0] && Z(/[0-9a-f]{64}/, i.apk_sha256) && Number.isSafeInteger(i.apk_size) && i.apk_size > 0 && i.apk_size <= 268435456);
+				let a = Ga(i.renderer_manifest, ba), o = Ga(i.renderer_signature, 256, !0), s = await Ka(await e.fetchWithAuth(`${Aa}/${i.id}/apk`, {
 					method: "GET",
 					redirect: "error",
 					signal: r
-				}), _a, r, i.apk_size);
+				}), xa, r, i.apk_size);
 				n.variant = {
 					rendererManifest: a,
 					rendererSignature: o,
@@ -16521,7 +16797,7 @@ function Wa(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 		y && !p.closed && p.postMessage(n, h);
 	}
 	async function te(t, r) {
-		let i = await e.fetchWithAuth(Ea, {
+		let i = await e.fetchWithAuth(Aa, {
 			method: "POST",
 			headers: { "Content-Type": "application/json" },
 			body: JSON.stringify({
@@ -16532,7 +16808,7 @@ function Wa(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 			signal: r
 		});
 		$(i.headers.get("content-type")?.split(";")[0].trim() === "application/json");
-		let a = ha(y.bundle.tag), o = a ? za : Ra, s = await Ha(i, t ? o + Math.ceil(ga / 3) * 4 : o, r), c = JSON.parse(await s.text()), l = a ? La : Ia;
+		let a = ya(y.bundle.tag), o = a ? Ua : Ha, s = await Ka(i, t ? o + Math.ceil(ba / 3) * 4 : o, r), c = JSON.parse(await s.text()), l = a ? Va : Ba;
 		return $(Q(c, t && Object.hasOwn(c, "renderer_manifest") ? [
 			...l,
 			"renderer_manifest",
@@ -16571,7 +16847,7 @@ function Wa(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 			"type",
 			"nonce",
 			"address"
-		]) || !Z(Ma, t.address) || Number(t.address.split(":")[1] ?? 8888) > 65535) return;
+		]) || !Z(Ia, t.address) || Number(t.address.split(":")[1] ?? 8888) > 65535) return;
 		w = !0;
 		let n = (e, t = {}) => {
 			try {
@@ -16585,14 +16861,14 @@ function Wa(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 		n("ha-paneld/usb-handover-accepted");
 		let r, i = null, a;
 		try {
-			let n = await e.fetchWithAuth(Da, {
+			let n = await e.fetchWithAuth(ja, {
 				method: "POST",
 				headers: { "Content-Type": "application/json" },
 				body: JSON.stringify({ address: t.address }),
 				redirect: "error",
-				signal: AbortSignal.timeout(ja)
+				signal: AbortSignal.timeout(Fa)
 			}), o = await n.json().catch(() => null), s = n.status === 200 ? o?.outcome : o?.error;
-			r = Z(Na, s) ? s : `http_${n.status}`, n.status === 200 && (i = ea(o?.display)), n.status === 200 && o?.registration === "added_to_another_home_assistant" && (a = o.registration);
+			r = Z(La, s) ? s : `http_${n.status}`, n.status === 200 && (i = ia(o?.display)), n.status === 200 && o?.registration === "added_to_another_home_assistant" && (a = o.registration);
 		} catch {
 			r = "request_failed";
 		} finally {
@@ -16610,7 +16886,7 @@ function Wa(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 	async function ie() {
 		let t = null;
 		try {
-			let n = await e.fetchWithAuth(Oa, {
+			let n = await e.fetchWithAuth(Ma, {
 				method: "GET",
 				redirect: "error",
 				signal: AbortSignal.timeout(Math.min(s, 1e4))
@@ -16636,7 +16912,7 @@ function Wa(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 		]) || !Z(/[0-9a-f]{32}/, t.requestId) || !t.observation || typeof t.observation != "object" || Array.isArray(t.observation) || !t.identity || typeof t.identity != "object" || Array.isArray(t.identity) || !Q(t.identity, ["discovery_id", "legacy_discovery_id"]) || !n(t.identity.discovery_id) || !n(t.identity.legacy_discovery_id)) return;
 		let r = !1, i = "policy_unavailable";
 		try {
-			let n = await e.fetchWithAuth(ka, {
+			let n = await e.fetchWithAuth(Na, {
 				method: "POST",
 				headers: { "Content-Type": "application/json" },
 				body: JSON.stringify({
@@ -16646,7 +16922,7 @@ function Wa(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 				redirect: "error",
 				signal: AbortSignal.timeout(Math.min(s, 1e4))
 			}), a = n.status === 200 ? await n.json().catch(() => null) : null;
-			a && typeof a.admitted == "boolean" && (r = a.admitted, i = r ? null : Z(Na, a.reason) ? a.reason : "policy_unavailable");
+			a && typeof a.admitted == "boolean" && (r = a.admitted, i = r ? null : Z(La, a.reason) ? a.reason : "policy_unavailable");
 		} catch {}
 		if (y && !p.closed) try {
 			p.postMessage({
@@ -16683,7 +16959,7 @@ function Wa(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 				signal: AbortSignal.timeout(Math.min(s, 1e4))
 			};
 			if (n) {
-				let e = Ta({
+				let e = ka({
 					ssid: t.ssid,
 					security: t.security,
 					password: t.password
@@ -16691,12 +16967,12 @@ function Wa(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 				if (!e) throw Error("invalid_wifi");
 				r.headers = { "Content-Type": "application/json" }, r.body = JSON.stringify(e);
 			}
-			let o = await e.fetchWithAuth(Aa, r);
+			let o = await e.fetchWithAuth(Pa, r);
 			if (i === "GET" && o.status === 200) {
 				let e = await o.json().catch(() => null);
 				a = {
 					supported: !0,
-					saved: e?.saved ? Ta(e.saved) : null
+					saved: e?.saved ? ka(e.saved) : null
 				};
 			} else i !== "GET" && (a = { ok: o.status === 200 });
 		} catch {}
@@ -16725,19 +17001,19 @@ function Wa(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 		])) && (O("unavailable"), p.close()) : Q(e.data, ["type", "nonce"]) && e.data.nonce === g && (f || (e.data.type === "ha-paneld/usb-verified" && v ? O() : e.data.type === "ha-paneld/usb-error" && O("verification_failed"))));
 	}
 	try {
-		$(e && typeof e.fetchWithAuth == "function" && (n === null || pa(n) || ha(n)) && Number.isSafeInteger(s) && s > 0 && s <= 3e5, "invalid_request");
+		$(e && typeof e.fetchWithAuth == "function" && (n === null || _a(n) || ya(n)) && Number.isSafeInteger(s) && s > 0 && s <= 3e5, "invalid_request");
 		let i = new URL(t);
 		$(!i.username && !i.password && !i.hash && (i.protocol === "https:" || i.protocol === "http:" && [
 			"localhost",
 			"127.0.0.1",
 			"[::1]"
-		].includes(i.hostname)), "invalid_destination"), i.searchParams.set("renderer", "1"), i.searchParams.set("answers", "1"), i.searchParams.set("lang", a(r)), h = i.origin, g = ba(o.crypto), i.hash = new URLSearchParams({
+		].includes(i.hostname)), "invalid_destination"), i.searchParams.set("renderer", "1"), i.searchParams.set("answers", "1"), i.searchParams.set("lang", a(r)), h = i.origin, g = wa(o.crypto), i.hash = new URLSearchParams({
 			ha_origin: o.location.origin,
 			nonce: g,
 			rc: n ?? ""
 		}).toString(), o.addEventListener("message", se), o.addEventListener("pagehide", k), p = o.open(i.href, "_blank"), $(p, "popup_blocked"), m = setTimeout(() => O("timeout"), s), D("waiting");
 	} catch (e) {
-		O(e instanceof Ba ? e.code : "invalid_request");
+		O(e instanceof Wa ? e.code : "invalid_request");
 	}
 	return {
 		completion: u,
@@ -16745,28 +17021,28 @@ function Wa(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 	};
 }
 // src/release-catalog.mjs
-var Ga = 30, Ka = 500, qa = 131072;
-function Ja(e) {
+var Ya = 30, Xa = 500, Za = 131072;
+function Qa(e) {
 	if (!e) throw Error("Invalid release catalogue");
 }
-var Ya = 128, Xa = (e) => ha(e.tag) && typeof e.prerelease == "boolean" && typeof e.name == "string" && e.name.length > 0 && e.name.length <= Ya;
-function Za(e) {
-	Ja(Q(e, ["releases"]) && Array.isArray(e.releases) && e.releases.length <= 530);
+var $a = 128, eo = (e) => ya(e.tag) && typeof e.prerelease == "boolean" && typeof e.name == "string" && e.name.length > 0 && e.name.length <= $a;
+function to(e) {
+	Qa(Q(e, ["releases"]) && Array.isArray(e.releases) && e.releases.length <= 530);
 	let t = /* @__PURE__ */ new Set(), n = 0, r = 0;
 	return Object.freeze(e.releases.map((e) => Q(e, [
 		"tag",
 		"prerelease",
 		"name"
-	]) ? (Ja(Xa(e) && !t.has(e.tag) && ++r <= Ka), t.add(e.tag), Object.freeze({
+	]) ? (Qa(eo(e) && !t.has(e.tag) && ++r <= Xa), t.add(e.tag), Object.freeze({
 		tag: e.tag,
 		prerelease: e.prerelease,
 		name: e.name
-	})) : (Ja(Q(e, ["tag", "prerelease"]) && typeof e.prerelease == "boolean" && (e.prerelease ? fa(e.tag) : da(e.tag)) && !t.has(e.tag) && ++n <= Ga), t.add(e.tag), Object.freeze({
+	})) : (Qa(Q(e, ["tag", "prerelease"]) && typeof e.prerelease == "boolean" && (e.prerelease ? ga(e.tag) : ha(e.tag)) && !t.has(e.tag) && ++n <= Ya), t.add(e.tag), Object.freeze({
 		tag: e.tag,
 		prerelease: e.prerelease
 	}))));
 }
-async function Qa(e, { signal: t, timeoutMs: n = 725e3 } = {}) {
+async function no(e, { signal: t, timeoutMs: n = 725e3 } = {}) {
 	let r = new AbortController(), i = () => r.abort();
 	t?.addEventListener("abort", i, { once: !0 }), t?.aborted && i();
 	let a = setTimeout(i, n), o, s = new Promise((e, t) => {
@@ -16774,22 +17050,22 @@ async function Qa(e, { signal: t, timeoutMs: n = 725e3 } = {}) {
 	});
 	r.signal.addEventListener("abort", o, { once: !0 });
 	try {
-		return Ja(!r.signal.aborted), await Promise.race([s, (async () => {
+		return Qa(!r.signal.aborted), await Promise.race([s, (async () => {
 			let t = await e.fetchWithAuth("/api/panel_assistant/usb/releases", {
 				method: "GET",
 				redirect: "error",
 				signal: r.signal
 			});
-			Ja(t.headers.get("content-type")?.split(";")[0].trim() === "application/json");
-			let n = await Ha(t, qa, r.signal);
-			return Za(JSON.parse(await n.text()));
+			Qa(t.headers.get("content-type")?.split(";")[0].trim() === "application/json");
+			let n = await Ka(t, Za, r.signal);
+			return to(JSON.parse(await n.text()));
 		})()]);
 	} finally {
 		clearTimeout(a), t?.removeEventListener("abort", i), r.signal.removeEventListener("abort", o), r.abort();
 	}
 }
 // src/ha-install-panel.mjs
-var $a = class extends HTMLElement {
+var ro = class extends HTMLElement {
 	#e;
 	get #t() {
 		return u("haInstall", this.#e?.language);
@@ -16856,7 +17132,7 @@ var $a = class extends HTMLElement {
 		let n = new AbortController();
 		this.#c = n;
 		try {
-			let e = await Qa(this.#e, { signal: n.signal });
+			let e = await no(this.#e, { signal: n.signal });
 			if (this.#c !== n) return;
 			this.#u = e, this.#l = e.length ? "ready" : "empty";
 			let t = this.shadowRoot.querySelector("#release-choices");
@@ -16899,7 +17175,7 @@ var $a = class extends HTMLElement {
 		if (!(e === "" ? this.#u[0] : this.#u.find((t) => t.tag === e)) || !this.isConnected || this.#i) return;
 		this.#o?.cancel(), this.#o = void 0;
 		let t;
-		t = Wa(this.#e, this.#r ?? this.#n?.config?.installer_url, {
+		t = Ja(this.#e, this.#r ?? this.#n?.config?.installer_url, {
 			rcTag: e || null,
 			language: a(this.#e?.language),
 			onState: (e) => {
@@ -16912,4 +17188,4 @@ var $a = class extends HTMLElement {
 		});
 	}
 };
-customElements.get("panel-assistant-usb-install") || customElements.define("panel-assistant-usb-install", $a);
+customElements.get("panel-assistant-usb-install") || customElements.define("panel-assistant-usb-install", ro);

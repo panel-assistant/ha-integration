@@ -21,6 +21,7 @@ from hypothesis import strategies as st
 
 from custom_components.panel_assistant import sidebar_report as sr
 from custom_components.panel_assistant.const import DOMAIN
+from custom_components.panel_assistant.support_links import report_issue_url
 
 _send = inspect.unwrap(sr.ws_sidebar_report_send)
 
@@ -160,7 +161,11 @@ def test_send_is_idempotent_and_scoped_to_the_reviewer(scope, token, other, refe
     owner = _Conn(scope[0], scope[1])
     for _ in range(2):
         _run_send(hass, owner, scope[2], token)
-    assert owner.results == [(7, {"reference": reference})] * 2
+    receipt = {
+        "reference": reference,
+        "issue_url": report_issue_url(reference, title="Panel problem"),
+    }
+    assert owner.results == [(7, receipt)] * 2
     assert owner.errors == []
     if other != scope:
         stranger = _Conn(other[0], other[1])

@@ -24,6 +24,7 @@ from homeassistant.helpers import device_registry as dr
 from .const import DOMAIN
 from .panel_names import panel_display_name
 from .runtime import async_get_log_router
+from .support_links import report_issue_url
 from .support_report import (
     async_send_support_report,
     async_upload_support_report,
@@ -150,6 +151,18 @@ def ws_sidebar_report(
     )
 
 
+@callback
+def _send_receipt(connection: ActiveConnection, msg_id: int, reference: str) -> None:
+    """Answer the reference and the GitHub issue that already names it."""
+    connection.send_result(
+        msg_id,
+        {
+            "reference": reference,
+            "issue_url": report_issue_url(reference, title="Panel problem"),
+        },
+    )
+
+
 @require_admin
 @websocket_command(
     {
@@ -173,7 +186,7 @@ async def ws_sidebar_report_send(
         connection.send_error(msg["id"], "stale_report", "Open a new report preview.")
         return
     if preview.reference is not None:
-        connection.send_result(msg["id"], {"reference": preview.reference})
+        _send_receipt(connection, msg["id"], preview.reference)
         return
     failure = _connection_failure(hass, msg["entry_id"])
     if failure is None:
@@ -198,7 +211,7 @@ async def ws_sidebar_report_send(
     if reference is None:
         connection.send_error(msg["id"], "send_failed", "The report could not be sent.")
         return
-    connection.send_result(msg["id"], {"reference": reference})
+    _send_receipt(connection, msg["id"], reference)
 
 
 @require_admin
