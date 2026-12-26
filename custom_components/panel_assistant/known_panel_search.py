@@ -12,8 +12,8 @@ so their Discovered cards are waiting without anyone opening Add integration:
   time the add-panel form gives it (`_MIGRATION_LOOKUP_SECONDS`);
 - an address Panel Assistant already has an entry for is never contacted, and a
   card already offered or ignored is not raised again;
-- stopped by Home Assistant stopping, by the last panel entry unloading, and by
-  the owner turning it off.
+- stopped by Home Assistant stopping, by the last panel entry unloading, being
+  removed or being disabled, and by the owner turning it off.
 
 The search raises its cards through the same discovery step as Add integration,
 so the two cannot disagree about what is offered.
@@ -204,6 +204,11 @@ class KnownPanelSearch:
             or self._timer is not None
             or self._task is not None
             or self._stopping
+            # A panel that never loaded has no unload to stop the search. One added
+            # or enabled later arms it again.
+            or not self._hass.config_entries.async_entries(
+                DOMAIN, include_ignore=False, include_disabled=False
+            )
         ):
             return
         now = dt_util.utcnow()

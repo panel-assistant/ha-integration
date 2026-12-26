@@ -14,9 +14,10 @@ from typing import Any
 from unittest.mock import AsyncMock, patch
 
 import pytest
-from homeassistant.config_entries import ConfigEntryDisabler
+from homeassistant.config_entries import ConfigEntryDisabler, ConfigEntryState
 from homeassistant.const import EVENT_HOMEASSISTANT_STARTED, EVENT_HOMEASSISTANT_STOP
 from homeassistant.core import CoreState, HomeAssistant
+from homeassistant.exceptions import ConfigEntryNotReady
 from homeassistant.setup import async_setup_component
 from pytest_homeassistant_custom_component.common import (
     MockConfigEntry,
@@ -67,14 +68,18 @@ def _known_panels(hass: HomeAssistant, adb_open: SimpleNamespace) -> None:
 
 
 async def _start(hass: HomeAssistant, *, entry: bool = False, user_id: str = "") -> Any:
-    """Start Home Assistant with Panel Assistant set up, as a restart does."""
+    """Start Home Assistant with one panel, as a restart does.
+
+    Unless a test needs that panel loaded, it is one still waiting to load.
+    """
     hass.set_state(CoreState.not_running)
-    loaded = None
     if entry:
         loaded = await _load(hass, user_id)
     else:
         assert await async_setup_component(hass, DOMAIN, {})
         await hass.async_block_till_done()
+        loaded = MockConfigEntry(domain=DOMAIN, state=ConfigEntryState.SETUP_RETRY)
+        loaded.add_to_hass(hass)
     hass.set_state(CoreState.running)
     hass.bus.async_fire(EVENT_HOMEASSISTANT_STARTED)
     await hass.async_block_till_done(wait_background_tasks=True)
@@ -194,6 +199,42 @@ async def test_unloading_panel_assistant_stops_the_waiting_search(
 
     lag.assert_not_called()
     assert adb_open.asked == []
+
+
+@pytest.mark.parametrize("gone", ["kept", "removed", "disabled"])
+async def test_search_needs_a_panel_that_is_still_wanted(
+    hass: HomeAssistant, hass_storage, adb_open: SimpleNamespace, lag, clock, gone: str
+) -> None:
+    """A panel that never loaded has no unload, so its removal is seen when due."""
+    _owner_chose(hass_storage, True)
+    _known_panels(hass, adb_open)
+    entry = MockConfigEntry(domain=DOMAIN)
+    entry.add_to_hass(hass)
+    with patch(
+        "custom_components.panel_assistant.async_setup_entry",
+        AsyncMock(side_effect=ConfigEntryNotReady),
+    ):
+        hass.set_state(CoreState.not_running)
+        assert await async_setup_component(hass, DOMAIN, {})
+        await hass.async_block_till_done()
+        assert entry.state is ConfigEntryState.SETUP_RETRY
+        hass.set_state(CoreState.running)
+        hass.bus.async_fire(EVENT_HOMEASSISTANT_STARTED)
+        await hass.async_block_till_done(wait_background_tasks=True)
+        await clock.advance(START_DELAY / 2)
+
+        if gone == "removed":
+            await hass.config_entries.async_remove(entry.entry_id)
+        elif gone == "disabled":
+            await hass.config_entries.async_set_disabled_by(
+                entry.entry_id, ConfigEntryDisabler.USER
+            )
+        await clock.advance(START_DELAY)
+
+    if gone == "kept":
+        assert sorted(adb_open.asked) == ["192.168.1.11", "192.168.1.30"]
+    else:
+        assert adb_open.asked == []
 
 
 async def test_a_reload_keeps_the_wait_counted_from_start(
