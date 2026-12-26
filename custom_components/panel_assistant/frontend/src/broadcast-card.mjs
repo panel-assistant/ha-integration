@@ -116,7 +116,8 @@ class BroadcastCard extends HTMLElement {
   #live = null;
   // [message key, values] for the status line.
   #message = null;
-  // How the last broadcast ended in each room it went to, by room id.
+  // How the last broadcast ended in each area it went to: by tile key, then by room id, for every panel
+  // the area had at the press, the offline ones included.
   #results = new Map();
   #listening = false;
   #$ = id => this.shadowRoot.querySelector(`#${id}`);
@@ -260,10 +261,12 @@ class BroadcastCard extends HTMLElement {
 
   // The line under an area's name: how many panels it has, or how the last broadcast ended there. Panels
   // that end differently are never folded into one answer: those that missed it are named.
-  #line({ rooms }) {
+  #line({ key, rooms }) {
     const messages = this.#messages;
-    const ended = rooms.some(room => this.#results.has(room.id));
-    const known = rooms.map(room => ({ room, result: this.#results.get(room.id) ?? (room.available ? null : 'offline') })).filter(({ result }) => result);
+    // An area that gained or lost a panel since the press is no longer the one that was spoken to.
+    const results = this.#results.get(key);
+    const ended = results?.size === rooms.length && rooms.every(room => results.has(room.id));
+    const known = rooms.map(room => ({ room, result: ended ? results.get(room.id) : room.available ? null : 'offline' })).filter(({ result }) => result);
     const missed = known.filter(({ result }) => !RESULT_QUIET.has(result));
     const say = result => messages[RESULT_TEXT[result]];
     const text = missed.length ? (missed.length === rooms.length && missed.every(({ result }) => result === missed[0].result) ? say(missed[0].result)
@@ -290,7 +293,8 @@ class BroadcastCard extends HTMLElement {
     this.#results.clear();
     this.#message = !rooms.length ? ['pickRoom'] : connection.connected === false ? ['connectionLost'] : null;
     if (!this.#message) {
-      this.#live = { phase: 'starting', pointer, rooms, connection, source: this.#ownRoom, pending: [], framer: createFramer(), frames: 0, maxSeconds: 60 };
+      const groups = this.#groups().filter(group => group.rooms.some(room => rooms.includes(room)));
+      this.#live = { phase: 'starting', pointer, rooms, groups, connection, source: this.#ownRoom, pending: [], framer: createFramer(), frames: 0, maxSeconds: 60 };
       if (this.#live.source) {
         // The app is asked to talk only once this start is taken: what is said then plays in these rooms alone.
         speaking = this.#live;
@@ -384,7 +388,8 @@ class BroadcastCard extends HTMLElement {
       if (live.source) { live.asked = true; askPanel('broadcastTalk'); }
       this.#send(live);
     } else if (event.kind === 'end') {
-      for (const { id } of live.rooms) this.#results.set(id, event.heard?.includes(id) ? 'heard' : RESULT_TEXT[event.rooms[id]] ? event.rooms[id] : 'failed');
+      const result = room => (!live.rooms.includes(room) ? 'offline' : event.heard?.includes(room.id) ? 'heard' : RESULT_TEXT[event.rooms[room.id]] ? event.rooms[room.id] : 'failed');
+      for (const { key, rooms } of live.groups) this.#results.set(key, new Map(rooms.map(room => [room.id, result(room)])));
       this.#close(this.#message);
     }
   }

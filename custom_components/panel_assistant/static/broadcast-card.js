@@ -1007,18 +1007,18 @@ var R = class extends HTMLElement {
 		}
 		return [...e.values()].sort((e, t) => e.name.localeCompare(t.name));
 	}
-	#E({ rooms: e }) {
-		let t = this.#a, n = e.some((e) => this.#m.has(e.id)), r = e.map((e) => ({
+	#E({ key: e, rooms: t }) {
+		let n = this.#a, r = this.#m.get(e), i = r?.size === t.length && t.every((e) => r.has(e.id)), a = t.map((e) => ({
 			room: e,
-			result: this.#m.get(e.id) ?? (e.available ? null : "offline")
-		})).filter(({ result: e }) => e), i = r.filter(({ result: e }) => !O.has(e)), a = (e) => t[T[e]];
+			result: i ? r.get(e.id) : e.available ? null : "offline"
+		})).filter(({ result: e }) => e), o = a.filter(({ result: e }) => !O.has(e)), s = (e) => n[T[e]];
 		return {
-			ended: n,
-			text: i.length ? i.length === e.length && i.every(({ result: e }) => e === i[0].result) ? a(i[0].result) : i.map(({ room: e, result: n }) => u(t.result, {
+			ended: i,
+			text: o.length ? o.length === t.length && o.every(({ result: e }) => e === o[0].result) ? s(o[0].result) : o.map(({ room: e, result: t }) => u(n.result, {
 				room: e.name,
-				result: a(n)
-			})).join(", ") : n ? a(r.some(({ result: e }) => e === "played") ? "played" : "heard") : l(t, "panels", "panels", e.length, { count: e.length }),
-			look: n ? `result${i.length ? " dot" : ""}${i.some(({ result: e }) => e !== "muted") ? " lost" : ""}` : null
+				result: s(t)
+			})).join(", ") : i ? s(a.some(({ result: e }) => e === "played") ? "played" : "heard") : l(n, "panels", "panels", t.length, { count: t.length }),
+			look: i ? `result${o.length ? " dot" : ""}${o.some(({ result: e }) => e !== "muted") ? " lost" : ""}` : null
 		};
 	}
 	#D() {
@@ -1038,17 +1038,23 @@ var R = class extends HTMLElement {
 			return;
 		}
 		let n = t.filter((e) => this.#k(e)), { connection: r } = this.#e;
-		this.#m.clear(), this.#p = n.length ? r.connected === !1 ? ["connectionLost"] : null : ["pickRoom"], this.#p ? n.length || this.#x() : (this.#f = {
-			phase: "starting",
-			pointer: e,
-			rooms: n,
-			connection: r,
-			source: this.#c,
-			pending: [],
-			framer: v(),
-			frames: 0,
-			maxSeconds: 60
-		}, this.#f.source ? (I = this.#f, this.#N(this.#f)) : (this.#f.context = new AudioContext(), this.#f.context.resume().catch(() => {}), this.#M(this.#f))), this.#B();
+		if (this.#m.clear(), this.#p = n.length ? r.connected === !1 ? ["connectionLost"] : null : ["pickRoom"], this.#p) n.length || this.#x();
+		else {
+			let t = this.#T().filter((e) => e.rooms.some((e) => n.includes(e)));
+			this.#f = {
+				phase: "starting",
+				pointer: e,
+				rooms: n,
+				groups: t,
+				connection: r,
+				source: this.#c,
+				pending: [],
+				framer: v(),
+				frames: 0,
+				maxSeconds: 60
+			}, this.#f.source ? (I = this.#f, this.#N(this.#f)) : (this.#f.context = new AudioContext(), this.#f.context.resume().catch(() => {}), this.#M(this.#f));
+		}
+		this.#B();
 	}
 	#j = ({ data: e }) => {
 		let t = JSON.parse(e), n = this.#f;
@@ -1103,7 +1109,8 @@ var R = class extends HTMLElement {
 		if (this.#f === e) {
 			if (t.kind === "ready") e.handler = t.handler, e.maxSeconds = t.max_seconds, e.source && (e.asked = !0, P("broadcastTalk")), this.#F(e);
 			else if (t.kind === "end") {
-				for (let { id: n } of e.rooms) this.#m.set(n, t.heard?.includes(n) ? "heard" : T[t.rooms[n]] ? t.rooms[n] : "failed");
+				let n = (n) => e.rooms.includes(n) ? t.heard?.includes(n.id) ? "heard" : T[t.rooms[n.id]] ? t.rooms[n.id] : "failed" : "offline";
+				for (let { key: t, rooms: r } of e.groups) this.#m.set(t, new Map(r.map((e) => [e.id, n(e)])));
 				this.#R(this.#p);
 			}
 		}

@@ -734,6 +734,43 @@ test('an area with one panel offline names it, still works, and is spoken to thr
   assert.deepEqual(page.tiles()[0], ['Bedroom', 'Door: Offline']);
 });
 
+test('a panel that was offline at the press still counts as missed once it is back', async () => {
+  const home = HOME();
+  home.rooms[1].available = false;
+  const page = await mount(home);
+  await page.press();
+  page.speak();
+  // The card reads the list again when a broadcast ends, and by then the panel has returned.
+  home.rooms[1].available = true;
+  await page.end({ h: 'played', x: 'played', b: 'played' }, ['h', 'x', 'b']);
+  assert.deepEqual(page.tiles(), [['Bedroom', 'Door: Offline'], ['Hall', 'Played'], ['Loose', 'Played']]);
+  await page.press();
+  page.speak();
+  await page.end({ h: 'played', d: 'played', x: 'played', b: 'played' }, ['h', 'd', 'x', 'b']);
+  assert.deepEqual(page.tiles()[0], ['Bedroom', 'Played'], 'the next broadcast reaches it');
+});
+
+test('an area whose panels change after a broadcast claims no result; the others keep theirs', async () => {
+  const home = HOME();
+  const page = await mount(home);
+  page.$('areas').children[1].fire('click');
+  await page.press();
+  page.speak();
+  await page.end({ d: 'played', b: 'played', x: 'played' }, ['d', 'b', 'x']);
+  assert.deepEqual(page.tiles(), [['Bedroom', 'Played'], ['Hall', '1 panel'], ['Loose', 'Played']]);
+  const move = moves => {
+    const moved = Object.entries(moves).map(([device, area_id]) => [device, { ...home.devices[device], area_id }]);
+    page.card.hass = { ...page.hass, devices: { ...home.devices, ...Object.fromEntries(moved) } };
+  };
+  move({ 'device-d': 'hall' });
+  assert.deepEqual(page.tiles(), [['Bedroom', '1 panel'], ['Hall', '2 panels'], ['Loose', 'Played']], 'Hall was left out and Bedroom lost a panel');
+  assert.deepEqual(page.results(), ['Loose: Played']);
+  move({ 'device-h': 'bed' });
+  assert.deepEqual(page.tiles(), [['Bedroom', '3 panels'], ['Loose', 'Played']], 'a panel that heard nothing joined Bedroom');
+  move({ 'device-d': 'hall', 'device-h': 'bed' });
+  assert.deepEqual(page.tiles(), [['Bedroom', '2 panels'], ['Hall', '1 panel'], ['Loose', 'Played']], 'as many panels as before, but not the same ones');
+});
+
 test('the tiles follow a panel that moves to another area and an area that is renamed', async () => {
   const home = HOME();
   const page = await mount(home);
