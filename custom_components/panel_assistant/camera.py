@@ -13,6 +13,7 @@ from homeassistant.components.camera import Camera, CameraEntityFeature
 from homeassistant.components.stream import Stream
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.entity import EntityPlatformState
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
@@ -22,9 +23,12 @@ from .const import DOMAIN, help_url
 from .native import NativeEntity, async_setup_native_platform
 from .panel_names import panel_display_name
 from .runtime import HaPaneldConfigEntry
-from .transport_sessions import PanelSession
+from .transport_protocol import OUTCOME_APPLIED
+from .transport_sessions import PanelSession, session_manages
+from .ui_relay import async_manage
 
 _LOGGER = logging.getLogger(__name__)
+SCREENSHOT_INTERVAL = 10.0
 
 
 async def async_setup_entry(
@@ -36,12 +40,74 @@ async def async_setup_entry(
 
     def factory(
         entry_id: str, session: PanelSession, descriptor: Mapping[str, Any]
-    ) -> NativeCamera:
+    ) -> NativeCamera | ScreenshotCamera:
+        if descriptor["channel"] == "screenshot":
+            return ScreenshotCamera(entry_id, session, descriptor)
         return NativeCamera(entry, session, descriptor)
 
     async_setup_native_platform(
         hass, entry, Platform.CAMERA, async_add_entities, factory
     )
+
+
+class ScreenshotCamera(NativeEntity, Camera):
+    """What is on the panel's screen, captured afresh for every request.
+
+    A camera rather than an image: a dashboard asks a camera for its picture
+    again and again, but goes on showing the one an image entity gave it.
+    Nothing is kept here, so a panel that does not answer gives no picture.
+    """
+
+    # A viewed camera is polled at this interval, and each picture is a capture.
+    _attr_frame_interval = SCREENSHOT_INTERVAL
+
+    def __init__(
+        self, entry_id: str, session: PanelSession, descriptor: Mapping[str, Any]
+    ) -> None:
+        NativeEntity.__init__(self, entry_id, session, descriptor)
+        Camera.__init__(self)
+        self.content_type = "image/png"
+
+    @property
+    def available(self) -> bool:
+        """Offer a picture only while the panel can be asked for one now.
+
+        Never once Core removes it: a stream somebody left open still asks.
+        """
+        session = self.session
+        return (
+            self._platform_state is not EntityPlatformState.REMOVED
+            and session is not None
+            and session.full_sync_complete
+            and session_manages(session)
+            and super().available
+        )
+
+    async def async_camera_image(
+        self, width: int | None = None, height: int | None = None
+    ) -> bytes | None:
+        """Ask the panel for its screen; a panel that has gone gives nothing."""
+        session = self.session
+        if session is None or not self.available:
+            return None
+        try:
+            outcome, image = await async_manage(
+                self.hass, session, "screenshot", {}, None
+            )
+        except HomeAssistantError:
+            return None
+        if (
+            outcome.outcome != OUTCOME_APPLIED
+            or self.session is not session
+            or not self.available
+        ):
+            return None
+        return image
+
+    @callback
+    def async_entity_id_changed(self, old_entity_id: str) -> None:
+        """Opt this class's lifecycle override in to in-place renames too."""
+        super().async_entity_id_changed(old_entity_id)
 
 
 class NativeCamera(NativeEntity, Camera):

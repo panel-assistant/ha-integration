@@ -6,6 +6,7 @@ Each section is what Home Assistant shows in its update dialog: a short, friendl
 
 ## 1.1.0-rc2
 
+- **See what a panel is showing.** Two new entities, both off until you turn them on: **Screenshot**, a camera that takes a new picture each time it is asked, and **Current page**, the dashboard page on the panel's screen. Anyone who can see the Screenshot entity can see the panel's screen. Panels need the 1.1.0-rc2 app.
 - **A panel that can no longer sign in says so.** When Home Assistant refuses a panel's sign-in, Repairs now names the panel and tells you to sign it in again. Before, the panel could look fine in Panel Assistant.
 - **Keep every entity a dashboard has used.** A new switch for each dashboard, off by default: with it on, an entity stays available to the panels after the dashboard stops using it. **Clear learned observations** still removes them.
 - **An update that won't fit is stopped before it starts.** Panel Assistant checks a panel's free storage first, says what to do when there isn't enough, and warns you in Repairs before a panel gets that full. Panels need the 1.1.0-rc2 app to report how much they can take.
