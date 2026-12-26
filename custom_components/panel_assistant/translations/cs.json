@@ -3728,10 +3728,6 @@
         }
       }
     },
-    "tls_1_3_app_update_required": {
-      "title": "{panel} needs an app update to connect to Home Assistant",
-      "description": "The controls and sidebar page for {panel} are unavailable in Home Assistant until the panel app is updated.\n\n{panel} runs Android 8 or 9 and cannot connect to {home_assistant}, which requires TLS 1.3. Because the panel has no live session, Home Assistant cannot push the update automatically.\n\n1. Download the latest Panel Assistant APK from [release notes]({releases_url}). If the panel has root or the root helper, enable APK upload on its [Install page]({panel_install}) and install the APK there. On panels without root or the root helper, install the APK in place from a computer over ADB (`adb install -r`) so settings and sign-in stay intact.\n2. Wait for the updated panel to reconnect. This Repair then goes away."
-    },
     "ha_certificate_untrusted": {
       "title": "Panel {panel} nedůvěřuje certifikátu systému Home Assistant",
       "description": "Zatímco se Panel Assistant pokouší obnovit připojení, nejsou v Home Assistant dostupné ovládací prvky panelu {panel} ani jeho stránka v postranním panelu. Můžete počkat, až tento pokus skončí.\n\nPanel je přihlášený, ale nedaří se mu ověřit certifikát zabezpečeného připojení k Home Assistant. Panel Assistant se snaží panelu předat certifikát přes Android Debug Bridge (ADB). Opětovné přihlášení nepomůže.\n\n1. Počkejte, až se panel znovu připojí. Tato oprava pak zmizí.\n2. Pokud se panel nepřipojí, zkontrolujte [adresu Home Assistant nastavenou na panelu]({panel_connection})."
