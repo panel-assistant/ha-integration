@@ -27,6 +27,7 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 
 from .device_areas import entity_area_id
+from .transport_sessions import async_get_sessions
 
 if TYPE_CHECKING:
     from .assist_satellite import PanelAssistSatellite
@@ -42,15 +43,22 @@ CLAIM_WINDOW: Final = 0.25
 ERR_DUPLICATE_WAKE_UP: Final = "duplicate_wake_up_detected"
 
 
+@dataclass(frozen=True, slots=True)
+class _Claim:
+    """How well one panel heard the wake word, on the session that said so."""
+
+    session: str | None
+    rank: tuple[float, float]
+    verdict: asyncio.Future[bool]
+
+
 @dataclass(slots=True)
 class _Contest:
     """The claims on one wake word, heard in one area."""
 
     area_id: str
     opened: float
-    claims: dict[str, tuple[tuple[float, float], asyncio.Future[bool]]] = field(
-        default_factory=dict
-    )
+    claims: dict[str, _Claim] = field(default_factory=dict)
     timer: asyncio.TimerHandle | None = None
 
 
@@ -140,8 +148,13 @@ class BestHeard:
                 return verdict
             contest = self._contests[phrase] = _Contest(area_id, loop.time())
             contest.timer = loop.call_later(CLAIM_WINDOW, self._decide, phrase)
+        replaced = contest.claims.get(entry_id)
+        if replaced is not None and not replaced.verdict.done():
+            replaced.verdict.set_result(False)
         # The score only settles equal levels: nearly every wake scores 0.97 to 1.
-        contest.claims[entry_id] = ((claim["level"], claim["score"]), verdict)
+        contest.claims[entry_id] = _Claim(
+            self._session(entry_id), (claim["level"], claim["score"]), verdict
+        )
         _LOGGER.debug(
             "%s heard %r after %d ms: %s",
             entry_id,
@@ -159,16 +172,32 @@ class BestHeard:
 
     @callback
     def _decide(self, phrase: str) -> None:
-        """Let the best heard panel answer; a panel that left cannot win."""
+        """Let the best heard panel answer.
+
+        A panel that left cannot win, nor can one through a connection it has
+        since replaced: its turn ended with that connection.
+        """
         contest = self._contests.pop(phrase)
         if contest.timer is not None:
             contest.timer.cancel()
         waiting = {
             entry_id: claim
             for entry_id, claim in contest.claims.items()
-            if not claim[1].done()
+            if not claim.verdict.done()
         }
-        best = max(waiting, key=lambda entry_id: waiting[entry_id][0], default=None)
+        best = max(
+            (
+                entry_id
+                for entry_id, claim in waiting.items()
+                if claim.session == self._session(entry_id)
+            ),
+            key=lambda entry_id: waiting[entry_id].rank,
+            default=None,
+        )
         _LOGGER.debug("%s answers %r", best, phrase)
-        for entry_id, (_rank, verdict) in waiting.items():
-            verdict.set_result(entry_id == best)
+        for entry_id, claim in waiting.items():
+            claim.verdict.set_result(entry_id == best)
+
+    def _session(self, entry_id: str) -> str | None:
+        session = async_get_sessions(self._hass).get(entry_id)
+        return None if session is None else session.token

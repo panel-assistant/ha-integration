@@ -635,10 +635,17 @@ def ws_voice_run(
 
     async def _answer() -> None:
         if verdict is not None:
-            if not await verdict:
-                connection.send_error(
-                    msg["id"], ERR_DUPLICATE_WAKE_UP, "Another panel answers."
-                )
+            answers = False
+            try:
+                answers = await verdict
+            finally:
+                # Also when the panel gave way itself: it keeps what it heard
+                # until its request is answered.
+                if not answers:
+                    connection.send_error(
+                        msg["id"], ERR_DUPLICATE_WAKE_UP, "Another panel answers."
+                    )
+            if not answers:
                 return
             connection.send_result(msg["id"], {"handler_id": handler_id})
         await satellite.async_run(run)
