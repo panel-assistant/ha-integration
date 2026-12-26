@@ -3873,12 +3873,14 @@
           "voice": "Voz",
           "support": "Support",
           "undo_replacement": "Undo the replacement",
-          "shelly_buttons": "Botões da Shelly"
+          "shelly_buttons": "Botões da Shelly",
+          "local_https": "Local HTTPS"
         },
         "menu_option_descriptions": {
           "remove_app": "Devolve o ecrã inicial à aplicação de ecrã inicial do próprio painel e, depois, desinstala a aplicação Panel Assistant.",
           "undo_replacement": "Gives this panel's name, area and entities back to the panel it replaced.",
-          "shelly_buttons": "Oculte ou mostre os botões flutuantes da Shelly sobre o painel."
+          "shelly_buttons": "Oculte ou mostre os botões flutuantes da Shelly sobre o painel.",
+          "local_https": "Serve Home Assistant over local HTTPS on port 8124 for new panels, without changing Home Assistant's own settings."
         }
       },
       "onboarding": {
@@ -3949,6 +3951,16 @@
         "data": {
           "shelly_overlay": "Botões da Shelly no painel"
         }
+      },
+      "local_https": {
+        "title": "Local HTTPS",
+        "description": "Start a separate local HTTPS listener on TCP port 8124 for compatible new panels, so features that require a secure connection work on your local network. Home Assistant's own HTTP port, security settings, and existing panels do not change, and no extra certificate step is needed.",
+        "data": {
+          "local_https": "Enable local HTTPS for new panels"
+        },
+        "data_description": {
+          "local_https": "Applies to this Home Assistant installation. Existing panels keep their current Home Assistant address."
+        }
       }
     },
     "error": {
@@ -3992,7 +4004,10 @@
       "send_failed": "The report could not be sent. Select Submit to try again, or choose Manual to copy the report yourself.",
       "replacement_busy": "Home Assistant is still saving the last change to this panel, or the panel is being updated. Wait a minute, then try again.",
       "panel_busy": "Outra operação já está a alterar este painel. Tente novamente quando terminar.",
-      "shelly_overlay_failed": "O Home Assistant não conseguiu alterar os botões da Shelly neste painel. Verifique se o painel está ligado e tente novamente."
+      "shelly_overlay_failed": "O Home Assistant não conseguiu alterar os botões da Shelly neste painel. Verifique se o painel está ligado e tente novamente.",
+      "local_https_port_in_use": "Panel Assistant could not listen on TCP port 8124 because another service is already using it. Nothing was changed.",
+      "local_https_no_address": "Panel Assistant found no private network address within Home Assistant's HTTP bind scope to listen on. Nothing was changed.",
+      "local_https_failed": "Panel Assistant could not update or start its local HTTPS listener. Check Home Assistant's log and free storage space, then try again."
     },
     "abort": {
       "store_prerelease_on": "Os pré-lançamentos estão ativados na loja.\n\n[Abrir o Panel Assistant na loja]({store_url})",
@@ -4003,7 +4018,8 @@
       "removed_entry_deleted": "Panel Assistant was removed and the panel was deleted from Home Assistant.",
       "panel_connected": "The panel is set up and connected to Home Assistant.",
       "replacement_undone": "The old panel is {panel} again. To keep using the other panel, add it to Panel Assistant.",
-      "replacement_changed": "This replacement can no longer be undone, so nothing was changed."
+      "replacement_changed": "This replacement can no longer be undone, so nothing was changed.",
+      "local_https_core_ssl": "Home Assistant already serves HTTPS on its own port, so Panel Assistant does not need a separate local HTTPS listener. Home Assistant's own HTTPS settings were not changed."
     },
     "progress": {
       "authorize_adb": "Veja o ecrã de {panel}. Assinale **Permitir sempre a partir deste computador** (Always allow from this computer) e toque em **Permitir** (Allow). O Android pode identificar o Home Assistant como um computador.\n\nO processo prossegue automaticamente assim que autorizar no painel.",

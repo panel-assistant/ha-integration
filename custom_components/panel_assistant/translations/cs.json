@@ -3873,12 +3873,14 @@
           "voice": "Hlas",
           "support": "Support",
           "undo_replacement": "Undo the replacement",
-          "shelly_buttons": "Tlačítka Shelly"
+          "shelly_buttons": "Tlačítka Shelly",
+          "local_https": "Local HTTPS"
         },
         "menu_option_descriptions": {
           "remove_app": "Vrátí domovskou obrazovku vlastnímu spouštěči panelu a poté aplikaci odinstaluje.",
           "undo_replacement": "Gives this panel's name, area and entities back to the panel it replaced.",
-          "shelly_buttons": "Skryjte nebo zobrazte plovoucí tlačítka Shelly přes přehled."
+          "shelly_buttons": "Skryjte nebo zobrazte plovoucí tlačítka Shelly přes přehled.",
+          "local_https": "Serve Home Assistant over local HTTPS on port 8124 for new panels, without changing Home Assistant's own settings."
         }
       },
       "onboarding": {
@@ -3949,6 +3951,16 @@
         "data": {
           "shelly_overlay": "Tlačítka Shelly na přehledu"
         }
+      },
+      "local_https": {
+        "title": "Local HTTPS",
+        "description": "Start a separate local HTTPS listener on TCP port 8124 for compatible new panels, so features that require a secure connection work on your local network. Home Assistant's own HTTP port, security settings, and existing panels do not change, and no extra certificate step is needed.",
+        "data": {
+          "local_https": "Enable local HTTPS for new panels"
+        },
+        "data_description": {
+          "local_https": "Applies to this Home Assistant installation. Existing panels keep their current Home Assistant address."
+        }
       }
     },
     "error": {
@@ -3992,7 +4004,10 @@
       "send_failed": "The report could not be sent. Select Submit to try again, or choose Manual to copy the report yourself.",
       "replacement_busy": "Home Assistant is still saving the last change to this panel, or the panel is being updated. Wait a minute, then try again.",
       "panel_busy": "Tento panel právě mění jiná operace. Zkuste to znovu po jejím dokončení.",
-      "shelly_overlay_failed": "Home Assistant nemohl na tomto panelu změnit tlačítka Shelly. Zkontrolujte, že je panel zapnutý, a zkuste to znovu."
+      "shelly_overlay_failed": "Home Assistant nemohl na tomto panelu změnit tlačítka Shelly. Zkontrolujte, že je panel zapnutý, a zkuste to znovu.",
+      "local_https_port_in_use": "Panel Assistant could not listen on TCP port 8124 because another service is already using it. Nothing was changed.",
+      "local_https_no_address": "Panel Assistant found no private network address within Home Assistant's HTTP bind scope to listen on. Nothing was changed.",
+      "local_https_failed": "Panel Assistant could not update or start its local HTTPS listener. Check Home Assistant's log and free storage space, then try again."
     },
     "abort": {
       "store_prerelease_on": "Předběžné verze jsou v obchodě povolené.\n\n[Otevřít Panel Assistant v obchodě]({store_url})",
@@ -4003,7 +4018,8 @@
       "removed_entry_deleted": "Panel Assistant byl odebrán a panel byl smazán z Home Assistant.",
       "panel_connected": "Panel je nastaven a připojen k Home Assistant.",
       "replacement_undone": "The old panel is {panel} again. To keep using the other panel, add it to Panel Assistant.",
-      "replacement_changed": "This replacement can no longer be undone, so nothing was changed."
+      "replacement_changed": "This replacement can no longer be undone, so nothing was changed.",
+      "local_https_core_ssl": "Home Assistant already serves HTTPS on its own port, so Panel Assistant does not need a separate local HTTPS listener. Home Assistant's own HTTPS settings were not changed."
     },
     "progress": {
       "authorize_adb": "Podívejte se na obrazovku panelu {panel}: zaškrtněte **Vždy povolit z tohoto počítače** a klepněte na **Povolit**. Android může Home Assistant označovat jako počítač.\n\nJakmile to panel povolí, bude se pokračovat samo.",

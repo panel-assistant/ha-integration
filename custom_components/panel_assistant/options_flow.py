@@ -43,6 +43,12 @@ from .const import (
     help_url,
 )
 from .ha_url import async_offer_ha_url
+from .local_https import (
+    CONF_LOCAL_HTTPS,
+    ERROR_CORE_SSL,
+    async_local_https_enabled,
+    async_set_local_https_enabled,
+)
 from .owner_report import owner_report_issue_url
 from .panel_names import panel_display_name
 from .panel_report import async_panel_report, panel_report_copy
@@ -102,7 +108,7 @@ class HaPaneldOptionsFlow(OptionsFlow):
         """Offer this panel's setup, updates and available ADB consent."""
         if self.context.get("source") == "onboarding":
             return await self.async_step_onboarding()
-        options = ["updates", "voice", SUPPORT_STEP]
+        options = ["updates", "voice", "local_https", SUPPORT_STEP]
         if has_shelly_launcher(self.config_entry):
             options.insert(2, "shelly_buttons")
         options.append("owner_report")
@@ -220,6 +226,31 @@ class HaPaneldOptionsFlow(OptionsFlow):
         return self.async_abort(
             reason=reason,
             description_placeholders={"store_url": setting["url"]},
+        )
+
+    async def async_step_local_https(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Turn Panel Assistant's local HTTPS listener on or off."""
+        api = self.hass.config.api
+        if api is not None and api.use_ssl:
+            return self.async_abort(reason="local_https_core_ssl")
+        errors: dict[str, str] = {}
+        enabled = await async_local_https_enabled(self.hass)
+        if user_input is not None:
+            enabled = bool(user_input[CONF_LOCAL_HTTPS])
+            error = await async_set_local_https_enabled(self.hass, enabled)
+            if error is None:
+                return self.async_create_entry(data=dict(self.config_entry.options))
+            if error == ERROR_CORE_SSL:
+                return self.async_abort(reason="local_https_core_ssl")
+            errors["base"] = error
+        return self.async_show_form(
+            step_id="local_https",
+            data_schema=vol.Schema(
+                {vol.Required(CONF_LOCAL_HTTPS, default=enabled): BooleanSelector()}
+            ),
+            errors=errors,
         )
 
     async def async_step_voice(
