@@ -15,7 +15,6 @@ from homeassistant.const import CONF_ADDRESS
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import issue_registry as ir
 
-from .app_identity import reports_package
 from .client import (
     is_newer_stable_version,
 )
@@ -392,8 +391,6 @@ async def async_clear_update_failure_if_installed(
     apk_delivered = False
     # The report names a build the panel has not reached: its Repair stays.
     owed: list[dict[str, Any]] = []
-    # The report names this build for the panel's other renderer: not reached.
-    other_renderer: list[dict[str, Any]] = []
     proved_record: dict[str, Any] | None = None
     store = _failure_store(hass)
 
@@ -420,14 +417,39 @@ async def async_clear_update_failure_if_installed(
                 if snapshot.status is not None:
                     observed_renderer = running_renderer(snapshot.status)
 
+    def other_file(event: dict[str, Any]) -> bool:
+        """Whether this file of the running build is for the other engine.
+
+        Update proved the APK it delivered. Only indirect observations need the
+        failed transfer's engine.
+        """
+        observed = NOT_GIVEN if installed_artifact is not None else observed_renderer
+        artifact, target = event.get("artifact"), event.get("target_version")
+        expected = saved_target_renderer(artifact)
+        if observed in (NOT_GIVEN, expected) or not (
+            expected and isinstance(target, str)
+        ):
+            return False
+        saved = _saved_app_build(target, artifact)
+        return saved.version == installed_version and installed_code in (
+            None,
+            saved.code,
+        )
+
     def matches(
         event: dict[str, Any], record: dict[str, Any], *, successor: bool
     ) -> bool:
+        if other_file(event):
+            return False
         sha = installed_artifact.sha256 if installed_artifact is not None else None
         events = record.get("events")
         if sha is None and isinstance(events, list):
             for proof in reversed(events):
-                if not isinstance(proof, dict) or not _verified_app_bundle(proof):
+                if (
+                    not isinstance(proof, dict)
+                    or not _verified_app_bundle(proof)
+                    or (observed_renderer and other_file(proof))
+                ):
                     continue
                 target = proof.get("target_version")
                 if isinstance(target, str) and _matches_failed_app(
@@ -452,6 +474,7 @@ async def async_clear_update_failure_if_installed(
                 _saved_app_build(saved["target_version"], saved.get("artifact")).sha256
                 for saved in _unresolved_apk_updates(events)
                 if saved.get("owner_cleared") is not True
+                and not (observed_renderer and other_file(saved))
                 and _matches_failed_app(
                     saved,
                     installed_version,
@@ -473,11 +496,18 @@ async def async_clear_update_failure_if_installed(
             sha,
         )
 
+    def passed(event: dict[str, Any], record: dict[str, Any]) -> bool:
+        """Whether the panel runs this build, for either engine, or a newer one."""
+        return matches(event, record, successor=True) or other_file(event)
+
     def judged(events: object, record: dict[str, Any]) -> dict[str, Any] | None:
-        """The update that the running build answers for."""
+        """The update the running build answers for: the newest APK it proves."""
         if not isinstance(events, list):
             return None
-        if (sent := saved_apk_update(events)) is not None:
+        sent = saved_apk_update(
+            events, lambda event: matches(event, record, successor=verified_successor)
+        ) or saved_apk_update(events)
+        if sent is not None:
             return sent
         # A failure that names no build ends without the APK the owner cleared
         # before it, but only while the panel runs an older app. From that app on
@@ -489,9 +519,11 @@ async def async_clear_update_failure_if_installed(
                 for event in events
                 if isinstance(event, dict)
                 and isinstance(event.get("target_version"), str)
-            ]
+            ],
+            # Known not to run, a file for the other engine hides none that does.
+            lambda event: observed_renderer is None or not other_file(event),
         )
-        if sent is not None and matches(sent, record, successor=True):
+        if sent is not None and passed(sent, record):
             return sent
         return _latest_update(events)
 
@@ -500,8 +532,7 @@ async def async_clear_update_failure_if_installed(
     if read_home_proof is not None:
         async with store.lock:
             record = (await store.load()).get(issue_id, {})
-        events = record.get("events")
-        previous = judged(events, record)
+        previous = judged(record.get("events"), record)
         if requires_app_completion_proof(hass, issue_id, previous):
             if (
                 previous is None
@@ -548,53 +579,73 @@ async def async_clear_update_failure_if_installed(
             # What the owner cleared asks nothing of a newer delivery's proof.
             and (event is previous or event.get("owner_cleared") is not True)
         ]
-        # Update proved the APK it delivered. Only indirect observations
-        # need the failed transfer's engine. The store checks outstanding
-        # submissions separately against the delivered digest.
-        if installed_artifact is not None or observed_renderer is not NOT_GIVEN:
-            for event in updates:
-                artifact = event.get("artifact")
-                expected = saved_target_renderer(artifact)
-                target = event.get("target_version")
-                if not expected or not isinstance(target, str):
-                    continue
-                saved = _saved_app_build(target, artifact)
-                if saved.version != installed_version:
-                    continue
-                if installed_code is not None and saved.code != installed_code:
-                    continue
-                if not reports_package(installed_package, saved.package):
-                    return False
-                if installed_artifact is None and observed_renderer != expected:
-                    if event is previous:
-                        return False
-                    other_renderer.append(event)
+        if observed_renderer is None and any(other_file(event) for event in updates):
+            # Until the engine is known, one of them may be the file that runs.
+            return False
+        unanswered: list[dict[str, Any]] = []
         if requires_app_completion_proof(hass, issue_id, previous):
-            if not app_completed:
-                running = record is proved_record and not panel_operation_active(
-                    hass, entry_id
+            if not matches(previous, record, successor=verified_successor) or not (
+                app_completed
+                or (
+                    record is proved_record
+                    and not panel_operation_active(hass, entry_id)
                 )
-            else:
-                running = matches(previous, record, successor=verified_successor)
-            if not running:
+            ):
                 return False
-            apk_delivered = previous.get("replaces_awaited") is True
-            # The APK's proof is its own build's alone: every update recorded
-            # before it still needs its build, and so does a later one that
-            # sent no APK. A later APK attempt is the saved APK's to govern,
-            # unless the owner has cleared an update that was still unanswered.
-            at = updates.index(previous)
+            # The APK's proof is its own build's alone: every other update up to
+            # the last APK sent still needs its build, and so does a later one
+            # that chose no APK. A later attempt that sent none is that APK's to
+            # govern, unless the owner cleared an update still unanswered.
+            last = saved_apk_update(events)
+            sent = [event for event in events if isinstance(event, dict)]
+            unresolved = _unresolved_apk_updates(sent)
+            # One that still holds the other panels keeps its Repair, even with
+            # the version and code that the panel runs.
+            unanswered = [
+                event
+                for event in unresolved
+                # A Clear error marks the report, and its events once more follow.
+                if True not in (record.get("owner_cleared"), event.get("owner_cleared"))
+                and not matches(event, record, successor=True)
+            ]
+            # The wait ends with the last one that replaced it, once the panel is
+            # past it, unless one sent after that is still ahead of the panel.
+            replaced = [
+                index
+                for index, event in enumerate(sent)
+                if event.get("replaces_awaited") is True
+                and (
+                    event is previous
+                    or (event in unresolved and matches(event, record, successor=True))
+                )
+            ]
+            apk_delivered = bool(replaced) and not saved_apk_update(
+                sent[replaced[-1] + 1 :], lambda event: not passed(event, record)
+            )
+            governed = max(
+                index
+                for index, event in enumerate(updates)
+                if event is previous or event is last
+            )
             after_clear = any(
                 isinstance(event, dict) and event.get("owner_cleared") is True
                 for event in events
             )
-            updates = updates[:at] + [
+            updates = [
                 event
-                for event in updates[at + 1 :]
-                if "artifact" not in event or after_clear
+                for index, event in enumerate(updates)
+                if event is not previous
+                and (index <= governed or "artifact" not in event or after_clear)
             ]
 
         def reached(named: list[dict[str, Any]]) -> bool:
+            # One the owner cleared asks for no proof, whichever engine it is for.
+            if any(
+                event in unanswered
+                or (event.get("owner_cleared") is not True and other_file(event))
+                for event in named
+            ):
+                return False
             return updates_reached(
                 named,
                 installed_version,
@@ -604,16 +655,12 @@ async def async_clear_update_failure_if_installed(
             )
 
         # Every build the report's updates named, not the newest alone.
-        if other_renderer or not reached(updates):
+        if not reached(updates):
             owed = [
                 event
                 for event in events
                 if isinstance(event, dict)
-                and (
-                    event.get("kind") != "update"
-                    or event in other_renderer
-                    or not reached([event])
-                )
+                and (event.get("kind") != "update" or not reached([event]))
             ]
         return True
 
@@ -678,9 +725,13 @@ async def async_clear_update_failure_if_installed(
             proved,
             # ``proved`` is of the running build, and no older one installs over
             # it: a delivery of one is settled, for the other panels too, even
-            # while the Repair stays for a build the panel has not reached.
+            # while the Repair stays for a build the panel has not reached. One
+            # the owner cleared holds none of them, whichever engine it is for.
             retain_apk=lambda event, record: (
-                event in other_renderer or not matches(event, record, successor=True)
+                not (
+                    matches(event, record, successor=True)
+                    or (event.get("owner_cleared") is True and other_file(event))
+                )
             ),
             retain_repair=lambda: owed,
             after_save=settled,

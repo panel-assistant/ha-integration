@@ -375,10 +375,7 @@ class UpdateSequences(RuleBasedStateMachine):
         ]
 
         def waiting() -> list[str]:
-            held = any(
-                PAIRED in panel.unproven or panel.still_holds(PAIRED)
-                for panel in world.present()
-            )
+            held = any(PAIRED in panel.unproven for panel in world.present())
             return [
                 panel.name
                 for panel in world.present()

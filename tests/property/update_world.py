@@ -364,17 +364,6 @@ class FakePanel:
             default=None,
         )
 
-    def still_holds(self, build: Build) -> bool:
-        """Known gap: one it runs stays held under a newer one it never answered.
-
-        Only the newest build sent is compared with the one that runs, so the
-        report of an earlier one that was still open then goes with the newer.
-        """
-        return any(sent.build == build for sent in self.sent) and any(
-            sent.build in self.unproven and sent.build > build and sent.repair_stood
-            for sent in self.sent
-        )
-
     def lose_power(self) -> None:
         self._life += 1
         self._wants_connection = False

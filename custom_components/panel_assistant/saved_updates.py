@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
@@ -91,11 +92,14 @@ def saved_typed_update(events: object) -> dict[str, Any] | None:
     )
 
 
-def saved_apk_update(events: object) -> dict[str, Any] | None:
+def saved_apk_update(
+    events: object, runs: Callable[[dict[str, Any]], bool] = lambda _event: True
+) -> dict[str, Any] | None:
     """Find the APK whose submission or saved terminal result requires proof.
 
-    What the owner cleared asks for none once an update to another build follows,
-    or one that names no build and needs only a newer app than before it.
+    The newest one, of those that the panel ``runs``. What the owner cleared
+    asks for none once an update to another build follows, or one that names no
+    build and needs only a newer app than before it.
     """
     if not isinstance(events, list):
         return None
@@ -143,6 +147,7 @@ def saved_apk_update(events: object) -> dict[str, Any] | None:
                 or _verified_app_bundle(event)
                 or saved_panel_install_reason(event) is not None
             )
+            and runs(event)
         ),
         None,
     )
