@@ -947,7 +947,7 @@
     "deleteConfirm": "De back-up van {time} verwijderen? Dit kan niet ongedaan worden gemaakt.",
     "deleted": "Back-up verwijderd.",
     "deleteFailed": "De back-up kon niet worden verwijderd. Probeer het opnieuw. Lukt het weer niet, controleer dan of Home Assistant vrije opslagruimte heeft.",
-    "deleteUnknown": "The connection to Home Assistant was lost, so the result is not known. If the backup is still listed here once the connection is back, it was not deleted.",
+    "deleteUnknown": "The connection to Home Assistant was lost, so the result is not known.",
     "notKept": "Deze back-up is niet meer beschikbaar.",
     "restoreBackupUnusable": "Deze back-up is niet meer bruikbaar. Daarom is er niets gewijzigd. Kies een andere back-up.",
     "fromAnother": "Herstellen vanuit de back-up van een ander paneel",

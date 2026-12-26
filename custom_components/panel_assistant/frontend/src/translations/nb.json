@@ -947,7 +947,7 @@
     "deleteConfirm": "Vil du slette sikkerhetskopien fra {time}? Dette kan ikke angres.",
     "deleted": "Sikkerhetskopien er slettet.",
     "deleteFailed": "Kunne ikke slette sikkerhetskopien. Prøv på nytt. Hvis det mislykkes igjen, sjekker du at Home Assistant har ledig lagringsplass.",
-    "deleteUnknown": "The connection to Home Assistant was lost, so the result is not known. If the backup is still listed here once the connection is back, it was not deleted.",
+    "deleteUnknown": "The connection to Home Assistant was lost, so the result is not known.",
     "notKept": "Denne sikkerhetskopien er ikke lenger tilgjengelig.",
     "restoreBackupUnusable": "Denne sikkerhetskopien kan ikke lenger brukes, så ingenting ble endret. Velg en annen sikkerhetskopi.",
     "fromAnother": "Gjenopprett fra et annet panel",

@@ -973,7 +973,7 @@
     "deleteConfirm": "Usunąć kopię zapasową z {time}? Tej operacji nie można cofnąć.",
     "deleted": "Usunięto kopię zapasową.",
     "deleteFailed": "Nie udało się usunąć kopii zapasowej. Spróbuj ponownie. Jeśli kolejna próba się nie powiedzie, sprawdź, czy Home Assistant ma wolne miejsce na dysku.",
-    "deleteUnknown": "The connection to Home Assistant was lost, so the result is not known. If the backup is still listed here once the connection is back, it was not deleted.",
+    "deleteUnknown": "The connection to Home Assistant was lost, so the result is not known.",
     "notKept": "Ta kopia zapasowa nie jest już dostępna.",
     "restoreBackupUnusable": "Tej kopii zapasowej nie można już użyć, więc niczego nie zmieniono. Wybierz inną kopię zapasową.",
     "fromAnother": "Przywróć z kopii innego panelu",

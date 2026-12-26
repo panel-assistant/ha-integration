@@ -947,7 +947,7 @@
     "deleteConfirm": "Supprimer la sauvegarde du {time} ? Cette action est irréversible.",
     "deleted": "Sauvegarde supprimée.",
     "deleteFailed": "Impossible de supprimer la sauvegarde. Réessayez. En cas de nouvel échec, vérifiez que Home Assistant dispose d’espace de stockage libre.",
-    "deleteUnknown": "The connection to Home Assistant was lost, so the result is not known. If the backup is still listed here once the connection is back, it was not deleted.",
+    "deleteUnknown": "The connection to Home Assistant was lost, so the result is not known.",
     "notKept": "Cette sauvegarde n’est plus disponible.",
     "restoreBackupUnusable": "Cette sauvegarde n’est plus utilisable. Rien n’a donc été modifié. Choisissez une autre sauvegarde.",
     "fromAnother": "Restaurer à partir d’un autre panneau",

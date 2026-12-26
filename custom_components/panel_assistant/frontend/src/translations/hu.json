@@ -947,7 +947,7 @@
     "deleteConfirm": "Törlöd az ekkor készült biztonsági mentést: {time}? Ez nem vonható vissza.",
     "deleted": "A biztonsági mentés törölve.",
     "deleteFailed": "Nem sikerült törölni a biztonsági mentést. Próbáld újra. Ha ismét sikertelen a törlés, ellenőrizd, hogy van-e szabad hely a Home Assistant tárhelyén.",
-    "deleteUnknown": "The connection to Home Assistant was lost, so the result is not known. If the backup is still listed here once the connection is back, it was not deleted.",
+    "deleteUnknown": "The connection to Home Assistant was lost, so the result is not known.",
     "notKept": "Ez a biztonsági mentés már nincs meg.",
     "restoreBackupUnusable": "Ez a biztonsági mentés már nem használható, ezért semmi sem változott. Válassz másik biztonsági mentést.",
     "fromAnother": "Visszaállítás egy másik panel mentéséből",

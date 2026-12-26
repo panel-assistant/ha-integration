@@ -976,7 +976,7 @@
     "deleteConfirm": "Видалити резервну копію від {time}? Цю дію неможливо скасувати.",
     "deleted": "Резервну копію видалено.",
     "deleteFailed": "Не вдалося видалити резервну копію. Спробуйте ще раз. Якщо спроба знову буде невдалою, перевірте, чи є вільне місце в сховищі Home Assistant.",
-    "deleteUnknown": "The connection to Home Assistant was lost, so the result is not known. If the backup is still listed here once the connection is back, it was not deleted.",
+    "deleteUnknown": "The connection to Home Assistant was lost, so the result is not known.",
     "notKept": "Ця резервна копія більше недоступна.",
     "restoreBackupUnusable": "Цією резервною копією більше не можна скористатися, тому нічого не змінено. Виберіть іншу резервну копію.",
     "fromAnother": "Відновити з резервної копії іншої панелі",

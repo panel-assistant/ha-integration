@@ -947,7 +947,7 @@
     "deleteConfirm": "Die Sicherung vom {time} löschen? Das lässt sich nicht rückgängig machen.",
     "deleted": "Sicherung gelöscht.",
     "deleteFailed": "Die Sicherung konnte nicht gelöscht werden. Versuche es erneut. Falls es wieder fehlschlägt, prüfe, ob Home Assistant noch freien Speicherplatz hat.",
-    "deleteUnknown": "The connection to Home Assistant was lost, so the result is not known. If the backup is still listed here once the connection is back, it was not deleted.",
+    "deleteUnknown": "The connection to Home Assistant was lost, so the result is not known.",
     "notKept": "Diese Sicherung ist nicht mehr verfügbar.",
     "restoreBackupUnusable": "Diese Sicherung kann nicht mehr verwendet werden. Daher wurde nichts geändert. Wähle eine andere Sicherung.",
     "fromAnother": "Aus der Sicherung eines anderen Panels wiederherstellen",
