@@ -62,6 +62,8 @@ INFORMATIONAL = {
     "restart_required",
     # Home Assistant refused the sign-in; the owner signs in again.
     "sign_in_refused",
+    # Android 8/9 needs the TLS 1.3 app update; the owner updates the app.
+    "tls_1_3_app_update_required",
     "shelly_overlay_showing",
     "volume_number_removed",
     "wake_word_kept",

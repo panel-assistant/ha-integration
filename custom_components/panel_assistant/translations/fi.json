@@ -3728,6 +3728,10 @@
         }
       }
     },
+    "tls_1_3_app_update_required": {
+      "title": "{panel} needs an app update to connect to Home Assistant",
+      "description": "The controls and sidebar page for {panel} are unavailable in Home Assistant until the panel app is updated.\n\n{panel} runs Android 8 or 9 and cannot connect to {home_assistant}, which requires TLS 1.3. Because the panel has no live session, Home Assistant cannot push the update automatically.\n\n1. Download the latest Panel Assistant APK from [release notes]({releases_url}). If the panel has root or the root helper, enable APK upload on its [Install page]({panel_install}) and install the APK there. On panels without root or the root helper, install the APK in place from a computer over ADB (`adb install -r`) so settings and sign-in stay intact.\n2. Wait for the updated panel to reconnect. This Repair then goes away."
+    },
     "ha_certificate_untrusted": {
       "title": "{panel} ei luota Home Assistantin varmenteeseen",
       "description": "Paneelin {panel} ohjaimet ja sivupalkkisivu eivät ole käytettävissä Home Assistantissa, kun Panel Assistant yrittää korjata yhteyttä. Voit odottaa, että yritys päättyy.\n\nPaneeli on kirjautunut sisään, mutta se ei voi varmistaa Home Assistantin suojatun yhteyden varmennetta. Panel Assistant yrittää toimittaa varmenteen paneelille Android Debug Bridgen (ADB) kautta. Uudelleen kirjautuminen ei auta.\n\n1. Odota, että paneeli muodostaa yhteyden uudelleen. Korjaus poistuu silloin.\n2. Jos yhteys ei palaudu, tarkista [Home Assistantin osoite paneelissa]({panel_connection})."
