@@ -28,7 +28,9 @@ from custom_components.panel_assistant.repairs_failure import (
 from custom_components.panel_assistant.update_errors import PanelInstallFailureError
 
 from .test_one_repair_failed_update import (
+    APK,
     SETUP,
+    TARGET,
     UPDATE,
     Panel,
     _panel_shows,
@@ -84,6 +86,32 @@ async def _webview_step_failed(panel: Panel) -> None:  # noqa: F811
     )
 
 
+async def _installed(panel: Panel, apk: ReleaseArtifact) -> None:  # noqa: F811
+    """An update sent this file, and the panel answered that it runs it."""
+    hass, entry_id = panel.hass, panel.entry.entry_id
+    record = artifact_record(apk)
+    await async_record_update_bundle(hass, entry_id, apk.version, record)
+    await async_record_apk_submission(hass, entry_id, apk.version, apk)
+    await async_record_update_bundle(
+        hass, entry_id, apk.version, record, app_verified=True
+    )
+    assert apk.descriptor is not None
+    code = apk.descriptor.version_code
+    await async_clear_update_failure_if_installed(
+        hass,
+        entry_id,
+        apk.version,
+        code,
+        verified_success=True,
+        installed_package=PACKAGE_ID,
+        verified_successor=True,
+        verified_stable_code=code,
+        app_completed=True,
+        webview_completed=True,
+        installed_artifact=apk,
+    )
+
+
 @pytest.mark.parametrize("since", ["older-unanswered", "older-proven", "other-engine"])
 async def test_the_build_the_panel_runs_is_settled_below_a_refused_one(
     panel: Panel,  # noqa: F811
@@ -100,23 +128,7 @@ async def test_the_build_the_panel_runs_is_settled_below_a_refused_one(
     await async_record_apk_submission(hass, entry_id, "1.0.8", sent)
     await _refused(panel, refused.version, refused)
     if since == "older-proven":
-        await async_record_update_bundle(
-            hass, entry_id, "1.0.7", artifact_record(older)
-        )
-        await async_record_apk_submission(hass, entry_id, "1.0.7", older)
-        await async_clear_update_failure_if_installed(
-            hass,
-            entry_id,
-            "1.0.7",
-            1500,
-            verified_success=True,
-            installed_package=PACKAGE_ID,
-            verified_successor=True,
-            verified_stable_code=1500,
-            app_completed=True,
-            webview_completed=True,
-            installed_artifact=older,
-        )
+        await _installed(panel, older)
     await panel.restart()
     held = (await async_unproven_app_builds(hass, [entry_id]))[entry_id]
     assert "1.0.8" in {build.version for build in held}
@@ -498,3 +510,58 @@ async def test_a_proven_file_for_the_other_engine_leaves_the_running_one_provabl
 
     await _panel_shows(panel, "1.0.8", 1600, "webview")
     assert await async_unproven_app_builds(hass, [entry_id]) == {}
+
+
+@pytest.mark.parametrize("cleared", [None, "unsent", "refused", "unanswered"])
+async def test_a_later_update_that_was_never_sent_ends_with_the_one_sent_before_it(
+    panel: Panel,  # noqa: F811
+    cleared: str | None,
+) -> None:
+    """Whatever became of an update whose error the owner cleared before them."""
+    hass, entry_id = panel.hass, panel.entry.entry_id
+    newer = replace(APK, tag="build-1600", version="1.0.8", sha256="1" * 64)
+
+    device_setup.async_mark_owed(hass, panel.entry, device_setup.OWED_UPDATE)
+    if cleared == "unsent":
+        await _fails_unsent(panel, TARGET, APK)
+    elif cleared == "refused":
+        await _refused(panel, TARGET, APK)
+    elif cleared == "unanswered":
+        await async_record_apk_submission(hass, entry_id, TARGET, APK)
+        await panel.restart()
+    if cleared:
+        await panel.clear_error()
+    await async_record_apk_submission(hass, entry_id, TARGET, APK)
+    await _fails_unsent(panel, "1.0.8 build 1600", newer)
+    await panel.settle()
+    assert panel.visible() == {UPDATE}
+
+    panel.runs(TARGET)
+    panel.proves = True
+    await panel.entry.runtime_data.coordinator.async_refresh()
+    await panel.settle()
+    assert UPDATE not in panel.visible()
+    assert await async_unproven_app_builds(hass, [entry_id]) == {}
+    await panel.restart()
+    assert UPDATE not in panel.visible()
+
+
+async def test_an_update_never_sent_outlives_an_older_one_the_panel_proved(
+    panel: Panel,  # noqa: F811
+) -> None:
+    """1.0.9 was cleared, 1.0.8 never left Home Assistant, and 1.0.7 then ran."""
+    hass, entry_id = panel.hass, panel.entry.entry_id
+    apk = _release_file("1.0.9", 1700)
+    await async_record_apk_submission(hass, entry_id, "1.0.9", apk)
+    await panel.restart()
+    await panel.clear_error()
+    await _fails_unsent(panel, "1.0.8", _release_file("1.0.8", 1600))
+    await _installed(panel, _release_file("1.0.7", 1500))
+    assert panel.visible() == {UPDATE}
+
+    for _ in range(2):
+        await _panel_shows(panel, "1.0.7", 1500, "webview")
+        assert panel.visible() == {UPDATE}
+        await panel.restart()
+    await _panel_shows(panel, "1.0.8", 1600, "webview")
+    assert panel.visible() == set()

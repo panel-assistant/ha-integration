@@ -594,8 +594,10 @@ async def async_clear_update_failure_if_installed(
                 return False
             # The APK's proof is its own build's alone: every other update up to
             # the last APK sent still needs its build, and so does a later one
-            # that chose no APK. A later attempt that sent none is that APK's to
-            # govern, unless the owner cleared an update still unanswered.
+            # that chose no APK. A later attempt that sent none ends with that
+            # APK, unless the owner has cleared it. What they cleared comes
+            # after it only once the Repair was kept for an older update, which
+            # was then put last.
             last = saved_apk_update(events)
             sent = [event for event in events if isinstance(event, dict)]
             unresolved = _unresolved_apk_updates(sent)
@@ -627,15 +629,14 @@ async def async_clear_update_failure_if_installed(
                 for index, event in enumerate(updates)
                 if event is previous or event is last
             )
-            after_clear = any(
-                isinstance(event, dict) and event.get("owner_cleared") is True
-                for event in events
-            )
+            # Two tries of one build in one second are equal: compare identities.
+            at = next(i for i, event in enumerate(sent) if event is previous)
+            put_aside = any(event.get("owner_cleared") is True for event in sent[at:])
             updates = [
                 event
                 for index, event in enumerate(updates)
                 if event is not previous
-                and (index <= governed or "artifact" not in event or after_clear)
+                and (index <= governed or "artifact" not in event or put_aside)
             ]
 
         def reached(named: list[dict[str, Any]]) -> bool:

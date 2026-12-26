@@ -1773,15 +1773,10 @@ async def test_only_the_apk_sent_after_clear_error_counts(
         assert panel.visible() == set()
 
 
-@pytest.mark.parametrize("sent_again", [False, True])
 @pytest.mark.parametrize("proof", ["poll", "refresh"])
 @pytest.mark.parametrize("label", ["1.0.8 build 1600", "1.0.7 build 1600", "1.0.7"])
 async def test_a_cleared_build_proved_later_leaves_a_newer_failure(
-    panel: Panel,
-    monkeypatch: pytest.MonkeyPatch,
-    proof: str,
-    label: str,
-    sent_again: bool,
+    panel: Panel, monkeypatch: pytest.MonkeyPatch, proof: str, label: str
 ) -> None:
     """The panel shows the build whose error was cleared, not the one that failed."""
     hass, entry_id = panel.hass, panel.entry.entry_id
@@ -1793,8 +1788,6 @@ async def test_a_cleared_build_proved_later_leaves_a_newer_failure(
         newer = replace(newer, tag="v1.0.7", descriptor=signed)
     await panel.restart_with_unverified_apk()
     await panel.clear_error()
-    if sent_again:
-        await panel.restart_with_unverified_apk()
     # The next update fails before it sends anything.
     artifact = artifact_record(newer)
     await async_record_update_bundle(hass, entry_id, label, artifact)
@@ -1825,13 +1818,7 @@ async def test_a_cleared_build_proved_later_leaves_a_newer_failure(
     monkeypatch.setattr(panel_repairs, "async_resolve_install_choice", resolve)
     panel.show_update(installed=TARGET, offered=label)
     await panel.try_again()
-    asked = [call.args[1] for call in resolve.await_args_list]
-    if sent_again and proof == "poll":
-        # A poll proves no dashboard, so the build sent again is still waited
-        # for, and Try again installs what is offered now: the newer one.
-        assert (asked, panel.installs) == ([], [{"entity_id": panel.entity_id}])
-    else:
-        assert asked == [newer.tag]
+    assert [call.args[1] for call in resolve.await_args_list] == [newer.tag]
 
 
 @pytest.mark.parametrize("failed_last", ["cleared-build", "no-build"])
