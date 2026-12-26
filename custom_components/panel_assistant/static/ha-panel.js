@@ -15707,7 +15707,7 @@ var ki = "https://panel-assistant.io/go/support-report#what-is-in-the-report", A
 				e.text = t.report;
 			} else {
 				if (!/^PA-[1-9][0-9]{5}$/.test(t?.reference) || !String(t.issue_url).startsWith(ji)) throw Error("Invalid report receipt");
-				e.reference = t.reference, e.issue = t.issue_url;
+				e.reference = t.reference, e.issue = t.issue_url, this.forget();
 			}
 			e.step = n ? "manual" : "sent";
 		} catch {
@@ -15725,7 +15725,7 @@ var ki = "https://panel-assistant.io/go/support-report#what-is-in-the-report", A
 		if (e) {
 			try {
 				if (await navigator.clipboard.writeText(e), this.#n !== n) return;
-				n.status = "reportCopied";
+				n.status = "reportCopied", this.forget();
 			} catch {
 				if (this.#n !== n) return;
 				t(), n.status = "reportSelected";
@@ -15734,11 +15734,11 @@ var ki = "https://panel-assistant.io/go/support-report#what-is-in-the-report", A
 		}
 	}
 	close() {
-		if (!this.#n) return;
-		let e = this.#n.step !== "support";
-		this.#n = null, this.#e.querySelector("#report-dialog").close();
-		for (let e of ["#report-receipt", "#report-quote"]) this.#e.querySelector(e).textContent = "";
-		this.#e.querySelector("#report-text").value = "", e && this.forget();
+		if (this.#n) {
+			this.#n = null, this.#e.querySelector("#report-dialog").close();
+			for (let e of ["#report-receipt", "#report-quote"]) this.#e.querySelector(e).textContent = "";
+			this.#e.querySelector("#report-text").value = "";
+		}
 	}
 	forget() {
 		this.#e.querySelector("#report-message").value = "";

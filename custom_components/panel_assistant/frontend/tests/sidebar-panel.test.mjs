@@ -994,7 +994,7 @@ test('a panel that does not open sends its connection report, also when that cha
   assert.deepEqual(hass.ws.filter(({ type }) => type === SEND).map(request => request.connection), [true, false]);
 });
 
-test('Manual shows the text to copy and sends nothing', async () => {
+test('Manual shows the text to copy and sends nothing', async t => {
   const hass = fakeHass();
   hass.handlers[COPY] = () => ({ report: 'Note and report' });
   const { $ } = await mount(hass);
@@ -1017,6 +1017,19 @@ test('Manual shows the text to copy and sends nothing', async () => {
   $('#ask').fire('click');
   assert.equal($('#report-automatic').checked, true, 'Automatic is marked again the next time');
   assert.equal($('#report-support').hidden, false);
+  assert.equal($('#report-message').value, 'Note', 'a message not copied yet is still there');
+  const clipboard = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
+  Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { async writeText() {} } });
+  t.after(() => {
+    if (clipboard) Object.defineProperty(navigator, 'clipboard', clipboard);
+    else delete navigator.clipboard;
+  });
+  choose($, '#report-manual');
+  $('#send-report').fire('click'); await tick();
+  $('#copy-report').fire('click'); await tick();
+  $('#close-report').fire('click');
+  $('#ask').fire('click');
+  assert.equal($('#report-message').value, '', 'a copied message does not come back');
 });
 
 test('a failed send keeps the message, where Submit tries again and Manual still works', async () => {

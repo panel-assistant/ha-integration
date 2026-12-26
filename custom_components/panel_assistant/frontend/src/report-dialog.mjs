@@ -127,6 +127,7 @@ export class ReportDialog {
         }
         report.reference = reply.reference;
         report.issue = reply.issue_url;
+        this.forget();
       }
       report.step = manual ? 'manual' : 'sent';
     } catch {
@@ -146,6 +147,7 @@ export class ReportDialog {
       await navigator.clipboard.writeText(text);
       if (this.#report !== report) return;
       report.status = 'reportCopied';
+      this.forget();
     } catch {
       if (this.#report !== report) return;
       select();
@@ -157,12 +159,10 @@ export class ReportDialog {
   // Also when the page moves on. A message not sent or copied yet stays for the next time.
   close() {
     if (!this.#report) return;
-    const used = this.#report.step !== 'support';
     this.#report = null;
     this.#root.querySelector('#report-dialog').close();
     for (const id of ['#report-receipt', '#report-quote']) this.#root.querySelector(id).textContent = '';
     this.#root.querySelector('#report-text').value = '';
-    if (used) this.forget();
   }
 
   forget() { this.#root.querySelector('#report-message').value = ''; }
