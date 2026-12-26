@@ -70,10 +70,14 @@ class ScreenshotCamera(NativeEntity, Camera):
 
     @property
     def available(self) -> bool:
-        """Offer a picture only while the panel can be asked for one now."""
+        """Offer a picture only while the panel can be asked for one now.
+
+        Never once Core removes it: a stream somebody left open still asks.
+        """
         session = self.session
         return (
-            session is not None
+            self._platform_state is not EntityPlatformState.REMOVED
+            and session is not None
             and session.full_sync_complete
             and session_manages(session)
             and super().available
@@ -92,7 +96,11 @@ class ScreenshotCamera(NativeEntity, Camera):
             )
         except HomeAssistantError:
             return None
-        if outcome.outcome != OUTCOME_APPLIED or self.session is not session:
+        if (
+            outcome.outcome != OUTCOME_APPLIED
+            or self.session is not session
+            or not self.available
+        ):
             return None
         return image
 
