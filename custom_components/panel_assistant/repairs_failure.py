@@ -392,6 +392,8 @@ async def async_clear_update_failure_if_installed(
     apk_delivered = False
     # The report names a build the panel has not reached: its Repair stays.
     owed: list[dict[str, Any]] = []
+    # The report names this build for the panel's other renderer: not reached.
+    other_renderer: list[dict[str, Any]] = []
     proved_record: dict[str, Any] | None = None
     store = _failure_store(hass)
 
@@ -471,13 +473,35 @@ async def async_clear_update_failure_if_installed(
             sha,
         )
 
+    def judged(events: object, record: dict[str, Any]) -> dict[str, Any] | None:
+        """The update that the running build answers for."""
+        if not isinstance(events, list):
+            return None
+        if (sent := saved_apk_update(events)) is not None:
+            return sent
+        # A failure that names no build ends without the APK the owner cleared
+        # before it, but only while the panel runs an older app. From that app on
+        # its proof is owed: it can end the wait that it replaced, and one reading
+        # may not know yet what the next one proves.
+        sent = saved_apk_update(
+            [
+                event
+                for event in events
+                if isinstance(event, dict)
+                and isinstance(event.get("target_version"), str)
+            ]
+        )
+        if sent is not None and matches(sent, record, successor=True):
+            return sent
+        return _latest_update(events)
+
     # Fetch live readiness outside the storage lock. Only the inspected report
     # can be resolved with this observation.
     if read_home_proof is not None:
         async with store.lock:
             record = (await store.load()).get(issue_id, {})
         events = record.get("events")
-        previous = saved_apk_update(events) or _latest_update(events)
+        previous = judged(events, record)
         if requires_app_completion_proof(hass, issue_id, previous):
             if (
                 previous is None
@@ -510,7 +534,7 @@ async def async_clear_update_failure_if_installed(
         events = record.get("events", [])
         if not isinstance(events, list):
             return False
-        previous = saved_apk_update(events) or _latest_update(events)
+        previous = judged(events, record)
         cleared_event = previous
         if previous is None:
             return verified_success
@@ -542,7 +566,9 @@ async def async_clear_update_failure_if_installed(
                 if not reports_package(installed_package, saved.package):
                     return False
                 if installed_artifact is None and observed_renderer != expected:
-                    return False
+                    if event is previous:
+                        return False
+                    other_renderer.append(event)
         if requires_app_completion_proof(hass, issue_id, previous):
             if not app_completed:
                 running = record is proved_record and not panel_operation_active(
@@ -578,12 +604,16 @@ async def async_clear_update_failure_if_installed(
             )
 
         # Every build the report's updates named, not the newest alone.
-        if not reached(updates):
+        if other_renderer or not reached(updates):
             owed = [
                 event
                 for event in events
                 if isinstance(event, dict)
-                and (event.get("kind") != "update" or not reached([event]))
+                and (
+                    event.get("kind") != "update"
+                    or event in other_renderer
+                    or not reached([event])
+                )
             ]
         return True
 
@@ -649,7 +679,9 @@ async def async_clear_update_failure_if_installed(
             # ``proved`` is of the running build, and no older one installs over
             # it: a delivery of one is settled, for the other panels too, even
             # while the Repair stays for a build the panel has not reached.
-            retain_apk=lambda event, record: not matches(event, record, successor=True),
+            retain_apk=lambda event, record: (
+                event in other_renderer or not matches(event, record, successor=True)
+            ),
             retain_repair=lambda: owed,
             after_save=settled,
         ),
