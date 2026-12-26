@@ -1083,6 +1083,8 @@
     "finishing": "Befejezés…",
     "needsHttps": "A mikrofon csak akkor működik, ha HTTPS-en keresztül nyitja meg a Home Assistant felületét.",
     "panelApp": "Erről a panelről még nem lehet bemondást küldeni.",
+    "panelBusy": "This panel's speaker or microphone is in use. Try again in a moment.",
+    "panelMuted": "This panel's microphone is muted.",
     "microphoneFailed": "Nem sikerült használni a mikrofont. Ellenőrizze, hogy csatlakoztatva van-e, és hogy a böngésző használhatja-e.",
     "nothingSent": "Nem történt küldés. Beszéd közben tartsa nyomva a gombot.",
     "startFailed": "Nem sikerült elindítani a bemondást. Próbálja újra.",

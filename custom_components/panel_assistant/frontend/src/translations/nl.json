@@ -1083,6 +1083,8 @@
     "finishing": "Afronden…",
     "needsHttps": "De microfoon werkt alleen als je Home Assistant via HTTPS opent.",
     "panelApp": "Je kunt vanaf dit paneel nog geen omroepberichten versturen.",
+    "panelBusy": "This panel's speaker or microphone is in use. Try again in a moment.",
+    "panelMuted": "This panel's microphone is muted.",
     "microphoneFailed": "De microfoon kon niet worden gebruikt. Controleer of er een microfoon is aangesloten en of deze browser die mag gebruiken.",
     "nothingSent": "Er is niets verzonden. Houd de knop ingedrukt terwijl je spreekt.",
     "startFailed": "Het omroepbericht kon niet worden gestart. Probeer het opnieuw.",

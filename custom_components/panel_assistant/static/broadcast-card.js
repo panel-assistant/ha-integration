@@ -14,6 +14,8 @@ var e = Object.freeze({
 		finishing: "Finishing…",
 		needsHttps: "The microphone only works when Home Assistant is opened over HTTPS.",
 		panelApp: "Sending from this panel is not available yet.",
+		panelBusy: "This panel's speaker or microphone is in use. Try again in a moment.",
+		panelMuted: "This panel's microphone is muted.",
 		microphoneFailed: "The microphone could not be used. Check that one is connected and that this browser is allowed to use it.",
 		nothingSent: "Nothing was sent. Keep holding the button while you speak.",
 		startFailed: "The broadcast could not start. Try again.",
@@ -42,6 +44,8 @@ var e = Object.freeze({
 		finishing: "Dokončování…",
 		needsHttps: "Mikrofon funguje, jen když otevřete Home Assistant přes HTTPS.",
 		panelApp: "Z tohoto panelu zatím nelze odesílat hlášení.",
+		panelBusy: "This panel's speaker or microphone is in use. Try again in a moment.",
+		panelMuted: "This panel's microphone is muted.",
 		microphoneFailed: "Mikrofon se nepodařilo použít. Ověřte, že je připojený a tento prohlížeč má oprávnění ho používat.",
 		nothingSent: "Nic se neodeslalo. Při mluvení držte tlačítko stisknuté.",
 		startFailed: "Hlášení se nepodařilo spustit. Zkuste to znovu.",
@@ -70,6 +74,8 @@ var e = Object.freeze({
 		finishing: "Afslutter …",
 		needsHttps: "Mikrofonen virker kun, når Home Assistant åbnes via HTTPS.",
 		panelApp: "Det er endnu ikke muligt at sende fra dette panel.",
+		panelBusy: "This panel's speaker or microphone is in use. Try again in a moment.",
+		panelMuted: "This panel's microphone is muted.",
 		microphoneFailed: "Mikrofonen kunne ikke bruges. Tjek, at der er tilsluttet en mikrofon, og at browseren har tilladelse til at bruge den.",
 		nothingSent: "Der blev ikke sendt noget. Hold knappen nede, mens du taler.",
 		startFailed: "Udsendelsen kunne ikke starte. Prøv igen.",
@@ -98,6 +104,8 @@ var e = Object.freeze({
 		finishing: "Wird abgeschlossen…",
 		needsHttps: "Das Mikrofon funktioniert nur, wenn du Home Assistant über HTTPS öffnest.",
 		panelApp: "Von diesem Panel aus kannst du noch keine Durchsagen senden.",
+		panelBusy: "This panel's speaker or microphone is in use. Try again in a moment.",
+		panelMuted: "This panel's microphone is muted.",
 		microphoneFailed: "Das Mikrofon konnte nicht verwendet werden. Prüfe, ob ein Mikrofon angeschlossen ist und dieser Browser darauf zugreifen darf.",
 		nothingSent: "Es wurde nichts gesendet. Halte die Taste beim Sprechen gedrückt.",
 		startFailed: "Die Durchsage konnte nicht gestartet werden. Versuche es erneut.",
@@ -126,6 +134,8 @@ var e = Object.freeze({
 		finishing: "Finalizando…",
 		needsHttps: "El micrófono solo funciona si abres Home Assistant mediante HTTPS.",
 		panelApp: "Aún no se pueden enviar anuncios desde este panel.",
+		panelBusy: "This panel's speaker or microphone is in use. Try again in a moment.",
+		panelMuted: "This panel's microphone is muted.",
 		microphoneFailed: "No se pudo usar el micrófono. Comprueba que haya uno conectado y que este navegador tenga permiso para usarlo.",
 		nothingSent: "No se envió nada. Mantén pulsado el botón mientras hablas.",
 		startFailed: "No se pudo iniciar el anuncio. Vuelve a intentarlo.",
@@ -154,6 +164,8 @@ var e = Object.freeze({
 		finishing: "Viimeistellään…",
 		needsHttps: "Mikrofoni toimii vain, kun Home Assistant avataan HTTPS-yhteydellä.",
 		panelApp: "Tästä paneelista ei vielä voi lähettää kuulutuksia.",
+		panelBusy: "This panel's speaker or microphone is in use. Try again in a moment.",
+		panelMuted: "This panel's microphone is muted.",
 		microphoneFailed: "Mikrofonia ei voitu käyttää. Tarkista, että mikrofoni on liitetty ja että selain saa käyttää sitä.",
 		nothingSent: "Mitään ei lähetetty. Pidä painiketta painettuna puhuessasi.",
 		startFailed: "Kuulutuksen aloittaminen epäonnistui. Yritä uudelleen.",
@@ -182,6 +194,8 @@ var e = Object.freeze({
 		finishing: "Finalisation…",
 		needsHttps: "Le micro ne fonctionne que si vous ouvrez Home Assistant via HTTPS.",
 		panelApp: "L’envoi depuis ce panneau n’est pas encore disponible.",
+		panelBusy: "This panel's speaker or microphone is in use. Try again in a moment.",
+		panelMuted: "This panel's microphone is muted.",
 		microphoneFailed: "Impossible d’utiliser le micro. Vérifiez qu’un micro est connecté et que ce navigateur est autorisé à l’utiliser.",
 		nothingSent: "Rien n’a été envoyé. Maintenez le bouton enfoncé pendant que vous parlez.",
 		startFailed: "Impossible de lancer l’annonce. Réessayez.",
@@ -210,6 +224,8 @@ var e = Object.freeze({
 		finishing: "Befejezés…",
 		needsHttps: "A mikrofon csak akkor működik, ha HTTPS-en keresztül nyitja meg a Home Assistant felületét.",
 		panelApp: "Erről a panelről még nem lehet bemondást küldeni.",
+		panelBusy: "This panel's speaker or microphone is in use. Try again in a moment.",
+		panelMuted: "This panel's microphone is muted.",
 		microphoneFailed: "Nem sikerült használni a mikrofont. Ellenőrizze, hogy csatlakoztatva van-e, és hogy a böngésző használhatja-e.",
 		nothingSent: "Nem történt küldés. Beszéd közben tartsa nyomva a gombot.",
 		startFailed: "Nem sikerült elindítani a bemondást. Próbálja újra.",
@@ -238,6 +254,8 @@ var e = Object.freeze({
 		finishing: "Conclusione in corso…",
 		needsHttps: "Il microfono funziona solo se apri Home Assistant tramite HTTPS.",
 		panelApp: "Non è ancora possibile inviare annunci da questo pannello.",
+		panelBusy: "This panel's speaker or microphone is in use. Try again in a moment.",
+		panelMuted: "This panel's microphone is muted.",
 		microphoneFailed: "Impossibile usare il microfono. Verifica che ne sia collegato uno e che il browser sia autorizzato a usarlo.",
 		nothingSent: "Non è stato inviato nulla. Tieni premuto il pulsante mentre parli.",
 		startFailed: "Impossibile avviare l’annuncio. Riprova.",
@@ -266,6 +284,8 @@ var e = Object.freeze({
 		finishing: "Avslutter …",
 		needsHttps: "Mikrofonen virker bare når Home Assistant åpnes via HTTPS.",
 		panelApp: "Det er ennå ikke mulig å sende fra dette panelet.",
+		panelBusy: "This panel's speaker or microphone is in use. Try again in a moment.",
+		panelMuted: "This panel's microphone is muted.",
 		microphoneFailed: "Kunne ikke bruke mikrofonen. Sjekk at en mikrofon er koblet til, og at nettleseren har tillatelse til å bruke den.",
 		nothingSent: "Ingenting ble sendt. Hold knappen inne mens du snakker.",
 		startFailed: "Kunne ikke starte sendingen. Prøv igjen.",
@@ -294,6 +314,8 @@ var e = Object.freeze({
 		finishing: "Afronden…",
 		needsHttps: "De microfoon werkt alleen als je Home Assistant via HTTPS opent.",
 		panelApp: "Je kunt vanaf dit paneel nog geen omroepberichten versturen.",
+		panelBusy: "This panel's speaker or microphone is in use. Try again in a moment.",
+		panelMuted: "This panel's microphone is muted.",
 		microphoneFailed: "De microfoon kon niet worden gebruikt. Controleer of er een microfoon is aangesloten en of deze browser die mag gebruiken.",
 		nothingSent: "Er is niets verzonden. Houd de knop ingedrukt terwijl je spreekt.",
 		startFailed: "Het omroepbericht kon niet worden gestart. Probeer het opnieuw.",
@@ -322,6 +344,8 @@ var e = Object.freeze({
 		finishing: "Kończenie…",
 		needsHttps: "Mikrofon działa tylko wtedy, gdy Home Assistant jest otwarty przez HTTPS.",
 		panelApp: "Wysyłanie komunikatów z tego panelu nie jest jeszcze dostępne.",
+		panelBusy: "This panel's speaker or microphone is in use. Try again in a moment.",
+		panelMuted: "This panel's microphone is muted.",
 		microphoneFailed: "Nie udało się użyć mikrofonu. Sprawdź, czy mikrofon jest podłączony i czy ta przeglądarka ma do niego dostęp.",
 		nothingSent: "Nic nie wysłano. Przytrzymuj przycisk przez cały czas mówienia.",
 		startFailed: "Nie udało się rozpocząć nadawania. Spróbuj ponownie.",
@@ -350,6 +374,8 @@ var e = Object.freeze({
 		finishing: "A terminar…",
 		needsHttps: "O microfone só funciona se abrir o Home Assistant por HTTPS.",
 		panelApp: "Ainda não é possível transmitir a partir deste painel.",
+		panelBusy: "This panel's speaker or microphone is in use. Try again in a moment.",
+		panelMuted: "This panel's microphone is muted.",
 		microphoneFailed: "Não foi possível usar o microfone. Verifique se há um microfone ligado e se este navegador tem permissão para o usar.",
 		nothingSent: "Nada foi enviado. Mantenha o botão premido enquanto fala.",
 		startFailed: "Não foi possível iniciar a transmissão. Tente novamente.",
@@ -378,6 +404,8 @@ var e = Object.freeze({
 		finishing: "Finalizando…",
 		needsHttps: "O microfone só funciona se você abrir o Home Assistant via HTTPS.",
 		panelApp: "Ainda não é possível transmitir deste painel.",
+		panelBusy: "This panel's speaker or microphone is in use. Try again in a moment.",
+		panelMuted: "This panel's microphone is muted.",
 		microphoneFailed: "Não foi possível usar o microfone. Confira se há um microfone conectado e se este navegador tem permissão para usá-lo.",
 		nothingSent: "Nada foi enviado. Mantenha o botão pressionado enquanto fala.",
 		startFailed: "Não foi possível iniciar a transmissão. Tente novamente.",
@@ -406,6 +434,8 @@ var e = Object.freeze({
 		finishing: "Se finalizează…",
 		needsHttps: "Microfonul funcționează doar dacă deschizi Home Assistant prin HTTPS.",
 		panelApp: "Trimiterea de pe acest panou nu este încă disponibilă.",
+		panelBusy: "This panel's speaker or microphone is in use. Try again in a moment.",
+		panelMuted: "This panel's microphone is muted.",
 		microphoneFailed: "Microfonul nu a putut fi folosit. Verifică dacă este conectat un microfon și dacă browserul are permisiunea de a-l folosi.",
 		nothingSent: "Nu s-a trimis nimic. Ține butonul apăsat cât timp vorbești.",
 		startFailed: "Anunțul nu a putut porni. Încearcă din nou.",
@@ -434,6 +464,8 @@ var e = Object.freeze({
 		finishing: "Avslutar…",
 		needsHttps: "Mikrofonen fungerar bara när Home Assistant öppnas via HTTPS.",
 		panelApp: "Det går ännu inte att göra utrop från den här panelen.",
+		panelBusy: "This panel's speaker or microphone is in use. Try again in a moment.",
+		panelMuted: "This panel's microphone is muted.",
 		microphoneFailed: "Det gick inte att använda mikrofonen. Kontrollera att en mikrofon är ansluten och att webbläsaren får använda den.",
 		nothingSent: "Inget skickades. Håll knappen intryckt medan du talar.",
 		startFailed: "Det gick inte att starta utropet. Försök igen.",
@@ -462,6 +494,8 @@ var e = Object.freeze({
 		finishing: "Завершення…",
 		needsHttps: "Мікрофон працює, лише коли Home Assistant відкрито через HTTPS.",
 		panelApp: "Надсилати оголошення з цієї панелі поки що неможливо.",
+		panelBusy: "This panel's speaker or microphone is in use. Try again in a moment.",
+		panelMuted: "This panel's microphone is muted.",
 		microphoneFailed: "Не вдалося скористатися мікрофоном. Перевірте, чи під’єднано мікрофон і чи має цей браузер дозвіл на його використання.",
 		nothingSent: "Нічого не надіслано. Утримуйте кнопку, поки говорите.",
 		startFailed: "Не вдалося почати трансляцію. Спробуйте ще раз.",
@@ -490,6 +524,8 @@ var e = Object.freeze({
 		finishing: "正在结束…",
 		needsHttps: "只有通过 HTTPS 打开 Home Assistant 才能使用麦克风。",
 		panelApp: "暂时无法从此面板发送广播。",
+		panelBusy: "This panel's speaker or microphone is in use. Try again in a moment.",
+		panelMuted: "This panel's microphone is muted.",
 		microphoneFailed: "无法使用麦克风。请检查是否已连接麦克风，并确认此浏览器有权使用它。",
 		nothingSent: "未发送任何内容。说话时请一直按住按钮。",
 		startFailed: "无法开始广播。请重试。",
@@ -518,6 +554,8 @@ var e = Object.freeze({
 		finishing: "正在結束…",
 		needsHttps: "只有透過 HTTPS 開啟 Home Assistant 才能使用麥克風。",
 		panelApp: "目前無法從此面板傳送廣播。",
+		panelBusy: "This panel's speaker or microphone is in use. Try again in a moment.",
+		panelMuted: "This panel's microphone is muted.",
 		microphoneFailed: "無法使用麥克風。請檢查是否已連接麥克風，並確認此瀏覽器有權使用它。",
 		nothingSent: "未傳送任何內容。說話時請持續按住按鈕。",
 		startFailed: "無法開始廣播。請重試。",
@@ -627,7 +665,8 @@ var _ = "panel-assistant-broadcast", v = [
 	"__panelMicrophone",
 	"__panelMicrophoneState",
 	"__panelNotifications",
-	"__panelNotificationAdmission"
+	"__panelNotificationAdmission",
+	"haPaneldV2"
 ], y = 3 * p / 640, b = 15e3, x = {
 	heard: "resultPlayed",
 	played: "resultSent",
@@ -635,48 +674,54 @@ var _ = "panel-assistant-broadcast", v = [
 	offline: "resultOffline",
 	interrupted: "resultInterrupted",
 	failed: "resultFailed"
-}, S = "<style>\n  .box{padding:0 16px 16px;color:var(--primary-text-color)}\n  button{font:inherit;min-height:48px;border-radius:12px;cursor:pointer}\n  button:disabled{opacity:.5;cursor:default}\n  #rooms button[aria-pressed=true]:disabled{opacity:1}\n  button:focus-visible{outline:2px solid var(--primary-text-color);outline-offset:2px}\n  #rooms{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}\n  #rooms button{padding:0 16px;background:none;border:1px solid var(--divider-color);color:var(--secondary-text-color);overflow-wrap:anywhere}\n  #rooms button[aria-pressed=true]{border-color:var(--primary-color);color:var(--primary-text-color)}\n  #rooms button[aria-pressed=true]::before{content:\"✓ \";color:var(--primary-color)}\n  #talk{width:100%;min-height:72px;border:0;font-weight:600;background:var(--primary-color);color:var(--text-primary-color,#fff);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}\n  #talk.live{background:var(--error-color)}\n  #status{margin:12px 0 0}\n  #status:empty{display:none}\n  #status.spoken{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%)}\n  #results{list-style:none;margin:12px 0 0;padding:0;color:var(--secondary-text-color)}\n  #results:empty{display:none}\n</style>\n<ha-card id=\"card\"><div class=\"box\">\n  <div id=\"rooms\" role=\"group\"></div>\n  <button id=\"talk\" type=\"button\"></button>\n  <div aria-live=\"polite\"><p id=\"status\"></p><ul id=\"results\"></ul></div>\n</div></ha-card>", C = () => v.some((e) => e in window), w = () => window.isSecureContext && !!navigator.mediaDevices?.getUserMedia;
-function T(e) {
-	e.processor && (e.processor.onaudioprocess = null, e.processor.disconnect());
+}, S = 1e4, C = {
+	busy: "panelBusy",
+	muted: "panelMuted",
+	touch: "nothingSent"
+}, w = "<style>\n  .box{padding:0 16px 16px;color:var(--primary-text-color)}\n  button{font:inherit;min-height:48px;border-radius:12px;cursor:pointer}\n  button:disabled{opacity:.5;cursor:default}\n  #rooms button[aria-pressed=true]:disabled{opacity:1}\n  button:focus-visible{outline:2px solid var(--primary-text-color);outline-offset:2px}\n  #rooms{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}\n  #rooms button{padding:0 16px;background:none;border:1px solid var(--divider-color);color:var(--secondary-text-color);overflow-wrap:anywhere}\n  #rooms button[aria-pressed=true]{border-color:var(--primary-color);color:var(--primary-text-color)}\n  #rooms button[aria-pressed=true]::before{content:\"✓ \";color:var(--primary-color)}\n  #talk{width:100%;min-height:72px;border:0;font-weight:600;background:var(--primary-color);color:var(--text-primary-color,#fff);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}\n  #talk.live{background:var(--error-color)}\n  #status{margin:12px 0 0}\n  #status:empty{display:none}\n  #status.spoken{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%)}\n  #results{list-style:none;margin:12px 0 0;padding:0;color:var(--secondary-text-color)}\n  #results:empty{display:none}\n</style>\n<ha-card id=\"card\"><div class=\"box\">\n  <div id=\"rooms\" role=\"group\"></div>\n  <button id=\"talk\" type=\"button\"></button>\n  <div aria-live=\"polite\"><p id=\"status\"></p><ul id=\"results\"></ul></div>\n</div></ha-card>", T = () => v.some((e) => e in window), E = (e) => window.haPaneldV2?.postMessage(JSON.stringify({ type: e })), D = () => window.isSecureContext && !!navigator.mediaDevices?.getUserMedia, O = null;
+function k(e) {
+	O === e && (O = null, e.asked && E("broadcastStop")), e.processor && (e.processor.onaudioprocess = null, e.processor.disconnect());
 	for (let t of e.stream?.getTracks() ?? []) t.stop();
 	e.context?.close().catch(() => {}), e.processor = e.stream = e.context = null;
 }
-var E = class extends HTMLElement {
+var A = class extends HTMLElement {
 	#e;
 	#t;
 	#n;
 	#r = o("broadcast", "en");
 	#i = null;
 	#a = !1;
-	#o = /* @__PURE__ */ new Set();
+	#o = null;
 	#s = null;
-	#c = null;
-	#l = [];
-	#u = !1;
-	#d = (e) => this.shadowRoot.querySelector(`#${e}`);
+	#c = /* @__PURE__ */ new Set();
+	#l = null;
+	#u = null;
+	#d = [];
+	#f = !1;
+	#p = (e) => this.shadowRoot.querySelector(`#${e}`);
 	static getStubConfig() {
 		return {};
 	}
 	constructor() {
-		super(), this.attachShadow({ mode: "open" }), this.shadowRoot.innerHTML = S;
-		let e = this.#d("talk");
+		super(), this.attachShadow({ mode: "open" }), this.shadowRoot.innerHTML = w;
+		let e = this.#p("talk");
 		e.addEventListener("pointerdown", (t) => {
-			t.button === 0 && (t.preventDefault(), e.setPointerCapture(t.pointerId), this.#v(t.pointerId));
+			t.button === 0 && (t.preventDefault(), e.setPointerCapture(t.pointerId), this.#S(t.pointerId));
 		});
 		for (let t of [
 			"pointerup",
 			"pointercancel",
 			"lostpointercapture",
 			"blur"
-		]) e.addEventListener(t, this.#w);
+		]) e.addEventListener(t, this.#k);
 		e.addEventListener("keydown", (e) => {
-			(e.key === " " || e.key === "Enter") && (e.preventDefault(), e.repeat || this.#v());
+			(e.key === " " || e.key === "Enter") && (e.preventDefault(), e.repeat || this.#S());
 		}), e.addEventListener("pointermove", (e) => {
-			e.pointerType !== "touch" && !(e.buttons & 1) && this.#s && e.pointerId === this.#s.pointer && this.#w();
-		}), e.addEventListener("keyup", this.#w), e.addEventListener("contextmenu", (e) => e.preventDefault());
+			e.pointerType !== "touch" && !(e.buttons & 1) && this.#l && e.pointerId === this.#l.pointer && this.#k();
+		}), e.addEventListener("keyup", this.#k), e.addEventListener("contextmenu", (e) => e.preventDefault());
 	}
 	setConfig(e) {
-		this.#t = typeof e?.title == "string" ? e.title : void 0, this.#D();
+		this.#t = typeof e?.title == "string" ? e.title : void 0, this.#M();
 	}
 	getCardSize() {
 		return 3;
@@ -684,138 +729,158 @@ var E = class extends HTMLElement {
 	set hass(e) {
 		this.#e = e;
 		let t = e.locale?.language ?? e.language;
-		t !== this.#n && (this.#n = t, this.#r = o("broadcast", t), this.#D()), this.#f();
+		t !== this.#n && (this.#n = t, this.#r = o("broadcast", t), this.#M()), this.#m();
 	}
 	connectedCallback() {
-		this.#f();
+		this.#m();
 	}
 	disconnectedCallback() {
-		this.#w(), this.#u && this.#p("removeEventListener"), this.#u = !1;
+		this.#k(), this.#f && this.#h("removeEventListener"), this.#f = !1, clearTimeout(this.#s);
 	}
-	#f() {
-		this.#u || !this.#e || !this.isConnected || (this.#u = !0, this.#p("addEventListener"), this.#g());
+	#m() {
+		this.#f || !this.#e || !this.isConnected || (this.#f = !0, this.#h("addEventListener"), this.#v(), E("broadcastQuery"));
 	}
-	#p(e) {
-		this.#e.connection[e]("ready", this.#g), this.#e.connection[e]("disconnected", this.#h), document[e]("visibilitychange", this.#m);
-		for (let t of ["pagehide", "blur"]) window[e](t, this.#w);
+	#h(e) {
+		window.haPaneldV2?.[e]("message", this.#C), this.#e.connection[e]("ready", this.#v), this.#e.connection[e]("disconnected", this.#_), document[e]("visibilitychange", this.#g);
+		for (let t of ["pagehide", "blur"]) window[e](t, this.#k);
 	}
-	#m = () => {
-		document.visibilityState === "hidden" ? this.#w() : this.#s || this.#g();
+	#g = () => {
+		document.visibilityState === "hidden" ? this.#k() : (E("broadcastQuery"), this.#l || this.#v());
 	};
-	#h = () => {
-		this.#s && this.#T(["connectionLost"]);
+	#_ = () => {
+		this.#l && this.#A(["connectionLost"]);
 	};
-	#g = async () => {
+	#v = async () => {
 		try {
 			this.#i = await this.#e.callWS({ type: "panel_assistant/broadcast/rooms" }), this.#a = !1;
 		} catch {
 			this.#a = !0;
 		}
-		this.#c?.[0] === "pickRoom" && this.#i?.some((e) => this.#_(e)) && (this.#c = null), this.#D();
+		this.#u?.[0] === "pickRoom" && this.#y()?.some((e) => this.#x(e)) && (this.#u = null), this.#M();
 	};
-	#_(e) {
-		return e.available && !this.#o.has(e.id);
+	#y() {
+		return this.#i?.filter((e) => e.id !== this.#o);
 	}
-	#v(e = null) {
-		if (this.#s || !this.#e || C() || !w()) return;
-		if (!this.#i?.length) {
-			this.#g();
+	#b() {
+		return T() ? !!this.#o : D();
+	}
+	#x(e) {
+		return e.available && !this.#c.has(e.id);
+	}
+	#S(e = null) {
+		if (this.#l || O || !this.#e || !this.#b()) return;
+		let t = this.#y();
+		if (!t?.length) {
+			this.#v();
 			return;
 		}
-		let t = this.#i.filter((e) => this.#_(e)), { connection: n } = this.#e;
-		this.#l = [], this.#c = t.length ? n.connected === !1 ? ["connectionLost"] : null : ["pickRoom"], this.#c ? t.length || this.#g() : (this.#s = {
+		let n = t.filter((e) => this.#x(e)), { connection: r } = this.#e;
+		this.#d = [], this.#u = n.length ? r.connected === !1 ? ["connectionLost"] : null : ["pickRoom"], this.#u ? n.length || this.#v() : (this.#l = {
 			phase: "starting",
 			pointer: e,
-			rooms: t,
-			connection: n,
+			rooms: n,
+			connection: r,
+			source: this.#o,
 			pending: [],
 			framer: h(),
 			frames: 0,
 			maxSeconds: 60
-		}, this.#s.context = new AudioContext(), this.#s.context.resume().catch(() => {}), this.#y(this.#s)), this.#D();
+		}, this.#l.source ? (O = this.#l, this.#T(this.#l)) : (this.#l.context = new AudioContext(), this.#l.context.resume().catch(() => {}), this.#w(this.#l))), this.#M();
 	}
-	async #y(e) {
+	#C = ({ data: e }) => {
+		let t = JSON.parse(e), n = this.#l;
+		if (t.type === "broadcastState") this.#o = t.room, clearTimeout(this.#s), !t.room && this.#f && (this.#s = setTimeout(() => E("broadcastQuery"), S)), this.#M();
+		else if (!n?.asked) return;
+		else if (t.type === "broadcastTalk" && n.phase === "starting") {
+			if (t.ok) {
+				n.phase = "live", this.#M();
+				return;
+			}
+			O = null, this.#A([C[t.reason] ?? "startFailed"]);
+		} else t.type === "broadcastEnded" && n.phase === "live" && (O = null, this.#k());
+	};
+	async #w(e) {
 		try {
 			if (e.stream = await navigator.mediaDevices.getUserMedia({ audio: {
 				channelCount: 1,
 				echoCancellation: !0,
 				noiseSuppression: !0,
 				autoGainControl: !0
-			} }), this.#s !== e) {
-				T(e);
+			} }), this.#l !== e) {
+				k(e);
 				return;
 			}
 			let { context: t } = e, n = m(t.sampleRate, p), r = e.processor = t.createScriptProcessor(4096, 1, 1), i = t.createGain();
-			i.gain.value = 0, r.onaudioprocess = (t) => this.#x(e, n(t.inputBuffer.getChannelData(0))), t.createMediaStreamSource(e.stream).connect(r), r.connect(i), i.connect(t.destination);
+			i.gain.value = 0, r.onaudioprocess = (t) => this.#E(e, n(t.inputBuffer.getChannelData(0))), t.createMediaStreamSource(e.stream).connect(r), r.connect(i), i.connect(t.destination);
 		} catch {
-			this.#s === e && this.#T(["microphoneFailed"]);
+			this.#l === e && this.#A(["microphoneFailed"]);
 		}
 	}
-	#b(e) {
-		e.subscription = e.connection.subscribeMessage((t) => this.#C(e, t), {
+	#T(e) {
+		e.subscription = e.connection.subscribeMessage((t) => this.#O(e, t), {
 			type: "panel_assistant/broadcast/start",
-			rooms: e.rooms.map((e) => e.id)
-		}, { resubscribe: !1 }), e.subscription.catch(() => {
-			this.#s === e && this.#T(["startFailed"]);
+			rooms: e.rooms.map((e) => e.id),
+			...e.source && { source: e.source }
+		}, { resubscribe: !1 }), e.subscription.catch((t) => {
+			this.#l === e && this.#A([C[t?.code] ?? "startFailed"]);
 		});
 	}
-	#x(e, t) {
-		e.phase === "starting" && (e.phase = "live", this.#b(e), this.#D());
+	#E(e, t) {
+		e.phase === "starting" && (e.phase = "live", this.#T(e), this.#M());
 		let n = e.framer.push(t);
-		e.frames += n.length, e.pending.push(...n), this.#S(e), e.pending.length > y && e.pending.splice(0, e.pending.length - y), e.frames * 640 >= e.maxSeconds * 16e3 && (this.#c = ["limitReached", { seconds: e.maxSeconds }], this.#w());
+		e.frames += n.length, e.pending.push(...n), this.#D(e), e.pending.length > y && e.pending.splice(0, e.pending.length - y), e.frames * 640 >= e.maxSeconds * 16e3 && (this.#u = ["limitReached", { seconds: e.maxSeconds }], this.#k());
 	}
-	#S(e) {
+	#D(e) {
 		if (e.handler === void 0) return;
 		let { socket: t } = e.connection;
 		for (let n of e.pending.splice(0)) t.send(g(e.handler, n));
 		e.phase === "finishing" && t.send(g(e.handler));
 	}
-	#C(e, t) {
-		this.#s === e && (t.kind === "ready" ? (e.handler = t.handler, e.maxSeconds = t.max_seconds, this.#S(e)) : t.kind === "end" && (this.#l = e.rooms.map((e) => ({
+	#O(e, t) {
+		this.#l === e && (t.kind === "ready" ? (e.handler = t.handler, e.maxSeconds = t.max_seconds, e.source && (e.asked = !0, E("broadcastTalk")), this.#D(e)) : t.kind === "end" && (this.#d = e.rooms.map((e) => ({
 			id: e.id,
 			name: e.name,
 			result: t.heard?.includes(e.id) ? "heard" : t.rooms[e.id]
-		})), this.#T(this.#c)));
+		})), this.#A(this.#u)));
 	}
-	#w = () => {
-		let e = this.#s;
-		e && e.phase !== "finishing" && (e.phase === "starting" ? this.#T(["nothingSent"]) : (e.phase = "finishing", T(e), e.pending.push(...e.framer.flush()), e.timer = setTimeout(() => this.#T(["noResult"]), b), this.#S(e), this.#D()));
+	#k = () => {
+		let e = this.#l;
+		e && e.phase !== "finishing" && (e.phase === "starting" ? this.#A(["nothingSent"]) : (e.phase = "finishing", k(e), e.pending.push(...e.framer.flush()), e.timer = setTimeout(() => this.#A(["noResult"]), b), this.#D(e), this.#M()));
 	};
-	#T(e) {
-		let t = this.#s;
-		this.#s = null, this.#c = e, clearTimeout(t.timer), T(t), t.subscription?.then((e) => e()).catch(() => {}), this.#D(), this.#g();
+	#A(e) {
+		let t = this.#l;
+		this.#l = null, this.#u = e, clearTimeout(t.timer), k(t), t.subscription?.then((e) => e()).catch(() => {}), this.#M(), this.#v();
 	}
-	#E() {
+	#j() {
 		let e = this.#r;
-		if (!this.#s) {
-			if (C()) return e.panelApp;
-			if (!w()) return e.needsHttps;
-			if (!this.#c && !this.#i && this.#a) return e.roomsFailed;
-			if (!this.#c && this.#i?.length === 0) return e.noRooms;
+		if (!this.#l) {
+			if (!this.#b()) return T() ? e.panelApp : e.needsHttps;
+			if (!this.#u && !this.#i && this.#a) return e.roomsFailed;
+			if (!this.#u && this.#y()?.length === 0) return e.noRooms;
 		}
-		return this.#c ? s(e[this.#c[0]], this.#c[1] ?? {}) : "";
+		return this.#u ? s(e[this.#u[0]], this.#u[1] ?? {}) : "";
 	}
-	#D() {
+	#M() {
 		let e = this.#r;
-		l(this.#d("card"), "header", this.#t ?? e.heading), l(this.#d("rooms"), "aria-label", e.rooms);
-		let t = d(this.#d("rooms"), this.#i ?? [], (e) => e.id, (e) => JSON.stringify([e, this.#n]), (t) => {
+		l(this.#p("card"), "header", this.#t ?? e.heading), l(this.#p("rooms"), "aria-label", e.rooms);
+		let t = d(this.#p("rooms"), this.#y() ?? [], (e) => e.id, (e) => JSON.stringify([e, this.#n]), (t) => {
 			let n = f("button", t.available ? t.name : s(e.roomOffline, { room: t.name }));
 			return n.setAttribute("type", "button"), n.addEventListener("click", () => {
-				!t.available || this.#s || (this.#o.delete(t.id) || this.#o.add(t.id), this.#s || (this.#c = null), this.#D());
+				!t.available || this.#l || (this.#c.delete(t.id) || this.#c.add(t.id), this.#l || (this.#u = null), this.#M());
 			}), n;
-		}), n = this.#s?.rooms;
-		for (let e of t) l(e, "aria-pressed", String(n ? n.some((t) => t.id === e.item.id) : this.#_(e.item))), u(e, !!n || !e.item.available);
-		let r = this.#d("talk"), i = this.#s?.phase;
-		c(r, e[i ?? "idle"]), l(r, "class", i), u(r, C() || !w());
-		let a = this.#E();
-		c(this.#d("status"), a || e[i]), l(this.#d("status"), "class", !a && i ? "spoken" : null), d(this.#d("results"), this.#l, (e) => e.id, (e) => JSON.stringify([e, this.#n]), (t) => f("li", s(e.result, {
+		}), n = this.#l?.rooms;
+		for (let e of t) l(e, "aria-pressed", String(n ? n.some((t) => t.id === e.item.id) : this.#x(e.item))), u(e, !!n || !e.item.available);
+		let r = this.#p("talk"), i = this.#l?.phase;
+		c(r, e[i ?? "idle"]), l(r, "class", i), u(r, !this.#b());
+		let a = this.#j();
+		c(this.#p("status"), a || e[i]), l(this.#p("status"), "class", !a && i ? "spoken" : null), d(this.#p("results"), this.#d, (e) => e.id, (e) => JSON.stringify([e, this.#n]), (t) => f("li", s(e.result, {
 			room: t.name,
 			result: e[x[t.result] ?? x.failed]
 		})));
 	}
 };
 if (customElements.whenDefined("home-assistant").then(() => {
-	customElements.get(_) || customElements.define(_, E);
+	customElements.get(_) || customElements.define(_, A);
 }), window.customCards ??= [], !window.customCards.some((e) => e.type === _)) {
 	let { heading: e, description: t } = o("broadcast", document.documentElement?.lang);
 	window.customCards.push({

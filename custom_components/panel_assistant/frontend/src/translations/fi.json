@@ -1083,6 +1083,8 @@
     "finishing": "Viimeistellään…",
     "needsHttps": "Mikrofoni toimii vain, kun Home Assistant avataan HTTPS-yhteydellä.",
     "panelApp": "Tästä paneelista ei vielä voi lähettää kuulutuksia.",
+    "panelBusy": "This panel's speaker or microphone is in use. Try again in a moment.",
+    "panelMuted": "This panel's microphone is muted.",
     "microphoneFailed": "Mikrofonia ei voitu käyttää. Tarkista, että mikrofoni on liitetty ja että selain saa käyttää sitä.",
     "nothingSent": "Mitään ei lähetetty. Pidä painiketta painettuna puhuessasi.",
     "startFailed": "Kuulutuksen aloittaminen epäonnistui. Yritä uudelleen.",

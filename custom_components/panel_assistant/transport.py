@@ -835,8 +835,10 @@ def _accept_hello(
         if session.bluetooth_connections is not None:
             result["bluetooth"]["gatt"] = 1
     if CAPABILITY_VOICE in capabilities:
-        # An optional result field keeps legacy hello capability limits intact.
+        # Optional result fields keep legacy hello capability limits intact.
         result["voice_run_pipeline"] = True
+        # The panel may send what a person says at it (see ``broadcast.py``).
+        result["broadcast_audio"] = True
     if CAPABILITY_VOICE_STREAM_SESSION in capabilities:
         assert voice_stream is not None and stream_client_id is not None
         session.voice_stream_client_id = stream_client_id

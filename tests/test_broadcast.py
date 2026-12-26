@@ -3,6 +3,8 @@
 import asyncio
 import math
 from array import array
+from collections.abc import Awaitable, Callable
+from dataclasses import dataclass
 from typing import Any
 
 import pytest
@@ -15,7 +17,7 @@ from custom_components.panel_assistant import broadcast, voice_stream
 from custom_components.panel_assistant.build import INTEGRATION_BUILD
 from custom_components.panel_assistant.const import DOMAIN
 
-from .test_transport import OTHER_DID, WsClientFactory, _send
+from .test_transport import OTHER_DID, WsClientFactory, _receive, _send
 from .test_transport_commands import Panel as NativePanel
 from .test_transport_commands import native  # noqa: F401  # the fixture
 from .test_voice_stream import (
@@ -60,11 +62,19 @@ class Sender:
         rooms: list[dict[str, Any]] = (await self.client.receive_json())["result"]
         return rooms
 
+    async def start(
+        self, rooms: list[str], source: str | None = None
+    ) -> dict[str, Any]:
+        self.start_message: dict[str, Any] = {
+            "type": f"{DOMAIN}/broadcast/start",
+            "rooms": rooms,
+        } | ({} if source is None else {"source": source})
+        await self.client.send_json_auto_id(self.start_message)
+        reply: dict[str, Any] = await self.client.receive_json()
+        return reply
+
     async def press(self, rooms: list[str]) -> None:
-        await self.client.send_json_auto_id(
-            {"type": f"{DOMAIN}/broadcast/start", "rooms": rooms}
-        )
-        reply = await self.client.receive_json()
+        reply = await self.start(rooms)
         assert reply["success"], reply
         ready = (await self.client.receive_json())["event"]
         assert ready == {
@@ -86,6 +96,15 @@ class Sender:
 
     async def let_go(self) -> None:
         await self.client.send_bytes(self.handler)
+
+    async def stop(self) -> None:
+        """Take the start back, as the card does when it wants no more of it."""
+        await self.client.send_json_auto_id(
+            {
+                "type": "unsubscribe_events",
+                "subscription": self.start_message["id"],
+            }
+        )
 
     async def end(self) -> dict[str, Any]:
         async with asyncio.timeout(15):
@@ -109,6 +128,119 @@ async def _room(
         hass, hass_ws_client, panel_token, wires, **which
     )
     return panel, speaker
+
+
+class Microphone:
+    """A press on a panel's own Talk button, as the panel app sends its sound."""
+
+    def __init__(self, panel: NativePanel) -> None:
+        self.panel = panel
+        self.id = 0
+        self.handler = b""
+
+    async def ask(self) -> dict[str, Any]:
+        return await _send(
+            self.panel.client,
+            {"type": f"{DOMAIN}/broadcast_audio", "session": self.panel.token},
+        )
+
+    async def refused(self) -> None:
+        reply = await self.ask()
+        assert not reply["success"], reply
+        assert reply["error"]["code"] == "not_found"
+
+    async def open(self) -> None:
+        reply = await self.ask()
+        assert reply["success"], reply
+        assert reply["result"].keys() == {"handler_id"}
+        self.id = reply["id"]
+        self.handler = bytes([reply["result"]["handler_id"]])
+
+    async def speak(self, ms: int) -> None:
+        """Send 10 ms frames, as many as ``ms`` of speech holds, at once."""
+        for _ in range(ms // 10):
+            await self.panel.client.send_bytes(self.handler + _speech(10))
+
+    async def let_go(self) -> None:
+        await self.panel.client.send_bytes(self.handler)
+
+    async def withdraw(self) -> None:
+        """The finger lifted before Panel Assistant answered."""
+        reply = await _send(
+            self.panel.client, {"type": "unsubscribe_events", "subscription": self.id}
+        )
+        assert reply["type"] == "result" and reply["success"], reply
+
+    async def closed(self) -> None:
+        """Panel Assistant told the panel to close its microphone."""
+        message = await _receive(self.panel.client)
+        assert message["id"] == self.id, message
+        assert message["event"] == {"kind": "end"}
+
+
+@dataclass
+class Home:
+    """A panel that sends, its dashboard's card, and another room that listens."""
+
+    source: str  # the sending panel's entry
+    panel: NativePanel
+    speaker: Speaker  # the sending panel's own
+    card: Sender
+    token: str  # that dashboard's sign-in
+    kitchen: str
+    kitchen_panel: NativePanel
+    kitchen_speaker: Speaker
+
+    async def press(self, rooms: list[str] | None = None) -> None:
+        """The card's start is taken: only now does it ask its app to talk."""
+        reply = await self.card.start(rooms or [self.kitchen], self.source)
+        assert reply["success"], reply
+        # No handler: this sound never comes from the card's page.
+        assert (await self.card.client.receive_json())["event"] == {
+            "kind": "ready",
+            "rate": 16_000,
+            "max_seconds": 60,
+        }
+
+    async def refused(self, card: Sender, code: str) -> None:
+        """This card's start is refused."""
+        reply = await card.start([self.kitchen], self.source)
+        assert not reply["success"], reply
+        assert reply["error"]["code"] == code
+
+    async def silent(self) -> None:
+        """No room was asked to play anything, not even the chime."""
+        await self.kitchen_panel.nothing_sent()
+        assert self.kitchen_speaker.streams == []
+
+
+@pytest.fixture
+async def home(
+    hass: HomeAssistant,
+    native: MockConfigEntry,  # noqa: F811
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    hass_read_only_user: Any,
+    wires: list[tuple[Wire, Speaker]],  # noqa: F811
+) -> Home:
+    token = hass_read_only_access_token
+    panel, speaker = await _room(hass, hass_ws_client, token, wires, also=["voice"])
+    kitchen = await _second_entry(hass, hass_read_only_user.id)
+    kitchen_panel, kitchen_speaker = await _room(
+        hass, hass_ws_client, token, wires, did=OTHER_DID
+    )
+    # The dashboard on the panel is signed in with the panel's own account.
+    card = Sender(await hass_ws_client(hass, token))
+    return Home(
+        native.entry_id,
+        panel,
+        speaker,
+        card,
+        token,
+        kitchen.entry_id,
+        kitchen_panel,
+        kitchen_speaker,
+    )
 
 
 async def _report(
@@ -704,6 +836,300 @@ async def test_the_panel_is_told_who_is_speaking_and_nothing_else_about_them(
         **sender_name,
     }
     assert await sender.results() == {native.entry_id: "played"}
+
+
+@LINGERING
+async def test_a_panel_speaks_to_the_other_rooms_with_its_own_microphone(
+    home: Home, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(broadcast, "CLAIM_TIMEOUT", 1.5)
+    assert home.panel.result["broadcast_audio"] is True
+    rooms = {room["id"]: room for room in await home.card.rooms()}
+    microphone = Microphone(home.panel)
+    await home.press([home.source, home.kitchen])
+    await microphone.open()
+    # No room chimes before someone is heard.
+    await home.silent()
+    # Once heard it lasts for as long as the button is held: longer than the
+    # wait for a sound, with sound flowing as it does from an open microphone.
+    for _ in range(19):
+        await microphone.speak(100)
+        await asyncio.sleep(0.1)
+    await microphone.speak(400)
+    await microphone.let_go()
+
+    command = await _stream_command(home.kitchen_panel)
+    assert command["announce"] is True
+    # The other rooms are told which room is speaking, by the name the card lists.
+    assert command["sender"] == rooms[home.source]["name"]
+    assert await home.card.results() == {home.kitchen: "played"}
+    await home.kitchen_speaker.ended(1)
+    assert abs(home.kitchen_speaker.seconds(0) - (CHIME_SECONDS + 2.3)) < 0.05
+    # Never in the room that spoke, though the card named it.
+    assert home.speaker.streams == []
+
+
+@LINGERING
+async def test_a_delayed_start_never_gets_another_presss_sound(
+    home: Home,
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_user: Any,
+    wires: list[tuple[Wire, Speaker]],  # noqa: F811
+) -> None:
+    did = "f" * 64
+    study = await _second_entry(hass, hass_read_only_user.id, did, "study")
+    study_panel, study_speaker = await _room(
+        hass, hass_ws_client, home.token, wires, did=did
+    )
+    # A press for the kitchen was let go before its start got here. The next
+    # press, for the study, is taken and spoken into.
+    late = Sender(await hass_ws_client(hass, home.token))
+    microphone = Microphone(home.panel)
+    await home.press([study.entry_id])
+    await microphone.open()
+    # The late start gets here before the study's sound, and again during it.
+    await home.refused(late, "busy")
+    await microphone.speak(200)
+    await home.refused(late, "busy")
+    await microphone.let_go()
+
+    await _stream_command(study_panel)
+    assert await home.card.results() == {study.entry_id: "played"}
+    await study_speaker.ended(1)
+    assert abs(study_speaker.seconds(0) - (CHIME_SECONDS + 0.2)) < 0.05
+    await home.silent()
+
+
+@LINGERING
+async def test_a_panel_that_drops_off_while_speaking_ends_its_broadcast(
+    home: Home,
+    wires: list[tuple[Wire, Speaker]],  # noqa: F811
+) -> None:
+    microphone = Microphone(home.panel)
+    await home.press()
+    await microphone.open()
+    await microphone.speak(300)
+    await _stream_command(home.kitchen_panel)
+    # No end frame: the panel's app or its connection just went.
+    await home.panel.client.close()
+    wire = next(wire for wire, speaker in wires if speaker is home.speaker)
+    assert wire.socket is not None
+    await wire.socket.close()
+
+    # The room hears what was said, and the card is told how it ended.
+    assert await home.card.results() == {home.kitchen: "played"}
+    await home.kitchen_speaker.ended(1)
+    assert abs(home.kitchen_speaker.seconds(0) - (CHIME_SECONDS + 0.3)) < 0.05
+
+
+@LINGERING
+async def test_a_panel_without_voice_cannot_send_a_broadcast(
+    home: Home, hass: HomeAssistant, hass_ws_client: WsClientFactory
+) -> None:
+    assert "broadcast_audio" not in home.kitchen_panel.result
+    audio = {"type": f"{DOMAIN}/broadcast_audio"}
+    refused = await _send(
+        home.kitchen_panel.client, audio | {"session": home.kitchen_panel.token}
+    )
+    assert refused["error"]["code"] == "voice_unavailable", refused
+    # Nor can anyone else speak as the panel that has it.
+    refused = await _send(home.card.client, audio | {"session": home.panel.token})
+    assert refused["error"]["code"] == "session_unknown", refused
+
+
+async def _never_opens(_microphone: Microphone) -> None:
+    pass
+
+
+async def _stays_silent(microphone: Microphone) -> None:
+    await microphone.open()
+
+
+async def _lets_go_unheard(microphone: Microphone) -> None:
+    await microphone.open()
+    await microphone.let_go()
+
+
+@LINGERING
+@pytest.mark.parametrize("panel", [_never_opens, _stays_silent, _lets_go_unheard])
+async def test_a_start_no_panel_speaks_into_ends_with_nothing_played(
+    home: Home,
+    monkeypatch: pytest.MonkeyPatch,
+    panel: Callable[[Microphone], Awaitable[None]],
+) -> None:
+    monkeypatch.setattr(broadcast, "CLAIM_TIMEOUT", 0.5)
+    microphone = Microphone(home.panel)
+    await home.press()
+    await panel(microphone)
+
+    assert await home.card.end() == {"rooms": {home.kitchen: "offline"}, "heard": []}
+    if microphone.id:
+        await microphone.closed()
+    await home.silent()
+    # Sound that comes now is too late, and the next press starts afresh.
+    await microphone.refused()
+    await home.press()
+
+
+@LINGERING
+async def test_a_panel_cannot_speak_without_a_waiting_start(home: Home) -> None:
+    microphone = Microphone(home.panel)
+    await microphone.refused()
+    # What was refused is not kept for a start that comes later.
+    await home.press()
+    await microphone.open()
+    # That start has its microphone, before and after it is heard: it takes no other.
+    await Microphone(home.panel).refused()
+    await microphone.speak(100)
+    await _stream_command(home.kitchen_panel)
+    await Microphone(home.panel).refused()
+    await microphone.let_go()
+    assert await home.card.results() == {home.kitchen: "played"}
+    await home.kitchen_speaker.ended(1)
+    assert abs(home.kitchen_speaker.seconds(0) - (CHIME_SECONDS + 0.1)) < 0.05
+
+
+@LINGERING
+async def test_a_second_start_for_the_panel_is_refused_not_swapped_in(
+    home: Home, hass: HomeAssistant, hass_ws_client: WsClientFactory
+) -> None:
+    second = Sender(await hass_ws_client(hass, home.token))
+    microphone = Microphone(home.panel)
+    await home.press()
+    await home.refused(second, "busy")
+    await microphone.open()
+    await microphone.speak(200)
+    await _stream_command(home.kitchen_panel)
+    await home.refused(second, "busy")
+    await microphone.let_go()
+    # The first card's broadcast is whole, and reported to the first card.
+    assert await home.card.results() == {home.kitchen: "played"}
+    await home.kitchen_speaker.ended(1)
+    assert abs(home.kitchen_speaker.seconds(0) - (CHIME_SECONDS + 0.2)) < 0.05
+
+
+@LINGERING
+async def test_a_withdrawn_press_plays_nothing_and_leaves_the_start_waiting(
+    home: Home,
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(broadcast, "CLAIM_TIMEOUT", 2)
+    second = Sender(await hass_ws_client(hass, home.token))
+    microphone = Microphone(home.panel)
+    await home.press()
+    await microphone.open()
+    await microphone.withdraw()
+    # The start still holds the panel, until it ends as one nobody spoke into,
+    # and it takes no other sound: one press, one start.
+    await Microphone(home.panel).refused()
+    await home.refused(second, "busy")
+    assert await home.card.results() == {home.kitchen: "offline"}
+    await home.silent()
+    # The panel closed its microphone itself, so it is told nothing.
+    await home.panel.nothing_sent()
+
+
+@LINGERING
+async def test_only_the_panels_own_account_can_start_for_it(
+    home: Home,
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_access_token: str,
+) -> None:
+    # Even an administrator, when it is another account.
+    await home.refused(
+        Sender(await hass_ws_client(hass, hass_access_token)), "not_found"
+    )
+    # The stranger's start holds nothing, and the panel's own opens nothing on it.
+    await home.press()
+    await home.panel.nothing_sent()
+    # A panel that is not connected has no microphone to wait for.
+    reply = await home.card.start([home.kitchen], _absent_panel(hass, "Study"))
+    assert reply["error"]["code"] == "not_found", reply
+
+
+async def _card_stops(home: Home) -> None:
+    await home.card.stop()
+
+
+async def _card_goes(home: Home) -> None:
+    await home.card.client.close()
+
+
+@LINGERING
+@pytest.mark.parametrize("leave", [_card_stops, _card_goes])
+@pytest.mark.parametrize("said", [0, 200])
+async def test_a_card_that_leaves_ends_the_panels_broadcast(
+    home: Home,
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    monkeypatch: pytest.MonkeyPatch,
+    leave: Callable[[Home], Awaitable[None]],
+    said: int,
+) -> None:
+    # Only the card leaving can end it, not the panel's silence.
+    monkeypatch.setattr(voice_stream, "LIVE_IDLE_TIMEOUT", 60)
+    monkeypatch.setattr(broadcast, "CLAIM_TIMEOUT", 60)
+    microphone = Microphone(home.panel)
+    await home.press()
+    await microphone.open()
+    if said:
+        await microphone.speak(said)
+        await _stream_command(home.kitchen_panel)
+
+    await leave(home)
+    await microphone.closed()
+    if said:
+        # The room hears what was said until then.
+        async with asyncio.timeout(5):
+            await home.kitchen_speaker.ended(1)
+        heard = home.kitchen_speaker.seconds(0)
+        assert abs(heard - (CHIME_SECONDS + said / 1000)) < 0.05
+    else:
+        await home.silent()
+    # The panel is free for the next press at once.
+    home.card = Sender(await hass_ws_client(hass, home.token))
+    await home.press()
+
+
+async def _bad_frame(microphone: Microphone) -> None:
+    await microphone.panel.client.send_bytes(microphone.handler + b"\x01\x02\x03")
+
+
+async def _limit(_microphone: Microphone) -> None:
+    pass
+
+
+@LINGERING
+@pytest.mark.parametrize("stop", [_bad_frame, _limit])
+async def test_a_broadcast_panel_assistant_ends_closes_the_panels_microphone(
+    home: Home,
+    monkeypatch: pytest.MonkeyPatch,
+    stop: Callable[[Microphone], Awaitable[None]],
+) -> None:
+    # Only what happens here can end it, not the panel's silence.
+    monkeypatch.setattr(voice_stream, "LIVE_IDLE_TIMEOUT", 60)
+    if stop is _limit:
+        monkeypatch.setattr(broadcast, "MAX_SECONDS", 1)
+    microphone = Microphone(home.panel)
+    await home.card.start([home.kitchen], home.source)
+    await home.card.client.receive_json()
+    await microphone.open()
+    await microphone.speak(200)
+    await _stream_command(home.kitchen_panel)
+
+    await stop(microphone)
+    await microphone.closed()
+    # At once, not when the rooms have finished playing.
+    assert home.kitchen_speaker.ends == 0
+    assert await home.card.results() == {home.kitchen: "played"}
+    await home.kitchen_speaker.ended(1)
+    assert abs(home.kitchen_speaker.seconds(0) - (CHIME_SECONDS + 0.2)) < 0.05
+    # Told once, however many ways it ended.
+    await home.panel.nothing_sent()
 
 
 async def test_the_broadcast_card_is_loaded_on_every_dashboard(

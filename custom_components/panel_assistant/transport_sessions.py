@@ -52,6 +52,7 @@ from .voice_stream import async_get_voice_stream
 
 if TYPE_CHECKING:
     from .bluetooth_proxy import PanelConnections
+    from .broadcast import PanelStart
     from .voice import VoiceConfiguration
 
 # Logged under the transport's own name, which predates this module.
@@ -280,6 +281,8 @@ class PanelSession:
     # A projection of the panel's settings, never a second store: it ends with
     # the session.
     voice: VoiceConfiguration | None = None
+    # The one broadcast that waits for, or has, what a person says at this panel.
+    broadcast_start: PanelStart | None = field(default=None, repr=False)
     # A fresh hello may grant local commands once the install finalizer ends.
     local_adb_deferred: bool = False
     # A nonce-framed local read proved the recovery route and physical identity.

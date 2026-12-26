@@ -1098,6 +1098,8 @@
     "finishing": "Se finalizează…",
     "needsHttps": "Microfonul funcționează doar dacă deschizi Home Assistant prin HTTPS.",
     "panelApp": "Trimiterea de pe acest panou nu este încă disponibilă.",
+    "panelBusy": "This panel's speaker or microphone is in use. Try again in a moment.",
+    "panelMuted": "This panel's microphone is muted.",
     "microphoneFailed": "Microfonul nu a putut fi folosit. Verifică dacă este conectat un microfon și dacă browserul are permisiunea de a-l folosi.",
     "nothingSent": "Nu s-a trimis nimic. Ține butonul apăsat cât timp vorbești.",
     "startFailed": "Anunțul nu a putut porni. Încearcă din nou.",

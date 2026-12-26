@@ -7,13 +7,19 @@ import { RATE, FRAME_SAMPLES, createDownsampler, createFramer, packet } from './
 const TAG = 'panel-assistant-broadcast';
 // The names the panel app adds to its dashboard pages.
 export const PANEL_APP_GLOBALS = ['__panelAssistantWebView', '__panelMicrophone', '__panelMicrophoneState',
-  '__panelNotifications', '__panelNotificationAdmission'];
+  '__panelNotifications', '__panelNotificationAdmission', 'haPaneldV2'];
 const MAX_PENDING = 3 * RATE / FRAME_SAMPLES;
 // Longer than Home Assistant's own deadline: it sends the end within 13 s of the sender's last sound, with
 // what each room has reported by then, however many rooms stall.
 const RESULT_WAIT_MS = 15000;
 // `played` is Home Assistant's own view; `heard` is a room whose panel confirmed the sound came out.
 const RESULT_TEXT = { heard: 'resultPlayed', played: 'resultSent', muted: 'resultMuted', offline: 'resultOffline', interrupted: 'resultInterrupted', failed: 'resultFailed' };
+// The panel app only answers when asked: while it cannot speak yet (its session is not up, or it is muted)
+// the card asks again this often, so a wall panel that is never reopened still gets its Talk button.
+const PANEL_RETRY_MS = 10000;
+// Why the panel app would not open its microphone, or Panel Assistant would not take the start; any other
+// reason is a start that failed.
+const REFUSAL_TEXT = { busy: 'panelBusy', muted: 'panelMuted', touch: 'nothingSent' };
 
 const MARKUP = `<style>
   .box{padding:0 16px 16px;color:var(--primary-text-color)}
@@ -40,9 +46,18 @@ const MARKUP = `<style>
 </div></ha-card>`;
 
 const inPanelApp = () => PANEL_APP_GLOBALS.some(name => name in window);
+// Asks the panel app, which answers every listener on the same object.
+const askPanel = type => window.haPaneldV2?.postMessage(JSON.stringify({ type }));
 const hasMicrophone = () => window.isSecureContext && Boolean(navigator.mediaDevices?.getUserMedia);
+// The one broadcast on this page that has or is asking for the panel's microphone. Every card on the page hears
+// every answer of the app, so only one press at a time may ask it.
+let speaking = null;
 
 function stopMicrophone(live) {
+  if (speaking === live) {
+    speaking = null;
+    if (live.asked) askPanel('broadcastStop');
+  }
   if (live.processor) { live.processor.onaudioprocess = null; live.processor.disconnect(); }
   for (const track of live.stream?.getTracks() ?? []) track.stop();
   live.context?.close().catch(() => {});
@@ -52,6 +67,9 @@ function stopMicrophone(live) {
 class BroadcastCard extends HTMLElement {
   #hass; #title; #language; #messages = frontendMessages('broadcast', 'en');
   #rooms = null; #roomsFailed = false;
+  // The panel this page is on, once its app says it can speak for the card. Its microphone never reaches
+  // this page: the app sends the sound itself.
+  #ownRoom = null; #asking = null;
   #unselected = new Set();
   // The one broadcast that is starting, live or finishing; those phases are also their texts' keys.
   #live = null;
@@ -116,6 +134,7 @@ class BroadcastCard extends HTMLElement {
     this.#release();
     if (this.#listening) this.#listeners('removeEventListener');
     this.#listening = false;
+    clearTimeout(this.#asking);
   }
 
   #listen() {
@@ -123,9 +142,11 @@ class BroadcastCard extends HTMLElement {
     this.#listening = true;
     this.#listeners('addEventListener');
     this.#loadRooms();
+    askPanel('broadcastQuery');
   }
 
   #listeners(method) {
+    window.haPaneldV2?.[method]('message', this.#panelSays);
     this.#hass.connection[method]('ready', this.#loadRooms);
     this.#hass.connection[method]('disconnected', this.#disconnected);
     document[method]('visibilitychange', this.#visibility);
@@ -135,8 +156,9 @@ class BroadcastCard extends HTMLElement {
 
   // A page that comes back to the front may have missed panels coming and going.
   #visibility = () => {
-    if (document.visibilityState === 'hidden') this.#release();
-    else if (!this.#live) this.#loadRooms();
+    if (document.visibilityState === 'hidden') { this.#release(); return; }
+    askPanel('broadcastQuery');
+    if (!this.#live) this.#loadRooms();
   };
   #disconnected = () => { if (this.#live) this.#close(['connectionLost']); };
 
@@ -145,30 +167,61 @@ class BroadcastCard extends HTMLElement {
       this.#rooms = await this.#hass.callWS({ type: 'panel_assistant/broadcast/rooms' });
       this.#roomsFailed = false;
     } catch { this.#roomsFailed = true; }
-    if (this.#message?.[0] === 'pickRoom' && this.#rooms?.some(room => this.#selected(room))) this.#message = null;
+    if (this.#message?.[0] === 'pickRoom' && this.#choices()?.some(room => this.#selected(room))) this.#message = null;
     this.#render();
   };
+
+  // A panel never plays what is said at it, so its own room is no choice.
+  #choices() { return this.#rooms?.filter(room => room.id !== this.#ownRoom); }
+
+  #canSpeak() { return inPanelApp() ? Boolean(this.#ownRoom) : hasMicrophone(); }
 
   #selected(room) { return room.available && !this.#unselected.has(room.id); }
 
   // `pointer` is the pointer holding Talk down, or null for a key.
   #press(pointer = null) {
-    if (this.#live || !this.#hass || inPanelApp() || !hasMicrophone()) return;
-    if (!this.#rooms?.length) { this.#loadRooms(); return; }
-    const rooms = this.#rooms.filter(room => this.#selected(room));
+    if (this.#live || speaking || !this.#hass || !this.#canSpeak()) return;
+    const choices = this.#choices();
+    if (!choices?.length) { this.#loadRooms(); return; }
+    const rooms = choices.filter(room => this.#selected(room));
     const { connection } = this.#hass;
     this.#results = [];
     this.#message = !rooms.length ? ['pickRoom'] : connection.connected === false ? ['connectionLost'] : null;
     if (!this.#message) {
-      this.#live = { phase: 'starting', pointer, rooms, connection, pending: [], framer: createFramer(), frames: 0, maxSeconds: 60 };
-      // Made inside the press itself: a touch browser lets sound run only from a gesture.
-      this.#live.context = new AudioContext();
-      this.#live.context.resume().catch(() => {});
-      this.#start(this.#live);
+      this.#live = { phase: 'starting', pointer, rooms, connection, source: this.#ownRoom, pending: [], framer: createFramer(), frames: 0, maxSeconds: 60 };
+      if (this.#live.source) {
+        // The app is asked to talk only once this start is taken: what is said then plays in these rooms alone.
+        speaking = this.#live;
+        this.#subscribe(this.#live);
+      } else {
+        // Made inside the press itself: a touch browser lets sound run only from a gesture.
+        this.#live.context = new AudioContext();
+        this.#live.context.resume().catch(() => {});
+        this.#start(this.#live);
+      }
     // The list may be older than a panel that has since connected: read it again for the next press.
     } else if (!rooms.length) this.#loadRooms();
     this.#render();
   }
+
+  // One press opens the panel's microphone once, so nothing here ever asks for it again.
+  #panelSays = ({ data }) => {
+    const said = JSON.parse(data);
+    const live = this.#live;
+    if (said.type === 'broadcastState') {
+      this.#ownRoom = said.room;
+      clearTimeout(this.#asking);
+      if (!said.room && this.#listening) this.#asking = setTimeout(() => askPanel('broadcastQuery'), PANEL_RETRY_MS);
+      this.#render();
+    }
+    else if (!live?.asked) return;
+    else if (said.type === 'broadcastTalk' && live.phase === 'starting') {
+      if (said.ok) { live.phase = 'live'; this.#render(); return; }
+      speaking = null;
+      this.#close([REFUSAL_TEXT[said.reason] ?? 'startFailed']);
+    // The panel closed it: with nearly every let-go, because the app sees the finger lift first.
+    } else if (said.type === 'broadcastEnded' && live.phase === 'live') { speaking = null; this.#release(); }
+  };
 
   async #start(live) {
     try {
@@ -191,12 +244,13 @@ class BroadcastCard extends HTMLElement {
     }
   }
 
-  // The rooms chime as soon as this arrives, so it waits for the first sound from the microphone. Never
-  // repeated after a reconnect: that would start a second broadcast nobody is speaking into.
+  // The rooms chime as soon as this arrives, so it waits until the browser's microphone is heard; for a panel
+  // they chime once the panel is heard, so it comes first. Never repeated after a reconnect: that would start a
+  // second broadcast nobody is speaking into.
   #subscribe(live) {
     live.subscription = live.connection.subscribeMessage(event => this.#event(live, event),
-      { type: 'panel_assistant/broadcast/start', rooms: live.rooms.map(room => room.id) }, { resubscribe: false });
-    live.subscription.catch(() => { if (this.#live === live) this.#close(['startFailed']); });
+      { type: 'panel_assistant/broadcast/start', rooms: live.rooms.map(room => room.id), ...(live.source && { source: live.source }) }, { resubscribe: false });
+    live.subscription.catch(error => { if (this.#live === live) this.#close([REFUSAL_TEXT[error?.code] ?? 'startFailed']); });
   }
 
   #hear(live, samples) {
@@ -225,6 +279,7 @@ class BroadcastCard extends HTMLElement {
     if (event.kind === 'ready') {
       live.handler = event.handler;
       live.maxSeconds = event.max_seconds;
+      if (live.source) { live.asked = true; askPanel('broadcastTalk'); }
       this.#send(live);
     } else if (event.kind === 'end') {
       this.#results = live.rooms.map(room => ({ id: room.id, name: room.name, result: event.heard?.includes(room.id) ? 'heard' : event.rooms[room.id] }));
@@ -259,10 +314,9 @@ class BroadcastCard extends HTMLElement {
   #statusText() {
     const messages = this.#messages;
     if (!this.#live) {
-      if (inPanelApp()) return messages.panelApp;
-      if (!hasMicrophone()) return messages.needsHttps;
+      if (!this.#canSpeak()) return inPanelApp() ? messages.panelApp : messages.needsHttps;
       if (!this.#message && !this.#rooms && this.#roomsFailed) return messages.roomsFailed;
-      if (!this.#message && this.#rooms?.length === 0) return messages.noRooms;
+      if (!this.#message && this.#choices()?.length === 0) return messages.noRooms;
     }
     return this.#message ? formatFrontendMessage(messages[this.#message[0]], this.#message[1] ?? {}) : '';
   }
@@ -271,7 +325,7 @@ class BroadcastCard extends HTMLElement {
     const messages = this.#messages;
     setAttr(this.#$('card'), 'header', this.#title ?? messages.heading);
     setAttr(this.#$('rooms'), 'aria-label', messages.rooms);
-    const chips = keyedRows(this.#$('rooms'), this.#rooms ?? [], room => room.id, room => JSON.stringify([room, this.#language]), room => {
+    const chips = keyedRows(this.#$('rooms'), this.#choices() ?? [], room => room.id, room => JSON.stringify([room, this.#language]), room => {
       const chip = node('button', room.available ? room.name : formatFrontendMessage(messages.roomOffline, { room: room.name }));
       chip.setAttribute('type', 'button');
       chip.addEventListener('click', () => {
@@ -292,7 +346,7 @@ class BroadcastCard extends HTMLElement {
     const phase = this.#live?.phase;
     setText(talk, messages[phase ?? 'idle']);
     setAttr(talk, 'class', phase);
-    setDisabled(talk, inPanelApp() || !hasMicrophone());
+    setDisabled(talk, !this.#canSpeak());
     // The button already shows the phase, so then the line only speaks it.
     const status = this.#statusText();
     setText(this.#$('status'), status || messages[phase]);

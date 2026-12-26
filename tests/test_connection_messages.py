@@ -10,6 +10,7 @@ import pytest
 import voluptuous as vol
 
 from custom_components.panel_assistant import (
+    broadcast,
     presence_protocol,
     ui_relay,
     voice,
@@ -33,7 +34,7 @@ from custom_components.panel_assistant.entity_filter_transport import (
 
 from .connection_messages import CONTRACT_FILE, MESSAGES, PREFIX, differences
 
-SHA256 = "34a368c1f5feb5aa612177b8c009f45c2c22692ecf7f6ece7a7faa49b85faf0d"
+SHA256 = "7c0d84df03ee94776e155eb19416d18642a54e8abb8f553dfde60f9e0908f1c1"
 
 SCHEMAS: dict[str, Any] = {
     protocol.COMMAND_HELLO: protocol.HELLO_SCHEMA,
@@ -61,6 +62,7 @@ SCHEMAS: dict[str, Any] = {
     voice.COMMAND_VOICE_STREAM_READY: voice.VOICE_STREAM_READY_SCHEMA,
     voice.COMMAND_VOICE_STREAM_RESULT: voice.VOICE_STREAM_RESULT_SCHEMA,
     voice.COMMAND_VOICE_STREAM_STOP: voice.VOICE_STREAM_STOP_SCHEMA,
+    broadcast.COMMAND_BROADCAST_AUDIO: broadcast.BROADCAST_AUDIO_SCHEMA,
 }
 
 

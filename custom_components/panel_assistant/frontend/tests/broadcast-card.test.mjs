@@ -81,7 +81,7 @@ async function mount({ rooms = ROOMS, secure = true, open = true } = {}) {
     async subscribeMessage(callback, message, options) {
       const sub = { callback, message, options, removed: 0 };
       connection.subs.push(sub);
-      if (connection.refuse) throw Error('refused');
+      if (connection.refuse) throw Object.assign(Error('refused'), { code: connection.refuse });
       return async () => { sub.removed++; };
     },
   };
@@ -405,6 +405,242 @@ test('an insecure page and the panel app never ask for the microphone', async ()
   }
 });
 
+// The panel app around the dashboard: it answers a query with `room`, or with nothing while that is undefined.
+async function inPanel(t, room, options) {
+  const listeners = new Set();
+  const app = {
+    room, heard: [], listeners,
+    say: async message => { for (const listener of listeners) listener({ data: JSON.stringify(message) }); await tick(); },
+  };
+  window.__panelAssistantWebView = true;
+  window.haPaneldV2 = {
+    postMessage(raw) {
+      const { type } = JSON.parse(raw);
+      app.heard.push(type);
+      if (type === 'broadcastQuery' && app.room !== undefined) queueMicrotask(() => app.say({ type: 'broadcastState', room: app.room }));
+    },
+    addEventListener: (_name, listener) => listeners.add(listener),
+    removeEventListener: (_name, listener) => listeners.delete(listener),
+  };
+  // Most panels open Home Assistant over plain HTTP, where a page has no microphone of its own.
+  const page = await mount({ secure: false, ...options });
+  // Cards share one page-wide press, so a test never leaves one behind.
+  t.after(() => { page.card.disconnectedCallback(); delete window.haPaneldV2; delete window.__panelAssistantWebView; });
+  page.ready = async () => { page.connection.subs.at(-1).callback({ kind: 'ready', rate: RATE, max_seconds: 60 }); await tick(); };
+  page.accept = async () => { await page.press(); await page.ready(); await app.say({ type: 'broadcastTalk', ok: true }); };
+  page.asked = () => app.heard.filter(type => type === 'broadcastTalk').length;
+  page.chips = () => page.$('rooms').children.map(chip => chip.textContent);
+  page.untouched = () => assert.deepEqual([page.microphone.asked, contexts.length], [0, 0], 'the page never opens a microphone');
+  return { app, page };
+}
+
+test('on a panel the app speaks for the card: its own room is left out and the page never has the microphone', async t => {
+  // Even where the page could have one.
+  const { app, page } = await inPanel(t, 'k', { secure: true });
+  assert.deepEqual(app.heard, ['broadcastQuery']);
+  assert.deepEqual(page.chips(), ['Landing', 'Office (offline)']);
+  assert.equal(page.talk.disabled, false);
+  assert.equal(page.$('status').textContent, '');
+  await page.accept();
+  assert.equal(page.talk.textContent, M.live);
+  await page.letGo();
+  assert.deepEqual(app.heard, ['broadcastQuery', 'broadcastTalk', 'broadcastStop']);
+  assert.equal(page.talk.textContent, M.finishing);
+  await page.end({ l: 'played' }, ['l']);
+  assert.deepEqual(page.results(), ['Landing: Played']);
+  assert.equal(page.talk.textContent, M.idle);
+  assert.equal(page.connection.sent.length, 0);
+  page.untouched();
+  page.card.disconnectedCallback();
+  assert.equal(app.listeners.size, 0);
+});
+
+test('a press asks the app to talk only after Panel Assistant has taken its start', async t => {
+  const { app, page } = await inPanel(t, 'k');
+  await page.press();
+  assert.deepEqual(page.connection.subs[0].message, { type: 'panel_assistant/broadcast/start', rooms: ['l'], source: 'k' });
+  assert.equal(page.asked(), 0, 'the panel is not heard before its rooms are settled');
+  // Not this press's answer: it has not asked yet.
+  await app.say({ type: 'broadcastTalk', ok: true });
+  assert.equal(page.talk.textContent, M.starting);
+  await page.ready();
+  assert.equal(page.asked(), 1);
+  assert.equal(page.talk.textContent, M.starting);
+  await app.say({ type: 'broadcastTalk', ok: true });
+  assert.equal(page.talk.textContent, M.live);
+  assert.equal(page.connection.subs.length, 1);
+});
+
+test('two cards on one panel: one press, one start', async t => {
+  const { app, page } = await inPanel(t, 'k');
+  const other = new Card();
+  other.setConfig({});
+  other.hass = page.hass;
+  other.isConnected = true;
+  other.connectedCallback();
+  t.after(() => other.disconnectedCallback());
+  await tick();
+  const talk = other.shadowRoot.querySelector('#talk');
+  talk.setPointerCapture = () => {};
+  const pressOther = async () => { talk.fire('pointerdown', { button: 0, pointerId: 2, preventDefault() {} }); await tick(); };
+  assert.equal(talk.disabled, false, 'both cards know the panel can speak');
+  // While the first press waits for its start, for the app's answer, and speaks.
+  await page.press();
+  await pressOther();
+  await page.ready();
+  await pressOther();
+  await app.say({ type: 'broadcastTalk', ok: true });
+  await pressOther();
+  assert.deepEqual([page.connection.subs.length, page.asked()], [1, 1]);
+  assert.deepEqual([page.talk.textContent, talk.textContent], [M.live, M.idle], 'only the card that was pressed is live');
+  await app.say({ type: 'broadcastEnded' });
+  assert.deepEqual([page.talk.textContent, talk.textContent], [M.finishing, M.idle]);
+  await page.letGo();
+  await page.end({ l: 'played' });
+  // The next press may be the other card's.
+  await pressOther();
+  await page.ready();
+  await app.say({ type: 'broadcastTalk', ok: true });
+  assert.deepEqual([page.connection.subs.length, page.asked()], [2, 2]);
+  assert.deepEqual([page.talk.textContent, talk.textContent], [M.idle, M.live]);
+});
+
+test('on a panel that works over plain HTTP the card can speak', async t => {
+  const { page } = await inPanel(t, 'k');
+  assert.equal(page.talk.disabled, false);
+  assert.equal(page.$('status').textContent, '');
+  await page.accept();
+  assert.equal(page.connection.subs.length, 1);
+});
+
+for (const room of [null, undefined]) test(`a panel that answers ${room} cannot send until it says so, asked again when the page or the card returns`, async t => {
+  const { app, page } = await inPanel(t, room);
+  const cannot = () => {
+    assert.equal(page.talk.disabled, true);
+    assert.equal(page.$('status').textContent, M.panelApp);
+    assert.equal(page.chips().length, 3);
+  };
+  cannot();
+  await page.press();
+  assert.ok(!app.heard.includes('broadcastTalk'));
+  page.untouched();
+  app.room = 'k';
+  document.dispatchEvent(new Event('visibilitychange'));
+  await tick();
+  assert.equal(page.talk.disabled, false);
+  assert.equal(page.chips().length, 2);
+  app.room = null;
+  page.card.disconnectedCallback();
+  page.card.connectedCallback();
+  await tick();
+  cannot();
+});
+
+test('a panel that cannot send yet is asked again by itself, until it can or the card leaves the page', async t => {
+  // Other tests' cards may still be waiting; only this card's own waits are counted.
+  const again = () => timeouts.filter(handle => !handle.cleared && handle.ms === 10000);
+  const others = again().length;
+  const { app, page } = await inPanel(t, null);
+  assert.equal(page.talk.disabled, true);
+  assert.equal(again().length, others + 1, 'a wall panel nobody reopens still asks');
+  app.room = 'k';
+  again().at(-1).fn();
+  await tick();
+  assert.deepEqual(app.heard, ['broadcastQuery', 'broadcastQuery']);
+  assert.equal(page.talk.disabled, false);
+  assert.equal(again().length, others, 'a panel that can send is not asked again');
+  app.room = null;
+  document.dispatchEvent(new Event('visibilitychange'));
+  await tick();
+  assert.equal(page.talk.disabled, true);
+  assert.equal(again().length, others + 1);
+  page.card.disconnectedCallback();
+  assert.equal(again().length, others, 'and the asking stops with the card');
+});
+
+const REFUSALS = { busy: M.panelBusy, muted: M.panelMuted, touch: M.nothingSent, unavailable: M.startFailed };
+for (const [reason, text] of Object.entries(REFUSALS)) test(`a press the panel refuses as ${reason} says why, takes its start back and is not repeated`, async t => {
+  const { app, page } = await inPanel(t, 'k');
+  await page.press();
+  await page.ready();
+  await app.say({ type: 'broadcastTalk', ok: false, reason });
+  assert.equal(page.connection.subs[0].removed, 1, 'the start nobody will speak into is taken back');
+  await app.say({ type: 'broadcastEnded' });
+  await page.letGo();
+  assert.ok(text);
+  assert.equal(page.$('status').textContent, text);
+  assert.equal(page.asked(), 1);
+  await page.accept();
+  assert.equal(page.talk.textContent, M.live, 'the next press is a new one');
+  page.untouched();
+});
+
+test('a panel that closes its microphone itself ends the broadcast like a let-go, once, and the card never asks again', async t => {
+  const { app, page } = await inPanel(t, 'k');
+  await page.accept();
+  // The app sees the finger lift before the page does, so this comes with nearly every let-go.
+  await app.say({ type: 'broadcastEnded' });
+  assert.equal(page.talk.textContent, M.finishing);
+  await page.letGo();
+  await app.say({ type: 'broadcastEnded' });
+  assert.equal(page.connection.subs[0].removed, 0, 'the result is still to come');
+  await page.end({ l: 'played' });
+  await app.say({ type: 'broadcastEnded' });
+  assert.deepEqual(page.results(), ['Landing: Sent']);
+  assert.equal(page.$('status').textContent, '');
+  assert.equal(page.asked(), 1);
+});
+
+test('a let-go before Panel Assistant takes the start takes it back and never asks the app to talk', async t => {
+  const { app, page } = await inPanel(t, 'k');
+  await page.press();
+  await page.letGo();
+  assert.equal(page.connection.subs[0].removed, 1);
+  assert.equal(page.$('status').textContent, M.nothingSent);
+  await page.ready();
+  assert.deepEqual(app.heard, ['broadcastQuery']);
+});
+
+test('a let-go before the panel answers tells the app and takes the start back, even if the answer was yes', async t => {
+  const { app, page } = await inPanel(t, 'k');
+  await page.press();
+  await page.ready();
+  await page.letGo();
+  assert.equal(app.heard.at(-1), 'broadcastStop');
+  assert.equal(page.connection.subs[0].removed, 1);
+  assert.equal(page.$('status').textContent, M.nothingSent);
+  await app.say({ type: 'broadcastTalk', ok: true });
+  assert.equal(page.talk.textContent, M.idle);
+});
+
+for (const [code, text] of [['busy', M.panelBusy], ['not_found', M.startFailed]]) test(`a start refused as ${code} says so and never asks the app to talk`, async t => {
+  const { app, page } = await inPanel(t, 'k');
+  page.connection.refuse = code;
+  await page.press();
+  assert.equal(page.$('status').textContent, text);
+  assert.equal(page.talk.textContent, M.idle);
+  await page.letGo();
+  assert.deepEqual(app.heard, ['broadcastQuery']);
+  page.connection.refuse = undefined;
+  await page.accept();
+  assert.equal(page.talk.textContent, M.live, 'the next press is a new one');
+});
+
+test('a lost connection, and an end from Panel Assistant while the button is held, each have the panel close its microphone', async t => {
+  const { app, page } = await inPanel(t, 'k');
+  await page.accept();
+  page.listeners.disconnected();
+  assert.equal(page.$('status').textContent, M.connectionLost);
+  assert.equal(app.heard.at(-1), 'broadcastStop');
+  await page.letGo();
+  await page.accept();
+  assert.equal(app.heard.at(-1), 'broadcastTalk');
+  await page.end({ l: 'offline' });
+  assert.deepEqual(page.results(), ['Landing: Offline']);
+  assert.equal(app.heard.at(-1), 'broadcastStop');
+  page.untouched();
+});
+
 test('a card file that runs before the frontend starts defines the card in the registry the frontend put in place', () => {
   assert.deepEqual(definedBeforeTheFrontend, []);
   assert.equal(typeof Card, 'function');
@@ -413,5 +649,6 @@ test('a card file that runs before the frontend starts defines the card in the r
 test('the card is defined and listed once however often its file loads, and stays small', async () => {
   assert.deepEqual(defined.map(entry => entry[0]), [TAG]);
   assert.deepEqual(window.customCards, [{ type: TAG, name: M.heading, description: M.description, preview: false }]);
-  assert.ok((await stat(new URL('../../static/broadcast-card.js', import.meta.url))).size < 40000);
+  // It carries its texts in 19 languages; the limit only catches a library or the sidebar being pulled in.
+  assert.ok((await stat(new URL('../../static/broadcast-card.js', import.meta.url))).size < 48000);
 });

@@ -1116,6 +1116,8 @@
     "finishing": "Завершення…",
     "needsHttps": "Мікрофон працює, лише коли Home Assistant відкрито через HTTPS.",
     "panelApp": "Надсилати оголошення з цієї панелі поки що неможливо.",
+    "panelBusy": "This panel's speaker or microphone is in use. Try again in a moment.",
+    "panelMuted": "This panel's microphone is muted.",
     "microphoneFailed": "Не вдалося скористатися мікрофоном. Перевірте, чи під’єднано мікрофон і чи має цей браузер дозвіл на його використання.",
     "nothingSent": "Нічого не надіслано. Утримуйте кнопку, поки говорите.",
     "startFailed": "Не вдалося почати трансляцію. Спробуйте ще раз.",

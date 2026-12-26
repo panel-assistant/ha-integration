@@ -1083,6 +1083,8 @@
     "finishing": "Avslutar…",
     "needsHttps": "Mikrofonen fungerar bara när Home Assistant öppnas via HTTPS.",
     "panelApp": "Det går ännu inte att göra utrop från den här panelen.",
+    "panelBusy": "This panel's speaker or microphone is in use. Try again in a moment.",
+    "panelMuted": "This panel's microphone is muted.",
     "microphoneFailed": "Det gick inte att använda mikrofonen. Kontrollera att en mikrofon är ansluten och att webbläsaren får använda den.",
     "nothingSent": "Inget skickades. Håll knappen intryckt medan du talar.",
     "startFailed": "Det gick inte att starta utropet. Försök igen.",

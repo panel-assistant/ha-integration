@@ -1083,6 +1083,8 @@
     "finishing": "Avslutter …",
     "needsHttps": "Mikrofonen virker bare når Home Assistant åpnes via HTTPS.",
     "panelApp": "Det er ennå ikke mulig å sende fra dette panelet.",
+    "panelBusy": "This panel's speaker or microphone is in use. Try again in a moment.",
+    "panelMuted": "This panel's microphone is muted.",
     "microphoneFailed": "Kunne ikke bruke mikrofonen. Sjekk at en mikrofon er koblet til, og at nettleseren har tillatelse til å bruke den.",
     "nothingSent": "Ingenting ble sendt. Hold knappen inne mens du snakker.",
     "startFailed": "Kunne ikke starte sendingen. Prøv igjen.",

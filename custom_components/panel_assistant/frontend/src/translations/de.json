@@ -1083,6 +1083,8 @@
     "finishing": "Wird abgeschlossen…",
     "needsHttps": "Das Mikrofon funktioniert nur, wenn du Home Assistant über HTTPS öffnest.",
     "panelApp": "Von diesem Panel aus kannst du noch keine Durchsagen senden.",
+    "panelBusy": "This panel's speaker or microphone is in use. Try again in a moment.",
+    "panelMuted": "This panel's microphone is muted.",
     "microphoneFailed": "Das Mikrofon konnte nicht verwendet werden. Prüfe, ob ein Mikrofon angeschlossen ist und dieser Browser darauf zugreifen darf.",
     "nothingSent": "Es wurde nichts gesendet. Halte die Taste beim Sprechen gedrückt.",
     "startFailed": "Die Durchsage konnte nicht gestartet werden. Versuche es erneut.",

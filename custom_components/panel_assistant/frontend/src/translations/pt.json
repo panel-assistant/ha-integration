@@ -1083,6 +1083,8 @@
     "finishing": "A terminar…",
     "needsHttps": "O microfone só funciona se abrir o Home Assistant por HTTPS.",
     "panelApp": "Ainda não é possível transmitir a partir deste painel.",
+    "panelBusy": "This panel's speaker or microphone is in use. Try again in a moment.",
+    "panelMuted": "This panel's microphone is muted.",
     "microphoneFailed": "Não foi possível usar o microfone. Verifique se há um microfone ligado e se este navegador tem permissão para o usar.",
     "nothingSent": "Nada foi enviado. Mantenha o botão premido enquanto fala.",
     "startFailed": "Não foi possível iniciar a transmissão. Tente novamente.",

@@ -1083,6 +1083,8 @@
     "finishing": "Finalizando…",
     "needsHttps": "El micrófono solo funciona si abres Home Assistant mediante HTTPS.",
     "panelApp": "Aún no se pueden enviar anuncios desde este panel.",
+    "panelBusy": "This panel's speaker or microphone is in use. Try again in a moment.",
+    "panelMuted": "This panel's microphone is muted.",
     "microphoneFailed": "No se pudo usar el micrófono. Comprueba que haya uno conectado y que este navegador tenga permiso para usarlo.",
     "nothingSent": "No se envió nada. Mantén pulsado el botón mientras hablas.",
     "startFailed": "No se pudo iniciar el anuncio. Vuelve a intentarlo.",

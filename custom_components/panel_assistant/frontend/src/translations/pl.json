@@ -1113,6 +1113,8 @@
     "finishing": "Kończenie…",
     "needsHttps": "Mikrofon działa tylko wtedy, gdy Home Assistant jest otwarty przez HTTPS.",
     "panelApp": "Wysyłanie komunikatów z tego panelu nie jest jeszcze dostępne.",
+    "panelBusy": "This panel's speaker or microphone is in use. Try again in a moment.",
+    "panelMuted": "This panel's microphone is muted.",
     "microphoneFailed": "Nie udało się użyć mikrofonu. Sprawdź, czy mikrofon jest podłączony i czy ta przeglądarka ma do niego dostęp.",
     "nothingSent": "Nic nie wysłano. Przytrzymuj przycisk przez cały czas mówienia.",
     "startFailed": "Nie udało się rozpocząć nadawania. Spróbuj ponownie.",

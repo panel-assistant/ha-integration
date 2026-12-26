@@ -1098,6 +1098,8 @@
     "finishing": "Dokončování…",
     "needsHttps": "Mikrofon funguje, jen když otevřete Home Assistant přes HTTPS.",
     "panelApp": "Z tohoto panelu zatím nelze odesílat hlášení.",
+    "panelBusy": "This panel's speaker or microphone is in use. Try again in a moment.",
+    "panelMuted": "This panel's microphone is muted.",
     "microphoneFailed": "Mikrofon se nepodařilo použít. Ověřte, že je připojený a tento prohlížeč má oprávnění ho používat.",
     "nothingSent": "Nic se neodeslalo. Při mluvení držte tlačítko stisknuté.",
     "startFailed": "Hlášení se nepodařilo spustit. Zkuste to znovu.",

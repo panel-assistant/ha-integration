@@ -1083,6 +1083,8 @@
     "finishing": "正在结束…",
     "needsHttps": "只有通过 HTTPS 打开 Home Assistant 才能使用麦克风。",
     "panelApp": "暂时无法从此面板发送广播。",
+    "panelBusy": "This panel's speaker or microphone is in use. Try again in a moment.",
+    "panelMuted": "This panel's microphone is muted.",
     "microphoneFailed": "无法使用麦克风。请检查是否已连接麦克风，并确认此浏览器有权使用它。",
     "nothingSent": "未发送任何内容。说话时请一直按住按钮。",
     "startFailed": "无法开始广播。请重试。",
