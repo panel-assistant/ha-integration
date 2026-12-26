@@ -144,7 +144,8 @@
           "ha_facts_panels_v1",
           "ha_trusted_certificates_v1",
           "notification_camera_v1",
-          "voice_timers_v1"
+          "voice_timers_v1",
+          "wake_claim_v1"
         ],
         "rest_api_fallback": 1,
         "protocol": {
@@ -181,7 +182,7 @@
         }],
         "system_central": 1,
         "assist_central": 1,
-        "contract_digest": "f92c53394f3ffcd243cfa99e6886d01871d9fad444a02b7accc8e71bd2f37645",
+        "contract_digest": "f722137f900fec93e4444c8ef9e6ee69a9455ef561c7afaa03a3df2bae1e1f6d",
         "managed_profiles": {"version": 1},
         "bluetooth_central": 1,
         "id": 1,
@@ -253,7 +254,7 @@
       }
     }
   ],
-  "sourceRevision": "2c81ce485c0cb27eee35d7a5e56e8a9b319a180f",
+  "sourceRevision": "b642a169ecdb74f0e73d639a5e95385778b3a816",
   "channelDescriptors": [
     {
       "entity_category": "config",
