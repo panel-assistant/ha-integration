@@ -61,19 +61,21 @@ function loopbackHttpAdb(handler) {
   return { adb, requests, shellCalls };
 }
 
-test('Android 8 SDK capability gates admit SDK 26-27 loopback Wi-Fi and hidden networks while leaving Android 9-10 out', () => {
+test('Android 8-9 SDK capability gates admit SDK 26-28 loopback Wi-Fi and hidden networks while leaving Android 10 out', () => {
   assert.equal(usesAppLoopbackWifi(25), false);
   assert.equal(usesAppLoopbackWifi(26), true);
   assert.equal(usesAppLoopbackWifi(27), true);
-  assert.equal(usesAppLoopbackWifi(28), false);
+  assert.equal(usesAppLoopbackWifi(28), true);
   assert.equal(usesAppLoopbackWifi(29), false);
   assert.equal(usesAppLoopbackWifi(30), false);
   assert.equal(supportsInBrowserWifi(26), true);
   assert.equal(supportsInBrowserWifi(27), true);
-  assert.equal(supportsInBrowserWifi(28), false);
+  assert.equal(supportsInBrowserWifi(28), true);
+  assert.equal(supportsInBrowserWifi(29), false);
   assert.equal(supportsHiddenWifi(26), true);
   assert.equal(supportsHiddenWifi(27), true);
-  assert.equal(supportsHiddenWifi(28), false);
+  assert.equal(supportsHiddenWifi(28), true);
+  assert.equal(supportsHiddenWifi(29), false);
 });
 
 test('Android 8 USB route scans and joins over loopback tcp:8888 without shell password exposure and falls back on older APKs', async () => {
@@ -482,4 +484,162 @@ test('Android 8 USB route never writes a password-bearing join when Skip aborts 
   assert.equal(writes, 0, 'aborted join must never write password-bearing request to late socket');
   assert.equal(closed, 1, 'late socket must be closed cleanly');
   assert.equal(quarantined, 0, 'owner abort must not quarantine USB session');
+});
+
+test('Android 9 USB route scans, verifies redacted SSID by net_id, refuses WPA3, and falls back cleanly on older APKs', async () => {
+  // 1. Older APK returning 501 on Android 9 falls back cleanly without quarantining.
+  let quarantined = 0;
+  const oldApk = loopbackHttpAdb(() => httpResponse(501, { error: 'unsupported' }));
+  const scanOld = await scanPanelWifiNetworks(oldApk.adb, () => nonce, {
+    androidSdk: 28,
+    port: 8888,
+    quarantine: () => { quarantined++; },
+  });
+  assert.equal(scanOld.ok, false);
+  assert.deepEqual(scanOld.networks, []);
+  assert.equal(quarantined, 0);
+  assert.deepEqual(oldApk.shellCalls, []);
+
+  // 2. Android 9 scan + join over real loopback socket verifies redacted <unknown ssid> by net_id.
+  const secret = 'Android9Secret!88';
+  const happy = loopbackHttpAdb((method, path, body) => {
+    if (method === 'POST' && path === '/api/v1/wifi/scan') {
+      return httpResponse(200, {
+        ok: true,
+        scan_restricted: false,
+        networks: [{ ssid: 'PieNet', rssi: -55, security: 'wpa2' }],
+      });
+    }
+    if (method === 'POST' && path === '/api/v1/wifi/join') {
+      assert.equal(body.ssid, 'PieNet');
+      assert.equal(body.password, secret);
+      assert.equal(body.hidden, true);
+      return httpResponse(200, { ok: true, status: 'initiated', net_id: 6, added: true });
+    }
+    if (method === 'GET' && path === '/api/v1/wifi/status?net_id=6') {
+      return httpResponse(200, {
+        supported: true,
+        sdk: 28,
+        wifi_enabled: true,
+        connected: true,
+        connected_ssid: null,
+        connected_net_id: 6,
+        supplicant_state: 'COMPLETED',
+        wrong_password: false,
+      });
+    }
+    return httpResponse(404, { error: 'not_found' });
+  });
+
+  const scanned = await scanPanelWifiNetworks(happy.adb, () => nonce, { androidSdk: 28, port: 8888 });
+  assert.equal(scanned.ok, true);
+  assert.deepEqual(scanned.networks, [{ ssid: 'PieNet', rssi: -55, security: 'wpa2' }]);
+
+  const joined = await joinPanelWifiNetwork(happy.adb, () => nonce, 8888, {
+    ssid: 'PieNet',
+    security: 'wpa2',
+    password: secret,
+    hidden: true,
+    androidSdk: 28,
+    pollIntervalMs: 0,
+    sleep: async () => true,
+    readAddress: async () => ({ status: 'ready', address: '192.168.1.91', url: 'http://192.168.1.91:8888/setup' }),
+  });
+  assert.equal(joined.status, 'ready');
+  assert.equal(joined.wifiVerified, true);
+  assert.deepEqual(happy.shellCalls, []);
+
+  // 3. WPA3 on Android 9 maps cleanly to unsupported_security.
+  const wpa3 = await joinPanelWifiNetwork({}, () => nonce, 8888, {
+    ssid: 'PieWpa3',
+    security: 'wpa3',
+    password: 'Wpa3Password1',
+    androidSdk: 28,
+    requestJson: async () => ({ status: 400, data: { error: 'unsupported_security' } }),
+  });
+  assert.equal(wpa3.status, 'unsupported_security');
+
+  // 4. Slow DHCP whose final status poll is unavailable must preserve the added
+  // network whether the earlier poll saw COMPLETED or DISCONNECTED (only current
+  // explicit disconnection evidence allows timeout /forget).
+  for (const firstPoll of [
+    {
+      wifi_enabled: true,
+      connected: true,
+      supplicant_state: 'COMPLETED',
+      connected_ssid: null,
+      connected_net_id: 6,
+      wrong_password: false,
+    },
+    {
+      wifi_enabled: true,
+      connected: false,
+      supplicant_state: 'DISCONNECTED',
+      connected_ssid: null,
+      connected_net_id: null,
+      wrong_password: false,
+    },
+  ]) {
+    const lateUnavailableForgots = [];
+    let pollIdx = 0;
+    let clock = 0;
+    const lateUnavailable = await joinPanelWifiNetwork({}, () => nonce, 8888, {
+      ssid: 'PieNet',
+      security: 'wpa2',
+      password: 'SlowDhcpPass9',
+      androidSdk: 28,
+      timeoutMs: 15,
+      pollIntervalMs: 0,
+      now: () => { clock += 10; return clock; },
+      sleep: async () => true,
+      readAddress: async () => ({ status: 'no_network', address: null, url: null }),
+      requestJson: async (_adb, path, opts) => {
+        if (path === '/api/v1/wifi/join') return { status: 200, data: { ok: true, net_id: 6, added: true } };
+        if (path === '/api/v1/wifi/status?net_id=6') {
+          pollIdx++;
+          return pollIdx === 1 ? { status: 200, data: firstPoll } : null;
+        }
+        if (path === '/api/v1/wifi/forget') {
+          lateUnavailableForgots.push(opts.request);
+          return { status: 200, data: { ok: true, removed: true } };
+        }
+        return { status: 404, data: {} };
+      },
+    });
+    assert.equal(lateUnavailable.status, 'failed');
+    assert.equal(lateUnavailable.wifiVerified, false);
+    assert.deepEqual(lateUnavailableForgots, []);
+  }
+
+  // 5. Timeout with only unavailable or 200 UNKNOWN status also preserves added network
+  // (requires explicit disconnection before calling /forget).
+  for (const statusReply of [
+    null,
+    { status: 200, data: { wifi_enabled: false, connected: false, supplicant_state: 'UNKNOWN', connected_ssid: null, connected_net_id: null, wrong_password: false } },
+  ]) {
+    const forgots = [];
+    let t = 0;
+    const res = await joinPanelWifiNetwork({}, () => nonce, 8888, {
+      ssid: 'PieNet',
+      security: 'wpa2',
+      password: 'SlowDhcpPass9',
+      androidSdk: 28,
+      timeoutMs: 10,
+      pollIntervalMs: 0,
+      now: () => { t += 20; return t; },
+      sleep: async () => true,
+      readAddress: async () => ({ status: 'no_network', address: null, url: null }),
+      requestJson: async (_adb, path, opts) => {
+        if (path === '/api/v1/wifi/join') return { status: 200, data: { ok: true, net_id: 7, added: true } };
+        if (path === '/api/v1/wifi/status?net_id=7') return statusReply;
+        if (path === '/api/v1/wifi/forget') {
+          forgots.push(opts.request);
+          return { status: 200, data: { ok: true, removed: true } };
+        }
+        return { status: 404, data: {} };
+      },
+    });
+    assert.equal(res.status, 'failed');
+    assert.deepEqual(forgots, []);
+  }
 });

@@ -8,10 +8,10 @@ import { requestUsbAppJson } from './usb-health.mjs';
 // - Android 11+ (SDK 30+): scan visible networks and join over USB via rootless
 //   `cmd wifi` (with hidden-network `-h` on Android 12+, SDK 31+), never writing
 //   passphrases to logs, details, receipts or world-readable storage.
-// - Android 8 (SDK 26–27): scan and join over the USB ADB loopback TCP socket
+// - Android 8–9 (SDK 26–28): scan and join over the USB ADB loopback TCP socket
 //   (`tcp:<port>\0` -> `/api/v1/wifi/*`) so passphrases never enter shell argv,
 //   logs, receipts or panel storage; older APKs returning 404/501 fall back cleanly.
-// - Fallback (Android 9/10, older APKs, unavailable `cmd wifi`, or owner choice):
+// - Fallback (Android 10, older APKs, unavailable `cmd wifi`, or owner choice):
 //   open Android's own Wi-Fi settings on the panel and poll for a private LAN address.
 
 export const WIFI_SETTINGS_ACTIONS = Object.freeze([
@@ -20,7 +20,7 @@ export const WIFI_SETTINGS_ACTIONS = Object.freeze([
 ]);
 export const WIFI_POLL_INTERVAL_MS = 2000;
 export const MIN_APP_LOOPBACK_WIFI_SDK = 26;
-export const MAX_APP_LOOPBACK_WIFI_SDK = 27;
+export const MAX_APP_LOOPBACK_WIFI_SDK = 28;
 export const MIN_IN_BROWSER_WIFI_SDK = 30;
 export const MIN_HIDDEN_WIFI_SDK = 31;
 export const WIFI_JOIN_TIMEOUT_MS = 30000;
@@ -625,7 +625,7 @@ async function joinPanelWifiNetworkViaApp(adb, newNonce, port, valid, {
     const status = await readAppStatus();
     if (!status) return Object.freeze({ status: 'aborted', addressResult: null, wifiVerified: false });
     lastStatus = status;
-    if (lastStatus.wrongPassword && !lastStatus.connected) {
+    if (lastStatus.statusOk && lastStatus.wrongPassword && !lastStatus.connected) {
       await forgetAdded(addedNetId);
       return Object.freeze({ status: 'wrong_password', addressResult: null, wifiVerified: false });
     }
@@ -657,7 +657,7 @@ async function joinPanelWifiNetworkViaApp(adb, newNonce, port, valid, {
       wifiVerified: matchesTarget(lastStatus),
     });
   }
-  if (!lastStatus?.connected) {
+  if (lastStatus?.statusOk && lastStatus.disconnected && lastStatus.supplicant !== 'UNKNOWN') {
     await forgetAdded(addedNetId);
   }
   return Object.freeze({ status: 'failed', addressResult: null, wifiVerified: false });
