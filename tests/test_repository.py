@@ -216,7 +216,7 @@ def test_manifest_and_hacs_versions_match_repository_policy() -> None:
         "name": "Panel Assistant",
         "requirements": [
             "adb-shell[async]>=0.4.4",
-            "aiosendspin[server]==10.3.0",
+            "aiosendspin[server]==14.0.1",
             "av",
             "bleak",
             "bleak-retry-connector",

@@ -314,6 +314,13 @@ class PanelSocket:
         )
         self._inbox.put_nowait((message, event["stream_id"], index))
 
+    def told_of_end(self, index: int) -> bool:
+        """Whether a voice_stream_end came after the frame at ``index``."""
+        return any(
+            (message.get("event") or {}).get("kind") == "voice_stream_end"
+            for message in self._wire.timeline[index + 1 :]
+        )
+
     async def receive(self) -> WSMessage:
         if self._closed:
             return WSMessage(WSMsgType.CLOSED, None, "")
@@ -382,6 +389,8 @@ class Speaker:
     device_info: DeviceInfo | None = None
     streams: list[Heard] = field(default_factory=list)
     ends: int = 0
+    # The timeline index of the frame that carried the last stream/end.
+    end_index: int = -1
     client: SendspinClient | None = None
     socket: PanelSocket | None = None
 
@@ -438,6 +447,7 @@ class Speaker:
 
     def _ended(self, socket: PanelSocket) -> None:
         self.ends += 1
+        self.end_index = socket.index
         if self.streams and self.streams[-1].end is None:
             self.streams[-1].end = (socket.label, socket.index)
 
@@ -453,7 +463,11 @@ class Speaker:
         return sum(size for _ts, size, _label in heard) / self.bytes_per_second
 
     async def ended(self, count: int) -> None:
+        """Wait for ``count`` streams to end, and for the panel to be told so."""
         await _until(lambda: self.ends >= count, 10)
+        socket = self.socket
+        assert socket is not None
+        await _until(lambda: socket.told_of_end(self.end_index))
 
     async def close(self) -> None:
         if self.client is not None:
