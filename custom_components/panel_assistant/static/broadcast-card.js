@@ -604,9 +604,12 @@ function l(e, t, n) {
 	n == null || n === !1 ? e.getAttribute(t) !== null && e.removeAttribute(t) : e.getAttribute(t) !== String(n) && e.setAttribute(t, String(n));
 }
 function u(e, t) {
+	e.hidden !== !!t && (e.hidden = !!t);
+}
+function d(e, t) {
 	e.disabled !== !!t && (e.disabled = !!t);
 }
-function d(e, t, n, r, i) {
+function f(e, t, n, r, i) {
 	let a = /* @__PURE__ */ new Map();
 	for (let t of e.children) t.rowKey !== void 0 && a.set(t.rowKey, t);
 	let o = t.map((e) => {
@@ -619,14 +622,14 @@ function d(e, t, n, r, i) {
 	}), o;
 }
 // src/dom-build.mjs
-function f(e, t, n) {
+function p(e, t, n) {
 	let r = document.createElement(e);
 	return t !== void 0 && (r.textContent = t), n && r.setAttribute("class", n), r;
 }
 // src/broadcast-audio.mjs
-var p = 16e3;
-p * .04;
-function m(e, t) {
+var m = 16e3;
+m * .04;
+function h(e, t) {
 	let n = 0, r = 0, i = 0;
 	return (a) => {
 		let o = [];
@@ -639,7 +642,7 @@ function m(e, t) {
 		return Int16Array.from(o);
 	};
 }
-function h(e = 640) {
+function g(e = 640) {
 	let t = new Int16Array(e), n = 0;
 	return {
 		push(r) {
@@ -653,38 +656,82 @@ function h(e = 640) {
 		}
 	};
 }
-function g(e, t = /* @__PURE__ */ new Int16Array()) {
+function _(e, t = /* @__PURE__ */ new Int16Array()) {
 	let n = new Uint8Array(1 + t.length * 2);
 	n[0] = e;
 	let r = new DataView(n.buffer);
 	return t.forEach((e, t) => r.setInt16(1 + t * 2, e, !0)), n;
 }
-// src/broadcast-card.mjs
-var _ = "panel-assistant-broadcast", v = [
+// src/broadcast-look.mjs
+var v = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"24 32 60 45\">\n<path d=\"M28,32 h52 a4,4 0 0 1 4,4 v37 a4,4 0 0 1 -4,4 h-52 a4,4 0 0 1 -4,-4 v-37 a4,4 0 0 1 4,-4 z\" fill=\"#607D8B\"/>\n<path d=\"M29,35 h50 a2,2 0 0 1 2,2 v35 a2,2 0 0 1 -2,2 h-50 a2,2 0 0 1 -2,-2 v-35 a2,2 0 0 1 2,-2 z\" fill=\"#10284A\" stroke=\"#CFD8DC\" stroke-width=\"1\"/>\n<g transform=\"translate(42.00,42.50) scale(0.1000)\">\n<path fill=\"#F2F4F9\" d=\"M240 224.813C240 233.063 233.25 239.813 225 239.813H15C6.75 239.813 0 233.063 0 224.813V134.813C0 126.563 4.77 115.043 10.61 109.203L109.39 10.423C115.22 4.59304 124.77 4.59304 130.6 10.423L229.39 109.213C235.22 115.043 240 126.573 240 134.823V224.823V224.813Z\"/>\n<path fill=\"#18BCF2\" d=\"M229.39 109.203L130.61 10.423C124.78 4.59304 115.23 4.59304 109.4 10.423L10.61 109.203C4.78 115.033 0 126.563 0 134.813V224.813C0 233.063 6.75 239.813 15 239.813H107.27L66.64 199.183C64.55 199.903 62.32 200.313 60 200.313C48.7 200.313 39.5 191.113 39.5 179.813C39.5 168.513 48.7 159.313 60 159.313C71.3 159.313 80.5 168.513 80.5 179.813C80.5 182.143 80.09 184.373 79.37 186.463L111 218.093V102.213C104.2 98.873 99.5 91.893 99.5 83.823C99.5 72.523 108.7 63.323 120 63.323C131.3 63.323 140.5 72.523 140.5 83.823C140.5 91.893 135.8 98.873 129 102.213V183.483L160.46 152.023C159.84 150.063 159.5 147.983 159.5 145.823C159.5 134.523 168.7 125.323 180 125.323C191.3 125.323 200.5 134.523 200.5 145.823C200.5 157.123 191.3 166.323 180 166.323C177.5 166.323 175.12 165.853 172.91 165.033L129 208.943V239.823H225C233.25 239.823 240 233.073 240 224.823V134.823C240 126.573 235.23 115.053 229.39 109.213V109.203Z\"/>\n</g>\n</svg>", y = ".pill,.notice-pill{display:inline-flex;align-items:center;gap:6px;flex:0 0 auto;white-space:nowrap;padding:0 10px;line-height:1.3;border-radius:999px;border:1px solid var(--border-strong);font-size:.82rem;font-weight:600;vertical-align:middle}.pill.dot::before,.notice-pill::before{content:\"\";width:7px;height:7px;border-radius:50%;background:var(--accent)}", b = "panel-assistant-broadcast", x = [
 	"__panelAssistantWebView",
 	"__panelMicrophone",
 	"__panelMicrophoneState",
 	"__panelNotifications",
 	"__panelNotificationAdmission",
 	"haPaneldV2"
-], y = 3 * p / 640, b = 15e3, x = {
+], S = 3 * m / 640, C = 15e3, w = {
 	heard: "resultPlayed",
 	played: "resultSent",
 	muted: "resultMuted",
 	offline: "resultOffline",
 	interrupted: "resultInterrupted",
 	failed: "resultFailed"
-}, S = 1e4, C = {
+}, T = 1e4, E = {
 	busy: "panelBusy",
 	muted: "panelMuted",
 	touch: "nothingSent"
-}, w = "<style>\n  .box{padding:0 16px 16px;color:var(--primary-text-color)}\n  button{font:inherit;min-height:48px;border-radius:12px;cursor:pointer}\n  button:disabled{opacity:.5;cursor:default}\n  #rooms button[aria-pressed=true]:disabled{opacity:1}\n  button:focus-visible{outline:2px solid var(--primary-text-color);outline-offset:2px}\n  #rooms{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}\n  #rooms button{padding:0 16px;background:none;border:1px solid var(--divider-color);color:var(--secondary-text-color);overflow-wrap:anywhere}\n  #rooms button[aria-pressed=true]{border-color:var(--primary-color);color:var(--primary-text-color)}\n  #rooms button[aria-pressed=true]::before{content:\"✓ \";color:var(--primary-color)}\n  #talk{width:100%;min-height:72px;border:0;font-weight:600;background:var(--primary-color);color:var(--text-primary-color,#fff);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}\n  #talk.live{background:var(--error-color)}\n  #status{margin:12px 0 0}\n  #status:empty{display:none}\n  #status.spoken{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%)}\n  #results{list-style:none;margin:12px 0 0;padding:0;color:var(--secondary-text-color)}\n  #results:empty{display:none}\n</style>\n<ha-card id=\"card\"><div class=\"box\">\n  <div id=\"rooms\" role=\"group\"></div>\n  <button id=\"talk\" type=\"button\"></button>\n  <div aria-live=\"polite\"><p id=\"status\"></p><ul id=\"results\"></ul></div>\n</div></ha-card>", T = () => v.some((e) => e in window), E = (e) => window.haPaneldV2?.postMessage(JSON.stringify({ type: e })), D = () => window.isSecureContext && !!navigator.mediaDevices?.getUserMedia, O = null;
-function k(e) {
-	O === e && (O = null, e.asked && E("broadcastStop")), e.processor && (e.processor.onaudioprocess = null, e.processor.disconnect());
+}, D = /* @__PURE__ */ new Set(["heard", "played"]), O = (e) => `url('data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">${e}</svg>`)}')`, k = O("<rect x=\"9\" y=\"2.5\" width=\"6\" height=\"11.5\" rx=\"3\" fill=\"#fff\"/><path d=\"M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3.5\" fill=\"none\" stroke=\"#fff\" stroke-width=\"2\" stroke-linecap=\"round\"/>"), A = O("<path d=\"M5 12.5l4.5 4.5L19 7\" fill=\"none\" stroke=\"#000\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"), j = `<style>
+  :host{--border-strong:var(--divider-color,rgba(127,127,127,.4));--accent:var(--warning-color,#d9a528)}
+  ${y}
+  .head{display:flex;align-items:center;gap:10px;padding:14px 16px 0;color:var(--primary-text-color)}
+  .mark{flex:none;width:32px}
+  .mark svg{display:block;width:100%;height:auto}
+  #title{font-size:var(--ha-font-size-l,16px);font-weight:var(--ha-font-weight-medium,500);line-height:1.3;overflow-wrap:anywhere}
+  .box{padding:14px 16px 18px;color:var(--primary-text-color)}
+  .cap{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--secondary-text-color)}
+  button{font:inherit;cursor:pointer}
+  button:disabled{opacity:.5;cursor:default}
+  #rooms{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 18px}
+  #rooms:empty{display:none}
+  #rooms button{display:inline-flex;align-items:center;gap:5px;min-height:44px;padding:0 14px;border-radius:999px;background:none;border:1px solid var(--border-strong);color:var(--secondary-text-color);overflow-wrap:anywhere;text-align:start}
+  #rooms button:focus-visible{outline:2px solid var(--primary-text-color);outline-offset:2px}
+  #rooms button[aria-pressed=true]{border-color:var(--primary-color);color:var(--primary-text-color)}
+  @supports (background:color-mix(in srgb,red 10%,transparent)){#rooms button[aria-pressed=true]{background:color-mix(in srgb,var(--primary-color) 14%,transparent)}}
+  #rooms button[aria-pressed=true]:disabled{opacity:1}
+  #rooms button[aria-pressed=true]::before{content:"";flex:none;width:14px;height:14px;background:var(--primary-color);-webkit-mask:${A} center/contain no-repeat;mask:${A} center/contain no-repeat}
+  #rooms button[aria-pressed=false]:disabled{border-style:dashed}
+  #talk{display:flex;flex-direction:column;align-items:center;gap:10px;margin:0 auto;padding:6px 24px;border:0;background:none;color:var(--primary-text-color);font-weight:600;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+  #talk:focus-visible{outline:none}
+  #talk::before{content:"";width:76px;height:76px;border-radius:50%;background:var(--primary-color) ${k} center/36px no-repeat;box-shadow:0 2px 6px rgba(0,0,0,.24);transition:background-color .15s,transform .15s}
+  #talk:focus-visible::before{outline:2px solid var(--primary-text-color);outline-offset:3px}
+  #talk.starting::before{opacity:.7}
+  #talk.live::before{background-color:var(--error-color);transform:scale(1.06);animation:ring 1.3s ease-out infinite}
+  #talk.finishing::before{background-color:var(--secondary-text-color)}
+  @keyframes ring{from{box-shadow:0 0 0 0 var(--error-color)}to{box-shadow:0 0 0 18px transparent}}
+  @media (prefers-reduced-motion:reduce){#talk.live::before{animation:none}}
+  #status{margin:14px 0 0;text-align:center;color:var(--secondary-text-color)}
+  #status:empty{display:none}
+  #status.spoken{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%)}
+  #results{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;list-style:none;margin:14px 0 0;padding:0}
+  #results:empty{display:none}
+  #results .offline,#results .interrupted,#results .failed{--accent:var(--error-color)}
+</style>
+<ha-card id="card">
+  <div class="head"><span class="mark" aria-hidden="true">${v}</span><span id="title"></span></div>
+  <div class="box">
+    <div class="cap" id="cap"></div>
+    <div id="rooms" role="group"></div>
+    <button id="talk" type="button"></button>
+    <div aria-live="polite"><p id="status"></p><ul id="results"></ul></div>
+  </div>
+</ha-card>`, M = () => x.some((e) => e in window), N = (e) => window.haPaneldV2?.postMessage(JSON.stringify({ type: e })), P = () => window.isSecureContext && !!navigator.mediaDevices?.getUserMedia, F = null;
+function I(e) {
+	F === e && (F = null, e.asked && N("broadcastStop")), e.processor && (e.processor.onaudioprocess = null, e.processor.disconnect());
 	for (let t of e.stream?.getTracks() ?? []) t.stop();
 	e.context?.close().catch(() => {}), e.processor = e.stream = e.context = null;
 }
-var A = class extends HTMLElement {
+var L = class extends HTMLElement {
 	#e;
 	#t;
 	#n;
@@ -702,8 +749,14 @@ var A = class extends HTMLElement {
 	static getStubConfig() {
 		return {};
 	}
+	static getConfigForm() {
+		return { schema: [{
+			name: "title",
+			selector: { text: {} }
+		}] };
+	}
 	constructor() {
-		super(), this.attachShadow({ mode: "open" }), this.shadowRoot.innerHTML = w;
+		super(), this.attachShadow({ mode: "open" }), this.shadowRoot.innerHTML = j;
 		let e = this.#p("talk");
 		e.addEventListener("pointerdown", (t) => {
 			t.button === 0 && (t.preventDefault(), e.setPointerCapture(t.pointerId), this.#S(t.pointerId));
@@ -738,14 +791,14 @@ var A = class extends HTMLElement {
 		this.#k(), this.#f && this.#h("removeEventListener"), this.#f = !1, clearTimeout(this.#s);
 	}
 	#m() {
-		this.#f || !this.#e || !this.isConnected || (this.#f = !0, this.#h("addEventListener"), this.#v(), E("broadcastQuery"));
+		this.#f || !this.#e || !this.isConnected || (this.#f = !0, this.#h("addEventListener"), this.#v(), N("broadcastQuery"));
 	}
 	#h(e) {
 		window.haPaneldV2?.[e]("message", this.#C), this.#e.connection[e]("ready", this.#v), this.#e.connection[e]("disconnected", this.#_), document[e]("visibilitychange", this.#g);
 		for (let t of ["pagehide", "blur"]) window[e](t, this.#k);
 	}
 	#g = () => {
-		document.visibilityState === "hidden" ? this.#k() : (E("broadcastQuery"), this.#l || this.#v());
+		document.visibilityState === "hidden" ? this.#k() : (N("broadcastQuery"), this.#l || this.#v());
 	};
 	#_ = () => {
 		this.#l && this.#A(["connectionLost"]);
@@ -762,13 +815,13 @@ var A = class extends HTMLElement {
 		return this.#i?.filter((e) => e.id !== this.#o);
 	}
 	#b() {
-		return T() ? !!this.#o : D();
+		return M() ? !!this.#o : P();
 	}
 	#x(e) {
 		return e.available && !this.#c.has(e.id);
 	}
 	#S(e = null) {
-		if (this.#l || O || !this.#e || !this.#b()) return;
+		if (this.#l || F || !this.#e || !this.#b()) return;
 		let t = this.#y();
 		if (!t?.length) {
 			this.#v();
@@ -782,22 +835,22 @@ var A = class extends HTMLElement {
 			connection: r,
 			source: this.#o,
 			pending: [],
-			framer: h(),
+			framer: g(),
 			frames: 0,
 			maxSeconds: 60
-		}, this.#l.source ? (O = this.#l, this.#T(this.#l)) : (this.#l.context = new AudioContext(), this.#l.context.resume().catch(() => {}), this.#w(this.#l))), this.#M();
+		}, this.#l.source ? (F = this.#l, this.#T(this.#l)) : (this.#l.context = new AudioContext(), this.#l.context.resume().catch(() => {}), this.#w(this.#l))), this.#M();
 	}
 	#C = ({ data: e }) => {
 		let t = JSON.parse(e), n = this.#l;
-		if (t.type === "broadcastState") this.#o = t.room, clearTimeout(this.#s), !t.room && this.#f && (this.#s = setTimeout(() => E("broadcastQuery"), S)), this.#M();
+		if (t.type === "broadcastState") this.#o = t.room, clearTimeout(this.#s), !t.room && this.#f && (this.#s = setTimeout(() => N("broadcastQuery"), T)), this.#M();
 		else if (!n?.asked) return;
 		else if (t.type === "broadcastTalk" && n.phase === "starting") {
 			if (t.ok) {
 				n.phase = "live", this.#M();
 				return;
 			}
-			O = null, this.#A([C[t.reason] ?? "startFailed"]);
-		} else t.type === "broadcastEnded" && n.phase === "live" && (O = null, this.#k());
+			F = null, this.#A([E[t.reason] ?? "startFailed"]);
+		} else t.type === "broadcastEnded" && n.phase === "live" && (F = null, this.#k());
 	};
 	async #w(e) {
 		try {
@@ -807,10 +860,10 @@ var A = class extends HTMLElement {
 				noiseSuppression: !0,
 				autoGainControl: !0
 			} }), this.#l !== e) {
-				k(e);
+				I(e);
 				return;
 			}
-			let { context: t } = e, n = m(t.sampleRate, p), r = e.processor = t.createScriptProcessor(4096, 1, 1), i = t.createGain();
+			let { context: t } = e, n = h(t.sampleRate, m), r = e.processor = t.createScriptProcessor(4096, 1, 1), i = t.createGain();
 			i.gain.value = 0, r.onaudioprocess = (t) => this.#E(e, n(t.inputBuffer.getChannelData(0))), t.createMediaStreamSource(e.stream).connect(r), r.connect(i), i.connect(t.destination);
 		} catch {
 			this.#l === e && this.#A(["microphoneFailed"]);
@@ -822,22 +875,22 @@ var A = class extends HTMLElement {
 			rooms: e.rooms.map((e) => e.id),
 			...e.source && { source: e.source }
 		}, { resubscribe: !1 }), e.subscription.catch((t) => {
-			this.#l === e && this.#A([C[t?.code] ?? "startFailed"]);
+			this.#l === e && this.#A([E[t?.code] ?? "startFailed"]);
 		});
 	}
 	#E(e, t) {
 		e.phase === "starting" && (e.phase = "live", this.#T(e), this.#M());
 		let n = e.framer.push(t);
-		e.frames += n.length, e.pending.push(...n), this.#D(e), e.pending.length > y && e.pending.splice(0, e.pending.length - y), e.frames * 640 >= e.maxSeconds * 16e3 && (this.#u = ["limitReached", { seconds: e.maxSeconds }], this.#k());
+		e.frames += n.length, e.pending.push(...n), this.#D(e), e.pending.length > S && e.pending.splice(0, e.pending.length - S), e.frames * 640 >= e.maxSeconds * 16e3 && (this.#u = ["limitReached", { seconds: e.maxSeconds }], this.#k());
 	}
 	#D(e) {
 		if (e.handler === void 0) return;
 		let { socket: t } = e.connection;
-		for (let n of e.pending.splice(0)) t.send(g(e.handler, n));
-		e.phase === "finishing" && t.send(g(e.handler));
+		for (let n of e.pending.splice(0)) t.send(_(e.handler, n));
+		e.phase === "finishing" && t.send(_(e.handler));
 	}
 	#O(e, t) {
-		this.#l === e && (t.kind === "ready" ? (e.handler = t.handler, e.maxSeconds = t.max_seconds, e.source && (e.asked = !0, E("broadcastTalk")), this.#D(e)) : t.kind === "end" && (this.#d = e.rooms.map((e) => ({
+		this.#l === e && (t.kind === "ready" ? (e.handler = t.handler, e.maxSeconds = t.max_seconds, e.source && (e.asked = !0, N("broadcastTalk")), this.#D(e)) : t.kind === "end" && (this.#d = e.rooms.map((e) => ({
 			id: e.id,
 			name: e.name,
 			result: t.heard?.includes(e.id) ? "heard" : t.rooms[e.id]
@@ -845,16 +898,16 @@ var A = class extends HTMLElement {
 	}
 	#k = () => {
 		let e = this.#l;
-		e && e.phase !== "finishing" && (e.phase === "starting" ? this.#A(["nothingSent"]) : (e.phase = "finishing", k(e), e.pending.push(...e.framer.flush()), e.timer = setTimeout(() => this.#A(["noResult"]), b), this.#D(e), this.#M()));
+		e && e.phase !== "finishing" && (e.phase === "starting" ? this.#A(["nothingSent"]) : (e.phase = "finishing", I(e), e.pending.push(...e.framer.flush()), e.timer = setTimeout(() => this.#A(["noResult"]), C), this.#D(e), this.#M()));
 	};
 	#A(e) {
 		let t = this.#l;
-		this.#l = null, this.#u = e, clearTimeout(t.timer), k(t), t.subscription?.then((e) => e()).catch(() => {}), this.#M(), this.#v();
+		this.#l = null, this.#u = e, clearTimeout(t.timer), I(t), t.subscription?.then((e) => e()).catch(() => {}), this.#M(), this.#v();
 	}
 	#j() {
 		let e = this.#r;
 		if (!this.#l) {
-			if (!this.#b()) return T() ? e.panelApp : e.needsHttps;
+			if (!this.#b()) return M() ? e.panelApp : e.needsHttps;
 			if (!this.#u && !this.#i && this.#a) return e.roomsFailed;
 			if (!this.#u && this.#y()?.length === 0) return e.noRooms;
 		}
@@ -862,32 +915,34 @@ var A = class extends HTMLElement {
 	}
 	#M() {
 		let e = this.#r;
-		l(this.#p("card"), "header", this.#t ?? e.heading), l(this.#p("rooms"), "aria-label", e.rooms);
-		let t = d(this.#p("rooms"), this.#y() ?? [], (e) => e.id, (e) => JSON.stringify([e, this.#n]), (t) => {
-			let n = f("button", t.available ? t.name : s(e.roomOffline, { room: t.name }));
+		c(this.#p("title"), this.#t ?? e.heading), l(this.#p("rooms"), "aria-label", e.rooms);
+		let t = f(this.#p("rooms"), this.#y() ?? [], (e) => e.id, (e) => JSON.stringify([e, this.#n]), (t) => {
+			let n = p("button", t.available ? t.name : s(e.roomOffline, { room: t.name }));
 			return n.setAttribute("type", "button"), n.addEventListener("click", () => {
 				!t.available || this.#l || (this.#c.delete(t.id) || this.#c.add(t.id), this.#l || (this.#u = null), this.#M());
 			}), n;
-		}), n = this.#l?.rooms;
-		for (let e of t) l(e, "aria-pressed", String(n ? n.some((t) => t.id === e.item.id) : this.#x(e.item))), u(e, !!n || !e.item.available);
+		});
+		c(this.#p("cap"), e.rooms), u(this.#p("cap"), !t.length);
+		let n = this.#l?.rooms;
+		for (let e of t) l(e, "aria-pressed", String(n ? n.some((t) => t.id === e.item.id) : this.#x(e.item))), d(e, !!n || !e.item.available);
 		let r = this.#p("talk"), i = this.#l?.phase;
-		c(r, e[i ?? "idle"]), l(r, "class", i), u(r, !this.#b());
+		c(r, e[i ?? "idle"]), l(r, "class", i), d(r, !this.#b());
 		let a = this.#j();
-		c(this.#p("status"), a || e[i]), l(this.#p("status"), "class", !a && i ? "spoken" : null), d(this.#p("results"), this.#d, (e) => e.id, (e) => JSON.stringify([e, this.#n]), (t) => f("li", s(e.result, {
+		c(this.#p("status"), a || e[i]), l(this.#p("status"), "class", !a && i ? "spoken" : null), f(this.#p("results"), this.#d, (e) => e.id, (e) => JSON.stringify([e, this.#n]), (t) => p("li", s(e.result, {
 			room: t.name,
-			result: e[x[t.result] ?? x.failed]
-		})));
+			result: e[w[t.result] ?? w.failed]
+		}), `pill ${D.has(t.result) ? "" : "dot "}${w[t.result] ? t.result : "failed"}`));
 	}
 };
 if (customElements.whenDefined("home-assistant").then(() => {
-	customElements.get(_) || customElements.define(_, A);
-}), window.customCards ??= [], !window.customCards.some((e) => e.type === _)) {
+	customElements.get(b) || customElements.define(b, L);
+}), window.customCards ??= [], !window.customCards.some((e) => e.type === b)) {
 	let { heading: e, description: t } = o("broadcast", document.documentElement?.lang);
 	window.customCards.push({
-		type: _,
+		type: b,
 		name: e,
 		description: t,
-		preview: !1
+		preview: !0
 	});
 }
-export { v as PANEL_APP_GLOBALS };
+export { x as PANEL_APP_GLOBALS };

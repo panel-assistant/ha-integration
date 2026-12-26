@@ -1,9 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { stat } from 'node:fs/promises';
+import { readFile, stat } from 'node:fs/promises';
 import { tick, timeouts } from './fixtures/sidebar-harness.mjs';
 import { ENGLISH_MESSAGES } from '../src/frontend-localization.mjs';
 import { RATE, FRAME_SAMPLES, createDownsampler, createFramer, packet } from '../src/broadcast-audio.mjs';
+import { PILL_CSS, sharedRules } from '../src/broadcast-look.mjs';
 
 const M = ENGLISH_MESSAGES.broadcast;
 const TAG = 'panel-assistant-broadcast';
@@ -279,6 +280,9 @@ test('an end while holding stops the microphone and gives each room its own resu
   await page.end({ d: 'failed', c: 'interrupted', b: 'offline', a: 'played' });
   assert.ok(page.microphone.track.stopped);
   assert.deepEqual(page.results(), ['a: Sent', 'b: Offline', 'c: Interrupted', 'd: Did not play']);
+  // Each is a pill; the ones that did not reach the room carry its dot.
+  assert.deepEqual(page.$('results').children.map(line => line.getAttribute('class')),
+    ['pill played', 'pill dot offline', 'pill dot interrupted', 'pill dot failed']);
 });
 
 test('a room whose panel confirmed the sound says Played, a muted one says so, and an unconfirmed one stays Sent', async () => {
@@ -287,6 +291,7 @@ test('a room whose panel confirmed the sound says Played, a muted one says so, a
   page.speak();
   await page.end({ a: 'played', b: 'muted', c: 'played' }, ['a']);
   assert.deepEqual(page.results(), ['a: Played', 'b: Muted', 'c: Sent']);
+  assert.deepEqual(page.$('results').children.map(line => line.getAttribute('class')), ['pill heard', 'pill dot muted', 'pill played']);
 });
 
 test('an offline room cannot be chosen, and with no room chosen a press only asks for one', async () => {
@@ -648,7 +653,31 @@ test('a card file that runs before the frontend starts defines the card in the r
 
 test('the card is defined and listed once however often its file loads, and stays small', async () => {
   assert.deepEqual(defined.map(entry => entry[0]), [TAG]);
-  assert.deepEqual(window.customCards, [{ type: TAG, name: M.heading, description: M.description, preview: false }]);
-  // It carries its texts in 19 languages; the limit only catches a library or the sidebar being pulled in.
-  assert.ok((await stat(new URL('../../static/broadcast-card.js', import.meta.url))).size < 48000);
+  assert.deepEqual(window.customCards, [{ type: TAG, name: M.heading, description: M.description, preview: true }]);
+  // It carries its texts in 19 languages, the mark and its look; the limit only catches a library or the
+  // sidebar being pulled in.
+  assert.ok((await stat(new URL('../../static/broadcast-card.js', import.meta.url))).size < 52000);
+});
+
+test('the shipped card carries the shared pill and mark, and not the sheet they come from', async () => {
+  const shipped = await readFile(new URL('../../static/broadcast-card.js', import.meta.url), 'utf8');
+  assert.ok(shipped.includes(PILL_CSS.slice(0, 60)), 'the pill as the shared look defines it');
+  assert.ok(!shipped.includes('.topbar{'), 'a rule only the sidebar uses');
+  assert.throws(() => sharedRules('.pill{color:red}', ['.gone']), /no rule for \.gone/);
+  assert.equal(sharedRules('/* { */.a{x:1}@media (x){.pill{y:2}}.pill{z:3}', ['.pill']), '.pill{z:3}');
+});
+
+test('editing the card shows a form with its one option, the title', async () => {
+  assert.deepEqual(Card.getConfigForm(), { schema: [{ name: 'title', selector: { text: {} } }] });
+  const page = await mount();
+  assert.equal(page.$('title').textContent, M.heading);
+  page.card.setConfig({ type: `custom:${TAG}`, title: 'Call the kids' });
+  assert.equal(page.$('title').textContent, 'Call the kids');
+});
+
+test('the rooms have a caption only when there are rooms', async () => {
+  const page = await mount();
+  assert.equal(page.$('cap').textContent, M.rooms);
+  assert.equal(page.$('cap').hidden, false);
+  assert.equal((await mount({ rooms: [] })).$('cap').hidden, true);
 });

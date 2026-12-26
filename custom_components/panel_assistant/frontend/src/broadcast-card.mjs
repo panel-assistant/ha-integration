@@ -1,8 +1,9 @@
 // The dashboard card that broadcasts speech: hold the button and the chosen rooms' panels play it.
 import { frontendMessages, formatFrontendMessage } from './frontend-localization.mjs';
-import { keyedRows, setAttr, setDisabled, setText } from './dom-update.mjs';
+import { keyedRows, setAttr, setDisabled, setHidden, setText } from './dom-update.mjs';
 import { node } from './dom-build.mjs';
 import { RATE, FRAME_SAMPLES, createDownsampler, createFramer, packet } from './broadcast-audio.mjs';
+import { MARK_SVG, PILL_CSS } from './broadcast-look.mjs';
 
 const TAG = 'panel-assistant-broadcast';
 // The names the panel app adds to its dashboard pages.
@@ -21,29 +22,59 @@ const PANEL_RETRY_MS = 10000;
 // reason is a start that failed.
 const REFUSAL_TEXT = { busy: 'panelBusy', muted: 'panelMuted', touch: 'nothingSent' };
 
+// Results that did not reach the room's ears get the pill's dot.
+const RESULT_QUIET = new Set(['heard', 'played']);
+const glyph = shape => `url('data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">${shape}</svg>`)}')`;
+const MICROPHONE = glyph('<rect x="9" y="2.5" width="6" height="11.5" rx="3" fill="#fff"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3.5" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/>');
+const TICK = glyph('<path d="M5 12.5l4.5 4.5L19 7" fill="none" stroke="#000" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>');
+
+// Home Assistant's theme colours throughout, so the card follows the dashboard's theme; the mark and the
+// pill are the ones every Panel Assistant page uses.
 const MARKUP = `<style>
-  .box{padding:0 16px 16px;color:var(--primary-text-color)}
-  button{font:inherit;min-height:48px;border-radius:12px;cursor:pointer}
+  :host{--border-strong:var(--divider-color,rgba(127,127,127,.4));--accent:var(--warning-color,#d9a528)}
+  ${PILL_CSS}
+  .head{display:flex;align-items:center;gap:10px;padding:14px 16px 0;color:var(--primary-text-color)}
+  .mark{flex:none;width:32px}
+  .mark svg{display:block;width:100%;height:auto}
+  #title{font-size:var(--ha-font-size-l,16px);font-weight:var(--ha-font-weight-medium,500);line-height:1.3;overflow-wrap:anywhere}
+  .box{padding:14px 16px 18px;color:var(--primary-text-color)}
+  .cap{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--secondary-text-color)}
+  button{font:inherit;cursor:pointer}
   button:disabled{opacity:.5;cursor:default}
-  #rooms button[aria-pressed=true]:disabled{opacity:1}
-  button:focus-visible{outline:2px solid var(--primary-text-color);outline-offset:2px}
-  #rooms{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
-  #rooms button{padding:0 16px;background:none;border:1px solid var(--divider-color);color:var(--secondary-text-color);overflow-wrap:anywhere}
+  #rooms{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 18px}
+  #rooms:empty{display:none}
+  #rooms button{display:inline-flex;align-items:center;gap:5px;min-height:44px;padding:0 14px;border-radius:999px;background:none;border:1px solid var(--border-strong);color:var(--secondary-text-color);overflow-wrap:anywhere;text-align:start}
+  #rooms button:focus-visible{outline:2px solid var(--primary-text-color);outline-offset:2px}
   #rooms button[aria-pressed=true]{border-color:var(--primary-color);color:var(--primary-text-color)}
-  #rooms button[aria-pressed=true]::before{content:"✓ ";color:var(--primary-color)}
-  #talk{width:100%;min-height:72px;border:0;font-weight:600;background:var(--primary-color);color:var(--text-primary-color,#fff);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-  #talk.live{background:var(--error-color)}
-  #status{margin:12px 0 0}
+  @supports (background:color-mix(in srgb,red 10%,transparent)){#rooms button[aria-pressed=true]{background:color-mix(in srgb,var(--primary-color) 14%,transparent)}}
+  #rooms button[aria-pressed=true]:disabled{opacity:1}
+  #rooms button[aria-pressed=true]::before{content:"";flex:none;width:14px;height:14px;background:var(--primary-color);-webkit-mask:${TICK} center/contain no-repeat;mask:${TICK} center/contain no-repeat}
+  #rooms button[aria-pressed=false]:disabled{border-style:dashed}
+  #talk{display:flex;flex-direction:column;align-items:center;gap:10px;margin:0 auto;padding:6px 24px;border:0;background:none;color:var(--primary-text-color);font-weight:600;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+  #talk:focus-visible{outline:none}
+  #talk::before{content:"";width:76px;height:76px;border-radius:50%;background:var(--primary-color) ${MICROPHONE} center/36px no-repeat;box-shadow:0 2px 6px rgba(0,0,0,.24);transition:background-color .15s,transform .15s}
+  #talk:focus-visible::before{outline:2px solid var(--primary-text-color);outline-offset:3px}
+  #talk.starting::before{opacity:.7}
+  #talk.live::before{background-color:var(--error-color);transform:scale(1.06);animation:ring 1.3s ease-out infinite}
+  #talk.finishing::before{background-color:var(--secondary-text-color)}
+  @keyframes ring{from{box-shadow:0 0 0 0 var(--error-color)}to{box-shadow:0 0 0 18px transparent}}
+  @media (prefers-reduced-motion:reduce){#talk.live::before{animation:none}}
+  #status{margin:14px 0 0;text-align:center;color:var(--secondary-text-color)}
   #status:empty{display:none}
   #status.spoken{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%)}
-  #results{list-style:none;margin:12px 0 0;padding:0;color:var(--secondary-text-color)}
+  #results{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;list-style:none;margin:14px 0 0;padding:0}
   #results:empty{display:none}
+  #results .offline,#results .interrupted,#results .failed{--accent:var(--error-color)}
 </style>
-<ha-card id="card"><div class="box">
-  <div id="rooms" role="group"></div>
-  <button id="talk" type="button"></button>
-  <div aria-live="polite"><p id="status"></p><ul id="results"></ul></div>
-</div></ha-card>`;
+<ha-card id="card">
+  <div class="head"><span class="mark" aria-hidden="true">${MARK_SVG}</span><span id="title"></span></div>
+  <div class="box">
+    <div class="cap" id="cap"></div>
+    <div id="rooms" role="group"></div>
+    <button id="talk" type="button"></button>
+    <div aria-live="polite"><p id="status"></p><ul id="results"></ul></div>
+  </div>
+</ha-card>`;
 
 const inPanelApp = () => PANEL_APP_GLOBALS.some(name => name in window);
 // Asks the panel app, which answers every listener on the same object.
@@ -80,6 +111,8 @@ class BroadcastCard extends HTMLElement {
   #$ = id => this.shadowRoot.querySelector(`#${id}`);
 
   static getStubConfig() { return {}; }
+  // Home Assistant's own form, with its own translated label for the one option.
+  static getConfigForm() { return { schema: [{ name: 'title', selector: { text: {} } }] }; }
 
   constructor() {
     super();
@@ -323,7 +356,7 @@ class BroadcastCard extends HTMLElement {
 
   #render() {
     const messages = this.#messages;
-    setAttr(this.#$('card'), 'header', this.#title ?? messages.heading);
+    setText(this.#$('title'), this.#title ?? messages.heading);
     setAttr(this.#$('rooms'), 'aria-label', messages.rooms);
     const chips = keyedRows(this.#$('rooms'), this.#choices() ?? [], room => room.id, room => JSON.stringify([room, this.#language]), room => {
       const chip = node('button', room.available ? room.name : formatFrontendMessage(messages.roomOffline, { room: room.name }));
@@ -337,6 +370,8 @@ class BroadcastCard extends HTMLElement {
       return chip;
     });
     // While a broadcast runs the chips show where it is going, which was fixed at the press.
+    setText(this.#$('cap'), messages.rooms);
+    setHidden(this.#$('cap'), !chips.length);
     const going = this.#live?.rooms;
     for (const chip of chips) {
       setAttr(chip, 'aria-pressed', String(going ? going.some(room => room.id === chip.item.id) : this.#selected(chip.item)));
@@ -352,7 +387,8 @@ class BroadcastCard extends HTMLElement {
     setText(this.#$('status'), status || messages[phase]);
     setAttr(this.#$('status'), 'class', !status && phase ? 'spoken' : null);
     keyedRows(this.#$('results'), this.#results, item => item.id, item => JSON.stringify([item, this.#language]), item =>
-      node('li', formatFrontendMessage(messages.result, { room: item.name, result: messages[RESULT_TEXT[item.result] ?? RESULT_TEXT.failed] })));
+      node('li', formatFrontendMessage(messages.result, { room: item.name, result: messages[RESULT_TEXT[item.result] ?? RESULT_TEXT.failed] }),
+        `pill ${RESULT_QUIET.has(item.result) ? '' : 'dot '}${RESULT_TEXT[item.result] ? item.result : 'failed'}`));
   }
 }
 
@@ -364,5 +400,5 @@ customElements.whenDefined('home-assistant').then(() => {
 window.customCards ??= [];
 if (!window.customCards.some(card => card.type === TAG)) {
   const { heading, description } = frontendMessages('broadcast', document.documentElement?.lang);
-  window.customCards.push({ type: TAG, name: heading, description, preview: false });
+  window.customCards.push({ type: TAG, name: heading, description, preview: true });
 }
