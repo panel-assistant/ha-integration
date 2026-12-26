@@ -3541,6 +3541,15 @@
               "support": "Ask the developer"
             }
           },
+          "browser_engine": {
+            "title": "The panel's browser engine is too old",
+            "description": "Setup on {panel} cannot finish because its built-in browser engine ({webview}) is too old to open your dashboard. Panel Assistant could not update that engine.\n\nTo fix:\n1. Read [the Repairs help]({learn_more_url}).\n2. If **Settings** > **Updates** offers an update for {panel}, install it. On many panels the update brings a browser engine of its own.\n3. When the dashboard appears on {panel}, choose the option to finish setup now if this Repair is still open.\n4. If there is no update, or the dashboard still does not appear, choose Ask the developer.\n\n[Learn more]({learn_more_url})",
+            "menu_options": {
+              "confirm_setup": "Finalizează configurarea acum",
+              "stop_asking": "Nu mai întreba",
+              "support": "Ask the developer"
+            }
+          },
           "confirm_setup": {
             "title": "Finalizează configurarea panoului {panel}",
             "description": "Această acțiune rulează acum ultimul pas al instalării sau actualizării pe {panel}.\n\nPași de remediere\n1. Citește [ajutorul pentru remedieri]({learn_more_url}).\n2. Asigură-te că {panel} este pornit și conectat.\n3. Alege Trimite pentru a rula pasul acum. Dacă apare o solicitare pe {panel}, aprobă Home Assistant pe ecranul panoului.\n\n[Află mai multe]({learn_more_url})",
@@ -3588,6 +3597,7 @@
           "panel_not_loaded": "Home Assistant nu a încărcat încă panoul {panel}. În Configurare → Dispozitive și servicii, verifică dacă Panel Assistant este activat pentru acest panou și s-a încărcat complet, apoi alege din nou Trimite.",
           "panel_unreachable": "Home Assistant nu a putut contacta panoul {panel}. Verifică dacă panoul este pornit și conectat la rețea, apoi alege din nou Trimite.",
           "panel_setup_incomplete": "Configurarea pe {panel} este încă în desfășurare. Finalizează configurarea pe panou, apoi alege din nou Trimite dacă această remediere este încă deschisă.",
+          "panel_browser_engine": "Setup on {panel} cannot finish because its built-in browser engine (WebView) is too old to open your dashboard. If Settings > Updates offers an update for {panel}, install it: on many panels it brings a browser engine of its own. If there is none, or the dashboard still does not appear, choose Ask the developer below.",
           "panel_identity_changed": "Home Assistant nu a putut confirma că s-a conectat la {panel}. Verifică adresa panoului în Panel Assistant înainte de a alege din nou Trimite.",
           "panel_build_changed": "Aplicația de pe {panel} s-a schimbat în timpul configurării. Așteaptă să se termine actualizarea, apoi alege din nou Trimite dacă această remediere este încă deschisă.",
           "panel_app_unmanaged": "Home Assistant cannot finish setup with the app running on {panel}. If Repairs also says that {panel} still runs the old app, follow that Repair first. Otherwise, choose Ask the developer below.",

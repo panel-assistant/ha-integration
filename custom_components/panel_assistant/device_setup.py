@@ -109,6 +109,7 @@ from .shelly_overlay import (
     has_shelly_launcher,
     shelly_overlay_shown,
 )
+from .status import web_viewer_too_old
 from .support_page import SUPPORT_STEP, chose_manual
 from .transport_sessions import async_get_sessions
 
@@ -1380,6 +1381,12 @@ async def async_attempt(
             "panel_identity_changed", "the panel reports a different identity"
         )
     if not health.setup_complete:
+        if web_viewer_too_old(snapshot.status):
+            return blocked(
+                "panel_browser_engine",
+                "the panel's own setup is not finished: its browser engine "
+                "(WebView) cannot open the dashboard",
+            )
         return blocked(
             "panel_setup_incomplete", "the panel's own setup is not finished"
         )
@@ -1876,14 +1883,34 @@ class DeviceSetupFlow(RepairReportFlow):
         entry = self.hass.config_entries.async_get_entry(self._entry_id)
         if entry is None or entry.domain != DOMAIN:
             return await self.async_step_confirm_setup()
+        placeholders = {
+            "panel": panel_display_name(self.hass, entry),
+            "learn_more_url": _learn_more_url(),
+        }
+        snapshot = getattr(_coordinator(entry), "data", None)
+        step = "init"
+        if (
+            snapshot is not None
+            and not snapshot.health.setup_complete
+            and web_viewer_too_old(snapshot.status)
+        ):
+            step = "browser_engine"
+            webview = snapshot.status.webview
+            version = webview and (
+                webview.provider_engine_version or webview.provider_version
+            )
+            placeholders["webview"] = f"WebView {version}" if version else "WebView"
         return self.async_show_menu(
-            step_id="init",
+            step_id=step,
             menu_options=["confirm_setup", SUPPORT_STEP, "stop_asking"],
-            description_placeholders={
-                "panel": panel_display_name(self.hass, entry),
-                "learn_more_url": _learn_more_url(),
-            },
+            description_placeholders=placeholders,
         )
+
+    async def async_step_browser_engine(
+        self, user_input: dict[str, Any] | None = None
+    ) -> RepairsFlowResult:
+        """The same menu; Home Assistant needs a handler for the step it shows."""
+        return await self.async_step_init()
 
     async def async_step_stop_asking(
         self, user_input: dict[str, Any] | None = None

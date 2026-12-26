@@ -119,10 +119,12 @@ from .install_receipt import (
 )
 from .local_adb import installation_finished
 from .release import InstallDescriptor, ReleaseArtifact, is_feed_build_tag
+from .renderer_order import WEBVIEW
+from .renderer_switch import async_use_bundled_engine
 from .runtime import async_get_feed_coordinator
 from .status import PanelStatus, home_ui_allows, parse_status_response
 from .update_policy import build_allowed, prereleases_allowed
-from .webview import async_provision_webview
+from .webview import WebViewStatus, async_provision_webview
 
 _LOGGER = logging.getLogger(__name__)
 _EXECUTOR_DATA_KEY = f"{DOMAIN}.install_executor"
@@ -1336,7 +1338,7 @@ class InstallExecutor:
                         # convenience that did not.
 
                         self._webview_step(receipt.job_id).set()
-                        await async_provision_webview(
+                        webview = await async_provision_webview(
                             panel,
                             f"pa-install-{receipt.job_id}",
                             hass=self._hass,
@@ -1379,13 +1381,28 @@ class InstallExecutor:
                         # Display changes can leave a vendor shutdown pending.
                         # Even equal sizing must settle a restart left by an
                         # earlier attempt before this health becomes final.
-                        receipt = await self._async_settle_display_and_launch(
-                            receipt, execution, panel, home_loopback
-                        )
+                        # A restart after the exchange below finds the display
+                        # settled already, and an app this receipt's bytes
+                        # cannot match.
+                        if not (
+                            webview is not None
+                            and webview.renderer_engine is not None
+                            and execution.descriptor.renderer == WEBVIEW
+                        ):
+                            receipt = await self._async_settle_display_and_launch(
+                                receipt, execution, panel, home_loopback
+                            )
                         if (
                             receipt.phase is not InstallPhase.HEALTH_CHECK
                             or receipt.cancel_requested
                         ):
+                            continue
+                        # Before the owner starts the setup wizard: a dashboard
+                        # this WebView cannot draw would never let it finish.
+                        receipt = await self._async_use_bundled_engine(
+                            receipt, execution, panel, health, webview, home_loopback
+                        )
+                        if receipt.phase is not InstallPhase.HEALTH_CHECK:
                             continue
                         receipt = await self._async_transition(
                             receipt,
@@ -1594,6 +1611,68 @@ class InstallExecutor:
             execution, panel, receipt, home_loopback, answered=True
         )
         if health is None or not health_is_installed_app(health, receipt.artifact):
+            return await self._async_recovery(
+                receipt,
+                InstallResultCode.VERIFICATION_REQUIRED,
+                subcode or "health:identity_mismatch",
+            )
+        return receipt
+
+    async def _async_use_bundled_engine(
+        self,
+        receipt: InstallJobReceipt,
+        execution: _FrozenExecution,
+        panel: HaPaneldClient,
+        health: PanelHealth,
+        webview: WebViewStatus | None,
+        home_loopback: _HomeLoopback,
+    ) -> InstallJobReceipt:
+        """Move a panel whose WebView refused its update to its own engine's build.
+
+        Best-effort like the WebView step, but the panel must answer as the
+        installed app afterwards, whatever became of the exchange. The receipt
+        keeps naming the build its owner approved: version, build number,
+        package and signer are the same, and those are what the health check
+        and the finalizer compare.
+        """
+
+        async def admit() -> None:
+            await self._async_mutation_authority(receipt, execution)
+
+        try:
+            launch = await async_use_bundled_engine(
+                self._hass,
+                execution.pinned,
+                health,
+                webview,
+                tag=receipt.artifact.release_tag,
+                expected=execution.adb_target,
+                before_install=admit,
+            )
+        except InstallJobError, asyncio.CancelledError:
+            raise
+        except Exception as err:
+            _LOGGER.warning(
+                "The panel's own browser engine could not be installed: "
+                "panel=%s cause=%s job=%s",
+                receipt.target.address,
+                _result_subcode(err)
+                if isinstance(
+                    err, AdbCredentialError | InstallAdbError | InstallNetworkError
+                )
+                else type(err).__name__,
+                receipt.job_id,
+            )
+        else:
+            if launch is None:
+                return receipt
+            receipt = replace(
+                receipt, home_claim_deferred=launch.home_chooser == "deferred"
+            )
+        answered, subcode = await self._async_health(
+            execution, panel, receipt, home_loopback, answered=True
+        )
+        if answered is None or not health_is_installed_app(answered, receipt.artifact):
             return await self._async_recovery(
                 receipt,
                 InstallResultCode.VERIFICATION_REQUIRED,

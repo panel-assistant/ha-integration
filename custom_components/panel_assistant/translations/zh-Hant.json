@@ -3541,6 +3541,15 @@
               "support": "Ask the developer"
             }
           },
+          "browser_engine": {
+            "title": "The panel's browser engine is too old",
+            "description": "Setup on {panel} cannot finish because its built-in browser engine ({webview}) is too old to open your dashboard. Panel Assistant could not update that engine.\n\nTo fix:\n1. Read [the Repairs help]({learn_more_url}).\n2. If **Settings** > **Updates** offers an update for {panel}, install it. On many panels the update brings a browser engine of its own.\n3. When the dashboard appears on {panel}, choose the option to finish setup now if this Repair is still open.\n4. If there is no update, or the dashboard still does not appear, choose Ask the developer.\n\n[Learn more]({learn_more_url})",
+            "menu_options": {
+              "confirm_setup": "立即完成設定",
+              "stop_asking": "不再詢問",
+              "support": "Ask the developer"
+            }
+          },
           "confirm_setup": {
             "title": "完成 {panel} 的設定",
             "description": "這會在 {panel} 上立即執行安裝或更新的最後一步。\n\n修復方式：\n1. 閱讀[修復說明]({learn_more_url})。\n2. 請確認 {panel} 已開機並連線。\n3. 選取「傳送」來立即執行這個步驟。如果 {panel} 顯示提示，請在面板畫面上核准 Home Assistant。\n\n[瞭解詳情]({learn_more_url})",
@@ -3588,6 +3597,7 @@
           "panel_not_loaded": "Home Assistant 尚未載入 {panel}。請在「設定」→「裝置與服務」中確認這台面板的 Panel Assistant 已啟用並完成載入，再次選取「傳送」。",
           "panel_unreachable": "Home Assistant 無法連到 {panel}。請確認面板已開機並連上網路，再次選取「傳送」。",
           "panel_setup_incomplete": "{panel} 上的設定仍在進行。先在面板上完成設定。如果這項修復事項仍未關閉，再次選取「傳送」。",
+          "panel_browser_engine": "Setup on {panel} cannot finish because its built-in browser engine (WebView) is too old to open your dashboard. If Settings > Updates offers an update for {panel}, install it: on many panels it brings a browser engine of its own. If there is none, or the dashboard still does not appear, choose Ask the developer below.",
           "panel_identity_changed": "Home Assistant 無法確認連到的是 {panel}。請先在 Panel Assistant 中檢查面板位址，再次選取「傳送」。",
           "panel_build_changed": "設定期間，{panel} 上的應用程式發生變更。請等更新完成，如果這項修復事項仍未關閉，再次選取「傳送」。",
           "panel_app_unmanaged": "Home Assistant cannot finish setup with the app running on {panel}. If Repairs also says that {panel} still runs the old app, follow that Repair first. Otherwise, choose Ask the developer below.",

@@ -3541,6 +3541,15 @@
               "support": "Ask the developer"
             }
           },
+          "browser_engine": {
+            "title": "The panel's browser engine is too old",
+            "description": "Setup on {panel} cannot finish because its built-in browser engine ({webview}) is too old to open your dashboard. Panel Assistant could not update that engine.\n\nTo fix:\n1. Read [the Repairs help]({learn_more_url}).\n2. If **Settings** > **Updates** offers an update for {panel}, install it. On many panels the update brings a browser engine of its own.\n3. When the dashboard appears on {panel}, choose the option to finish setup now if this Repair is still open.\n4. If there is no update, or the dashboard still does not appear, choose Ask the developer.\n\n[Learn more]({learn_more_url})",
+            "menu_options": {
+              "confirm_setup": "Dokončit nastavení nyní",
+              "stop_asking": "Přestat se ptát",
+              "support": "Ask the developer"
+            }
+          },
           "confirm_setup": {
             "title": "Dokončete nastavení panelu {panel}",
             "description": "Tato akce nyní spustí poslední krok instalace nebo aktualizace na panelu {panel}.\n\nPostup opravy:\n1. Přečtěte si [nápovědu k Opravám]({learn_more_url}).\n2. Zkontrolujte, zda je panel {panel} zapnutý a připojený.\n3. Volbou Odeslat spusťte tento krok. Pokud se na panelu {panel} zobrazí výzva, povolte Home Assistant přímo na obrazovce panelu.\n\n[Další informace]({learn_more_url})",
@@ -3588,6 +3597,7 @@
           "panel_not_loaded": "Home Assistant zatím nenačetl panel {panel}. V části Nastavení → Zařízení a služby zkontrolujte, zda je Panel Assistant pro tento panel povolený a zda se už načetl. Poté znovu zvolte Odeslat.",
           "panel_unreachable": "Home Assistant se nemohl spojit s panelem {panel}. Zkontrolujte, zda je panel zapnutý a připojený k síti. Poté znovu zvolte Odeslat.",
           "panel_setup_incomplete": "Nastavení panelu {panel} stále probíhá. Dokončete nastavení na panelu. Pokud je tato oprava stále otevřená, znovu zvolte Odeslat.",
+          "panel_browser_engine": "Setup on {panel} cannot finish because its built-in browser engine (WebView) is too old to open your dashboard. If Settings > Updates offers an update for {panel}, install it: on many panels it brings a browser engine of its own. If there is none, or the dashboard still does not appear, choose Ask the developer below.",
           "panel_identity_changed": "Home Assistant nemohl potvrdit, že se připojil k panelu {panel}. Než znovu zvolíte Odeslat, zkontrolujte adresu panelu v Panel Assistant.",
           "panel_build_changed": "Aplikace na panelu {panel} se během nastavování změnila. Počkejte, až se aktualizace dokončí. Pokud je tato oprava stále otevřená, znovu zvolte Odeslat.",
           "panel_app_unmanaged": "Home Assistant cannot finish setup with the app running on {panel}. If Repairs also says that {panel} still runs the old app, follow that Repair first. Otherwise, choose Ask the developer below.",

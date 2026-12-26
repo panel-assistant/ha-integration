@@ -467,6 +467,16 @@ def running_renderer(status: PanelStatus) -> str:
     return (status.webview.renderer_engine if status.webview else None) or "webview"
 
 
+def web_viewer_too_old(status: PanelStatus | None) -> bool:
+    """Whether the panel says its WebView cannot open the dashboard at all.
+
+    The app checks this before it loads the page, and only another engine
+    changes the answer.
+    """
+    renderer = status.renderer if status is not None else None
+    return renderer is not None and renderer.get("outcome") == "bridge_unavailable"
+
+
 def home_ui_allows(status: PanelStatus, *, setup: bool = False) -> bool:
     """Accept only a fresh, complete HOME proof for this completion path.
 

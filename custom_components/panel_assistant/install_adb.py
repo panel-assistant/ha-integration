@@ -200,11 +200,6 @@ _JOB_ID_PATTERN = re.compile(r"^[0-9a-f]{32}\Z", flags=re.ASCII)
 _FIRMWARE_PATTERN = re.compile(r"[0-9A-Za-z][0-9A-Za-z ._+-]{0,79}", flags=re.ASCII)
 
 
-_APK_NAME_PATTERN = re.compile(
-    r"^[A-Za-z0-9][A-Za-z0-9._-]*\.apk(?:\.bin)?\Z", re.ASCII
-)
-
-
 class DefiniteCleanupReason(StrEnum):
     """States which allow deletion of the one job-owned staging path."""
 
@@ -384,10 +379,8 @@ def _validate_target(target: AdbInstallTarget) -> None:
 
 
 def _validate_descriptor(descriptor: InstallDescriptor) -> None:
-    if (
-        not install_descriptor_valid(descriptor)
-        or _APK_NAME_PATTERN.fullmatch(descriptor.apk_name) is None
-    ):
+    # The contract also binds the file name, whichever engine the build brings.
+    if not install_descriptor_valid(descriptor):
         raise InstallAdbError(InstallAdbErrorCode.INVALID_REQUEST)
 
 
