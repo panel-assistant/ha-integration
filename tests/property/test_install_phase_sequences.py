@@ -271,8 +271,13 @@ class InstallPhaseMachine(RuleBasedStateMachine):
         if outcome == "power cut":
             self.home.crash()
         elif isinstance(outcome, InstallJobStoreError) and trouble and trouble.met:
-            # An unverified write leaves no job this process may advance.
-            dropped, self.claimed = self.claimed, set()
+            # After an unverified write this process may not advance the job it
+            # was about. The others go on.
+            assert after is not None
+            dropped = {
+                job_id for job_id in after if after[job_id] != self.jobs.get(job_id)
+            } & self.claimed
+            self.claimed -= dropped
         else:
             assert (outcome is None) == (after is not None), repr(outcome)
             if isinstance(outcome, InstallJobStoreError):
@@ -289,7 +294,7 @@ class InstallPhaseMachine(RuleBasedStateMachine):
         stored = self._stored()
         assert stored in (self.jobs, after)
         self.jobs = stored
-        for job_id in dropped & {*stored}:
+        for job_id in sorted((dropped | self.claimed) & {*stored}):
             job = stored[job_id]
             if job.phase not in {*ENDED, P.HEALTHY_UNCLAIMED}:
                 self._move(job_id, job, PATH[PATH.index(job.phase) + 1], False)
@@ -558,8 +563,8 @@ class InstallPhaseMachine(RuleBasedStateMachine):
         )
         self.trouble = armed
         if not allowed and job.phase in guarded:
-            # A refused check drops everything this process held.
-            self.claimed = set()
+            # After a refused check this process may not advance the job.
+            self.claimed.discard(job_id)
 
     # What can go wrong
 

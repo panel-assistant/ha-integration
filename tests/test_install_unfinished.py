@@ -1169,15 +1169,14 @@ async def test_a_save_that_fails_at_a_start_leaves_no_install_behind(
     assert harness.events.count("install") == 1
 
 
-async def test_a_later_save_that_fails_stops_an_install_already_under_way(
+async def test_a_later_save_that_fails_leaves_an_install_already_under_way_running(
     hass: HomeAssistant,
     harness: Harness,
     freezer: FrozenDateTimeFactory,
 ) -> None:
     """The other order: the first install was already running at the failed save.
 
-    Its worker may no longer change the panel, although its own saves were all
-    sound, so it stops before installing and ends on its own clock.
+    That save named the other install alone, so this one goes on to its end.
     """
     harness.expected_version = artifact().version_name
     running = await _approve_another(InstallJobManager(hass))
@@ -1195,16 +1194,15 @@ async def test_a_later_save_that_fails_stops_an_install_already_under_way(
     harness.stage_release.set()
     await hass.async_block_till_done(wait_background_tasks=True)
 
-    assert harness.events.count("install") == 0
-    assert (await _stored(hass, running.job_id)).phase is InstallPhase.STAGING
+    assert harness.events.count("install") == 1
+    finished = await _stored(hass, running.job_id)
+    assert finished.phase is InstallPhase.HEALTHY_UNCLAIMED
 
     freezer.tick(timedelta(minutes=16))
     async_fire_time_changed(hass, dt_util.utcnow())
     await hass.async_block_till_done()
 
-    stopped = await _stored(hass, running.job_id)
-    assert stopped.phase is InstallPhase.FAILED
-    assert stopped.result_subcode == "job:worker_stopped"
+    assert await _stored(hass, running.job_id) == finished
     ended = await _stored(hass, receipt.job_id)
     assert ended.phase is InstallPhase.RECOVERY_REQUIRED
 

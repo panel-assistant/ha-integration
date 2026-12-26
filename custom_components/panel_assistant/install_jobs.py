@@ -522,19 +522,33 @@ class InstallJobManager:
         self._lock = lock
         self._jobs: dict[str, InstallJobReceipt] | None = None
         self._claimed_jobs: dict[str, int] = {}
+        # Claimed jobs as last verified, while the store has to be read again.
+        self._waiting_claims: dict[str, InstallJobReceipt] = {}
 
-    def _invalidate_cache(self) -> None:
+    def _invalidate_cache(self, *named: str) -> None:
+        """Forget the receipts, and the claims of the jobs a change named.
+
+        Any other claim waits: the next verified read gives it back only if it
+        shows that job's receipt unchanged.
+        """
+        jobs = self._jobs or {}
+        self._waiting_claims |= {job_id: jobs[job_id] for job_id in self._claimed_jobs}
+        for job_id in named:
+            self._waiting_claims.pop(job_id, None)
         self._jobs = None
-        self._claimed_jobs.clear()
+        self._claimed_jobs = {}
 
-    def _reconcile_claims(self) -> None:
-        if self._jobs is None:
-            self._claimed_jobs.clear()
-            return
+    def _reconcile_claims(self, jobs: dict[str, InstallJobReceipt]) -> None:
+        claims = self._claimed_jobs | {
+            job_id: receipt.executor_generation
+            for job_id, receipt in self._waiting_claims.items()
+            if jobs.get(job_id) == receipt
+        }
+        self._waiting_claims = {}
         self._claimed_jobs = {
             job_id: generation
-            for job_id, generation in self._claimed_jobs.items()
-            if (receipt := self._jobs.get(job_id)) is not None
+            for job_id, generation in claims.items()
+            if (receipt := jobs.get(job_id)) is not None
             and not receipt.is_terminal
             and receipt.phase != InstallPhase.HEALTHY_UNCLAIMED
             and receipt.executor_generation == generation
@@ -601,10 +615,16 @@ class InstallJobManager:
         except Exception as err:
             self._invalidate_cache()
             raise InstallJobStoreError from err
-        self._reconcile_claims()
-        return self._jobs
+        self._reconcile_claims(loaded)
+        return loaded
 
     async def _async_save_locked(self, jobs: dict[str, InstallJobReceipt]) -> None:
+        previous_jobs = self._jobs or {}
+        named = [
+            job_id
+            for job_id, receipt in jobs.items()
+            if receipt != previous_jobs.get(job_id)
+        ]
         try:
             document = _validated_document_for_save(jobs)
             if self._jobs is None or any(
@@ -727,18 +747,18 @@ class InstallJobManager:
             if verified is None:
                 raise InstallJobStoreError
         except asyncio.CancelledError:
-            self._invalidate_cache()
+            self._invalidate_cache(*named)
             raise
         except Exception as err:
-            self._invalidate_cache()
+            self._invalidate_cache(*named)
             raise InstallJobStoreError from err
         self._announce_endings(verified)
         self._jobs = verified
-        self._reconcile_claims()
+        self._reconcile_claims(verified)
         # A cancelled caller may still have committed a verified terminal
         # receipt. Emit its warning, then revoke cached/claimed authority.
         if cancellation is not None:
-            self._invalidate_cache()
+            self._invalidate_cache(*named)
             raise cancellation
         if compact_document is not None:
             # Primary authority has committed. Cleanup is best-effort: an
@@ -758,7 +778,7 @@ class InstallJobManager:
             if cleanup_error is not None or readback != retained_details:
                 _LOGGER.debug("Panel Assistant install detail cleanup deferred")
             if cancellation is not None:
-                self._invalidate_cache()
+                self._invalidate_cache(*named)
                 raise cancellation from cleanup_error
 
     def _announce_endings(self, saved: dict[str, InstallJobReceipt]) -> None:
@@ -833,8 +853,10 @@ class InstallJobManager:
         except Exception as err:
             return None, err
 
-    async def _async_load_durable_locked(self) -> dict[str, InstallJobReceipt]:
-        """Load two equal, independently verified mutation-authority snapshots."""
+    async def _async_load_durable_locked(
+        self, job_id: str
+    ) -> dict[str, InstallJobReceipt]:
+        """Load two equal, independently verified snapshots to authorize one job."""
         snapshots: list[dict[str, InstallJobReceipt]] = []
         try:
             for _ in range(2):
@@ -854,13 +876,13 @@ class InstallJobManager:
             if snapshots[0] != snapshots[1]:
                 raise InstallJobStoreError
         except asyncio.CancelledError:
-            self._invalidate_cache()
+            self._invalidate_cache(job_id)
             raise
         except Exception as err:
-            self._invalidate_cache()
+            self._invalidate_cache(job_id)
             raise InstallJobStoreError from err
         self._jobs = snapshots[1]
-        self._reconcile_claims()
+        self._reconcile_claims(self._jobs)
         return self._jobs
 
     def _prune(self, jobs: dict[str, InstallJobReceipt], now: str) -> None:
@@ -1412,7 +1434,7 @@ class InstallJobManager:
                 await self._async_load_locked(), job_id, expected_revision
             )
             receipt = self._checked_current(
-                await self._async_load_durable_locked(), job_id, expected_revision
+                await self._async_load_durable_locked(job_id), job_id, expected_revision
             )
             if (
                 receipt != in_memory
@@ -1420,7 +1442,7 @@ class InstallJobManager:
                 or receipt.cancel_requested
                 or self._claimed_jobs.get(job_id) != receipt.executor_generation
             ):
-                self._invalidate_cache()
+                self._invalidate_cache(job_id)
                 raise InstallJobTransitionError
             return receipt
 
@@ -1439,7 +1461,7 @@ class InstallJobManager:
                 await self._async_load_locked(), job_id, expected_revision
             )
             receipt = self._checked_current(
-                await self._async_load_durable_locked(), job_id, expected_revision
+                await self._async_load_durable_locked(job_id), job_id, expected_revision
             )
             if (
                 receipt != in_memory
@@ -1447,7 +1469,7 @@ class InstallJobManager:
                 or receipt.cancel_requested is not expected_cancel_requested
                 or self._claimed_jobs.get(job_id) != receipt.executor_generation
             ):
-                self._invalidate_cache()
+                self._invalidate_cache(job_id)
                 raise InstallJobTransitionError
             return receipt
 
