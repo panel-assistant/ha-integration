@@ -33,6 +33,7 @@ Each section is what Home Assistant shows in its update dialog: a short, friendl
 - **Removing the app gives the panel its own screen timeout and sounds back.** Where Prevent idle dim or Silence boot chime was on, the panel kept a screen that never timed out, or stayed muted, after the app was gone. The values it had before are now put back first, on panels that are connected.
 - **Pick a built-in profile for a panel matched to the wrong hardware.** The profile menu under Your panels listed only the built-in profiles that match the panel, so a wrongly matched panel could not be corrected there. The others the panel accepts are now listed below them, under Does not match this panel.
 - **The help link on the removal page knows a Shelly's firmware.** It passed on Android's build number, which never changes on a Shelly, instead of the version of the Shelly software.
+- **Update Repairs end once the panel runs what they asked for.** After several failed or cleared updates in a row, a Repair could stay, or an old update could keep your other panels waiting, although the panel already ran a newer app. Try again could also take one build of a release for another, and leave the newer app on offer uninstalled.
 
 ## 1.1.0-rc1
 

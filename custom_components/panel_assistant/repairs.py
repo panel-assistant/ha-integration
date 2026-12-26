@@ -12,7 +12,7 @@ import voluptuous as vol
 from homeassistant.components.repairs import RepairsFlow, RepairsFlowResult
 from homeassistant.components.update import UpdateEntityFeature
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import STATE_OFF, Platform
+from homeassistant.const import STATE_OFF, STATE_ON, Platform
 from homeassistant.core import Event, EventStateChangedData, HomeAssistant, callback
 from homeassistant.data_entry_flow import FlowResultType, UnknownStep
 from homeassistant.exceptions import HomeAssistantError
@@ -140,6 +140,7 @@ from .transport_binding import (
     binding_issue_id,
 )
 from .transport_sessions import async_get_sessions
+from .update import WEBVIEW_ONLY_SUFFIX
 from .update_errors import PanelInstallFailureError, PanelNoSpaceError
 from .update_offer import stable_retry_artifact
 from .webview import WEBVIEW_HOST
@@ -983,11 +984,30 @@ class InstallerFailureFlow(RepairsFlow):
             # than the panel ran before it.
             owner = self.hass.config_entries.async_get_entry(entry_id)
             awaited = owner.data.get(CONF_DEVICE_SETUP_AWAITS) if owner else None
+            running_code = (
+                parse_build_request(installed) if isinstance(installed, str) else None
+            )
+            if (
+                running_code is None
+                and state is not None
+                and state.state == STATE_ON
+                and isinstance(offered, str)
+                and not offered.endswith(WEBVIEW_ONLY_SUFFIX)
+            ):
+                # A release's name can be shared by two builds, and with a newer
+                # app on offer the WebView step alone is not enough for the other.
+                snapshot = getattr(
+                    getattr(getattr(owner, "runtime_data", None), "coordinator", None),
+                    "data",
+                    None,
+                )
+                if snapshot is not None:
+                    running_code = snapshot.health.version_code
             app_reached = isinstance(installed, str) and updates_reached(
                 [event for event in events if event.get("kind") == "update"]
                 + (awaited if isinstance(awaited, list) else []),
                 installed.partition(" build ")[0],
-                parse_build_request(installed),
+                running_code,
             )
             if (
                 previous.get("webview_pending")

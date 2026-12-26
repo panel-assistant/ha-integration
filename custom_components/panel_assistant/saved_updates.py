@@ -94,30 +94,36 @@ def saved_typed_update(events: object) -> dict[str, Any] | None:
 def saved_apk_update(events: object) -> dict[str, Any] | None:
     """Find the APK whose submission or saved terminal result requires proof.
 
-    What the owner cleared asks for none once an update to another build follows.
+    What the owner cleared asks for none once an update to another build follows,
+    or one that names no build and needs only a newer app than before it.
     """
     if not isinstance(events, list):
         return None
-    # A failure that names no build, such as a WebView step's, replaces none.
+    # A failure of the WebView step alone replaces none.
     latest = next(
         (
             event
             for event in reversed(events)
             if isinstance(event, dict)
             and event.get("kind") == "update"
-            and isinstance(event.get("target_version"), str)
+            and names_app_build(event)
         ),
         None,
     )
+    if latest is not None and latest.get("owner_cleared"):
+        latest = None
+    target = latest.get("target_version") if latest is not None else None
     newest = (
-        _saved_app_build(latest["target_version"], latest.get("artifact"))
-        if latest is not None and not latest.get("owner_cleared")
+        _saved_app_build(target, latest.get("artifact"))
+        if latest is not None and isinstance(target, str)
         else None
     )
 
     def dismissed(event: dict[str, Any]) -> bool:
-        if newest is None or event.get("owner_cleared") is not True:
+        if latest is None or event.get("owner_cleared") is not True:
             return False
+        if newest is None:
+            return True
         build = _saved_app_build(event["target_version"], event.get("artifact"))
         return build.version != newest.version or any(
             None not in known and known[0] != known[1]
