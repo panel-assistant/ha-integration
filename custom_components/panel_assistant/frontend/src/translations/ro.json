@@ -366,6 +366,8 @@
     "voiceImport": "Importă un cuvânt de activare antrenat…",
     "voiceAddButton": "Adaugă",
     "voiceAdvancedMark": "Setare avansată",
+    "assistThinking": "Thinking sound",
+    "assistThinkingDesc": "Play a soft sound while Assist works out its answer.",
     "voiceStopWord": "Cuvânt de oprire",
     "voiceStopWordDesc": "Spune „stop” pentru a opri un răspuns, un anunț sau soneria unui temporizator.",
     "voiceFollowing": "✓ Panouri cu microfon care folosesc aceste cuvinte: {count}.",

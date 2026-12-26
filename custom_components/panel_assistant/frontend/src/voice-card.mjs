@@ -1,5 +1,6 @@
 // The All panels Settings card for voice (voice_settings.py): the wake words every panel listens for, the Assist
-// pipeline each one starts, adding or importing a word, the stop word, and what the panels are doing about it.
+// pipeline each one starts, adding or importing a word, the stop word, and what the panels are doing about it. The
+// Assist sounds sit in it too: a central group of their own (central-card.mjs), which panels may differ on.
 import { element, option } from './dom-build.mjs';
 import { keyedRows, setAttr, setHidden, setText } from './dom-update.mjs';
 import { formatFrontendMessage, formatFrontendPlural } from './frontend-localization.mjs';
@@ -45,6 +46,11 @@ export const VOICE_MARKUP = `<section class="card vcard" id="voice-card" hidden>
       <div id="voice-list" class="vw-list adv" role="group"></div>
       <div class="frow frow-action vw-stack vw-add adv" id="voice-add-row"><div class="flabel"><span><span class="flabel-tail"><label for="voice-add" id="label-voice-add"></label><span class="adv-mark" role="img" id="voice-add-mark"></span></span></span><small class="fsum"><span id="desc-voice-add"></span> <a id="voice-train" class="linkbtn" href="https://panel-assistant.io/go/custom-wake-words" target="_blank" rel="noopener"></a></small></div><div class="fctl"><select id="voice-add"></select><button class="pbtn" type="button" id="voice-add-button"></button><input id="voice-file" type="file" accept=".json,.tflite" multiple></div></div>
       <div class="frow frow-compact adv" id="voice-stop-row"><div class="flabel"><span><span class="flabel-tail"><label for="voice-stop" id="label-voice-stop"></label><span class="adv-mark" role="img" id="voice-stop-mark"></span></span></span><small id="desc-voice-stop" class="fsum"></small></div><label class="fctl"><input id="voice-stop" type="checkbox"><span class="toggle"></span></label></div>
+      <div id="assist-card" hidden>
+        <div class="frow frow-compact" id="assist-row-voice_thinking_sound"><div class="flabel"><span><label for="assist-thinking" id="label-assist-thinking"></label></span><small id="desc-assist-thinking" class="fsum"></small><div id="assist-differs-voice_thinking_sound" class="rc-differs"></div></div><label class="fctl"><input id="assist-thinking" type="checkbox"><span class="toggle"></span></label></div>
+        <div id="row-assist-result" class="frow" hidden><p id="assist-result" class="flabel muted" role="status" aria-live="polite"></p></div>
+        <p id="assist-status" class="vw-status" role="status" aria-live="polite" hidden><span id="assist-pending"></span><span id="assist-older"></span></p>
+      </div>
       <p id="voice-status" class="vw-status" role="status" aria-live="polite"></p>
       <div id="row-voice-result" class="frow" hidden><p id="voice-result" class="flabel muted" role="status" aria-live="polite"></p></div>
       <button class="cfg-more" id="voice-more" type="button" aria-expanded="false"></button>
@@ -55,6 +61,7 @@ export const VOICE_TEXT = {
   'voice-card-title': 'voiceCard', 'label-voice-words': 'voiceWords', 'desc-voice-words': 'voiceWordsDesc',
   'label-voice-add': 'voiceAdd', 'desc-voice-add': 'voiceAddDesc', 'voice-train': 'voiceTrainLink',
   'voice-add-button': 'voiceAddButton', 'label-voice-stop': 'voiceStopWord', 'desc-voice-stop': 'voiceStopWordDesc',
+  'label-assist-thinking': 'assistThinking', 'desc-assist-thinking': 'assistThinkingDesc',
   'voice-dismiss': 'voiceDismiss',
 };
 

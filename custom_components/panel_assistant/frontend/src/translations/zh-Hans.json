@@ -365,6 +365,8 @@
     "voiceImport": "导入已训练的唤醒词…",
     "voiceAddButton": "添加",
     "voiceAdvancedMark": "高级设置项",
+    "assistThinking": "Thinking sound",
+    "assistThinkingDesc": "Play a soft sound while Assist works out its answer.",
     "voiceStopWord": "停止指令",
     "voiceStopWordDesc": "说出 \"stop\" 即可停止回复、播报或正在响铃的计时器。",
     "voiceFollowing": "✓ 有 {count} 个带麦克风的面板正在使用这些设置。",

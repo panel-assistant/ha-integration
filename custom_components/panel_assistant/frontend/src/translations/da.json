@@ -366,6 +366,8 @@
     "voiceImport": "Importér et trænet aktiveringsord…",
     "voiceAddButton": "Tilføj",
     "voiceAdvancedMark": "Avanceret indstilling",
+    "assistThinking": "Thinking sound",
+    "assistThinkingDesc": "Play a soft sound while Assist works out its answer.",
     "voiceStopWord": "Stopord",
     "voiceStopWordDesc": "Sig \"stop\" for at afbryde et svar, en meddelelse eller lyden fra en timer, der ringer.",
     "voiceFollowing": "✓ {count} paneler med mikrofon bruger disse ord.",

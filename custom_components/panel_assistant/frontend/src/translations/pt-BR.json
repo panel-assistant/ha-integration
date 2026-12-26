@@ -365,6 +365,8 @@
     "voiceImport": "Importar um modelo já treinado para uma palavra de ativação…",
     "voiceAddButton": "Adicionar",
     "voiceAdvancedMark": "Configuração avançada",
+    "assistThinking": "Thinking sound",
+    "assistThinkingDesc": "Play a soft sound while Assist works out its answer.",
     "voiceStopWord": "Palavra de parada",
     "voiceStopWordDesc": "Diga \"stop\" para interromper uma resposta, um anúncio ou um timer que está tocando.",
     "voiceFollowing": "✓ {count} painéis com microfone usam estas configurações.",

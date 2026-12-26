@@ -365,6 +365,8 @@
     "voiceImport": "Importovat natrénované aktivační slovo…",
     "voiceAddButton": "Přidat",
     "voiceAdvancedMark": "Pokročilé nastavení",
+    "assistThinking": "Thinking sound",
+    "assistThinkingDesc": "Play a soft sound while Assist works out its answer.",
     "voiceStopWord": "Slovo pro zastavení",
     "voiceStopWordDesc": "Vyslovením \"stop\" ukončíte odpověď, oznámení nebo zvonění časovače.",
     "voiceFollowing": "✓ Tato nastavení používají panely s mikrofonem ({count}).",

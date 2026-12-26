@@ -365,6 +365,8 @@
     "voiceImport": "Getraind model voor een activeringswoord importeren…",
     "voiceAddButton": "Toevoegen",
     "voiceAdvancedMark": "Geavanceerde instelling",
+    "assistThinking": "Thinking sound",
+    "assistThinkingDesc": "Play a soft sound while Assist works out its answer.",
     "voiceStopWord": "Woord om te stoppen",
     "voiceStopWordDesc": "Zeg \"stop\" om een antwoord, een mededeling of een afgaande timer te beëindigen.",
     "voiceFollowing": "✓ {count} panelen met een microfoon gebruiken deze instellingen.",

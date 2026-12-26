@@ -366,6 +366,8 @@
     "voiceImport": "Import a trained wake word…",
     "voiceAddButton": "Add",
     "voiceAdvancedMark": "Advanced setting",
+    "assistThinking": "Thinking sound",
+    "assistThinkingDesc": "Play a soft sound while Assist works out its answer.",
     "voiceStopWord": "Stop word",
     "voiceStopWordDesc": "Say \"stop\" to end a reply, an announcement or a ringing timer.",
     "voiceFollowing": "✓ {count} panels with a microphone use these.",

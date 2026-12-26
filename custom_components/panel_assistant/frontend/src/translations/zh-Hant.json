@@ -366,6 +366,8 @@
     "voiceImport": "匯入已訓練的喚醒詞…",
     "voiceAddButton": "新增",
     "voiceAdvancedMark": "進階設定",
+    "assistThinking": "Thinking sound",
+    "assistThinkingDesc": "Play a soft sound while Assist works out its answer.",
     "voiceStopWord": "停止詞",
     "voiceStopWordDesc": "說出「stop」即可結束回覆或公告，或停止正在響鈴的計時器。",
     "voiceFollowing": "✓ {count} 部有麥克風的面板使用這些設定。",
