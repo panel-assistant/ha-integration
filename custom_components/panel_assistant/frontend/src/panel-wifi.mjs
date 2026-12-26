@@ -1,19 +1,26 @@
 import { decodeLines, frameProgram, readSections, readShell } from './shell-session.mjs';
 import { readSetupAddress } from './panel-address.mjs';
+import { DEFAULT_PANEL_PORT } from './panel-http.mjs';
 import { parseSavedWifi } from './shared.mjs';
+import { requestUsbAppJson } from './usb-health.mjs';
 
 // Wi-Fi onboarding over an open USB session:
 // - Android 11+ (SDK 30+): scan visible networks and join over USB via rootless
 //   `cmd wifi` (with hidden-network `-h` on Android 12+, SDK 31+), never writing
 //   passphrases to logs, details, receipts or world-readable storage.
-// - Fallback (Android 8/9/10, unavailable `cmd wifi`, or owner choice): open
-//   Android's own Wi-Fi settings on the panel and poll for a private LAN address.
+// - Android 8 (SDK 26–27): scan and join over the USB ADB loopback TCP socket
+//   (`tcp:<port>\0` -> `/api/v1/wifi/*`) so passphrases never enter shell argv,
+//   logs, receipts or panel storage; older APKs returning 404/501 fall back cleanly.
+// - Fallback (Android 9/10, older APKs, unavailable `cmd wifi`, or owner choice):
+//   open Android's own Wi-Fi settings on the panel and poll for a private LAN address.
 
 export const WIFI_SETTINGS_ACTIONS = Object.freeze([
   'android.settings.WIFI_SETTINGS',
   'android.settings.WIRELESS_SETTINGS',
 ]);
 export const WIFI_POLL_INTERVAL_MS = 2000;
+export const MIN_APP_LOOPBACK_WIFI_SDK = 26;
+export const MAX_APP_LOOPBACK_WIFI_SDK = 27;
 export const MIN_IN_BROWSER_WIFI_SDK = 30;
 export const MIN_HIDDEN_WIFI_SDK = 31;
 export const WIFI_JOIN_TIMEOUT_MS = 30000;
@@ -58,12 +65,20 @@ function parseConnectedSsid(lines) {
   return null;
 }
 
+export function usesAppLoopbackWifi(androidSdk) {
+  return Number.isSafeInteger(androidSdk) &&
+    androidSdk >= MIN_APP_LOOPBACK_WIFI_SDK &&
+    androidSdk <= MAX_APP_LOOPBACK_WIFI_SDK;
+}
+
 export function supportsInBrowserWifi(androidSdk) {
-  return Number.isSafeInteger(androidSdk) && androidSdk >= MIN_IN_BROWSER_WIFI_SDK;
+  return usesAppLoopbackWifi(androidSdk) ||
+    (Number.isSafeInteger(androidSdk) && androidSdk >= MIN_IN_BROWSER_WIFI_SDK);
 }
 
 export function supportsHiddenWifi(androidSdk) {
-  return Number.isSafeInteger(androidSdk) && androidSdk >= MIN_HIDDEN_WIFI_SDK;
+  return usesAppLoopbackWifi(androidSdk) ||
+    (Number.isSafeInteger(androidSdk) && androidSdk >= MIN_HIDDEN_WIFI_SDK);
 }
 
 export function shellQuote(value) {
@@ -248,12 +263,91 @@ export function parseWifiScanResults(text, nonce, { triggerScan = true } = {}) {
   return Object.freeze({ ok: true, networks: Object.freeze(networks) });
 }
 
+const APP_WIFI_SECURITIES = new Set(['open', 'wpa2', 'wpa3', 'owe', 'unsupported']);
+
+function normalizeAppWifiNetworks(rawList) {
+  if (!Array.isArray(rawList)) return null;
+  const encoder = new TextEncoder();
+  const bySsid = new Map();
+  for (const item of rawList) {
+    if (!item || typeof item !== 'object') continue;
+    const ssid = typeof item.ssid === 'string' ? item.ssid : '';
+    const rssi = Number(item.rssi);
+    const security = typeof item.security === 'string' && APP_WIFI_SECURITIES.has(item.security)
+      ? item.security : 'unsupported';
+    if (!ssid || encoder.encode(ssid).length > 32 || !Number.isFinite(rssi)) continue;
+    const existing = bySsid.get(ssid);
+    if (!existing) {
+      bySsid.set(ssid, { ssid, rssi: Math.trunc(rssi), security });
+    } else {
+      if (rssi > existing.rssi) existing.rssi = Math.trunc(rssi);
+      if (existing.security === 'wpa3' && security === 'wpa2') existing.security = 'wpa2';
+    }
+  }
+  const networks = [...bySsid.values()]
+    .sort((a, b) => (b.rssi - a.rssi) || a.ssid.localeCompare(b.ssid))
+    .map(entry => Object.freeze(entry));
+  return Object.freeze(networks);
+}
+
+async function scanPanelWifiNetworksViaApp(adb, {
+  port = DEFAULT_PANEL_PORT,
+  requestJson = requestUsbAppJson,
+  ensureCurrent = () => {},
+  quarantine = () => {},
+  sleep = abortableSleep,
+  signal,
+  rescanDelayMs = 2500,
+} = {}) {
+  if (signal?.aborted) return Object.freeze({ ok: false, networks: Object.freeze([]) });
+  const appOpts = { port, ensureCurrent, quarantine, signal };
+  try {
+    const scanOnce = async () => {
+      const resp = await raceAbort(
+        requestJson(adb, '/api/v1/wifi/scan', {
+          ...appOpts,
+          request: {},
+          timeoutMs: 8000,
+          acceptedStatuses: [200, 403, 404, 405, 501, 502],
+        }),
+        signal,
+      );
+      if (signal?.aborted || !resp || resp.status !== 200 || resp.data?.ok !== true) {
+        return Object.freeze({ ok: false, networks: Object.freeze([]) });
+      }
+      const networks = normalizeAppWifiNetworks(resp.data.networks);
+      if (!networks) return Object.freeze({ ok: false, networks: Object.freeze([]) });
+      return Object.freeze({ ok: true, networks, scanRestricted: resp.data.scan_restricted === true });
+    };
+    const first = await scanOnce();
+    if (!first.ok || first.networks.length > 0 || first.scanRestricted || rescanDelayMs <= 0 || signal?.aborted) {
+      return first;
+    }
+    const waited = await sleep(rescanDelayMs, signal);
+    if (!waited || signal?.aborted) return Object.freeze({ ok: false, networks: Object.freeze([]) });
+    return await scanOnce();
+  } catch (error) {
+    rethrowSessionError(error);
+    return Object.freeze({ ok: false, networks: Object.freeze([]) });
+  }
+}
+
 export async function scanPanelWifiNetworks(adb, newNonce, {
+  androidSdk = MIN_IN_BROWSER_WIFI_SDK,
+  port = DEFAULT_PANEL_PORT,
+  requestJson = requestUsbAppJson,
+  ensureCurrent = () => {},
+  quarantine = () => {},
   runShell = readShell,
   sleep = abortableSleep,
   signal,
   rescanDelayMs = 2500,
 } = {}) {
+  if (usesAppLoopbackWifi(androidSdk)) {
+    return scanPanelWifiNetworksViaApp(adb, {
+      port, requestJson, ensureCurrent, quarantine, sleep, signal, rescanDelayMs,
+    });
+  }
   if (signal?.aborted) return Object.freeze({ ok: false, networks: Object.freeze([]) });
   const runOnce = async triggerScan => {
     const nonce = newNonce();
@@ -395,6 +489,180 @@ export function parseWifiJoinStatus(text, nonce, { hasConfig = false } = {}) {
   });
 }
 
+async function joinPanelWifiNetworkViaApp(adb, newNonce, port, valid, {
+  hidden = false,
+  signal,
+  isActive = () => true,
+  requestJson = requestUsbAppJson,
+  ensureCurrent = () => {},
+  quarantine = () => {},
+  readAddress = readSetupAddress,
+  sleep = abortableSleep,
+  now = () => performance.now(),
+  timeoutMs = WIFI_JOIN_TIMEOUT_MS,
+  pollIntervalMs = WIFI_JOIN_POLL_MS,
+  onPhase = () => {},
+} = {}) {
+  const appOpts = { port, ensureCurrent, quarantine, signal };
+  const forgetAdded = async netId => {
+    if (!Number.isSafeInteger(netId) || !isActive() || signal?.aborted) return;
+    try {
+      await raceAbort(
+        requestJson(adb, '/api/v1/wifi/forget', {
+          ...appOpts,
+          request: { net_id: netId },
+          acceptedStatuses: [200, 400, 403, 404, 501, 502],
+        }),
+        signal,
+      );
+    } catch (error) {
+      rethrowSessionError(error);
+    }
+  };
+
+  let joinResp;
+  try {
+    joinResp = await raceAbort(
+      requestJson(adb, '/api/v1/wifi/join', {
+        ...appOpts,
+        request: {
+          ssid: valid.ssid,
+          security: valid.security,
+          password: valid.password,
+          hidden: Boolean(hidden),
+        },
+        timeoutMs: 8000,
+        acceptedStatuses: [200, 400, 403, 404, 405, 409, 501, 502],
+      }),
+      signal,
+    );
+  } catch (error) {
+    rethrowSessionError(error);
+    return Object.freeze({ status: 'unsupported', addressResult: null, wifiVerified: false });
+  }
+  if (!isActive() || signal?.aborted) {
+    return Object.freeze({ status: 'aborted', addressResult: null, wifiVerified: false });
+  }
+  if (!joinResp || joinResp.status === 404 || joinResp.status === 405 || joinResp.status === 501) {
+    return Object.freeze({ status: 'unsupported', addressResult: null, wifiVerified: false });
+  }
+  if (joinResp.status === 400 && joinResp.data?.error === 'unsupported_security') {
+    return Object.freeze({ status: 'unsupported_security', addressResult: null, wifiVerified: false });
+  }
+  if (joinResp.status !== 200 || joinResp.data?.ok !== true) {
+    return Object.freeze({ status: 'failed', addressResult: null, wifiVerified: false });
+  }
+
+  const netId = Number.isSafeInteger(joinResp.data.net_id) ? joinResp.data.net_id : null;
+  const addedNetId = joinResp.data.added === true && netId !== null ? netId : null;
+  onPhase('connecting');
+  const deadline = now() + timeoutMs;
+  let lastAddress = null;
+  let lastStatus = null;
+
+  const readAppStatus = async () => {
+    try {
+      const path = netId === null ? '/api/v1/wifi/status' : `/api/v1/wifi/status?net_id=${netId}`;
+      const resp = await raceAbort(
+        requestJson(adb, path, { ...appOpts, acceptedStatuses: [200, 400, 403, 404, 501] }),
+        signal,
+      );
+      if (!isActive() || signal?.aborted) return null;
+      if (!resp || resp.status !== 200 || !resp.data || typeof resp.data !== 'object') {
+        return EMPTY_JOIN_STATUS;
+      }
+      const d = resp.data;
+      const connected = d.connected === true;
+      const connectedSsid = typeof d.connected_ssid === 'string' && d.connected_ssid ? d.connected_ssid : null;
+      const connectedNetId = Number.isSafeInteger(d.connected_net_id) ? d.connected_net_id : null;
+      const wrongPassword = d.wrong_password === true;
+      return Object.freeze({
+        statusOk: true,
+        wrongPassword,
+        connected,
+        disconnected: !connected,
+        connectedSsid,
+        connectedNetId,
+        supplicant: typeof d.supplicant_state === 'string' ? d.supplicant_state : null,
+      });
+    } catch (error) {
+      rethrowSessionError(error);
+      return EMPTY_JOIN_STATUS;
+    }
+  };
+
+  const connectedToTarget = status => {
+    if (!status?.statusOk || !status.connected) return false;
+    if (status.connectedSsid !== null) return status.connectedSsid === valid.ssid;
+    return netId !== null && status.connectedNetId === netId;
+  };
+
+  const matchesTarget = status => connectedToTarget(status) && !status.wrongPassword;
+
+  // Once a ready LAN address has arrived, never call /forget: preserving the
+  // panel's working connection avoids stranding setup on any inconclusive,
+  // pending, or contradictory status, while wifiVerified still requires
+  // positive uncontradicted association before saving credentials.
+  const finalizeReady = async addressResult => {
+    const status = await readAppStatus();
+    if (!status) {
+      return Object.freeze({ status: 'aborted', addressResult: null, wifiVerified: false });
+    }
+    const wifiVerified = matchesTarget(status);
+    return Object.freeze({ status: 'ready', addressResult, wifiVerified });
+  };
+
+  while (isActive() && !signal?.aborted) {
+    const addressResult = await raceAbort(readAddress(adb, newNonce, port), signal);
+    if (!isActive() || signal?.aborted) {
+      return Object.freeze({ status: 'aborted', addressResult: null, wifiVerified: false });
+    }
+    if (addressResult?.status === 'ready' && addressResult.url) {
+      return finalizeReady(addressResult);
+    }
+    if (addressResult) lastAddress = addressResult;
+
+    const status = await readAppStatus();
+    if (!status) return Object.freeze({ status: 'aborted', addressResult: null, wifiVerified: false });
+    lastStatus = status;
+    if (lastStatus.wrongPassword && !lastStatus.connected) {
+      await forgetAdded(addedNetId);
+      return Object.freeze({ status: 'wrong_password', addressResult: null, wifiVerified: false });
+    }
+    if (connectedToTarget(lastStatus)) {
+      onPhase('waiting_address');
+    }
+
+    if (now() >= deadline) break;
+    const waited = await sleep(pollIntervalMs, signal);
+    if (!waited || !isActive() || signal?.aborted) {
+      return Object.freeze({ status: 'aborted', addressResult: null, wifiVerified: false });
+    }
+  }
+
+  if (!isActive() || signal?.aborted) {
+    return Object.freeze({ status: 'aborted', addressResult: null, wifiVerified: false });
+  }
+  const finalAddress = await raceAbort(readAddress(adb, newNonce, port), signal);
+  if (!isActive() || signal?.aborted) {
+    return Object.freeze({ status: 'aborted', addressResult: null, wifiVerified: false });
+  }
+  if (finalAddress?.status === 'ready' && finalAddress.url) {
+    return finalizeReady(finalAddress);
+  }
+  if ((finalAddress ?? lastAddress)?.status === 'address_not_found' && connectedToTarget(lastStatus)) {
+    return Object.freeze({
+      status: 'address_not_found',
+      addressResult: finalAddress ?? lastAddress,
+      wifiVerified: matchesTarget(lastStatus),
+    });
+  }
+  if (!lastStatus?.connected) {
+    await forgetAdded(addedNetId);
+  }
+  return Object.freeze({ status: 'failed', addressResult: null, wifiVerified: false });
+}
+
 export async function joinPanelWifiNetwork(adb, newNonce, port, {
   ssid,
   security,
@@ -403,6 +671,9 @@ export async function joinPanelWifiNetwork(adb, newNonce, port, {
   androidSdk = MIN_IN_BROWSER_WIFI_SDK,
   signal,
   isActive = () => true,
+  requestJson = requestUsbAppJson,
+  ensureCurrent = () => {},
+  quarantine = () => {},
   runShell = readShell,
   readAddress = readSetupAddress,
   sleep = abortableSleep,
@@ -417,6 +688,12 @@ export async function joinPanelWifiNetwork(adb, newNonce, port, {
     return Object.freeze({ status: 'hidden_unsupported', addressResult: null });
   }
   if (!isActive() || signal?.aborted) return Object.freeze({ status: 'aborted', addressResult: null });
+  if (usesAppLoopbackWifi(androidSdk)) {
+    return joinPanelWifiNetworkViaApp(adb, newNonce, port, valid, {
+      hidden, signal, isActive, requestJson, ensureCurrent, quarantine,
+      readAddress, sleep, now, timeoutMs, pollIntervalMs, onPhase,
+    });
+  }
 
   const listIds = async () => {
     const nonce = newNonce();

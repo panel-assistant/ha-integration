@@ -564,7 +564,13 @@ async function connectPanelWifiForm(initialResult, androidSdk) {
     showStatus('wifiScanning');
     setDisabled(true);
     try {
-      const scan = await scanPanelWifiNetworks(sessionAdb, newNonce, { signal: formAbort.signal });
+      const scan = await scanPanelWifiNetworks(sessionAdb, newNonce, {
+        signal: formAbort.signal,
+        androidSdk,
+        port: transactionPorts.appPort(),
+        ensureCurrent,
+        quarantine,
+      });
       if (formAbort.signal.aborted) return;
       ensureCurrent();
       if (!scan.ok) { finishForm({ fallback: true }); return; }
@@ -635,6 +641,8 @@ async function connectPanelWifiForm(initialResult, androidSdk) {
         password,
         hidden,
         androidSdk,
+        ensureCurrent,
+        quarantine,
         signal: formAbort.signal,
         isActive: () => !quarantined && !handoffFailed,
         onPhase: phase => {
@@ -676,6 +684,12 @@ async function connectPanelWifiForm(initialResult, androidSdk) {
         passwordInput.focus?.();
         return;
       }
+      if (joined.status === 'unsupported_security') {
+        support('wifiSettings', 'unsupported_security');
+        clearStatus();
+        showError('wifiErrorUnsupported');
+        return;
+      }
       if (joined.status === 'unsupported') {
         finishForm({ fallback: true });
         return;
@@ -708,7 +722,13 @@ async function connectPanelWifiForm(initialResult, androidSdk) {
       donePromise,
       Promise.all([
         requestSavedWifi({ options: handoffSettings }),
-        scanPanelWifiNetworks(sessionAdb, newNonce, { signal: formAbort.signal }),
+        scanPanelWifiNetworks(sessionAdb, newNonce, {
+          signal: formAbort.signal,
+          androidSdk,
+          port: transactionPorts.appPort(),
+          ensureCurrent,
+          quarantine,
+        }),
       ]).then(([savedResult, scan]) => ({ initialReady: true, savedResult, scan })),
     ]);
     ensureCurrent();
