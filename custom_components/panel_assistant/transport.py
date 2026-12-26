@@ -78,7 +78,11 @@ from .entity_filter_documents import async_panel_scope_changed
 from .entity_filter_observations import native_filter_transport_selected
 from .ha_certificate import async_get_ha_certificates
 from .ha_facts import async_get_ha_facts
-from .ha_url import DATA_INSTANCE_ID, async_connection_urls
+from .ha_url import (
+    DATA_INSTANCE_ID,
+    async_connection_urls,
+    async_panel_alternate_urls,
+)
 from .identity_records import (
     CONF_IDENTITY_PENDING,
     CONF_LEGACY_DID,
@@ -816,6 +820,8 @@ def _accept_hello(
             "instance_id": hass.data[DOMAIN][DATA_INSTANCE_ID],
             "user_id": user_id,
             "urls": async_connection_urls(hass, connection.user),
+            # Beside `urls`, which an older app refuses when it holds more than four.
+            "local_urls": async_panel_alternate_urls(hass, None, private_only=True),
         },
         # Unknown descriptors are accepted too, but render nothing.
         "channels": {"accepted": len(descriptors), "unknown": sorted(unknown)},

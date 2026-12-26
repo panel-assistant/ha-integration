@@ -228,8 +228,8 @@ async def test_opt_in_serves_core_tls_and_hands_over_only_the_public_authority(
         hass, primary, secondary, monkeypatch, bind_host=bind_host, detected=detected
     )
     monkeypatch.setattr(
-        "custom_components.panel_assistant.ha_url.network.async_get_adapters",
-        AsyncMock(
+        "custom_components.panel_assistant.ha_url.network.async_get_loaded_adapters",
+        Mock(
             return_value=[
                 {
                     "default": True,

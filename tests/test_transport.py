@@ -360,9 +360,24 @@ async def test_session_connection_routes_respect_authenticated_user(
         else None
     )
     client = await hass_ws_client(hass, hass_read_only_access_token)
-    with patch(
-        "custom_components.panel_assistant.ha_url.get_url",
-        return_value="https://ha.ui.nabu.casa",
+    adapter = {
+        "name": "eth0",
+        "default": True,
+        "ipv4": [
+            {"address": "192.0.2.50", "network_prefix": 24},
+            {"address": "8.8.4.4", "network_prefix": 24},
+        ],
+        "ipv6": [{"address": "fd00::50", "network_prefix": 64}],
+    }
+    with (
+        patch(
+            "custom_components.panel_assistant.ha_url.get_url",
+            return_value="https://ha.ui.nabu.casa",
+        ),
+        patch(
+            "custom_components.panel_assistant.ha_url.network.async_get_loaded_adapters",
+            return_value=[adapter],
+        ),
     ):
         response = await _send(client, _hello())
 
@@ -377,6 +392,13 @@ async def test_session_connection_routes_respect_authenticated_user(
         "instance_id": await instance_id.async_get(hass),
         "user_id": hass_read_only_user.id,
         "urls": expected,
+        "local_urls": [
+            "http://ha.internal:8123",
+            "http://192.0.2.50:8123",
+            "http://[fd00::50]:8123",
+        ]
+        if local_routes
+        else [],
     }
     session = async_get_sessions(hass).get(entry.entry_id)
     assert session is not None and session.user_id == hass_read_only_user.id
