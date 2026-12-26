@@ -72,7 +72,12 @@ from custom_components.panel_assistant.release import (
     ReleaseResolutionError,
 )
 from custom_components.panel_assistant.runtime import async_get_panel_updates
-from custom_components.panel_assistant.transport import ws_command_result, ws_hello
+from custom_components.panel_assistant.transport import (
+    ws_command_result,
+    ws_hello,
+    ws_report_state,
+)
+from custom_components.panel_assistant.transport_sessions import async_get_sessions
 
 from .virtual_home import VirtualHome
 
@@ -227,6 +232,9 @@ class FakePanel:
         # The same, whatever it has left unsaid since: what an update waits for.
         self._last_said: tuple[float, int] | None = None
         self.present = True
+        # Whether it reports its state on connecting. Home Assistant then shows
+        # nothing of a connection that is back within a minute.
+        self.syncs = False
         self.sent: list[Sent] = []
         # Builds it was sent and has neither shown, nor refused, nor had
         # cleared by its owner: each holds that build back everywhere.
@@ -301,6 +309,20 @@ class FakePanel:
         )
         self._connection = connection
         self._wants_connection = False
+        if self.syncs:
+            session = async_get_sessions(hass).get(self.entry_id)
+            assert session is not None
+            for sync in ("full_begin", "full_end"):
+                ws_report_state(
+                    hass,
+                    connection,  # type: ignore[arg-type]
+                    {
+                        "id": 2,
+                        "session": session.token,
+                        "sync": sync,
+                        "observations": [],
+                    },
+                )
 
     def disconnect(self) -> None:
         self._said = None
@@ -651,7 +673,15 @@ class World:
         return self.home.clock.now
 
     def __enter__(self) -> World:
-        unreachable = AsyncMock(side_effect=CannotConnectError)
+        # How long a panel's own address, asked without its session, takes to fail.
+        self.address_takes = 0.0
+
+        async def fail(*_args: Any, **_kwargs: Any) -> None:
+            if self.address_takes:
+                await asyncio.sleep(self.address_takes)
+            raise CannotConnectError
+
+        unreachable = AsyncMock(side_effect=fail)
         for target, name, value in (
             (update_policy, "INTEGRATION_VERSION", PAIRED.version),
             (update_policy, "PAIRED_APP", (PAIRED.version, PAIRED.code)),

@@ -20,6 +20,8 @@ from functools import partial, wraps
 from typing import Any
 
 import pytest
+from homeassistant.const import EVENT_CALL_SERVICE
+from homeassistant.core import Event, callback
 from hypothesis import HealthCheck, Phase, settings
 from hypothesis import strategies as st
 from hypothesis.stateful import (
@@ -32,8 +34,9 @@ from hypothesis.stateful import (
 )
 
 from custom_components.panel_assistant.panel_operations import panel_operation_active
+from custom_components.panel_assistant.update import HaPaneldUpdateEntity
 
-from .update_world import NEWER, NEWEST, PAIRED, FakePanel, Fate, Room, World
+from .update_world import NEWER, NEWEST, OLD, PAIRED, FakePanel, Fate, Room, World
 
 PANELS = st.integers(0, 1)
 FATES = st.sampled_from(Fate)
@@ -493,6 +496,123 @@ def test_a_panel_that_was_away_at_the_release_is_updated_once_it_is_back(
         assert away.build != PAIRED
         sequence.time_passes(seconds=130)
         assert away.build == PAIRED
+    finally:
+        sequence.teardown()
+
+
+def _drops_when_asked(panel: Any, *, back: float = 0.2, every_time: bool) -> None:
+    """Its connection goes as it is asked for its state, and returns after ``back``.
+
+    The update entity stays available meanwhile, as the panel's state is known.
+    """
+    panel.syncs = True
+    panel.world.call(panel.disconnect)
+    panel.world.call(panel.connect)
+    # Home Assistant reads a panel that has just connected.
+    panel.world.home.pass_time(45)
+    answer = panel._answer
+
+    def drop(op: str, args: dict[str, Any]) -> Any:
+        if op != "snapshot":
+            return answer(op, args)
+        if not every_time:
+            panel._answer = answer
+        panel.disconnect()
+        panel.world.later(back, panel.connect)
+        return None
+
+    panel._answer = drop
+
+
+@pytest.fixture
+def reads(monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, bool]]:
+    """Each panel the updater read, and whether it answered."""
+    seen: list[tuple[str, bool]] = []
+    read_panel = HaPaneldUpdateEntity.async_read_panel
+
+    async def note(entity: HaPaneldUpdateEntity) -> bool:
+        answered = await read_panel(entity)
+        seen.append((entity.entity_id, answered))
+        return answered
+
+    monkeypatch.setattr(HaPaneldUpdateEntity, "async_read_panel", note)
+    return seen
+
+
+@pytest.mark.parametrize("back", [1, 5])
+def test_a_panel_whose_connection_drops_as_it_is_asked_is_updated_once_it_is_back(
+    machine: type[UpdateSequences], reads: list[tuple[str, bool]], back: int
+) -> None:
+    """At once, and not when an update that could not start is tried again.
+
+    It can be back before Home Assistant has given up on its answer.
+    """
+    sequence = machine()
+    world = sequence.world
+    dropping, other = world.panels
+    world.address_takes = 3
+    try:
+        sequence.time_passes(seconds=45)
+        _drops_when_asked(dropping, back=back, every_time=False)
+        sequence.begin(released=1, automatic=True, fates=(Fate.INSTALLS,) * 2)
+        sequence.time_passes(seconds=130)
+        assert (dropping.build, other.build) == (PAIRED, PAIRED)
+        asked = [said for entity, said in reads if entity == world.entity_id(dropping)]
+        assert asked[:2] == [False, True]
+    finally:
+        sequence.teardown()
+
+
+@pytest.mark.parametrize("silent", [False, True])
+def test_a_panel_that_never_answers_keeps_no_other_waiting(
+    machine: type[UpdateSequences], reads: list[tuple[str, bool]], silent: bool
+) -> None:
+    """Its connection drops at every question, or stays and brings no answer."""
+    sequence = machine()
+    world = sequence.world
+    bad, other = world.panels
+    world.address_takes = 3
+    try:
+        sequence.time_passes(seconds=45)
+        _drops_when_asked(bad, back=1, every_time=True)
+        if silent:
+            bad._answer = lambda _op, _args: None
+        sequence.begin(released=1, automatic=True, fates=(Fate.INSTALLS,) * 2)
+        sequence.time_passes(seconds=300)
+        assert (bad.build, other.build) == (OLD, PAIRED)
+        assert reads.count((world.entity_id(bad), False)) == (1 if silent else 2)
+        # Once it answers again, its own retry updates it.
+        del bad._answer
+    finally:
+        sequence.teardown()
+
+
+def test_a_panel_that_could_not_be_updated_is_not_tried_at_each_new_connection(
+    machine: type[UpdateSequences],
+) -> None:
+    """Only the update that never got an answer is due again when it is back."""
+    sequence = machine()
+    world = sequence.world
+    busy = world.panels[0]
+    tried: list[str] = []
+
+    @callback
+    def service_called(event: Event[Any]) -> None:
+        if event.data["service"] == "install":
+            tried.append(event.data["service_data"]["entity_id"])
+
+    try:
+        sequence.time_passes(seconds=45)
+        world.hass.bus.async_listen(EVENT_CALL_SERVICE, service_called)
+        _drops_when_asked(busy, every_time=False)
+        world.occupy(busy, 300)
+        sequence.begin(released=1, automatic=True, fates=(Fate.INSTALLS,) * 2)
+        for _ in range(4):
+            sequence.time_passes(seconds=45)
+            world.call(busy.disconnect)
+            world.call(busy.connect)
+        assert tried.count(world.entity_id(busy)) == 1
+        assert not _repair_shown(world, busy)
     finally:
         sequence.teardown()
 

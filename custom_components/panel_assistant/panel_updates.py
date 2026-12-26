@@ -27,7 +27,9 @@ Update all also calls:
 - a failed install leaves the panel's one failed-update Repair, and Panel
   Assistant does not try that panel again while it stands; its Try again is
   the retry. A target that failed without a Repair is tried again after
-  ``RETRY_AFTER``, after the panel reconnects, or when the offer changes.
+  ``RETRY_AFTER``, once the panel has been offline, or when the offer changes.
+  A panel whose connection went before it answered the read is asked again over
+  its next one, at most once per ``RETRY_AFTER``.
 - a panel that was sent a build and has not shown it runs it stops the pass
   for that build on every panel: one that leaves the app unable to start is
   not installed on the rest. The saved update report is what says so, so it
@@ -87,7 +89,13 @@ from .const import DOMAIN, LOADED_AT
 from .failure_store import async_unproven_app_builds
 from .issue_ids import adb_authorization_issue_id, panel_failure_issue_id
 from .runtime import DATA_PANEL_UPDATES, async_get_panel_updates
-from .transport_sessions import async_sidebar_changed
+from .transport_sessions import (
+    SIDEBAR_SESSION,
+    SIGNAL_SIDEBAR,
+    PanelSession,
+    async_get_sessions,
+    async_sidebar_changed,
+)
 from .update_offer import stable_retry_artifact
 
 if TYPE_CHECKING:
@@ -123,6 +131,10 @@ class PanelUpdates:
         self._entities: dict[str, HaPaneldUpdateEntity] = {}
         # entry id -> (target, when) of the last automatic attempt.
         self._attempted: dict[str, tuple[str, float]] = {}
+        # entry id -> the connection its last read began on, if it got no answer.
+        self._unanswered: dict[str, PanelSession | None] = {}
+        # entry id -> when it was last asked again for that reason.
+        self._asked_again: dict[str, float] = {}
         self._task: asyncio.Task[None] | None = None
         self._again = False
         # entry id -> the wake for its retry after RETRY_AFTER.
@@ -133,7 +145,7 @@ class PanelUpdates:
         # App builds some panel was sent and has not shown it runs, as the
         # running pass last read them.
         self._unproven: dict[UnprovenAppBuild, dict[str, str]] = {}
-        self._unlisten_entries: Callable[[], None] | None = None
+        self._unlisten_signals: list[Callable[[], None]] = []
 
     @property
     def enabled(self) -> bool:
@@ -146,9 +158,12 @@ class PanelUpdates:
         self._hass.bus.async_listen(
             ir.EVENT_REPAIRS_ISSUE_REGISTRY_UPDATED, self._repair_changed
         )
-        self._unlisten_entries = async_dispatcher_connect(
-            self._hass, SIGNAL_CONFIG_ENTRY_CHANGED, self._entry_changed
-        )
+        self._unlisten_signals = [
+            async_dispatcher_connect(
+                self._hass, SIGNAL_CONFIG_ENTRY_CHANGED, self._entry_changed
+            ),
+            async_dispatcher_connect(self._hass, SIGNAL_SIDEBAR, self._sidebar_changed),
+        ]
         stored = await self._store.async_load()
         if isinstance(stored, dict) and isinstance(stored.get("enabled"), bool):
             self._enabled = stored["enabled"]
@@ -239,6 +254,8 @@ class PanelUpdates:
     @callback
     def _entry_changed(self, change: ConfigEntryChange, entry: ConfigEntry) -> None:
         if change is ConfigEntryChange.REMOVED and entry.domain == DOMAIN:
+            self._unanswered.pop(entry.entry_id, None)
+            self._asked_again.pop(entry.entry_id, None)
             self.poke()
 
     @callback
@@ -273,6 +290,33 @@ class PanelUpdates:
                 if entity.entity_id == new.entity_id:
                     self._attempted.pop(entry_id, None)
         self.poke()
+
+    @callback
+    def _sidebar_changed(self, entry_id: str | None, topic: str) -> None:
+        if entry_id is not None and topic == SIDEBAR_SESSION:
+            self._ask_again_if_reconnected(entry_id)
+
+    @callback
+    def _ask_again_if_reconnected(self, entry_id: str) -> None:
+        """Look again at a panel whose read was lost with its connection.
+
+        Its entities stay available through a short drop, so ``_state_changed``
+        never hears of one. A panel whose every connection drops is left to its
+        retry: it would keep the pass from the panels after it.
+        """
+        session = async_get_sessions(self._hass).get(entry_id)
+        now = time.monotonic()
+        asked = self._asked_again.get(entry_id)
+        if (
+            entry_id in self._unanswered
+            and session is not None
+            and session is not self._unanswered[entry_id]
+            and (asked is None or now - asked >= RETRY_AFTER)
+        ):
+            self._asked_again[entry_id] = now
+            del self._unanswered[entry_id]
+            self._attempted.pop(entry_id, None)
+            self.poke()
 
     @callback
     def poke(self) -> None:
@@ -426,10 +470,16 @@ class PanelUpdates:
                     # The last poll can be older than what an update has shown
                     # since, and a Repair goes before the poll that proved its
                     # panel is published. Read it, then pick again.
-                    read = entry_id
-                    if not await entity.async_read_panel():
+                    self._unanswered.pop(entry_id, None)
+                    session = async_get_sessions(self._hass).get(entry_id)
+                    if await entity.async_read_panel():
+                        read = entry_id
+                    else:
+                        read = None
                         self._attempted[entry_id] = (target, time.monotonic())
                         self._schedule_retry(entry_id)
+                        self._unanswered[entry_id] = session
+                        self._ask_again_if_reconnected(entry_id)
                     continue
                 read = None
                 self._attempted[entry_id] = (target, time.monotonic())
@@ -482,9 +532,8 @@ class PanelUpdates:
     @callback
     def _stop(self, _event: Event[Any]) -> None:
         self._stopping = True
-        if self._unlisten_entries is not None:
-            self._unlisten_entries()
-            self._unlisten_entries = None
+        while self._unlisten_signals:
+            self._unlisten_signals.pop()()
         for wake in self._timers.values():
             wake()
         self._timers.clear()
