@@ -37,6 +37,8 @@ CONF_BUILD_FEED = "build_feed"
 FEED_REFRESH = timedelta(minutes=15)
 DATA_STABLE_RELEASE = "stable_release"
 STABLE_REFRESH = timedelta(hours=6)
+# After a failed read, for example when Home Assistant starts before the router.
+STABLE_RETRY = timedelta(minutes=15)
 # A requested re-read of GitHub's release catalogue (a check for updates, or a
 # script polling every panel) runs at once and then at most once per cooldown:
 # one read costs about seven of the network's 60 unauthenticated calls an hour.
@@ -279,8 +281,12 @@ class StableReleaseCoordinator(DataUpdateCoordinator[ReleaseArtifact | None]):
             reason = "The recent releases could not be authenticated"
             if str(err):
                 reason = f"{reason}: {err}"
-            _LOGGER.warning(reason, exc_info=True)
+            if self.last_update_success:
+                # Once per outage: the reads after it repeat every few minutes.
+                _LOGGER.warning(reason, exc_info=True)
+            self.update_interval = STABLE_RETRY
             raise UpdateFailed(reason) from err
+        self.update_interval = STABLE_REFRESH
         authenticated: dict[tuple[str, str], ReleaseArtifact] = {}
         for bundle in candidates:
             artifact = bundle.artifact
