@@ -64,6 +64,63 @@ for (const locale of ['en', 'de']) test(`a failed handoff explains how to restar
   execFileSync(process.execPath, ['--input-type=module', '-e', script], { stdio: 'pipe' });
 });
 
+// Each way the Home Assistant tab gives up, the words this window then shows, and
+// the messages that must not stop it.
+test('every stop in the Home Assistant tab ends the wait with its reason and next step', () => {
+  const main = new URL('../src/install-main.mjs', import.meta.url).href;
+  const { installer, haInstall } = FRONTEND_TRANSLATIONS.en;
+  for (const [code, text] of [
+    ['cancelled', installer.handoffStopped],
+    ['no_answer', installer.handoffStopped],
+    ['timeout', installer.handoffNotReady],
+    ['delivery_failed', installer.handoffNotReady],
+    ['invalid_response', installer.handoffNotReady],
+    ['unavailable', haInstall.unavailable],
+    ['verification_failed', installer.handoffFailure],
+    ['expired', installer.handoffFailure],
+    ['a_later_reason', installer.handoffFailure],
+  ]) {
+    const script = `
+      import assert from 'node:assert/strict';
+      const elements = new Map();
+      const node = id => {
+        if (!elements.has(id)) elements.set(id, { hidden: false, dataset: {}, style: {}, textContent: '',
+          addEventListener() {}, querySelector() { return node(id + ":child"); }, setAttribute() {}, replaceChildren() {} });
+        return elements.get(id);
+      };
+      globalThis.document = { documentElement: {}, getElementById: node, querySelectorAll: () => [],
+        createElement: () => ({ setAttribute() {} }) };
+      globalThis.location = { search: '?lang=en&answers=1' };
+      const nonce = '0'.repeat(32), sent = [], listeners = new Set();
+      const opener = { closed: false, postMessage: data => sent.push(data.type) };
+      globalThis.window = { isSecureContext: true, opener,
+        location: { search: '?lang=en&answers=1', hash: '#ha_origin=http%3A%2F%2Fha.local%3A8123&nonce=' + nonce + '&rc=' },
+        addEventListener(type, fn) { if (type === 'message') listeners.add(fn); },
+        removeEventListener(type, fn) { listeners.delete(fn); } };
+      Object.defineProperty(globalThis, 'navigator', { value: { locks: {}, usb: { addEventListener() {} } }, configurable: true });
+      globalThis.indexedDB = {};
+      await import(${JSON.stringify(main)});
+      const settle = () => new Promise(done => setImmediate(done));
+      const send = (data, event = {}) => { for (const fn of [...listeners]) fn({ source: opener, origin: 'http://ha.local:8123', data, ...event }); };
+      const stop = { type: 'ha-paneld/usb-stopped', nonce, code: ${JSON.stringify(code)} };
+      send(stop, { source: {} }); send(stop, { origin: 'https://evil.example' });
+      send({ ...stop, nonce: '1'.repeat(32) }); send({ ...stop, extra: true }); for (const code of [7, true, null, ['cancelled']]) send({ ...stop, code }); send({ ...stop, code: 'Raw <text>' });
+      await settle();
+      assert.equal(node('step-preparing').hidden, false, 'a forged or malformed stop changes nothing');
+      send(stop, ${JSON.stringify(code === 'cancelled' ? { source: null } : {})});
+      await settle();
+      assert.equal(node('step-error').hidden, false);
+      assert.equal(node('step-preparing').hidden, true);
+      assert.equal(node('error-text').textContent, ${JSON.stringify(text)});
+      assert.equal(node('retry').hidden, true);
+      assert.ok(node('support-log').textContent.includes(${JSON.stringify(code)}));
+      assert.deepEqual(sent, ['ha-paneld/usb-ready']);
+      process.exit(0);
+    `;
+    execFileSync(process.execPath, ['--input-type=module', '-e', script], { stdio: 'pipe' });
+  }
+});
+
 function renderedJourney(scenario, locale = 'de', realCatalogue = false) {
   const target = realCatalogue ? FRONTEND_TRANSLATIONS[locale] : Object.fromEntries(Object.entries(FRONTEND_TRANSLATIONS.en).map(([group, values]) => [group, Object.fromEntries(Object.entries(values).map(([key, text]) => [key, text ? '★ ' + text : text]))]));
   const main = new URL('../src/install-main.mjs', import.meta.url).href;
@@ -86,18 +143,27 @@ function renderedJourney(scenario, locale = 'de', realCatalogue = false) {
     };
     globalThis.document = { documentElement: {}, getElementById: node, querySelectorAll: selector => selector === '[data-screen-message]' ? [Object.assign(node('retry'), { dataset: { screenMessage: 'tryAgain' } })] : [], createElement: () => ({ attributes: new Map(), setAttribute(name, value) { this.attributes.set(name, value); } }) };
     globalThis.location = { search: '?lang=en' };
-    let navigations = 0;
+    let navigations = 0, reloads = 0;
     const scheduled = [];
     const originalSetTimeout = globalThis.setTimeout;
     globalThis.setTimeout = (fn, ms, ...args) => { scheduled.push(ms); return originalSetTimeout(fn, ms, ...args); };
-    globalThis.window = { isSecureContext: true, opener: { closed: false }, location: { hash: '#handoff', reload() {}, assign() { navigations++; } },
+    globalThis.window = { isSecureContext: true, opener: { closed: false }, location: { hash: '#handoff', reload() { reloads++; }, assign() { navigations++; } },
       addEventListener(name, fn) { handlers.set(name, fn); } };
     Object.defineProperty(globalThis, 'navigator', { value: { locks: {}, usb: {} }, configurable: true });
     globalThis.indexedDB = {};
     globalThis.calls = calls;
     globalThis.authenticateRelease = async () => {
       if (scenario === 'handoff_lost') throw new Error('handoff_cancelled');
+      if (scenario === 'stopped_admission') { globalThis.homeStops('cancelled'); throw new Error('handoff_invalid'); }
       return {};
+    };
+    // The Home Assistant tab has reloaded: still open, but nothing there answers this window.
+    const showsStop = () => {
+      assert.equal(node('step-error').hidden, false);
+      assert.equal(node('error-text').textContent, ${JSON.stringify(FRONTEND_TRANSLATIONS.en.installer.handoffStopped)});
+      assert.equal(node('retry').hidden, true);
+      assert.match(node('support-log').textContent, /cancelled/);
+      assert.equal(reloads, 0);
     };
     globalThis.portOptions = null;
     globalThis.controllerOptions = null;
@@ -113,7 +179,7 @@ function renderedJourney(scenario, locale = 'de', realCatalogue = false) {
       'job-store.mjs': 'export const openJobStore = async () => ({ close() {} });',
       'usb-transaction-ports.mjs': 'export function createUsbTransactionPorts(options) { globalThis.portOptions = options; return { appPort: () => 8888 }; }',
       'install-controller.mjs': 'export function createInstallController(options) { globalThis.controllerOptions = options; return { preview: async () => { globalThis.calls.preview++; return '+JSON.stringify({receipt:null,adopt:scenario==='adopt',discarded:scenario==='adopt'?{reason:'RAW_REASON'}:null})+'; }, install: async () => { globalThis.calls.install++; return new Promise((resolve, reject) => { globalThis.installResolve = resolve; globalThis.installReject = reject; }); }, completeSetup: async () => { globalThis.settlementStarted = true; if (globalThis.settlementHold) return new Promise(resolve => { globalThis.settlementResolve = resolve; }); return {}; } }; }',
-      'release-handoff.mjs': 'export const handoffOptions = () => ({}); export const requestPanelAssistantKey = async () => null; export const receiveReleaseHandoff = () => ({ cancel() {}, completion: Promise.resolve({ release: { descriptor: { versionName: "1.2.3", versionCode: 42 } }, authenticate: globalThis.authenticateRelease }) }); export const requestSetupHandover = async () => {}; export const handOverThenOpen = async (url, options) => { globalThis.calls.handover++; options.support("Setup handover", "RAW_OUTCOME"); await options.beforeOpen(); options.open(url); };',
+      'release-handoff.mjs': 'export const handoffOptions = () => ({}); export const requestPanelAssistantKey = async () => null; export const receiveReleaseHandoff = ({ onStop }) => { globalThis.homeStops = onStop; return { cancel() {}, completion: Promise.resolve({ release: { descriptor: { versionName: "1.2.3", versionCode: 42 } }, authenticate: globalThis.authenticateRelease }) }; }; export const requestSetupHandover = async () => {}; export const handOverThenOpen = async (url, options) => { globalThis.calls.handover++; options.support("Setup handover", "RAW_OUTCOME"); await options.beforeOpen(); options.open(url); };',
       'panel-address.mjs': 'export const readSetupUrl = async () => null;',
     };
     if (scenario === 'foreign' || scenario === 'settlement_interrupted') {
@@ -136,6 +202,10 @@ function renderedJourney(scenario, locale = 'de', realCatalogue = false) {
     await tick();
     await node('connect').listeners.get('click')();
     assert.deepEqual(calls, { chooser: 1, authenticate: 1, preview: 1, install: 0, handover: 0 });
+    if (scenario === 'stopped_admission') {
+      await assert.rejects(portOptions.authenticate(), /handoff_invalid/);
+      showsStop(); process.exit(0);
+    }
     if (scenario === 'handoff_lost') {
       await assert.rejects(portOptions.authenticate(), /handoff_cancelled/);
       portOptions.quarantine();
@@ -178,6 +248,14 @@ function renderedJourney(scenario, locale = 'de', realCatalogue = false) {
     controllerOptions.onStagedCopy({ removed: 'RAW_STAGED_COPY' });
     assert.match(node('support-log').textContent, /RAW_SET_ASIDE[^]*RAW_STAGED_COPY/, 'the set-aside job and its file are logged');
     assert.deepEqual(calls, progressBefore);
+    if (scenario === 'stopped_retry') {
+      homeStops('cancelled');
+      const error = new Error('RAW_DIAGNOSTIC'); error.code = 'shell_timeout'; installReject(error); await pending;
+      assert.equal(node('error-text').textContent, target.errors.installErrorConnection, 'the panel fault is still named first');
+      globalThis.location.search = '?lang=en'; handlers.get('languagechange')();
+      node('retry').listeners.get('click')();
+      showsStop(); process.exit(0);
+    }
     if (scenario === 'error') {
       const error = new Error('RAW_DIAGNOSTIC'); error.code = 'shell_timeout'; installReject(error); await pending;
       assert.equal(node('step-error').hidden, false);
@@ -247,6 +325,65 @@ test('every admitted catalogue redraws consent, progress, completion and refusal
 test('a foreign-server completion translates with a setup link and switches back to English', () => renderedJourney('foreign', 'de', true));
 
 test('a failed handoff stays visible after the transaction stops', () => renderedJourney('handoff_lost'));
+
+test('a USB chooser closed first and a Home Assistant page reloaded after it: Try again names the stop', () => {
+  const main = new URL('../src/install-main.mjs', import.meta.url).href;
+  const script = `
+    import assert from 'node:assert/strict';
+    import { registerHooks } from 'node:module';
+    const elements = new Map();
+    const node = id => {
+      if (!elements.has(id)) elements.set(id, { hidden: false, dataset: {}, style: {}, textContent: '',
+        listeners: new Map(), addEventListener(type, fn) { this.listeners.set(type, fn); },
+        querySelector() { return node(id + ':child'); }, setAttribute() {}, replaceChildren() {} });
+      return elements.get(id);
+    };
+    globalThis.document = { documentElement: {}, getElementById: node, querySelectorAll: () => [], createElement: () => ({ setAttribute() {} }) };
+    globalThis.location = { search: '?lang=en&answers=1' };
+    const nonce = '0'.repeat(32), listeners = new Set();
+    let reloads = 0;
+    const opener = { closed: false, postMessage() {} };
+    globalThis.window = { isSecureContext: true, opener, crypto,
+      location: { search: '?lang=en&answers=1', hash: '#ha_origin=http%3A%2F%2Fha.local%3A8123&nonce=' + nonce + '&rc=', reload() { reloads++; } },
+      addEventListener(type, fn) { if (type === 'message') listeners.add(fn); }, removeEventListener(type, fn) { listeners.delete(fn); } };
+    Object.defineProperty(globalThis, 'navigator', { value: { locks: {}, usb: {} }, configurable: true });
+    globalThis.indexedDB = {};
+    // Only the browser's chooser and the signature check are stood in for.
+    const stubs = {
+      '@yume-chan/adb-daemon-webusb': 'export class AdbDaemonWebUsbDevice { static DeviceBusyError = class extends Error {}; } export class AdbDaemonWebUsbDeviceManager { async requestDevice() { throw new DOMException("No device selected.", "NotFoundError"); } }',
+      'usb-bounds.mjs': 'export const boundedUsb = value => value;',
+      'apk-verifier.mjs': 'export const verifyApkBundle = async () => ({ descriptor: { versionName: "1.2.3", versionCode: 42 } });',
+    };
+    registerHooks({
+      resolve(specifier, context, next) { return Object.hasOwn(stubs, specifier) ? { url: 'stub:' + specifier, shortCircuit: true } : next(specifier, context); },
+      load(url, context, next) {
+        const name = url.startsWith('stub:') ? url.slice(5) : url.split('/').at(-1);
+        return Object.hasOwn(stubs, name) ? { format: 'module', source: stubs[name], shortCircuit: true } : next(url, context);
+      },
+    });
+    await import(${JSON.stringify(main)});
+    const settle = async () => { for (let i = 0; i < 5; i++) await new Promise(done => setImmediate(done)); };
+    const send = (data, source) => { for (const fn of [...listeners]) fn({ source, origin: 'http://ha.local:8123', data: { nonce, ...data } }); };
+    const bytes = new Uint8Array(1);
+    send({ type: 'ha-paneld/usb-bundle', apk: new Blob(['x']), bundle: { tag: 'v1.2.3', checksum: bytes, checksumSignature: bytes, descriptor: bytes, descriptorSignature: bytes } }, opener);
+    await settle();
+    assert.equal(node('step-connect').hidden, false);
+    await node('connect').listeners.get('click')();
+    await settle();
+    assert.equal(node('step-error').hidden, false);
+    assert.notEqual(node('retry').hidden, true, 'closing the chooser is an ordinary error');
+    send({ type: 'ha-paneld/usb-stopped', code: 'cancelled' }, null);
+    node('retry').listeners.get('click')();
+    assert.equal(reloads, 0);
+    assert.equal(node('error-text').textContent, ${JSON.stringify(FRONTEND_TRANSLATIONS.en.installer.handoffStopped)});
+    assert.equal(node('retry').hidden, true);
+    process.exit(0);
+  `;
+  execFileSync(process.execPath, ['--input-type=module', '-e', script], { stdio: 'pipe' });
+});
+
+for (const scenario of ['stopped_admission', 'stopped_retry'])
+  test(`a Home Assistant tab that stopped after delivery is named, never offered a reload: ${scenario}`, () => renderedJourney(scenario));
 
 test('losing USB while display settlement is pending cannot mark finished or open setup', () => renderedJourney('settlement_interrupted'));
 

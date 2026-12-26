@@ -24,7 +24,7 @@ const tick = () => new Promise(resolve => setImmediate(resolve));
 async function session({ rcTag = null, admission = () => json(metadata()), initial = metadata(),
   selectedApk = apk, verificationKey = key } = {}) {
   const haListeners = new Set(), usbListeners = new Set(), calls = [], requests = [], replies = [];
-  let hash;
+  let hash, search;
   const child = { closed: false, postMessage(data, origin) {
     replies.push(data);
     for (const listener of usbListeners) void listener({ source: opener, origin: 'https://ha.example', data });
@@ -40,10 +40,10 @@ async function session({ rcTag = null, admission = () => json(metadata()), initi
     return admission();
   } }, 'https://installer.example/', { rcTag, windowObject: {
     crypto, location: { origin: 'https://ha.example' },
-    addEventListener: (_, fn) => haListeners.add(fn), removeEventListener: (_, fn) => haListeners.delete(fn),
-    open: url => { hash = new URL(url).hash; return child; },
+    addEventListener: (type, fn) => { if (type === 'message') haListeners.add(fn); }, removeEventListener: (_, fn) => haListeners.delete(fn),
+    open: url => { ({ hash, search } = new URL(url)); return child; },
   } });
-  const windowObject = { crypto, opener, isSecureContext: true, location: { hash },
+  const windowObject = { crypto, opener, isSecureContext: true, location: { hash, search },
     addEventListener: (_, fn) => usbListeners.add(fn), removeEventListener: (_, fn) => usbListeners.delete(fn) };
   const receiver = receiveReleaseHandoff({ windowObject, verificationKey, timeoutMs: 1000 });
   let accepted;
@@ -103,6 +103,75 @@ test('closed opener and an older opener that never answers fresh admission fail 
     f.opener.postMessage = () => {};
     await assert.rejects(f.authenticate(), /handoff_invalid/);
   } finally { f.close(); }
+});
+
+test('a Home Assistant page that goes away ends a waiting admission at once and is asked for nothing more', async () => {
+  const f = await session({ admission: () => new Promise(() => {}) });
+  try {
+    const waiting = f.authenticate();
+    while (!f.requests.some(message => message.type === 'ha-paneld/usb-admission')) await tick();
+    f.sender.cancel();
+    await assert.rejects(waiting, /handoff_invalid/);
+    const asked = f.requests.length;
+    await assert.rejects(f.authenticate(), /handoff_invalid/);
+    assert.equal(f.requests.length, asked, 'nothing more is asked of a page that has gone');
+  } finally { f.close(); }
+});
+
+test('after an ordinary error ends the session, a later stop is still heard and nothing else is', async () => {
+  const listeners = new Set(), stops = [], nonce = '0'.repeat(32);
+  const opener = { closed: false, postMessage() {} };
+  const receiver = receiveReleaseHandoff({ onStop: code => stops.push(code), windowObject: { crypto, opener, isSecureContext: true,
+    addEventListener: (_, fn) => listeners.add(fn), removeEventListener: (_, fn) => listeners.delete(fn),
+    location: { search: '', hash: `#ha_origin=https%3A%2F%2Fha.example&nonce=${nonce}&rc=` } } });
+  receiver.cancel();
+  await assert.rejects(receiver.completion, /handoff_cancelled/);
+  const send = (data, source = opener) => { for (const fn of [...listeners]) void fn({ source, origin: 'https://ha.example', data: { nonce, ...data } }); };
+  send({ type: 'ha-paneld/usb-bundle', bundle: {}, apk: new Blob(['x']) });
+  assert.deepEqual(stops, []);
+  send({ type: 'ha-paneld/usb-stopped', code: 'cancelled' }, null);
+  assert.deepEqual(stops, ['cancelled']);
+});
+
+// The Home Assistant page reloaded before this window was listening: its last message is lost, and
+// the page there now knows nothing of this window.
+for (const [name, search, answers, ends] of [
+  ['a reloaded Home Assistant page', '?answers=1', false, 'no_answer'],
+  ['a Home Assistant page still downloading the app', '?answers=1', true, null],
+  ['an older Home Assistant page, which never answers,', '', false, null],
+]) test(`${name} ${ends ? 'ends the wait in ten seconds' : 'keeps the full wait'}`, async t => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
+  const nonce = '0'.repeat(32), stops = [];
+  let listener;
+  const opener = { closed: false, postMessage() {
+    if (answers) void listener({ source: opener, origin: 'https://ha.example', data: { type: 'ha-paneld/usb-answer', nonce } });
+  } };
+  let ended = false;
+  const receiver = receiveReleaseHandoff({ onStop: code => stops.push(code), windowObject: { crypto, opener, isSecureContext: true,
+    addEventListener(_, fn) { listener = fn; }, removeEventListener() {},
+    location: { search, hash: `#ha_origin=https%3A%2F%2Fha.example&nonce=${nonce}&rc=` } } });
+  receiver.completion.catch(() => { ended = true; });
+  t.mock.timers.tick(9999); await tick();
+  assert.equal(ended, false);
+  t.mock.timers.tick(1); await tick();
+  assert.deepEqual([ended, stops], ends ? [true, [ends]] : [false, []]);
+  t.mock.timers.tick(289999); await tick();
+  assert.equal(ended, Boolean(ends));
+  t.mock.timers.tick(1); await tick();
+  assert.deepEqual([ended, stops], [true, ends ? [ends] : []]);
+});
+
+test('closing the Home Assistant tab ends the wait for the app', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
+  const opener = { closed: false, postMessage() {} };
+  const stops = [];
+  const receiver = receiveReleaseHandoff({ onStop: code => stops.push(code), windowObject: { crypto, opener, isSecureContext: true, addEventListener() {}, removeEventListener() {},
+    location: { search: '?answers=1', hash: `#ha_origin=https%3A%2F%2Fha.example&nonce=${'0'.repeat(32)}&rc=` } } });
+  opener.closed = true;
+  t.mock.timers.tick(1000);
+  await assert.rejects(receiver.completion, /handoff_invalid/);
+  t.mock.timers.tick(300000);
+  assert.deepEqual(stops, ['cancelled'], 'no later deadline replaces the reason');
 });
 
 test('saved signed bundle without a live HA opener cannot enter the production handoff', () => {

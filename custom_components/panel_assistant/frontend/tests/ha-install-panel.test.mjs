@@ -94,3 +94,46 @@ test('Continue waits for Home Assistant to say which installer copy to open', as
   assert.equal(opened.length, 1);
   assert.ok(opened[0].startsWith('https://installer.example/root/'), opened[0]);
 });
+
+test('a root installer copy this version does not know is closed, and the page says how to go on', async t => {
+  const fetched = [];
+  let resolveCatalog;
+  const catalogPending = new Promise(done => { resolveCatalog = done; });
+  const { panel, $ } = mount('en', {
+    callWS: async message => {
+      assert.equal(message.type, 'panel_assistant/installer_url');
+      return { url: 'https://install.panel-assistant.io/' };
+    },
+    fetchWithAuth: url => {
+      fetched.push(url);
+      if (url.endsWith('/releases')) return catalogPending;
+      throw new Error(`unexpected release fetch ${url}`);
+    },
+  });
+  t.after(() => panel.disconnectedCallback());
+  resolveCatalog(new Response(JSON.stringify({ releases }), { headers: { 'Content-Type': 'application/json' } }));
+  await tick();
+  await tick();
+  const opened = [];
+  const posted = [];
+  let onMessage;
+  const popup = { closed: false, postMessage(data, origin) { posted.push({ data, origin }); }, close() { this.closed = true; } };
+  const previous = globalThis.window;
+  globalThis.window = {
+    open: url => { opened.push(url); return popup; },
+    addEventListener(type, fn) { if (type === 'message') onMessage = fn; },
+    removeEventListener(type, fn) { if (type === 'message' && onMessage === fn) onMessage = undefined; },
+    location: { origin: 'http://ha.local' },
+  };
+  t.after(() => { globalThis.window = previous; });
+  $('#start').fire('click');
+  assert.equal(opened.length, 1);
+  assert.ok(opened[0].startsWith('https://install.panel-assistant.io/'), opened[0]);
+  const nonce = new URLSearchParams(new URL(opened[0]).hash.slice(1)).get('nonce');
+  onMessage({ origin: 'https://install.panel-assistant.io', source: popup, data: { type: 'ha-paneld/usb-ready', nonce, webviewAdmit: 1 } });
+  await tick();
+  assert.equal($('#status').textContent, frontendMessages('haInstall', 'en').unavailable);
+  assert.deepEqual(fetched, ['/api/panel_assistant/usb/releases']);
+  assert.deepEqual(posted, [{ data: { type: 'ha-paneld/usb-stopped', nonce, code: 'unavailable' }, origin: 'https://install.panel-assistant.io' }]);
+  assert.equal(popup.closed, true, 'a copy that can go no further does not stay open');
+});

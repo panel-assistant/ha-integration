@@ -62,7 +62,7 @@ var n = Object.freeze({
 			start: "Continue",
 			cancel: "Cancel",
 			ready: "",
-			unavailable: "The installer isn’t available. Update Panel Assistant, then try again.",
+			unavailable: "No USB installer is published for this Panel Assistant build yet. Add the panel over the network instead: in Settings > Devices & services, add Panel Assistant and choose “Add a panel on your network”.",
 			admin: "Ask a Home Assistant administrator to install panels.",
 			waiting: "Continue in the new window.",
 			preparing: "Getting the app ready…",
@@ -70,6 +70,7 @@ var n = Object.freeze({
 			verifying: "Getting the app ready…",
 			verified: "Continue in the new window.",
 			installed: "Panel Assistant is installed. Finish setting up the panel in the window you opened for the install, then close this tab.",
+			installedClosed: "Panel Assistant is installed on the panel. To finish setting it up, go to Settings > Devices & services, add Panel Assistant and choose “Add a panel on your network”.",
 			cancelled: "Cancelled.",
 			popup_blocked: "Your browser blocked the new window. Allow pop-ups for this page, then press Continue.",
 			invalid_request: "Choose a version first.",
@@ -79,6 +80,8 @@ var n = Object.freeze({
 			title: "Set up your panel",
 			preparing: "Getting the app ready…",
 			preparingSlow: "Still getting the app ready. Keep the Home Assistant tab open.",
+			handoffStopped: "The install was stopped in the Home Assistant tab. Open Home Assistant, start the install again, and keep that tab open until it finishes.",
+			handoffNotReady: "Home Assistant couldn’t get the app ready. Check that Home Assistant is running and connected to the internet, then start the install again there.",
 			connectHeading: "Connect your panel",
 			connectBody: "Plug the panel into this computer with a USB cable, then press Find my panel.",
 			usbDebugging: "USB debugging must be on in the panel’s developer options.",
@@ -233,7 +236,7 @@ var n = Object.freeze({
 			start: "Pokračovat",
 			cancel: "Zrušit",
 			ready: "",
-			unavailable: "Instalátor není dostupný. Aktualizujte Panel Assistant a pak to zkuste znovu.",
+			unavailable: "No USB installer is published for this Panel Assistant build yet. Add the panel over the network instead: in Settings > Devices & services, add Panel Assistant and choose “Add a panel on your network”.",
 			admin: "Požádejte správce Home Assistant o instalaci panelů.",
 			waiting: "Pokračujte v novém okně.",
 			preparing: "Příprava aplikace…",
@@ -241,6 +244,7 @@ var n = Object.freeze({
 			verifying: "Příprava aplikace…",
 			verified: "Pokračujte v novém okně.",
 			installed: "Panel Assistant je nainstalován. Dokončete nastavení panelu v okně, které jste otevřeli pro instalaci, a poté zavřete tuto kartu.",
+			installedClosed: "Panel Assistant is installed on the panel. To finish setting it up, go to Settings > Devices & services, add Panel Assistant and choose “Add a panel on your network”.",
 			cancelled: "Zrušeno.",
 			popup_blocked: "Prohlížeč zablokoval nové okno. Povolte pro tuto stránku vyskakovací okna a pak stiskněte Pokračovat.",
 			invalid_request: "Nejprve vyberte verzi.",
@@ -250,6 +254,8 @@ var n = Object.freeze({
 			title: "Nastavte svůj panel",
 			preparing: "Příprava aplikace…",
 			preparingSlow: "Aplikace se stále připravuje. Nechte kartu Home Assistant otevřenou.",
+			handoffStopped: "The install was stopped in the Home Assistant tab. Open Home Assistant, start the install again, and keep that tab open until it finishes.",
+			handoffNotReady: "Home Assistant couldn’t get the app ready. Check that Home Assistant is running and connected to the internet, then start the install again there.",
 			connectHeading: "Připojte svůj panel",
 			connectBody: "Připojte panel k tomuto počítači kabelem USB a pak stiskněte Najít můj panel.",
 			usbDebugging: "Ladění přes USB musí být zapnuté v nastavení pro vývojáře na panelu.",
@@ -404,7 +410,7 @@ var n = Object.freeze({
 			start: "Weiter",
 			cancel: "Abbrechen",
 			ready: "",
-			unavailable: "Das Installationsprogramm ist nicht verfügbar. Aktualisiere Panel Assistant und versuche es erneut.",
+			unavailable: "No USB installer is published for this Panel Assistant build yet. Add the panel over the network instead: in Settings > Devices & services, add Panel Assistant and choose “Add a panel on your network”.",
 			admin: "Bitte einen Home Assistant-Administrator, Panels zu installieren.",
 			waiting: "Fahre im neuen Fenster fort.",
 			preparing: "Die App wird vorbereitet…",
@@ -412,6 +418,7 @@ var n = Object.freeze({
 			verifying: "Die App wird vorbereitet…",
 			verified: "Fahre im neuen Fenster fort.",
 			installed: "Panel Assistant ist installiert. Schließe die Einrichtung des Panels in dem Fenster ab, das du für die Installation geöffnet hast, und schließe dann diesen Tab.",
+			installedClosed: "Panel Assistant is installed on the panel. To finish setting it up, go to Settings > Devices & services, add Panel Assistant and choose “Add a panel on your network”.",
 			cancelled: "Abgebrochen.",
 			popup_blocked: "Dein Browser hat das neue Fenster blockiert. Erlaube Pop-ups für diese Seite und drücke dann „Weiter“.",
 			invalid_request: "Wähle zuerst eine Version.",
@@ -421,6 +428,8 @@ var n = Object.freeze({
 			title: "Dein Panel einrichten",
 			preparing: "Die App wird vorbereitet…",
 			preparingSlow: "Die App wird noch vorbereitet. Lass den Home Assistant-Tab geöffnet.",
+			handoffStopped: "The install was stopped in the Home Assistant tab. Open Home Assistant, start the install again, and keep that tab open until it finishes.",
+			handoffNotReady: "Home Assistant couldn’t get the app ready. Check that Home Assistant is running and connected to the internet, then start the install again there.",
 			connectHeading: "Dein Panel verbinden",
 			connectBody: "Verbinde das Panel über ein USB-Kabel mit diesem Computer und drücke dann „Mein Panel finden“.",
 			usbDebugging: "USB-Debugging muss in den Entwicklereinstellungen des Panels aktiviert sein.",
@@ -575,7 +584,7 @@ var n = Object.freeze({
 			start: "Continuar",
 			cancel: "Cancelar",
 			ready: "",
-			unavailable: "El instalador no está disponible. Actualiza Panel Assistant y vuelve a intentarlo.",
+			unavailable: "No USB installer is published for this Panel Assistant build yet. Add the panel over the network instead: in Settings > Devices & services, add Panel Assistant and choose “Add a panel on your network”.",
 			admin: "Pide a un administrador de Home Assistant que instale los paneles.",
 			waiting: "Continúa en la nueva ventana.",
 			preparing: "Preparando la aplicación…",
@@ -583,6 +592,7 @@ var n = Object.freeze({
 			verifying: "Preparando la aplicación…",
 			verified: "Continúa en la nueva ventana.",
 			installed: "Panel Assistant está instalado. Termina de configurar el panel en la ventana que abriste para la instalación y después cierra esta pestaña.",
+			installedClosed: "Panel Assistant is installed on the panel. To finish setting it up, go to Settings > Devices & services, add Panel Assistant and choose “Add a panel on your network”.",
 			cancelled: "Cancelado.",
 			popup_blocked: "Tu navegador bloqueó la nueva ventana. Permite las ventanas emergentes para esta página y pulsa Continuar.",
 			invalid_request: "Elige primero una versión.",
@@ -592,6 +602,8 @@ var n = Object.freeze({
 			title: "Configura tu panel",
 			preparing: "Preparando la aplicación…",
 			preparingSlow: "La aplicación aún se está preparando. Mantén abierta la pestaña de Home Assistant.",
+			handoffStopped: "The install was stopped in the Home Assistant tab. Open Home Assistant, start the install again, and keep that tab open until it finishes.",
+			handoffNotReady: "Home Assistant couldn’t get the app ready. Check that Home Assistant is running and connected to the internet, then start the install again there.",
 			connectHeading: "Conecta tu panel",
 			connectBody: "Conecta el panel a este ordenador con un cable USB y pulsa Buscar mi panel.",
 			usbDebugging: "La depuración por USB debe estar activada en los ajustes de desarrollador del panel.",
@@ -746,7 +758,7 @@ var n = Object.freeze({
 			start: "Continuer",
 			cancel: "Annuler",
 			ready: "",
-			unavailable: "Le programme d’installation n’est pas disponible. Mettez à jour Panel Assistant, puis réessayez.",
+			unavailable: "No USB installer is published for this Panel Assistant build yet. Add the panel over the network instead: in Settings > Devices & services, add Panel Assistant and choose “Add a panel on your network”.",
 			admin: "Demandez à un administrateur Home Assistant d’installer les panneaux.",
 			waiting: "Continuez dans la nouvelle fenêtre.",
 			preparing: "Préparation de l’application…",
@@ -754,6 +766,7 @@ var n = Object.freeze({
 			verifying: "Préparation de l’application…",
 			verified: "Continuez dans la nouvelle fenêtre.",
 			installed: "Panel Assistant est installé. Terminez la configuration du panneau dans la fenêtre que vous avez ouverte pour l’installation, puis fermez cet onglet.",
+			installedClosed: "Panel Assistant is installed on the panel. To finish setting it up, go to Settings > Devices & services, add Panel Assistant and choose “Add a panel on your network”.",
 			cancelled: "Annulé.",
 			popup_blocked: "Votre navigateur a bloqué la nouvelle fenêtre. Autorisez les fenêtres contextuelles pour cette page, puis appuyez sur « Continuer ».",
 			invalid_request: "Choisissez d’abord une version.",
@@ -763,6 +776,8 @@ var n = Object.freeze({
 			title: "Configurer votre panneau",
 			preparing: "Préparation de l’application…",
 			preparingSlow: "La préparation de l’application se poursuit. Gardez l’onglet Home Assistant ouvert.",
+			handoffStopped: "The install was stopped in the Home Assistant tab. Open Home Assistant, start the install again, and keep that tab open until it finishes.",
+			handoffNotReady: "Home Assistant couldn’t get the app ready. Check that Home Assistant is running and connected to the internet, then start the install again there.",
 			connectHeading: "Connecter votre panneau",
 			connectBody: "Branchez le panneau à cet ordinateur avec un câble USB, puis appuyez sur « Trouver mon panneau ».",
 			usbDebugging: "Le débogage USB doit être activé dans les paramètres pour les développeurs du panneau.",
@@ -917,7 +932,7 @@ var n = Object.freeze({
 			start: "Continua",
 			cancel: "Annulla",
 			ready: "",
-			unavailable: "Il programma di installazione non è disponibile. Aggiorna Panel Assistant, poi riprova.",
+			unavailable: "No USB installer is published for this Panel Assistant build yet. Add the panel over the network instead: in Settings > Devices & services, add Panel Assistant and choose “Add a panel on your network”.",
 			admin: "Chiedi a un amministratore di Home Assistant di installare i pannelli.",
 			waiting: "Continua nella nuova finestra.",
 			preparing: "Preparazione dell’app…",
@@ -925,6 +940,7 @@ var n = Object.freeze({
 			verifying: "Preparazione dell’app…",
 			verified: "Continua nella nuova finestra.",
 			installed: "Panel Assistant è installato. Completa la configurazione del pannello nella finestra che hai aperto per l'installazione, poi chiudi questa scheda.",
+			installedClosed: "Panel Assistant is installed on the panel. To finish setting it up, go to Settings > Devices & services, add Panel Assistant and choose “Add a panel on your network”.",
 			cancelled: "Annullato.",
 			popup_blocked: "Il browser ha bloccato la nuova finestra. Consenti i popup per questa pagina, poi premi Continua.",
 			invalid_request: "Scegli prima una versione.",
@@ -934,6 +950,8 @@ var n = Object.freeze({
 			title: "Configura il tuo pannello",
 			preparing: "Preparazione dell’app…",
 			preparingSlow: "La preparazione dell’app è ancora in corso. Tieni aperta la scheda di Home Assistant.",
+			handoffStopped: "The install was stopped in the Home Assistant tab. Open Home Assistant, start the install again, and keep that tab open until it finishes.",
+			handoffNotReady: "Home Assistant couldn’t get the app ready. Check that Home Assistant is running and connected to the internet, then start the install again there.",
 			connectHeading: "Collega il tuo pannello",
 			connectBody: "Collega il pannello a questo computer con un cavo USB, poi premi Trova il mio pannello.",
 			usbDebugging: "Il debug USB deve essere attivo nelle impostazioni sviluppatore del pannello.",
@@ -1088,7 +1106,7 @@ var n = Object.freeze({
 			start: "Doorgaan",
 			cancel: "Annuleren",
 			ready: "",
-			unavailable: "Het installatieprogramma is niet beschikbaar. Werk Panel Assistant bij en probeer het opnieuw.",
+			unavailable: "No USB installer is published for this Panel Assistant build yet. Add the panel over the network instead: in Settings > Devices & services, add Panel Assistant and choose “Add a panel on your network”.",
 			admin: "Vraag een Home Assistant-beheerder om panelen te installeren.",
 			waiting: "Ga verder in het nieuwe venster.",
 			preparing: "App voorbereiden…",
@@ -1096,6 +1114,7 @@ var n = Object.freeze({
 			verifying: "App voorbereiden…",
 			verified: "Ga verder in het nieuwe venster.",
 			installed: "Panel Assistant is geïnstalleerd. Rond het instellen van het paneel af in het venster dat je voor de installatie hebt geopend en sluit daarna dit tabblad.",
+			installedClosed: "Panel Assistant is installed on the panel. To finish setting it up, go to Settings > Devices & services, add Panel Assistant and choose “Add a panel on your network”.",
 			cancelled: "Geannuleerd.",
 			popup_blocked: "De browser heeft het nieuwe venster geblokkeerd. Sta pop-ups toe voor deze pagina en druk op Doorgaan.",
 			invalid_request: "Kies eerst een versie.",
@@ -1105,6 +1124,8 @@ var n = Object.freeze({
 			title: "Je paneel instellen",
 			preparing: "App voorbereiden…",
 			preparingSlow: "De app wordt nog voorbereid. Houd het Home Assistant-tabblad open.",
+			handoffStopped: "The install was stopped in the Home Assistant tab. Open Home Assistant, start the install again, and keep that tab open until it finishes.",
+			handoffNotReady: "Home Assistant couldn’t get the app ready. Check that Home Assistant is running and connected to the internet, then start the install again there.",
 			connectHeading: "Je paneel verbinden",
 			connectBody: "Sluit het paneel met een USB-kabel aan op deze computer en druk op Mijn paneel zoeken.",
 			usbDebugging: "USB-foutopsporing moet aan staan in de ontwikkelaarsopties van het paneel.",
@@ -1259,7 +1280,7 @@ var n = Object.freeze({
 			start: "Kontynuuj",
 			cancel: "Anuluj",
 			ready: "",
-			unavailable: "Instalator jest niedostępny. Zaktualizuj Panel Assistant, a potem spróbuj ponownie.",
+			unavailable: "No USB installer is published for this Panel Assistant build yet. Add the panel over the network instead: in Settings > Devices & services, add Panel Assistant and choose “Add a panel on your network”.",
 			admin: "Poproś administratora Home Assistant o zainstalowanie paneli.",
 			waiting: "Kontynuuj w nowym oknie.",
 			preparing: "Przygotowywanie aplikacji…",
@@ -1267,6 +1288,7 @@ var n = Object.freeze({
 			verifying: "Przygotowywanie aplikacji…",
 			verified: "Kontynuuj w nowym oknie.",
 			installed: "Aplikacja Panel Assistant jest zainstalowana. Dokończ konfigurację panelu w otwartym przez ciebie oknie instalacji, a następnie zamknij tę kartę.",
+			installedClosed: "Panel Assistant is installed on the panel. To finish setting it up, go to Settings > Devices & services, add Panel Assistant and choose “Add a panel on your network”.",
 			cancelled: "Anulowano.",
 			popup_blocked: "Przeglądarka zablokowała nowe okno. Zezwól na wyskakujące okna dla tej strony, a potem naciśnij Kontynuuj.",
 			invalid_request: "Najpierw wybierz wersję.",
@@ -1276,6 +1298,8 @@ var n = Object.freeze({
 			title: "Skonfiguruj swój panel",
 			preparing: "Przygotowywanie aplikacji…",
 			preparingSlow: "Aplikacja nadal jest przygotowywana. Zostaw otwartą kartę Home Assistant.",
+			handoffStopped: "The install was stopped in the Home Assistant tab. Open Home Assistant, start the install again, and keep that tab open until it finishes.",
+			handoffNotReady: "Home Assistant couldn’t get the app ready. Check that Home Assistant is running and connected to the internet, then start the install again there.",
 			connectHeading: "Podłącz swój panel",
 			connectBody: "Podłącz panel do tego komputera kablem USB, a potem naciśnij Znajdź mój panel.",
 			usbDebugging: "Debugowanie USB musi być włączone w opcjach programisty panelu.",
@@ -1430,7 +1454,7 @@ var n = Object.freeze({
 			start: "Continuar",
 			cancel: "Cancelar",
 			ready: "",
-			unavailable: "O instalador não está disponível. Atualize o Panel Assistant e tente novamente.",
+			unavailable: "No USB installer is published for this Panel Assistant build yet. Add the panel over the network instead: in Settings > Devices & services, add Panel Assistant and choose “Add a panel on your network”.",
 			admin: "Peça a um administrador do Home Assistant para instalar os painéis.",
 			waiting: "Continue na nova janela.",
 			preparing: "Preparando o aplicativo…",
@@ -1438,6 +1462,7 @@ var n = Object.freeze({
 			verifying: "Preparando o aplicativo…",
 			verified: "Continue na nova janela.",
 			installed: "O Panel Assistant está instalado. Termine de configurar o painel na janela que você abriu para a instalação, depois feche esta aba.",
+			installedClosed: "Panel Assistant is installed on the panel. To finish setting it up, go to Settings > Devices & services, add Panel Assistant and choose “Add a panel on your network”.",
 			cancelled: "Cancelado.",
 			popup_blocked: "Seu navegador bloqueou a nova janela. Permita pop-ups nesta página e pressione Continuar.",
 			invalid_request: "Escolha uma versão primeiro.",
@@ -1447,6 +1472,8 @@ var n = Object.freeze({
 			title: "Configure seu painel",
 			preparing: "Preparando o aplicativo…",
 			preparingSlow: "Ainda estamos preparando o aplicativo. Mantenha a aba do Home Assistant aberta.",
+			handoffStopped: "The install was stopped in the Home Assistant tab. Open Home Assistant, start the install again, and keep that tab open until it finishes.",
+			handoffNotReady: "Home Assistant couldn’t get the app ready. Check that Home Assistant is running and connected to the internet, then start the install again there.",
 			connectHeading: "Conecte seu painel",
 			connectBody: "Conecte o painel a este computador com um cabo USB e pressione Encontrar meu painel.",
 			usbDebugging: "A depuração USB deve estar ativada nas configurações de desenvolvedor do painel.",
@@ -1601,7 +1628,7 @@ var n = Object.freeze({
 			start: "Продовжити",
 			cancel: "Скасувати",
 			ready: "",
-			unavailable: "Засіб встановлення недоступний. Оновіть Panel Assistant і повторіть спробу.",
+			unavailable: "No USB installer is published for this Panel Assistant build yet. Add the panel over the network instead: in Settings > Devices & services, add Panel Assistant and choose “Add a panel on your network”.",
 			admin: "Попросіть адміністратора Home Assistant встановити панелі.",
 			waiting: "Продовжуйте в новому вікні.",
 			preparing: "Підготовка програми…",
@@ -1609,6 +1636,7 @@ var n = Object.freeze({
 			verifying: "Підготовка програми…",
 			verified: "Продовжуйте в новому вікні.",
 			installed: "Panel Assistant встановлено. Завершіть налаштування панелі у вікні, яке ви відкрили для встановлення, а потім закрийте цю вкладку.",
+			installedClosed: "Panel Assistant is installed on the panel. To finish setting it up, go to Settings > Devices & services, add Panel Assistant and choose “Add a panel on your network”.",
 			cancelled: "Скасовано.",
 			popup_blocked: "Браузер заблокував нове вікно. Дозвольте спливні вікна для цієї сторінки та натисніть «Продовжити».",
 			invalid_request: "Спочатку виберіть версію.",
@@ -1618,6 +1646,8 @@ var n = Object.freeze({
 			title: "Налаштуйте панель",
 			preparing: "Підготовка програми…",
 			preparingSlow: "Підготовка програми ще триває. Залиште вкладку Home Assistant відкритою.",
+			handoffStopped: "The install was stopped in the Home Assistant tab. Open Home Assistant, start the install again, and keep that tab open until it finishes.",
+			handoffNotReady: "Home Assistant couldn’t get the app ready. Check that Home Assistant is running and connected to the internet, then start the install again there.",
 			connectHeading: "Під’єднайте панель",
 			connectBody: "Під’єднайте панель до цього комп’ютера кабелем USB, а потім натисніть «Знайти мою панель».",
 			usbDebugging: "Налагодження USB має бути ввімкнено в налаштуваннях розробника на панелі.",
@@ -1772,7 +1802,7 @@ var n = Object.freeze({
 			start: "继续",
 			cancel: "取消",
 			ready: "",
-			unavailable: "安装程序不可用。请更新 Panel Assistant 后重试。",
+			unavailable: "No USB installer is published for this Panel Assistant build yet. Add the panel over the network instead: in Settings > Devices & services, add Panel Assistant and choose “Add a panel on your network”.",
 			admin: "请让 Home Assistant 管理员安装面板。",
 			waiting: "请在新窗口中继续。",
 			preparing: "正在准备应用…",
@@ -1780,6 +1810,7 @@ var n = Object.freeze({
 			verifying: "正在准备应用…",
 			verified: "请在新窗口中继续。",
 			installed: "Panel Assistant 已安装。请在为安装而打开的窗口中完成面板设置，然后关闭此标签页。",
+			installedClosed: "Panel Assistant is installed on the panel. To finish setting it up, go to Settings > Devices & services, add Panel Assistant and choose “Add a panel on your network”.",
 			cancelled: "已取消。",
 			popup_blocked: "浏览器阻止了新窗口。请允许此页面弹出窗口，然后点击“继续”。",
 			invalid_request: "请先选择版本。",
@@ -1789,6 +1820,8 @@ var n = Object.freeze({
 			title: "设置您的面板",
 			preparing: "正在准备应用…",
 			preparingSlow: "仍在准备应用。请保持 Home Assistant 标签页打开。",
+			handoffStopped: "The install was stopped in the Home Assistant tab. Open Home Assistant, start the install again, and keep that tab open until it finishes.",
+			handoffNotReady: "Home Assistant couldn’t get the app ready. Check that Home Assistant is running and connected to the internet, then start the install again there.",
 			connectHeading: "连接您的面板",
 			connectBody: "用 USB 数据线将面板连接到此电脑，然后点击“查找我的面板”。",
 			usbDebugging: "必须在面板的开发者选项中开启 USB 调试。",
@@ -1963,27 +1996,27 @@ function T(e) {
 		filter: e.filter ?? ""
 	};
 }
-var E = "panel-assistant-wait", D = "panel-assistant-ready", O = 2e3, k = 15e4, A = "allow-scripts allow-forms allow-downloads allow-modals allow-popups allow-popups-to-escape-sandbox", j = "/config/integrations/dashboard/add?domain=panel_assistant", ee = "/config/integrations/integration/panel_assistant", te = /* @__PURE__ */ new Set([
+var E = "panel-assistant-wait", D = "panel-assistant-ready", O = 2e3, k = 15e4, A = "allow-scripts allow-forms allow-downloads allow-modals allow-popups allow-popups-to-escape-sandbox", j = "/config/integrations/dashboard/add?domain=panel_assistant", ee = "/config/integrations/integration/panel_assistant", M = /* @__PURE__ */ new Set([
 	"reachable",
 	"unreachable",
 	"not_loaded",
 	"restarting"
-]), ne = /* @__PURE__ */ new Set([
+]), N = /* @__PURE__ */ new Set([
 	"update",
 	"settings",
 	"recovery",
 	"reboot"
-]), re = 5e3, ie = /* @__PURE__ */ new Set([
+]), P = 5e3, F = /* @__PURE__ */ new Set([
 	"current",
 	"added",
 	"updated",
 	"removed"
 ]);
-function ae(e) {
+function te(e) {
 	if (!e || !Array.isArray(e.panels) || e.panels.length > 200) throw Error("invalid panels");
 	let t = /* @__PURE__ */ new Set();
 	return e.panels.map((e) => {
-		if (!e || typeof e.entry_id != "string" || !/^[A-Za-z0-9_-]{1,64}$/.test(e.entry_id) || t.has(e.entry_id) || typeof e.title != "string" || e.title.length > 256 || !te.has(e.state) || e.state === "restarting" && !ne.has(e.reason) || e.device_id !== null && e.device_id !== void 0 && typeof e.device_id != "string") throw Error("invalid panel");
+		if (!e || typeof e.entry_id != "string" || !/^[A-Za-z0-9_-]{1,64}$/.test(e.entry_id) || t.has(e.entry_id) || typeof e.title != "string" || e.title.length > 256 || !M.has(e.state) || e.state === "restarting" && !N.has(e.reason) || e.device_id !== null && e.device_id !== void 0 && typeof e.device_id != "string") throw Error("invalid panel");
 		return t.add(e.entry_id), {
 			entry_id: e.entry_id,
 			title: e.title,
@@ -1993,10 +2026,10 @@ function ae(e) {
 		};
 	});
 }
-function oe(e) {
+function ne(e) {
 	return typeof e == "string" ? e.match(/^\/api\/panel_assistant\/embed\/([A-Za-z0-9_-]{43})\/$/)?.[1] ?? null : null;
 }
-var se = /* @__PURE__ */ new Set([
+var re = /* @__PURE__ */ new Set([
 	"configure",
 	"setup",
 	"profiles",
@@ -2004,9 +2037,9 @@ var se = /* @__PURE__ */ new Set([
 	"logs",
 	"entities"
 ]);
-function ce(e) {
+function ie(e) {
 	let [t = "", n, r] = typeof e == "string" ? e.slice(1).split("/") : [];
-	return se.has(n) ? {
+	return re.has(n) ? {
 		entryId: t,
 		suffix: /^[A-Za-z0-9_-]{1,64}$/.test(r ?? "") ? `${n}#${r}` : n
 	} : {
@@ -2014,25 +2047,25 @@ function ce(e) {
 		suffix: ""
 	};
 }
-function le(e, t = "en") {
+function ae(e, t = "en") {
 	return s(o("sidebar", t).opening, { panel: typeof e == "string" ? e : "" });
 }
-function M(e) {
+function oe(e) {
 	history.pushState(null, "", e), window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace: !1 } }));
 }
-function ue() {
+function se() {
 	try {
 		return localStorage.getItem(x);
 	} catch {
 		return null;
 	}
 }
-function de(e) {
+function ce(e) {
 	try {
 		localStorage.setItem(x, e);
 	} catch {}
 }
-var fe = class extends HTMLElement {
+var le = class extends HTMLElement {
 	get #e() {
 		return o("sidebar", this.#t?.language);
 	}
@@ -2185,12 +2218,12 @@ var fe = class extends HTMLElement {
 			if (this.#D(!1), !t || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
 			e.preventDefault();
 			let n = this.#g;
-			history.pushState(history.state, "", `/panel-assistant/${this.#u}${n ? "/" + n : ""}`), M(t);
+			history.pushState(history.state, "", `/panel-assistant/${this.#u}${n ? "/" + n : ""}`), oe(t);
 		});
 		for (let [t, n] of [["add", j], ["settings", ee]]) {
 			let r = e.querySelector(`#${t}`);
 			r.setAttribute("href", n), r.addEventListener("click", (e) => {
-				this.#D(!1), e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || (e.preventDefault(), M(n));
+				this.#D(!1), !(e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) && (e.preventDefault(), oe(n));
 			});
 		}
 		e.querySelector("#panels").addEventListener("change", (e) => {
@@ -2222,7 +2255,7 @@ var fe = class extends HTMLElement {
 	set route(e) {
 		let t = this.#r?.path;
 		if (this.#r = e, t === e?.path) return;
-		let n = ce(e?.path);
+		let n = ie(e?.path);
 		this.#d = n.suffix ? n : null, this.#P(n.entryId);
 	}
 	get narrow() {
@@ -2263,7 +2296,7 @@ var fe = class extends HTMLElement {
 		this.#h = n, n.unsubscribe = Promise.resolve().then(() => e.subscribeMessage((e) => this.#k(n, e), { type: "persistent_notification/subscribe" })), n.unsubscribe.catch(() => {});
 	}
 	#k(e, t) {
-		if (this.#h === e && ie.has(t?.type) && t.notifications && typeof t.notifications == "object") {
+		if (this.#h === e && F.has(t?.type) && t.notifications && typeof t.notifications == "object") {
 			if (t.type === "current") e.notifications = { ...t.notifications };
 			else if (t.type === "removed") for (let n of Object.keys(t.notifications)) delete e.notifications[n];
 			else e.notifications = {
@@ -2274,7 +2307,7 @@ var fe = class extends HTMLElement {
 		}
 	}
 	connectedCallback() {
-		window.addEventListener("message", this.#T), clearInterval(this.#m), this.#M(), this.#O(), this.#m = setInterval(() => this.#N(), re);
+		window.addEventListener("message", this.#T), clearInterval(this.#m), this.#M(), this.#O(), this.#m = setInterval(() => this.#N(), P);
 	}
 	disconnectedCallback() {
 		window.removeEventListener("message", this.#T), clearInterval(this.#m), this.#m = null, this.#c++, this.#j(), this.#z(), this.#O();
@@ -2303,7 +2336,7 @@ var fe = class extends HTMLElement {
 				if (this.#o) return;
 				throw e;
 			}
-			t = ae(e);
+			t = te(e);
 		} catch {
 			if (e !== this.#c) return;
 			this.#o = null, this.#s = "failed", this.#z(), this.#q();
@@ -2311,7 +2344,7 @@ var fe = class extends HTMLElement {
 		}
 		if (e !== this.#c) return;
 		if (this.#o = t, this.#s = t.length ? "ready" : "empty", !t.some((e) => e.entry_id === this.#u)) {
-			let e = ce(this.#r?.path).entryId, n = t.some((t) => t.entry_id === e) ? e : ue();
+			let e = ie(this.#r?.path).entryId, n = t.some((t) => t.entry_id === e) ? e : se();
 			this.#u = t.some((e) => e.entry_id === n) ? n : t[0]?.entry_id ?? null;
 		}
 		this.#F();
@@ -2322,7 +2355,7 @@ var fe = class extends HTMLElement {
 		}));
 	}
 	#P(e) {
-		this.#d?.entryId !== e && (this.#d = null), this.#o?.some((t) => t.entry_id === e) && (e !== this.#u || this.#d) && (this.#u = e, de(e), this.#z(), this.#F());
+		this.#d?.entryId !== e && (this.#d = null), this.#o?.some((t) => t.entry_id === e) && (e !== this.#u || this.#d) && (this.#u = e, ce(e), this.#z(), this.#F());
 	}
 	#F() {
 		let e = this.#o?.find((e) => e.entry_id === this.#u), t = this.#p;
@@ -2354,7 +2387,7 @@ var fe = class extends HTMLElement {
 	#L(e, t) {
 		if (this.#p === e && t) {
 			if (t.kind === "opened") {
-				let n = oe(t.url);
+				let n = ne(t.url);
 				if (!n) {
 					this.#z(), this.#p = {
 						entryId: e.entryId,
@@ -2400,7 +2433,7 @@ var fe = class extends HTMLElement {
 	}
 	#B(e) {
 		let t = this.#p;
-		t?.state === "open" && (e === "" || se.has(e)) && (this.#g = t.page = e, history.replaceState(history.state, "", `/panel-assistant/${t.entryId}${e ? "/" + e : ""}`));
+		t?.state === "open" && (e === "" || re.has(e)) && (this.#g = t.page = e, history.replaceState(history.state, "", `/panel-assistant/${t.entryId}${e ? "/" + e : ""}`));
 	}
 	#V(e, t) {
 		let n = this.#p;
@@ -2539,12 +2572,12 @@ var fe = class extends HTMLElement {
 		let v = e.querySelector("#loading"), y = m === "restarting";
 		v.hidden = !h && !y;
 		let b = e.querySelector("#loading-text");
-		b.hidden = !l, (h || y) && (b.textContent = y ? g.textContent : l ? le(l.title, t) : ""), e.querySelector("#loading-hint").textContent = l && (h || y) ? n.restartingNext : n.loadingHint, e.querySelector("#loading-pill").textContent = y ? o("sidebarReason", t)[l.reason] : n.pillOpening, f.hidden = !!m || h || f.dataset.ready !== "true";
+		b.hidden = !l, (h || y) && (b.textContent = y ? g.textContent : l ? ae(l.title, t) : ""), e.querySelector("#loading-hint").textContent = l && (h || y) ? n.restartingNext : n.loadingHint, e.querySelector("#loading-pill").textContent = y ? o("sidebarReason", t)[l.reason] : n.pillOpening, f.hidden = !!m || h || f.dataset.ready !== "true";
 	}
 };
-customElements.get("panel-assistant-sidebar") || customElements.define("panel-assistant-sidebar", fe);
+customElements.get("panel-assistant-sidebar") || customElements.define("panel-assistant-sidebar", le);
 // src/display-provisioning.mjs
-function pe(e) {
+function ue(e) {
 	if (typeof e != "object" || !e) return null;
 	let { density: t, font_scale: n } = e;
 	return !(t === null || Number.isInteger(t) && t >= 80 && t <= 640) || !(n === null || typeof n == "number" && n >= .5 && n <= 1.5) || t === null && n === null ? null : Object.freeze({
@@ -2553,31 +2586,31 @@ function pe(e) {
 	});
 }
 // src/app-identity.mjs
-var me = "io.panelassistant.android";
+var de = "io.panelassistant.android";
 Object.freeze(["io.panelassistant.android.install.v1", "io.github.maxlyth.hapaneld.install.v1"]), Object.freeze(["io.panelassistant.android.buildfeed.v1", "io.github.maxlyth.hapaneld.buildfeed.v1"]);
-var N = "io.panelassistant.android/io.github.maxlyth.hapaneld.MainActivity", P = "io.panelassistant.android/io.panelassistant.android.MainActivity";
-Object.freeze({ [me]: Object.freeze([N, P]) }), Object.freeze({
-	[N]: "io.panelassistant.android/io.github.maxlyth.hapaneld.DashboardActivity",
-	[P]: "io.panelassistant.android/io.panelassistant.android.DashboardActivity"
+var I = "io.panelassistant.android/io.github.maxlyth.hapaneld.MainActivity", L = "io.panelassistant.android/io.panelassistant.android.MainActivity";
+Object.freeze({ [de]: Object.freeze([I, L]) }), Object.freeze({
+	[I]: "io.panelassistant.android/io.github.maxlyth.hapaneld.DashboardActivity",
+	[L]: "io.panelassistant.android/io.panelassistant.android.DashboardActivity"
 }), Object.freeze({
-	[N]: Object.freeze(["io.panelassistant.android/io.github.maxlyth.hapaneld.DashboardActivity"]),
-	[P]: Object.freeze(["io.panelassistant.android/.DashboardActivity", "io.panelassistant.android/io.panelassistant.android.DashboardActivity"])
+	[I]: Object.freeze(["io.panelassistant.android/io.github.maxlyth.hapaneld.DashboardActivity"]),
+	[L]: Object.freeze(["io.panelassistant.android/.DashboardActivity", "io.panelassistant.android/io.panelassistant.android.DashboardActivity"])
 });
-var he = Object.freeze({
-	[N]: "io.panelassistant.android/io.github.maxlyth.hapaneld.input.PanelAccessibilityService",
-	[P]: "io.panelassistant.android/io.panelassistant.android.input.PanelAccessibilityService"
+var fe = Object.freeze({
+	[I]: "io.panelassistant.android/io.github.maxlyth.hapaneld.input.PanelAccessibilityService",
+	[L]: "io.panelassistant.android/io.panelassistant.android.input.PanelAccessibilityService"
 });
 Object.freeze({
-	[N]: Object.freeze(["io.panelassistant.android/io.github.maxlyth.hapaneld.input.PanelAccessibilityService"]),
-	[P]: Object.freeze(["io.panelassistant.android/.input.PanelAccessibilityService", "io.panelassistant.android/io.panelassistant.android.input.PanelAccessibilityService"])
-}), Object.freeze({ [P]: Object.freeze([he[N]]) });
-var F = 262144, ge = 0x7fffffff, _e = /^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/, ve = /^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)-(?:rc|preview)[1-9][0-9]*$/, I = /^build-([1-9][0-9]{0,9})(-successor)?$/, L = (e, t) => typeof t == "string" && t.length <= 64 && e.exec(t)?.[0] === t, R = (e) => L(_e, e), z = (e) => L(ve, e), B = (e) => R(e) || z(e);
-function ye(e) {
-	if (!L(I, e)) return null;
-	let t = Number(I.exec(e)[1]);
-	return t <= ge ? t : null;
+	[I]: Object.freeze(["io.panelassistant.android/io.github.maxlyth.hapaneld.input.PanelAccessibilityService"]),
+	[L]: Object.freeze(["io.panelassistant.android/.input.PanelAccessibilityService", "io.panelassistant.android/io.panelassistant.android.input.PanelAccessibilityService"])
+}), Object.freeze({ [L]: Object.freeze([fe[I]]) });
+var R = 262144, pe = 2147483647, me = /^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/, he = /^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)-(?:rc|preview)[1-9][0-9]*$/, z = /^build-([1-9][0-9]{0,9})(-successor)?$/, B = (e, t) => typeof t == "string" && t.length <= 64 && e.exec(t)?.[0] === t, V = (e) => B(me, e), H = (e) => B(he, e), ge = (e) => V(e) || H(e);
+function _e(e) {
+	if (!B(z, e)) return null;
+	let t = Number(z.exec(e)[1]);
+	return t <= pe ? t : null;
 }
-var V = (e) => ye(e) !== null, be = (e) => Array.from(new Uint8Array(e), (e) => e.toString(16).padStart(2, "0")).join(""), xe = (e = crypto) => be(e.getRandomValues(/* @__PURE__ */ new Uint8Array(16))), H = (e, t) => typeof t == "string" && e.exec(t)?.[0] === t, U = (e, t) => typeof e == "object" && !!e && !Array.isArray(e) && Object.keys(e).length === t.length && t.every((t) => Object.hasOwn(e, t)), W = "/api/panel_assistant/usb/release", Se = "/api/panel_assistant/usb/handover", Ce = "/api/panel_assistant/usb/adb_key", we = 35e3, Te = /(?:[0-9]{1,3}\.){3}[0-9]{1,3}(?::[1-9][0-9]{0,4})?/, Ee = /[a-z_]{1,48}/, G = 67108864, De = 18e5, K = [
+var U = (e) => _e(e) !== null, ve = (e) => Array.from(new Uint8Array(e), (e) => e.toString(16).padStart(2, "0")).join(""), ye = (e = crypto) => ve(e.getRandomValues(/* @__PURE__ */ new Uint8Array(16))), W = (e, t) => typeof t == "string" && e.exec(t)?.[0] === t, G = (e, t) => typeof e == "object" && !!e && !Array.isArray(e) && Object.keys(e).length === t.length && t.every((t) => Object.hasOwn(e, t)), K = "/api/panel_assistant/usb/release", be = "/api/panel_assistant/usb/handover", xe = "/api/panel_assistant/usb/adb_key", Se = 35e3, Ce = /(?:[0-9]{1,3}\.){3}[0-9]{1,3}(?::[1-9][0-9]{0,4})?/, we = /[a-z_]{1,48}/, Te = 67108864, Ee = 18e5, De = [
 	"id",
 	"tag",
 	"checksum",
@@ -2593,7 +2626,7 @@ var V = (e) => ye(e) !== null, be = (e) => Array.from(new Uint8Array(e), (e) => 
 	"feed_signature",
 	"apk_size",
 	"apk_sha256"
-], q = 8192, J = Math.ceil(F / 3) * 4 + q, Y = class extends Error {
+], q = 8192, J = Math.ceil(R / 3) * 4 + q, Y = class extends Error {
 	constructor(e) {
 		super(e), this.name = "HandoffError", this.code = e;
 	}
@@ -2602,7 +2635,7 @@ function X(e, t = "invalid_response") {
 	if (!e) throw new Y(t);
 }
 function Z(e, t, n = !1) {
-	X(typeof e == "string" && e.length <= Math.ceil(t / 3) * 4 && H(/(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?/, e));
+	X(typeof e == "string" && e.length <= Math.ceil(t / 3) * 4 && W(/(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?/, e));
 	let r = atob(e);
 	return X(btoa(r) === e && r.length > 0 && (n ? r.length === t : r.length <= t)), Uint8Array.from(r, (e) => e.charCodeAt(0));
 }
@@ -2610,7 +2643,7 @@ async function Q(e, t, n, r = null) {
 	X(e.status === 200 && !e.redirected && e.body);
 	let i = e.headers.get("content-length");
 	if (i !== null) {
-		X(H(/0|[1-9][0-9]*/, i));
+		X(W(/0|[1-9][0-9]*/, i));
 		let e = Number(i);
 		X(Number.isSafeInteger(e) && e <= t && (r === null || e === r));
 	}
@@ -2631,24 +2664,43 @@ async function Q(e, t, n, r = null) {
 		n.removeEventListener("abort", o), o(), a.releaseLock();
 	}
 }
-function ke(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () => {}, windowObject: o = window, timeoutMs: s = 3e5 } = {}) {
+function ke(e, t, n, r, i, a) {
+	let o = () => {
+		try {
+			t.postMessage({
+				type: "ha-paneld/usb-stopped",
+				nonce: r,
+				code: i
+			}, n);
+		} catch {}
+	};
+	e.addEventListener("message", (e) => {
+		e.source === t && e.origin === n && e.data?.type === "ha-paneld/usb-ready" && e.data.nonce === r && (G(e.data, ["type", "nonce"]) ? o() : a());
+	}), o();
+}
+function Ae(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () => {}, windowObject: o = window, timeoutMs: s = 3e5 } = {}) {
 	let c, l, u = new Promise((e, t) => {
 		c = e, l = t;
-	}), d = new AbortController(), f = !1, p, m, h, g, _ = !1, v = !1, y, b, x, S, C = !1, w = () => {
-		clearInterval(x), clearTimeout(S), y = void 0, o.removeEventListener("message", j);
-	}, T = (e) => {
-		try {
+	}), d = new AbortController(), f = !1, p, m, h, g, _ = !1, v = !1, y, b, x, S, C = !1, w = !1, T = !1, E = !1, D = (e) => {
+		clearInterval(x), clearTimeout(S), y = void 0, o.removeEventListener("message", F), o.removeEventListener("pagehide", A), !(T || !p || p.closed) && (T = !0, ke(o, p, h, g, e, j));
+	}, O = (e) => {
+		if (!E) try {
 			i(e);
 		} catch {}
-	}, E = (e = null) => {
-		f || (f = !0, d.abort(), clearTimeout(m), T(e ?? "verified"), e ? (w(), l(new Y(e))) : (x = setInterval(() => {
-			p.closed && w();
-		}, 2e3), S = setTimeout(w, De), c()));
+	}, k = (e = null) => {
+		f || (f = !0, d.abort(), clearTimeout(m), O(e ?? "verified"), e ? (D(e), l(new Y(e))) : (x = setInterval(() => {
+			p.closed && D("window_closed");
+		}, 2e3), S = setTimeout(() => D("expired"), Ee), c()));
+	}, A = () => {
+		k("cancelled"), D("cancelled");
 	};
-	async function D() {
+	function j() {
+		f ? (D("unavailable"), O(w ? "installedClosed" : "unavailable")) : k("unavailable"), E = !0, p.close();
+	}
+	async function ee() {
 		try {
-			T("preparing"), X(!f, "cancelled");
-			let t = await e.fetchWithAuth(W, {
+			O("preparing"), X(!f, "cancelled");
+			let t = await e.fetchWithAuth(K, {
 				method: "POST",
 				headers: { "Content-Type": "application/json" },
 				body: JSON.stringify(n === null ? {} : { release_candidate: n }),
@@ -2662,11 +2714,11 @@ function ke(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 			} catch {
 				throw new Y("invalid_response");
 			}
-			let a = V(i?.tag);
-			X(a || r.size <= q), X(!f, "cancelled"), X(U(i, a ? Oe : K) && H(/[0-9a-f]{32}/, i.id) && typeof i.tag == "string" && i.tag.length <= 64 && (n === null ? B(i.tag) || V(i.tag) : i.tag === n) && H(/[0-9a-f]{64}/, i.apk_sha256) && Number.isSafeInteger(i.apk_size) && i.apk_size > 0 && i.apk_size <= G);
+			let a = U(i?.tag);
+			X(a || r.size <= q), X(!f, "cancelled"), X(G(i, a ? Oe : De) && W(/[0-9a-f]{32}/, i.id) && typeof i.tag == "string" && i.tag.length <= 64 && (n === null ? ge(i.tag) || U(i.tag) : i.tag === n) && W(/[0-9a-f]{64}/, i.apk_sha256) && Number.isSafeInteger(i.apk_size) && i.apk_size > 0 && i.apk_size <= Te);
 			let o = a ? {
 				tag: i.tag,
-				feed: Z(i.feed, F),
+				feed: Z(i.feed, R),
 				feedSignature: Z(i.feed_signature, 256, !0)
 			} : {
 				tag: i.tag,
@@ -2675,36 +2727,36 @@ function ke(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 				descriptor: Z(i.descriptor, 4096),
 				descriptorSignature: Z(i.descriptor_signature, 256, !0)
 			};
-			T("downloading"), X(!f, "cancelled");
-			let s = await e.fetchWithAuth(`${W}/${i.id}/apk`, {
+			O("downloading"), X(!f, "cancelled");
+			let s = await e.fetchWithAuth(`${K}/${i.id}/apk`, {
 				method: "GET",
 				redirect: "error",
 				signal: d.signal
 			});
 			X(!f, "cancelled");
-			let c = await Q(s, G, d.signal, i.apk_size);
+			let c = await Q(s, Te, d.signal, i.apk_size);
 			X(!f && !p.closed, "window_closed"), v = !0, b = i.apk_sha256, y = {
 				type: "ha-paneld/usb-bundle",
 				nonce: g,
 				bundle: o,
 				apk: c
-			}, p.postMessage(y, h), T("verifying");
+			}, p.postMessage(y, h), O("verifying");
 		} catch (e) {
-			E(e instanceof Y ? e.code : "delivery_failed");
+			k(e instanceof Y ? e.code : "delivery_failed");
 		}
 	}
-	async function O(t) {
-		if (!f || !y || p.closed || !U(t, [
+	async function M(t) {
+		if (!f || !y || p.closed || !G(t, [
 			"type",
 			"nonce",
 			"requestId",
 			"tag",
 			"apkSha256"
-		]) || !H(/[0-9a-f]{32}/, t.requestId)) return;
+		]) || !W(/[0-9a-f]{32}/, t.requestId)) return;
 		let r = !1;
 		try {
 			X(t.tag === y.bundle.tag && t.apkSha256 === b);
-			let i = AbortSignal.timeout(Math.min(s, 1e4)), a = await e.fetchWithAuth(W, {
+			let i = AbortSignal.timeout(Math.min(s, 1e4)), a = await e.fetchWithAuth(K, {
 				method: "POST",
 				headers: { "Content-Type": "application/json" },
 				body: JSON.stringify(n === null ? {} : { release_candidate: n }),
@@ -2712,8 +2764,8 @@ function ke(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 				signal: i
 			});
 			X(a.headers.get("content-type")?.split(";")[0].trim() === "application/json");
-			let o = JSON.parse(await (await Q(a, V(t.tag) ? J : q, i)).text());
-			X(U(o, V(t.tag) ? Oe : K) && H(/[0-9a-f]{32}/, o.id) && o.tag === t.tag && o.apk_sha256 === t.apkSha256 && o.apk_size === y.apk.size), r = !0;
+			let o = JSON.parse(await (await Q(a, U(t.tag) ? J : q, i)).text());
+			X(G(o, U(t.tag) ? Oe : De) && W(/[0-9a-f]{32}/, o.id) && o.tag === t.tag && o.apk_sha256 === t.apkSha256 && o.apk_size === y.apk.size), r = !0;
 		} catch {}
 		if (y && !p.closed) try {
 			p.postMessage({
@@ -2726,13 +2778,13 @@ function ke(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 			}, h);
 		} catch {}
 	}
-	async function k(t) {
-		if (C || !f || !y || p.closed || !U(t, [
+	async function N(t) {
+		if (C || !f || !y || p.closed || !G(t, [
 			"type",
 			"nonce",
 			"address"
-		]) || !H(Te, t.address) || Number(t.address.split(":")[1] ?? 8888) > 65535) return;
-		C = !0;
+		]) || !W(Ce, t.address) || Number(t.address.split(":")[1] ?? 8888) > 65535) return;
+		C = !0, w = !0;
 		let n = (e, t = {}) => {
 			try {
 				p.closed || p.postMessage({
@@ -2745,14 +2797,14 @@ function ke(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 		n("ha-paneld/usb-handover-accepted");
 		let r, i = null, a;
 		try {
-			let n = await e.fetchWithAuth(Se, {
+			let n = await e.fetchWithAuth(be, {
 				method: "POST",
 				headers: { "Content-Type": "application/json" },
 				body: JSON.stringify({ address: t.address }),
 				redirect: "error",
-				signal: AbortSignal.timeout(we)
+				signal: AbortSignal.timeout(Se)
 			}), o = await n.json().catch(() => null), s = n.status === 200 ? o?.outcome : o?.error;
-			r = H(Ee, s) ? s : `http_${n.status}`, n.status === 200 && (i = pe(o?.display)), n.status === 200 && o?.registration === "added_to_another_home_assistant" && (a = o.registration);
+			r = W(we, s) ? s : `http_${n.status}`, n.status === 200 && (i = ue(o?.display)), n.status === 200 && o?.registration === "added_to_another_home_assistant" && (a = o.registration);
 		} catch {
 			r = "request_failed";
 		} finally {
@@ -2765,12 +2817,12 @@ function ke(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 				font_scale: i.fontScale
 			} } : {},
 			...a ? { registration: a } : {}
-		}), T("installed");
+		}), O("installed");
 	}
-	async function A() {
+	async function P() {
 		let t = null;
 		try {
-			let n = await e.fetchWithAuth(Ce, {
+			let n = await e.fetchWithAuth(xe, {
 				method: "GET",
 				redirect: "error",
 				signal: AbortSignal.timeout(Math.min(s, 1e4))
@@ -2785,54 +2837,55 @@ function ke(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 			}, h);
 		} catch {}
 	}
-	function j(e) {
-		e.source === p && e.origin === h && (e.data?.type === "ha-paneld/usb-adb-key" && e.data.nonce === g && U(e.data, ["type", "nonce"]) ? f && A() : e.data?.type === "ha-paneld/usb-admission" && e.data.nonce === g ? O(e.data) : e.data?.type === "ha-paneld/usb-handover" && e.data.nonce === g ? k(e.data) : U(e.data, ["type", "nonce"]) && e.data.nonce === g && (e.data.type === "ha-paneld/usb-ready" ? !_ && !f ? (_ = !0, D()) : y && !p.closed && p.postMessage(y, h) : f || (e.data.type === "ha-paneld/usb-verified" && v ? E() : e.data.type === "ha-paneld/usb-error" && E("verification_failed"))));
+	function F(e) {
+		e.source === p && e.origin === h && (e.data?.type === "ha-paneld/usb-adb-key" && e.data.nonce === g && G(e.data, ["type", "nonce"]) ? f && P() : e.data?.type === "ha-paneld/usb-admission" && e.data.nonce === g ? M(e.data) : e.data?.type === "ha-paneld/usb-handover" && e.data.nonce === g ? N(e.data) : e.data?.type === "ha-paneld/usb-ready" && e.data.nonce === g ? G(e.data, ["type", "nonce"]) ? (p.postMessage({
+			type: "ha-paneld/usb-answer",
+			nonce: g
+		}, h), !_ && !f ? (_ = !0, ee()) : y && !p.closed && p.postMessage(y, h)) : j() : G(e.data, ["type", "nonce"]) && e.data.nonce === g && (f || (e.data.type === "ha-paneld/usb-verified" && v ? k() : e.data.type === "ha-paneld/usb-error" && k("verification_failed"))));
 	}
 	try {
-		X(e && typeof e.fetchWithAuth == "function" && (n === null || B(n) || V(n)) && Number.isSafeInteger(s) && s > 0 && s <= 3e5, "invalid_request");
+		X(e && typeof e.fetchWithAuth == "function" && (n === null || ge(n) || U(n)) && Number.isSafeInteger(s) && s > 0 && s <= 3e5, "invalid_request");
 		let i = new URL(t);
 		X(!i.username && !i.password && !i.hash && (i.protocol === "https:" || i.protocol === "http:" && [
 			"localhost",
 			"127.0.0.1",
 			"[::1]"
-		].includes(i.hostname)), "invalid_destination"), i.searchParams.set("lang", a(r)), h = i.origin, g = xe(o.crypto), i.hash = new URLSearchParams({
+		].includes(i.hostname)), "invalid_destination"), i.searchParams.set("answers", "1"), i.searchParams.set("lang", a(r)), h = i.origin, g = ye(o.crypto), i.hash = new URLSearchParams({
 			ha_origin: o.location.origin,
 			nonce: g,
 			rc: n ?? ""
-		}).toString(), o.addEventListener("message", j), p = o.open(i.href, "_blank"), X(p, "popup_blocked"), m = setTimeout(() => E("timeout"), s), T("waiting");
+		}).toString(), o.addEventListener("message", F), o.addEventListener("pagehide", A), p = o.open(i.href, "_blank"), X(p, "popup_blocked"), m = setTimeout(() => k("timeout"), s), O("waiting");
 	} catch (e) {
-		E(e instanceof Y ? e.code : "invalid_request");
+		k(e instanceof Y ? e.code : "invalid_request");
 	}
 	return {
 		completion: u,
-		cancel: () => {
-			E("cancelled"), w();
-		}
+		cancel: A
 	};
 }
 // src/release-catalog.mjs
-var Ae = 30, je = 500, Me = 131072;
+var je = 30, Me = 500, Ne = 131072;
 function $(e) {
 	if (!e) throw Error("Invalid release catalogue");
 }
-var Ne = 128, Pe = (e) => V(e.tag) && typeof e.prerelease == "boolean" && typeof e.name == "string" && e.name.length > 0 && e.name.length <= Ne;
-function Fe(e) {
-	$(U(e, ["releases"]) && Array.isArray(e.releases) && e.releases.length <= 530);
+var Pe = 128, Fe = (e) => U(e.tag) && typeof e.prerelease == "boolean" && typeof e.name == "string" && e.name.length > 0 && e.name.length <= Pe;
+function Ie(e) {
+	$(G(e, ["releases"]) && Array.isArray(e.releases) && e.releases.length <= 530);
 	let t = /* @__PURE__ */ new Set(), n = 0, r = 0;
-	return Object.freeze(e.releases.map((e) => U(e, [
+	return Object.freeze(e.releases.map((e) => G(e, [
 		"tag",
 		"prerelease",
 		"name"
-	]) ? ($(Pe(e) && !t.has(e.tag) && ++r <= je), t.add(e.tag), Object.freeze({
+	]) ? ($(Fe(e) && !t.has(e.tag) && ++r <= Me), t.add(e.tag), Object.freeze({
 		tag: e.tag,
 		prerelease: e.prerelease,
 		name: e.name
-	})) : ($(U(e, ["tag", "prerelease"]) && typeof e.prerelease == "boolean" && (e.prerelease ? z(e.tag) : R(e.tag)) && !t.has(e.tag) && ++n <= Ae), t.add(e.tag), Object.freeze({
+	})) : ($(G(e, ["tag", "prerelease"]) && typeof e.prerelease == "boolean" && (e.prerelease ? H(e.tag) : V(e.tag)) && !t.has(e.tag) && ++n <= je), t.add(e.tag), Object.freeze({
 		tag: e.tag,
 		prerelease: e.prerelease
 	}))));
 }
-async function Ie(e, { signal: t, timeoutMs: n = 725e3 } = {}) {
+async function Le(e, { signal: t, timeoutMs: n = 725e3 } = {}) {
 	let r = new AbortController(), i = () => r.abort();
 	t?.addEventListener("abort", i, { once: !0 }), t?.aborted && i();
 	let a = setTimeout(i, n), o, s = new Promise((e, t) => {
@@ -2847,15 +2900,15 @@ async function Ie(e, { signal: t, timeoutMs: n = 725e3 } = {}) {
 				signal: r.signal
 			});
 			$(t.headers.get("content-type")?.split(";")[0].trim() === "application/json");
-			let n = await Q(t, Me, r.signal);
-			return Fe(JSON.parse(await n.text()));
+			let n = await Q(t, Ne, r.signal);
+			return Ie(JSON.parse(await n.text()));
 		})()]);
 	} finally {
 		clearTimeout(a), t?.removeEventListener("abort", i), r.signal.removeEventListener("abort", o), r.abort();
 	}
 }
 // src/ha-install-panel.mjs
-var Le = class extends HTMLElement {
+var Re = class extends HTMLElement {
 	#e;
 	get #t() {
 		return o("haInstall", this.#e?.language);
@@ -2922,7 +2975,7 @@ var Le = class extends HTMLElement {
 		let n = new AbortController();
 		this.#c = n;
 		try {
-			let e = await Ie(this.#e, { signal: n.signal });
+			let e = await Le(this.#e, { signal: n.signal });
 			if (this.#c !== n) return;
 			this.#u = e, this.#l = e.length ? "ready" : "empty";
 			let t = this.shadowRoot.querySelector("#release-choices");
@@ -2952,7 +3005,7 @@ var Le = class extends HTMLElement {
 				r[e + 1].textContent = `${t.name ?? t.tag.replace(/^v/, "")}${n ? ` (${n})` : ""}`;
 			}
 		}
-		let i = this.#e?.user?.is_admin === !0, s = typeof this.#n?.config?.installer_url == "string" && this.#n.config.installer_url.length > 0, c = this.shadowRoot.querySelector("#release-choices").value, l = c === "" ? this.#u[0] : this.#u.find((e) => e.tag === c), u = this.#s === "installed", d = e.querySelector("#selected-release");
+		let i = this.#e?.user?.is_admin === !0, s = typeof this.#n?.config?.installer_url == "string" && this.#n.config.installer_url.length > 0, c = this.shadowRoot.querySelector("#release-choices").value, l = c === "" ? this.#u[0] : this.#u.find((e) => e.tag === c), u = ["installed", "installedClosed"].includes(this.#s), d = e.querySelector("#selected-release");
 		d.hidden = u || !i || !s || !l, e.querySelector("#selected-release-label").textContent = c === "" ? this.#t.choose : this.#t.release, e.querySelector("#selected-release-version").textContent = l ? l.name ?? l.tag.replace(/^v/, "") : "", this.shadowRoot.querySelector("#start").hidden = u, this.shadowRoot.querySelector("#versions").hidden = u, this.shadowRoot.querySelector("#start").disabled = !i || !s || !!this.#a || !l || !!this.#i, this.shadowRoot.querySelector("#cancel").disabled = !this.#a, this.shadowRoot.querySelector("#release").disabled = !!this.#a || this.#l !== "ready";
 		let f = this.shadowRoot.querySelector("#catalog-status");
 		f.textContent = i && s && this.#l !== "ready" ? this.#t[this.#l] : "", f.hidden = !f.textContent, this.shadowRoot.querySelector("#retry").hidden = !i || !s || !["catalogError", "empty"].includes(this.#l), this.shadowRoot.querySelector("#cancel").hidden = !this.#a;
@@ -2965,7 +3018,7 @@ var Le = class extends HTMLElement {
 		if (!(e === "" ? this.#u[0] : this.#u.find((t) => t.tag === e)) || !this.isConnected || this.#i) return;
 		this.#o?.cancel(), this.#o = void 0;
 		let t;
-		t = ke(this.#e, this.#r ?? this.#n?.config?.installer_url, {
+		t = Ae(this.#e, this.#r ?? this.#n?.config?.installer_url, {
 			rcTag: e || null,
 			language: a(this.#e?.language),
 			onState: (e) => {
@@ -2978,4 +3031,4 @@ var Le = class extends HTMLElement {
 		});
 	}
 };
-customElements.get("panel-assistant-usb-install") || customElements.define("panel-assistant-usb-install", Le);
+customElements.get("panel-assistant-usb-install") || customElements.define("panel-assistant-usb-install", Re);

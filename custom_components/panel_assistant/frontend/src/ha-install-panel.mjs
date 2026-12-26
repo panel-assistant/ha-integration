@@ -149,7 +149,7 @@ export class HaPaneldUsbInstallPanel extends HTMLElement {
     const selection = this.shadowRoot.querySelector('#release-choices').value;
     const selected = selection === '' ? this.#releases[0] : this.#releases.find(release => release.tag === selection);
     // Finished: nothing is left on this page, so it offers no second install.
-    const installed = this.#status === 'installed';
+    const installed = ['installed', 'installedClosed'].includes(this.#status);
     const summary = root.querySelector('#selected-release');
     summary.hidden = installed || !allowed || !configured || !selected;
     root.querySelector('#selected-release-label').textContent = selection === '' ? this.#messages.choose : this.#messages.release;

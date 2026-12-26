@@ -35,7 +35,7 @@ for (const port of [8888, 8889]) test(`the installer carries USB listener ${port
       if (path.endsWith('/handover')) { calls.push(JSON.parse(init.body)); return json({ outcome: 'handed_over' }); }
       return path.endsWith('/apk') ? new Response('apk') : json(metadata);
     } }, 'https://installer.example/', { windowObject: { crypto: webcrypto, location: { origin: 'http://ha.example:8123' },
-      addEventListener(_, fn) { parentListeners.add(fn); }, removeEventListener(_, fn) { parentListeners.delete(fn); },
+      addEventListener(type, fn) { if (type === 'message') parentListeners.add(fn); }, removeEventListener(_, fn) { parentListeners.delete(fn); },
       open(url) { installerUrl = new URL(url); return child; } } });
     const nonce = new URLSearchParams(installerUrl.hash.slice(1)).get('nonce');
     opener.postMessage({ type: 'ha-paneld/usb-ready', nonce });

@@ -173,10 +173,10 @@ test('picker default never invents prerelease consent when running PA policy cha
   const listeners = new Set();
   let testing = true;
   let opened;
-  const child = { closed: false, postMessage: (message) => posts.push(message) };
+  const child = { closed: false, postMessage: (message) => { if (message.type !== 'ha-paneld/usb-answer') posts.push(message); } };
   globalThis.window = {
     crypto: webcrypto, location: { origin: 'http://ha.example' },
-    addEventListener: (_, listener) => listeners.add(listener),
+    addEventListener: (type, listener) => { if (type === 'message') listeners.add(listener); },
     removeEventListener: (_, listener) => listeners.delete(listener),
     open(url) { opened = new URL(url); return child; },
   };
@@ -289,7 +289,7 @@ test('the page says the install is finished once the installer hands the panel o
   let opened;
   globalThis.window = {
     crypto: webcrypto, location: { origin: 'http://ha.example' },
-    addEventListener: (_, fn) => listeners.add(fn), removeEventListener: (_, fn) => listeners.delete(fn),
+    addEventListener: (type, fn) => { if (type === 'message') listeners.add(fn); }, removeEventListener: (_, fn) => listeners.delete(fn),
     open(url) { opened = new URL(url); return child; },
   };
   f.element('start').listeners.click();
@@ -314,6 +314,56 @@ test('the page says the install is finished once the installer hands the panel o
   f.panel.disconnectedCallback();
 });
 
+// The window loads an installer copy this version does not know and is closed: whatever this page
+// said before, it now holds the next step itself.
+for (const [when, steps, shown, startHidden] of [
+  ['after the app was handed over', ['serve'], 'unavailable', false],
+  ['after the window stopped being served', ['serve', 'expire'], 'unavailable', false],
+  ['while the panel is told', ['serve', 'handover'], 'installedClosed', true],
+  ['once the page said installed', ['serve', 'handover', 'answer'], 'installedClosed', true],
+  ['after a cancel', ['cancel'], 'cancelled', false],
+]) test(`the page never points at a window it has closed: ${when}`, async t => {
+  const metadata = {
+    id: 'a'.repeat(32), tag: 'v1.2.3', checksum: btoa('checksum'),
+    checksum_signature: btoa('s'.repeat(256)), descriptor: btoa('{}'),
+    descriptor_signature: btoa('d'.repeat(256)), apk_size: 3, apk_sha256: 'b'.repeat(64),
+  };
+  const json = value => new Response(JSON.stringify(value), { headers: { 'Content-Type': 'application/json' } });
+  let answerHandover;
+  const answers = [response([stable]), json(metadata), new Response('apk'), new Promise(resolve => { answerHandover = resolve; })];
+  const f = fixture(async () => answers.shift());
+  const settle = async () => { for (let i = 0; i < 5; i++) await tick(); };
+  await settle();
+  t.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
+  const listeners = new Set();
+  const child = { closed: false, postMessage() {}, close() { this.closed = true; } };
+  let opened;
+  globalThis.window = {
+    crypto: webcrypto, location: { origin: 'http://ha.example' },
+    addEventListener: (type, fn) => { if (type === 'message') listeners.add(fn); }, removeEventListener: (_, fn) => listeners.delete(fn),
+    open(url) { opened = new URL(url); return child; },
+  };
+  f.element('start').listeners.click();
+  const nonce = new URLSearchParams(opened.hash.slice(1)).get('nonce');
+  const send = data => { for (const listener of [...listeners]) listener({ source: child, origin: 'https://installer.example', data: { nonce, ...data } }); };
+  const answer = async () => { answerHandover(json({ outcome: 'handed_over' })); await settle(); };
+  for (const step of steps) {
+    if (step === 'serve') { send({ type: 'ha-paneld/usb-ready' }); await settle(); send({ type: 'ha-paneld/usb-verified' }); }
+    if (step === 'expire') t.mock.timers.tick(30 * 60 * 1000);
+    if (step === 'handover') send({ type: 'ha-paneld/usb-handover', address: '192.168.1.20' });
+    if (step === 'answer') await answer();
+    if (step === 'cancel') f.element('cancel').listeners.click();
+    await settle();
+  }
+  send({ type: 'ha-paneld/usb-ready', webviewAdmit: 1 });
+  await answer();
+  assert.equal(child.closed, true);
+  assert.equal(f.element('status').textContent, HA_INSTALL_MESSAGES[shown]);
+  assert.equal(f.element('start').hidden, startHidden);
+  if (!startHidden) assert.equal(f.element('start').disabled, false);
+  f.panel.disconnectedCallback();
+});
+
 test('a replaced install\'s late handover answer does not report the new one finished', async () => {
   const metadata = {
     id: 'a'.repeat(32), tag: 'v1.2.3', checksum: btoa('checksum'),
@@ -331,7 +381,7 @@ test('a replaced install\'s late handover answer does not report the new one fin
   let opened;
   globalThis.window = {
     crypto: webcrypto, location: { origin: 'http://ha.example' },
-    addEventListener: (_, fn) => listeners.add(fn), removeEventListener: (_, fn) => listeners.delete(fn),
+    addEventListener: (type, fn) => { if (type === 'message') listeners.add(fn); }, removeEventListener: (_, fn) => listeners.delete(fn),
     open(url) { opened = new URL(url); return child; },
   };
   f.element('start').listeners.click();
