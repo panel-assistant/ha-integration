@@ -421,6 +421,8 @@ class _RoutingFakeDevice(FakeDevice):
             )
         elif prefix in ("NOTIFICATIONS", "PERMISSIONS", "VENDOR", "BOOTPORT"):
             yield _run_on_stand_in_panel(command, self.state)
+        elif prefix == "COMPILE":
+            yield _single_output("COMPILE", nonce, ["Success"], 0)
         else:
             assert prefix == "LAUNCH", command
             yield _single_output("LAUNCH", nonce, ["Status: ok"], 0)

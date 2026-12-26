@@ -330,6 +330,7 @@ async def async_admit_adb_target(
     panel_name: Callable[[], str],
     *,
     expected_build: PanelHealth | None = None,
+    authorize: bool = True,
 ) -> tuple[AdbInstallTarget, AdbCredential, AdbRootMode] | None:
     """Bind an ADB target to the live HTTP identity and exact signed artifact."""
     snapshot = coordinator.data
@@ -347,6 +348,8 @@ async def async_admit_adb_target(
     if expected_build is not None and pinned.observed_build != expected_build.app_build:
         return None
     if credential is None:
+        if not authorize:
+            return None
         # Only an already-open peer permits install admission to create a key.
         if await async_probe_adb_target(pinned, None) is None:
             return None
@@ -361,6 +364,7 @@ async def async_admit_adb_target(
         credential.signer,
         artifact.descriptor,
         admit_installed_target=True,
+        authorize=authorize,
     )
     if not admitted.target_installed:
         return None

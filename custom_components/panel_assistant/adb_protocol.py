@@ -588,6 +588,17 @@ def _package_command(nonce: str, package_id: str) -> str:
     )
 
 
+def _compile_app_command(nonce: str, package_id: str) -> str:
+    """Compile the installed app once from its profile over ADB."""
+    return "; ".join(
+        (
+            f"echo HAPANELD_COMPILE_BEGIN:{nonce}",
+            f"cmd package compile -m speed-profile {package_id}",
+            f"echo HAPANELD_COMPILE_END:{nonce}:$?",
+        )
+    )
+
+
 def _install_command(nonce: str, remote_path: str, android_sdk: int) -> str:
     no_replace = "-R " if android_sdk >= 28 else ""
     return "; ".join(
@@ -1756,6 +1767,12 @@ def _parse_package_present(body: bytes, nonce: str) -> None:
         or any(not _is_package_path(line) for line in lines)
     ):
         raise _MalformedAdbResponse
+
+
+def _parse_compile_app(body: bytes, nonce: str) -> bool:
+    """Return True when ``cmd package compile`` exited cleanly."""
+    _lines, status_code = _parse_single_section(body, prefix="COMPILE", nonce=nonce)
+    return status_code == 0
 
 
 def _parse_install_outcome(body: bytes, nonce: str) -> InstallOutcome:
