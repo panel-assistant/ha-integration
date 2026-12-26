@@ -17,7 +17,7 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 from homeassistant.const import CONF_ADDRESS
-from homeassistant.core import Event, HomeAssistant
+from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.data_entry_flow import (
     EVENT_DATA_ENTRY_FLOW_PROGRESS_UPDATE,
     FlowResultType,
@@ -56,6 +56,7 @@ def _progress_updates(hass: HomeAssistant) -> dict[str, list[float]]:
     """Record every progress-ring update Home Assistant sends, by flow."""
     seen: dict[str, list[float]] = {}
 
+    @callback  # A worker thread could record an update after the close.
     def _record(event: Event) -> None:
         seen.setdefault(event.data["flow_id"], []).append(event.data["progress"])
 
