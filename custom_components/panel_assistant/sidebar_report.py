@@ -38,9 +38,7 @@ _REQUEST: dict[str | vol.Marker, Any] = {
     # The report the dialog named: what Home Assistant knows about a panel that
     # does not open, or the panel's own. Shown and sent can then not differ.
     vol.Optional("connection", default=False): bool,
-    vol.Optional("message", default=""): vol.All(
-        str, vol.Length(max=4000), str.strip
-    ),
+    vol.Optional("message", default=""): vol.All(str, vol.Length(max=4000), str.strip),
 }
 
 
