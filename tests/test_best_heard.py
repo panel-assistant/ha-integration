@@ -54,20 +54,25 @@ class HearingPanel(Panel):
         return self.shared
 
     async def hears(
-        self, level: float | None, score: float = 0.98, word: str = "okay_nabu"
-    ) -> None:
+        self,
+        level: float | None,
+        score: float = 0.98,
+        word: str = "okay_nabu",
+        **fields: Any,
+    ) -> int:
         """Send the turn a wake word starts; without a level, as a panel alone does."""
         claim = (
             {} if level is None else {"wake_claim": {"level": level, "score": score}}
         )
-        await self.client.send_json_auto_id(
-            {
-                "type": "panel_assistant/voice_run",
-                "session": self.token,
-                "wake_word_id": word,
-            }
-            | claim
-        )
+        run = {
+            "type": "panel_assistant/voice_run",
+            "session": self.token,
+            "wake_word_id": word,
+            **claim,
+            **fields,
+        }
+        await self.client.send_json_auto_id(run)
+        return int(run["id"])
 
     async def verdict(self) -> bool:
         """Whether Home Assistant lets this panel answer."""
@@ -255,12 +260,32 @@ async def test_the_area_that_heard_it_first_keeps_the_wake_word(
 
 
 @pytest.mark.usefixtures("endless")
-async def test_a_panel_that_left_cannot_win(add_panel: AddPanel) -> None:
+async def test_the_best_heard_panels_wake_audio_is_the_one_checked(
+    add_panel: AddPanel,
+    pipeline: FakePipeline,  # noqa: F811
+) -> None:
+    """Core checks one panel's wake audio, and its answer holds for the room."""
+    pytest.importorskip("homeassistant.components.voice_support")
+    first, second = await add_panel(), await add_panel(OTHER_DID)
+    await first.hears(20.0, wake_word_audio_ms=1500)
+    await second.hears(30.0, wake_word_audio_ms=2500)
+    assert not await first.verdict()
+    assert await second.verdict()
+    assert [call["wake_word_audio_ms"] for call in pipeline.calls] == [2500]
+
+
+@pytest.mark.usefixtures("endless")
+@pytest.mark.parametrize("muted", [False, True])
+async def test_a_panel_that_left_cannot_win(add_panel: AddPanel, muted: bool) -> None:
     first, second = await add_panel(), await add_panel(OTHER_DID)
     third = await add_panel(THIRD_DID)
-    await second.hears(40.0)
+    run = await second.hears(40.0)
     await second.told()
-    await second.client.close()
+    if muted:
+        # Its owner muted it while it waited, so it ends the turn itself.
+        await second.send({"type": "unsubscribe_events", "subscription": run})
+    else:
+        await second.client.close()
     await first.hears(20.0)
     await third.hears(10.0)
     assert await first.verdict()
