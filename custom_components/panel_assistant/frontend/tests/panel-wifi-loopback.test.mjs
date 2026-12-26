@@ -61,21 +61,24 @@ function loopbackHttpAdb(handler) {
   return { adb, requests, shellCalls };
 }
 
-test('Android 8-9 SDK capability gates admit SDK 26-28 loopback Wi-Fi and hidden networks while leaving Android 10 out', () => {
+test('Android 8-10 SDK capability gates admit SDK 26-29 loopback Wi-Fi and hidden networks while Android 11+ uses cmd wifi', () => {
   assert.equal(usesAppLoopbackWifi(25), false);
   assert.equal(usesAppLoopbackWifi(26), true);
   assert.equal(usesAppLoopbackWifi(27), true);
   assert.equal(usesAppLoopbackWifi(28), true);
-  assert.equal(usesAppLoopbackWifi(29), false);
+  assert.equal(usesAppLoopbackWifi(29), true);
   assert.equal(usesAppLoopbackWifi(30), false);
+  assert.equal(supportsInBrowserWifi(25), false);
   assert.equal(supportsInBrowserWifi(26), true);
   assert.equal(supportsInBrowserWifi(27), true);
   assert.equal(supportsInBrowserWifi(28), true);
-  assert.equal(supportsInBrowserWifi(29), false);
+  assert.equal(supportsInBrowserWifi(29), true);
+  assert.equal(supportsInBrowserWifi(30), true);
   assert.equal(supportsHiddenWifi(26), true);
   assert.equal(supportsHiddenWifi(27), true);
   assert.equal(supportsHiddenWifi(28), true);
-  assert.equal(supportsHiddenWifi(29), false);
+  assert.equal(supportsHiddenWifi(29), true);
+  assert.equal(supportsHiddenWifi(30), false);
 });
 
 test('Android 8 USB route scans and joins over loopback tcp:8888 without shell password exposure and falls back on older APKs', async () => {
@@ -642,4 +645,202 @@ test('Android 9 USB route scans, verifies redacted SSID by net_id, refuses WPA3,
     assert.equal(res.status, 'failed');
     assert.deepEqual(forgots, []);
   }
+});
+
+test('Android 10 USB route runs credential-free svc wifi enable, uses suggestion mode, forgets with {}, and falls back when disallowed', async () => {
+  // 1. Scan + join WPA3 over loopback runs credential-free svc wifi enable and verifies matching SSID.
+  const secret = 'Android10Wpa3!Secret';
+  const shellCommands = [];
+  const runShell = async (_adb, cmd) => {
+    shellCommands.push(cmd);
+    assert.ok(cmd.includes('svc wifi enable'));
+    assert.equal(cmd.includes(secret), false, 'Wi-Fi password must never enter ADB shell');
+    assert.equal(cmd.includes('QNet'), false, 'SSID must never enter Android 10 svc wifi enable');
+    return '';
+  };
+
+  const happy = loopbackHttpAdb((method, path, body) => {
+    if (method === 'POST' && path === '/api/v1/wifi/scan') {
+      return httpResponse(200, {
+        ok: true,
+        scan_restricted: false,
+        networks: [{ ssid: 'QNet', rssi: -50, security: 'wpa3' }],
+      });
+    }
+    if (method === 'POST' && path === '/api/v1/wifi/join') {
+      assert.equal(body.ssid, 'QNet');
+      assert.equal(body.security, 'wpa3');
+      assert.equal(body.password, secret);
+      assert.equal(body.hidden, true);
+      return httpResponse(200, { ok: true, status: 'initiated', mode: 'suggestion', net_id: null, added: true });
+    }
+    if (method === 'GET' && path === '/api/v1/wifi/status') {
+      return httpResponse(200, {
+        supported: true,
+        sdk: 29,
+        wifi_enabled: true,
+        connected: true,
+        connected_ssid: 'QNet',
+        connected_net_id: null,
+        supplicant_state: 'COMPLETED',
+        wrong_password: false,
+      });
+    }
+    return httpResponse(404, { error: 'not_found' });
+  });
+
+  const scanned = await scanPanelWifiNetworks(happy.adb, () => nonce, { androidSdk: 29, port: 8888, runShell });
+  assert.equal(scanned.ok, true);
+  assert.deepEqual(scanned.networks, [{ ssid: 'QNet', rssi: -50, security: 'wpa3' }]);
+  assert.equal(shellCommands.length, 1);
+
+  const joined = await joinPanelWifiNetwork(happy.adb, () => nonce, 8888, {
+    ssid: 'QNet',
+    security: 'wpa3',
+    password: secret,
+    hidden: true,
+    androidSdk: 29,
+    runShell,
+    pollIntervalMs: 0,
+    sleep: async () => true,
+    readAddress: async () => ({ status: 'ready', address: '192.168.1.92', url: 'http://192.168.1.92:8888/setup' }),
+  });
+  assert.equal(joined.status, 'ready');
+  assert.equal(joined.wifiVerified, true);
+  assert.equal(shellCommands.length, 2);
+
+  // 2. Disconnected timeout in suggestion mode calls /api/v1/wifi/forget with {} (empty object).
+  const suggestionForgots = [];
+  let t1 = 0;
+  const timedOut = await joinPanelWifiNetwork({}, () => nonce, 8888, {
+    ssid: 'QNet',
+    security: 'wpa3',
+    password: 'BadPassword10',
+    androidSdk: 29,
+    runShell: async () => '',
+    timeoutMs: 10,
+    pollIntervalMs: 0,
+    now: () => { t1 += 20; return t1; },
+    sleep: async () => true,
+    readAddress: async () => ({ status: 'no_network', address: null, url: null }),
+    requestJson: async (_adb, path, opts) => {
+      if (path === '/api/v1/wifi/join') return { status: 200, data: { ok: true, mode: 'suggestion', net_id: null, added: true } };
+      if (path === '/api/v1/wifi/status') {
+        return { status: 200, data: { wifi_enabled: true, connected: false, supplicant_state: 'DISCONNECTED', connected_ssid: null, connected_net_id: null, wrong_password: false } };
+      }
+      if (path === '/api/v1/wifi/forget') {
+        suggestionForgots.push(opts.request);
+        return { status: 200, data: { ok: true, removed: true } };
+      }
+      return { status: 404, data: {} };
+    },
+  });
+  assert.equal(timedOut.status, 'failed');
+  assert.deepEqual(suggestionForgots, [{}]);
+
+  // 3. Slow-DHCP timeout while connected in suggestion mode preserves the live suggestion.
+  const slowForgots = [];
+  let t2 = 0;
+  const slow = await joinPanelWifiNetwork({}, () => nonce, 8888, {
+    ssid: 'QNet',
+    security: 'wpa3',
+    password: 'GoodPassword10',
+    androidSdk: 29,
+    runShell: async () => '',
+    timeoutMs: 10,
+    pollIntervalMs: 0,
+    now: () => { t2 += 20; return t2; },
+    sleep: async () => true,
+    readAddress: async () => ({ status: 'no_network', address: null, url: null }),
+    requestJson: async (_adb, path, opts) => {
+      if (path === '/api/v1/wifi/join') return { status: 200, data: { ok: true, mode: 'suggestion', net_id: null, added: true } };
+      if (path === '/api/v1/wifi/status') {
+        return { status: 200, data: { wifi_enabled: true, connected: true, supplicant_state: 'COMPLETED', connected_ssid: null, connected_net_id: null, wrong_password: false } };
+      }
+      if (path === '/api/v1/wifi/forget') {
+        slowForgots.push(opts.request);
+        return { status: 200, data: { ok: true, removed: true } };
+      }
+      return { status: 404, data: {} };
+    },
+  });
+  assert.equal(slow.status, 'failed');
+  assert.deepEqual(slowForgots, []);
+
+  // 4. Disconnected on last loop poll, then connects DURING the final address probe while DHCP is still pending:
+  // a fresh post-probe status check sees COMPLETED and preserves the live suggestion (no /forget).
+  const lateConnectForgots = [];
+  let addrCalls = 0;
+  let connectedNow = false;
+  let t3 = 0;
+  const lateConnect = await joinPanelWifiNetwork({}, () => nonce, 8888, {
+    ssid: 'QNet',
+    security: 'wpa3',
+    password: 'GoodPassword10',
+    androidSdk: 29,
+    runShell: async () => '',
+    timeoutMs: 10,
+    pollIntervalMs: 0,
+    now: () => { t3 += 20; return t3; },
+    sleep: async () => true,
+    readAddress: async () => {
+      addrCalls++;
+      if (addrCalls >= 2) connectedNow = true; // Association completes during the final address probe.
+      return { status: 'no_network', address: null, url: null };
+    },
+    requestJson: async (_adb, path, opts) => {
+      if (path === '/api/v1/wifi/join') return { status: 200, data: { ok: true, mode: 'suggestion', net_id: null, added: true } };
+      if (path === '/api/v1/wifi/status') {
+        return connectedNow
+          ? { status: 200, data: { wifi_enabled: true, connected: true, supplicant_state: 'COMPLETED', connected_ssid: null, connected_net_id: null, wrong_password: false } }
+          : { status: 200, data: { wifi_enabled: true, connected: false, supplicant_state: 'DISCONNECTED', connected_ssid: null, connected_net_id: null, wrong_password: false } };
+      }
+      if (path === '/api/v1/wifi/forget') {
+        lateConnectForgots.push(opts.request);
+        return { status: 200, data: { ok: true, removed: true } };
+      }
+      return { status: 404, data: {} };
+    },
+  });
+  assert.equal(lateConnect.status, 'failed');
+  assert.deepEqual(lateConnectForgots, []);
+
+  // 5. Partial 200 {} status (missing connected / supplicant_state) must NOT be treated as disconnected
+  // and must never trigger timeout /forget.
+  const partialForgots = [];
+  let t4 = 0;
+  const partial = await joinPanelWifiNetwork({}, () => nonce, 8888, {
+    ssid: 'QNet',
+    security: 'wpa3',
+    password: 'GoodPassword10',
+    androidSdk: 29,
+    runShell: async () => '',
+    timeoutMs: 10,
+    pollIntervalMs: 0,
+    now: () => { t4 += 20; return t4; },
+    sleep: async () => true,
+    readAddress: async () => ({ status: 'no_network', address: null, url: null }),
+    requestJson: async (_adb, path, opts) => {
+      if (path === '/api/v1/wifi/join') return { status: 200, data: { ok: true, mode: 'suggestion', net_id: null, added: true } };
+      if (path === '/api/v1/wifi/status') return { status: 200, data: {} };
+      if (path === '/api/v1/wifi/forget') {
+        partialForgots.push(opts.request);
+        return { status: 200, data: { ok: true, removed: true } };
+      }
+      return { status: 404, data: {} };
+    },
+  });
+  assert.equal(partial.status, 'failed');
+  assert.deepEqual(partialForgots, []);
+
+  // 6. suggestions_disallowed (502) falls back cleanly to unsupported so Android Wi-Fi settings opens.
+  const disallowed = await joinPanelWifiNetwork({}, () => nonce, 8888, {
+    ssid: 'QNet',
+    security: 'wpa2',
+    password: 'GoodPassword10',
+    androidSdk: 29,
+    runShell: async () => '',
+    requestJson: async () => ({ status: 502, data: { error: 'suggestions_disallowed' } }),
+  });
+  assert.equal(disallowed.status, 'unsupported');
 });

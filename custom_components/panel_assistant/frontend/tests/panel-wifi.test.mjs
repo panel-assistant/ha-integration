@@ -283,10 +283,10 @@ const framedSections = (prefix, pairs) => [
   `HAPANELD_${prefix}_END:${nonce}`,
 ].join('\n') + '\n';
 
-test('SDK capability gates allow Chrome Wi-Fi on Android 8-9 loopback and Android 11+, and hidden networks on Android 8-9 and 12+', () => {
+test('SDK capability gates allow Chrome Wi-Fi on Android 8-10 loopback and Android 11+, and hidden networks on Android 8-10 and 12+', () => {
   assert.equal(supportsInBrowserWifi(27), true);
   assert.equal(supportsInBrowserWifi(28), true);
-  assert.equal(supportsInBrowserWifi(29), false);
+  assert.equal(supportsInBrowserWifi(29), true);
   assert.equal(supportsInBrowserWifi(30), true);
   assert.equal(supportsInBrowserWifi(34), true);
   assert.equal(supportsInBrowserWifi(undefined), false);
