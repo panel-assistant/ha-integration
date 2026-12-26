@@ -1,5 +1,6 @@
 """Shared pytest fixtures for ha-paneld."""
 
+import threading
 from collections.abc import Callable, Generator, Sequence
 from copy import deepcopy
 from functools import cache
@@ -9,6 +10,7 @@ from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
+from aiosendspin.server import push_stream
 from homeassistant.helpers.storage import Store
 from homeassistant.util.file import WriteError
 from pytest_homeassistant_custom_component.common import get_test_config_dir
@@ -52,6 +54,21 @@ def _no_multicast_sockets(mock_async_zeroconf: object) -> Generator[None]:
         return_value=browser,
     ):
         yield
+
+
+@pytest.fixture(scope="session", autouse=True)
+def _converter_threads() -> None:
+    """Start aiosendspin's shared audio threads before a test can.
+
+    They serve every server in the process and never end, so the first test to
+    play audio would be told that it left them behind.
+    """
+    together = threading.Barrier(push_stream._DSP_WORKERS)
+    list(
+        push_stream._DSP_EXECUTOR.map(
+            lambda _: together.wait(5), range(together.parties)
+        )
+    )
 
 
 @pytest.fixture(autouse=True)

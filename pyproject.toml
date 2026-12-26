@@ -15,7 +15,7 @@ dependencies = []
 [project.optional-dependencies]
 test = [
   "adb-shell[async]==0.4.4",
-  "aiosendspin[server]==10.3.0",
+  "aiosendspin[server]==14.0.1",
   "hypothesis==6.170.36",
   "mypy==2.3.0",
   "pytest==9.0.3",

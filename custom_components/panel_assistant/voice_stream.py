@@ -1173,6 +1173,12 @@ class VoiceStream:
             with suppress(TimeoutError):
                 async with asyncio.timeout(DRAIN_TIMEOUT):
                     await client.wait_role_drained("player")
+                    # The stream's end leaves the player's queue unsent when it
+                    # must go out ahead of the message that ends playback.
+                    while (  # noqa: ASYNC110 - aiosendspin has no event for it
+                        link := client.connection
+                    ) is not None and link._priority_messages:
+                        await asyncio.sleep(0.005)
         # Keep the member discoverable during drain, then claim completion
         # without yielding so reset/preemption cannot lose or duplicate its end.
         member = stream.members.pop(cid, None)
