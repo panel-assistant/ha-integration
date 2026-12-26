@@ -41,8 +41,8 @@ const OPEN_ALL_TYPE = 'panel-assistant-open-all';
 // failed open, not a slow one. Its word can follow its load (WebKit); this long it may lag.
 const SILENT_MS = 2000;
 // WebKit fires no load for a frame whose connection fails, so a frame URL that has said nothing
-// this long has failed too. The slowest real first page waits on a page answer (10 s deadline plus
-// 5 s grace) and the panel's bundle upload (120 s plus 5 s, ui_relay.py).
+// this long has failed too. A page answer takes 15 s at most (ui_relay.py: 10 s deadline plus 5 s
+// grace), and a page whose files are still on their way is answered with the retry document at once.
 const OPEN_MS = 150_000;
 // The frame's own sandbox, the same tokens as the embed view's sandbox header (embed.py
 // SECURITY_HEADERS): never allow-same-origin, so a page never runs on Home Assistant's
