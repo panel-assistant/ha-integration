@@ -11,6 +11,8 @@ import pytest
 from homeassistant.components import frontend
 from homeassistant.config_entries import ConfigEntryDisabler
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import area_registry as ar
+from homeassistant.helpers import device_registry as dr
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.panel_assistant import broadcast, voice_stream
@@ -289,7 +291,12 @@ async def test_a_held_button_plays_in_the_room_and_every_room_asked_for_gets_a_r
 
     rooms = {room["id"]: room for room in await sender.rooms()}
     assert rooms[native.entry_id]["available"] is True
-    assert rooms[study] == {"id": study, "name": "Study", "available": False}
+    assert rooms[study] == {
+        "id": study,
+        "name": "Study",
+        "area": None,
+        "available": False,
+    }
     # A panel the owner has disabled is not offered as a room.
     assert loft.entry_id not in rooms
 
@@ -309,6 +316,31 @@ async def test_a_held_button_plays_in_the_room_and_every_room_asked_for_gets_a_r
     await speaker.ended(1)
     # The room heard the chime, then everything that was said.
     assert abs(speaker.seconds(0) - (CHIME_SECONDS + 1.0)) < 0.05
+
+
+async def test_a_room_says_which_area_its_panel_is_in(
+    hass: HomeAssistant,
+    native: MockConfigEntry,  # noqa: F811
+    hass_ws_client: WsClientFactory,
+    hass_access_token: str,
+) -> None:
+    study = _absent_panel(hass, "Study")
+    devices = dr.async_get(hass)
+    device = devices.async_get_or_create(
+        config_entry_id=study, identifiers={(DOMAIN, study)}, name="Study panel"
+    )
+    sender = Sender(await hass_ws_client(hass, hass_access_token))
+
+    async def area() -> dict[str, str] | None:
+        rooms = {room["id"]: room for room in await sender.rooms()}
+        found: dict[str, str] | None = rooms[study]["area"]
+        return found
+
+    assert await area() is None
+    for name in ("Upstairs", "Downstairs"):
+        entry = ar.async_get(hass).async_create(name)
+        devices.async_update_device(device.id, area_id=entry.id)
+        assert await area() == {"id": entry.id, "name": name}
 
 
 @LINGERING

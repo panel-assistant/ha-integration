@@ -32,10 +32,13 @@ from homeassistant.components.websocket_api.const import ERR_NOT_FOUND
 from homeassistant.components.websocket_api.decorators import websocket_command
 from homeassistant.components.websocket_api.messages import event_message
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import area_registry as ar
+from homeassistant.helpers import device_registry as dr
 
 from .browser_panel import STATIC_URL
 from .build import INTEGRATION_BUILD
 from .const import DOMAIN
+from .device_areas import device_area_id
 from .panel_names import panel_display_name
 from .transport_protocol import CAPABILITY_VOICE, ERR_SESSION_UNKNOWN, _session_token
 from .transport_sessions import PanelSession, async_get_sessions, async_send_command
@@ -237,9 +240,22 @@ def ws_broadcast_audio(
 def ws_rooms(
     hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]
 ) -> None:
-    """List the panels a broadcast can go to, by name."""
+    """List the panels a broadcast can go to, by name, each with its area.
+
+    The card cannot look the area up itself: a panel's entity filter leaves the
+    other panels' devices out of what its dashboard is sent.
+    """
     voice_stream = async_get_voice_stream(hass)
     sessions = async_get_sessions(hass)
+    devices = dr.async_get(hass)
+    areas = ar.async_get(hass)
+
+    def _area(entry_id: str) -> dict[str, str] | None:
+        device = devices.async_get_device_by_identifier((DOMAIN, entry_id), entry_id)
+        area_id = device_area_id(hass, device) if device else None
+        area = areas.async_get_area(area_id) if area_id else None
+        return {"id": area.id, "name": area.name} if area else None
+
     # A panel the owner has disabled is not a room to choose.
     entries = sorted(
         hass.config_entries.async_entries(DOMAIN, include_disabled=False),
@@ -251,6 +267,7 @@ def ws_rooms(
             {
                 "id": entry.entry_id,
                 "name": panel_display_name(hass, entry),
+                "area": _area(entry.entry_id),
                 "available": _speaker(hass, voice_stream, entry.entry_id) is not None,
             }
             for entry in entries

@@ -61,7 +61,7 @@ test('moving while the main button or a finger is still down keeps the hold', as
   assert.ok(page.microphone.track.stopped);
 });
 
-async function mount({ rooms = ROOMS, devices, areas, config = {}, secure = true, open = true } = {}) {
+async function mount({ rooms = ROOMS, config = {}, secure = true, open = true } = {}) {
   contexts = [];
   window.isSecureContext = secure;
   document.visibilityState = 'visible';
@@ -86,7 +86,8 @@ async function mount({ rooms = ROOMS, devices, areas, config = {}, secure = true
       return async () => { sub.removed++; };
     },
   };
-  const hass = { language: 'en', connection, devices, areas, reads: 0, async callWS(message) {
+  // A panel's entity filter leaves the other panels out of the page's own device list.
+  const hass = { language: 'en', connection, devices: {}, areas: {}, reads: 0, async callWS(message) {
     assert.deepEqual(message, { type: 'panel_assistant/broadcast/rooms' });
     hass.reads++;
     return structuredClone(rooms);
@@ -333,7 +334,7 @@ test('a room that comes back is offered after a press that found none, and when 
   const page = await mount({ rooms });
   const pressed = () => page.$('areas').children.map(chip => chip.getAttribute('aria-pressed'));
   await page.press();
-  assert.equal(page.$('status').textContent, M.pickRoom);
+  assert.equal(page.$('status').textContent, `Kitchen, Landing: ${M.resultOffline}`, 'there is nothing to choose');
   rooms[0].available = true;
   await page.press();
   assert.deepEqual(pressed(), ['true', 'false']);
@@ -680,11 +681,10 @@ test('editing the card shows a form: the title, the areas that have a panel, and
 });
 
 // Bedroom holds two panels, Hall one, and Loose is in no area.
+const BED = { id: 'bed', name: 'Bedroom' }, HALL = { id: 'hall', name: 'Hall' };
 const HOME = () => ({
-  rooms: [['h', 'Stairs'], ['d', 'Door'], ['x', 'Loose'], ['b', 'Bedside']].map(([id, name]) => ({ id, name, available: true })),
-  areas: { bed: { area_id: 'bed', name: 'Bedroom' }, hall: { area_id: 'hall', name: 'Hall' } },
-  devices: Object.fromEntries([['h', 'hall'], ['d', 'bed'], ['b', 'bed'], ['x', null]].map(([id, area]) =>
-    [`device-${id}`, { identifiers: [['panel_assistant', id]], area_id: area }]).concat([['lamp', { identifiers: [['hue', 'x']], area_id: 'hall' }]])),
+  rooms: [['h', 'Stairs', HALL], ['d', 'Door', BED], ['x', 'Loose', null], ['b', 'Bedside', BED]]
+    .map(([id, name, area]) => ({ id, name, area, available: true })),
 });
 
 test('panels in one area share a tile that starts and leaves out all of them; a panel in no area has its own', async () => {
@@ -758,26 +758,32 @@ test('an area whose panels change after a broadcast claims no result; the others
   page.speak();
   await page.end({ d: 'played', b: 'played', x: 'played' }, ['d', 'b', 'x']);
   assert.deepEqual(page.tiles(), [['Bedroom', 'Played'], ['Hall', '1 panel'], ['Loose', 'Played']]);
-  const move = moves => {
-    const moved = Object.entries(moves).map(([device, area_id]) => [device, { ...home.devices[device], area_id }]);
-    page.card.hass = { ...page.hass, devices: { ...home.devices, ...Object.fromEntries(moved) } };
+  // The card reads the list again when its connection comes back.
+  const move = async (d, h) => {
+    home.rooms[1].area = d;
+    home.rooms[0].area = h;
+    page.listeners.ready();
+    await tick();
   };
-  move({ 'device-d': 'hall' });
+  await move(HALL, HALL);
   assert.deepEqual(page.tiles(), [['Bedroom', '1 panel'], ['Hall', '2 panels'], ['Loose', 'Played']], 'Hall was left out and Bedroom lost a panel');
   assert.deepEqual(page.results(), ['Loose: Played']);
-  move({ 'device-h': 'bed' });
+  await move(BED, BED);
   assert.deepEqual(page.tiles(), [['Bedroom', '3 panels'], ['Loose', 'Played']], 'a panel that heard nothing joined Bedroom');
-  move({ 'device-d': 'hall', 'device-h': 'bed' });
+  await move(HALL, BED);
   assert.deepEqual(page.tiles(), [['Bedroom', '2 panels'], ['Hall', '1 panel'], ['Loose', 'Played']], 'as many panels as before, but not the same ones');
 });
 
 test('the tiles follow a panel that moves to another area and an area that is renamed', async () => {
   const home = HOME();
   const page = await mount(home);
-  const devices = { ...home.devices, 'device-x': { ...home.devices['device-x'], area_id: 'hall' } };
-  page.card.hass = { ...page.hass, devices };
+  home.rooms[2].area = HALL;
+  document.dispatchEvent(new Event('visibilitychange'));
+  await tick();
   assert.deepEqual(page.tiles(), [['Bedroom', '2 panels'], ['Hall', '2 panels']]);
-  page.card.hass = { ...page.hass, devices, areas: { ...home.areas, bed: { area_id: 'bed', name: 'Loft' } } };
+  for (const room of [home.rooms[1], home.rooms[3]]) room.area = { id: 'bed', name: 'Loft' };
+  document.dispatchEvent(new Event('visibilitychange'));
+  await tick();
   assert.deepEqual(page.tiles().map(([name]) => name), ['Hall', 'Loft']);
 });
 
@@ -809,4 +815,12 @@ test('compact puts an only area on one line, always spoken to, and changes nothi
   assert.deepEqual(page.connection.subs[0].message.rooms, ['d', 'b']);
   await page.end({ d: 'played', b: 'muted' }, ['d']);
   assert.deepEqual(page.tiles(), [['Bedroom', 'Bedside: Muted']]);
+});
+
+test('compact stays one line, with the reason below it, when the card has no panel to show', async () => {
+  for (const [rooms, areas, reason] of [[HOME().rooms, ['gone'], M.noneShown], [[], [], M.noRooms]]) {
+    const page = await mount({ rooms, config: { compact: true, areas } });
+    assert.deepEqual([page.tiles(), page.$('card').getAttribute('class'), page.$('status').textContent], [[], 'compact', reason]);
+    assert.equal(page.card.getCardSize(), 2);
+  }
 });

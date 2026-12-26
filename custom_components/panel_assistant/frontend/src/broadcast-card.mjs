@@ -109,8 +109,6 @@ class BroadcastCard extends HTMLElement {
   // The panel this page is on, once its app says it can speak for the card. Its microphone never reaches
   // this page: the app sends the sound itself.
   #ownRoom = null; #asking = null;
-  // The area each panel is in, by the panel's room id. A panel without one stands for itself.
-  #areas = new Map();
   #unselected = new Set();
   // The one broadcast that is starting, live or finishing; those phases are also their texts' keys.
   #live = null;
@@ -176,9 +174,7 @@ class BroadcastCard extends HTMLElement {
   getCardSize() { return this.#single() ? 2 : 5; }
 
   set hass(hass) {
-    const moved = hass.devices !== this.#hass?.devices || hass.areas !== this.#hass?.areas;
     this.#hass = hass;
-    if (moved) { this.#findAreas(); this.#render(); }
     const language = hass.locale?.language ?? hass.language;
     if (language !== this.#language) {
       this.#language = language;
@@ -227,33 +223,26 @@ class BroadcastCard extends HTMLElement {
       this.#rooms = await this.#hass.callWS({ type: 'panel_assistant/broadcast/rooms' });
       this.#roomsFailed = false;
     } catch { this.#roomsFailed = true; }
-    if (this.#message?.[0] === 'pickRoom' && this.#choices()?.some(room => this.#selected(room))) this.#message = null;
+    if (['pickRoom', 'result'].includes(this.#message?.[0]) && this.#choices()?.some(room => this.#selected(room))) this.#message = null;
     this.#render();
   };
 
   // A panel never plays what is said at it, so its own room is no choice.
   // With areas chosen for this card, the panels elsewhere are none of its business.
   #choices() {
-    return this.#rooms?.filter(room => room.id !== this.#ownRoom && (!this.#shown.length || this.#shown.includes(this.#areas.get(room.id)?.area_id)));
+    return this.#rooms?.filter(room => room.id !== this.#ownRoom && (!this.#shown.length || this.#shown.includes(room.area?.id)));
   }
 
-  #findAreas() {
-    this.#areas.clear();
-    for (const { identifiers, area_id: id } of Object.values(this.#hass.devices ?? {})) {
-      const area = this.#hass.areas?.[id];
-      if (area) for (const [domain, room] of identifiers) if (domain === 'panel_assistant') this.#areas.set(room, area);
-    }
-  }
-
-  // One key for all the panels of an area. A room id is a bare word, so the two kinds never meet.
-  #key(room) { return this.#areas.has(room.id) ? `area:${this.#areas.get(room.id).area_id}` : room.id; }
+  // One key for all the panels of an area; a panel in none stands for itself. A room id is a bare word, so the
+  // two kinds never meet.
+  #key(room) { return room.area ? `area:${room.area.id}` : room.id; }
 
   // The tiles: the choices grouped by area, by name.
   #groups() {
     const groups = new Map();
     for (const room of this.#choices() ?? []) {
       const key = this.#key(room);
-      if (!groups.has(key)) groups.set(key, { key, name: this.#areas.get(room.id)?.name ?? room.name, rooms: [] });
+      if (!groups.has(key)) groups.set(key, { key, name: room.area?.name ?? room.name, rooms: [] });
       groups.get(key).rooms.push(room);
     }
     return [...groups.values()].sort((a, b) => a.name.localeCompare(b.name));
@@ -278,8 +267,8 @@ class BroadcastCard extends HTMLElement {
 
   #canSpeak() { return inPanelApp() ? Boolean(this.#ownRoom) : hasMicrophone(); }
 
-  // One line for the only area: there is nothing to choose, so it is always spoken to.
-  #single() { return this.#compact && this.#groups().length === 1; }
+  // One line for the only area, or for none: there is nothing to choose, so an only area is always spoken to.
+  #single() { return this.#compact && this.#groups().length < 2; }
 
   #selected(room) { return room.available && (this.#single() || !this.#unselected.has(this.#key(room))); }
 
@@ -291,7 +280,9 @@ class BroadcastCard extends HTMLElement {
     const rooms = choices.filter(room => this.#selected(room));
     const { connection } = this.#hass;
     this.#results.clear();
-    this.#message = !rooms.length ? ['pickRoom'] : connection.connected === false ? ['connectionLost'] : null;
+    this.#message = !choices.some(room => room.available)
+      ? ['result', { room: this.#groups().map(group => group.name).join(', '), result: this.#messages.resultOffline }]
+      : !rooms.length ? ['pickRoom'] : connection.connected === false ? ['connectionLost'] : null;
     if (!this.#message) {
       const groups = this.#groups().filter(group => group.rooms.some(room => rooms.includes(room)));
       this.#live = { phase: 'starting', pointer, rooms, groups, connection, source: this.#ownRoom, pending: [], framer: createFramer(), frames: 0, maxSeconds: 60 };
