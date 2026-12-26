@@ -105,7 +105,8 @@ case "$cmdname $1 $2" in
     echo "$3" > "$s/home"
     echo "set home $3" >> "$s/events" ;;
 "pm list users")
-    cat "$s/users" ;;
+    cat "$s/users"
+    if [ -f "$s/users_rc1" ]; then exit 1; fi ;;
 "pm list packages")
     for p; do :; done
     if [ -e "$s/installed/$p" ]; then echo "package:$p"; fi ;;
@@ -223,6 +224,7 @@ def _make_dumpsys_package(
     hidden_version_name: str | None = None,
     hidden_flags: str = "HAS_CODE ALLOW_BACKUP",
     hidden_pkg_flags: str = "SYSTEM",
+    hidden_splits: str = "base",
     hidden_user_line: str = _DEFAULT_USER_LINE,
     hidden_target_sdk: int = 33,
 ) -> str:
@@ -257,7 +259,7 @@ def _make_dumpsys_package(
                     f"targetSdk={hidden_target_sdk}"
                 ),
                 f"    versionName={hidden_version_name}",
-                "    splits=[base]",
+                f"    splits=[{hidden_splits}]",
                 f"    flags=[ {hidden_flags} ]",
                 f"    pkgFlags=[ {hidden_pkg_flags} ]",
                 f"    {hidden_user_line}",
@@ -377,6 +379,7 @@ class RollbackFakePanel:
         self.drop_on_command: str | None = None
         self.drop_on_connect_count = 0
         self.fail_on_rollback_after_drop = False
+        self.empty_active_sha = False
         self.shell_calls: list[str] = []
 
     def write_apk(self, android_path: str, data: bytes) -> str:
@@ -397,6 +400,7 @@ class RollbackFakePanel:
         initiating: str | None = None,
         hidden_user_line: str = _DEFAULT_USER_LINE,
         hidden_vc: int | None = None,
+        hidden_splits: str = "base",
         wvu_valid: bool = True,
         min_version_code: int | None = None,
         min_target_sdk: int | None = None,
@@ -415,6 +419,7 @@ class RollbackFakePanel:
                 hidden_version_code=hidden_vc or self.fallback_vc,
                 hidden_version_name=self.fallback_vn,
                 hidden_pkg_flags="SYSTEM",
+                hidden_splits=hidden_splits,
                 hidden_user_line=hidden_user_line,
                 hidden_target_sdk=hidden_target_sdk,
             )
@@ -659,7 +664,21 @@ class RollbackFakePanel:
             },
             check=False,
         )
-        return result.stdout
+        stdout = result.stdout
+        if self.empty_active_sha and b"HAPANELD_WVOBS_ACTIVE_SHA_BEGIN:" in stdout:
+            filtered: list[bytes] = []
+            dropping = False
+            for line in stdout.splitlines(keepends=True):
+                if line.startswith(b"HAPANELD_WVOBS_ACTIVE_SHA_BEGIN:"):
+                    filtered.append(line)
+                    dropping = True
+                elif line.startswith(b"HAPANELD_WVOBS_ACTIVE_SHA_END:"):
+                    dropping = False
+                    filtered.append(line)
+                elif not dropping:
+                    filtered.append(line)
+            stdout = b"".join(filtered)
+        return stdout
 
 
 async def _start_panel(
@@ -2161,5 +2180,256 @@ async def test_pending_ownership_save_failure_propagates_before_ack(
             client, "pa-install-full-disk", hass=hass, discovery_id=net_did
         )
         assert fake.ownership_acks == []
+    finally:
+        await server.close()
+
+
+@pytest.mark.parametrize("panel_state", ["restored_fallback", "committed_update"])
+async def test_incomplete_active_sha_read_retains_unknown_and_repair(
+    hass: HomeAssistant,
+    tmp_path: Path,
+    socket_enabled: None,
+    hass_client: Any,
+    panel_state: str,
+) -> None:
+    """Empty ACTIVE_SHA with exact FALLBACK_SHA retains unknown Repair (never skips)."""
+    assert await async_setup_component(hass, "repairs", {})
+    assert await async_setup_component(hass, DOMAIN, {})
+    fake, server, pin = await _start_panel(tmp_path / panel_state, android_sdk=27)
+    try:
+        (fake.state / "installed" / PACKAGE_ID).unlink()
+        if panel_state == "restored_fallback":
+            fake.set_active_restored()
+        fake.empty_active_sha = True
+        entry = _make_entry(
+            hass,
+            server,
+            ownership=fake.committed_ownership_record(mirror_acked_revision=2),
+            removal_target={
+                "did": PANEL_DID,
+                "serial": fake.serial,
+                "model": "px30_evb",
+                "primary_abi": "arm64-v8a",
+                "android_sdk": 27,
+            },
+        )
+        admin = await hass_client()
+        patches = _patch_panel(fake, server, pin)
+        with (
+            patches[0],
+            patches[1],
+            patches[2],
+            patches[3],
+            patches[4],
+            patches[5],
+            patches[6],
+            patches[7],
+        ):
+            first = await _run_repair_remove(hass, entry, admin)
+            assert first["type"] == "form"
+            assert first["errors"] == {"base": "removal_webview_rollback_unknown"}
+            assert hass.config_entries.async_get_entry(entry.entry_id) is entry
+            assert (
+                ir.async_get(hass).async_get_issue(
+                    DOMAIN, removal_issue_id(entry.entry_id)
+                )
+                is not None
+            )
+            assert not any(e.startswith("wv_uninstall") for e in fake.events())
+
+            # Once ACTIVE_SHA succeeds on retry, removal finishes cleanly.
+            fake.empty_active_sha = False
+            retry = await _run_repair_remove(hass, entry, admin)
+            assert retry["type"] == "create_entry"
+            assert hass.config_entries.async_get_entry(entry.entry_id) is None
+    finally:
+        await server.close()
+
+
+async def test_failed_users_probe_with_user_zero_never_uninstalls_and_retains_unknown(
+    hass: HomeAssistant, tmp_path: Path, socket_enabled: None, hass_client: Any
+) -> None:
+    """USERS rc=1 with only user 0 printed must not uninstall and must retain Repair."""
+    assert await async_setup_component(hass, "repairs", {})
+    assert await async_setup_component(hass, DOMAIN, {})
+    fake, server, pin = await _start_panel(tmp_path, android_sdk=27)
+    try:
+        (fake.state / "users_rc1").touch()
+        entry = _make_entry(
+            hass,
+            server,
+            ownership=fake.committed_ownership_record(mirror_acked_revision=2),
+        )
+        admin = await hass_client()
+        patches = _patch_panel(fake, server, pin)
+        with (
+            patches[0],
+            patches[1],
+            patches[2],
+            patches[3],
+            patches[4],
+            patches[5],
+            patches[6],
+            patches[7],
+        ):
+            result = await _run_repair_remove(hass, entry, admin)
+        assert result["type"] == "form"
+        assert result["errors"] == {"base": "removal_webview_rollback_unknown"}
+        assert hass.config_entries.async_get_entry(entry.entry_id) is entry
+        assert (
+            ir.async_get(hass).async_get_issue(DOMAIN, removal_issue_id(entry.entry_id))
+            is not None
+        )
+        assert not any(e.startswith("wv_uninstall") for e in fake.events())
+    finally:
+        await server.close()
+
+
+async def test_hidden_system_unrecorded_split_never_uninstalls_update(
+    hass: HomeAssistant, tmp_path: Path, socket_enabled: None
+) -> None:
+    """Hidden system splits=[base, new] against base-only fallback never uninstalls."""
+    fake, server, pin = await _start_panel(tmp_path, android_sdk=27)
+    try:
+        fake.set_active_committed(hidden_splits="base, new")
+        entry = _make_entry(
+            hass,
+            server,
+            ownership=fake.committed_ownership_record(mirror_acked_revision=2),
+        )
+        patches = _patch_panel(fake, server, pin)
+        with (
+            patches[0],
+            patches[1],
+            patches[2],
+            patches[3],
+            patches[4],
+            patches[5],
+            patches[6],
+            patches[7],
+        ):
+            result = await _run_options_remove(hass, entry)
+        assert result["type"] is FlowResultType.ABORT
+        assert result["reason"] == "removed_entry_deleted"
+        assert not any(e.startswith("wv_uninstall") for e in fake.events())
+    finally:
+        await server.close()
+
+
+async def test_delayed_entry_save_retains_durable_copy_through_ack_and_adoption(
+    hass: HomeAssistant, tmp_path: Path, socket_enabled: None
+) -> None:
+    """Durable mirror survives interrupted adoption and delayed config_entries save."""
+    import json
+
+    from homeassistant.config_entries import STORAGE_KEY, STORAGE_VERSION
+    from homeassistant.helpers import storage
+    from homeassistant.helpers.aiohttp_client import async_get_clientsession
+    from homeassistant.util.file import WriteError
+
+    fake, server, _pin = await _start_panel(tmp_path, android_sdk=27)
+    try:
+        entry = _make_entry(hass, server, ownership=None)
+        rev2 = fake.committed_ownership_record(revision=2, mirror_acked_revision=0)
+        client = HaPaneldClient(
+            async_get_clientsession(hass), PanelAddress("127.0.0.1", server.port)
+        )
+
+        # 1) Full disk while mirroring onto an existing entry must fail before ACK.
+        real_write = storage.Store._async_write_data
+
+        async def fail_pending_write(
+            store_self: storage.Store[Any], data: dict[str, Any]
+        ) -> None:
+            if store_self.key == webview_ownership.PENDING_OWNERSHIP_STORAGE_KEY:
+                raise WriteError("disk full")
+            await real_write(store_self, data)
+
+        with (
+            patch.object(storage.Store, "_async_write_data", fail_pending_write),
+            pytest.raises(WriteError),
+        ):
+            await webview_ownership.async_mirror_and_ack_webview_ownership(
+                hass, rev2, entry=entry, client=client
+            )
+        assert CONF_WEBVIEW_OWNERSHIP not in entry.data
+        assert fake.ownership_acks == []
+
+        # 2) Once durable save works, mirror writes to durable store BEFORE ACK.
+        assert await webview_ownership.async_mirror_and_ack_webview_ownership(
+            hass, rev2, entry=entry, client=client
+        )
+        assert fake.ownership_acks == [{"revision": "2", "panel_id": PANEL_DID}]
+
+        # Simulate Core restart BEFORE delayed core.config_entries save flushed:
+        # entry.data loses CONF_WEBVIEW_OWNERSHIP and in-memory cache resets.
+        hass.config_entries.async_update_entry(
+            entry,
+            data={k: v for k, v in entry.data.items() if k != CONF_WEBVIEW_OWNERSHIP},
+        )
+        hass.data.get(DOMAIN, {}).pop(
+            webview_ownership.DATA_PENDING_WEBVIEW_OWNERSHIP, None
+        )
+        resolved = await webview_ownership.async_resolve_mirrored_webview_ownership(
+            hass, entry
+        )
+        assert isinstance(resolved, dict)
+        assert resolved["revision"] == 2
+
+        # 3) Adoption copies into entry.data but MUST retain pending on disk until
+        # core.config_entries on disk actually holds the record.
+        assert await webview_ownership.async_adopt_pending_webview_ownership(
+            hass, entry
+        )
+        assert entry.data[CONF_WEBVIEW_OWNERSHIP]["revision"] == 2
+
+        # Simulate a second crash right after adoption before delayed entry save.
+        hass.config_entries.async_update_entry(
+            entry,
+            data={k: v for k, v in entry.data.items() if k != CONF_WEBVIEW_OWNERSHIP},
+        )
+        hass.data.get(DOMAIN, {}).pop(
+            webview_ownership.DATA_PENDING_WEBVIEW_OWNERSHIP, None
+        )
+        reloaded = await webview_ownership.async_load_pending_webview_ownership(hass)
+        assert reloaded.get(PANEL_DID) is not None
+        assert reloaded.get(PANEL_DID)["revision"] == 2  # type: ignore[index]
+
+        # 4) Once core.config_entries on disk actually contains the saved revision,
+        # adoption retires the redundant pending copy cleanly.
+        storage_path = Path(hass.config.path(storage.STORAGE_DIR, STORAGE_KEY))
+        saved_entries = json.dumps(
+            {
+                "version": STORAGE_VERSION,
+                "minor_version": 1,
+                "key": STORAGE_KEY,
+                "data": {
+                    "entries": [
+                        {
+                            "domain": DOMAIN,
+                            "entry_id": entry.entry_id,
+                            "unique_id": PANEL_DID,
+                            "data": {
+                                CONF_WEBVIEW_OWNERSHIP: (
+                                    webview_ownership._stored_mirror_copy(rev2)
+                                )
+                            },
+                        }
+                    ]
+                },
+            }
+        )
+
+        def _write_entries() -> None:
+            storage_path.parent.mkdir(parents=True, exist_ok=True)
+            storage_path.write_text(saved_entries)
+
+        await hass.async_add_executor_job(_write_entries)
+        assert await webview_ownership.async_adopt_pending_webview_ownership(
+            hass, entry
+        )
+        reloaded_after = webview_ownership.PendingWebViewOwnership(hass)
+        await reloaded_after.async_load()
+        assert reloaded_after.get(PANEL_DID) is None
     finally:
         await server.close()

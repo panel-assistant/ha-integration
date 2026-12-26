@@ -79,6 +79,24 @@ def webview_offer_ready(
     )
 
 
+async def _async_try_mirror_ownership(
+    hass: HomeAssistant,
+    ownership: object,
+    *,
+    entry: ConfigEntry,
+    client: Any = None,
+) -> None:
+    """Best-effort durable mirror+ack; full disk keeps mirror_pending safely."""
+    try:
+        await async_mirror_and_ack_webview_ownership(
+            hass, ownership, entry=entry, client=client
+        )
+    except Exception:
+        _LOGGER.debug(
+            "WebView ownership mirror skipped for %s", entry.title, exc_info=True
+        )
+
+
 async def async_reconcile_webview_issue(
     hass: HomeAssistant, entry: ConfigEntry, status: PanelStatus
 ) -> None:
@@ -95,11 +113,8 @@ async def async_reconcile_webview_issue(
         _last_transactions(hass)[entry.entry_id] = observation.request_id
         if observation.ownership is not None:
             client = getattr(getattr(entry, "runtime_data", None), "client", None)
-            await async_mirror_and_ack_webview_ownership(
-                hass,
-                observation.ownership,
-                entry=entry,
-                client=client,
+            await _async_try_mirror_ownership(
+                hass, observation.ownership, entry=entry, client=client
             )
     if (
         CONF_TRANSPORT_USER_ID not in entry.data
@@ -220,9 +235,7 @@ async def async_update_webview(
         observed = parse_webview(await async_manage(hass, current, "webview.observe"))
         session()
         if observed.ownership is not None:
-            await async_mirror_and_ack_webview_ownership(
-                hass, observed.ownership, entry=entry
-            )
+            await _async_try_mirror_ownership(hass, observed.ownership, entry=entry)
         return observed
 
     # Set once the panel holds WebView work: an install this step submitted,
@@ -258,7 +271,7 @@ async def async_update_webview(
                     # Older apps omit the additive contract entirely.
                     return None
                 if fresh.webview.ownership is not None:
-                    await async_mirror_and_ack_webview_ownership(
+                    await _async_try_mirror_ownership(
                         hass,
                         fresh.webview.ownership,
                         entry=entry,
@@ -352,7 +365,7 @@ async def async_update_webview(
                 )
                 session()
                 if status.ownership is not None:
-                    await async_mirror_and_ack_webview_ownership(
+                    await _async_try_mirror_ownership(
                         hass, status.ownership, entry=entry
                     )
             # A received active transaction is progress, however long its

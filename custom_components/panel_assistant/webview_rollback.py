@@ -86,6 +86,7 @@ class _ParsedPackageBlock:
     user_installed: bool
     user_hidden: bool
     user_enabled: bool
+    splits: tuple[str, ...] | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -111,6 +112,8 @@ class WebViewRollbackObservation:
     active_digests: Mapping[str, str]
     fallback_digests: Mapping[str, str]
     webview_service: _WebViewServiceState | None
+    active_paths_ok: bool = True
+    active_sha_ok: bool = True
 
 
 def _parse_dumpsys_package_block(
@@ -139,6 +142,7 @@ def _parse_dumpsys_package_block(
     flags: set[str] = set()
     pkg_flags: set[str] = set()
     has_pkg_flags = False
+    splits: tuple[str, ...] | None = None
     user_installed: bool | None = None
     user_hidden: bool | None = None
     user_enabled: bool | None = None
@@ -166,6 +170,11 @@ def _parse_dumpsys_package_block(
         elif trimmed.startswith("initiatingPackageName="):
             val = trimmed.removeprefix("initiatingPackageName=").strip()
             initiating_package = None if val in ("", "null") else val
+        elif trimmed.startswith("splits=[") and trimmed.endswith("]"):
+            raw_splits = trimmed.partition("[")[2].rpartition("]")[0]
+            splits = tuple(
+                part.strip() for part in raw_splits.split(",") if part.strip()
+            )
         elif trimmed.startswith("flags=[") and trimmed.endswith("]"):
             flags.update(trimmed.partition("[")[2].rpartition("]")[0].split())
         elif trimmed.startswith("pkgFlags=[") and trimmed.endswith("]"):
@@ -194,6 +203,7 @@ def _parse_dumpsys_package_block(
         user_installed=user_installed is True,
         user_hidden=True if user_hidden is None else user_hidden,
         user_enabled=user_enabled is True,
+        splits=splits,
     )
 
 
@@ -291,7 +301,8 @@ def _observe_webview_command(
         for name in split_names
     )
     pkg_filter = (
-        f"dumpsys package {pkg} 2>/dev/null | sed -n "
+        f"hp_pkg=$(dumpsys package {pkg} 2>/dev/null); hp_rc=$?; "
+        'printf "%s\\n" "$hp_pkg" | sed -n '
         "-e '/^[A-Za-z][A-Za-z0-9 _-]*:$/p' "
         "-e '/^[[:space:]]*Package \\[/p' "
         "-e '/^[[:space:]]*codePath=/p' "
@@ -302,13 +313,19 @@ def _observe_webview_command(
         "-e '/^[[:space:]]*flags=\\[/p' "
         "-e '/^[[:space:]]*pkgFlags=\\[/p' "
         "-e '/^[[:space:]]*splits=\\[/p' "
-        "-e '/^[[:space:]]*User [0-9][0-9]*:/p'"
+        "-e '/^[[:space:]]*User [0-9][0-9]*:/p'; "
+        '(exit "$hp_rc")'
     )
     active_sha = (
-        f"pm path {pkg} 2>/dev/null | while IFS= read -r hp_l; do "
+        f"hp_rc=0; hp_paths=$(pm path {pkg} 2>/dev/null) || hp_rc=$?; "
+        'if [ "$hp_rc" -eq 0 ]; then '
+        'printf "%s\\n" "$hp_paths" | while IFS= read -r hp_l; do '
         "hp_p=${hp_l#package:}; "
-        '[ "$hp_p" != "$hp_l" ] && sha256sum "$hp_p" 2>/dev/null; '
-        "done; true"
+        'if [ "$hp_p" != "$hp_l" ]; then '
+        'sha256sum "$hp_p" 2>/dev/null || exit 1; '
+        "fi; "
+        "done || hp_rc=1; "
+        'fi; (exit "$hp_rc")'
     )
     fallback_sha = f"sha256sum '{fallback_code_path}' 2>/dev/null{split_checks}; true"
     sections = (
@@ -316,7 +333,7 @@ def _observe_webview_command(
         ("FINGERPRINT", "getprop ro.build.fingerprint 2>/dev/null"),
         ("USERS", "pm list users 2>/dev/null"),
         ("PKG", pkg_filter),
-        ("ACTIVE_PATHS", f"pm path {pkg} 2>/dev/null; true"),
+        ("ACTIVE_PATHS", f"pm path {pkg} 2>/dev/null"),
         ("ACTIVE_SHA", active_sha),
         ("FALLBACK_SHA", fallback_sha),
         ("WVU", "dumpsys webviewupdate 2>/dev/null"),
@@ -361,24 +378,46 @@ def _parse_observe_webview(
     ):
         raise adb_protocol._MalformedAdbResponse
     fp_sha = hashlib.sha256(fp_lines[0].strip().encode("utf-8")).hexdigest()
-    active_paths = tuple(
-        line.removeprefix("package:").strip()
-        for line in sections["ACTIVE_PATHS"][0]
-        if line.startswith("package:") and line.removeprefix("package:").strip()
+    users_lines, users_rc = sections["USERS"]
+    pkg_lines, pkg_rc = sections["PKG"]
+    active_paths_lines, active_paths_rc = sections["ACTIVE_PATHS"]
+    active_sha_lines, active_sha_rc = sections["ACTIVE_SHA"]
+    wvu_lines, wvu_rc = sections["WVU"]
+    active_paths = (
+        tuple(
+            line.removeprefix("package:").strip()
+            for line in active_paths_lines
+            if line.startswith("package:") and line.removeprefix("package:").strip()
+        )
+        if active_paths_rc == 0
+        else ()
     )
-    pkg_lines = sections["PKG"][0]
     return WebViewRollbackObservation(
         android_sdk=int(sdk_lines[0].strip()),
         build_fingerprint_sha256=fp_sha,
-        single_user=_parse_single_user(sections["USERS"][0], user_id),
-        active=_parse_dumpsys_package_block(pkg_lines, "Packages:", pkg, user_id),
-        hidden_system=_parse_dumpsys_package_block(
-            pkg_lines, "Hidden system packages:", pkg, user_id
+        single_user=_parse_single_user(users_lines, user_id) if users_rc == 0 else None,
+        active=(
+            _parse_dumpsys_package_block(pkg_lines, "Packages:", pkg, user_id)
+            if pkg_rc == 0
+            else None
+        ),
+        hidden_system=(
+            _parse_dumpsys_package_block(
+                pkg_lines, "Hidden system packages:", pkg, user_id
+            )
+            if pkg_rc == 0
+            else None
         ),
         active_paths=active_paths,
-        active_digests=_parse_sha256_lines(sections["ACTIVE_SHA"][0]),
+        active_digests=(
+            _parse_sha256_lines(active_sha_lines) if active_sha_rc == 0 else {}
+        ),
         fallback_digests=_parse_sha256_lines(sections["FALLBACK_SHA"][0]),
-        webview_service=_parse_webview_update_service(sections["WVU"][0], pkg),
+        webview_service=(
+            _parse_webview_update_service(wvu_lines, pkg) if wvu_rc == 0 else None
+        ),
+        active_paths_ok=active_paths_rc == 0,
+        active_sha_ok=active_sha_rc == 0,
     )
 
 
@@ -498,14 +537,48 @@ def _fallback_matches_active(
     )
 
 
+def _hidden_splits_match(
+    hidden: _ParsedPackageBlock, fallback: Mapping[str, Any]
+) -> bool:
+    """Return whether hidden system split membership matches the recorded fallback."""
+    if (
+        hidden.splits is None
+        or "base" not in hidden.splits
+        or len(hidden.splits) != len(set(hidden.splits))
+    ):
+        return False
+    expected = sorted(entry.partition(":")[0] for entry in fallback["split_sha256"])
+    actual = sorted(name for name in hidden.splits if name != "base")
+    return actual == expected
+
+
+def _incomplete_observation_reason(obs: WebViewRollbackObservation) -> str | None:
+    """Return a reason when live probes were incomplete rather than foreign/changed."""
+    if obs.single_user is None:
+        return "users_unreadable"
+    if obs.active is None:
+        return "active_package_missing"
+    if obs.webview_service is None:
+        return "webview_service_unreadable"
+    if obs.active.user_installed and (not obs.active_paths_ok or not obs.active_paths):
+        return "active_paths_unavailable"
+    if obs.active_paths and (
+        not obs.active_sha_ok or not set(obs.active_paths).issubset(obs.active_digests)
+    ):
+        return "active_digest_unavailable"
+    if (
+        not obs.active.user_installed
+        and not obs.active_paths
+        and not obs.fallback_digests
+    ):
+        return "fallback_digest_unavailable"
+    return None
+
+
 def _pre_mutation_skip_reason(
     obs: WebViewRollbackObservation, record: Mapping[str, Any]
 ) -> str | None:
     """Return a skip reason if live state is NOT an eligible PA-owned update."""
-    if obs.build_fingerprint_sha256 != record["build_fingerprint_sha256"]:
-        return "firmware_changed"
-    if obs.single_user is not True:
-        return "multi_user_ambiguous"
     active = obs.active
     if active is None:
         return "active_package_missing"
@@ -521,6 +594,7 @@ def _pre_mutation_skip_reason(
         or not source_path.startswith("/data/")
         or active.version_code != committed["version_code"]
         or active.version_name != committed["version_name"]
+        or (active.splits is not None and active.splits != ("base",))
         or not _code_path_contains(active.code_path, source_path)
         or obs.active_paths != (source_path,)
         or dict(obs.active_digests) != {source_path: committed["apk_sha256"]}
@@ -543,6 +617,7 @@ def _pre_mutation_skip_reason(
         or hidden.version_code != fallback["version_code"]
         or hidden.version_name != fallback["version_name"]
         or not _code_path_contains(hidden.code_path, fallback["code_path"])
+        or not _hidden_splits_match(hidden, fallback)
         or obs.fallback_digests.get(fallback["code_path"]) != fallback["apk_sha256"]
         or _split_digests_from_paths(obs.fallback_digests, fallback["code_path"])
         != fallback["split_sha256"]
@@ -635,7 +710,11 @@ async def _async_post_observe_on_device(
     for _ in range(_POST_OBSERVE_ATTEMPTS - 1):
         if _fallback_matches_active(observed, record):
             return observed
-        if observed.active is None or observed.active.updated_system_app:
+        if (
+            _incomplete_observation_reason(observed) is None
+            and observed.active is not None
+            and observed.active.updated_system_app
+        ):
             return observed
         await asyncio.sleep(_POST_OBSERVE_SETTLE_SECONDS)
         observed = await _async_observe_on_device(device, record)
@@ -677,6 +756,31 @@ async def async_rollback_owned_webview(
             device = await adb._async_connect(target, signer)
             await _async_verify_identity(device, target)
             observed = await _async_observe_on_device(device, record)
+            if observed.build_fingerprint_sha256 != record["build_fingerprint_sha256"]:
+                _LOGGER.warning(
+                    "Leaving WebView provider %s unchanged while removing %s (%s)",
+                    pkg,
+                    panel_name,
+                    "firmware_changed",
+                )
+                return WebViewRollbackOutcome.SKIPPED, "firmware_changed"
+            if observed.single_user is False:
+                _LOGGER.warning(
+                    "Leaving WebView provider %s unchanged while removing %s (%s)",
+                    pkg,
+                    panel_name,
+                    "multi_user_ambiguous",
+                )
+                return WebViewRollbackOutcome.SKIPPED, "multi_user_ambiguous"
+            if incomplete := _incomplete_observation_reason(observed):
+                _LOGGER.warning(
+                    "Incomplete WebView observation for %s on %s (%s); "
+                    "retaining rollback Repair",
+                    pkg,
+                    panel_name,
+                    incomplete,
+                )
+                raise WebViewRollbackError("webview_rollback_unknown", incomplete)
             if _fallback_matches_active(observed, record):
                 _LOGGER.info(
                     "Recorded system WebView fallback is already active on %s; "
@@ -693,15 +797,6 @@ async def async_rollback_owned_webview(
                 )
                 raise WebViewRollbackError(
                     "webview_rollback_failed", "fallback_unusable"
-                )
-            if (
-                observed.active is None
-                and observed.build_fingerprint_sha256
-                == record["build_fingerprint_sha256"]
-                and observed.single_user is True
-            ):
-                raise WebViewRollbackError(
-                    "webview_rollback_unknown", "active_package_missing"
                 )
 
             live_skip = _pre_mutation_skip_reason(observed, record)
@@ -736,6 +831,8 @@ async def async_rollback_owned_webview(
                     record["system_fallback"]["version_code"],
                 )
                 return WebViewRollbackOutcome.ROLLED_BACK, "rolled_back"
+            if incomplete := _incomplete_observation_reason(after):
+                raise WebViewRollbackError("webview_rollback_unknown", incomplete)
             _LOGGER.warning(
                 "WebView rollback of %s on %s did not expose the verified recorded "
                 "system fallback",
@@ -784,6 +881,8 @@ async def async_rollback_owned_webview(
                     panel_name,
                 )
                 return WebViewRollbackOutcome.ROLLED_BACK, "rolled_back_after_reconnect"
+            if incomplete := _incomplete_observation_reason(after):
+                raise WebViewRollbackError("webview_rollback_unknown", incomplete)
             if _fallback_is_exposed(after, record):
                 raise WebViewRollbackError(
                     "webview_rollback_failed", "fallback_unusable"

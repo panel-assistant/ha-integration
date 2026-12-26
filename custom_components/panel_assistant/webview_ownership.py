@@ -17,10 +17,16 @@ import re
 from collections.abc import Mapping
 from typing import TYPE_CHECKING, Any, Final, TypeGuard
 
-from homeassistant.config_entries import ConfigEntry
+from homeassistant.config_entries import (
+    STORAGE_KEY,
+    STORAGE_VERSION,
+    ConfigEntry,
+)
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers.storage import Store
+from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers.storage import STORAGE_DIR, Store
 from homeassistant.util.file import WriteError
+from homeassistant.util.json import load_json_object
 
 from .const import CONF_WEBVIEW_OWNERSHIP, DOMAIN
 from .transport_sessions import async_get_sessions, async_manage, session_manages
@@ -539,6 +545,52 @@ def _entry_for_panel_id(hass: HomeAssistant, panel_id: str) -> ConfigEntry | Non
     return None
 
 
+def _entry_ownership_is_saved(
+    path: str,
+    entry_id: str,
+    panel_id: str,
+    record: Mapping[str, Any],
+) -> bool:
+    """Witness that Core's config_entries file on disk holds this revision or newer."""
+    try:
+        document = load_json_object(path)
+    except HomeAssistantError:
+        return False
+    if (
+        document.get("key") != STORAGE_KEY
+        or document.get("version") != STORAGE_VERSION
+        or not isinstance(data := document.get("data"), dict)
+        or not isinstance(entries := data.get("entries"), list)
+    ):
+        return False
+    for item in entries:
+        if (
+            isinstance(item, dict)
+            and item.get("domain") == DOMAIN
+            and item.get("entry_id") == entry_id
+            and item.get("unique_id") == panel_id
+            and isinstance(entry_data := item.get("data"), dict)
+        ):
+            saved = entry_data.get(CONF_WEBVIEW_OWNERSHIP)
+            return isinstance(saved, Mapping) and _covers_mirrored(saved, record)
+    return False
+
+
+async def _async_entry_ownership_is_saved(
+    hass: HomeAssistant,
+    entry: ConfigEntry,
+    panel_id: str,
+    record: Mapping[str, Any],
+) -> bool:
+    return await hass.async_add_executor_job(
+        _entry_ownership_is_saved,
+        hass.config.path(STORAGE_DIR, STORAGE_KEY),
+        entry.entry_id,
+        panel_id,
+        record,
+    )
+
+
 async def async_mirror_webview_ownership(
     hass: HomeAssistant,
     ownership: object,
@@ -565,8 +617,36 @@ async def async_mirror_webview_ownership(
             or target_entry.unique_id != panel_id
         ):
             return False, 0, None
+        store = await async_load_pending_webview_ownership(hass)
+        stored = store.get(panel_id)
         existing = target_entry.data.get(CONF_WEBVIEW_OWNERSHIP)
-        if _should_replace_mirrored(existing, parsed):
+        if (
+            stored is not None
+            and _should_replace_mirrored(existing, stored)
+            and not _should_replace_mirrored(stored, parsed)
+        ):
+            hass.config_entries.async_update_entry(
+                target_entry,
+                data={
+                    **target_entry.data,
+                    CONF_WEBVIEW_OWNERSHIP: _stored_mirror_copy(stored),
+                },
+            )
+            if _covers_mirrored(stored, parsed):
+                return True, int(parsed["revision"]), panel_id
+            return False, 0, None
+        should_replace = _should_replace_mirrored(existing, parsed)
+        if not should_replace and not _covers_mirrored(existing, parsed):
+            return False, 0, None
+        # Core's async_update_entry uses a delayed save (SAVE_DELAY); persist to our
+        # immediate atomic store before returning or sending any panel ACK.
+        if not _covers_mirrored(
+            stored, parsed
+        ) and not await _async_entry_ownership_is_saved(
+            hass, target_entry, panel_id, parsed
+        ):
+            await store.async_put(parsed)
+        if should_replace:
             hass.config_entries.async_update_entry(
                 target_entry,
                 data={
@@ -574,10 +654,7 @@ async def async_mirror_webview_ownership(
                     CONF_WEBVIEW_OWNERSHIP: _stored_mirror_copy(parsed),
                 },
             )
-            return True, int(parsed["revision"]), panel_id
-        if _covers_mirrored(existing, parsed):
-            return True, int(parsed["revision"]), panel_id
-        return False, 0, None
+        return True, int(parsed["revision"]), panel_id
     store = await async_load_pending_webview_ownership(hass)
     if await store.async_put(parsed):
         return True, int(parsed["revision"]), panel_id
@@ -587,7 +664,7 @@ async def async_mirror_webview_ownership(
 async def async_adopt_pending_webview_ownership(
     hass: HomeAssistant, entry: ConfigEntry
 ) -> bool:
-    """Move any pre-entry USB/install mirrored ownership onto this config entry."""
+    """Copy durable pending ownership onto ``entry``; retire only once entry saves."""
     panel_id = entry.unique_id
     if not isinstance(panel_id, str) or not is_valid_discovery_id(panel_id):
         return False
@@ -603,8 +680,16 @@ async def async_adopt_pending_webview_ownership(
         return False
     if pending is None:
         return False
-    mirrored, _, _ = await async_mirror_webview_ownership(hass, pending, entry=entry)
-    if mirrored:
+    existing = entry.data.get(CONF_WEBVIEW_OWNERSHIP)
+    if _should_replace_mirrored(existing, pending):
+        hass.config_entries.async_update_entry(
+            entry,
+            data={
+                **entry.data,
+                CONF_WEBVIEW_OWNERSHIP: _stored_mirror_copy(pending),
+            },
+        )
+    if await _async_entry_ownership_is_saved(hass, entry, panel_id, pending):
         try:
             await store.async_pop(panel_id, expected=pending)
         except Exception:
@@ -613,7 +698,48 @@ async def async_adopt_pending_webview_ownership(
                 entry.title,
                 exc_info=True,
             )
-    return mirrored
+    return _covers_mirrored(entry.data.get(CONF_WEBVIEW_OWNERSHIP), pending)
+
+
+async def async_resolve_mirrored_webview_ownership(
+    hass: HomeAssistant, entry: ConfigEntry
+) -> object:
+    """Return newest mirrored ownership across entry data and pending store."""
+    entry_record = entry.data.get(CONF_WEBVIEW_OWNERSHIP)
+    panel_id = entry.unique_id
+    pending_record: dict[str, Any] | None = None
+    if isinstance(panel_id, str) and is_valid_discovery_id(panel_id):
+        try:
+            store = await async_load_pending_webview_ownership(hass)
+            pending_record = store.get(panel_id)
+        except Exception:
+            _LOGGER.debug(
+                "Could not read pending WebView ownership for %s",
+                entry.title,
+                exc_info=True,
+            )
+    if pending_record is not None and _should_replace_mirrored(
+        entry_record if isinstance(entry_record, Mapping) else None, pending_record
+    ):
+        return pending_record
+    return entry_record
+
+
+async def async_clear_pending_webview_ownership(
+    hass: HomeAssistant, panel_id: str | None
+) -> None:
+    """Best-effort cleanup of a panel's durable pending copy after removal resolves."""
+    if not isinstance(panel_id, str) or not is_valid_discovery_id(panel_id):
+        return
+    try:
+        store = await async_load_pending_webview_ownership(hass)
+        await store.async_pop(panel_id)
+    except Exception:
+        _LOGGER.debug(
+            "Could not clear pending WebView ownership for %s",
+            panel_id,
+            exc_info=True,
+        )
 
 
 async def async_ack_webview_ownership_on_session(

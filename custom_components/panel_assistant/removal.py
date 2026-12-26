@@ -40,7 +40,6 @@ from .client_errors import (
     PanelSessionRequiredError,
     UpdateApprovalRequiredError,
 )
-from .const import CONF_WEBVIEW_OWNERSHIP
 from .install_adb import (
     MoveObservation,
     MoveStep,
@@ -58,7 +57,11 @@ from .transport_sessions import (
     session_manages,
 )
 from .webview import parse_webview
-from .webview_ownership import async_mirror_webview_ownership
+from .webview_ownership import (
+    async_clear_pending_webview_ownership,
+    async_mirror_webview_ownership,
+    async_resolve_mirrored_webview_ownership,
+)
 from .webview_rollback import (
     WebViewRollbackError,
     async_rollback_owned_webview,
@@ -469,16 +472,18 @@ async def _async_rollback_owned_webview(
 ) -> None:
     """Undo only a provably PA-owned WebView update after both app IDs are gone."""
     target, signer = found
+    ownership = await async_resolve_mirrored_webview_ownership(hass, entry)
     try:
         await async_rollback_owned_webview(
             target,
             signer,
-            entry.data.get(CONF_WEBVIEW_OWNERSHIP),
+            ownership,
             expected_panel_id=entry.unique_id,
             panel_name=entry.title,
         )
     except WebViewRollbackError as err:
         raise RemovalError(err.reason) from err
+    await async_clear_pending_webview_ownership(hass, entry.unique_id)
 
 
 async def _async_restore_vendor_setup(found: tuple[AdbInstallTarget, Any]) -> None:
