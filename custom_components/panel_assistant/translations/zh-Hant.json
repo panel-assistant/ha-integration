@@ -3709,6 +3709,10 @@
         }
       }
     },
+    "tls_1_3_app_update_required": {
+      "title": "{panel} needs an app update to connect to Home Assistant",
+      "description": "The controls and sidebar page for {panel} are unavailable in Home Assistant until the panel app is updated.\n\n{panel} runs Android 8 or 9 and cannot connect to {home_assistant}, which requires TLS 1.3. Because the panel has no live session, Home Assistant cannot push the update automatically.\n\n1. Download the latest Panel Assistant APK from [release notes]({releases_url}). If the panel has root or the root helper, enable APK upload on its [Install page]({panel_install}) and install the APK there. On panels without root or the root helper, install the APK in place from a computer over ADB (`adb install -r`) so settings and sign-in stay intact.\n2. Wait for the updated panel to reconnect. This Repair then goes away."
+    },
     "ha_certificate_untrusted": {
       "title": "{panel} 不信任 Home Assistant 的憑證",
       "description": "Panel Assistant 正在嘗試修復連線。在此期間，{panel} 的控制項和側邊欄頁面在 Home Assistant 中不可用，可以等待修復完成。\n\n面板已登入，但無法驗證 Home Assistant 安全連線的憑證。Panel Assistant 正在嘗試透過 Android 偵錯橋接器 (ADB) 將憑證提供給面板。重新登入無法解決此問題。\n\n1. 等待面板重新連線。連線後，這項修復事項會自動消失。\n2. 如果面板仍未連線，請檢查[面板上設定的 Home Assistant 位址]({panel_connection})。"
