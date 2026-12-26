@@ -3420,6 +3420,8 @@
           "removal_session_required": "Várd meg, amíg a panel újra csatlakozik a Home Assistant rendszerhez, majd próbálkozz újra. Ha továbbra sem csatlakozik, indítsd újra kézzel.",
           "removal_app_unreachable": "A panelen lévő Panel Assistant alkalmazás nem válaszolt, ezért a Home Assistant nem tudta megerősíteni, hogy sikerült-e visszaállítani a panel eredeti kezdőképernyőjét és beállításait. Nem történt eltávolítás. Nyisd meg a panelen a Panel Assistant alkalmazást, majd próbáld újra. Ha a panel nem válaszol, indítsd újra, és ha van rajta képernyőzár, oldd fel.",
           "removal_remove_failed": "The panel already has its home screen back, but Panel Assistant could not be removed completely. Try again: a retry finishes what is left.",
+          "removal_webview_rollback_failed": "Panel Assistant was removed from the panel, but the WebView update it installed could not be removed or the panel's built-in WebView did not come back ready to use. Try again: a retry checks the panel and finishes what is left.",
+          "removal_webview_rollback_unknown": "Panel Assistant was removed from the panel, but Home Assistant lost contact with the panel before confirming that its WebView update was removed. Check that the panel is on and connected to your network, then try again.",
           "send_failed": "The report could not be sent. Select Submit to try again, or choose Manual to copy the report yourself."
         },
         "abort": {
@@ -4024,6 +4026,8 @@
       "removal_session_required": "Várd meg, amíg a panel újra csatlakozik a Home Assistant rendszerhez, majd próbálkozz újra. Ha továbbra sem csatlakozik, indítsd újra kézzel.",
       "removal_app_unreachable": "A panelen lévő Panel Assistant alkalmazás nem válaszolt, ezért a Home Assistant nem tudta megerősíteni, hogy sikerült-e visszaállítani a panel eredeti kezdőképernyőjét és beállításait. Nem történt eltávolítás. Nyisd meg a panelen a Panel Assistant alkalmazást, majd próbáld újra. Ha a panel nem válaszol, indítsd újra, és ha van rajta képernyőzár, oldd fel.",
       "removal_remove_failed": "The panel already has its home screen back, but Panel Assistant could not be removed completely. Try again: a retry finishes what is left.",
+      "removal_webview_rollback_failed": "Panel Assistant was removed from the panel, but the WebView update it installed could not be removed or the panel's built-in WebView did not come back ready to use. Try again: a retry checks the panel and finishes what is left.",
+      "removal_webview_rollback_unknown": "Panel Assistant was removed from the panel, but Home Assistant lost contact with the panel before confirming that its WebView update was removed. Check that the panel is on and connected to your network, then try again.",
       "panel_not_connected": "A panel még nem csatlakozott. Fejezd be a lépéseket a panel beállítóoldalán, majd válaszd újra a Kész gombot.",
       "send_failed": "The report could not be sent. Select Submit to try again, or choose Manual to copy the report yourself.",
       "replacement_busy": "Home Assistant is still saving the last change to this panel, or the panel is being updated. Wait a minute, then try again.",

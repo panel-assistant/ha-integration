@@ -3420,6 +3420,8 @@
           "removal_session_required": "Зачекайте, доки панель знову підключиться до Home Assistant, і повторіть спробу. Якщо з’єднання не відновиться, перезапустіть панель вручну.",
           "removal_app_unreachable": "Програма Panel Assistant на панелі не відповіла, тому Home Assistant не вдалося підтвердити, що початковий головний екран і налаштування панелі відновлено. Нічого не видалено. Відкрийте на панелі програму Panel Assistant і спробуйте ще раз. Якщо панель не відповідає, перезапустіть її та розблокуйте, якщо ввімкнено блокування екрана.",
           "removal_remove_failed": "Панель уже повернула собі головний екран, але Panel Assistant не вдалося прибрати повністю. Спробуйте ще раз: нова спроба завершить решту.",
+          "removal_webview_rollback_failed": "Panel Assistant was removed from the panel, but the WebView update it installed could not be removed or the panel's built-in WebView did not come back ready to use. Try again: a retry checks the panel and finishes what is left.",
+          "removal_webview_rollback_unknown": "Panel Assistant was removed from the panel, but Home Assistant lost contact with the panel before confirming that its WebView update was removed. Check that the panel is on and connected to your network, then try again.",
           "send_failed": "The report could not be sent. Select Submit to try again, or choose Manual to copy the report yourself."
         },
         "abort": {
@@ -4024,6 +4026,8 @@
       "removal_session_required": "Зачекайте, доки панель знову підключиться до Home Assistant, і повторіть спробу. Якщо з’єднання не відновиться, перезапустіть панель вручну.",
       "removal_app_unreachable": "Програма Panel Assistant на панелі не відповіла, тому Home Assistant не вдалося підтвердити, що початковий головний екран і налаштування панелі відновлено. Нічого не видалено. Відкрийте на панелі програму Panel Assistant і спробуйте ще раз. Якщо панель не відповідає, перезапустіть її та розблокуйте, якщо ввімкнено блокування екрана.",
       "removal_remove_failed": "Панель уже повернула собі головний екран, але Panel Assistant не вдалося прибрати повністю. Спробуйте ще раз: нова спроба завершить решту.",
+      "removal_webview_rollback_failed": "Panel Assistant was removed from the panel, but the WebView update it installed could not be removed or the panel's built-in WebView did not come back ready to use. Try again: a retry checks the panel and finishes what is left.",
+      "removal_webview_rollback_unknown": "Panel Assistant was removed from the panel, but Home Assistant lost contact with the panel before confirming that its WebView update was removed. Check that the panel is on and connected to your network, then try again.",
       "panel_not_connected": "Панель ще не підключилася. Завершіть кроки на її сторінці налаштування, а потім знову натисніть «Готово».",
       "send_failed": "The report could not be sent. Select Submit to try again, or choose Manual to copy the report yourself.",
       "replacement_busy": "Home Assistant is still saving the last change to this panel, or the panel is being updated. Wait a minute, then try again.",

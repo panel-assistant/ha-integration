@@ -218,6 +218,17 @@ export async function requestUsbAppJson(adb, path, {
   }, { ...options, request, timeoutMs, optional: true });
 }
 
+// Optional mirror acknowledgement over USB loopback so the app clears
+// mirror_pending once Home Assistant has durably stored the ownership record.
+export async function ackUsbWebViewOwnership(adb, revision, panelId, options = {}) {
+  if (!Number.isSafeInteger(revision) || revision < 1 ||
+      typeof panelId !== 'string' || !DISCOVERY_ID.test(panelId)) return false;
+  return readUsbApp(adb, '/api/v1/webview/ownership-ack', text => {
+    parseHttp(text, 16384, [200, 404, 405, 409]);
+    return /^HTTP\/1\.[01] 200\b/.test(text);
+  }, { ...options, request: { revision, panel_id: panelId }, optional: true });
+}
+
 // Ask the app for fresh HOME/foreground proof. The app knows which configured
 // surface owns the screen, including supported external dashboards.
 export async function readUsbHomeProof(adb, {requireOwnedHome = true, ...options} = {}) {

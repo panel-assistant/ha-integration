@@ -1102,6 +1102,19 @@ class HaPaneldClient:
             raise InvalidResponseError
         return _load_json_object(body)
 
+    async def async_ack_webview_ownership(
+        self, revision: int, panel_id: str
+    ) -> dict[str, Any]:
+        """Acknowledge a mirrored WebView rollback ownership revision."""
+        status, body = await self._async_post_bounded(
+            self.address.base_url.with_path("/api/v1/webview/ownership-ack"),
+            {"revision": str(revision), "panel_id": panel_id},
+            16_384,
+        )
+        if status not in (200, 409):
+            raise InvalidResponseError
+        return _load_json_object(body)
+
     async def async_get_setup_complete(self) -> bool:
         """Whether the panel's own setup wizard reports itself finished."""
         return (await self.async_get_setup_state()).complete

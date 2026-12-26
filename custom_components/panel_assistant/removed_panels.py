@@ -37,6 +37,7 @@ from .const import (
     CONF_LOCAL_ACCOUNT_SETUP_DID,
     CONF_REST_API_FALLBACK,
     CONF_TRANSPORT_USER_ID,
+    CONF_WEBVIEW_OWNERSHIP,
     DOMAIN,
 )
 from .identity_records import CONF_REPLACED, _panel_did, is_installation
@@ -60,6 +61,7 @@ _SIGN_IN_KEYS: Final = frozenset(
         CONF_LOCAL_ACCOUNT_SETUP_DID,
         CONF_REST_API_FALLBACK,
         CONF_TRANSPORT_USER_ID,
+        CONF_WEBVIEW_OWNERSHIP,
     }
 )
 

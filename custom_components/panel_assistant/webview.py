@@ -29,6 +29,10 @@ from .identity_records import (
 )
 from .profile_schema import FIELDS, field_pattern, field_values
 from .runtime import async_get_profile_library
+from .webview_ownership import (
+    async_mirror_and_ack_webview_ownership,
+    parse_webview_ownership,
+)
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -236,6 +240,8 @@ class WebViewStatus:
     # The engine the panel app bundles to draw the dashboard, when it has one.
     renderer_engine: str | None = None
     renderer_version: str | None = None
+    # Bounded rollback ownership record projected by the panel app (schema v1).
+    ownership: dict[str, Any] | None = None
 
     @property
     def dashboard_engine(self) -> tuple[str, str | None]:
@@ -585,6 +591,11 @@ def parse_webview(value: object) -> WebViewStatus:
         request_id = _text(transaction.get("request_id"))
         cause = _text(transaction.get("cause"))
         supplied = _text(transaction.get("supplied"))
+    ownership = (
+        parse_webview_ownership(value.get("ownership"))
+        if value.get("ownership") is not None
+        else None
+    )
     return WebViewStatus(
         value["supported"],
         value["eligible"],
@@ -609,6 +620,7 @@ def parse_webview(value: object) -> WebViewStatus:
         provider_engine_version,
         renderer_engine,
         renderer_version,
+        ownership,
     )
 
 
@@ -630,9 +642,15 @@ async def async_provision_webview(
     loop = asyncio.get_running_loop()
     started = loop.time()
     state: str | None = None
+    latest: WebViewStatus | None = None
+    entry = (
+        hass.config_entries.async_get_entry(entry_id)
+        if hass is not None and entry_id is not None
+        else None
+    )
     try:
         async with asyncio.timeout(WEBVIEW_STEP_SECONDS):
-            status = parse_webview(await client.async_get_webview())
+            status = latest = parse_webview(await client.async_get_webview())
             _LOGGER.debug(
                 "WebView step %s: supported=%s eligible=%s reason=%s "
                 "candidate=%s state=%s",
@@ -664,7 +682,7 @@ async def async_provision_webview(
                     )
                     return
                 _LOGGER.debug("WebView step %s: requesting the update", request_id)
-                status = parse_webview(
+                status = latest = parse_webview(
                     await client.async_install_webview(
                         request_id, status.candidate_sha256
                     )
@@ -673,7 +691,7 @@ async def async_provision_webview(
             while status.transaction_state in ACTIVE_STATES:
                 await asyncio.sleep(1)
                 try:
-                    status = parse_webview(await client.async_get_webview())
+                    status = latest = parse_webview(await client.async_get_webview())
                 except Exception:
                     # A known active replacement can restart the native HTTP
                     # owner. Keep reading until the existing deadline; never POST.
@@ -697,6 +715,22 @@ async def async_provision_webview(
             type(err).__name__,
         )
         return
+    finally:
+        if hass is not None and latest is not None and latest.ownership is not None:
+            try:
+                await async_mirror_and_ack_webview_ownership(
+                    hass,
+                    latest.ownership,
+                    entry=entry,
+                    discovery_id=discovery_id,
+                    client=client,
+                )
+            except Exception:
+                _LOGGER.debug(
+                    "WebView step %s: could not mirror ownership",
+                    request_id,
+                    exc_info=True,
+                )
     _LOGGER.debug(
         "WebView step %s: finished after %.0f s in state %s (%s)",
         request_id,

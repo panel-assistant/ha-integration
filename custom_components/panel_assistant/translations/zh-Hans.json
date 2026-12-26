@@ -3420,6 +3420,8 @@
           "removal_session_required": "请等待面板重新连接到 Home Assistant，然后重试。如果一直无法连接，请手动重启面板。",
           "removal_app_unreachable": "面板上的 Panel Assistant 应用没有响应，因此 Home Assistant 无法确认面板原有的主屏幕和设置是否已恢复。未移除任何内容。请在面板上打开 Panel Assistant，然后重试。如果面板没有响应，请重启面板，如果设置了锁屏，请解锁面板。",
           "removal_remove_failed": "面板已经拿回主屏幕，但 Panel Assistant 未能完全移除。请重试：重试会完成剩余部分。",
+          "removal_webview_rollback_failed": "Panel Assistant was removed from the panel, but the WebView update it installed could not be removed or the panel's built-in WebView did not come back ready to use. Try again: a retry checks the panel and finishes what is left.",
+          "removal_webview_rollback_unknown": "Panel Assistant was removed from the panel, but Home Assistant lost contact with the panel before confirming that its WebView update was removed. Check that the panel is on and connected to your network, then try again.",
           "send_failed": "The report could not be sent. Select Submit to try again, or choose Manual to copy the report yourself."
         },
         "abort": {
@@ -4024,6 +4026,8 @@
       "removal_session_required": "请等待面板重新连接到 Home Assistant，然后重试。如果一直无法连接，请手动重启面板。",
       "removal_app_unreachable": "面板上的 Panel Assistant 应用没有响应，因此 Home Assistant 无法确认面板原有的主屏幕和设置是否已恢复。未移除任何内容。请在面板上打开 Panel Assistant，然后重试。如果面板没有响应，请重启面板，如果设置了锁屏，请解锁面板。",
       "removal_remove_failed": "面板已经拿回主屏幕，但 Panel Assistant 未能完全移除。请重试：重试会完成剩余部分。",
+      "removal_webview_rollback_failed": "Panel Assistant was removed from the panel, but the WebView update it installed could not be removed or the panel's built-in WebView did not come back ready to use. Try again: a retry checks the panel and finishes what is left.",
+      "removal_webview_rollback_unknown": "Panel Assistant was removed from the panel, but Home Assistant lost contact with the panel before confirming that its WebView update was removed. Check that the panel is on and connected to your network, then try again.",
       "panel_not_connected": "面板尚未连接。请在其设置页面完成各个步骤，然后再次点击“完成”。",
       "send_failed": "The report could not be sent. Select Submit to try again, or choose Manual to copy the report yourself.",
       "replacement_busy": "Home Assistant is still saving the last change to this panel, or the panel is being updated. Wait a minute, then try again.",

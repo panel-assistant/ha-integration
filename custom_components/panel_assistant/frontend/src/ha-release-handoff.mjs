@@ -10,6 +10,7 @@ const API = '/api/panel_assistant/usb/release';
 const HANDOVER_API = '/api/panel_assistant/usb/handover';
 const ADB_KEY_API = '/api/panel_assistant/usb/adb_key';
 const WEBVIEW_ADMIT_API = '/api/panel_assistant/usb/webview_admit';
+const WEBVIEW_MIRROR_API = '/api/panel_assistant/usb/webview_mirror';
 const WIFI_API = '/api/panel_assistant/usb/wifi';
 const HANDOVER_MS = 35000;
 const IPV4 = /(?:[0-9]{1,3}\.){3}[0-9]{1,3}(?::[1-9][0-9]{0,4})?/;
@@ -353,6 +354,41 @@ export function startReleaseHandoff(hass, installerUrl, {
         requestId: data.requestId, admitted, reason }, targetOrigin);
     } catch { /* The installer has gone. */ }
   }
+  // Durably mirror a USB-installed panel's WebView rollback ownership record
+  // into Home Assistant so Remove from this panel can undo PA's own update.
+  async function mirrorWebView(data) {
+    const validDid = value => value === null || fullMatch(/[0-9a-f]{64}/, value);
+    if (!finished || !delivered || child.closed ||
+        !exactKeys(data, ['type', 'nonce', 'requestId', 'observation', 'identity']) ||
+        !fullMatch(/[0-9a-f]{32}/, data.requestId) ||
+        !data.observation || typeof data.observation !== 'object' || Array.isArray(data.observation) ||
+        !data.identity || typeof data.identity !== 'object' || Array.isArray(data.identity) ||
+        !exactKeys(data.identity, ['discovery_id', 'legacy_discovery_id']) ||
+        !validDid(data.identity.discovery_id) || !validDid(data.identity.legacy_discovery_id)) return;
+    let mirrored = false;
+    let revision = 0;
+    let panelId = null;
+    try {
+      const response = await hass.fetchWithAuth(WEBVIEW_MIRROR_API, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ observation: data.observation, identity: data.identity }),
+        redirect: 'error', signal: AbortSignal.timeout(Math.min(timeoutMs, 10000)),
+      });
+      const body = response.status === 200 ? await response.json().catch(() => null) : null;
+      if (body && body.mirrored === true &&
+          Number.isSafeInteger(body.revision) && body.revision >= 1 &&
+          typeof body.panel_id === 'string' && fullMatch(/[0-9a-f]{64}/, body.panel_id)) {
+        mirrored = true;
+        revision = body.revision;
+        panelId = body.panel_id;
+      }
+    } catch { /* Best-effort mirror; HA reconciles when the panel connects. */ }
+    if (!delivered || child.closed) return;
+    try {
+      child.postMessage({ type: 'ha-paneld/usb-webview-mirror-result', nonce,
+        requestId: data.requestId, mirrored, revision, panel_id: panelId }, targetOrigin);
+    } catch { /* The installer has gone. */ }
+  }
   // Remembered Wi-Fi credentials for USB onboarding (admin-only private HA
   // storage). Forwarded only to the verified installer window on matching nonce.
   async function relayWifi(data) {
@@ -401,6 +437,10 @@ export function startReleaseHandoff(hass, installerUrl, {
     }
     if (event.data?.type === 'ha-paneld/usb-webview-admit' && event.data.nonce === nonce) {
       void admitWebView(event.data);
+      return;
+    }
+    if (event.data?.type === 'ha-paneld/usb-webview-mirror' && event.data.nonce === nonce) {
+      void mirrorWebView(event.data);
       return;
     }
     if (event.data?.type === 'ha-paneld/usb-renderer' && event.data.nonce === nonce) {

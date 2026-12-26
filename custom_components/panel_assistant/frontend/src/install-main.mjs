@@ -10,7 +10,7 @@ import { createInstallController } from './install-controller.mjs';
 import { installProgress, errorView } from './install-view.mjs';
 import { frontendMessages, formatFrontendMessage, installerLocale } from './frontend-localization.mjs';
 import { clearSavedWifi, handOverThenOpen, handoffOptions, receiveReleaseHandoff, requestPanelAssistantKey,
-  requestSavedWifi, requestSetupHandover, requestWebViewAdmission, saveSavedWifi } from './release-handoff.mjs';
+  requestSavedWifi, requestSetupHandover, requestWebViewAdmission, requestWebViewMirror, saveSavedWifi } from './release-handoff.mjs';
 import { ensureNetworkAdb, panelAssistantKeyAuthenticator } from './panel-assistant-adb.mjs';
 import { readSetupAddress } from './panel-address.mjs';
 import { joinPanelWifiNetwork, openPanelWifiSettings, scanPanelWifiNetworks,
@@ -883,6 +883,9 @@ async function installAll() {
         quarantine,
         port: transactionPorts.appPort(),
         admit: (observation, identity) => requestWebViewAdmission({
+          options: handoffSettings, observation, identity,
+        }),
+        mirror: (observation, identity) => requestWebViewMirror({
           options: handoffSettings, observation, identity,
         }),
       });

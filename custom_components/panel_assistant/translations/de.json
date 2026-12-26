@@ -3420,6 +3420,8 @@
           "removal_session_required": "Warte, bis sich das Panel wieder mit Home Assistant verbunden hat, und versuche es erneut. Bleibt die Verbindung getrennt, starte das Panel manuell neu.",
           "removal_app_unreachable": "Die App Panel Assistant auf dem Panel hat nicht geantwortet. Daher konnte Home Assistant nicht bestätigen, dass der ursprüngliche Startbildschirm und die ursprünglichen Einstellungen des Panels wiederhergestellt wurden. Es wurde nichts entfernt. Öffne Panel Assistant auf dem Panel und versuche es dann erneut. Wenn das Panel nicht reagiert, starte es neu und entsperre es bei aktivierter Bildschirmsperre.",
           "removal_remove_failed": "Das Panel hat seinen Startbildschirm bereits zurück, aber Panel Assistant konnte nicht vollständig entfernt werden. Versuche es erneut: Ein neuer Versuch erledigt den Rest.",
+          "removal_webview_rollback_failed": "Panel Assistant was removed from the panel, but the WebView update it installed could not be removed or the panel's built-in WebView did not come back ready to use. Try again: a retry checks the panel and finishes what is left.",
+          "removal_webview_rollback_unknown": "Panel Assistant was removed from the panel, but Home Assistant lost contact with the panel before confirming that its WebView update was removed. Check that the panel is on and connected to your network, then try again.",
           "send_failed": "The report could not be sent. Select Submit to try again, or choose Manual to copy the report yourself."
         },
         "abort": {
@@ -4024,6 +4026,8 @@
       "removal_session_required": "Warte, bis sich das Panel wieder mit Home Assistant verbunden hat, und versuche es erneut. Bleibt die Verbindung getrennt, starte das Panel manuell neu.",
       "removal_app_unreachable": "Die App Panel Assistant auf dem Panel hat nicht geantwortet. Daher konnte Home Assistant nicht bestätigen, dass der ursprüngliche Startbildschirm und die ursprünglichen Einstellungen des Panels wiederhergestellt wurden. Es wurde nichts entfernt. Öffne Panel Assistant auf dem Panel und versuche es dann erneut. Wenn das Panel nicht reagiert, starte es neu und entsperre es bei aktivierter Bildschirmsperre.",
       "removal_remove_failed": "Das Panel hat seinen Startbildschirm bereits zurück, aber Panel Assistant konnte nicht vollständig entfernt werden. Versuche es erneut: Ein neuer Versuch erledigt den Rest.",
+      "removal_webview_rollback_failed": "Panel Assistant was removed from the panel, but the WebView update it installed could not be removed or the panel's built-in WebView did not come back ready to use. Try again: a retry checks the panel and finishes what is left.",
+      "removal_webview_rollback_unknown": "Panel Assistant was removed from the panel, but Home Assistant lost contact with the panel before confirming that its WebView update was removed. Check that the panel is on and connected to your network, then try again.",
       "panel_not_connected": "Das Panel hat sich noch nicht verbunden. Schließe die Schritte auf seiner Einrichtungsseite ab und wähle dann erneut „Fertig“.",
       "send_failed": "The report could not be sent. Select Submit to try again, or choose Manual to copy the report yourself.",
       "replacement_busy": "Home Assistant is still saving the last change to this panel, or the panel is being updated. Wait a minute, then try again.",

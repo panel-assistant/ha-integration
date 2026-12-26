@@ -34,6 +34,7 @@ from .webview import (
     parse_webview,
     resolve_webview_policy,
 )
+from .webview_ownership import async_mirror_and_ack_webview_ownership
 from .webview_supply import SupplyError, async_offer_webview
 
 _LOGGER = logging.getLogger(__name__)
@@ -92,6 +93,14 @@ async def async_reconcile_webview_issue(
     if observation is not None:
         # Kept through a status read that fails, for Clear error.
         _last_transactions(hass)[entry.entry_id] = observation.request_id
+        if observation.ownership is not None:
+            client = getattr(getattr(entry, "runtime_data", None), "client", None)
+            await async_mirror_and_ack_webview_ownership(
+                hass,
+                observation.ownership,
+                entry=entry,
+                client=client,
+            )
     if (
         CONF_TRANSPORT_USER_ID not in entry.data
         or observation is None
@@ -210,6 +219,10 @@ async def async_update_webview(
             raise ConnectionError("panel_reconnecting")
         observed = parse_webview(await async_manage(hass, current, "webview.observe"))
         session()
+        if observed.ownership is not None:
+            await async_mirror_and_ack_webview_ownership(
+                hass, observed.ownership, entry=entry
+            )
         return observed
 
     # Set once the panel holds WebView work: an install this step submitted,
@@ -244,6 +257,13 @@ async def async_update_webview(
                 if fresh.webview is None:
                     # Older apps omit the additive contract entirely.
                     return None
+                if fresh.webview.ownership is not None:
+                    await async_mirror_and_ack_webview_ownership(
+                        hass,
+                        fresh.webview.ownership,
+                        entry=entry,
+                        client=coordinator.client,
+                    )
                 pending = fresh.webview.transaction_state in ACTIVE_STATES | {
                     "submitted_unknown"
                 }
@@ -331,6 +351,10 @@ async def async_update_webview(
                     await async_manage(hass, current, "webview.install", args=args)
                 )
                 session()
+                if status.ownership is not None:
+                    await async_mirror_and_ack_webview_ownership(
+                        hass, status.ownership, entry=entry
+                    )
             # A received active transaction is progress, however long its
             # download or install takes. Only lost observation is bounded.
             contact_deadline.reschedule(asyncio.get_running_loop().time() + 120)

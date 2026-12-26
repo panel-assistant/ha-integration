@@ -333,6 +333,46 @@ export function requestWebViewAdmission({ windowObject = window, options, observ
   });
 }
 
+// Relay the panel's bounded WebView ownership observation to Home Assistant
+// so it survives app removal. Never rejects: an older HA ignores it quietly.
+export function requestWebViewMirror({ windowObject = window, options, observation, identity, timeoutMs = 10000 } = {}) {
+  const fallback = { mirrored: false, revision: 0, panel_id: null };
+  return new Promise(resolve => {
+    const source = windowObject.opener;
+    if (!options || !source || source.closed || !observation || typeof observation !== 'object' || !isPanelIdentity(identity)) {
+      resolve(fallback);
+      return;
+    }
+    const requestId = newNonce(windowObject.crypto);
+    let timer;
+    const done = result => {
+      clearTimeout(timer);
+      windowObject.removeEventListener('message', receive);
+      resolve(result);
+    };
+    function receive(event) {
+      if (event.source !== source || event.origin !== options.origin ||
+          event.data?.nonce !== options.nonce ||
+          event.data?.type !== 'ha-paneld/usb-webview-mirror-result' ||
+          event.data?.requestId !== requestId) return;
+      if (!exactKeys(event.data, ['type', 'nonce', 'requestId', 'mirrored', 'revision', 'panel_id']) ||
+          event.data.mirrored !== true ||
+          !Number.isSafeInteger(event.data.revision) || event.data.revision < 1 ||
+          typeof event.data.panel_id !== 'string' || !DISCOVERY_ID.test(event.data.panel_id)) {
+        done(fallback);
+        return;
+      }
+      done({ mirrored: true, revision: event.data.revision, panel_id: event.data.panel_id });
+    }
+    windowObject.addEventListener('message', receive);
+    timer = setTimeout(() => done(fallback), timeoutMs);
+    try {
+      source.postMessage({ type: 'ha-paneld/usb-webview-mirror', nonce: options.nonce,
+        requestId, observation, identity }, options.origin);
+    } catch { done(fallback); }
+  });
+}
+
 // Remembered Wi-Fi credentials relayed from the admin's Home Assistant tab.
 // Never rejects: an older Home Assistant ignores the message and times out quietly.
 function wifiRequest({ windowObject = window, options, type, payload = {}, parseReply, fallback, timeoutMs }) {
