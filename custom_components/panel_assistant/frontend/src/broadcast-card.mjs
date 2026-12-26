@@ -223,7 +223,7 @@ class BroadcastCard extends HTMLElement {
       this.#rooms = await this.#hass.callWS({ type: 'panel_assistant/broadcast/rooms' });
       this.#roomsFailed = false;
     } catch { this.#roomsFailed = true; }
-    if (['pickRoom', 'result'].includes(this.#message?.[0]) && this.#choices()?.some(room => this.#selected(room))) this.#message = null;
+    if (this.#message?.[0] === 'pickRoom' && this.#choices()?.some(room => this.#selected(room))) this.#message = null;
     this.#render();
   };
 
@@ -280,9 +280,7 @@ class BroadcastCard extends HTMLElement {
     const rooms = choices.filter(room => this.#selected(room));
     const { connection } = this.#hass;
     this.#results.clear();
-    this.#message = !choices.some(room => room.available)
-      ? ['result', { room: this.#groups().map(group => group.name).join(', '), result: this.#messages.resultOffline }]
-      : !rooms.length ? ['pickRoom'] : connection.connected === false ? ['connectionLost'] : null;
+    this.#message = !rooms.length ? ['pickRoom'] : connection.connected === false ? ['connectionLost'] : null;
     if (!this.#message) {
       const groups = this.#groups().filter(group => group.rooms.some(room => rooms.includes(room)));
       this.#live = { phase: 'starting', pointer, rooms, groups, connection, source: this.#ownRoom, pending: [], framer: createFramer(), frames: 0, maxSeconds: 60 };
@@ -414,7 +412,12 @@ class BroadcastCard extends HTMLElement {
     if (!this.#live) {
       if (!this.#canSpeak()) return inPanelApp() ? messages.panelApp : messages.needsHttps;
       if (!this.#message && !this.#rooms && this.#roomsFailed) return messages.roomsFailed;
-      if (!this.#message && this.#choices()?.length === 0) return this.#shown.length && this.#rooms.length ? messages.noneShown : messages.noRooms;
+      // A press that found nobody is answered from the panels there are now, not those at the press.
+      const choices = this.#choices(), foundNobody = this.#message?.[0] === 'pickRoom';
+      if ((!this.#message || foundNobody) && choices?.length === 0) return this.#shown.length && this.#rooms.length ? messages.noneShown : messages.noRooms;
+      if (foundNobody && !choices.some(room => room.available)) {
+        return formatFrontendMessage(messages.result, { room: this.#groups().map(group => group.name).join(', '), result: messages.resultOffline });
+      }
     }
     return this.#message ? formatFrontendMessage(messages[this.#message[0]], this.#message[1] ?? {}) : '';
   }

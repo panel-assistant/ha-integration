@@ -824,3 +824,16 @@ test('compact stays one line, with the reason below it, when the card has no pan
     assert.equal(page.card.getCardSize(), 2);
   }
 });
+
+test('after a press that found the only area offline, the card says what is true now', async () => {
+  const { rooms } = HOME();
+  for (const room of rooms) room.available = false;
+  const page = await mount({ rooms, config: { compact: true, areas: ['hall'] } });
+  const now = async area => { rooms[0].area = area; page.listeners.ready(); await tick(); return page.$('status').textContent; };
+  await page.press();
+  assert.equal(page.$('status').textContent, `Hall: ${M.resultOffline}`);
+  assert.equal(await now({ ...HALL, name: 'Stairway' }), `Stairway: ${M.resultOffline}`);
+  assert.equal(await now(BED), M.noneShown, 'its last panel moved away');
+  await page.press();
+  assert.equal(page.$('status').textContent, M.noneShown);
+});

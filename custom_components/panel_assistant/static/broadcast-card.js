@@ -978,7 +978,7 @@ var R = class extends HTMLElement {
 		} catch {
 			this.#s = !0;
 		}
-		["pickRoom", "result"].includes(this.#f?.[0]) && this.#x()?.some((e) => this.#D(e)) && (this.#f = null), this.#R();
+		this.#f?.[0] === "pickRoom" && this.#x()?.some((e) => this.#D(e)) && (this.#f = null), this.#R();
 	};
 	#x() {
 		return this.#o?.filter((e) => e.id !== this.#c && (!this.#n.length || this.#n.includes(e.area?.id)));
@@ -1029,10 +1029,7 @@ var R = class extends HTMLElement {
 			return;
 		}
 		let n = t.filter((e) => this.#D(e)), { connection: r } = this.#e;
-		if (this.#p.clear(), this.#f = t.some((e) => e.available) ? n.length ? r.connected === !1 ? ["connectionLost"] : null : ["pickRoom"] : ["result", {
-			room: this.#C().map((e) => e.name).join(", "),
-			result: this.#a.resultOffline
-		}], this.#f) n.length || this.#b();
+		if (this.#p.clear(), this.#f = n.length ? r.connected === !1 ? ["connectionLost"] : null : ["pickRoom"], this.#f) n.length || this.#b();
 		else {
 			let t = this.#C().filter((e) => e.rooms.some((e) => n.includes(e)));
 			this.#d = {
@@ -1122,7 +1119,12 @@ var R = class extends HTMLElement {
 		if (!this.#d) {
 			if (!this.#T()) return N() ? e.panelApp : e.needsHttps;
 			if (!this.#f && !this.#o && this.#s) return e.roomsFailed;
-			if (!this.#f && this.#x()?.length === 0) return this.#n.length && this.#o.length ? e.noneShown : e.noRooms;
+			let t = this.#x(), n = this.#f?.[0] === "pickRoom";
+			if ((!this.#f || n) && t?.length === 0) return this.#n.length && this.#o.length ? e.noneShown : e.noRooms;
+			if (n && !t.some((e) => e.available)) return u(e.result, {
+				room: this.#C().map((e) => e.name).join(", "),
+				result: e.resultOffline
+			});
 		}
 		return this.#f ? u(e[this.#f[0]], this.#f[1] ?? {}) : "";
 	}
