@@ -443,7 +443,6 @@ class UpdateProgress:
         restart grace; when it starts the app, the wait runs a full restart
         window from then.
         """
-        coordinator = self._coordinator
         panel = self._panel(hass)
         build = artifact.descriptor
         package_id = build.package_id if build else PACKAGE_ID
@@ -459,6 +458,12 @@ class UpdateProgress:
         absent_since: float | None = None
         unknown_result: str | None = None
         while loop.time() < deadline:
+            # A reload of the entry gives the panel a new coordinator; the old
+            # one never polls again, so it would never see the new build.
+            entry = hass.config_entries.async_get_entry(self._entry_id)
+            coordinator = getattr(
+                getattr(entry, "runtime_data", None), "coordinator", self._coordinator
+            )
             await coordinator.async_request_refresh()
             self.hold_through_restart(hass)
             # A prompt still open keeps the old app answering, so only an app
