@@ -296,6 +296,7 @@ class PanelSession:
     ha_facts_sent: dict[str, Any] = field(default_factory=dict, repr=False)
     ha_facts_in_flight: set[str] = field(default_factory=set, repr=False)
     ha_facts_update_disabled: bool = False
+    ha_facts_relay_labels_sent: bool = False
     # The panel's Auto sleep inputs (None: it asks for no presence result),
     # the result it is computed under, the digest it was last sent, whether a
     # push is being sent, and whether the app refused ``presence.update``.

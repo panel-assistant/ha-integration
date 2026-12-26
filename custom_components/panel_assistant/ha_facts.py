@@ -15,7 +15,7 @@ on the next trigger.
 from __future__ import annotations
 
 import logging
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from typing import Any, Final
 
 from homeassistant.auth.models import User
@@ -29,7 +29,12 @@ from homeassistant.helpers.dispatcher import async_dispatcher_connect
 
 from .client import PanelAddress, normalize_address
 from .client_errors import InvalidAddressError
-from .const import DOMAIN
+from .const import (
+    CONF_RELAY_LABELS,
+    DOMAIN,
+    MAX_RELAY_LABEL_LENGTH,
+    MAX_RELAY_LABELS,
+)
 from .transport_protocol import (
     FEATURE_HA_FACTS_PANELS,
     MANAGE_HA_AREA_REFRESH,
@@ -57,6 +62,48 @@ _UNKNOWN_COMMAND: Final = "unknown_command"
 # The section each op carries; every other section goes as ``ha_facts.update``.
 _AREA: Final = "area"
 _PANELS: Final = "panels"
+_RELAY_LABELS: Final = "relay_labels"
+
+
+def session_relay_count(session: PanelSession | None) -> int:
+    """Return the highest 1-based relay index a session describes, or 0."""
+    if session is None:
+        return 0
+    highest = 0
+    for descriptor in session.descriptors.values():
+        if descriptor.get("family") != "relay":
+            continue
+        index = descriptor.get("index")
+        if (
+            isinstance(index, int)
+            and not isinstance(index, bool)
+            and 1 <= index <= MAX_RELAY_LABELS
+            and index > highest
+        ):
+            highest = index
+    return highest
+
+
+def relay_labels_from_options(options: Any) -> dict[str, str]:
+    """Return normalized 1-based relay labels from an entry's options mapping."""
+    if not isinstance(options, Mapping):
+        return {}
+    raw = options.get(CONF_RELAY_LABELS)
+    if not isinstance(raw, Mapping):
+        return {}
+    labels: dict[str, str] = {}
+    for key, value in raw.items():
+        if not isinstance(key, str) or not isinstance(value, str):
+            continue
+        if not key.isdigit():
+            continue
+        index = int(key)
+        if not (1 <= index <= MAX_RELAY_LABELS) or str(index) != key:
+            continue
+        cleaned = value.strip()
+        if cleaned and len(cleaned) <= MAX_RELAY_LABEL_LENGTH:
+            labels[key] = cleaned
+    return labels
 
 
 def _fits(*values: str | None) -> bool:
@@ -249,6 +296,10 @@ def async_build_ha_facts(
         facts["pipelines"] = pipelines
     if _supports_roster(session):
         facts[_PANELS] = _panels(hass, session)
+    entry = hass.config_entries.async_get_entry(entry_id)
+    labels = relay_labels_from_options(entry.options) if entry is not None else {}
+    if labels or session_relay_count(session) > 0 or session.ha_facts_relay_labels_sent:
+        facts[_RELAY_LABELS] = labels
     return facts
 
 
@@ -279,6 +330,8 @@ class HaFacts:
     def hello(self, session: PanelSession, user: User) -> dict[str, Any]:
         """Return the facts for an accepted hello and remember them as sent."""
         facts = async_build_ha_facts(self._hass, session, user)
+        if _RELAY_LABELS in facts:
+            session.ha_facts_relay_labels_sent = True
         session.ha_facts_sent = dict(facts)
         return facts
 
@@ -326,6 +379,8 @@ class HaFacts:
                 )
                 if not (changed := _changed(session, facts, area)):
                     return
+                if _RELAY_LABELS in changed:
+                    session.ha_facts_relay_labels_sent = True
                 session.ha_facts_sent.update(changed)
                 try:
                     await async_manage(self._hass, session, op, args={"ha": changed})
@@ -360,14 +415,18 @@ class HaFacts:
     def attach(self, entry: ConfigEntry) -> Callable[[], None]:
         """Follow the facts for one entry; the first attach starts the listeners."""
         address = entry.data.get(CONF_ADDRESS)
+        labels = relay_labels_from_options(entry.options)
 
-        async def address_changed(_hass: HomeAssistant, updated: ConfigEntry) -> None:
-            nonlocal address
+        async def entry_changed(_hass: HomeAssistant, updated: ConfigEntry) -> None:
+            nonlocal address, labels
             if (current_address := updated.data.get(CONF_ADDRESS)) != address:
                 address = current_address
                 self.refresh_all()
+            if (current_labels := relay_labels_from_options(updated.options)) != labels:
+                labels = current_labels
+                self.refresh(async_get_sessions(self._hass).get(updated.entry_id))
 
-        unsubscribe_address = entry.add_update_listener(address_changed)
+        unsubscribe_address = entry.add_update_listener(entry_changed)
         if not self._entries:
             bus = self._hass.bus
             self._unsubscribe = [

@@ -129,6 +129,11 @@ CONF_SHELLY_OVERLAY_STATE = "shelly_overlay_state"
 # as long as the Voice Preview Edition.
 CONF_TIMER_RING_MINUTES = "timer_ring_minutes"
 DEFAULT_TIMER_RING_MINUTES = 15
+# Per-panel labels for on-board relay buttons shown while Home Assistant is
+# unreachable, keyed by 1-based relay index string ("1", "2", ...).
+CONF_RELAY_LABELS = "relay_labels"
+MAX_RELAY_LABELS = 16
+MAX_RELAY_LABEL_LENGTH = 64
 # The entry data key holding the record Panel Assistant 0.9.0 and earlier wrote
 # when they moved a panel's entities off MQTT: which entities moved, and whether
 # the move completed. Only read now.

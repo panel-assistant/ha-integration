@@ -35,13 +35,16 @@ from .const import (
     _SETUP_WATCH_SECONDS,
     CONF_DUCK_PLAYERS,
     CONF_FOLLOW_UP,
+    CONF_RELAY_LABELS,
     CONF_SHELLY_OVERLAY,
     CONF_TIMER_RING_MINUTES,
     CONF_TRANSPORT_USER_ID,
     DEFAULT_TIMER_RING_MINUTES,
     DOMAIN,
+    MAX_RELAY_LABEL_LENGTH,
     help_url,
 )
+from .ha_facts import relay_labels_from_options, session_relay_count
 from .ha_url import async_offer_ha_url
 from .local_https import (
     CONF_LOCAL_HTTPS,
@@ -73,7 +76,21 @@ from .store_prerelease import store_prerelease
 from .support_links import REPORT_ISSUE_URL, SUPPORT_REPORT_GUIDE_URL, report_issue_url
 from .support_page import SUPPORT_STEP, chose_manual, support_page_schema
 from .support_report import async_send_support_report
+from .transport_sessions import async_get_sessions
 from .update_policy import prereleases_allowed
+
+
+def _relay_count(flow: Any) -> int:
+    """Return how many relay labels this panel can configure, or 0."""
+    entry = flow.config_entry
+    saved = relay_labels_from_options(entry.options)
+    highest = max((int(key) for key in saved), default=0)
+    hass = getattr(flow, "hass", None)
+    entry_id = getattr(entry, "entry_id", None)
+    if hass is not None and entry_id is not None:
+        session = async_get_sessions(hass).rendered(entry_id)
+        highest = max(highest, session_relay_count(session))
+    return highest
 
 
 class HaPaneldOptionsFlow(OptionsFlow):
@@ -109,6 +126,8 @@ class HaPaneldOptionsFlow(OptionsFlow):
         if self.context.get("source") == "onboarding":
             return await self.async_step_onboarding()
         options = ["updates", "voice", "local_https", SUPPORT_STEP]
+        if _relay_count(self) > 0:
+            options.insert(2, "relays")
         if has_shelly_launcher(self.config_entry):
             options.insert(2, "shelly_buttons")
         options.append("owner_report")
@@ -292,6 +311,43 @@ class HaPaneldOptionsFlow(OptionsFlow):
                     ),
                 }
             ),
+        )
+
+    async def async_step_relays(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Set labels shown on the panel's relay buttons while offline."""
+        if user_input is not None:
+            count = max(getattr(self, "_relay_count_offered", 0), _relay_count(self))
+            if count <= 0:
+                return self.async_create_entry(data=dict(self.config_entry.options))
+            labels: dict[str, str] = {}
+            for index in range(1, count + 1):
+                raw = user_input.get(f"relay_{index}")
+                cleaned = raw.strip() if isinstance(raw, str) else ""
+                if cleaned:
+                    labels[str(index)] = cleaned[:MAX_RELAY_LABEL_LENGTH]
+            updated = dict(self.config_entry.options)
+            if labels:
+                updated[CONF_RELAY_LABELS] = labels
+            else:
+                updated.pop(CONF_RELAY_LABELS, None)
+            return self.async_create_entry(data=updated)
+        count = _relay_count(self)
+        if count <= 0:
+            return self.async_create_entry(data=dict(self.config_entry.options))
+        self._relay_count_offered = count
+        saved = relay_labels_from_options(self.config_entry.options)
+        schema = {
+            vol.Optional(
+                f"relay_{index}",
+                description={"suggested_value": saved.get(str(index), "")},
+            ): TextSelector(TextSelectorConfig())
+            for index in range(1, count + 1)
+        }
+        return self.async_show_form(
+            step_id="relays",
+            data_schema=vol.Schema(schema),
         )
 
     async def async_step_shelly_buttons(
