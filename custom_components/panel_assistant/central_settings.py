@@ -233,6 +233,18 @@ async def async_view(hass: HomeAssistant, group: CentralGroup) -> dict[str, Any]
     pending = [
         panel.panel for panel in panels if values is None or panel.fleet != values
     ]
+    # A panel that offers none of them, or differs in every one, uses none.
+    following = [
+        panel
+        for panel in panels
+        if values is not None
+        and panel.fleet == values
+        and any(
+            key not in panel.unavailable
+            and (key not in panel.own or panel.values[key] == current[key])
+            for key in group.keys
+        )
+    ]
     differs: dict[str, list[dict[str, Any]]] = {}
     for panel in panels:
         for key in group.keys:
@@ -260,7 +272,7 @@ async def async_view(hass: HomeAssistant, group: CentralGroup) -> dict[str, Any]
         "values": current,
         "defaults": dict(group.defaults),
         "differs": differs,
-        "following": len(panels) - len(pending),
+        "following": len(following),
         "pending": sorted(pending + unread, key=str.casefold),
         # The panels that answered: what the card's counts are among.
         "read": len(panels),

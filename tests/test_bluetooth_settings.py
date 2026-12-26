@@ -159,6 +159,38 @@ async def test_the_switch_reaches_only_panels_that_follow_it_and_reset_drops_an_
     assert refused["error"]["code"] == "bluetooth_reset_refused"
 
 
+async def test_the_card_counts_only_panels_that_take_the_household_value(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    hass_read_only_user: Any,
+) -> None:
+    second = await _second_entry(hass, hass_read_only_user.id)
+    _rename(hass, second, "beta")
+    await _join(hass, hass_ws_client, hass_read_only_access_token, unavailable=[KEY])
+    set_on = {"type": SET, "key": KEY, "value": True}
+    assert (await _admin(hass, hass_ws_client, set_on))["success"]
+    await _settle(hass)
+
+    async def counts() -> tuple[int, int, list[str]]:
+        view = (await _admin(hass, hass_ws_client, {"type": GET}))["result"]
+        return view["capable"], view["following"], view["pending"]
+
+    # It has the household's choice, and no radio to use it with.
+    assert await counts() == (0, 0, [])
+
+    other = await _join(
+        hass, hass_ws_client, hass_read_only_access_token, did=OTHER_DID, on=True
+    )
+    await _settle(hass)
+    assert await counts() == (1, 1, [])
+    other.status["own"] = [KEY]
+    assert await counts() == (1, 1, [])
+    other.values[KEY] = "false"
+    assert await counts() == (1, 0, [])
+
+
 async def test_the_card_names_each_panel_that_is_on_but_not_listening(
     hass: HomeAssistant,
     entry: MockConfigEntry,
