@@ -58,6 +58,7 @@ from .transport_protocol import (
     CAPABILITY_VOICE,
     ERR_PANEL_UNAVAILABLE,
     FEATURE_VOICE_TIMERS,
+    FEATURE_WAKE_CLAIM,
     MANAGE_SETTINGS,
 )
 from .transport_sessions import (
@@ -70,12 +71,14 @@ from .transport_sessions import (
 from .voice import (
     EVENT_VOICE_ANNOUNCE,
     EVENT_VOICE_COLORS,
+    EVENT_VOICE_SHARED_WAKE_WORDS,
     EVENT_VOICE_TIMERS,
     EVENT_VOICE_VERIFICATION,
     OUTCOME_STOPPED,
     PREFERRED_PIPELINE,
     VoiceConfiguration,
     VoiceRun,
+    best_heard,
     panel_url,
     pipeline_colors,
     satellite_unique_id,
@@ -191,8 +194,8 @@ class PanelAssistSatellite(AssistSatelliteEntity):
         # latest chat log delta carries.
         self._reply_text = ""
         self._reply_role: str | None = None
-        # Last verification request and colours sent on the session.
-        self._verification_sent: tuple[str, dict[str, str]] | None = None
+        # Last wake word requests, by kind, and colours sent on the session.
+        self._wake_words_sent: dict[str, tuple[str, dict[str, str] | list[str]]] = {}
         self._colors_sent: tuple[str, dict[str, str]] | None = None
         self._unregister_timers: Callable[[], None] | None = None
         # The session last told of a running timer: it is told when none is left.
@@ -250,11 +253,13 @@ class PanelAssistSatellite(AssistSatelliteEntity):
         self._sync_timers()
         self._schedule_colors()
         self._sync_verification()
+        best_heard(self.hass).sync()
 
     async def async_will_remove_from_hass(self) -> None:
         """Stop answering for the panel."""
         if satellites(self.hass).get(self._entry_id) is self:
             del satellites(self.hass)[self._entry_id]
+            best_heard(self.hass).sync()
         self._fail_announcements()
         self._duck.release()
         await super().async_will_remove_from_hass()
@@ -272,6 +277,7 @@ class PanelAssistSatellite(AssistSatelliteEntity):
         self._sync_timers()
         self._schedule_colors()
         self._sync_verification()
+        best_heard(self.hass).sync()
 
     @callback
     def _sync_verification(self) -> None:
@@ -287,17 +293,61 @@ class PanelAssistSatellite(AssistSatelliteEntity):
             for phrase in words.values()
         ):
             words = {}
-        previous = self._verification_sent
+        self._send_wake_words(EVENT_VOICE_VERIFICATION, session, words)
+
+    @callback
+    def _send_wake_words(
+        self, kind: str, session: PanelSession, words: dict[str, str] | list[str]
+    ) -> None:
+        """Send one kind of wake word request when it changed on this session."""
+        previous = self._wake_words_sent.get(kind)
         if previous == (session.token, words) or (
             not words and (previous is None or previous[0] != session.token)
         ):
             return
-        self._verification_sent = (session.token, words)
+        self._wake_words_sent[kind] = (session.token, words)
         session.connection.send_message(
-            event_message(
-                session.subscription_id,
-                {"kind": EVENT_VOICE_VERIFICATION, "wake_words": words},
-            )
+            event_message(session.subscription_id, {"kind": kind, "wake_words": words})
+        )
+
+    @property
+    def claimable_phrases(self) -> frozenset[str]:
+        """The phrases this panel would stay silent on for a better heard one."""
+        session = self._session
+        if session is None or FEATURE_WAKE_CLAIM not in session.features:
+            return frozenset()
+        voice = session.voice
+        if voice is None or not voice.enabled:
+            return frozenset()
+        return frozenset(filter(None, map(voice.phrase, voice.listening)))
+
+    @property
+    def in_turn(self) -> bool:
+        """Whether the panel is in a conversation or speaking, so claims nothing.
+
+        A turn left on a connection the panel has replaced does not count.
+        """
+        if self._run is None and self.state == AssistSatelliteState.IDLE:
+            return False
+        turn = self._run or self._reply_run
+        return turn is None or (
+            (session := self._session) is not None
+            and turn.connection is session.connection
+        )
+
+    @callback
+    def share_phrases(self, phrases: set[str]) -> None:
+        """Tell the panel which of its wake words another in its area shares."""
+        if (session := self._session) is None or (voice := session.voice) is None:
+            return
+        self._send_wake_words(
+            EVENT_VOICE_SHARED_WAKE_WORDS,
+            session,
+            [
+                word_id
+                for word_id in voice.listening
+                if voice.phrase(word_id) in phrases
+            ],
         )
 
     @callback

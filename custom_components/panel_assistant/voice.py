@@ -30,6 +30,13 @@ These requests and events carry it, all on the panel's session:
   the wake audio and reports its duration as ``wake_word_audio_ms``. A false
   detection ends quietly with outcome ``wake_word_rejected``. An empty map
   withdraws the request.
+- ``voice_shared_wake_words`` on the hello subscription lists the wake word IDs
+  another panel in this one's area also listens for, to a panel that states
+  ``wake_claim_v1``. On such a word it makes no sound and sends ``wake_claim``
+  with its ``voice_run``: the ``level`` in dB the word reached over the panel's
+  own noise floor, and the detector's ``score``. The run's result then says it
+  may answer, and the error ``duplicate_wake_up_detected`` that another panel
+  does (see ``best_heard.py``).
 - ``voice_colors`` events on the hello subscription give the colour of each
   wake word's pipeline, which the panel's listening overlay takes. Home
   Assistant hands every pipeline one colour, kept for all panels, so a
@@ -73,6 +80,7 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.network import is_hass_url
 from homeassistant.helpers.storage import Store
 
+from .best_heard import ERR_DUPLICATE_WAKE_UP, BestHeard
 from .const import DOMAIN
 from .repairs_microphone import async_reconcile_microphone_issue
 from .repairs_permission import async_reconcile_permission_issue_for_voice
@@ -84,6 +92,7 @@ from .transport_protocol import (
     ERR_SESSION_UNKNOWN,
     _bounded_list,
     _code,
+    _finite_number,
     _plain_string,
     _session_token,
     _strict_int,
@@ -116,6 +125,7 @@ COMMAND_VOICE_STREAM_RESULT: Final = f"{DOMAIN}/voice_stream_result"
 COMMAND_VOICE_STREAM_STOP: Final = f"{DOMAIN}/voice_stream_stop"
 EVENT_VOICE_ANNOUNCE: Final = "voice_announce"
 EVENT_VOICE_VERIFICATION: Final = "voice_verification"
+EVENT_VOICE_SHARED_WAKE_WORDS: Final = "voice_shared_wake_words"
 EVENT_VOICE_COLORS: Final = "voice_colors"
 EVENT_VOICE_TIMERS: Final = "voice_timers"
 
@@ -132,6 +142,7 @@ AUDIO_IDLE_TIMEOUT: Final = 5.0
 MAX_QUEUED_FRAMES: Final = 2_000
 
 _DATA_SATELLITES: Final = f"{DOMAIN}_voice_satellites"
+_DATA_BEST_HEARD: Final = f"{DOMAIN}_best_heard"
 _DATA_COLORS: Final = f"{DOMAIN}_voice_colors"
 _COLORS_STORAGE_KEY: Final = f"{DOMAIN}.voice_colors"
 _COLORS_STORAGE_VERSION: Final = 1
@@ -294,6 +305,14 @@ VOICE_RUN_SCHEMA: Final = vol.Schema(
         # conversation or follows an announcement.
         vol.Optional("wake_word_id", default=None): vol.Any(None, _code),
         vol.Optional("wake_word_audio_ms"): _strict_int(1, 3000),
+        # How well the panel heard a wake word that others in its area share.
+        vol.Optional("wake_claim"): vol.Schema(
+            {
+                vol.Required("level"): _finite_number,
+                vol.Required("score"): _finite_number,
+            },
+            extra=vol.REMOVE_EXTRA,
+        ),
         # A later turn of the same conversation repeats its pipeline selection
         # or wake word ID without speaking the wake phrase again.
         vol.Optional("continued", default=False): bool,
@@ -370,6 +389,14 @@ VOICE_PLAYED_SCHEMA: Final = vol.Schema(
 def satellites(hass: HomeAssistant) -> dict[str, PanelAssistSatellite]:
     """Return the satellite entity of each entry that has one."""
     known: dict[str, PanelAssistSatellite] = hass.data.setdefault(_DATA_SATELLITES, {})
+    return known
+
+
+def best_heard(hass: HomeAssistant) -> BestHeard:
+    """Return the one decision on which panel answers a wake word."""
+    known: BestHeard | None = hass.data.get(_DATA_BEST_HEARD)
+    if known is None:
+        known = hass.data[_DATA_BEST_HEARD] = BestHeard(hass, satellites(hass))
     return known
 
 
@@ -600,8 +627,31 @@ def ws_voice_run(
         pipeline_id=pipeline_id,
         wake_word_audio_ms=duration,
     )
+    verdict = (
+        best_heard(hass).claim(entry.entry_id, phrase, msg.get("wake_claim"))
+        if phrase
+        else None
+    )
+
+    async def _answer() -> None:
+        if verdict is not None:
+            answers = False
+            try:
+                answers = await verdict
+            finally:
+                # Also when the panel gave way itself: it keeps what it heard
+                # until its request is answered.
+                if not answers:
+                    connection.send_error(
+                        msg["id"], ERR_DUPLICATE_WAKE_UP, "Another panel answers."
+                    )
+            if not answers:
+                return
+            connection.send_result(msg["id"], {"handler_id": handler_id})
+        await satellite.async_run(run)
+
     task = entry.async_create_background_task(
-        hass, satellite.async_run(run), f"{satellite.entity_id}_voice_run"
+        hass, _answer(), f"{satellite.entity_id}_voice_run"
     )
 
     @callback
@@ -617,7 +667,8 @@ def ws_voice_run(
 
     task.add_done_callback(_done)
     connection.subscriptions[msg["id"]] = _unsubscribe
-    connection.send_result(msg["id"], {"handler_id": handler_id})
+    if verdict is None:
+        connection.send_result(msg["id"], {"handler_id": handler_id})
 
 
 @callback
@@ -722,6 +773,7 @@ async def ws_voice_stream_stop(
 @callback
 def async_setup_voice(hass: HomeAssistant) -> None:
     """Register the voice requests once for the domain, never per entry."""
+    best_heard(hass).async_follow_areas()
     websocket_api.async_register_command(hass, ws_voice_configuration)
     websocket_api.async_register_command(hass, ws_voice_run)
     websocket_api.async_register_command(hass, ws_voice_played)
