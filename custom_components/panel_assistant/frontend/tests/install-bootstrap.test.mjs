@@ -284,7 +284,7 @@ function renderedJourney(scenario, locale = 'de', realCatalogue = false) {
         opts.signal?.addEventListener('abort', () => resolve({ status: 'aborted', addressResult: null }), { once: true });
       });
     }
-    if (scenario === 'wifi_skip_reopen_race') {
+    if (scenario === 'wifi_skip_reopen_race' || scenario === 'wifi_opener_closed') {
       // Exercise the real panel-wifi.mjs with held Reopen, silent USB address poll, and held completeSetup.
       delete stubs['panel-wifi.mjs'];
       stubs['webview.mjs'] = 'export const provisionUsbWebView = async () => "deferred";';
@@ -593,6 +593,30 @@ function renderedJourney(scenario, locale = 'de', realCatalogue = false) {
       assert.equal(node('done-text').textContent, target.installer.doneNoWifi);
       process.exit(0);
     }
+    if (scenario === 'wifi_opener_closed' || scenario === 'wifi_s3_opener_closed') {
+      // The Home Assistant tab closes: its last message never arrives, and no USB command is due that would notice.
+      for (let i = 0; i < 8; i++) await tick();
+      const controls = scenario === 'wifi_opener_closed' ? ['wifi-open', 'wifi-skip'] : ['wifi-form', 'wifi-form-skip'];
+      if (scenario === 'wifi_opener_closed') {
+        globalThis.silentReadMode = true;
+        globalThis.firePollTimer();
+        await tick();
+        assert.equal(globalThis.silentProbeStarted, true, 'poll entered silent USB read');
+      } else assert.equal(node('wifi-form-pane').hidden, false, 'the form waits for its owner');
+      await new Promise(resolve => originalSetTimeout(resolve, 1500));
+      assert.equal(node('step-wifi').hidden, false, 'an open Home Assistant tab keeps the step');
+      for (const id of controls) assert.notEqual(node(id).listeners.size, 0);
+      window.opener.closed = true;
+      await Promise.race([pending, new Promise((_, reject) => originalSetTimeout(() => reject(new Error('the Wi-Fi step outlived the Home Assistant tab')), 1500))]);
+      assert.equal(node('step-wifi').hidden, true);
+      assert.equal(node('step-error').hidden, false);
+      assert.equal(node('error-text').textContent, target.installer.handoffFailure);
+      assert.equal(node('retry').hidden, true);
+      assert.equal(calls.handover, 0);
+      assert.equal(globalThis.settlementStarted, undefined);
+      for (const id of controls) assert.equal(node(id).listeners.size, 0, id + ' listeners cleaned up');
+      process.exit(0);
+    }
     if (scenario === 'wifi_skip_reopen_race') {
       for (let i = 0; i < 8; i++) await tick();
       assert.equal(node('step-wifi').hidden, false);
@@ -755,6 +779,11 @@ test('manual Wi-Fi fallback retries opening settings, IPv6-only skip uses manual
   renderedJourney('wifi_manual_retry', 'de', true);
   renderedJourney('wifi_skip_ipv6', 'de', true);
   renderedJourney('wifi_disconnect', 'de', true);
+});
+
+test('a Home Assistant tab closed during the Wi-Fi step ends it within moments, with no handover', () => {
+  renderedJourney('wifi_opener_closed', 'de', true);
+  renderedJourney('wifi_s3_opener_closed', 'de', true);
 });
 
 test('skip leaves a silent USB poll immediately, shows progress during held settlement, and stops held Reopen fallback', () => {

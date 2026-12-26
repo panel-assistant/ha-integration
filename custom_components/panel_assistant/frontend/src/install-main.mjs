@@ -818,22 +818,29 @@ async function connectPanelWifiOnPanel(initialResult) {
 }
 
 async function connectPanelWifi(initialResult) {
-  if (supportsInBrowserWifi(panelTarget?.androidSdk)) {
-    const outcome = await connectPanelWifiForm(initialResult, panelTarget.androidSdk);
-    ensureCurrent();
-    if (outcome?.addressResult) {
-      show('progress');
-      progress('stepOpening', 100);
-      return outcome.addressResult;
+  // This step waits on the owner or a silent panel, so no USB command may be due that would notice Home
+  // Assistant's tab closing. A closed tab sends nothing: only looking finds it.
+  const watch = setInterval(() => { if (!hasLiveOpener()) quarantine('handoffFailure', 'installer'); }, 1000);
+  try {
+    if (supportsInBrowserWifi(panelTarget?.androidSdk)) {
+      const outcome = await connectPanelWifiForm(initialResult, panelTarget.androidSdk);
+      ensureCurrent();
+      if (outcome?.addressResult) {
+        show('progress');
+        progress('stepOpening', 100);
+        return outcome.addressResult;
+      }
+      if (outcome?.skipped) {
+        support('wifiSettings', 'skipped');
+        show('progress');
+        progress('stepOpening', 100);
+        return initialResult;
+      }
     }
-    if (outcome?.skipped) {
-      support('wifiSettings', 'skipped');
-      show('progress');
-      progress('stepOpening', 100);
-      return initialResult;
-    }
+    return await connectPanelWifiOnPanel(initialResult);
+  } finally {
+    clearInterval(watch);
   }
-  return connectPanelWifiOnPanel(initialResult);
 }
 
 // The controller runs the whole install, permissions included, under the one
