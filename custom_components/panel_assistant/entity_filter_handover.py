@@ -954,7 +954,7 @@ async def _prepare(
         enrolled = runtime is not None and runtime.enrollment_configured(entry_id)
         # Every panel entry is enrolled once setup has run, so this guard holds
         # only without a runtime. An enrolled panel's render-time additions reach
-        # it as reported misses (entity_filter_delivery_plan._panel_members).
+        # it as reported misses (entity_filter_reported_misses).
         if not enrolled and policy is not None and policy[1]:
             raise _Unavailable("runtime_discovery_required")
     # Compare the complete native receipts above. Only the session user's

@@ -67,7 +67,7 @@ async def test_filtered_handover_stores_native_split_with_exact_baseline(
 
 
 @pytest.mark.parametrize("allow_static", [False, True])
-async def test_first_unfiltered_handover_protects_readable_static(
+async def test_first_unfiltered_handover_offers_readable_static(
     handover_peer: handover.HandoverPeer,
     allow_static: bool,
 ) -> None:
@@ -96,12 +96,11 @@ async def test_first_unfiltered_handover_protects_readable_static(
         "baseline": [],
     }
     assert live["observed"] == {}
-    if allow_static:
-        assert result.status == "prepared", result.reason
-        await _assert_policy_offered(panel, result, static=True, runtime=False)
-    else:
-        assert result.status == "unavailable"
-        assert result.reason == "first_set_selection_incomplete"
+    # The panel's old choice travels back to it as a fact; it withholds nothing.
+    assert result.status == "prepared", result.reason
+    assert result.plan is not None
+    assert set(live["static"]) <= set(result.plan.entity_ids)
+    await _assert_policy_offered(panel, result, static=allow_static, runtime=False)
     assert all(
         event["op"] not in ("dashboard.entity_filter", "dashboard.entities")
         for event in panel.requests
