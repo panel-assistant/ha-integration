@@ -979,7 +979,8 @@ async def test_convergence_gates_supplied_webview_policy_profile_for_older_app_b
         assert status["desired_ref"] == stock["ref"]
         assert native.applies == []
 
-        # Once upgraded to 1.1.0-rc1 and reconnected, convergence applies cleanly.
+        # Once upgraded to the required core version, convergence applies cleanly.
+        required_version = "1.1.0-rc2" if profile_id == "tpa10" else "1.1.0-rc1"
         await v108_panel.ws.close()
         upgraded_panel = await _connect_panel(
             hass,
@@ -991,7 +992,11 @@ async def test_convergence_gates_supplied_webview_policy_profile_for_older_app_b
             hass_read_only_access_token,
             {
                 **HELLO,
-                "app": {**HELLO["app"], "version": "1.1.0-rc1", "version_code": 93280},
+                "app": {
+                    **HELLO["app"],
+                    "version": required_version,
+                    "version_code": 93280,
+                },
                 "managed_profiles": {"version": 1},
             },
         )
