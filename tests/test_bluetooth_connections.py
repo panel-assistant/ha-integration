@@ -130,18 +130,23 @@ class ConnectingPanel:
             op, args = event["op"], event["args"]
             conn = args["conn"]
             self.asked.append((op, args))
+            changed = False
             if op == "bluetooth.connect" and len(self.links) < self.limit:
                 self.links[conn] = args["address"]
+                changed = True
             if op == "bluetooth.disconnect":
-                self.links.pop(conn, None)
+                changed = self.links.pop(conn, None) is not None
             result = self.answers.get(op, self._usual)({**args, "op": op})
+            if result is not None and "error" in result:
+                changed = self.links.pop(conn, None) is not None or changed
+            # As the app does: a slot taken or freed is reported before the answer,
+            # and nothing is reported when none was.
+            if changed:
+                await self.report()
             if result is None:
                 self.held[op] = event["command_id"]
                 continue
-            if "error" in result:
-                self.links.pop(conn, None)
             await self.answer(event["command_id"], result)
-            await self.report()
 
     def _usual(self, args: dict[str, Any]) -> Answer:
         if args["op"] == "bluetooth.connect":

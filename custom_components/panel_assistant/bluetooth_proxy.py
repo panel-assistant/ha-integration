@@ -155,6 +155,9 @@ class PanelConnections:
     @callback
     def release(self, conn: str) -> None:
         """Have the panel end a connection nothing here waits for any more."""
+        # A failed attempt counted until its answer was read, which the panel
+        # sends after its last report: without this its slot stays shown as used.
+        async_get_bluetooth_proxies(self.hass).connections_changed(self.session)
         self.hass.async_create_background_task(
             self._release(conn), "panel_assistant Bluetooth release"
         )
