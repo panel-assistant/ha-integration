@@ -52,7 +52,7 @@ VOICE_SCHEMAS = {
 }
 
 _HA_VECTOR_REVISION = "c95e969c8baede53fa2202d64880910d323902df"
-_ANDROID_PRODUCER_REVISION = "38887490acaed1e9a182029330701c7fa1ddff13"
+_ANDROID_PRODUCER_REVISION = "c87e6a939d6ad8ab9d60a9f3878c39a77845fdab"
 
 
 def test_shared_vectors_name_the_ha_source_revision_vendored_by_android() -> None:
@@ -82,7 +82,7 @@ def test_android_producer_fixture_names_its_exact_source_revision() -> None:
                 Path(__file__).parent / "fixtures" / "android_producer_v1.json"
             ).read_bytes()
         ).hexdigest()
-        == "af0207d6853d77e3f1fe92f1cf62b8c3d6107e0ccf3dd16df5e67cca1bbf5f9d"
+        == "5b997f57b2b11780c6704f33afa4ca3ee24b7c2db25ff0b94463a6cd4e72e1a1"
     )
 
 

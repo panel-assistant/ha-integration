@@ -344,9 +344,9 @@ async def test_a_teardown_while_bluetooth_loads_wins(
     registered: list[str] = []
     real_register = bluetooth_proxy.BluetoothProxies._register
 
-    def recorded(self: Any, session: Any, source: str) -> Any:
+    def recorded(self: Any, session: Any, source: str, **kwargs: Any) -> Any:
         registered.append(session.entry_id)
-        return real_register(self, session, source)
+        return real_register(self, session, source, **kwargs)
 
     monkeypatch.setattr(bluetooth_proxy.BluetoothProxies, "_register", recorded)
     client, token, _ = await _connect(
@@ -593,7 +593,11 @@ async def test_two_panels_never_share_a_source(
 
     assert await async_setup_component(hass, "bluetooth", {})
     proxies = async_get_bluetooth_proxies(hass)
-    other = proxies._register(SimpleNamespace(entry_id="other-panel"), SOURCE)  # type: ignore[arg-type]
+    other = proxies._register(
+        SimpleNamespace(entry_id="other-panel"),  # type: ignore[arg-type]
+        SOURCE,
+        connectable=False,
+    )
 
     client, token, result = await _connect(
         hass, hass_ws_client, hass_read_only_access_token, source=SOURCE

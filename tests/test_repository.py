@@ -218,6 +218,9 @@ def test_manifest_and_hacs_versions_match_repository_policy() -> None:
             "adb-shell[async]>=0.4.4",
             "aiosendspin[server]==10.3.0",
             "av",
+            "bleak",
+            "bleak-retry-connector",
+            "habluetooth",
         ],
         "version": "1.1.0-rc2",
         "zeroconf": [
