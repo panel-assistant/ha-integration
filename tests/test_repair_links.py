@@ -199,6 +199,7 @@ async def test_every_issue_has_a_repair_map_entry(hass: HomeAssistant) -> None:
         "sign_in_refused",
         "managed_user_deleted",
         "cannot_reach_home_assistant",
+        "tls_1_3_app_update_required",
         "permissions_turned_off",
         "device_setup_unfinished",
         "home_screen_kept",

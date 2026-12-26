@@ -56,14 +56,28 @@ class FakeClient:
         return self.saved
 
 
+def fake_hass():
+    """A stand-in for HomeAssistant with the config and HTTP fields read."""
+    return SimpleNamespace(
+        config=SimpleNamespace(api=SimpleNamespace(use_ssl=False)),
+        http=None,
+    )
+
+
 def status(refusal=None, untrusted=False):
-    """A stand-in for PanelStatus with the two fields the read consults."""
-    return SimpleNamespace(transport_refusal=refusal, certificate_untrusted=untrusted)
+    """A stand-in for PanelStatus with the fields the read consults."""
+    return SimpleNamespace(
+        transport_refusal=refusal,
+        certificate_untrusted=untrusted,
+        webview=None,
+        panel_assistant_hardware=None,
+        renderer=None,
+    )
 
 
 def make(connected=False):
     """A fresh SavedAccount whose connected callback returns ``connected``."""
-    return SavedAccount(object(), lambda: connected)
+    return SavedAccount(fake_hass(), lambda: connected)
 
 
 def read(account, saved, panel_status, elsewhere=False, panel="p"):
@@ -112,7 +126,7 @@ def test_read_overtaken_by_connection_leaves_the_answer_alone(first, second, ref
     account = make()
     read(account, first, status(None))
     before = account.trying
-    connected = SavedAccount(object(), lambda: True)
+    connected = make(connected=True)
     connected.trying = before
     read(connected, second, status(refusal))
     assert connected.trying == before
