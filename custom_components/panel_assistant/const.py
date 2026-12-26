@@ -119,6 +119,8 @@ CONF_SESSION_WRITES = "session_writes"
 CONF_AUTHORITY = "authority"
 # Off: a voice turn leaves the other media players in the panel's area alone.
 CONF_DUCK_PLAYERS = "duck_players"
+# Off: a reply that asks something back does not open the microphone again.
+CONF_FOLLOW_UP = "assist_follow_up"
 # Owner choice for Shelly's floating launcher buttons ("hidden" default or "shown").
 CONF_SHELLY_OVERLAY = "shelly_overlay"
 # Last observed appops mode for cloud.shelly.stargate SYSTEM_ALERT_WINDOW on this panel.

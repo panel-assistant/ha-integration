@@ -3880,10 +3880,12 @@
         "title": "Голос",
         "description": "Виберіть поведінку панелі під час прослуховування та відповіді.",
         "data": {
-          "duck_players": "Знижувати гучність інших програвачів у цій зоні, поки панель слухає"
+          "duck_players": "Знижувати гучність інших програвачів у цій зоні, поки панель слухає",
+          "assist_follow_up": "Keep listening when Assist asks a question"
         },
         "data_description": {
-          "duck_players": "Гучність медіапрогравачів із будь-яких інтеграцій, що відтворюють у зоні панелі, знижується або вимикається на час голосової взаємодії, а потім відновлюється."
+          "duck_players": "Гучність медіапрогравачів із будь-яких інтеграцій, що відтворюють у зоні панелі, знижується або вимикається на час голосової взаємодії, а потім відновлюється.",
+          "assist_follow_up": "After a reply that asks something back, the panel listens for your answer without the wake word. Turn this off to say the wake word every time."
         }
       },
       "onboarding_check": {

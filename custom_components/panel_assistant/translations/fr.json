@@ -3880,10 +3880,12 @@
         "title": "Voix",
         "description": "Choisissez le comportement de ce panneau pendant qu’il écoute et répond.",
         "data": {
-          "duck_players": "Baisser le volume des autres lecteurs de cette zone pendant que le panneau écoute"
+          "duck_players": "Baisser le volume des autres lecteurs de cette zone pendant que le panneau écoute",
+          "assist_follow_up": "Keep listening when Assist asks a question"
         },
         "data_description": {
-          "duck_players": "Le volume des lecteurs multimédias de toute intégration en cours de lecture dans la zone du panneau est réduit ou coupé pendant l’échange vocal, puis rétabli."
+          "duck_players": "Le volume des lecteurs multimédias de toute intégration en cours de lecture dans la zone du panneau est réduit ou coupé pendant l’échange vocal, puis rétabli.",
+          "assist_follow_up": "After a reply that asks something back, the panel listens for your answer without the wake word. Turn this off to say the wake word every time."
         }
       },
       "onboarding_check": {

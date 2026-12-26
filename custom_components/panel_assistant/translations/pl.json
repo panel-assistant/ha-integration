@@ -3880,10 +3880,12 @@
         "title": "Głos",
         "description": "Wybierz zachowanie panelu podczas nasłuchiwania i odpowiadania.",
         "data": {
-          "duck_players": "Ścisz inne odtwarzacze w tym obszarze, gdy panel nasłuchuje"
+          "duck_players": "Ścisz inne odtwarzacze w tym obszarze, gdy panel nasłuchuje",
+          "assist_follow_up": "Keep listening when Assist asks a question"
         },
         "data_description": {
-          "duck_players": "Odtwarzacze multimedialne z dowolnej integracji, które odtwarzają w obszarze panelu, są ściszane lub wyciszane na czas interakcji głosowej, a następnie przywracana jest ich poprzednia głośność lub wyłączane jest wyciszenie."
+          "duck_players": "Odtwarzacze multimedialne z dowolnej integracji, które odtwarzają w obszarze panelu, są ściszane lub wyciszane na czas interakcji głosowej, a następnie przywracana jest ich poprzednia głośność lub wyłączane jest wyciszenie.",
+          "assist_follow_up": "After a reply that asks something back, the panel listens for your answer without the wake word. Turn this off to say the wake word every time."
         }
       },
       "onboarding_check": {

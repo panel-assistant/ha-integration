@@ -43,7 +43,7 @@ from yarl import URL
 
 from .browser_panel import STATIC_URL
 from .client_errors import HaPaneldError, PanelSessionRequiredError
-from .const import DOMAIN
+from .const import CONF_FOLLOW_UP, DOMAIN
 from .duck import RoomDuck
 from .rest_api_fallback import paired_session_required
 from .runtime import HaPaneldConfigEntry
@@ -606,8 +606,8 @@ class PanelAssistSatellite(AssistSatelliteEntity):
                 run.send({"kind": "reply", "text": self._reply_text, "final": False})
         elif event.type is PipelineEventType.INTENT_END:
             intent_output = data.get("intent_output") or {}
-            self._continue_conversation = bool(
-                intent_output.get("continue_conversation")
+            self._continue_conversation = (
+                bool(intent_output.get("continue_conversation")) and self._follows_up()
             )
             # A reply already streaming learns its follow-up before it drains.
             if self._reply_listener is not None:
@@ -635,6 +635,11 @@ class PanelAssistSatellite(AssistSatelliteEntity):
             code = str(data.get("code", "error"))
             self._code = code
             run.send({"kind": "error", "code": code})
+
+    def _follows_up(self) -> bool:
+        """Whether this panel listens again after a reply that asks for more."""
+        entry = self.hass.config_entries.async_get_entry(self._entry_id)
+        return entry is None or entry.options.get(CONF_FOLLOW_UP, True) is not False
 
     def _play(self, url: str) -> dict[str, Any]:
         return {

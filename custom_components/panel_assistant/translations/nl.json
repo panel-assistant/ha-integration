@@ -3880,10 +3880,12 @@
         "title": "Spraak",
         "description": "Kies hoe dit paneel zich gedraagt tijdens het luisteren en antwoorden.",
         "data": {
-          "duck_players": "Verlaag het volume van andere spelers in deze ruimte terwijl het paneel luistert"
+          "duck_players": "Verlaag het volume van andere spelers in deze ruimte terwijl het paneel luistert",
+          "assist_follow_up": "Keep listening when Assist asks a question"
         },
         "data_description": {
-          "duck_players": "Mediaspelers van elke integratie die in de ruimte van het paneel afspelen, worden tijdens de spraakinteractie zachter of gedempt en daarna hersteld."
+          "duck_players": "Mediaspelers van elke integratie die in de ruimte van het paneel afspelen, worden tijdens de spraakinteractie zachter of gedempt en daarna hersteld.",
+          "assist_follow_up": "After a reply that asks something back, the panel listens for your answer without the wake word. Turn this off to say the wake word every time."
         }
       },
       "onboarding_check": {

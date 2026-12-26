@@ -3880,10 +3880,12 @@
         "title": "语音",
         "description": "选择此面板在聆听和回答时的行为。",
         "data": {
-          "duck_players": "面板聆听时降低此区域内其他播放器的音量"
+          "duck_players": "面板聆听时降低此区域内其他播放器的音量",
+          "assist_follow_up": "Keep listening when Assist asks a question"
         },
         "data_description": {
-          "duck_players": "在语音交互期间，面板所在区域内正在播放的媒体播放器（来自任何集成）会被调低音量或静音，随后恢复。"
+          "duck_players": "在语音交互期间，面板所在区域内正在播放的媒体播放器（来自任何集成）会被调低音量或静音，随后恢复。",
+          "assist_follow_up": "After a reply that asks something back, the panel listens for your answer without the wake word. Turn this off to say the wake word every time."
         }
       },
       "onboarding_check": {

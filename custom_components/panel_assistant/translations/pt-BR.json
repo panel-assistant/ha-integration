@@ -3880,10 +3880,12 @@
         "title": "Voz",
         "description": "Escolha como este painel se comporta enquanto escuta e responde.",
         "data": {
-          "duck_players": "Reduzir o volume dos outros reprodutores nesta área enquanto o painel escuta"
+          "duck_players": "Reduzir o volume dos outros reprodutores nesta área enquanto o painel escuta",
+          "assist_follow_up": "Keep listening when Assist asks a question"
         },
         "data_description": {
-          "duck_players": "Os reprodutores de mídia de qualquer integração que estejam reproduzindo na área do painel têm o volume reduzido ou são silenciados durante a interação por voz e depois voltam ao volume anterior."
+          "duck_players": "Os reprodutores de mídia de qualquer integração que estejam reproduzindo na área do painel têm o volume reduzido ou são silenciados durante a interação por voz e depois voltam ao volume anterior.",
+          "assist_follow_up": "After a reply that asks something back, the panel listens for your answer without the wake word. Turn this off to say the wake word every time."
         }
       },
       "onboarding_check": {
