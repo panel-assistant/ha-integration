@@ -70,6 +70,7 @@ from .const import (
     NOT_SIGNED_IN_GRACE,
 )
 from .device_setup import async_confirm_awaited_update, async_observe_completion
+from .failure_issues import clear_unreachable_install_failure
 from .failure_store import async_awaited_replacement_pending, async_setup_update_pending
 from .feed_coordinator import DATA_STABLE_RELEASE, StableReleaseCoordinator
 from .foreign_ha import async_retire_left_ha
@@ -1012,6 +1013,7 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
                     ):
                         self._follow_managed_address(session, entry)
                     async_delete_address_issue(self.hass, entry.entry_id)
+                    clear_unreachable_install_failure(self.hass, snapshot.health)
             if (
                 isinstance(health, PanelHealth)
                 and session_unavailable
@@ -1511,6 +1513,7 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
                 health, is_current=proof_current, observed_renderer=None
             )
             async_delete_address_issue(self.hass, self._entry_id)
+            clear_unreachable_install_failure(self.hass, health)
             if not self.connected:
                 sessions = async_get_sessions(self.hass)
                 if health.restart is None:

@@ -22,6 +22,7 @@ from .issue_ids import (
 from .panel_names import panel_display_name
 
 if TYPE_CHECKING:
+    from .client import PanelHealth
     from .install_receipt import InstallJobReceipt
 
 _LOGGER = logging.getLogger(__name__)
@@ -185,6 +186,15 @@ def record_install_failure(hass: HomeAssistant, receipt: InstallJobReceipt) -> N
     hass.async_create_task(record(), eager_start=False)
 
 
+def _install_was_unreachable(event: dict[str, Any]) -> bool:
+    """Whether nothing answered on the panel's port after this install."""
+    receipt = event.get("receipt")
+    return (
+        isinstance(receipt, dict)
+        and receipt.get("result_subcode") == HEALTH_UNREACHABLE_SUBCODE
+    )
+
+
 def raise_install_issue(
     hass: HomeAssistant,
     issue_id: str,
@@ -194,11 +204,7 @@ def raise_install_issue(
 ) -> None:
     """Raise a first install's Repair from the last event of its report."""
     reason = str(event.get("reason"))
-    receipt = event.get("receipt")
-    if (
-        isinstance(receipt, dict)
-        and receipt.get("result_subcode") == HEALTH_UNREACHABLE_SUBCODE
-    ):
+    if _install_was_unreachable(event):
         reason = "health_unreachable"
     _issue(
         hass,
@@ -213,6 +219,37 @@ def raise_install_issue(
 def clear_install_failure(hass: HomeAssistant, receipt: InstallJobReceipt) -> None:
     """A successful install makes its old error obsolete."""
     clear_install_failure_of(hass, receipt.target.adb_serial)
+
+
+def clear_unreachable_install_failure(hass: HomeAssistant, health: PanelHealth) -> None:
+    """The panel its last install could not reach answers Home Assistant again.
+
+    Any other install failure stays: an answer from the app settles none of them.
+    """
+    issue_id = panel_failure_issue_id(f"install:{health.adb_serial}")
+    if (
+        health.adb_serial is None
+        or ir.async_get(hass).async_get_issue(DOMAIN, issue_id) is None
+    ):
+        return
+
+    def unreachable(record: dict[str, Any]) -> bool:
+        # Read from the report: a Try again that failed renames the Repair.
+        installs = [
+            event
+            for event in record.get("events", [])
+            if event.get("kind") == "install"
+        ]
+        return bool(installs) and _install_was_unreachable(installs[-1])
+
+    hass.async_create_task(
+        _failure_store(hass).clear(
+            issue_id,
+            lambda: ir.async_delete_issue(hass, DOMAIN, issue_id),
+            unreachable,
+        ),
+        eager_start=False,
+    )
 
 
 def clear_install_failure_of(hass: HomeAssistant, adb_serial: str) -> None:
