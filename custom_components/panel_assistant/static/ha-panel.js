@@ -16369,7 +16369,7 @@ var Zi = 0, Qi = () => `panel-assistant-${++Zi}`, $i = class extends HTMLElement
 		].includes(m);
 		e.querySelector("#failure").hidden = !v;
 		let y = m === "unreachableBody" || m === "closed" || m === "failed" && l?.code === "panel_unavailable";
-		this.#g.show(y ? s?.connection : void 0, n, t), e.querySelector("#open-report").hidden = !y || !s, this.#x = y, this.#y.render(), e.querySelector("#failure-status").textContent = v ? _.textContent : "", e.querySelector("#next-step").textContent = v ? this.#e[{
+		this.#g.show(y ? s?.connection : void 0, n, t), e.querySelector("#open-report").hidden = !y || !s, this.#x = y || m === "failed", this.#y.render(), e.querySelector("#failure-status").textContent = v ? _.textContent : "", e.querySelector("#next-step").textContent = v ? this.#e[{
 			unreachableBody: "unreachableNext",
 			notLoadedBody: "notLoadedNext",
 			listFailed: "listFailedNext",

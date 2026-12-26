@@ -1032,6 +1032,22 @@ test('Manual shows the text to copy and sends nothing', async t => {
   assert.equal($('#report-message').value, '', 'a copied message does not come back');
 });
 
+test('a reachable panel whose page never speaks sends its connection report', async () => {
+  const hass = fakeHass();
+  hass.handlers[SEND] = () => ({ reference: 'PA-123456', issue_url: ISSUE });
+  const { $, subs } = await mount(hass);
+  subs[0].callback({ kind: 'opened', url: url(TOKEN) });
+  $('#frame').contentDocument = null;
+  $('#frame').contentWindow = frameWindow();
+  $('#frame').fire('load');
+  timeouts.findLast(({ ms }) => ms === 2000).fn();
+  assert.equal($('#failure-status').textContent, SIDEBAR_MESSAGES.failed);
+  $('#ask').fire('click');
+  assert.equal($('#report-disclosure').textContent, SIDEBAR_MESSAGES.reportSendsConnection);
+  $('#send-report').fire('click'); await tick();
+  assert.deepEqual(hass.ws.filter(({ type }) => type === SEND), [{ type: SEND, message: '', entry_id: 'one', connection: true }]);
+});
+
 test('a failed send keeps the message, where Submit tries again and Manual still works', async () => {
   const hass = fakeHass();
   const { $ } = await mount(hass);

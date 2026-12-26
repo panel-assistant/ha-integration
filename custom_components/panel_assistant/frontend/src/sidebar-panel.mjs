@@ -920,7 +920,7 @@ export class PanelAssistantSidebar extends HTMLElement {
       (key === 'failed' && session?.code === 'panel_unavailable');
     this.#connectionDetails.show(showEvidence ? panel?.connection : undefined, messages, language);
     root.querySelector('#open-report').hidden = !showEvidence || !panel;
-    this.#unopened = showEvidence;
+    this.#unopened = showEvidence || key === 'failed';
     this.#report.render();
 
     root.querySelector('#failure-status').textContent = failure ? status.textContent : '';
