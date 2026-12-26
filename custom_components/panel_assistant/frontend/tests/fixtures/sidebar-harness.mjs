@@ -37,6 +37,7 @@ class Element {
   showModal() { this.open = true; }
   close() { this.open = false; }
   focus() {}
+  scrollIntoView() {}
   select() { this.selected = true; }
   // Delegated handlers ask the event target for `tag[data-name]`; rows have no parent links, so only the
   // element itself can match.

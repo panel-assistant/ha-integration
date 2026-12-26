@@ -15714,11 +15714,13 @@ var ki = "https://panel-assistant.io/go/support-report#what-is-in-the-report", A
 			if (this.#n !== e) return;
 			e.error = n ? "reportLoadFailed" : "reportFailed";
 		}
-		e.status = "", this.render(), t({
+		e.status = "", this.render();
+		let i = t({
 			support: "#send-report",
 			manual: "#copy-report",
 			sent: "#report-title"
-		}[e.step]).focus();
+		}[e.step]);
+		i.focus(), i.scrollIntoView({ block: "nearest" });
 	}
 	async #o(e, t) {
 		let n = this.#n;

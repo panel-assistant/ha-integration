@@ -137,7 +137,11 @@ export class ReportDialog {
     report.status = '';
     this.render();
     // Submit was disabled meanwhile, which drops the keyboard focus.
-    get({ support: '#send-report', manual: '#copy-report', sent: '#report-title' }[report.step]).focus();
+    const next = get({ support: '#send-report', manual: '#copy-report', sent: '#report-title' }[report.step]);
+    next.focus();
+    // A quick reply finds Submit still focused, and focusing it again scrolls nothing: on a small panel
+    // the error that just appeared would push both out of view.
+    next.scrollIntoView({ block: 'nearest' });
   }
 
   async #copy(text, select) {
