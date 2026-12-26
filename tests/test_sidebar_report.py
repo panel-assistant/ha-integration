@@ -210,6 +210,24 @@ async def test_a_working_panel_sends_the_configure_report_with_the_message(
     )
 
 
+async def test_a_panel_that_is_not_loaded_still_sends_and_copies(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    unreachable_entry: MockConfigEntry,
+    aioclient_mock: AiohttpClientMocker,
+) -> None:
+    assert await hass.config_entries.async_unload(unreachable_entry.entry_id)
+    client = await hass_ws_client(hass)
+    request = {"entry_id": unreachable_entry.entry_id, "message": "Help"}
+    with patch.object(
+        HaPaneldClient, "async_get_diag", AsyncMock(side_effect=CannotConnectError())
+    ):
+        upload = await _ask(client, aioclient_mock, request)
+    assert "message: Help\n" in upload
+    assert "\nreport.kind: panel\n" in upload
+    assert (await _copy(client, request)).startswith("Help\n\n")
+
+
 async def test_without_a_panel_only_the_message_and_versions_go(
     hass: HomeAssistant,
     hass_ws_client: WsClientFactory,

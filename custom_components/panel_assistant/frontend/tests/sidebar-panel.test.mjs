@@ -1048,6 +1048,29 @@ test('a reachable panel whose page never speaks sends its connection report', as
   assert.deepEqual(hass.ws.filter(({ type }) => type === SEND), [{ type: SEND, message: '', entry_id: 'one', connection: true }]);
 });
 
+// Home Assistant refuses a connection report on a panel that is not loaded, so it must never be asked for one.
+test('every way a page can fail asks for the report Home Assistant can make', async () => {
+  const sessions = {
+    opening: () => {},
+    closed: sub => sub.callback({ kind: 'closed', reason: 'entry_unloaded' }),
+    failed: sub => sub.callback({ kind: 'opened', url: 'https://evil.example/' }),
+  };
+  for (const [name, happen] of Object.entries(sessions)) for (const state of ['reachable', 'unreachable', 'restarting', 'not_loaded']) {
+    const hass = fakeHass();
+    hass.handlers[SEND] = () => ({ reference: 'PA-123456', issue_url: ISSUE });
+    const { $, subs } = await mount(hass);
+    happen(subs[0]);
+    if (state !== 'reachable') await hass.push([{ ...row('one', state), ...(state === 'restarting' ? { reason: 'update' } : {}) }]);
+    $('#ask').fire('click');
+    const drawn = $('#report-disclosure').textContent;
+    $('#send-report').fire('click'); await tick();
+    const [{ connection }] = hass.ws.filter(({ type }) => type === SEND);
+    const expected = state === 'unreachable' || (state !== 'not_loaded' && name === 'closed') || (state === 'reachable' && name === 'failed');
+    assert.equal(connection, expected, `${name}, ${state}`);
+    assert.equal(drawn, SIDEBAR_MESSAGES[expected ? 'reportSendsConnection' : 'reportSendsPanel'], `${name}, ${state}`);
+  }
+});
+
 test('a failed send keeps the message, where Submit tries again and Manual still works', async () => {
   const hass = fakeHass();
   const { $ } = await mount(hass);
