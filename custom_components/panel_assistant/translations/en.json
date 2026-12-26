@@ -3398,7 +3398,7 @@
           },
           "confirm": {
             "title": "Remove Panel Assistant from {panel}",
-            "description": "The removal request can wait and leaves the panel as it is until you confirm.\n\nIf you remove Panel Assistant, it hands the home screen back, restores the vendor apps and settings it changed, and uninstalls itself. Its on-panel settings are deleted, its dashboard stops showing, and the panel is deleted from Home Assistant.\n\n1. Read [what removal can do to this panel]({risks_url}). Some panels lose access to Android Settings or network debugging, which may prevent reinstalling the app without opening the panel.\n2. Submit this form to confirm removal.\n\nIf you want to keep the app, close this dialog and cancel the removal request.\n\n[Learn more]({learn_more_url})",
+            "description": "The removal request can wait and leaves the panel as it is until you confirm.\n\nIf you remove Panel Assistant, it hands the home screen back, restores the vendor apps and settings it changed, removes any WebView update it installed (leaving other WebView installations alone), and uninstalls itself. Its on-panel settings are deleted, its dashboard stops showing, and the panel is deleted from Home Assistant. Uninstalling Panel Assistant from Android Settings or deleting this panel in Home Assistant does not remove a WebView update.\n\n1. Read [what removal can do to this panel]({risks_url}). Some panels lose access to Android Settings or network debugging, which may prevent reinstalling the app without opening the panel.\n2. Submit this form to confirm removal.\n\nIf you want to keep the app, close this dialog and cancel the removal request.\n\n[Learn more]({learn_more_url})",
             "data": {
               "after_failure": "What to do now"
             },
@@ -3467,6 +3467,8 @@
           "removal_session_required": "Wait for the panel to reconnect to Home Assistant, then try again. If it stays disconnected, restart the panel manually.",
           "removal_app_unreachable": "The Panel Assistant app on the panel did not answer, so Home Assistant could not confirm that the panel's own home screen and settings were put back. Nothing was removed. Open Panel Assistant on the panel, then try again. If the panel does not respond, restart it, and unlock it if it has a screen lock.",
           "removal_remove_failed": "The panel already has its home screen back, but Panel Assistant could not be removed completely. Try again: a retry finishes what is left.",
+          "removal_webview_rollback_failed": "Panel Assistant was removed from the panel, but the WebView update it installed could not be removed or the panel's built-in WebView did not come back ready to use. Try again: a retry checks the panel and finishes what is left.",
+          "removal_webview_rollback_unknown": "Panel Assistant was removed from the panel, but Home Assistant lost contact with the panel before confirming that its WebView update was removed. Check that the panel is on and connected to your network, then try again.",
           "send_failed": "The report could not be sent. Select Submit to try again, or choose Manual to copy the report yourself."
         },
         "abort": {
@@ -3896,7 +3898,7 @@
       },
       "remove_app": {
         "title": "Remove Panel Assistant from {panel}",
-        "description": "Panel Assistant restores the panel's home screen and the vendor apps and settings it changed, then uninstalls itself and deletes this panel from Home Assistant. Its settings on the panel are deleted.\n\nOn some panels and firmware versions, removing it leaves no way back to Android Settings or network debugging, so the app could not be installed again without opening the panel. Read [what removal can do to this panel]({risks_url}) before you select Submit."
+        "description": "Panel Assistant restores the panel's home screen, the vendor apps and settings it changed, and removes any WebView update it installed (leaving other WebView installations alone), then uninstalls itself and deletes this panel from Home Assistant. Its settings on the panel are deleted. Uninstalling Panel Assistant from Android Settings or deleting this panel in Home Assistant does not remove a WebView update.\n\nOn some panels and firmware versions, removing it leaves no way back to Android Settings or network debugging, so the app could not be installed again without opening the panel. Read [what removal can do to this panel]({risks_url}) before you select Submit."
       },
       "owner_report": {
         "title": "Share hardware details",
@@ -4024,6 +4026,8 @@
       "removal_session_required": "Wait for the panel to reconnect to Home Assistant, then try again. If it stays disconnected, restart the panel manually.",
       "removal_app_unreachable": "The Panel Assistant app on the panel did not answer, so Home Assistant could not confirm that the panel's own home screen and settings were put back. Nothing was removed. Open Panel Assistant on the panel, then try again. If the panel does not respond, restart it, and unlock it if it has a screen lock.",
       "removal_remove_failed": "The panel already has its home screen back, but Panel Assistant could not be removed completely. Try again: a retry finishes what is left.",
+      "removal_webview_rollback_failed": "Panel Assistant was removed from the panel, but the WebView update it installed could not be removed or the panel's built-in WebView did not come back ready to use. Try again: a retry checks the panel and finishes what is left.",
+      "removal_webview_rollback_unknown": "Panel Assistant was removed from the panel, but Home Assistant lost contact with the panel before confirming that its WebView update was removed. Check that the panel is on and connected to your network, then try again.",
       "panel_not_connected": "The panel hasn't connected yet. Finish the steps on its setup page, then select Done again.",
       "send_failed": "The report could not be sent. Select Submit to try again, or choose Manual to copy the report yourself.",
       "replacement_busy": "Home Assistant is still saving the last change to this panel, or the panel is being updated. Wait a minute, then try again.",

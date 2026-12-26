@@ -157,6 +157,9 @@ CONF_DEVICE_SETUP_AWAITS = "device_setup_awaits"
 # cleared a Repair for an unfinished WebView step alone. That transaction does
 # not raise the Repair again; any other one does.
 CONF_WEBVIEW_DISMISSED = "webview_dismissed"
+# Durable mirror of the panel's bounded WebView rollback ownership record,
+# retained across app uninstall until Remove from this panel settles rollback.
+CONF_WEBVIEW_OWNERSHIP = "webview_ownership"
 # Set together, only when an install Panel Assistant ran succeeds, and each
 # cleared once its default from the panel's previous setup is applied: the
 # card's Area and the offer of left-over apps. Updates and skips never set them.

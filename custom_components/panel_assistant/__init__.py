@@ -158,6 +158,7 @@ from .voice_settings import async_setup_voice_settings
 from .voice_stream import async_get_voice_stream, async_setup_voice_stream
 from .wake_clips import async_get_wake_clips, async_setup_wake_clips
 from .wake_words import async_delete_wake_word_issues
+from .webview_ownership import async_adopt_pending_webview_ownership
 
 PLATFORMS = [Platform.SENSOR, Platform.UPDATE, *NATIVE_ONLY_PLATFORMS]
 # Panels are config entries. YAML can configure an optional build feed. The legacy
@@ -561,6 +562,7 @@ async def _async_setup_entry(hass: HomeAssistant, entry: HaPaneldConfigEntry) ->
         raise ConfigEntryNotReady(
             translation_domain=DOMAIN, translation_key="panel_identity_conflict"
         )
+    await async_adopt_pending_webview_ownership(hass, entry)
     if answered and coordinator.data is not None:
         await _async_reconcile_install_receipt(
             hass, entry, address.stored_value, coordinator.data.health

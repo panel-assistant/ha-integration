@@ -16618,7 +16618,7 @@ function ka(e) {
 	});
 }
 // src/ha-release-handoff.mjs
-var Aa = "/api/panel_assistant/usb/release", ja = "/api/panel_assistant/usb/handover", Ma = "/api/panel_assistant/usb/adb_key", Na = "/api/panel_assistant/usb/webview_admit", Pa = "/api/panel_assistant/usb/wifi", Fa = 35e3, Ia = /(?:[0-9]{1,3}\.){3}[0-9]{1,3}(?::[1-9][0-9]{0,4})?/, La = /[a-z_]{1,48}/, Ra = 67108864, za = 18e5, Ba = [
+var Aa = "/api/panel_assistant/usb/release", ja = "/api/panel_assistant/usb/handover", Ma = "/api/panel_assistant/usb/adb_key", Na = "/api/panel_assistant/usb/webview_admit", Pa = "/api/panel_assistant/usb/webview_mirror", Fa = "/api/panel_assistant/usb/wifi", Ia = 35e3, La = /(?:[0-9]{1,3}\.){3}[0-9]{1,3}(?::[1-9][0-9]{0,4})?/, Ra = /[a-z_]{1,48}/, za = 67108864, Ba = 18e5, Va = [
 	"id",
 	"tag",
 	"checksum",
@@ -16627,27 +16627,27 @@ var Aa = "/api/panel_assistant/usb/release", ja = "/api/panel_assistant/usb/hand
 	"descriptor_signature",
 	"apk_size",
 	"apk_sha256"
-], Va = [
+], Ha = [
 	"id",
 	"tag",
 	"feed",
 	"feed_signature",
 	"apk_size",
 	"apk_sha256"
-], Ha = 8192, Ua = Math.ceil(la / 3) * 4 + Ha, Wa = class extends Error {
+], Ua = 8192, Wa = Math.ceil(la / 3) * 4 + Ua, Ga = class extends Error {
 	constructor(e) {
 		super(e), this.name = "HandoffError", this.code = e;
 	}
 };
 function $(e, t = "invalid_response") {
-	if (!e) throw new Wa(t);
+	if (!e) throw new Ga(t);
 }
-function Ga(e, t, n = !1) {
+function Ka(e, t, n = !1) {
 	$(typeof e == "string" && e.length <= Math.ceil(t / 3) * 4 && Z(/(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?/, e));
 	let r = atob(e);
 	return $(btoa(r) === e && r.length > 0 && (n ? r.length === t : r.length <= t)), Uint8Array.from(r, (e) => e.charCodeAt(0));
 }
-async function Ka(e, t, n, r = null) {
+async function qa(e, t, n, r = null) {
 	$(e.status === 200 && !e.redirected && e.body);
 	let i = e.headers.get("content-length");
 	if (i !== null) {
@@ -16672,7 +16672,7 @@ async function Ka(e, t, n, r = null) {
 		n.removeEventListener("abort", o), o(), a.releaseLock();
 	}
 }
-function qa(e, t, n, r, i) {
+function Ja(e, t, n, r, i) {
 	let a = () => {
 		try {
 			t.postMessage({
@@ -16686,19 +16686,19 @@ function qa(e, t, n, r, i) {
 		e.source === t && e.origin === n && e.data?.type === "ha-paneld/usb-ready" && e.data.nonce === r && a();
 	}), a();
 }
-function Ja(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () => {}, windowObject: o = window, timeoutMs: s = 3e5 } = {}) {
+function Ya(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () => {}, windowObject: o = window, timeoutMs: s = 3e5 } = {}) {
 	let c, l, u = new Promise((e, t) => {
 		c = e, l = t;
 	}), d = new AbortController(), f = !1, p, m, h, g, _ = !1, v = !1, y, b, x, S, C, w = !1, T = !1, E = (e) => {
-		clearInterval(S), clearTimeout(C), y = void 0, o.removeEventListener("message", se), o.removeEventListener("pagehide", k), T || !p || p.closed || (T = !0, qa(o, p, h, g, e));
+		clearInterval(S), clearTimeout(C), y = void 0, o.removeEventListener("message", ce), o.removeEventListener("pagehide", k), T || !p || p.closed || (T = !0, Ja(o, p, h, g, e));
 	}, D = (e) => {
 		try {
 			i(e);
 		} catch {}
 	}, O = (e = null) => {
-		f || (f = !0, d.abort(), clearTimeout(m), D(e ?? "verified"), e ? (E(e), l(new Wa(e))) : (S = setInterval(() => {
+		f || (f = !0, d.abort(), clearTimeout(m), D(e ?? "verified"), e ? (E(e), l(new Ga(e))) : (S = setInterval(() => {
 			p.closed && E("window_closed");
-		}, 2e3), C = setTimeout(() => E("expired"), za), c()));
+		}, 2e3), C = setTimeout(() => E("expired"), Ba), c()));
 	}, k = () => {
 		O("cancelled"), E("cancelled");
 	};
@@ -16713,24 +16713,24 @@ function Ja(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 				signal: d.signal
 			});
 			$(!f, "cancelled"), $(t.headers.get("content-type")?.split(";")[0].trim() === "application/json");
-			let r = await Ka(t, Ua, d.signal), i;
+			let r = await qa(t, Wa, d.signal), i;
 			try {
 				i = JSON.parse(await r.text());
 			} catch {
-				throw new Wa("invalid_response");
+				throw new Ga("invalid_response");
 			}
 			let a = ya(i?.tag);
-			$(a || r.size <= Ha), $(!f, "cancelled"), $(Q(i, a ? Va : Ba) && Z(/[0-9a-f]{32}/, i.id) && typeof i.tag == "string" && i.tag.length <= 64 && (n === null ? _a(i.tag) || ya(i.tag) : i.tag === n) && Z(/[0-9a-f]{64}/, i.apk_sha256) && Number.isSafeInteger(i.apk_size) && i.apk_size > 0 && i.apk_size <= Ra);
+			$(a || r.size <= Ua), $(!f, "cancelled"), $(Q(i, a ? Ha : Va) && Z(/[0-9a-f]{32}/, i.id) && typeof i.tag == "string" && i.tag.length <= 64 && (n === null ? _a(i.tag) || ya(i.tag) : i.tag === n) && Z(/[0-9a-f]{64}/, i.apk_sha256) && Number.isSafeInteger(i.apk_size) && i.apk_size > 0 && i.apk_size <= za);
 			let o = a ? {
 				tag: i.tag,
-				feed: Ga(i.feed, la),
-				feedSignature: Ga(i.feed_signature, 256, !0)
+				feed: Ka(i.feed, la),
+				feedSignature: Ka(i.feed_signature, 256, !0)
 			} : {
 				tag: i.tag,
-				checksum: Ga(i.checksum, 512),
-				checksumSignature: Ga(i.checksum_signature, 256, !0),
-				descriptor: Ga(i.descriptor, 4096),
-				descriptorSignature: Ga(i.descriptor_signature, 256, !0)
+				checksum: Ka(i.checksum, 512),
+				checksumSignature: Ka(i.checksum_signature, 256, !0),
+				descriptor: Ka(i.descriptor, 4096),
+				descriptorSignature: Ka(i.descriptor_signature, 256, !0)
 			};
 			D("downloading"), $(!f, "cancelled");
 			let s = await e.fetchWithAuth(`${Aa}/${i.id}/apk`, {
@@ -16739,7 +16739,7 @@ function Ja(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 				signal: d.signal
 			});
 			$(!f, "cancelled");
-			let c = await Ka(s, Ra, d.signal, i.apk_size);
+			let c = await qa(s, za, d.signal, i.apk_size);
 			$(!f && !p.closed, "window_closed"), v = !0, x = b = i.apk_sha256, y = {
 				type: "ha-paneld/usb-bundle",
 				nonce: g,
@@ -16747,7 +16747,7 @@ function Ja(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 				apk: c
 			}, p.postMessage(y, h), D("verifying");
 		} catch (e) {
-			O(e instanceof Wa ? e.code : "delivery_failed");
+			O(e instanceof Ga ? e.code : "delivery_failed");
 		}
 	}
 	let j, ee, M = !1;
@@ -16776,7 +16776,7 @@ function Ja(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 			let r = AbortSignal.timeout(s), i = await te(t.panel, r), a = Object.hasOwn(i, "renderer_manifest");
 			if ($((a ? i.default_sha256 : i.apk_sha256) === x), a) {
 				$(Sa(i.renderer_abi) && i.renderer_abi === t.panel.abis[0] && Z(/[0-9a-f]{64}/, i.apk_sha256) && Number.isSafeInteger(i.apk_size) && i.apk_size > 0 && i.apk_size <= 268435456);
-				let a = Ga(i.renderer_manifest, ba), o = Ga(i.renderer_signature, 256, !0), s = await Ka(await e.fetchWithAuth(`${Aa}/${i.id}/apk`, {
+				let a = Ka(i.renderer_manifest, ba), o = Ka(i.renderer_signature, 256, !0), s = await qa(await e.fetchWithAuth(`${Aa}/${i.id}/apk`, {
 					method: "GET",
 					redirect: "error",
 					signal: r
@@ -16808,7 +16808,7 @@ function Ja(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 			signal: r
 		});
 		$(i.headers.get("content-type")?.split(";")[0].trim() === "application/json");
-		let a = ya(y.bundle.tag), o = a ? Ua : Ha, s = await Ka(i, t ? o + Math.ceil(ba / 3) * 4 : o, r), c = JSON.parse(await s.text()), l = a ? Va : Ba;
+		let a = ya(y.bundle.tag), o = a ? Wa : Ua, s = await qa(i, t ? o + Math.ceil(ba / 3) * 4 : o, r), c = JSON.parse(await s.text()), l = a ? Ha : Va;
 		return $(Q(c, t && Object.hasOwn(c, "renderer_manifest") ? [
 			...l,
 			"renderer_manifest",
@@ -16847,7 +16847,7 @@ function Ja(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 			"type",
 			"nonce",
 			"address"
-		]) || !Z(Ia, t.address) || Number(t.address.split(":")[1] ?? 8888) > 65535) return;
+		]) || !Z(La, t.address) || Number(t.address.split(":")[1] ?? 8888) > 65535) return;
 		w = !0;
 		let n = (e, t = {}) => {
 			try {
@@ -16866,9 +16866,9 @@ function Ja(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 				headers: { "Content-Type": "application/json" },
 				body: JSON.stringify({ address: t.address }),
 				redirect: "error",
-				signal: AbortSignal.timeout(Fa)
+				signal: AbortSignal.timeout(Ia)
 			}), o = await n.json().catch(() => null), s = n.status === 200 ? o?.outcome : o?.error;
-			r = Z(La, s) ? s : `http_${n.status}`, n.status === 200 && (i = ia(o?.display)), n.status === 200 && o?.registration === "added_to_another_home_assistant" && (a = o.registration);
+			r = Z(Ra, s) ? s : `http_${n.status}`, n.status === 200 && (i = ia(o?.display)), n.status === 200 && o?.registration === "added_to_another_home_assistant" && (a = o.registration);
 		} catch {
 			r = "request_failed";
 		} finally {
@@ -16922,7 +16922,7 @@ function Ja(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 				redirect: "error",
 				signal: AbortSignal.timeout(Math.min(s, 1e4))
 			}), a = n.status === 200 ? await n.json().catch(() => null) : null;
-			a && typeof a.admitted == "boolean" && (r = a.admitted, i = r ? null : Z(La, a.reason) ? a.reason : "policy_unavailable");
+			a && typeof a.admitted == "boolean" && (r = a.admitted, i = r ? null : Z(Ra, a.reason) ? a.reason : "policy_unavailable");
 		} catch {}
 		if (y && !p.closed) try {
 			p.postMessage({
@@ -16935,6 +16935,40 @@ function Ja(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 		} catch {}
 	}
 	async function oe(t) {
+		let n = (e) => e === null || Z(/[0-9a-f]{64}/, e);
+		if (!f || !y || p.closed || !Q(t, [
+			"type",
+			"nonce",
+			"requestId",
+			"observation",
+			"identity"
+		]) || !Z(/[0-9a-f]{32}/, t.requestId) || !t.observation || typeof t.observation != "object" || Array.isArray(t.observation) || !t.identity || typeof t.identity != "object" || Array.isArray(t.identity) || !Q(t.identity, ["discovery_id", "legacy_discovery_id"]) || !n(t.identity.discovery_id) || !n(t.identity.legacy_discovery_id)) return;
+		let r = !1, i = 0, a = null;
+		try {
+			let n = await e.fetchWithAuth(Pa, {
+				method: "POST",
+				headers: { "Content-Type": "application/json" },
+				body: JSON.stringify({
+					observation: t.observation,
+					identity: t.identity
+				}),
+				redirect: "error",
+				signal: AbortSignal.timeout(Math.min(s, 1e4))
+			}), o = n.status === 200 ? await n.json().catch(() => null) : null;
+			o && o.mirrored === !0 && Number.isSafeInteger(o.revision) && o.revision >= 1 && typeof o.panel_id == "string" && Z(/[0-9a-f]{64}/, o.panel_id) && (r = !0, i = o.revision, a = o.panel_id);
+		} catch {}
+		if (y && !p.closed) try {
+			p.postMessage({
+				type: "ha-paneld/usb-webview-mirror-result",
+				nonce: g,
+				requestId: t.requestId,
+				mirrored: r,
+				revision: i,
+				panel_id: a
+			}, h);
+		} catch {}
+	}
+	async function se(t) {
 		let n = t.type === "ha-paneld/usb-wifi-save", r = n ? [
 			"type",
 			"nonce",
@@ -16967,7 +17001,7 @@ function Ja(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 				if (!e) throw Error("invalid_wifi");
 				r.headers = { "Content-Type": "application/json" }, r.body = JSON.stringify(e);
 			}
-			let o = await e.fetchWithAuth(Pa, r);
+			let o = await e.fetchWithAuth(Fa, r);
 			if (i === "GET" && o.status === 200) {
 				let e = await o.json().catch(() => null);
 				a = {
@@ -16985,8 +17019,8 @@ function Ja(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 			}, h);
 		} catch {}
 	}
-	function se(e) {
-		e.source === p && e.origin === h && (e.data?.type === "ha-paneld/usb-adb-key" && e.data.nonce === g && Q(e.data, ["type", "nonce"]) ? f && ie() : (e.data?.type === "ha-paneld/usb-wifi-get" || e.data?.type === "ha-paneld/usb-wifi-save" || e.data?.type === "ha-paneld/usb-wifi-clear") && e.data.nonce === g ? oe(e.data) : e.data?.type === "ha-paneld/usb-webview-admit" && e.data.nonce === g ? ae(e.data) : e.data?.type === "ha-paneld/usb-renderer" && e.data.nonce === g ? N(e.data) : e.data?.type === "ha-paneld/usb-admission" && e.data.nonce === g ? ne(e.data) : e.data?.type === "ha-paneld/usb-handover" && e.data.nonce === g ? re(e.data) : e.data?.type === "ha-paneld/usb-ready" && e.data.nonce === g ? Q(e.data, [
+	function ce(e) {
+		e.source === p && e.origin === h && (e.data?.type === "ha-paneld/usb-adb-key" && e.data.nonce === g && Q(e.data, ["type", "nonce"]) ? f && ie() : (e.data?.type === "ha-paneld/usb-wifi-get" || e.data?.type === "ha-paneld/usb-wifi-save" || e.data?.type === "ha-paneld/usb-wifi-clear") && e.data.nonce === g ? se(e.data) : e.data?.type === "ha-paneld/usb-webview-admit" && e.data.nonce === g ? ae(e.data) : e.data?.type === "ha-paneld/usb-webview-mirror" && e.data.nonce === g ? oe(e.data) : e.data?.type === "ha-paneld/usb-renderer" && e.data.nonce === g ? N(e.data) : e.data?.type === "ha-paneld/usb-admission" && e.data.nonce === g ? ne(e.data) : e.data?.type === "ha-paneld/usb-handover" && e.data.nonce === g ? re(e.data) : e.data?.type === "ha-paneld/usb-ready" && e.data.nonce === g ? Q(e.data, [
 			"type",
 			"nonce",
 			"webviewAdmit",
@@ -17011,9 +17045,9 @@ function Ja(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 			ha_origin: o.location.origin,
 			nonce: g,
 			rc: n ?? ""
-		}).toString(), o.addEventListener("message", se), o.addEventListener("pagehide", k), p = o.open(i.href, "_blank"), $(p, "popup_blocked"), m = setTimeout(() => O("timeout"), s), D("waiting");
+		}).toString(), o.addEventListener("message", ce), o.addEventListener("pagehide", k), p = o.open(i.href, "_blank"), $(p, "popup_blocked"), m = setTimeout(() => O("timeout"), s), D("waiting");
 	} catch (e) {
-		O(e instanceof Wa ? e.code : "invalid_request");
+		O(e instanceof Ga ? e.code : "invalid_request");
 	}
 	return {
 		completion: u,
@@ -17021,28 +17055,28 @@ function Ja(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 	};
 }
 // src/release-catalog.mjs
-var Ya = 30, Xa = 500, Za = 131072;
-function Qa(e) {
+var Xa = 30, Za = 500, Qa = 131072;
+function $a(e) {
 	if (!e) throw Error("Invalid release catalogue");
 }
-var $a = 128, eo = (e) => ya(e.tag) && typeof e.prerelease == "boolean" && typeof e.name == "string" && e.name.length > 0 && e.name.length <= $a;
-function to(e) {
-	Qa(Q(e, ["releases"]) && Array.isArray(e.releases) && e.releases.length <= 530);
+var eo = 128, to = (e) => ya(e.tag) && typeof e.prerelease == "boolean" && typeof e.name == "string" && e.name.length > 0 && e.name.length <= eo;
+function no(e) {
+	$a(Q(e, ["releases"]) && Array.isArray(e.releases) && e.releases.length <= 530);
 	let t = /* @__PURE__ */ new Set(), n = 0, r = 0;
 	return Object.freeze(e.releases.map((e) => Q(e, [
 		"tag",
 		"prerelease",
 		"name"
-	]) ? (Qa(eo(e) && !t.has(e.tag) && ++r <= Xa), t.add(e.tag), Object.freeze({
+	]) ? ($a(to(e) && !t.has(e.tag) && ++r <= Za), t.add(e.tag), Object.freeze({
 		tag: e.tag,
 		prerelease: e.prerelease,
 		name: e.name
-	})) : (Qa(Q(e, ["tag", "prerelease"]) && typeof e.prerelease == "boolean" && (e.prerelease ? ga(e.tag) : ha(e.tag)) && !t.has(e.tag) && ++n <= Ya), t.add(e.tag), Object.freeze({
+	})) : ($a(Q(e, ["tag", "prerelease"]) && typeof e.prerelease == "boolean" && (e.prerelease ? ga(e.tag) : ha(e.tag)) && !t.has(e.tag) && ++n <= Xa), t.add(e.tag), Object.freeze({
 		tag: e.tag,
 		prerelease: e.prerelease
 	}))));
 }
-async function no(e, { signal: t, timeoutMs: n = 725e3 } = {}) {
+async function ro(e, { signal: t, timeoutMs: n = 725e3 } = {}) {
 	let r = new AbortController(), i = () => r.abort();
 	t?.addEventListener("abort", i, { once: !0 }), t?.aborted && i();
 	let a = setTimeout(i, n), o, s = new Promise((e, t) => {
@@ -17050,22 +17084,22 @@ async function no(e, { signal: t, timeoutMs: n = 725e3 } = {}) {
 	});
 	r.signal.addEventListener("abort", o, { once: !0 });
 	try {
-		return Qa(!r.signal.aborted), await Promise.race([s, (async () => {
+		return $a(!r.signal.aborted), await Promise.race([s, (async () => {
 			let t = await e.fetchWithAuth("/api/panel_assistant/usb/releases", {
 				method: "GET",
 				redirect: "error",
 				signal: r.signal
 			});
-			Qa(t.headers.get("content-type")?.split(";")[0].trim() === "application/json");
-			let n = await Ka(t, Za, r.signal);
-			return to(JSON.parse(await n.text()));
+			$a(t.headers.get("content-type")?.split(";")[0].trim() === "application/json");
+			let n = await qa(t, Qa, r.signal);
+			return no(JSON.parse(await n.text()));
 		})()]);
 	} finally {
 		clearTimeout(a), t?.removeEventListener("abort", i), r.signal.removeEventListener("abort", o), r.abort();
 	}
 }
 // src/ha-install-panel.mjs
-var ro = class extends HTMLElement {
+var io = class extends HTMLElement {
 	#e;
 	get #t() {
 		return u("haInstall", this.#e?.language);
@@ -17132,7 +17166,7 @@ var ro = class extends HTMLElement {
 		let n = new AbortController();
 		this.#c = n;
 		try {
-			let e = await no(this.#e, { signal: n.signal });
+			let e = await ro(this.#e, { signal: n.signal });
 			if (this.#c !== n) return;
 			this.#u = e, this.#l = e.length ? "ready" : "empty";
 			let t = this.shadowRoot.querySelector("#release-choices");
@@ -17175,7 +17209,7 @@ var ro = class extends HTMLElement {
 		if (!(e === "" ? this.#u[0] : this.#u.find((t) => t.tag === e)) || !this.isConnected || this.#i) return;
 		this.#o?.cancel(), this.#o = void 0;
 		let t;
-		t = Ja(this.#e, this.#r ?? this.#n?.config?.installer_url, {
+		t = Ya(this.#e, this.#r ?? this.#n?.config?.installer_url, {
 			rcTag: e || null,
 			language: a(this.#e?.language),
 			onState: (e) => {
@@ -17188,4 +17222,4 @@ var ro = class extends HTMLElement {
 		});
 	}
 };
-customElements.get("panel-assistant-usb-install") || customElements.define("panel-assistant-usb-install", ro);
+customElements.get("panel-assistant-usb-install") || customElements.define("panel-assistant-usb-install", io);

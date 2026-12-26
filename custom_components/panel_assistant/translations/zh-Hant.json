@@ -3420,6 +3420,8 @@
           "removal_session_required": "請等面板重新連線到 Home Assistant，再試一次。如果面板持續離線，請手動重新啟動面板。",
           "removal_app_unreachable": "面板上的 Panel Assistant 應用程式沒有回應，因此 Home Assistant 無法確認面板原有的主畫面和設定是否已還原。未移除任何項目。請在面板上開啟 Panel Assistant，然後再試一次。如果面板沒有回應，請重新啟動面板，如果設有螢幕鎖定，請將面板解鎖。",
           "removal_remove_failed": "The panel already has its home screen back, but Panel Assistant could not be removed completely. Try again: a retry finishes what is left.",
+          "removal_webview_rollback_failed": "Panel Assistant was removed from the panel, but the WebView update it installed could not be removed or the panel's built-in WebView did not come back ready to use. Try again: a retry checks the panel and finishes what is left.",
+          "removal_webview_rollback_unknown": "Panel Assistant was removed from the panel, but Home Assistant lost contact with the panel before confirming that its WebView update was removed. Check that the panel is on and connected to your network, then try again.",
           "send_failed": "The report could not be sent. Select Submit to try again, or choose Manual to copy the report yourself."
         },
         "abort": {
@@ -4024,6 +4026,8 @@
       "removal_session_required": "請等面板重新連線至 Home Assistant，再試一次。如果面板仍未連線，請手動重新啟動面板。",
       "removal_app_unreachable": "面板上的 Panel Assistant 應用程式沒有回應，因此 Home Assistant 無法確認面板原有的主畫面和設定是否已還原。未移除任何項目。請在面板上開啟 Panel Assistant，然後再試一次。如果面板沒有回應，請重新啟動面板，如果設有螢幕鎖定，請將面板解鎖。",
       "removal_remove_failed": "The panel already has its home screen back, but Panel Assistant could not be removed completely. Try again: a retry finishes what is left.",
+      "removal_webview_rollback_failed": "Panel Assistant was removed from the panel, but the WebView update it installed could not be removed or the panel's built-in WebView did not come back ready to use. Try again: a retry checks the panel and finishes what is left.",
+      "removal_webview_rollback_unknown": "Panel Assistant was removed from the panel, but Home Assistant lost contact with the panel before confirming that its WebView update was removed. Check that the panel is on and connected to your network, then try again.",
       "panel_not_connected": "面板還未連線。請在面板的設定頁面完成各個步驟，再次選取「完成」。",
       "send_failed": "The report could not be sent. Select Submit to try again, or choose Manual to copy the report yourself.",
       "replacement_busy": "Home Assistant is still saving the last change to this panel, or the panel is being updated. Wait a minute, then try again.",

@@ -3420,6 +3420,8 @@
           "removal_session_required": "Vent, til panelet igen har forbindelse til Home Assistant, og prøv så igen. Hvis det stadig er afbrudt, skal du genstarte panelet manuelt.",
           "removal_app_unreachable": "Panel Assistant-appen på panelet svarede ikke, så Home Assistant kunne ikke bekræfte, at panelets egen startskærm og indstillinger var blevet gendannet. Intet blev fjernet. Åbn Panel Assistant på panelet, og prøv derefter igen. Hvis panelet ikke reagerer, skal du genstarte det og låse det op, hvis det har skærmlås.",
           "removal_remove_failed": "The panel already has its home screen back, but Panel Assistant could not be removed completely. Try again: a retry finishes what is left.",
+          "removal_webview_rollback_failed": "Panel Assistant was removed from the panel, but the WebView update it installed could not be removed or the panel's built-in WebView did not come back ready to use. Try again: a retry checks the panel and finishes what is left.",
+          "removal_webview_rollback_unknown": "Panel Assistant was removed from the panel, but Home Assistant lost contact with the panel before confirming that its WebView update was removed. Check that the panel is on and connected to your network, then try again.",
           "send_failed": "The report could not be sent. Select Submit to try again, or choose Manual to copy the report yourself."
         },
         "abort": {
@@ -4024,6 +4026,8 @@
       "removal_session_required": "Vent, til panelet igen har forbindelse til Home Assistant, og prøv så igen. Hvis det stadig er afbrudt, skal du genstarte panelet manuelt.",
       "removal_app_unreachable": "Panel Assistant-appen på panelet svarede ikke, så Home Assistant kunne ikke bekræfte, at panelets egen startskærm og indstillinger var blevet gendannet. Intet blev fjernet. Åbn Panel Assistant på panelet, og prøv derefter igen. Hvis panelet ikke reagerer, skal du genstarte det og låse det op, hvis det har skærmlås.",
       "removal_remove_failed": "The panel already has its home screen back, but Panel Assistant could not be removed completely. Try again: a retry finishes what is left.",
+      "removal_webview_rollback_failed": "Panel Assistant was removed from the panel, but the WebView update it installed could not be removed or the panel's built-in WebView did not come back ready to use. Try again: a retry checks the panel and finishes what is left.",
+      "removal_webview_rollback_unknown": "Panel Assistant was removed from the panel, but Home Assistant lost contact with the panel before confirming that its WebView update was removed. Check that the panel is on and connected to your network, then try again.",
       "panel_not_connected": "Panelet har endnu ikke oprettet forbindelse. Gennemfør trinnene på dets konfigurationsside, og vælg Færdig igen.",
       "send_failed": "The report could not be sent. Select Submit to try again, or choose Manual to copy the report yourself.",
       "replacement_busy": "Home Assistant is still saving the last change to this panel, or the panel is being updated. Wait a minute, then try again.",

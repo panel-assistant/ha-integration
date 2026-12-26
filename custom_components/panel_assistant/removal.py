@@ -56,6 +56,16 @@ from .transport_sessions import (
     async_send_command,
     session_manages,
 )
+from .webview import parse_webview
+from .webview_ownership import (
+    async_clear_pending_webview_ownership,
+    async_mirror_webview_ownership,
+    async_resolve_mirrored_webview_ownership,
+)
+from .webview_rollback import (
+    WebViewRollbackError,
+    async_rollback_owned_webview,
+)
 from .wire_values import is_valid_discovery_id
 
 _LOGGER = logging.getLogger(__name__)
@@ -80,6 +90,8 @@ REASON_UNSUPPORTED: Final = "hand_back_unsupported"
 REASON_APP_UNREACHABLE: Final = "app_unreachable"
 REASON_SESSION_REQUIRED: Final = "session_required"
 REASON_REMOVE_FAILED: Final = "remove_failed"
+REASON_WEBVIEW_ROLLBACK_FAILED: Final = "webview_rollback_failed"
+REASON_WEBVIEW_ROLLBACK_UNKNOWN: Final = "webview_rollback_unknown"
 
 _HAND_BACK_REASONS: Final = {
     "no-replacement-home": REASON_NO_REPLACEMENT_HOME,
@@ -147,6 +159,7 @@ async def async_app_target(
     verify_entry: bool = False,
     force_network: bool = False,
     only_if_absent: bool = False,
+    absent_target: list[tuple[AdbInstallTarget, Any]] | None = None,
 ) -> tuple[AdbInstallTarget, Any] | None:
     """Reach the panel over ADB; None when Android holds neither app id.
 
@@ -226,6 +239,8 @@ async def async_app_target(
     ):
         raise RemovalError(REASON_PANEL_CHANGED)
     if probe.state is InstallTargetState.INSTALL_CANDIDATE:
+        if absent_target is not None and saved is not None:
+            absent_target.append((adb_target, credential.signer))
         return None
     if only_if_absent:
         raise RemovalError(REASON_SESSION_REQUIRED)
@@ -275,16 +290,20 @@ async def _async_remove_app(hass: HomeAssistant, entry: ConfigEntry) -> None:
     waiting = requires_session and not session_ready()
     if waiting and entry.data.get(CONF_REMOVAL_TARGET) is None:
         raise RemovalError(REASON_SESSION_REQUIRED)
+    absent: list[tuple[AdbInstallTarget, Any]] = []
     try:
         found = await async_app_target(
-            hass, entry, verify_entry=True, only_if_absent=waiting
+            hass,
+            entry,
+            verify_entry=True,
+            only_if_absent=waiting,
+            absent_target=absent,
         )
         _require_entry(hass, entry)
         if entry.unique_id != did:
             raise RemovalError(REASON_PANEL_CHANGED)
-        if found is None:
-            return
-        observed = await _async_step(found, MoveStep.OBSERVE)
+        if found is not None:
+            observed = await _async_step(found, MoveStep.OBSERVE)
     except RemovalError as err:
         if (
             requires_session
@@ -293,10 +312,22 @@ async def _async_remove_app(hass: HomeAssistant, entry: ConfigEntry) -> None:
         ):
             raise RemovalError(REASON_SESSION_REQUIRED) from err
         raise
+    if found is None:
+        if absent:
+            _require_entry(hass, entry)
+            await _async_rollback_owned_webview(hass, entry, absent[0])
+        return
     _require_entry(hass, entry)
     if entry.unique_id != did:
         raise RemovalError(REASON_PANEL_CHANGED)
     requires_session = requires_session or paired_session_required(entry)
+    await _async_refresh_webview_ownership(
+        hass,
+        entry,
+        found,
+        requires_session=requires_session,
+        session_ready=session_ready(),
+    )
 
     def require_native_write() -> bool:
         _require_entry(hass, entry)
@@ -396,6 +427,63 @@ async def _async_remove_app(hass: HomeAssistant, entry: ConfigEntry) -> None:
             if removed.home is None or removed.home in _NOT_A_LAUNCHER
             else REASON_REMOVE_FAILED
         )
+    _require_entry(hass, entry)
+    await _async_rollback_owned_webview(hass, entry, found)
+
+
+async def _async_refresh_webview_ownership(
+    hass: HomeAssistant,
+    entry: ConfigEntry,
+    found: tuple[AdbInstallTarget, Any],
+    *,
+    requires_session: bool,
+    session_ready: bool,
+) -> None:
+    """Best-effort fresh WebView ownership mirror before the app is uninstalled.
+
+    Uses the latest coordinator snapshot when present (without sending an extra
+    session manage op ahead of hand-back-home) and reads ``/api/v1/webview``
+    over HTTP only on unpaired panels.
+    """
+    try:
+        coordinator = getattr(getattr(entry, "runtime_data", None), "coordinator", None)
+        status = getattr(getattr(coordinator, "data", None), "status", None)
+        webview = getattr(status, "webview", None)
+        ownership = getattr(webview, "ownership", None)
+        if ownership is not None:
+            await async_mirror_webview_ownership(hass, ownership, entry=entry)
+        if not requires_session and not session_ready:
+            client = HaPaneldClient(async_get_clientsession(hass), found[0].address)
+            observed = parse_webview(await client.async_get_webview())
+            if observed.ownership is not None:
+                await async_mirror_webview_ownership(
+                    hass, observed.ownership, entry=entry
+                )
+    except Exception:
+        _LOGGER.debug(
+            "Pre-removal WebView ownership refresh skipped for %s", entry.title
+        )
+
+
+async def _async_rollback_owned_webview(
+    hass: HomeAssistant,
+    entry: ConfigEntry,
+    found: tuple[AdbInstallTarget, Any],
+) -> None:
+    """Undo only a provably PA-owned WebView update after both app IDs are gone."""
+    target, signer = found
+    ownership = await async_resolve_mirrored_webview_ownership(hass, entry)
+    try:
+        await async_rollback_owned_webview(
+            target,
+            signer,
+            ownership,
+            expected_panel_id=entry.unique_id,
+            panel_name=entry.title,
+        )
+    except WebViewRollbackError as err:
+        raise RemovalError(err.reason) from err
+    await async_clear_pending_webview_ownership(hass, entry.unique_id)
 
 
 async def _async_restore_vendor_setup(found: tuple[AdbInstallTarget, Any]) -> None:

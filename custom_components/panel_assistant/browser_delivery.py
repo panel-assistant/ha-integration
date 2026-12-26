@@ -22,6 +22,7 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.http import HomeAssistantView
 
 from .adb_credentials import AdbCredentialError, async_get_adb_credential
+from .app_identity import LEGACY_PACKAGE_ID, PACKAGE_ID
 from .browser_artifacts import async_read_browser_artifact
 from .browser_release_cache import (
     BrowserReleaseCache,
@@ -31,7 +32,7 @@ from .browser_release_cache import (
 from .build_feed import FeedInstallBundle
 from .client import HaPaneldClient, PanelAddress, normalize_address
 from .client_errors import InvalidAddressError, InvalidResponseError
-from .const import DEFAULT_PORT, DOMAIN, SOURCE_USB_INSTALL
+from .const import CONF_TRANSPORT_USER_ID, DEFAULT_PORT, DOMAIN, SOURCE_USB_INSTALL
 from .discovery import has_verified_discovery_address
 from .display_provisioning import async_read_recommended_sizing
 from .ha_url import async_offer_ha_url
@@ -46,6 +47,10 @@ from .usb_wifi_store import (
     validate_wifi_payload,
 )
 from .webview import candidate_refusal_for_identities, parse_webview
+from .webview_ownership import (
+    async_mirror_and_ack_webview_ownership,
+    async_mirror_webview_ownership,
+)
 from .wire_values import is_valid_discovery_id
 
 DATA_BROWSER_DELIVERY = "browser_delivery"
@@ -417,6 +422,38 @@ class BrowserSetupHandoverView(HomeAssistantView):
                         if outcome in {"setup_complete", "setup_state_unreadable"}
                         else await async_read_recommended_sizing(client)
                     )
+                    if outcome != "setup_state_unreadable":
+                        try:
+                            health = await client.async_get_health()
+                            if health.discovery_id is not None and health.package in (
+                                PACKAGE_ID,
+                                LEGACY_PACKAGE_ID,
+                            ):
+                                entries = self.service.hass.config_entries
+                                existing = entries.async_entry_for_domain_unique_id(
+                                    DOMAIN, health.discovery_id
+                                )
+                                if existing is None or (
+                                    CONF_TRANSPORT_USER_ID not in existing.data
+                                    and existing.data.get(CONF_ADDRESS)
+                                    == address.stored_value
+                                ):
+                                    observed = parse_webview(
+                                        await client.async_get_webview()
+                                    )
+                                    if observed.ownership is not None:
+                                        await async_mirror_and_ack_webview_ownership(
+                                            self.service.hass,
+                                            observed.ownership,
+                                            entry=existing,
+                                            discovery_id=health.discovery_id,
+                                            client=client,
+                                        )
+                        except Exception:
+                            _LOGGER.debug(
+                                "USB handover WebView ownership mirror skipped for %s",
+                                address.host,
+                            )
                 # Adding the panel sets its entry up before the flow returns,
                 # which can outlast the handover's answer. It is not stopped
                 # then, since that would leave a half-added panel: the answer
@@ -552,6 +589,69 @@ class BrowserWebViewAdmitView(HomeAssistantView):
             return _error("browser_webview_admit_failed", 503)
 
 
+class BrowserWebViewMirrorView(HomeAssistantView):
+    """Durably mirror a USB-installed panel's WebView rollback ownership."""
+
+    url = "/api/panel_assistant/usb/webview_mirror"
+    name = "api:panel_assistant:usb:webview_mirror"
+    requires_auth = True
+
+    def __init__(self, service: BrowserDelivery) -> None:
+        self.service = service
+
+    @require_admin
+    async def post(self, request: web.Request) -> web.Response:
+        try:
+            async with self.service.async_admit():
+                try:
+                    value = await _json_object(request, limit=_WEBVIEW_BODY_LIMIT)
+                    if set(value) != {"observation", "identity"}:
+                        raise ValueError
+                    status = parse_webview(value["observation"])
+                    identity = value["identity"]
+                    if not isinstance(identity, dict) or set(identity) != {
+                        "discovery_id",
+                        "legacy_discovery_id",
+                    }:
+                        raise ValueError
+                    discovery_id = identity["discovery_id"]
+                    legacy_discovery_id = identity["legacy_discovery_id"]
+                    if discovery_id is not None and (
+                        not isinstance(discovery_id, str)
+                        or not is_valid_discovery_id(discovery_id)
+                    ):
+                        raise ValueError
+                    if legacy_discovery_id is not None and (
+                        not isinstance(legacy_discovery_id, str)
+                        or not is_valid_discovery_id(legacy_discovery_id)
+                    ):
+                        raise ValueError
+                except ValueError, InvalidResponseError, TimeoutError, ConnectionError:
+                    return _error("browser_webview_invalid_request", 400)
+                if status.ownership is None or discovery_id is None:
+                    return web.json_response(
+                        {"mirrored": False, "revision": 0, "panel_id": None},
+                        headers=_HEADERS,
+                    )
+                mirrored, revision, panel_id = await async_mirror_webview_ownership(
+                    self.service.hass,
+                    status.ownership,
+                    discovery_id=discovery_id,
+                )
+                return web.json_response(
+                    {
+                        "mirrored": mirrored,
+                        "revision": revision,
+                        "panel_id": panel_id,
+                    },
+                    headers=_HEADERS,
+                )
+        except BrowserReleaseCacheError as error:
+            return _cache_error(error)
+        except Exception:
+            return _error("browser_webview_mirror_failed", 503)
+
+
 class BrowserWifiView(HomeAssistantView):
     """Remember or forget Wi-Fi credentials for USB panel onboarding.
 
@@ -612,6 +712,7 @@ def async_register_browser_delivery(hass: HomeAssistant) -> None:
     hass.http.register_view(BrowserSetupHandoverView(service))
     hass.http.register_view(BrowserAdbKeyView(service))
     hass.http.register_view(BrowserWebViewAdmitView(service))
+    hass.http.register_view(BrowserWebViewMirrorView(service))
     hass.http.register_view(BrowserWifiView(service))
     hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STOP, service.async_stop)
     data[DATA_BROWSER_DELIVERY] = service

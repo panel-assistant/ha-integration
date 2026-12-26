@@ -19,6 +19,7 @@ from .const import (
     CONF_LOCAL_ACCOUNT_SETUP_DID,
     CONF_REST_API_FALLBACK,
     CONF_TRANSPORT_USER_ID,
+    CONF_WEBVIEW_OWNERSHIP,
     DOMAIN,
 )
 from .entity_filter_observations import native_filter_transport_selected
@@ -45,6 +46,7 @@ _ENTRY_KEYS_TO_REDACT = {
     MANAGED_DIRECT_ENDPOINT,
     CONF_MOVE,
     CONF_REPLACED,
+    CONF_WEBVIEW_OWNERSHIP,
     "did",
     "identity_pending",
     "previous_installation_identity",
@@ -55,7 +57,7 @@ _HEALTH_KEYS_TO_REDACT = {
     "legacy_discovery_id",
     "adb_serial",
 }
-_STATUS_KEYS_TO_REDACT = {"serial_number", "network_macs"}
+_STATUS_KEYS_TO_REDACT = {"serial_number", "network_macs", "ownership"}
 
 
 async def async_get_config_entry_diagnostics(

@@ -2,9 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { webcrypto } from 'node:crypto';
 import { startReleaseHandoff } from '../src/ha-release-handoff.mjs';
-import { handoffOptions, receiveReleaseHandoff, requestWebViewAdmission } from '../src/release-handoff.mjs';
+import { handoffOptions, receiveReleaseHandoff, requestWebViewAdmission, requestWebViewMirror } from '../src/release-handoff.mjs';
 import { provisionUsbWebView } from '../src/webview.mjs';
-import { readUsbWebView } from '../src/usb-health.mjs';
+import { ackUsbWebViewOwnership, readUsbWebView } from '../src/usb-health.mjs';
 
 const state = transaction => ({ schema: 1, supported: true, eligible: true,
   candidate: { sha256: 'c'.repeat(64) }, transaction });
@@ -312,4 +312,174 @@ test('missing-version fallback route blocks legacy 1.0.9 popup before handoff an
   receiver.cancel();
   capableHandoff.cancel();
   await assert.rejects(capableHandoff.completion, err => ['cancelled', 'verification_failed'].includes(err.code));
+});
+
+test('USB WebView provisioning mirrors committed ownership to Home Assistant and acknowledges the panel over USB', async () => {
+  const haListeners = new Set(), installerListeners = new Set();
+  const haCalls = [], usbRequests = [];
+  const metadata = {
+    id: 'a'.repeat(32), tag: 'v1.2.3', checksum: btoa('checksum'),
+    checksum_signature: btoa('s'.repeat(256)), descriptor: btoa('{}'),
+    descriptor_signature: btoa('d'.repeat(256)), apk_size: 3, apk_sha256: 'b'.repeat(64),
+  };
+  const jsonResp = (value, status = 200) => new Response(JSON.stringify(value),
+    { status, headers: { 'Content-Type': 'application/json' } });
+  const responses = [
+    jsonResp(metadata),
+    new Response('apk'),
+    jsonResp({ admitted: true, reason: null }),
+    jsonResp({ mirrored: true, revision: 2, panel_id: sampleIdentity.discovery_id }),
+  ];
+  let opened;
+  const child = {
+    closed: false,
+    postMessage(data) {
+      for (const fn of [...installerListeners]) {
+        fn({ source: openerProxy, origin: 'http://ha.example:8123', data });
+      }
+    },
+  };
+  const openerProxy = {
+    closed: false,
+    postMessage(data) {
+      for (const fn of [...haListeners]) {
+        fn({ source: child, origin: 'https://installer.example', data });
+      }
+    },
+  };
+  const haWindow = {
+    crypto: webcrypto, location: { origin: 'http://ha.example:8123' },
+    addEventListener: (type, fn) => { if (type === 'message') haListeners.add(fn); },
+    removeEventListener: (_, fn) => haListeners.delete(fn),
+    open: url => { opened = new URL(url); return child; },
+  };
+  const installerWindow = {
+    crypto: webcrypto, opener: openerProxy,
+    addEventListener: (type, fn) => { if (type === 'message') installerListeners.add(fn); },
+    removeEventListener: (_, fn) => installerListeners.delete(fn),
+  };
+  const hass = {
+    fetchWithAuth: async (...args) => { haCalls.push(args); return responses.shift(); },
+  };
+  const handoff = startReleaseHandoff(hass, 'https://installer.example/', { windowObject: haWindow });
+  const nonce = new URLSearchParams(opened.hash.slice(1)).get('nonce');
+  const tick = () => new Promise(resolve => setImmediate(resolve));
+  openerProxy.postMessage({ type: 'ha-paneld/usb-ready', nonce, webviewAdmit: 1, rendererAdmit: 1 });
+  await tick(); await tick();
+  openerProxy.postMessage({ type: 'ha-paneld/usb-verified', nonce });
+  await handoff.completion;
+
+  const committedObservation = {
+    ...state({ state: 'installed' }),
+    ownership: {
+      schema: 1,
+      state: 'committed',
+      revision: 2,
+      mirror_acked_revision: 0,
+      mirror_pending: true,
+      panel_id: sampleIdentity.discovery_id,
+    },
+  };
+  const healthLine = `ha-paneld 1.1.0-rc2 panel=sonoff build=1.1.0-rc2 cfg=01234567 did=${sampleIdentity.discovery_id} identity=install legacy_did=${sampleIdentity.legacy_discovery_id}\n`;
+  const replies = [state(null), committedObservation];
+  const adb = {
+    createSocket: async () => {
+      let reqText = '';
+      let respond;
+      const ready = new Promise(resolve => { respond = resolve; });
+      return {
+        writable: new WritableStream({
+          write(bytes) {
+            reqText += new TextDecoder().decode(bytes);
+            usbRequests.push(reqText);
+            respond(reqText);
+          },
+        }),
+        readable: new ReadableStream({
+          async start(controller) {
+            const text = await ready;
+            let body;
+            if (text.startsWith('GET /api/v1/health')) body = healthLine;
+            else if (text.startsWith('POST /api/v1/webview/ownership-ack')) body = JSON.stringify({ ok: true });
+            else body = JSON.stringify(replies.shift());
+            controller.enqueue(new TextEncoder().encode(`HTTP/1.1 200 OK\r\nContent-Length: ${body.length}\r\n\r\n${body}`));
+            controller.close();
+          },
+        }),
+        close: async () => {},
+      };
+    },
+  };
+
+  let quarantined = false;
+  const outcome = await provisionUsbWebView(adb, 'pa-usb-mirror-1', {
+    quarantine: () => { quarantined = true; },
+    admit: (observation, identity) => requestWebViewAdmission({
+      windowObject: installerWindow,
+      options: { origin: 'http://ha.example:8123', nonce },
+      observation,
+      identity,
+    }),
+    mirror: (observation, identity) => requestWebViewMirror({
+      windowObject: installerWindow,
+      options: { origin: 'http://ha.example:8123', nonce },
+      observation,
+      identity,
+    }),
+  }, { ack: ackUsbWebViewOwnership });
+  assert.equal(outcome, 'installed');
+  assert.equal(quarantined, false);
+  assert.equal(haCalls.at(-1)[0], '/api/panel_assistant/usb/webview_mirror');
+  assert.deepEqual(JSON.parse(haCalls.at(-1)[1].body), {
+    observation: committedObservation,
+    identity: sampleIdentity,
+  });
+  const ackReq = usbRequests.find(req => req.startsWith('POST /api/v1/webview/ownership-ack'));
+  assert.ok(ackReq, 'expected USB ownership-ack POST after mirror succeeded');
+  assert.deepEqual(JSON.parse(ackReq.split('\r\n\r\n')[1]), {
+    revision: 2,
+    panel_id: sampleIdentity.discovery_id,
+  });
+  handoff.cancel();
+});
+
+test('provisionUsbWebView skips mirror and ACK when discovery_id is absent or mirror fails', async () => {
+  const committed = {
+    ...state({ state: 'installed' }),
+    ownership: {
+      schema: 1,
+      state: 'committed',
+      revision: 2,
+      mirror_acked_revision: 0,
+      mirror_pending: true,
+      panel_id: sampleIdentity.discovery_id,
+    },
+  };
+  let mirrorCalls = 0;
+  let ackCalls = 0;
+  const outcomeNullId = await provisionUsbWebView({}, 'pa-usb-no-did', {
+    quarantine: () => {},
+    admit: async () => ({ admitted: true, reason: null }),
+    mirror: async () => { mirrorCalls += 1; return { mirrored: true, revision: 2, panel_id: sampleIdentity.discovery_id }; },
+  }, {
+    read: async () => committed,
+    readIdentity: async () => ({ discovery_id: null, legacy_discovery_id: null }),
+    ack: async () => { ackCalls += 1; return true; },
+  });
+  assert.equal(outcomeNullId, 'installed');
+  assert.equal(mirrorCalls, 0);
+  assert.equal(ackCalls, 0);
+
+  const outcomeFailedMirror = await provisionUsbWebView({}, 'pa-usb-mirror-503', {
+    quarantine: () => {},
+    admit: async () => ({ admitted: true, reason: null }),
+    mirror: async () => { mirrorCalls += 1; return { mirrored: false, revision: 0, panel_id: null }; },
+  }, {
+    read: async () => committed,
+    readIdentity: async () => sampleIdentity,
+    ack: async () => { ackCalls += 1; return true; },
+  });
+  assert.equal(outcomeFailedMirror, 'installed');
+  assert.equal(mirrorCalls, 1);
+  assert.equal(ackCalls, 0);
 });

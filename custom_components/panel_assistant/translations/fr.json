@@ -3420,6 +3420,8 @@
           "removal_session_required": "Attendez que le panneau se reconnecte à Home Assistant, puis réessayez. S’il reste déconnecté, redémarrez-le manuellement.",
           "removal_app_unreachable": "L’application Panel Assistant sur le panneau n’a pas répondu. Home Assistant n’a donc pas pu confirmer que l’écran d’accueil et les paramètres d’origine du panneau avaient été rétablis. Rien n’a été supprimé. Ouvrez Panel Assistant sur le panneau, puis réessayez. Si le panneau ne répond pas, redémarrez-le et déverrouillez-le si le verrouillage de l’écran est activé.",
           "removal_remove_failed": "Le panneau a déjà récupéré son écran d'accueil, mais Panel Assistant n'a pas pu être retiré entièrement. Réessayez : une nouvelle tentative termine ce qui reste.",
+          "removal_webview_rollback_failed": "Panel Assistant was removed from the panel, but the WebView update it installed could not be removed or the panel's built-in WebView did not come back ready to use. Try again: a retry checks the panel and finishes what is left.",
+          "removal_webview_rollback_unknown": "Panel Assistant was removed from the panel, but Home Assistant lost contact with the panel before confirming that its WebView update was removed. Check that the panel is on and connected to your network, then try again.",
           "send_failed": "The report could not be sent. Select Submit to try again, or choose Manual to copy the report yourself."
         },
         "abort": {
@@ -4024,6 +4026,8 @@
       "removal_session_required": "Attendez que le panneau se reconnecte à Home Assistant, puis réessayez. S’il reste déconnecté, redémarrez-le manuellement.",
       "removal_app_unreachable": "L’application Panel Assistant sur le panneau n’a pas répondu. Home Assistant n’a donc pas pu confirmer que l’écran d’accueil et les paramètres d’origine du panneau avaient été rétablis. Rien n’a été supprimé. Ouvrez Panel Assistant sur le panneau, puis réessayez. Si le panneau ne répond pas, redémarrez-le et déverrouillez-le si le verrouillage de l’écran est activé.",
       "removal_remove_failed": "Le panneau a déjà récupéré son écran d'accueil, mais Panel Assistant n'a pas pu être retiré entièrement. Réessayez : une nouvelle tentative termine ce qui reste.",
+      "removal_webview_rollback_failed": "Panel Assistant was removed from the panel, but the WebView update it installed could not be removed or the panel's built-in WebView did not come back ready to use. Try again: a retry checks the panel and finishes what is left.",
+      "removal_webview_rollback_unknown": "Panel Assistant was removed from the panel, but Home Assistant lost contact with the panel before confirming that its WebView update was removed. Check that the panel is on and connected to your network, then try again.",
       "panel_not_connected": "Le panneau ne s'est pas encore connecté. Terminez les étapes sur sa page de configuration, puis cliquez de nouveau sur Terminé.",
       "send_failed": "The report could not be sent. Select Submit to try again, or choose Manual to copy the report yourself.",
       "replacement_busy": "Home Assistant is still saving the last change to this panel, or the panel is being updated. Wait a minute, then try again.",
