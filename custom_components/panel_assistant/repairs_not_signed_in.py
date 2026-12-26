@@ -8,7 +8,8 @@ Home Assistant, and is told the address and port it needs instead. One that
 reports it refuses the certificate Home Assistant presented is told that, and
 neither of the others; Panel Assistant hands it the certificate over ADB when
 it can (``ha_certificate_recovery.py``), and tells the owner what to do when it
-cannot.
+cannot. A panel that says Home Assistant refused its sign-in is told that, even
+while its session is still open.
 """
 
 from __future__ import annotations
@@ -34,6 +35,8 @@ from .local_account import async_local_accounts
 from .panel_names import panel_display_name
 
 ISSUE_NOT_SIGNED_IN = "not_signed_in"
+# The same Repair when the panel says Home Assistant refused its sign-in.
+ISSUE_SIGN_IN_REFUSED = "sign_in_refused"
 ISSUE_CANNOT_REACH_HOME_ASSISTANT = "cannot_reach_home_assistant"
 ISSUE_CERTIFICATE_UNTRUSTED = "ha_certificate_untrusted"
 # The same Repair once Panel Assistant cannot hand the certificate over itself.
@@ -194,8 +197,9 @@ def async_evaluate_not_signed_in(hass: HomeAssistant, entry: ConfigEntry) -> Non
             cannot_reach_home_assistant_issue_id(entry.entry_id),
             keep_ignored=keep_ignored,
         )
+    refused = coordinator.sign_in_refused
     if (
-        not coordinator.not_signed_in
+        not (coordinator.not_signed_in or refused)
         or ir.async_get(hass).async_get_issue(
             DOMAIN, managed_user_deleted_issue_id(entry.entry_id)
         )
@@ -205,17 +209,19 @@ def async_evaluate_not_signed_in(hass: HomeAssistant, entry: ConfigEntry) -> Non
             hass, not_signed_in_issue_id(entry.entry_id), keep_ignored=keep_ignored
         )
         return
+    key = ISSUE_SIGN_IN_REFUSED if refused else ISSUE_NOT_SIGNED_IN
+    learn_more = help_url("repair", issue=key)
     ir.async_create_issue(
         hass,
         DOMAIN,
         not_signed_in_issue_id(entry.entry_id),
-        is_fixable=True,
+        is_fixable=not refused,
         is_persistent=False,
         severity=ir.IssueSeverity.WARNING,
-        translation_key=ISSUE_NOT_SIGNED_IN,
-        learn_more_url=help_url("repair", issue=ISSUE_NOT_SIGNED_IN),
+        translation_key=key,
+        learn_more_url=learn_more,
         translation_placeholders={
-            "learn_more_url": help_url("repair", issue=ISSUE_NOT_SIGNED_IN),
+            "learn_more_url": learn_more,
             "panel": panel_display_name(hass, entry),
             "panel_page": panel_page,
         },

@@ -3638,6 +3638,10 @@
       "title": "Panel {panel} wymaga ponownego zalogowania",
       "description": "Z Home Assistant usunięto wspólnego użytkownika Panel Assistant. Ten panel zachowuje swoje ustawienia.\n\n1. Na panelu otwórz sekcję „Konfiguracja” i zaloguj się na konto Home Assistant, którego panel ma używać.\n2. Poproś administratora Home Assistant o sprawdzenie zmiany konta w sekcji „Problemy” i zatwierdzenie jej, jeśli zarówno panel, jak i konto są właściwe.\n\n[Dowiedz się więcej]({learn_more_url})"
     },
+    "sign_in_refused": {
+      "title": "Home Assistant refused {panel}’s sign-in",
+      "description": "The dashboard on {panel} cannot sign in, so sign the panel in again before you need it.\n\nHome Assistant no longer accepts the sign-in this panel holds. This happens when that sign-in was removed from the account, or when older settings were restored on the panel.\n\n1. Sign the panel in with the Home Assistant account you want it to use: follow the steps on the panel’s own screen, or [open the panel’s setup page]({panel_page}) in your browser.\n2. This Repair goes away once Home Assistant accepts the new sign-in.\n\n[Learn more]({learn_more_url})"
+    },
     "not_signed_in": {
       "title": "{panel} nie połączył się z Home Assistant",
       "fix_flow": {

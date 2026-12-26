@@ -19,7 +19,10 @@ from pytest_homeassistant_custom_component.common import (
     async_fire_time_changed,
 )
 
-from custom_components.panel_assistant.client import HaPaneldClient
+from custom_components.panel_assistant.client import (
+    HaPaneldClient,
+    parse_health_response,
+)
 from custom_components.panel_assistant.client_errors import CannotConnectError
 from custom_components.panel_assistant.const import (
     CONF_LOCAL_ACCOUNT_REFRESH_ID,
@@ -36,6 +39,7 @@ from tests.test_repair_links import assert_repair_links
 
 from .test_transport import (
     DID,
+    HEALTH,
     _hello,
     _open,
     _send,
@@ -393,6 +397,68 @@ async def test_a_managed_panel_whose_sign_in_was_refused_can_sign_in_at_the_pane
     assert first_step.index("the panel\u2019s own screen") < first_step.index(
         "{panel_page}"
     )
+
+
+def _health(suffix: str) -> Any:
+    """The panel's health line with this suffix, as Panel Assistant reads it."""
+    return patch.object(
+        HaPaneldClient,
+        "async_get_health",
+        AsyncMock(
+            return_value=parse_health_response(
+                f"ha-paneld {HEALTH.version} panel={HEALTH.panel_id}"
+                f" build={HEALTH.build} cfg={HEALTH.config_hash} did={DID}"
+                f" identity=install pkg=io.panelassistant.android proto=5-5{suffix}\n"
+            )
+        ),
+    )
+
+
+async def test_a_panel_whose_sign_in_was_refused_is_not_sent_to_its_network(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,  # noqa: F811
+    freezer: FrozenDateTimeFactory,
+    aioclient_mock: Any,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """The health line alone says so; a new sign-in ends it."""
+    aioclient_mock.get(f"{SAVED}/api/panel_assistant/instance", exc=ClientError())
+    with _saved_account(SAVED), _health(" ha_signin=rejected"):
+        await _polls(hass, freezer, 6)
+        assert _status(hass, entry) == "not_signed_in"
+        assert _repairs(hass, entry) == {"sign_in_refused"}
+        issue = ir.async_get(hass).async_get_issue(
+            DOMAIN, f"not_signed_in_{entry.entry_id}"
+        )
+        assert issue is not None
+        assert_repair_links(issue)
+    # An unfamiliar value is not a refusal, and costs the panel nothing.
+    with _saved_account(SAVED), _health(" ha_signin=later"):
+        await _polls(hass, freezer, 1)
+
+    assert _status(hass, entry) == "cannot_reach_home_assistant"
+    assert _repairs(hass, entry) == {"cannot_reach_home_assistant"}
+
+
+async def test_a_connected_panel_whose_sign_in_was_refused_keeps_its_controls(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,  # noqa: F811
+    freezer: FrozenDateTimeFactory,
+    hass_ws_client: Any,
+    hass_read_only_access_token: str,
+) -> None:
+    """An open session outlives the sign-in: the Repair warns, the panel is online."""
+    await _open(await hass_ws_client(hass, hass_read_only_access_token))
+    with _health(" ha_signin=rejected"):
+        await _polls(hass, freezer, 1)
+        assert entry.runtime_data.coordinator.connected
+        assert _repairs(hass, entry) == {"sign_in_refused"}
+        assert _status(hass, entry) == "online"
+    with _health(""):
+        await _polls(hass, freezer, 1)
+
+    assert entry.runtime_data.coordinator.connected
+    assert _repairs(hass, entry) == set()
 
 
 async def test_a_panel_waiting_for_its_account_to_be_confirmed_is_left_to_that(

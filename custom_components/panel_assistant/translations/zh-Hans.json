@@ -3638,6 +3638,10 @@
       "title": "{panel} 需要重新登录",
       "description": "Panel Assistant 的共享用户已从 Home Assistant 中删除。此面板会保留原有设置。\n\n1. 在面板上打开“设置”，使用希望面板采用的 Home Assistant 账户登录。\n2. 请 Home Assistant 管理员在“修复”中查看账户变更，确认面板和账户均与预期相符后再批准变更。\n\n[了解更多]({learn_more_url})"
     },
+    "sign_in_refused": {
+      "title": "Home Assistant refused {panel}’s sign-in",
+      "description": "The dashboard on {panel} cannot sign in, so sign the panel in again before you need it.\n\nHome Assistant no longer accepts the sign-in this panel holds. This happens when that sign-in was removed from the account, or when older settings were restored on the panel.\n\n1. Sign the panel in with the Home Assistant account you want it to use: follow the steps on the panel’s own screen, or [open the panel’s setup page]({panel_page}) in your browser.\n2. This Repair goes away once Home Assistant accepts the new sign-in.\n\n[Learn more]({learn_more_url})"
+    },
     "not_signed_in": {
       "title": "{panel} 尚未连接到 Home Assistant",
       "fix_flow": {
