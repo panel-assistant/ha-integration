@@ -17,6 +17,7 @@ from __future__ import annotations
 import asyncio
 import base64
 from collections.abc import Callable
+from datetime import datetime, timedelta
 from typing import Any, Final
 
 import voluptuous as vol
@@ -36,10 +37,13 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
-from homeassistant.helpers.event import async_track_state_change_event
+from homeassistant.helpers.event import (
+    async_track_state_change_event,
+    async_track_time_interval,
+)
 
 from .const import DOMAIN, update_unique_id
-from .hero_images import SIGNAL_HERO_IMAGES, HeroImages, hero_images
+from .hero_images import CHECK_S, SIGNAL_HERO_IMAGES, HeroImages, hero_images
 from .panel_names import panel_display_name
 from .panel_status import panel_status
 from .renderer_order import resolve_renderers
@@ -458,13 +462,23 @@ def ws_overview(
         unsubscribers.append(hass.bus.async_listen(event_type, any_event))
 
     @callback
+    def refresh_pictures(_now: datetime | None = None) -> None:
+        hero_images(hass).refresh()
+
+    # Only an open Overview asks for the pictures, so a failed read is retried
+    # while somebody is looking and never otherwise.
+    unsubscribers.append(
+        async_track_time_interval(hass, refresh_pictures, timedelta(seconds=CHECK_S))
+    )
+
+    @callback
     def ended() -> None:
         close()
         send_ended(connection, msg_id)
 
     connection.subscriptions[msg_id] = ended
     connection.send_result(msg_id)
-    hero_images(hass).refresh()
+    refresh_pictures()
     follow_entries()
     sent = overview_cards(hass)
     last_push = hass.loop.time()

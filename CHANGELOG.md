@@ -38,6 +38,7 @@ Each section is what Home Assistant shows in its update dialog: a short, friendl
 - **Pick a built-in profile for a panel matched to the wrong hardware.** The profile menu under Your panels listed only the built-in profiles that match the panel, so a wrongly matched panel could not be corrected there. The others the panel accepts are now listed below them, under Does not match this panel.
 - **The help link on the removal page knows a Shelly's firmware.** It passed on Android's build number, which never changes on a Shelly, instead of the version of the Shelly software.
 - **Update Repairs end once the panel runs what they asked for.** After several failed or cleared updates in a row, a Repair could stay, or an old update could keep your other panels waiting, although the panel already ran a newer app. Try again could also take one build of a release for another, and leave the newer app on offer uninstalled.
+- **Panel pictures no longer go missing after a restart.** The cards on All panels could show plain icons instead of your panels' pictures for an hour or more after Home Assistant started. If the pictures cannot be fetched, the open page now tries again within a few minutes.
 
 ## 1.1.0-rc1
 
