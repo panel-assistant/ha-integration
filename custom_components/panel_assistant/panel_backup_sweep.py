@@ -175,6 +175,11 @@ class _Sweep:
         self._swept_backup = self._for_backup
         try:
             await async_sweep_panel_backups(self._hass)
+        except OSError as err:
+            # The store refuses a save once Home Assistant stops; the next sweep prunes.
+            if not self._stopped:
+                raise
+            _LOGGER.debug("Backup sweep ended as Home Assistant stopped: %s", err)
         finally:
             self.schedule()
 

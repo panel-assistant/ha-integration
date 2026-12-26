@@ -349,6 +349,27 @@ async def test_a_sweep_running_when_home_assistant_stops_schedules_nothing(
     assert rescheduled is None
 
 
+@pytest.mark.parametrize("stopping", [True, False])
+async def test_a_sweeps_failed_save_is_reported_unless_home_assistant_is_stopping(
+    hass: HomeAssistant, stopping: bool
+) -> None:
+    """The store refuses a save once Home Assistant stops; the next sweep prunes."""
+    sweep = panel_backup_sweep._Sweep(hass)
+
+    async def _refused(_hass: HomeAssistant) -> None:
+        if stopping:
+            sweep.stop()
+        raise OSError("Panel backup storage is stopping")
+
+    with patch.object(panel_backup_sweep, "async_sweep_panel_backups", _refused):
+        if stopping:
+            await sweep._run(NOW)
+        else:
+            with pytest.raises(OSError, match="storage is stopping"):
+                await sweep._run(NOW)
+    sweep.stop()
+
+
 async def test_one_sweep_per_home_assistant_backup(
     hass: HomeAssistant, freezer: FrozenDateTimeFactory
 ) -> None:
