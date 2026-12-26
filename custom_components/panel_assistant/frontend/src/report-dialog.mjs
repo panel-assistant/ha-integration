@@ -2,7 +2,7 @@
 // which shows both as one text to copy. Nothing is read or sent before Submit. Manual is one step, so it can be deleted.
 import { formatFrontendMessage } from './frontend-localization.mjs';
 
-const GUIDE_URL = 'https://panel-assistant.io/go/support-report';
+const GUIDE_URL = 'https://panel-assistant.io/go/support-report#what-is-in-the-report';
 const NEW_ISSUE_URL = 'https://panel-assistant.io/go/report-issue';
 const FILLED_ISSUE = 'https://github.com/panel-assistant/ha-integration/issues/new?';
 
@@ -26,7 +26,6 @@ export const REPORT_CSS = `#report-dialog{box-sizing:border-box;width:min(560px,
 export const REPORT_MARKUP = `<dialog id="report-dialog" aria-labelledby="report-title">
         <h2 id="report-title" tabindex="-1"></h2>
         <div id="report-support">
-          <p id="report-error" role="alert" hidden></p>
           <label id="report-message-label" for="report-message"></label>
           <p id="report-hint" data-message="reportHint"></p>
           <textarea id="report-message" maxlength="4000" rows="4" aria-describedby="report-hint" autofocus></textarea>
@@ -50,6 +49,7 @@ export const REPORT_MARKUP = `<dialog id="report-dialog" aria-labelledby="report
           <p><a id="report-issue" target="_blank" rel="noopener noreferrer" data-message="reportIssue"></a></p>
           <p data-message="reportIssueHint"></p>
         </div>
+        <p id="report-error" role="alert" hidden></p>
         <p id="report-status" role="status"></p>
         <div class="report-actions">
           <button id="close-report" type="button" class="pbtn"></button>
