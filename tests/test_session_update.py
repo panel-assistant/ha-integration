@@ -383,6 +383,9 @@ async def offline(
         assert not entity.coordinator.reachable
         panel.http_calls = http_calls
         yield entity, panel
+        # Home Assistant never added this entity, so nothing else cancels the app
+        # compile that a finished update starts in the background.
+        entity._cancel_post_update_compile()
         await panel.close()
 
 
