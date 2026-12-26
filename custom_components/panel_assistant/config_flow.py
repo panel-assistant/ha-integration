@@ -149,6 +149,7 @@ from .release import (
 )
 from .release_catalog import async_list_install_choices, async_resolve_install_choice
 from .removed_panels import PanelPlace, RemovedPanels, async_load_removed_panels
+from .renderer_switch import async_use_bundled_engine
 from .repairs_upgrade import ISSUE_OLD_APP_NEEDS_090, runs_old_app
 from .replacement import (
     REASON_BUSY,
@@ -165,6 +166,7 @@ from .replacement_offer import (
     same_device,
     taken_entity_ids,
 )
+from .status import web_viewer_too_old
 from .transport_binding import (
     BindingRequest,
     async_confirmable_user,
@@ -1092,9 +1094,39 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
             errors=errors,
         )
 
+    async def _async_unblock_dashboard(self, client: HaPaneldClient) -> bool:
+        """Try to give a panel stuck on its WebView its own browser engine.
+
+        The USB installer sends the default build and cannot exchange it, so
+        its watcher does, over the network ADB that install approved. Waiting
+        until the panel says so keeps the owner's setup wizard undisturbed.
+        Returns whether a try was made.
+        """
+        try:
+            status = await client.async_get_status()
+            if not web_viewer_too_old(status):
+                return False
+            await async_use_bundled_engine(
+                self.hass,
+                await async_pin_install_target(self.hass, client.address),
+                await client.async_get_health(),
+                status.webview,
+            )
+        except HaPaneldError:
+            return False
+        except Exception as err:
+            _LOGGER.warning(
+                "The panel's own browser engine could not be installed: "
+                "panel=%s cause=%s",
+                client.address.stored_value,
+                getattr(err, "code", None) or type(err).__name__,
+            )
+        return True
+
     async def _async_watch_setup(self) -> None:
         """Move the flow on by itself as soon as the panel reports setup done."""
         client = self._found_client()
+        engine_tries, engine_after = _ENGINE_TRIES, 0.0
         deadline = asyncio.get_running_loop().time() + _SETUP_WATCH_SECONDS
         while asyncio.get_running_loop().time() < deadline:
             await asyncio.sleep(_SETUP_POLL_SECONDS)
@@ -1102,6 +1134,15 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
                 complete = await client.async_get_setup_complete()
             except HaPaneldError:
                 continue
+            now = asyncio.get_running_loop().time()
+            if (
+                not complete
+                and engine_tries
+                and now >= engine_after
+                and await self._async_unblock_dashboard(client)
+            ):
+                engine_tries -= 1
+                engine_after = now + _ENGINE_RETRY_SECONDS
             if complete:
                 # USB may finish its background flow inside this callback.
                 # Removing that completed flow must not cancel its own watcher.
@@ -2843,6 +2884,10 @@ for _name, _step in list(vars(HaPaneldConfigFlow).items()):
 
 
 _FRIENDLY_NAME_MAX_LENGTH = 64
+# How often a USB install tries to replace the build of a panel whose WebView
+# cannot open the dashboard; each try can download the whole app.
+_ENGINE_TRIES: Final = 5
+_ENGINE_RETRY_SECONDS: Final = 60
 # What a probe that finds ADB closed, or no longer allowing this Home
 # Assistant, is shown as once the panel's identity is known.
 _ADB_LOST_ERRORS: Final = {

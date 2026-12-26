@@ -11,7 +11,7 @@ from homeassistant.core import HomeAssistant
 from .release import ReleaseArtifact, ReleaseResolutionError
 from .renderer_order import resolve_renderers, select_renderer_build
 from .renderer_preference import AUTOMATIC, renderer_preference
-from .webview import matching_entry_ids
+from .webview import WebViewStatus, matching_entry_ids
 from .wire_values import is_valid_discovery_id
 
 
@@ -25,12 +25,16 @@ class InstallPanel:
     sdk: int | None
     available_bytes: int | None
     entry: ConfigEntry | None
+    #: What the installed app says of its WebView, when it already answers.
+    webview: WebViewStatus | None = None
 
     def select(self, hass: HomeAssistant, release: ReleaseArtifact) -> ReleaseArtifact:
         """Use the only stock Gecko-first match before the app can report a profile."""
         runtime = getattr(self.entry, "runtime_data", None)
         snapshot = runtime.coordinator.data if runtime else None
-        webview = snapshot.status.webview if snapshot and snapshot.status else None
+        webview = self.webview or (
+            snapshot.status.webview if snapshot and snapshot.status else None
+        )
         profile_id = webview.profile_id if webview else None
         if not profile_id and (self.model.lower(), self.device.lower()) == (
             "kftrwi",

@@ -3541,6 +3541,15 @@
               "support": "Ask the developer"
             }
           },
+          "browser_engine": {
+            "title": "The panel's browser engine is too old",
+            "description": "Setup on {panel} cannot finish because its built-in browser engine ({webview}) is too old to open your dashboard. Panel Assistant could not update that engine.\n\nTo fix:\n1. Read [the Repairs help]({learn_more_url}).\n2. If **Settings** > **Updates** offers an update for {panel}, install it. On many panels the update brings a browser engine of its own.\n3. When the dashboard appears on {panel}, choose the option to finish setup now if this Repair is still open.\n4. If there is no update, or the dashboard still does not appear, choose Ask the developer.\n\n[Learn more]({learn_more_url})",
+            "menu_options": {
+              "confirm_setup": "立即完成设置",
+              "stop_asking": "不再询问",
+              "support": "Ask the developer"
+            }
+          },
           "confirm_setup": {
             "title": "完成 {panel} 的设置",
             "description": "此操作会立即在 {panel} 上执行安装或更新的最后一步。\n\n解决方法：\n1. 阅读[修复帮助]({learn_more_url})。\n2. 确保 {panel} 已开机并保持连接。\n3. 选择“提交”立即执行此步骤。如果 {panel} 上出现提示，请在面板屏幕上授权 Home Assistant。\n\n[了解更多]({learn_more_url})",
@@ -3588,6 +3597,7 @@
           "panel_not_loaded": "Home Assistant 尚未加载 {panel}。请前往“设置 → 设备与服务”，确认此面板的 Panel Assistant 集成已启用且加载完毕，然后再次选择“提交”。",
           "panel_unreachable": "Home Assistant 无法访问 {panel}。请确认面板已开机并连接到网络，然后再次选择“提交”。",
           "panel_setup_incomplete": "{panel} 仍在进行设置。请在面板上完成设置。如果此修复项仍未关闭，请再次选择“提交”。",
+          "panel_browser_engine": "Setup on {panel} cannot finish because its built-in browser engine (WebView) is too old to open your dashboard. If Settings > Updates offers an update for {panel}, install it: on many panels it brings a browser engine of its own. If there is none, or the dashboard still does not appear, choose Ask the developer below.",
           "panel_identity_changed": "Home Assistant 无法确认连接的是 {panel}。请先在 Panel Assistant 中检查面板地址，再次选择“提交”。",
           "panel_build_changed": "设置期间，{panel} 上的应用发生了变化。请等待更新完成。如果此修复项仍未关闭，请再次选择“提交”。",
           "panel_app_unmanaged": "Home Assistant cannot finish setup with the app running on {panel}. If Repairs also says that {panel} still runs the old app, follow that Repair first. Otherwise, choose Ask the developer below.",

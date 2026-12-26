@@ -82,18 +82,23 @@ def resolve_renderers(
     return DEFAULT_ORDER if document is None else parse_profile_renderers(document)
 
 
+def webview_unachievable(status: WebViewStatus | None) -> bool:
+    """The panel finally refused the WebView update it needs.
+
+    An update still to run, or one a Retry can finish, does not count.
+    """
+    return (
+        status is not None and status.refused and status.reason not in _WEBVIEW_ACHIEVED
+    )
+
+
 def _passed_over(
     renderer: str, status: WebViewStatus | None, gecko_reason: str | None
 ) -> str | None:
     """Return why the panel cannot have this engine now, or None when it can."""
     if renderer == GECKO:
         return gecko_reason
-    # The system WebView is passed over only when the panel has finally refused
-    # the update its profile wants. An update still to run, or one a Retry can
-    # finish, keeps it.
-    if status and status.refused and status.reason not in _WEBVIEW_ACHIEVED:
-        return status.reason
-    return None
+    return status.reason if status and webview_unachievable(status) else None
 
 
 def choose_renderer(

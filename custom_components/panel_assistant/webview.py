@@ -237,6 +237,9 @@ class WebViewStatus:
     candidate_max_sdk: int | None = None
     # The Chromium version the provider's own user agent reports.
     provider_engine_version: str | None = None
+    # The installed provider's package version and signing certificates.
+    provider_version: str | None = None
+    provider_signers: tuple[str, ...] = ()
     # The engine the panel app bundles to draw the dashboard, when it has one.
     renderer_engine: str | None = None
     renderer_version: str | None = None
@@ -544,6 +547,19 @@ def parse_webview(value: object) -> WebViewStatus:
         if isinstance(engine, str) and re.fullmatch(r"\d+(?:\.\d+){1,3}", engine)
         else None
     )
+    provider_version = (
+        provider.get("version_name") if isinstance(provider, dict) else None
+    )
+    if not isinstance(provider_version, str) or not re.fullmatch(
+        r"[A-Za-z0-9_.:+~() -]{1,64}", provider_version
+    ):
+        provider_version = None
+    signers = provider.get("signer_sha256") if isinstance(provider, dict) else None
+    provider_signers = (
+        tuple(s for s in signers[:4] if isinstance(s, str) and _SHA256.fullmatch(s))
+        if isinstance(signers, list)
+        else ()
+    )
     renderer = value.get("renderer")
     renderer_engine = (
         _text(renderer.get("engine")) if isinstance(renderer, dict) else None
@@ -618,6 +634,8 @@ def parse_webview(value: object) -> WebViewStatus:
         candidate_min_sdk,
         candidate_max_sdk,
         provider_engine_version,
+        provider_version,
+        provider_signers,
         renderer_engine,
         renderer_version,
         ownership,
@@ -632,12 +650,13 @@ async def async_provision_webview(
     entry_id: str | None = None,
     discovery_id: str | None = None,
     legacy_discovery_id: str | None = None,
-) -> None:
+) -> WebViewStatus | None:
     """One optional first-install request; lost replies never trigger a replay.
 
     A persisted transaction belongs to the panel. A resumed installer only reads
     it; a failed/unknown operation waits for an explicit owner-started Repair.
     Unsupported older apps and all optional failures still permit app setup.
+    Returns the panel's last answer, or None when it gave none.
     """
     loop = asyncio.get_running_loop()
     started = loop.time()
@@ -680,7 +699,7 @@ async def async_provision_webview(
                         status.profile_id or "panel",
                         mismatch,
                     )
-                    return
+                    return latest
                 _LOGGER.debug("WebView step %s: requesting the update", request_id)
                 status = latest = parse_webview(
                     await client.async_install_webview(
@@ -714,7 +733,7 @@ async def async_provision_webview(
             state,
             type(err).__name__,
         )
-        return
+        return latest
     finally:
         if hass is not None and latest is not None and latest.ownership is not None:
             try:
@@ -738,3 +757,4 @@ async def async_provision_webview(
         status.transaction_state,
         status.transaction_reason,
     )
+    return latest

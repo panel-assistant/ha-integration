@@ -163,7 +163,7 @@
     "progress": {
       "authorize_adb": "Look at the screen of the panel at {address}: tick **Always allow from this computer**, then tap **Allow**. Android may call Home Assistant a computer. If you have several panels, look for the one showing this request.\n\nThis approval lets Home Assistant install and update the panel's app, and the panel remembers it. To withdraw it later, on most panels open **Developer options** and select **Revoke USB debugging authorizations**.\n\nHome Assistant carries on by itself once the panel allows it.",
       "installing": "Installing Panel Assistant on {address}. This carries on by itself; if you close this dialog, the install keeps running, and adding the same address again finishes it.\n\nIf the panel asks \"Send app for a security check?\", tap one of its buttons on the panel. The install waits until you do.",
-      "updating_webview": "Updating the panel's browser engine on {address}. This takes up to two minutes and carries on by itself.",
+      "updating_webview": "Updating the panel's browser engine on {address}. This can take several minutes and carries on by itself.",
       "panel_setup": "Now finish setting up the panel. Its setup page is on the panel's own screen; you can also open the [setup page]({setup_url}) here, from a device on the same network as the panel.\n\nThis carries on by itself as soon as the panel's setup is finished."
     },
     "error": {
@@ -3588,6 +3588,15 @@
               "support": "Ask the developer"
             }
           },
+          "browser_engine": {
+            "title": "The panel's browser engine is too old",
+            "description": "Setup on {panel} cannot finish because its built-in browser engine ({webview}) is too old to open your dashboard. Panel Assistant could not update that engine.\n\nTo fix:\n1. Read [the Repairs help]({learn_more_url}).\n2. If **Settings** > **Updates** offers an update for {panel}, install it. On many panels the update brings a browser engine of its own.\n3. When the dashboard appears on {panel}, choose the option to finish setup now if this Repair is still open.\n4. If there is no update, or the dashboard still does not appear, choose Ask the developer.\n\n[Learn more]({learn_more_url})",
+            "menu_options": {
+              "confirm_setup": "Finish the setup now",
+              "stop_asking": "Stop asking",
+              "support": "Ask the developer"
+            }
+          },
           "confirm_setup": {
             "title": "Finish setting up {panel}",
             "description": "This runs the last step of the install or update on {panel} now.\n\nTo fix:\n1. Read [the Repairs help]({learn_more_url}).\n2. Make sure {panel} is switched on and connected.\n3. Select Submit to run the step now. If a prompt appears on {panel}, approve Home Assistant on the panel's screen.\n\n[Learn more]({learn_more_url})",
@@ -3635,6 +3644,7 @@
           "panel_not_loaded": "Home Assistant has not loaded {panel} yet. In Settings → Devices & services, check that Panel Assistant is enabled for this panel and has finished loading, then select Submit again.",
           "panel_unreachable": "Home Assistant could not reach {panel}. Check that the panel is on and connected to the network, then select Submit again.",
           "panel_setup_incomplete": "Setup on {panel} is still in progress. Finish the setup on the panel, then select Submit again if this Repair is still open.",
+          "panel_browser_engine": "Setup on {panel} cannot finish because its built-in browser engine (WebView) is too old to open your dashboard. If Settings > Updates offers an update for {panel}, install it: on many panels it brings a browser engine of its own. If there is none, or the dashboard still does not appear, choose Ask the developer below.",
           "panel_identity_changed": "Home Assistant could not confirm that it was connected to {panel}. Check the panel’s address in Panel Assistant before selecting Submit again.",
           "panel_build_changed": "The app on {panel} changed while setup was running. Wait for the update to finish, then select Submit again if this Repair is still open.",
           "panel_app_unmanaged": "Home Assistant cannot finish setup with the app running on {panel}. If Repairs also says that {panel} still runs the old app, follow that Repair first. Otherwise, choose Ask the developer below.",

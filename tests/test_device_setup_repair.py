@@ -8,7 +8,7 @@ from contextlib import suppress
 from dataclasses import replace
 from types import SimpleNamespace
 from typing import Any
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, patch
 
 import pytest
 from adb_shell import constants as adb_constants
@@ -44,6 +44,7 @@ from custom_components.panel_assistant.const import (
     DOMAIN,
 )
 from custom_components.panel_assistant.coordinator import HaPaneldDataUpdateCoordinator
+from custom_components.panel_assistant.diagnostics import panel_report_section
 from custom_components.panel_assistant.entry_issues import async_reconcile_issues
 from custom_components.panel_assistant.failure_store import async_setup_update_pending
 from custom_components.panel_assistant.feed_coordinator import BuildFeedCoordinator
@@ -65,6 +66,7 @@ from custom_components.panel_assistant.status import PanelStatus
 from custom_components.panel_assistant.update_errors import (
     PanelInstallFailureError,
 )
+from custom_components.panel_assistant.webview import parse_webview
 
 from .patch_bindings import set_everywhere
 from .test_deferred_admin import DID, PACKAGE, panel  # noqa: F401
@@ -176,6 +178,63 @@ async def test_submit_names_the_blocker_and_keeps_the_repair(
         assert panel.state.connections == 0
     assert CONF_DEVICE_SETUP_OWED in entry.data
     assert ir.async_get(hass).async_get_issue(DOMAIN, issue_id) is not None
+
+
+@pytest.mark.parametrize("engine_blocked", [True, False])
+async def test_a_repair_waiting_on_an_old_webview_names_the_browser_engine(
+    panel: Any,  # noqa: F811
+    hass_client: Any,
+    engine_blocked: bool,
+) -> None:
+    """The panel's setup cannot end while its WebView cannot open the dashboard."""
+    issue_id = await _prepare_repair(panel)
+    panel.state.health = replace(panel.state.health, setup_complete=False)
+    status = PanelStatus(
+        warning_count=0,
+        capability_count=0,
+        renderer={"outcome": "bridge_unavailable" if engine_blocked else "loading"},
+        webview=parse_webview(
+            {
+                "schema": 1,
+                "supported": True,
+                "eligible": False,
+                "reason": "signer_mismatch",
+                "provider": {
+                    "version_name": "83.0.4103.120 (vendor)",
+                    "signer_sha256": ["e" * 64, "not a certificate"],
+                },
+                "candidate": None,
+                "transaction": None,
+            }
+        ),
+    )
+    with patch.object(HaPaneldClient, "async_get_status", return_value=status):
+        await panel.coordinator.async_refresh()
+        client = await hass_client()
+        response = await client.post(
+            "/api/repairs/issues/fix", json={"handler": DOMAIN, "issue_id": issue_id}
+        )
+        menu = await response.json()
+        assert menu["step_id"] == ("browser_engine" if engine_blocked else "init")
+        assert menu["menu_options"] == ["confirm_setup", "support", "stop_asking"]
+        assert menu["description_placeholders"].get("webview") == (
+            "WebView 83.0.4103.120 (vendor)" if engine_blocked else None
+        )
+        # The report the developer gets, and the copy for pasting in public.
+        for redact in (True, False):
+            report = panel_report_section(
+                panel.hass, panel.entry.entry_id, redact=redact
+            )
+            reported = report["status"]["webview"]
+            assert reported["provider_version"] == "83.0.4103.120 (vendor)"
+            assert list(reported["provider_signers"]) == ["e" * 64]
+        url = f"/api/repairs/issues/fix/{menu['flow_id']}"
+        await client.post(url, json={"next_step_id": "confirm_setup"})
+        result = await (await client.post(url, json={})).json()
+    assert result["errors"] == {
+        "base": "panel_browser_engine" if engine_blocked else "panel_setup_incomplete"
+    }
+    assert ir.async_get(panel.hass).async_get_issue(DOMAIN, issue_id) is not None
 
 
 @pytest.mark.parametrize("caller", ["repair", "operation"])

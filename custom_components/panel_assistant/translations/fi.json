@@ -3541,6 +3541,15 @@
               "support": "Ask the developer"
             }
           },
+          "browser_engine": {
+            "title": "The panel's browser engine is too old",
+            "description": "Setup on {panel} cannot finish because its built-in browser engine ({webview}) is too old to open your dashboard. Panel Assistant could not update that engine.\n\nTo fix:\n1. Read [the Repairs help]({learn_more_url}).\n2. If **Settings** > **Updates** offers an update for {panel}, install it. On many panels the update brings a browser engine of its own.\n3. When the dashboard appears on {panel}, choose the option to finish setup now if this Repair is still open.\n4. If there is no update, or the dashboard still does not appear, choose Ask the developer.\n\n[Learn more]({learn_more_url})",
+            "menu_options": {
+              "confirm_setup": "Viimeistele käyttöönotto nyt",
+              "stop_asking": "Älä kysy uudelleen",
+              "support": "Ask the developer"
+            }
+          },
           "confirm_setup": {
             "title": "Viimeistele paneelin {panel} käyttöönotto",
             "description": "Tämä suorittaa nyt paneelissa {panel} asennuksen tai päivityksen viimeisen vaiheen.\n\nToimi näin:\n1. Lue [Korjausten ohje]({learn_more_url}).\n2. Varmista, että {panel} on päällä ja yhteydessä verkkoon.\n3. Suorita vaihe nyt valitsemalla Lähetä. Jos paneelissa {panel} näkyy kehote, hyväksy Home Assistant paneelin näytöllä.\n\n[Lisätietoja]({learn_more_url})",
@@ -3588,6 +3597,7 @@
           "panel_not_loaded": "Home Assistant ei ole vielä ladannut paneelia {panel}. Tarkista kohdassa Asetukset → Laitteet & palvelut, että Panel Assistant on käytössä tässä paneelissa ja että sen lataus on valmis. Valitse sitten Lähetä uudelleen.",
           "panel_unreachable": "Home Assistant ei tavoittanut paneelia {panel}. Tarkista, että paneeli on päällä ja yhteydessä verkkoon, ja valitse sitten Lähetä uudelleen.",
           "panel_setup_incomplete": "Paneelin {panel} käyttöönotto on vielä kesken. Viimeistele käyttöönotto paneelissa ja valitse sitten Lähetä uudelleen, jos tämä korjaus on yhä auki.",
+          "panel_browser_engine": "Setup on {panel} cannot finish because its built-in browser engine (WebView) is too old to open your dashboard. If Settings > Updates offers an update for {panel}, install it: on many panels it brings a browser engine of its own. If there is none, or the dashboard still does not appear, choose Ask the developer below.",
           "panel_identity_changed": "Home Assistant ei voinut vahvistaa, että yhteys muodostettiin paneeliin {panel}. Tarkista paneelin osoite Panel Assistantissa ennen kuin valitset Lähetä uudelleen.",
           "panel_build_changed": "Paneelin {panel} sovellus muuttui käyttöönoton aikana. Odota, että päivitys päättyy, ja valitse Lähetä uudelleen, jos tämä korjaus on yhä auki.",
           "panel_app_unmanaged": "Home Assistant cannot finish setup with the app running on {panel}. If Repairs also says that {panel} still runs the old app, follow that Repair first. Otherwise, choose Ask the developer below.",

@@ -3541,6 +3541,15 @@
               "support": "Ask the developer"
             }
           },
+          "browser_engine": {
+            "title": "The panel's browser engine is too old",
+            "description": "Setup on {panel} cannot finish because its built-in browser engine ({webview}) is too old to open your dashboard. Panel Assistant could not update that engine.\n\nTo fix:\n1. Read [the Repairs help]({learn_more_url}).\n2. If **Settings** > **Updates** offers an update for {panel}, install it. On many panels the update brings a browser engine of its own.\n3. When the dashboard appears on {panel}, choose the option to finish setup now if this Repair is still open.\n4. If there is no update, or the dashboard still does not appear, choose Ask the developer.\n\n[Learn more]({learn_more_url})",
+            "menu_options": {
+              "confirm_setup": "Beállítás befejezése most",
+              "stop_asking": "Ne kérdezze újra",
+              "support": "Ask the developer"
+            }
+          },
           "confirm_setup": {
             "title": "A(z) {panel} panel beállításának befejezése",
             "description": "Ez most futtatja a telepítés vagy frissítés utolsó lépését a(z) {panel} panelen.\n\nA javításhoz:\n1. Olvasd el a [Javítások súgóját]({learn_more_url}).\n2. Győződj meg róla, hogy a(z) {panel} panel be van kapcsolva és csatlakozik.\n3. A lépés indításához válaszd a Mehet gombot. Ha a(z) {panel} panel engedélyt kér, hagyd jóvá a Home Assistant hozzáférését a panel kijelzőjén.\n\n[További információ]({learn_more_url})",
@@ -3588,6 +3597,7 @@
           "panel_not_loaded": "A Home Assistant még nem töltötte be a(z) {panel} panelt. A Beállítások → Eszközök és szolgáltatások oldalon ellenőrizd, hogy a Panel Assistant engedélyezve van-e ehhez a panelhez, és befejeződött-e a betöltése. Utána válaszd újra a Mehet gombot.",
           "panel_unreachable": "A Home Assistant nem érte el a(z) {panel} panelt. Ellenőrizd, hogy be van-e kapcsolva és csatlakozik-e a hálózathoz, majd válaszd újra a Mehet gombot.",
           "panel_setup_incomplete": "A(z) {panel} panelen még folyamatban van a beállítás. Fejezd be a panelen, majd ha ez a javítás még nyitva van, válaszd újra a Mehet gombot.",
+          "panel_browser_engine": "Setup on {panel} cannot finish because its built-in browser engine (WebView) is too old to open your dashboard. If Settings > Updates offers an update for {panel}, install it: on many panels it brings a browser engine of its own. If there is none, or the dashboard still does not appear, choose Ask the developer below.",
           "panel_identity_changed": "A Home Assistant nem tudta megerősíteni, hogy a(z) {panel} panelhez csatlakozott. Mielőtt újra a Mehet gombot választod, ellenőrizd a panel címét a Panel Assistantban.",
           "panel_build_changed": "A beállítás közben megváltozott a(z) {panel} panelen futó alkalmazás. Várd meg a frissítés végét, majd ha ez a javítás még nyitva van, válaszd újra a Mehet gombot.",
           "panel_app_unmanaged": "Home Assistant cannot finish setup with the app running on {panel}. If Repairs also says that {panel} still runs the old app, follow that Repair first. Otherwise, choose Ask the developer below.",

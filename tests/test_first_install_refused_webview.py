@@ -1,0 +1,510 @@
+"""A first install of a panel whose WebView is too old and refuses its update.
+
+The panel answers as the NSPanel Pro in support report PA-786590 did: Android
+8.1, ``signer_mismatch``, and a dashboard its WebView cannot open. Its setup
+ends only once the dashboard has opened, so only the build with its own browser
+engine can finish it. The network tests drive the real config flow and
+executor, the USB test the real registration flow; the panel, ADB and the
+download are stand-ins.
+"""
+
+from __future__ import annotations
+
+import asyncio
+from collections.abc import Iterator
+from dataclasses import asdict, dataclass, replace
+from pathlib import Path
+from types import SimpleNamespace
+from typing import Any
+from unittest.mock import AsyncMock, patch
+
+import pytest
+from homeassistant.const import CONF_ADDRESS
+from homeassistant.core import HomeAssistant
+from homeassistant.data_entry_flow import FlowResultType
+
+from custom_components.panel_assistant import (
+    install_adb,
+    install_executor,
+    renderer_switch,
+)
+from custom_components.panel_assistant.adb_protocol import (
+    AdbInstallTarget,
+    AdbPreflight,
+    AdbRootMode,
+    InstallAdbError,
+    InstallAdbErrorCode,
+    InstallDescriptor,
+    InstallOutcome,
+    LaunchOutcome,
+)
+from custom_components.panel_assistant.app_identity import PACKAGE_ID
+from custom_components.panel_assistant.client import HaPaneldClient, PanelSetupState
+from custom_components.panel_assistant.const import DOMAIN, SOURCE_USB_INSTALL
+from custom_components.panel_assistant.install_adb import AppLaunch
+from custom_components.panel_assistant.install_jobs import (
+    InstallPhase,
+    async_get_install_job_manager,
+)
+from custom_components.panel_assistant.install_network import PinnedPanelTarget
+from custom_components.panel_assistant.provisioning import (
+    InstallTargetProbe,
+    InstallTargetState,
+)
+from custom_components.panel_assistant.release import ReleaseArtifact, _gecko_name
+from custom_components.panel_assistant.status import PanelStatus
+from custom_components.panel_assistant.webview import parse_webview
+
+from .install_adb_fakes import (  # noqa: F401 - signer and target are fixtures
+    _COMMAND_FRAME,
+    APK_BYTES,
+    APK_SHA256,
+    FakePanel,
+    _installed_package_output,
+    _preflight_output,
+    _write_private_apk,
+    signer,
+    target,
+)
+from .install_executor_harness import Harness, artifact, run_job, seed_phase
+from .install_executor_harness import target as seeded_target
+from .test_first_setup_dialogs import _start_first_install
+from .test_install_unfinished import (  # noqa: F401 - shared autouse fixtures
+    FLOW,
+    HEALTH,
+    PANEL_DID,
+    SEEDED_IP,
+    _app_answers,
+    emulate_home_assistant_store_file,
+    harness,
+    install_release_catalog,
+    pins,
+)
+
+SIZE = 200 * 1024 * 1024
+STOCK_SIGNER = "e" * 64
+
+
+def _descriptor(**changes: Any) -> InstallDescriptor:
+    fields = asdict(artifact())
+    names = InstallDescriptor.__dataclass_fields__
+    values = {name: fields[name] for name in names if name in fields}
+    return InstallDescriptor(
+        **{**values, "schema": fields["descriptor_schema"]} | changes
+    )
+
+
+GECKO_NAME = _gecko_name("v0.1.0", "arm64-v8a")
+GECKO = ReleaseArtifact(
+    tag="v0.1.0",
+    version="0.1.0",
+    apk_name=GECKO_NAME,
+    apk_url="https://example.invalid/gecko.apk",
+    sha256="9" * 64,
+    descriptor=_descriptor(
+        apk_name=GECKO_NAME,
+        apk_size=SIZE,
+        apk_sha256="9" * 64,
+        supported_abis=("arm64-v8a",),
+    ),
+    protocol_min=5,
+    protocol_max=5,
+)
+RELEASE = replace(
+    GECKO,
+    renderer="webview",
+    apk_name=artifact().apk_name,
+    sha256=artifact().apk_sha256,
+    descriptor=_descriptor(),
+    variants=(GECKO,),
+)
+
+
+@dataclass
+class Panel:
+    """The installed app, and which build of it the panel runs."""
+
+    reason: str = "signer_mismatch"
+    space: int = 4 * SIZE
+    engine: str | None = None
+    install_error: InstallAdbError | None = None
+    outcome: InstallOutcome = InstallOutcome.INSTALLED
+
+    def __post_init__(self) -> None:
+        self.installed: list[str] = []
+        self.installer_phase: InstallPhase | None = None
+
+    def webview(self) -> dict[str, Any]:
+        return {
+            "schema": 1,
+            "supported": True,
+            "eligible": False,
+            "reason": self.reason,
+            "profile_id": "nspanel-pro",
+            "android_sdk": 27,
+            "provider": {
+                "package": "com.android.webview",
+                "version_name": "83.0.4103.120",
+                "signer_sha256": [STOCK_SIGNER],
+            },
+            "candidate": {"sha256": "c" * 64},
+            "transaction": None,
+            "renderer": self.engine and {"engine": self.engine, "version": "162.0"},
+        }
+
+    @property
+    def set_up(self) -> bool:
+        """Setup ends once the dashboard opened, which this WebView never does."""
+        return self.engine is not None or self.reason == "current"
+
+    async def update(
+        self, _target: Any, _signer: Any, descriptor: Any, _path: Any, **options: Any
+    ) -> InstallOutcome:
+        if self.install_error is not None:
+            raise self.install_error
+        await options["before_install"]()
+        if self.outcome is InstallOutcome.INSTALLED:
+            self.installed.append(descriptor.apk_sha256)
+            self.engine = "gecko"
+        return self.outcome
+
+
+@pytest.fixture
+def panel_app(request: pytest.FixtureRequest) -> Iterator[Panel]:
+    """The panel's app and its ADB, behind the real selection and exchange."""
+    panel = Panel(**getattr(request, "param", {}))
+    seeded = seeded_target()
+
+    async def setup(_client: Any) -> PanelSetupState:
+        return PanelSetupState(complete=panel.set_up)
+
+    async def complete(_client: Any) -> bool:
+        return panel.set_up
+
+    async def status(_client: Any, **_options: Any) -> PanelStatus:
+        blocked = {"mode": "builtin", "state": "blocked"}
+        return PanelStatus(
+            warning_count=0,
+            capability_count=0,
+            renderer=None
+            if panel.set_up
+            else {**blocked, "outcome": "bridge_unavailable"},
+            webview=parse_webview(panel.webview()),
+        )
+
+    module = "custom_components.panel_assistant.renderer_switch"
+    with (
+        patch.object(HaPaneldClient, "async_get_setup_state", setup),
+        patch.object(HaPaneldClient, "async_get_setup_complete", complete),
+        patch.object(HaPaneldClient, "async_get_status", status),
+        patch(
+            f"{module}.async_revalidate_install_target",
+            AsyncMock(side_effect=lambda _hass, pinned: pinned),
+        ),
+        patch(
+            f"{module}.async_get_durable_adb_credential",
+            AsyncMock(return_value=SimpleNamespace(signer=object())),
+        ),
+        patch(
+            f"{module}.async_probe_install_target",
+            AsyncMock(
+                return_value=InstallTargetProbe(
+                    InstallTargetState.INSTALLED,
+                    model=seeded.model,
+                    serial=seeded.adb_serial,
+                    primary_abi=seeded.primary_abi,
+                    android_sdk=seeded.android_sdk,
+                    available_bytes=panel.space,
+                )
+            ),
+        ),
+        patch(
+            f"{module}.async_resolve_install_choice", AsyncMock(return_value=RELEASE)
+        ),
+        patch(
+            f"{module}.async_download_install_artifact",
+            AsyncMock(return_value=SimpleNamespace(path="/private/gecko.apk")),
+        ),
+        patch(f"{module}.async_cleanup_install_artifact", AsyncMock()),
+        patch(f"{module}.async_update_installed_apk", panel.update),
+        patch(
+            f"{module}.async_preflight_install",
+            AsyncMock(
+                return_value=AdbPreflight(
+                    seeded.adb_serial,
+                    seeded.model,
+                    seeded.primary_abi,
+                    seeded.android_sdk,
+                    AdbRootMode.ROOTLESS,
+                    True,
+                )
+            ),
+        ),
+        patch(
+            f"{module}.async_start_installed_app",
+            AsyncMock(return_value=AppLaunch(LaunchOutcome.STARTED, "deferred")),
+        ),
+    ):
+        yield panel
+
+
+async def _install_over_network(
+    hass: HomeAssistant,
+    harness: Harness,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+    panel: Panel,
+) -> dict[str, Any]:
+    """Run a first install from the dialog; return what the dialog shows next."""
+
+    async def webview(_client: Any) -> dict[str, Any]:
+        return panel.webview()
+
+    monkeypatch.setattr(
+        install_executor.HaPaneldClient, "async_get_webview", webview, raising=False
+    )
+    with (
+        patch("custom_components.panel_assistant.async_setup_entry", return_value=True),
+        patch(f"{FLOW}._INSTALL_PROGRESS_SECONDS", 0.001),
+        patch(f"{FLOW}._SETUP_POLL_SECONDS", 0.001),
+        patch(f"{FLOW}._SETUP_WATCH_SECONDS", 0.02),
+        _app_answers({SEEDED_IP: PANEL_DID}),
+    ):
+        progress = await _start_first_install(hass, harness, monkeypatch)
+        await hass.async_block_till_done(wait_background_tasks=True)
+        # As the installer left it, before the dialog checks the panel itself.
+        (job,) = await (await async_get_install_job_manager(hass)).async_list()
+        panel.installer_phase = job.phase
+        return await hass.config_entries.flow.async_configure(progress["flow_id"])
+
+
+async def test_a_refused_webview_gets_the_bundled_engine_and_finishes_setup(
+    hass: HomeAssistant,
+    harness: Harness,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+    panel_app: Panel,
+) -> None:
+    result = await _install_over_network(hass, harness, monkeypatch, panel_app)
+
+    # The default build went on first; only then could the app name the refusal.
+    assert [call[2].apk_sha256 for call in harness.install_arguments] == [
+        RELEASE.sha256
+    ]
+    assert panel_app.installed == [GECKO.sha256]
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert len(hass.config_entries.async_entries(DOMAIN)) == 1
+
+
+@pytest.mark.parametrize(
+    "panel_app",
+    [{"reason": "current"}, {"space": 2 * SIZE - 1}],
+    ids=["webview_is_current", "no_room_for_the_bundled_engine"],
+    indirect=True,
+)
+async def test_other_panels_keep_the_default_build(
+    hass: HomeAssistant,
+    harness: Harness,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+    panel_app: Panel,
+) -> None:
+    result = await _install_over_network(hass, harness, monkeypatch, panel_app)
+
+    assert panel_app.installed == []
+    # Without the bundled engine the stuck panel's setup never ends.
+    assert (result["type"] is FlowResultType.CREATE_ENTRY) is panel_app.set_up
+    if panel_app.reason == "current":
+        # The ordinary case costs the panel no second look over ADB.
+        renderer_switch.async_probe_install_target.assert_not_awaited()
+    assert panel_app.installer_phase is InstallPhase.HEALTHY_UNCLAIMED
+
+
+@pytest.mark.parametrize(
+    "panel_app",
+    [
+        {"install_error": InstallAdbError(InstallAdbErrorCode.STAGE_AMBIGUOUS)},
+        {"outcome": InstallOutcome.REFUSED},
+    ],
+    ids=["copy_failed", "android_refused"],
+    indirect=True,
+)
+async def test_a_failed_exchange_leaves_the_finished_install_standing(
+    hass: HomeAssistant,
+    harness: Harness,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+    panel_app: Panel,
+) -> None:
+    await _install_over_network(hass, harness, monkeypatch, panel_app)
+
+    assert panel_app.installer_phase is InstallPhase.HEALTHY_UNCLAIMED
+
+
+async def test_an_app_that_never_returns_from_the_exchange_is_not_called_healthy(
+    hass: HomeAssistant,
+    harness: Harness,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+    panel_app: Panel,
+) -> None:
+    update = panel_app.update
+
+    async def update_and_vanish(*args: Any, **options: Any) -> InstallOutcome:
+        outcome = await update(*args, **options)
+        harness.expected_version = "0.0.9"
+        return outcome
+
+    monkeypatch.setattr(
+        renderer_switch, "async_update_installed_apk", update_and_vanish
+    )
+    monkeypatch.setattr(install_executor, "_HEALTH_RETRY_SECONDS", 0)
+    await _install_over_network(hass, harness, monkeypatch, panel_app)
+
+    assert panel_app.installer_phase is InstallPhase.RECOVERY_REQUIRED
+
+
+async def test_a_restart_after_the_exchange_does_not_condemn_the_new_build(
+    hass: HomeAssistant,
+    harness: Harness,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+    panel_app: Panel,
+) -> None:
+    """The resumed health step meets an app that is not the receipt's bytes."""
+    panel_app.engine = "gecko"
+
+    async def webview(_client: Any) -> dict[str, Any]:
+        return panel_app.webview()
+
+    async def settle(*_args: Any, **_options: Any) -> str:
+        raise InstallAdbError(InstallAdbErrorCode.TARGET_CHANGED)
+
+    client = install_executor.HaPaneldClient
+    monkeypatch.setattr(client, "async_get_webview", webview, raising=False)
+    monkeypatch.setattr(install_executor, "async_settle_vendor_display", settle)
+    harness.expected_version = "0.1.0"
+    _receipt, manager = await seed_phase(hass, InstallPhase.HEALTH_CHECK)
+
+    receipt = await run_job(hass, manager)
+
+    assert receipt.phase is InstallPhase.HEALTHY_UNCLAIMED
+    assert panel_app.installed == []
+
+
+class InstalledPanel(FakePanel):
+    """A panel that already runs the default build of the same version."""
+
+    def answer(self, command: str) -> bytes:
+        nonce = _COMMAND_FRAME.search(command)
+        assert nonce is not None
+        if nonce.group(1) == "PREFLIGHT":
+            self.commands.append(command)
+            return _preflight_output(
+                nonce.group(2), successor_retained_lines=[f"package:{PACKAGE_ID}"]
+            )
+        if nonce.group(1) == "PACKAGE":
+            return _installed_package_output(nonce.group(2))
+        return super().answer(command)
+
+
+async def test_the_exchange_replaces_the_same_version_over_adb(
+    hass: HomeAssistant,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    panel_app: Panel,
+    signer: Any,  # noqa: F811
+    target: AdbInstallTarget,  # noqa: F811
+) -> None:
+    """The real preflight, copy and in-place install, against a fake panel."""
+    apk = tmp_path / "gecko.apk"
+    _write_private_apk(apk)
+    descriptor = replace(
+        GECKO.descriptor, apk_size=len(APK_BYTES), apk_sha256=APK_SHA256
+    )
+    gecko = replace(GECKO, sha256=APK_SHA256, descriptor=descriptor)
+    default = replace(RELEASE, variants=(gecko,))
+    panel = InstalledPanel()
+    panel.installed = b"the default build"
+    panel.install(monkeypatch)
+    for name, value in {
+        "async_update_installed_apk": install_adb.async_update_installed_apk,
+        "async_preflight_install": install_adb.async_preflight_install,
+        "async_resolve_install_choice": AsyncMock(return_value=default),
+        "async_download_install_artifact": AsyncMock(
+            return_value=SimpleNamespace(path=str(apk))
+        ),
+        "async_get_durable_adb_credential": AsyncMock(
+            return_value=SimpleNamespace(signer=signer)
+        ),
+        "async_probe_install_target": AsyncMock(
+            return_value=InstallTargetProbe(
+                InstallTargetState.INSTALLED,
+                model=target.model,
+                serial=target.serial,
+                primary_abi=target.primary_abi,
+                android_sdk=target.android_sdk,
+                available_bytes=4 * SIZE,
+            )
+        ),
+    }.items():
+        monkeypatch.setattr(renderer_switch, name, value)
+
+    launch = await renderer_switch.async_use_bundled_engine(
+        hass,
+        PinnedPanelTarget(original=target.address, pinned=target.address),
+        replace(
+            HEALTH,
+            version="0.1.0",
+            version_code=default.descriptor.version_code,
+            adb_serial=None,
+        ),
+        parse_webview(panel_app.webview()),
+    )
+
+    assert launch is not None
+    assert panel.installed == APK_BYTES
+    assert panel.files == {}
+    (install,) = [c for c in panel.commands if "pm install" in c]
+    assert "pm install -r " in install
+
+
+@pytest.mark.parametrize("first_try_fails", [False, True])
+async def test_a_usb_install_stuck_on_its_webview_gets_the_bundled_engine(
+    hass: HomeAssistant, panel_app: Panel, first_try_fails: bool
+) -> None:
+    update = panel_app.update
+    failures = [InstallAdbError(InstallAdbErrorCode.STAGE_AMBIGUOUS)]
+
+    async def flaky(*args: Any, **options: Any) -> InstallOutcome:
+        if first_try_fails and failures:
+            raise failures.pop()
+        return await update(*args, **options)
+
+    with (
+        patch.object(renderer_switch, "async_update_installed_apk", flaky),
+        patch("custom_components.panel_assistant.async_setup_entry", return_value=True),
+        patch(f"{FLOW}._ENGINE_RETRY_SECONDS", 0),
+        patch(f"{FLOW}._SETUP_POLL_SECONDS", 0.001),
+        _app_answers({SEEDED_IP: PANEL_DID}),
+        patch(
+            f"{FLOW}.HaPaneldClient.async_get_health",
+            AsyncMock(
+                return_value=replace(
+                    HEALTH,
+                    version="0.1.0",
+                    adb_serial=seeded_target().adb_serial,
+                    version_code=100,
+                    discovery_id=PANEL_DID,
+                )
+            ),
+        ),
+    ):
+        waiting = await hass.config_entries.flow.async_init(
+            DOMAIN,
+            context={"source": SOURCE_USB_INSTALL},
+            data={CONF_ADDRESS: SEEDED_IP},
+        )
+        assert waiting["type"] is FlowResultType.EXTERNAL_STEP
+        for _ in range(300):
+            if hass.config_entries.async_entries(DOMAIN):
+                break
+            await asyncio.sleep(0.01)
+        await hass.async_block_till_done()
+
+    assert len(hass.config_entries.async_entries(DOMAIN)) == 1
+    assert panel_app.installed == [GECKO.sha256]

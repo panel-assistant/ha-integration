@@ -3541,6 +3541,15 @@
               "support": "Ask the developer"
             }
           },
+          "browser_engine": {
+            "title": "The panel's browser engine is too old",
+            "description": "Setup on {panel} cannot finish because its built-in browser engine ({webview}) is too old to open your dashboard. Panel Assistant could not update that engine.\n\nTo fix:\n1. Read [the Repairs help]({learn_more_url}).\n2. If **Settings** > **Updates** offers an update for {panel}, install it. On many panels the update brings a browser engine of its own.\n3. When the dashboard appears on {panel}, choose the option to finish setup now if this Repair is still open.\n4. If there is no update, or the dashboard still does not appear, choose Ask the developer.\n\n[Learn more]({learn_more_url})",
+            "menu_options": {
+              "confirm_setup": "Finir la config. maintenant",
+              "stop_asking": "Ne plus demander",
+              "support": "Ask the developer"
+            }
+          },
           "confirm_setup": {
             "title": "Terminez la configuration de {panel}",
             "description": "Cette action exécute maintenant sur {panel} la dernière étape de l’installation ou de la mise à jour.\n\nPour corriger le problème :\n1. Lisez [l’aide sur les réparations]({learn_more_url}).\n2. Assurez-vous que {panel} est allumé et connecté.\n3. Sélectionnez « Valider » pour exécuter l’étape maintenant. Si une demande s’affiche sur {panel}, autorisez Home Assistant sur l’écran du panneau.\n\n[En savoir plus]({learn_more_url})",
@@ -3588,6 +3597,7 @@
           "panel_not_loaded": "Home Assistant n’a pas encore chargé {panel}. Dans « Paramètres → Appareils et services », vérifiez que Panel Assistant est activé pour ce panneau et que son chargement est terminé, puis sélectionnez de nouveau « Valider ».",
           "panel_unreachable": "Home Assistant n’a pas pu joindre {panel}. Vérifiez que le panneau est allumé et connecté au réseau, puis sélectionnez de nouveau « Valider ».",
           "panel_setup_incomplete": "La configuration de {panel} est toujours en cours. Terminez-la sur le panneau, puis sélectionnez de nouveau « Valider » si cette réparation est toujours ouverte.",
+          "panel_browser_engine": "Setup on {panel} cannot finish because its built-in browser engine (WebView) is too old to open your dashboard. If Settings > Updates offers an update for {panel}, install it: on many panels it brings a browser engine of its own. If there is none, or the dashboard still does not appear, choose Ask the developer below.",
           "panel_identity_changed": "Home Assistant n’a pas pu confirmer qu’il était connecté à {panel}. Vérifiez l’adresse du panneau dans Panel Assistant avant de sélectionner de nouveau « Valider ».",
           "panel_build_changed": "L’application sur {panel} a changé pendant la configuration. Attendez la fin de la mise à jour, puis sélectionnez de nouveau « Valider » si cette réparation est toujours ouverte.",
           "panel_app_unmanaged": "Home Assistant cannot finish setup with the app running on {panel}. If Repairs also says that {panel} still runs the old app, follow that Repair first. Otherwise, choose Ask the developer below.",
