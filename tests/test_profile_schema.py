@@ -220,6 +220,16 @@ def test_supplied_profile_fits_the_schema(name: str) -> None:
             {"node": "/sys/class/leds/status/brightness", "on": "o n", "off": "c"},
             "has the wrong form",
         ),
+        (
+            ("input", "relay_inputs"),
+            [{"device_name": "relay detect", "code": 87, "relay": 17}],
+            "17 is out of range",
+        ),
+        (
+            ("input", "relay_inputs"),
+            [{"device_name": "relay detect", "code": 0, "relay": 1}],
+            "0 is out of range",
+        ),
     ],
 )
 def test_a_profile_outside_the_schema_is_named(
