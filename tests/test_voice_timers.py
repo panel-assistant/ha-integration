@@ -314,6 +314,31 @@ async def test_a_ring_stops_after_its_time_is_up(
     await _nothing_announced(panel)
 
 
+async def test_no_ring_starts_once_its_time_is_up_in_the_pause(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    entry: MockConfigEntry,  # noqa: F811
+) -> None:
+    panel, entity_id = await _ready(
+        hass, hass_ws_client, hass_read_only_access_token, entry
+    )
+    hass.config_entries.async_update_entry(
+        entry, options={**entry.options, "timer_ring_minutes": 1}
+    )
+    clock = hass.loop.time
+    with patch("custom_components.panel_assistant.assist_satellite.RING_PAUSE", 2.0):
+        await _timer(hass, _device(hass, entity_id))
+        first = await _announcement(panel)
+        # It ends within the minute, which passes before the next is due.
+        with patch.object(hass.loop, "time", lambda: clock() + 50):
+            await _played(panel, first)
+            await asyncio.sleep(0.2)
+        with patch.object(hass.loop, "time", lambda: clock() + 63):
+            await asyncio.sleep(0.3)
+            await _nothing_announced(panel)
+
+
 async def test_a_reply_stopped_while_no_timer_rings_changes_nothing(
     hass: HomeAssistant,
     hass_ws_client: WsClientFactory,
@@ -481,6 +506,28 @@ async def test_a_finished_timer_leaves_the_countdown_as_it_rings(
     assert await _countdown(panel) == [(None, 1)]
     assert await _countdown(panel) == []
     await _played(panel, await _announcement(panel), outcome="stopped")
+
+
+async def test_the_countdown_goes_when_the_voice_entity_is_disabled(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    entry: MockConfigEntry,  # noqa: F811
+) -> None:
+    """The panel's voice stays on, but no change to a timer can reach it."""
+    client = await hass_ws_client(hass, hass_read_only_access_token)
+    hello = _hello(["state", "events", "voice"]) | {"features": ["voice_timers_v1"]}
+    await client.send_json_auto_id(hello)
+    panel = Panel(client, await _receive(client))
+    await client.send_json_auto_id(_configuration(panel.token))
+    await hass.async_block_till_done()
+    entity_id = _satellite(hass, entry)
+    await _timer(hass, _device(hass, entity_id), "pasta", 600)
+    assert await _countdown(panel) == [("pasta", 600)]
+    er.async_get(hass).async_update_entity(
+        entity_id, disabled_by=er.RegistryEntryDisabler.USER
+    )
+    assert await _countdown(panel) == []
 
 
 async def test_an_older_app_is_sent_no_countdown(

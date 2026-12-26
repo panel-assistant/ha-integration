@@ -321,7 +321,7 @@ class PanelAssistSatellite(AssistSatelliteEntity):
         timers = [
             {"name": timer.name, "seconds_left": timer.seconds_left}
             for timer in self.hass.data[TIMER_DATA].timers.values()
-            if self.available
+            if self._unregister_timers is not None
             and self.registry_entry is not None
             and timer.device_id == self.registry_entry.device_id
             and timer.is_active
@@ -345,6 +345,8 @@ class PanelAssistSatellite(AssistSatelliteEntity):
             self._unregister_timers = None
         if self._ring_task is not None:
             self._ring_task.cancel()
+        # Nothing tells this of a change from here on, so the panel shows none.
+        self._send_timers()
 
     @callback
     def _timer_event(self, event_type: TimerEventType, timer: TimerInfo) -> None:
@@ -366,28 +368,27 @@ class PanelAssistSatellite(AssistSatelliteEntity):
         minutes = (entry.options if entry else {}).get(
             CONF_TIMER_RING_MINUTES, DEFAULT_TIMER_RING_MINUTES
         )
-        until = self.hass.loop.time() + minutes * 60.0
         try:
-            while True:
-                try:
-                    if timer.name:
-                        await self.async_internal_announce(
-                            message=timer.name, preannounce_media_id=TIMER_FINISHED_URL
-                        )
-                    else:
-                        await self.async_internal_announce(
-                            media_id=TIMER_FINISHED_URL, preannounce=False
-                        )
-                except SatelliteBusyError:
-                    pass  # another announcement plays; ring after it
-                if self.hass.loop.time() >= until:
-                    return
-                # The panel reports a stop as it ends the sound, so wait for it.
-                with contextlib.suppress(TimeoutError):
-                    async with asyncio.timeout(RING_PAUSE):
-                        await stopped.wait()
-                if stopped.is_set():
-                    return
+            async with asyncio.timeout(minutes * 60.0):
+                while not stopped.is_set():
+                    try:
+                        if timer.name:
+                            await self.async_internal_announce(
+                                message=timer.name,
+                                preannounce_media_id=TIMER_FINISHED_URL,
+                            )
+                        else:
+                            await self.async_internal_announce(
+                                media_id=TIMER_FINISHED_URL, preannounce=False
+                            )
+                    except SatelliteBusyError:
+                        pass  # another announcement plays; ring after it
+                    # The panel reports a stop as it ends the sound, so wait for it.
+                    with contextlib.suppress(TimeoutError):
+                        async with asyncio.timeout(RING_PAUSE):
+                            await stopped.wait()
+        except TimeoutError:
+            pass  # it rang for as long as the panel's options say
         except HomeAssistantError as err:  # busy, or the panel went away
             _LOGGER.warning("The panel could not ring for timer %s: %s", timer.id, err)
         finally:
