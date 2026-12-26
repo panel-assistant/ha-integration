@@ -3873,12 +3873,14 @@
           "voice": "Puhe",
           "support": "Support",
           "undo_replacement": "Undo the replacement",
-          "shelly_buttons": "Shellyn painikkeet"
+          "shelly_buttons": "Shellyn painikkeet",
+          "relays": "Relay buttons"
         },
         "menu_option_descriptions": {
           "remove_app": "Palauttaa aloitusnäytön paneelin omaan käynnistyssovellukseen ja poistaa sitten tämän sovelluksen.",
           "undo_replacement": "Gives this panel's name, area and entities back to the panel it replaced.",
-          "shelly_buttons": "Piilota tai näytä Shellyn kelluvat painikkeet hallintapaneelin päällä."
+          "shelly_buttons": "Piilota tai näytä Shellyn kelluvat painikkeet hallintapaneelin päällä.",
+          "relays": "Name the relay buttons shown when Home Assistant is unreachable."
         }
       },
       "onboarding": {
@@ -3948,6 +3950,28 @@
         "description": "Shellyn käynnistysohjelma piirtää kelluvia painikkeita muiden sovellusten päälle. Niiden piilottaminen pitää hallintapaneelin selkeänä — voit silti avata Shellyn sovelluksen ylöspyyhkäisyn käynnistyspainikkeesta.",
         "data": {
           "shelly_overlay": "Shellyn painikkeet hallintapaneelissa"
+        }
+      },
+      "relays": {
+        "title": "Relay buttons",
+        "description": "Choose the labels shown on the panel's relay buttons when Home Assistant is unreachable. Leave a label blank to use the default name.",
+        "data": {
+          "relay_1": "Relay 1",
+          "relay_2": "Relay 2",
+          "relay_3": "Relay 3",
+          "relay_4": "Relay 4",
+          "relay_5": "Relay 5",
+          "relay_6": "Relay 6",
+          "relay_7": "Relay 7",
+          "relay_8": "Relay 8",
+          "relay_9": "Relay 9",
+          "relay_10": "Relay 10",
+          "relay_11": "Relay 11",
+          "relay_12": "Relay 12",
+          "relay_13": "Relay 13",
+          "relay_14": "Relay 14",
+          "relay_15": "Relay 15",
+          "relay_16": "Relay 16"
         }
       }
     },

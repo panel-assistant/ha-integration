@@ -152,6 +152,7 @@ async def test_hello_carries_each_section(
         },
         # Alone, the roster is the panel itself (``test_panel_roster.py``).
         "panels": [{"id": DID, "addresses": [], "port": 8888, "self": True}],
+        "relay_labels": {},
     }
 
 

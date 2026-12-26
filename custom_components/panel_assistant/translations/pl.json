@@ -3873,12 +3873,14 @@
           "voice": "Głos",
           "support": "Support",
           "undo_replacement": "Undo the replacement",
-          "shelly_buttons": "Przyciski Shelly"
+          "shelly_buttons": "Przyciski Shelly",
+          "relays": "Relay buttons"
         },
         "menu_option_descriptions": {
           "remove_app": "Oddaje ekran główny własnemu launcherowi panelu, a potem odinstalowuje aplikację.",
           "undo_replacement": "Gives this panel's name, area and entities back to the panel it replaced.",
-          "shelly_buttons": "Ukryj lub pokaż pływające przyciski Shelly nad pulpitem."
+          "shelly_buttons": "Ukryj lub pokaż pływające przyciski Shelly nad pulpitem.",
+          "relays": "Name the relay buttons shown when Home Assistant is unreachable."
         }
       },
       "onboarding": {
@@ -3948,6 +3950,28 @@
         "description": "Launcher Shelly wyświetla pływające przyciski nad innymi aplikacjami. Ich ukrycie utrzymuje pulpit przejrzysty — aplikację Shelly nadal otworzysz przyciskiem launchera po przesunięciu w górę.",
         "data": {
           "shelly_overlay": "Przyciski Shelly na pulpicie"
+        }
+      },
+      "relays": {
+        "title": "Relay buttons",
+        "description": "Choose the labels shown on the panel's relay buttons when Home Assistant is unreachable. Leave a label blank to use the default name.",
+        "data": {
+          "relay_1": "Relay 1",
+          "relay_2": "Relay 2",
+          "relay_3": "Relay 3",
+          "relay_4": "Relay 4",
+          "relay_5": "Relay 5",
+          "relay_6": "Relay 6",
+          "relay_7": "Relay 7",
+          "relay_8": "Relay 8",
+          "relay_9": "Relay 9",
+          "relay_10": "Relay 10",
+          "relay_11": "Relay 11",
+          "relay_12": "Relay 12",
+          "relay_13": "Relay 13",
+          "relay_14": "Relay 14",
+          "relay_15": "Relay 15",
+          "relay_16": "Relay 16"
         }
       }
     },

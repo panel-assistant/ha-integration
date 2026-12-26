@@ -3873,12 +3873,14 @@
           "voice": "語音",
           "support": "Support",
           "undo_replacement": "Undo the replacement",
-          "shelly_buttons": "Shelly 按鈕"
+          "shelly_buttons": "Shelly 按鈕",
+          "relays": "Relay buttons"
         },
         "menu_option_descriptions": {
           "remove_app": "將主畫面交還給面板原本的啟動器，再解除安裝應用程式。",
           "undo_replacement": "Gives this panel's name, area and entities back to the panel it replaced.",
-          "shelly_buttons": "隱藏或顯示儀表板上方的 Shelly 懸浮按鈕。"
+          "shelly_buttons": "隱藏或顯示儀表板上方的 Shelly 懸浮按鈕。",
+          "relays": "Name the relay buttons shown when Home Assistant is unreachable."
         }
       },
       "onboarding": {
@@ -3948,6 +3950,28 @@
         "description": "Shelly 啟動器會在其他應用程式上方繪製懸浮按鈕。隱藏後儀表板會保持整潔——您仍可透過上滑後的啟動器按鈕開啟 Shelly 應用程式。",
         "data": {
           "shelly_overlay": "儀表板上的 Shelly 按鈕"
+        }
+      },
+      "relays": {
+        "title": "Relay buttons",
+        "description": "Choose the labels shown on the panel's relay buttons when Home Assistant is unreachable. Leave a label blank to use the default name.",
+        "data": {
+          "relay_1": "Relay 1",
+          "relay_2": "Relay 2",
+          "relay_3": "Relay 3",
+          "relay_4": "Relay 4",
+          "relay_5": "Relay 5",
+          "relay_6": "Relay 6",
+          "relay_7": "Relay 7",
+          "relay_8": "Relay 8",
+          "relay_9": "Relay 9",
+          "relay_10": "Relay 10",
+          "relay_11": "Relay 11",
+          "relay_12": "Relay 12",
+          "relay_13": "Relay 13",
+          "relay_14": "Relay 14",
+          "relay_15": "Relay 15",
+          "relay_16": "Relay 16"
         }
       }
     },

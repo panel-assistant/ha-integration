@@ -3871,6 +3871,7 @@
           "remove_app": "Remove from this panel",
           "owner_report": "Share hardware details",
           "voice": "Voice",
+          "relays": "Relay buttons",
           "support": "Support",
           "undo_replacement": "Undo the replacement",
           "shelly_buttons": "Shelly's buttons"
@@ -3878,7 +3879,8 @@
         "menu_option_descriptions": {
           "remove_app": "Gives the home screen back to the panel's own launcher, then uninstalls the app.",
           "undo_replacement": "Gives this panel's name, area and entities back to the panel it replaced.",
-          "shelly_buttons": "Hide or show Shelly's floating buttons over the dashboard."
+          "shelly_buttons": "Hide or show Shelly's floating buttons over the dashboard.",
+          "relays": "Name the relay buttons shown when Home Assistant is unreachable."
         }
       },
       "onboarding": {
@@ -3948,6 +3950,28 @@
         "description": "Shelly's launcher draws floating buttons over other apps. Hiding them keeps the dashboard clear — you can still open Shelly's app from the swipe-up launcher button.",
         "data": {
           "shelly_overlay": "Shelly's buttons on the dashboard"
+        }
+      },
+      "relays": {
+        "title": "Relay buttons",
+        "description": "Choose the labels shown on the panel's relay buttons when Home Assistant is unreachable. Leave a label blank to use the default name.",
+        "data": {
+          "relay_1": "Relay 1",
+          "relay_2": "Relay 2",
+          "relay_3": "Relay 3",
+          "relay_4": "Relay 4",
+          "relay_5": "Relay 5",
+          "relay_6": "Relay 6",
+          "relay_7": "Relay 7",
+          "relay_8": "Relay 8",
+          "relay_9": "Relay 9",
+          "relay_10": "Relay 10",
+          "relay_11": "Relay 11",
+          "relay_12": "Relay 12",
+          "relay_13": "Relay 13",
+          "relay_14": "Relay 14",
+          "relay_15": "Relay 15",
+          "relay_16": "Relay 16"
         }
       }
     },
