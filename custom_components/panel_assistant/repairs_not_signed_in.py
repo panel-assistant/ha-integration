@@ -33,11 +33,14 @@ from .issue_ids import (
 )
 from .local_account import async_local_accounts
 from .panel_names import panel_display_name
+from .saved_account import panel_needs_tls_1_3_update
 
 ISSUE_NOT_SIGNED_IN = "not_signed_in"
 # The same Repair when the panel says Home Assistant refused its sign-in.
 ISSUE_SIGN_IN_REFUSED = "sign_in_refused"
 ISSUE_CANNOT_REACH_HOME_ASSISTANT = "cannot_reach_home_assistant"
+# The same Repair when an Android 8/9 panel needs the TLS 1.3 app update.
+ISSUE_TLS_1_3_APP_UPDATE_REQUIRED = "tls_1_3_app_update_required"
 ISSUE_CERTIFICATE_UNTRUSTED = "ha_certificate_untrusted"
 # The same Repair once Panel Assistant cannot hand the certificate over itself.
 ISSUE_CERTIFICATE_UNTRUSTED_OWNER = "ha_certificate_untrusted_owner"
@@ -169,28 +172,52 @@ def async_evaluate_not_signed_in(hass: HomeAssistant, entry: ConfigEntry) -> Non
             keep_ignored=keep_ignored,
         )
     if (trying := coordinator.unreached_ha_url) is not None:
-        url = URL(trying)
-        ir.async_create_issue(
-            hass,
-            DOMAIN,
-            cannot_reach_home_assistant_issue_id(entry.entry_id),
-            is_fixable=True,
-            is_persistent=False,
-            severity=ir.IssueSeverity.WARNING,
-            translation_key=ISSUE_CANNOT_REACH_HOME_ASSISTANT,
-            learn_more_url=help_url("repair", issue=ISSUE_CANNOT_REACH_HOME_ASSISTANT),
-            translation_placeholders={
-                "learn_more_url": help_url(
+        status = coordinator.data.status if coordinator.data is not None else None
+        if panel_needs_tls_1_3_update(hass, trying, status):
+            ir.async_create_issue(
+                hass,
+                DOMAIN,
+                cannot_reach_home_assistant_issue_id(entry.entry_id),
+                is_fixable=False,
+                is_persistent=False,
+                severity=ir.IssueSeverity.WARNING,
+                translation_key=ISSUE_TLS_1_3_APP_UPDATE_REQUIRED,
+                learn_more_url=help_url(
+                    "repair", issue=ISSUE_TLS_1_3_APP_UPDATE_REQUIRED
+                ),
+                translation_placeholders={
+                    "panel": panel_display_name(hass, entry),
+                    "home_assistant": trying,
+                    "panel_install": f"{panel_page}install",
+                    "releases_url": help_url("release-notes"),
+                },
+                data={"entry_id": entry.entry_id},
+            )
+        else:
+            url = URL(trying)
+            ir.async_create_issue(
+                hass,
+                DOMAIN,
+                cannot_reach_home_assistant_issue_id(entry.entry_id),
+                is_fixable=True,
+                is_persistent=False,
+                severity=ir.IssueSeverity.WARNING,
+                translation_key=ISSUE_CANNOT_REACH_HOME_ASSISTANT,
+                learn_more_url=help_url(
                     "repair", issue=ISSUE_CANNOT_REACH_HOME_ASSISTANT
                 ),
-                "panel": panel_display_name(hass, entry),
-                "home_assistant": trying,
-                "host": str(url.host),
-                "port": str(url.port),
-                "panel_connection": f"{panel_page}configure#cfg-ha_url",
-            },
-            data={"entry_id": entry.entry_id},
-        )
+                translation_placeholders={
+                    "learn_more_url": help_url(
+                        "repair", issue=ISSUE_CANNOT_REACH_HOME_ASSISTANT
+                    ),
+                    "panel": panel_display_name(hass, entry),
+                    "home_assistant": trying,
+                    "host": str(url.host),
+                    "port": str(url.port),
+                    "panel_connection": f"{panel_page}configure#cfg-ha_url",
+                },
+                data={"entry_id": entry.entry_id},
+            )
     else:
         _withdraw(
             hass,
