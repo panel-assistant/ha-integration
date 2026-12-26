@@ -1111,13 +1111,17 @@
     "shellyBusy": "Another operation is already changing this panel."
   },
   "broadcast": {
-    "heading": "Broadcast",
+    "heading": "Panel Assistant Broadcast",
     "description": "Hold a button and speak to the panels in your home.",
-    "rooms": "Rooms",
-    "roomOffline": "{room} (offline)",
+    "rooms": "Areas",
+    "panels": "{count} panels",
+    "panels.few": "{count} panels",
+    "panels.many": "{count} panels",
+    "panelsOne": "{count} panel",
     "noRooms": "There are no panels to broadcast to yet.",
-    "roomsFailed": "The rooms could not be loaded. Press the button to try again.",
-    "pickRoom": "Choose at least one room first.",
+    "noneShown": "The areas chosen for this card have no other panels.",
+    "roomsFailed": "The areas could not be loaded. Press the button to try again.",
+    "pickRoom": "Choose at least one area first.",
     "idle": "Hold to talk",
     "starting": "Starting…",
     "live": "Speak now",
@@ -1131,13 +1135,17 @@
     "startFailed": "The broadcast could not start. Try again.",
     "connectionLost": "The connection to Home Assistant was lost. Try again when it is back.",
     "limitReached": "The {seconds}-second limit was reached.",
-    "noResult": "No result came back from the rooms.",
+    "noResult": "No result came back from the panels.",
     "result": "{room}: {result}",
     "resultPlayed": "Played",
     "resultSent": "Sent",
     "resultMuted": "Muted",
     "resultOffline": "Offline",
     "resultInterrupted": "Interrupted",
-    "resultFailed": "Did not play"
+    "resultFailed": "Did not play",
+    "shownAreas": "Areas on this card",
+    "shownAreasHelp": "Leave empty to show every area with a panel.",
+    "compact": "Compact",
+    "compactHelp": "When the card shows only one area, put it and the button on one line."
   }
 }

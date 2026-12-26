@@ -652,13 +652,17 @@ var n = Object.freeze({
 			shellyBusy: "Another operation is already changing this panel."
 		},
 		broadcast: {
-			heading: "Broadcast",
+			heading: "Panel Assistant Broadcast",
 			description: "Hold a button and speak to the panels in your home.",
-			rooms: "Rooms",
-			roomOffline: "{room} (offline)",
+			rooms: "Areas",
+			panels: "{count} panels",
+			"panels.few": "{count} panels",
+			"panels.many": "{count} panels",
+			panelsOne: "{count} panel",
 			noRooms: "There are no panels to broadcast to yet.",
-			roomsFailed: "The rooms could not be loaded. Press the button to try again.",
-			pickRoom: "Choose at least one room first.",
+			noneShown: "The areas chosen for this card have no other panels.",
+			roomsFailed: "The areas could not be loaded. Press the button to try again.",
+			pickRoom: "Choose at least one area first.",
 			idle: "Hold to talk",
 			starting: "Starting…",
 			live: "Speak now",
@@ -672,14 +676,18 @@ var n = Object.freeze({
 			startFailed: "The broadcast could not start. Try again.",
 			connectionLost: "The connection to Home Assistant was lost. Try again when it is back.",
 			limitReached: "The {seconds}-second limit was reached.",
-			noResult: "No result came back from the rooms.",
+			noResult: "No result came back from the panels.",
 			result: "{room}: {result}",
 			resultPlayed: "Played",
 			resultSent: "Sent",
 			resultMuted: "Muted",
 			resultOffline: "Offline",
 			resultInterrupted: "Interrupted",
-			resultFailed: "Did not play"
+			resultFailed: "Did not play",
+			shownAreas: "Areas on this card",
+			shownAreasHelp: "Leave empty to show every area with a panel.",
+			compact: "Compact",
+			compactHelp: "When the card shows only one area, put it and the button on one line."
 		}
 	},
 	cs: {
@@ -1153,11 +1161,14 @@ var n = Object.freeze({
 			shellyBusy: "Tento panel právě mění jiná operace."
 		},
 		broadcast: {
-			heading: "Hlášení",
+			heading: "Panel Assistant Hlášení",
 			description: "Podržte tlačítko a promluvte k lidem u panelů ve vaší domácnosti.",
 			rooms: "Místnosti",
-			roomOffline: "{room} (offline)",
+			panels: "Panely: {count}",
+			"panels.few": "{count} panely",
+			panelsOne: "{count} panel",
 			noRooms: "Zatím nejsou k dispozici žádné panely pro hlášení.",
+			noneShown: "The areas chosen for this card have no other panels.",
 			roomsFailed: "Místnosti se nepodařilo načíst. Stisknutím tlačítka to zkuste znovu.",
 			pickRoom: "Nejprve vyberte alespoň jednu místnost.",
 			idle: "Podržte a mluvte",
@@ -1180,7 +1191,11 @@ var n = Object.freeze({
 			resultMuted: "Muted",
 			resultOffline: "Offline",
 			resultInterrupted: "Přerušeno",
-			resultFailed: "Nepřehrálo se"
+			resultFailed: "Nepřehrálo se",
+			shownAreas: "Areas on this card",
+			shownAreasHelp: "Leave empty to show every area with a panel.",
+			compact: "Compact",
+			compactHelp: "When the card shows only one area, put it and the button on one line."
 		}
 	},
 	da: {
@@ -1651,11 +1666,13 @@ var n = Object.freeze({
 			shellyBusy: "En anden handling er allerede ved at ændre dette panel."
 		},
 		broadcast: {
-			heading: "Fællesbesked",
+			heading: "Panel Assistant Fællesbesked",
 			description: "Hold en knap nede, og tal til panelerne i dit hjem.",
 			rooms: "Rum",
-			roomOffline: "{room} (offline)",
+			panels: "{count} paneler",
+			panelsOne: "{count} panel",
 			noRooms: "Der er endnu ingen paneler at sende fællesbeskeder til.",
+			noneShown: "The areas chosen for this card have no other panels.",
 			roomsFailed: "Rummene kunne ikke indlæses. Tryk på knappen for at prøve igen.",
 			pickRoom: "Vælg mindst ét rum først.",
 			idle: "Hold nede for at tale",
@@ -1678,7 +1695,11 @@ var n = Object.freeze({
 			resultMuted: "Muted",
 			resultOffline: "Offline",
 			resultInterrupted: "Afbrudt",
-			resultFailed: "Ikke afspillet"
+			resultFailed: "Ikke afspillet",
+			shownAreas: "Areas on this card",
+			shownAreasHelp: "Leave empty to show every area with a panel.",
+			compact: "Compact",
+			compactHelp: "When the card shows only one area, put it and the button on one line."
 		}
 	},
 	de: {
@@ -2149,11 +2170,13 @@ var n = Object.freeze({
 			shellyBusy: "Ein anderer Vorgang ändert dieses Panel bereits."
 		},
 		broadcast: {
-			heading: "Durchsage",
+			heading: "Panel Assistant Durchsage",
 			description: "Halte eine Taste gedrückt und sprich über die Panels in deinem Zuhause.",
 			rooms: "Räume",
-			roomOffline: "{room} (offline)",
+			panels: "{count} Panels",
+			panelsOne: "{count} Panel",
 			noRooms: "Es gibt noch keine Panels für Durchsagen.",
+			noneShown: "The areas chosen for this card have no other panels.",
 			roomsFailed: "Die Räume konnten nicht geladen werden. Drücke die Taste für einen neuen Versuch.",
 			pickRoom: "Wähle zuerst mindestens einen Raum aus.",
 			idle: "Zum Sprechen gedrückt halten",
@@ -2176,7 +2199,11 @@ var n = Object.freeze({
 			resultMuted: "Muted",
 			resultOffline: "Offline",
 			resultInterrupted: "Unterbrochen",
-			resultFailed: "Nicht abgespielt"
+			resultFailed: "Nicht abgespielt",
+			shownAreas: "Areas on this card",
+			shownAreasHelp: "Leave empty to show every area with a panel.",
+			compact: "Compact",
+			compactHelp: "When the card shows only one area, put it and the button on one line."
 		}
 	},
 	es: {
@@ -2647,11 +2674,13 @@ var n = Object.freeze({
 			shellyBusy: "Otra operación ya está modificando este panel."
 		},
 		broadcast: {
-			heading: "Anuncio",
+			heading: "Panel Assistant Anuncio",
 			description: "Mantén pulsado un botón y habla a través de los paneles de tu casa.",
 			rooms: "Habitaciones",
-			roomOffline: "{room} (sin conexión)",
+			panels: "{count} paneles",
+			panelsOne: "{count} panel",
 			noRooms: "Aún no hay paneles a los que enviar anuncios.",
+			noneShown: "The areas chosen for this card have no other panels.",
 			roomsFailed: "No se pudieron cargar las habitaciones. Pulsa el botón para volver a intentarlo.",
 			pickRoom: "Elige primero al menos una habitación.",
 			idle: "Mantén pulsado para hablar",
@@ -2674,7 +2703,11 @@ var n = Object.freeze({
 			resultMuted: "Muted",
 			resultOffline: "Sin conexión",
 			resultInterrupted: "Interrumpido",
-			resultFailed: "No se reprodujo"
+			resultFailed: "No se reprodujo",
+			shownAreas: "Areas on this card",
+			shownAreasHelp: "Leave empty to show every area with a panel.",
+			compact: "Compact",
+			compactHelp: "When the card shows only one area, put it and the button on one line."
 		}
 	},
 	fi: {
@@ -3145,11 +3178,13 @@ var n = Object.freeze({
 			shellyBusy: "Toinen toiminto muuttaa jo tätä paneelia."
 		},
 		broadcast: {
-			heading: "Kuulutus",
+			heading: "Panel Assistant Kuulutus",
 			description: "Pidä painiketta painettuna ja kuuluta kotisi paneelien kautta.",
 			rooms: "Huoneet",
-			roomOffline: "{room} (ei yhteyttä)",
+			panels: "{count} paneelia",
+			panelsOne: "{count} paneeli",
 			noRooms: "Kuulutusta ei voi vielä lähettää yhdellekään paneelille.",
+			noneShown: "The areas chosen for this card have no other panels.",
 			roomsFailed: "Huoneita ei voitu ladata. Yritä uudelleen painamalla painiketta.",
 			pickRoom: "Valitse ensin vähintään yksi huone.",
 			idle: "Pidä pohjassa ja puhu",
@@ -3172,7 +3207,11 @@ var n = Object.freeze({
 			resultMuted: "Muted",
 			resultOffline: "Ei yhteyttä",
 			resultInterrupted: "Keskeytyi",
-			resultFailed: "Ei toistettu"
+			resultFailed: "Ei toistettu",
+			shownAreas: "Areas on this card",
+			shownAreasHelp: "Leave empty to show every area with a panel.",
+			compact: "Compact",
+			compactHelp: "When the card shows only one area, put it and the button on one line."
 		}
 	},
 	fr: {
@@ -3643,11 +3682,13 @@ var n = Object.freeze({
 			shellyBusy: "Une autre opération modifie déjà ce panneau."
 		},
 		broadcast: {
-			heading: "Annonce",
+			heading: "Panel Assistant Annonce",
 			description: "Maintenez le bouton enfoncé pour parler via les panneaux de votre domicile.",
 			rooms: "Pièces",
-			roomOffline: "{room} (hors ligne)",
+			panels: "{count} panneaux",
+			panelsOne: "{count} panneau",
 			noRooms: "Aucun panneau ne peut encore recevoir d’annonce.",
+			noneShown: "The areas chosen for this card have no other panels.",
 			roomsFailed: "Impossible de charger les pièces. Appuyez sur le bouton pour réessayer.",
 			pickRoom: "Choisissez d’abord au moins une pièce.",
 			idle: "Maintenir enfoncé pour parler",
@@ -3670,7 +3711,11 @@ var n = Object.freeze({
 			resultMuted: "Muted",
 			resultOffline: "Hors ligne",
 			resultInterrupted: "Interrompue",
-			resultFailed: "Lecture impossible"
+			resultFailed: "Lecture impossible",
+			shownAreas: "Areas on this card",
+			shownAreasHelp: "Leave empty to show every area with a panel.",
+			compact: "Compact",
+			compactHelp: "When the card shows only one area, put it and the button on one line."
 		}
 	},
 	hu: {
@@ -4141,11 +4186,13 @@ var n = Object.freeze({
 			shellyBusy: "Egy másik művelet már módosítja ezt a panelt."
 		},
 		broadcast: {
-			heading: "Bemondás",
+			heading: "Panel Assistant Bemondás",
 			description: "Tartsa nyomva a gombot, és beszéljen az otthonában lévő paneleken keresztül.",
 			rooms: "Helyiségek",
-			roomOffline: "{room} (offline)",
+			panels: "{count} panel",
+			panelsOne: "{count} panel",
 			noRooms: "Még nincs olyan panel, amelyre bemondást küldhetne.",
+			noneShown: "The areas chosen for this card have no other panels.",
 			roomsFailed: "Nem sikerült betölteni a helyiségeket. Az újrapróbálkozáshoz nyomja meg a gombot.",
 			pickRoom: "Először válasszon ki legalább egy helyiséget.",
 			idle: "Beszédhez tartsa nyomva",
@@ -4168,7 +4215,11 @@ var n = Object.freeze({
 			resultMuted: "Muted",
 			resultOffline: "Offline",
 			resultInterrupted: "Megszakítva",
-			resultFailed: "Nem sikerült lejátszani"
+			resultFailed: "Nem sikerült lejátszani",
+			shownAreas: "Areas on this card",
+			shownAreasHelp: "Leave empty to show every area with a panel.",
+			compact: "Compact",
+			compactHelp: "When the card shows only one area, put it and the button on one line."
 		}
 	},
 	it: {
@@ -4639,11 +4690,13 @@ var n = Object.freeze({
 			shellyBusy: "Un’altra operazione sta già modificando questo pannello."
 		},
 		broadcast: {
-			heading: "Annuncio",
+			heading: "Panel Assistant Annuncio",
 			description: "Tieni premuto un pulsante e parla attraverso i pannelli di casa.",
 			rooms: "Stanze",
-			roomOffline: "{room} (offline)",
+			panels: "{count} pannelli",
+			panelsOne: "{count} pannello",
 			noRooms: "Non ci sono ancora pannelli a cui inviare annunci.",
+			noneShown: "The areas chosen for this card have no other panels.",
 			roomsFailed: "Impossibile caricare le stanze. Premi il pulsante per riprovare.",
 			pickRoom: "Scegli prima almeno una stanza.",
 			idle: "Tieni premuto per parlare",
@@ -4666,7 +4719,11 @@ var n = Object.freeze({
 			resultMuted: "Muted",
 			resultOffline: "Offline",
 			resultInterrupted: "Interrotto",
-			resultFailed: "Non riprodotto"
+			resultFailed: "Non riprodotto",
+			shownAreas: "Areas on this card",
+			shownAreasHelp: "Leave empty to show every area with a panel.",
+			compact: "Compact",
+			compactHelp: "When the card shows only one area, put it and the button on one line."
 		}
 	},
 	nb: {
@@ -5137,11 +5194,13 @@ var n = Object.freeze({
 			shellyBusy: "En annen operasjon endrer allerede dette panelet."
 		},
 		broadcast: {
-			heading: "Fellesmelding",
+			heading: "Panel Assistant Fellesmelding",
 			description: "Hold inne en knapp og snakk til panelene i hjemmet ditt.",
 			rooms: "Rom",
-			roomOffline: "{room} (frakoblet)",
+			panels: "{count} paneler",
+			panelsOne: "{count} panel",
 			noRooms: "Det er ingen paneler å sende fellesmeldinger til ennå.",
+			noneShown: "The areas chosen for this card have no other panels.",
 			roomsFailed: "Kunne ikke laste inn rommene. Trykk på knappen for å prøve igjen.",
 			pickRoom: "Velg minst ett rom først.",
 			idle: "Hold inne for å snakke",
@@ -5164,7 +5223,11 @@ var n = Object.freeze({
 			resultMuted: "Muted",
 			resultOffline: "Frakoblet",
 			resultInterrupted: "Avbrutt",
-			resultFailed: "Ikke avspilt"
+			resultFailed: "Ikke avspilt",
+			shownAreas: "Areas on this card",
+			shownAreasHelp: "Leave empty to show every area with a panel.",
+			compact: "Compact",
+			compactHelp: "When the card shows only one area, put it and the button on one line."
 		}
 	},
 	nl: {
@@ -5635,11 +5698,13 @@ var n = Object.freeze({
 			shellyBusy: "Een andere bewerking wijzigt dit paneel al."
 		},
 		broadcast: {
-			heading: "Omroepbericht",
+			heading: "Panel Assistant Omroepbericht",
 			description: "Houd een knop ingedrukt en spreek via de panelen in je huis.",
 			rooms: "Kamers",
-			roomOffline: "{room} (offline)",
+			panels: "{count} panelen",
+			panelsOne: "{count} paneel",
 			noRooms: "Er zijn nog geen panelen om een omroepbericht naar te sturen.",
+			noneShown: "The areas chosen for this card have no other panels.",
 			roomsFailed: "De kamers konden niet worden geladen. Druk op de knop om het opnieuw te proberen.",
 			pickRoom: "Kies eerst minstens één kamer.",
 			idle: "Ingedrukt houden om te praten",
@@ -5662,7 +5727,11 @@ var n = Object.freeze({
 			resultMuted: "Muted",
 			resultOffline: "Offline",
 			resultInterrupted: "Onderbroken",
-			resultFailed: "Niet afgespeeld"
+			resultFailed: "Niet afgespeeld",
+			shownAreas: "Areas on this card",
+			shownAreasHelp: "Leave empty to show every area with a panel.",
+			compact: "Compact",
+			compactHelp: "When the card shows only one area, put it and the button on one line."
 		}
 	},
 	pl: {
@@ -6139,11 +6208,15 @@ var n = Object.freeze({
 			shellyBusy: "Inna operacja już modyfikuje ten panel."
 		},
 		broadcast: {
-			heading: "Komunikat głosowy",
+			heading: "Panel Assistant Komunikat głosowy",
 			description: "Przytrzymaj przycisk i mów do paneli w domu.",
 			rooms: "Pomieszczenia",
-			roomOffline: "{room} (offline)",
+			panels: "Panele: {count}",
+			"panels.few": "{count} panele",
+			"panels.many": "{count} paneli",
+			panelsOne: "{count} panel",
 			noRooms: "Nie ma jeszcze paneli, do których można wysłać komunikat.",
+			noneShown: "The areas chosen for this card have no other panels.",
 			roomsFailed: "Nie udało się wczytać pomieszczeń. Naciśnij przycisk, aby spróbować ponownie.",
 			pickRoom: "Najpierw wybierz co najmniej jedno pomieszczenie.",
 			idle: "Przytrzymaj, aby mówić",
@@ -6166,7 +6239,11 @@ var n = Object.freeze({
 			resultMuted: "Muted",
 			resultOffline: "Offline",
 			resultInterrupted: "Przerwano",
-			resultFailed: "Nie odtworzono"
+			resultFailed: "Nie odtworzono",
+			shownAreas: "Areas on this card",
+			shownAreasHelp: "Leave empty to show every area with a panel.",
+			compact: "Compact",
+			compactHelp: "When the card shows only one area, put it and the button on one line."
 		}
 	},
 	pt: {
@@ -6637,11 +6714,13 @@ var n = Object.freeze({
 			shellyBusy: "Outra operação já está a alterar este painel."
 		},
 		broadcast: {
-			heading: "Transmissão",
+			heading: "Panel Assistant Transmissão",
 			description: "Mantenha um botão premido e fale para os painéis da sua casa.",
 			rooms: "Divisões",
-			roomOffline: "{room} (offline)",
+			panels: "{count} painéis",
+			panelsOne: "{count} painel",
 			noRooms: "Ainda não há painéis para os quais transmitir.",
+			noneShown: "The areas chosen for this card have no other panels.",
 			roomsFailed: "Não foi possível carregar as divisões. Prima o botão para tentar novamente.",
 			pickRoom: "Escolha primeiro pelo menos uma divisão.",
 			idle: "Mantenha premido para falar",
@@ -6664,7 +6743,11 @@ var n = Object.freeze({
 			resultMuted: "Muted",
 			resultOffline: "Offline",
 			resultInterrupted: "Interrompida",
-			resultFailed: "Não reproduzida"
+			resultFailed: "Não reproduzida",
+			shownAreas: "Areas on this card",
+			shownAreasHelp: "Leave empty to show every area with a panel.",
+			compact: "Compact",
+			compactHelp: "When the card shows only one area, put it and the button on one line."
 		}
 	},
 	"pt-BR": {
@@ -7135,11 +7218,13 @@ var n = Object.freeze({
 			shellyBusy: "Outra operação já está alterando este painel."
 		},
 		broadcast: {
-			heading: "Transmissão",
+			heading: "Panel Assistant Transmissão",
 			description: "Pressione e segure um botão para falar com os painéis da sua casa.",
 			rooms: "Cômodos",
-			roomOffline: "{room} (offline)",
+			panels: "{count} painéis",
+			panelsOne: "{count} painel",
 			noRooms: "Ainda não há painéis para receber a transmissão.",
+			noneShown: "The areas chosen for this card have no other panels.",
 			roomsFailed: "Não foi possível carregar os cômodos. Pressione o botão para tentar novamente.",
 			pickRoom: "Escolha pelo menos um cômodo primeiro.",
 			idle: "Segure para falar",
@@ -7162,7 +7247,11 @@ var n = Object.freeze({
 			resultMuted: "Muted",
 			resultOffline: "Offline",
 			resultInterrupted: "Interrompida",
-			resultFailed: "Não reproduzida"
+			resultFailed: "Não reproduzida",
+			shownAreas: "Areas on this card",
+			shownAreasHelp: "Leave empty to show every area with a panel.",
+			compact: "Compact",
+			compactHelp: "When the card shows only one area, put it and the button on one line."
 		}
 	},
 	ro: {
@@ -7636,11 +7725,14 @@ var n = Object.freeze({
 			shellyBusy: "O altă operațiune modifică deja acest panou."
 		},
 		broadcast: {
-			heading: "Anunț",
+			heading: "Panel Assistant Anunț",
 			description: "Ține apăsat butonul și vorbește prin panourile din locuință.",
 			rooms: "Camere",
-			roomOffline: "{room} (offline)",
+			panels: "Panouri: {count}",
+			"panels.few": "{count} panouri",
+			panelsOne: "Panouri: {count}",
 			noRooms: "Încă nu există panouri către care să trimiți anunțuri.",
+			noneShown: "The areas chosen for this card have no other panels.",
 			roomsFailed: "Camerele nu au putut fi încărcate. Apasă butonul pentru a încerca din nou.",
 			pickRoom: "Alege mai întâi cel puțin o cameră.",
 			idle: "Ține apăsat și vorbește",
@@ -7663,7 +7755,11 @@ var n = Object.freeze({
 			resultMuted: "Muted",
 			resultOffline: "Offline",
 			resultInterrupted: "Întrerupt",
-			resultFailed: "Nu s-a redat"
+			resultFailed: "Nu s-a redat",
+			shownAreas: "Areas on this card",
+			shownAreasHelp: "Leave empty to show every area with a panel.",
+			compact: "Compact",
+			compactHelp: "When the card shows only one area, put it and the button on one line."
 		}
 	},
 	sv: {
@@ -8134,11 +8230,13 @@ var n = Object.freeze({
 			shellyBusy: "En annan åtgärd ändrar redan den här panelen."
 		},
 		broadcast: {
-			heading: "Utrop",
+			heading: "Panel Assistant Utrop",
 			description: "Håll en knapp intryckt och tala till panelerna i ditt hem.",
 			rooms: "Rum",
-			roomOffline: "{room} (utan anslutning)",
+			panels: "{count} paneler",
+			panelsOne: "{count} panel",
 			noRooms: "Det finns inga paneler att göra utrop till ännu.",
+			noneShown: "The areas chosen for this card have no other panels.",
 			roomsFailed: "Det gick inte att läsa in rummen. Tryck på knappen för att försöka igen.",
 			pickRoom: "Välj först minst ett rum.",
 			idle: "Håll in för att tala",
@@ -8161,7 +8259,11 @@ var n = Object.freeze({
 			resultMuted: "Muted",
 			resultOffline: "Utan anslutning",
 			resultInterrupted: "Avbrutet",
-			resultFailed: "Spelades inte upp"
+			resultFailed: "Spelades inte upp",
+			shownAreas: "Areas on this card",
+			shownAreasHelp: "Leave empty to show every area with a panel.",
+			compact: "Compact",
+			compactHelp: "When the card shows only one area, put it and the button on one line."
 		}
 	},
 	uk: {
@@ -8462,11 +8564,15 @@ var n = Object.freeze({
 			shellyBusy: "Інша операція вже змінює цю панель."
 		},
 		broadcast: {
-			heading: "Голосове оголошення",
+			heading: "Panel Assistant Голосове оголошення",
 			description: "Утримуйте кнопку й говоріть до панелей у вашому домі.",
 			rooms: "Кімнати",
-			roomOffline: "{room} (поза мережею)",
+			panels: "Панелі: {count}",
+			"panels.few": "{count} панелі",
+			"panels.many": "{count} панелей",
+			panelsOne: "{count} панель",
 			noRooms: "Ще немає панелей, на які можна надіслати оголошення.",
+			noneShown: "The areas chosen for this card have no other panels.",
 			roomsFailed: "Не вдалося завантажити кімнати. Натисніть кнопку, щоб спробувати ще раз.",
 			pickRoom: "Спочатку виберіть хоча б одну кімнату.",
 			idle: "Утримуйте, щоб говорити",
@@ -8489,7 +8595,11 @@ var n = Object.freeze({
 			resultMuted: "Muted",
 			resultOffline: "Поза мережею",
 			resultInterrupted: "Перервано",
-			resultFailed: "Не відтворено"
+			resultFailed: "Не відтворено",
+			shownAreas: "Areas on this card",
+			shownAreasHelp: "Leave empty to show every area with a panel.",
+			compact: "Compact",
+			compactHelp: "When the card shows only one area, put it and the button on one line."
 		}
 	},
 	"zh-Hans": {
@@ -8960,11 +9070,13 @@ var n = Object.freeze({
 			shellyBusy: "另一项操作正在更改此面板。"
 		},
 		broadcast: {
-			heading: "广播",
+			heading: "Panel Assistant 广播",
 			description: "按住按钮说话，向家中的面板广播。",
 			rooms: "房间",
-			roomOffline: "{room}（离线）",
+			panels: "{count} 个面板",
+			panelsOne: "{count} 个面板",
 			noRooms: "目前没有可接收广播的面板。",
+			noneShown: "The areas chosen for this card have no other panels.",
 			roomsFailed: "无法加载房间列表。请按按钮重试。",
 			pickRoom: "请先选择至少一个房间。",
 			idle: "按住说话",
@@ -8987,7 +9099,11 @@ var n = Object.freeze({
 			resultMuted: "Muted",
 			resultOffline: "离线",
 			resultInterrupted: "已中断",
-			resultFailed: "未播放"
+			resultFailed: "未播放",
+			shownAreas: "Areas on this card",
+			shownAreasHelp: "Leave empty to show every area with a panel.",
+			compact: "Compact",
+			compactHelp: "When the card shows only one area, put it and the button on one line."
 		}
 	},
 	"zh-Hant": {
@@ -9458,11 +9574,13 @@ var n = Object.freeze({
 			shellyBusy: "另一項操作正在變更此面板。"
 		},
 		broadcast: {
-			heading: "廣播",
+			heading: "Panel Assistant 廣播",
 			description: "按住按鈕說話，向家中的面板廣播。",
 			rooms: "房間",
-			roomOffline: "{room}（離線）",
+			panels: "{count} 部面板",
+			panelsOne: "{count} 部面板",
 			noRooms: "目前沒有可接收廣播的面板。",
+			noneShown: "The areas chosen for this card have no other panels.",
 			roomsFailed: "無法載入房間清單。請按下按鈕重試。",
 			pickRoom: "請先選取至少一個房間。",
 			idle: "按住說話",
@@ -9485,7 +9603,11 @@ var n = Object.freeze({
 			resultMuted: "Muted",
 			resultOffline: "離線",
 			resultInterrupted: "已中斷",
-			resultFailed: "未播放"
+			resultFailed: "未播放",
+			shownAreas: "Areas on this card",
+			shownAreasHelp: "Leave empty to show every area with a panel.",
+			compact: "Compact",
+			compactHelp: "When the card shows only one area, put it and the button on one line."
 		}
 	}
 }), r = n.en, i = Object.keys(n);

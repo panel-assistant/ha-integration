@@ -1111,11 +1111,15 @@
     "shellyBusy": "Інша операція вже змінює цю панель."
   },
   "broadcast": {
-    "heading": "Голосове оголошення",
+    "heading": "Panel Assistant Голосове оголошення",
     "description": "Утримуйте кнопку й говоріть до панелей у вашому домі.",
     "rooms": "Кімнати",
-    "roomOffline": "{room} (поза мережею)",
+    "panels": "Панелі: {count}",
+    "panels.few": "{count} панелі",
+    "panels.many": "{count} панелей",
+    "panelsOne": "{count} панель",
     "noRooms": "Ще немає панелей, на які можна надіслати оголошення.",
+    "noneShown": "The areas chosen for this card have no other panels.",
     "roomsFailed": "Не вдалося завантажити кімнати. Натисніть кнопку, щоб спробувати ще раз.",
     "pickRoom": "Спочатку виберіть хоча б одну кімнату.",
     "idle": "Утримуйте, щоб говорити",
@@ -1138,6 +1142,10 @@
     "resultMuted": "Muted",
     "resultOffline": "Поза мережею",
     "resultInterrupted": "Перервано",
-    "resultFailed": "Не відтворено"
+    "resultFailed": "Не відтворено",
+    "shownAreas": "Areas on this card",
+    "shownAreasHelp": "Leave empty to show every area with a panel.",
+    "compact": "Compact",
+    "compactHelp": "When the card shows only one area, put it and the button on one line."
   }
 }

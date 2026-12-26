@@ -1078,11 +1078,13 @@
     "shellyBusy": "Ein anderer Vorgang ändert dieses Panel bereits."
   },
   "broadcast": {
-    "heading": "Durchsage",
+    "heading": "Panel Assistant Durchsage",
     "description": "Halte eine Taste gedrückt und sprich über die Panels in deinem Zuhause.",
     "rooms": "Räume",
-    "roomOffline": "{room} (offline)",
+    "panels": "{count} Panels",
+    "panelsOne": "{count} Panel",
     "noRooms": "Es gibt noch keine Panels für Durchsagen.",
+    "noneShown": "The areas chosen for this card have no other panels.",
     "roomsFailed": "Die Räume konnten nicht geladen werden. Drücke die Taste für einen neuen Versuch.",
     "pickRoom": "Wähle zuerst mindestens einen Raum aus.",
     "idle": "Zum Sprechen gedrückt halten",
@@ -1105,6 +1107,10 @@
     "resultMuted": "Muted",
     "resultOffline": "Offline",
     "resultInterrupted": "Unterbrochen",
-    "resultFailed": "Nicht abgespielt"
+    "resultFailed": "Nicht abgespielt",
+    "shownAreas": "Areas on this card",
+    "shownAreasHelp": "Leave empty to show every area with a panel.",
+    "compact": "Compact",
+    "compactHelp": "When the card shows only one area, put it and the button on one line."
   }
 }

@@ -1078,11 +1078,13 @@
     "shellyBusy": "En annen operasjon endrer allerede dette panelet."
   },
   "broadcast": {
-    "heading": "Fellesmelding",
+    "heading": "Panel Assistant Fellesmelding",
     "description": "Hold inne en knapp og snakk til panelene i hjemmet ditt.",
     "rooms": "Rom",
-    "roomOffline": "{room} (frakoblet)",
+    "panels": "{count} paneler",
+    "panelsOne": "{count} panel",
     "noRooms": "Det er ingen paneler å sende fellesmeldinger til ennå.",
+    "noneShown": "The areas chosen for this card have no other panels.",
     "roomsFailed": "Kunne ikke laste inn rommene. Trykk på knappen for å prøve igjen.",
     "pickRoom": "Velg minst ett rom først.",
     "idle": "Hold inne for å snakke",
@@ -1105,6 +1107,10 @@
     "resultMuted": "Muted",
     "resultOffline": "Frakoblet",
     "resultInterrupted": "Avbrutt",
-    "resultFailed": "Ikke avspilt"
+    "resultFailed": "Ikke avspilt",
+    "shownAreas": "Areas on this card",
+    "shownAreasHelp": "Leave empty to show every area with a panel.",
+    "compact": "Compact",
+    "compactHelp": "When the card shows only one area, put it and the button on one line."
   }
 }

@@ -1078,11 +1078,13 @@
     "shellyBusy": "En anden handling er allerede ved at ændre dette panel."
   },
   "broadcast": {
-    "heading": "Fællesbesked",
+    "heading": "Panel Assistant Fællesbesked",
     "description": "Hold en knap nede, og tal til panelerne i dit hjem.",
     "rooms": "Rum",
-    "roomOffline": "{room} (offline)",
+    "panels": "{count} paneler",
+    "panelsOne": "{count} panel",
     "noRooms": "Der er endnu ingen paneler at sende fællesbeskeder til.",
+    "noneShown": "The areas chosen for this card have no other panels.",
     "roomsFailed": "Rummene kunne ikke indlæses. Tryk på knappen for at prøve igen.",
     "pickRoom": "Vælg mindst ét rum først.",
     "idle": "Hold nede for at tale",
@@ -1105,6 +1107,10 @@
     "resultMuted": "Muted",
     "resultOffline": "Offline",
     "resultInterrupted": "Afbrudt",
-    "resultFailed": "Ikke afspillet"
+    "resultFailed": "Ikke afspillet",
+    "shownAreas": "Areas on this card",
+    "shownAreasHelp": "Leave empty to show every area with a panel.",
+    "compact": "Compact",
+    "compactHelp": "When the card shows only one area, put it and the button on one line."
   }
 }

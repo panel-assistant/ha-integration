@@ -1078,11 +1078,13 @@
     "shellyBusy": "另一項操作正在變更此面板。"
   },
   "broadcast": {
-    "heading": "廣播",
+    "heading": "Panel Assistant 廣播",
     "description": "按住按鈕說話，向家中的面板廣播。",
     "rooms": "房間",
-    "roomOffline": "{room}（離線）",
+    "panels": "{count} 部面板",
+    "panelsOne": "{count} 部面板",
     "noRooms": "目前沒有可接收廣播的面板。",
+    "noneShown": "The areas chosen for this card have no other panels.",
     "roomsFailed": "無法載入房間清單。請按下按鈕重試。",
     "pickRoom": "請先選取至少一個房間。",
     "idle": "按住說話",
@@ -1105,6 +1107,10 @@
     "resultMuted": "Muted",
     "resultOffline": "離線",
     "resultInterrupted": "已中斷",
-    "resultFailed": "未播放"
+    "resultFailed": "未播放",
+    "shownAreas": "Areas on this card",
+    "shownAreasHelp": "Leave empty to show every area with a panel.",
+    "compact": "Compact",
+    "compactHelp": "When the card shows only one area, put it and the button on one line."
   }
 }

@@ -1078,11 +1078,13 @@
     "shellyBusy": "Toinen toiminto muuttaa jo tätä paneelia."
   },
   "broadcast": {
-    "heading": "Kuulutus",
+    "heading": "Panel Assistant Kuulutus",
     "description": "Pidä painiketta painettuna ja kuuluta kotisi paneelien kautta.",
     "rooms": "Huoneet",
-    "roomOffline": "{room} (ei yhteyttä)",
+    "panels": "{count} paneelia",
+    "panelsOne": "{count} paneeli",
     "noRooms": "Kuulutusta ei voi vielä lähettää yhdellekään paneelille.",
+    "noneShown": "The areas chosen for this card have no other panels.",
     "roomsFailed": "Huoneita ei voitu ladata. Yritä uudelleen painamalla painiketta.",
     "pickRoom": "Valitse ensin vähintään yksi huone.",
     "idle": "Pidä pohjassa ja puhu",
@@ -1105,6 +1107,10 @@
     "resultMuted": "Muted",
     "resultOffline": "Ei yhteyttä",
     "resultInterrupted": "Keskeytyi",
-    "resultFailed": "Ei toistettu"
+    "resultFailed": "Ei toistettu",
+    "shownAreas": "Areas on this card",
+    "shownAreasHelp": "Leave empty to show every area with a panel.",
+    "compact": "Compact",
+    "compactHelp": "When the card shows only one area, put it and the button on one line."
   }
 }

@@ -1078,11 +1078,13 @@
     "shellyBusy": "Een andere bewerking wijzigt dit paneel al."
   },
   "broadcast": {
-    "heading": "Omroepbericht",
+    "heading": "Panel Assistant Omroepbericht",
     "description": "Houd een knop ingedrukt en spreek via de panelen in je huis.",
     "rooms": "Kamers",
-    "roomOffline": "{room} (offline)",
+    "panels": "{count} panelen",
+    "panelsOne": "{count} paneel",
     "noRooms": "Er zijn nog geen panelen om een omroepbericht naar te sturen.",
+    "noneShown": "The areas chosen for this card have no other panels.",
     "roomsFailed": "De kamers konden niet worden geladen. Druk op de knop om het opnieuw te proberen.",
     "pickRoom": "Kies eerst minstens één kamer.",
     "idle": "Ingedrukt houden om te praten",
@@ -1105,6 +1107,10 @@
     "resultMuted": "Muted",
     "resultOffline": "Offline",
     "resultInterrupted": "Onderbroken",
-    "resultFailed": "Niet afgespeeld"
+    "resultFailed": "Niet afgespeeld",
+    "shownAreas": "Areas on this card",
+    "shownAreasHelp": "Leave empty to show every area with a panel.",
+    "compact": "Compact",
+    "compactHelp": "When the card shows only one area, put it and the button on one line."
   }
 }

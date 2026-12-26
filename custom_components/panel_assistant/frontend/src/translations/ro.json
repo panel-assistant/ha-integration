@@ -1093,11 +1093,14 @@
     "shellyBusy": "O altă operațiune modifică deja acest panou."
   },
   "broadcast": {
-    "heading": "Anunț",
+    "heading": "Panel Assistant Anunț",
     "description": "Ține apăsat butonul și vorbește prin panourile din locuință.",
     "rooms": "Camere",
-    "roomOffline": "{room} (offline)",
+    "panels": "Panouri: {count}",
+    "panels.few": "{count} panouri",
+    "panelsOne": "Panouri: {count}",
     "noRooms": "Încă nu există panouri către care să trimiți anunțuri.",
+    "noneShown": "The areas chosen for this card have no other panels.",
     "roomsFailed": "Camerele nu au putut fi încărcate. Apasă butonul pentru a încerca din nou.",
     "pickRoom": "Alege mai întâi cel puțin o cameră.",
     "idle": "Ține apăsat și vorbește",
@@ -1120,6 +1123,10 @@
     "resultMuted": "Muted",
     "resultOffline": "Offline",
     "resultInterrupted": "Întrerupt",
-    "resultFailed": "Nu s-a redat"
+    "resultFailed": "Nu s-a redat",
+    "shownAreas": "Areas on this card",
+    "shownAreasHelp": "Leave empty to show every area with a panel.",
+    "compact": "Compact",
+    "compactHelp": "When the card shows only one area, put it and the button on one line."
   }
 }

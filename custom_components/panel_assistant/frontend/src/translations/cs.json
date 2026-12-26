@@ -1093,11 +1093,14 @@
     "shellyBusy": "Tento panel právě mění jiná operace."
   },
   "broadcast": {
-    "heading": "Hlášení",
+    "heading": "Panel Assistant Hlášení",
     "description": "Podržte tlačítko a promluvte k lidem u panelů ve vaší domácnosti.",
     "rooms": "Místnosti",
-    "roomOffline": "{room} (offline)",
+    "panels": "Panely: {count}",
+    "panels.few": "{count} panely",
+    "panelsOne": "{count} panel",
     "noRooms": "Zatím nejsou k dispozici žádné panely pro hlášení.",
+    "noneShown": "The areas chosen for this card have no other panels.",
     "roomsFailed": "Místnosti se nepodařilo načíst. Stisknutím tlačítka to zkuste znovu.",
     "pickRoom": "Nejprve vyberte alespoň jednu místnost.",
     "idle": "Podržte a mluvte",
@@ -1120,6 +1123,10 @@
     "resultMuted": "Muted",
     "resultOffline": "Offline",
     "resultInterrupted": "Přerušeno",
-    "resultFailed": "Nepřehrálo se"
+    "resultFailed": "Nepřehrálo se",
+    "shownAreas": "Areas on this card",
+    "shownAreasHelp": "Leave empty to show every area with a panel.",
+    "compact": "Compact",
+    "compactHelp": "When the card shows only one area, put it and the button on one line."
   }
 }

@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { readFile, stat } from 'node:fs/promises';
 import { tick, timeouts } from './fixtures/sidebar-harness.mjs';
 import { ENGLISH_MESSAGES } from '../src/frontend-localization.mjs';
+import { ICON_SVG } from '../src/tokens.mjs';
 import { RATE, FRAME_SAMPLES, createDownsampler, createFramer, packet } from '../src/broadcast-audio.mjs';
-import { PILL_CSS, sharedRules } from '../src/broadcast-look.mjs';
 
 const M = ENGLISH_MESSAGES.broadcast;
 const TAG = 'panel-assistant-broadcast';
@@ -61,7 +61,7 @@ test('moving while the main button or a finger is still down keeps the hold', as
   assert.ok(page.microphone.track.stopped);
 });
 
-async function mount({ rooms = ROOMS, secure = true, open = true } = {}) {
+async function mount({ rooms = ROOMS, devices, areas, config = {}, secure = true, open = true } = {}) {
   contexts = [];
   window.isSecureContext = secure;
   document.visibilityState = 'visible';
@@ -86,13 +86,13 @@ async function mount({ rooms = ROOMS, secure = true, open = true } = {}) {
       return async () => { sub.removed++; };
     },
   };
-  const hass = { language: 'en', connection, reads: 0, async callWS(message) {
+  const hass = { language: 'en', connection, devices, areas, reads: 0, async callWS(message) {
     assert.deepEqual(message, { type: 'panel_assistant/broadcast/rooms' });
     hass.reads++;
     return structuredClone(rooms);
   } };
   const card = new Card();
-  card.setConfig({ type: `custom:${TAG}` });
+  card.setConfig({ type: `custom:${TAG}`, ...config });
   card.hass = hass;
   card.isConnected = true;
   card.connectedCallback();
@@ -108,6 +108,8 @@ async function mount({ rooms = ROOMS, secure = true, open = true } = {}) {
     ready: () => connection.subs.at(-1).callback({ kind: 'ready', handler: 7, rate: RATE, max_seconds: 60 }),
     end: async (results, heard) => { connection.subs.at(-1).callback({ kind: 'end', rooms: results, heard }); await tick(); },
     results: () => $('results').children.map(line => line.textContent),
+    // Each tile's name and the line under it.
+    tiles: () => $('areas').children.map(tile => [tile.words.children[0].textContent, tile.line.textContent]),
   };
 }
 
@@ -141,7 +143,7 @@ test('frames are 40 ms of little-endian sound behind the handler byte, and let g
 
 test('a hold sends the selected rooms, then buffered speech once the server is ready, then the let-go', async () => {
   const page = await mount({ open: false });
-  page.$('rooms').children[1].fire('click');
+  page.$('areas').children[1].fire('click');
   await page.press();
   assert.equal(page.talk.textContent, M.starting);
   assert.equal(page.connection.subs.length, 0, 'no room chimes while the browser is still asking');
@@ -280,9 +282,10 @@ test('an end while holding stops the microphone and gives each room its own resu
   await page.end({ d: 'failed', c: 'interrupted', b: 'offline', a: 'played' });
   assert.ok(page.microphone.track.stopped);
   assert.deepEqual(page.results(), ['a: Sent', 'b: Offline', 'c: Interrupted', 'd: Did not play']);
-  // Each is a pill; the ones that did not reach the room carry its dot.
-  assert.deepEqual(page.$('results').children.map(line => line.getAttribute('class')),
-    ['pill played', 'pill dot offline', 'pill dot interrupted', 'pill dot failed']);
+  // Each tile says it too; the rooms it did not reach carry a dot.
+  assert.deepEqual(page.tiles(), [['a', 'Sent'], ['b', 'Offline'], ['c', 'Interrupted'], ['d', 'Did not play']]);
+  assert.deepEqual(page.$('areas').children.map(tile => tile.line.getAttribute('class')),
+    ['result', 'result dot lost', 'result dot lost', 'result dot lost']);
 });
 
 test('a room whose panel confirmed the sound says Played, a muted one says so, and an unconfirmed one stays Sent', async () => {
@@ -291,13 +294,13 @@ test('a room whose panel confirmed the sound says Played, a muted one says so, a
   page.speak();
   await page.end({ a: 'played', b: 'muted', c: 'played' }, ['a']);
   assert.deepEqual(page.results(), ['a: Played', 'b: Muted', 'c: Sent']);
-  assert.deepEqual(page.$('results').children.map(line => line.getAttribute('class')), ['pill heard', 'pill dot muted', 'pill played']);
+  assert.deepEqual(page.$('areas').children.map(tile => tile.line.getAttribute('class')), ['result', 'result dot', 'result']);
 });
 
 test('an offline room cannot be chosen, and with no room chosen a press only asks for one', async () => {
   const page = await mount();
-  const chips = page.$('rooms').children;
-  assert.deepEqual(chips.map(chip => chip.textContent), ['<b>Kitchen</b>', 'Landing', 'Office (offline)']);
+  const chips = page.$('areas').children;
+  assert.deepEqual(page.tiles(), [['<b>Kitchen</b>', '1 panel'], ['Landing', '1 panel'], ['Office', 'Offline']]);
   for (const chip of chips) chip.fire('click');
   assert.deepEqual(chips.map(chip => chip.getAttribute('aria-pressed')), ['false', 'false', 'false']);
   assert.equal(chips[2].disabled, true);
@@ -309,7 +312,7 @@ test('an offline room cannot be chosen, and with no room chosen a press only ask
 test('while speaking, the chips show where the broadcast is going and cannot be changed', async () => {
   const rooms = structuredClone(ROOMS);
   const page = await mount({ rooms });
-  const chips = page.$('rooms').children;
+  const chips = page.$('areas').children;
   await page.press();
   page.speak();
   await tick();
@@ -317,18 +320,18 @@ test('while speaking, the chips show where the broadcast is going and cannot be 
   // Landing drops and the list is read again mid-broadcast: it is still being spoken to.
   rooms[1].available = false;
   await page.listeners.ready();
-  const during = page.$('rooms').children;
+  const during = page.$('areas').children;
   assert.deepEqual(during.map(chip => [chip.getAttribute('aria-pressed'), chip.disabled]), [['true', true], ['true', true], ['false', true]]);
   assert.deepEqual(page.connection.subs[0].message.rooms, ['k', 'l']);
   await page.end({ k: 'played', l: 'interrupted' });
   assert.deepEqual(page.results(), ['<b>Kitchen</b>: Sent', 'Landing: Interrupted']);
-  assert.deepEqual(page.$('rooms').children.map(chip => [chip.getAttribute('aria-pressed'), chip.disabled]), [['true', false], ['false', true], ['false', true]]);
+  assert.deepEqual(page.$('areas').children.map(chip => [chip.getAttribute('aria-pressed'), chip.disabled]), [['true', false], ['false', true], ['false', true]]);
 });
 
 test('a room that comes back is offered after a press that found none, and when the page returns to the front', async () => {
   const rooms = [{ id: 'k', name: 'Kitchen', available: false }, { id: 'l', name: 'Landing', available: false }];
   const page = await mount({ rooms });
-  const pressed = () => page.$('rooms').children.map(chip => chip.getAttribute('aria-pressed'));
+  const pressed = () => page.$('areas').children.map(chip => chip.getAttribute('aria-pressed'));
   await page.press();
   assert.equal(page.$('status').textContent, M.pickRoom);
   rooms[0].available = true;
@@ -405,7 +408,7 @@ test('an insecure page and the panel app never ask for the microphone', async ()
       assert.equal(page.microphone.asked, 0, name);
       assert.equal(page.$('status').textContent, M.panelApp);
       assert.equal(page.talk.disabled, true);
-      assert.equal(page.$('rooms').children.length, 3);
+      assert.equal(page.$('areas').children.length, 3);
     } finally { delete window[name]; }
   }
 });
@@ -434,7 +437,6 @@ async function inPanel(t, room, options) {
   page.ready = async () => { page.connection.subs.at(-1).callback({ kind: 'ready', rate: RATE, max_seconds: 60 }); await tick(); };
   page.accept = async () => { await page.press(); await page.ready(); await app.say({ type: 'broadcastTalk', ok: true }); };
   page.asked = () => app.heard.filter(type => type === 'broadcastTalk').length;
-  page.chips = () => page.$('rooms').children.map(chip => chip.textContent);
   page.untouched = () => assert.deepEqual([page.microphone.asked, contexts.length], [0, 0], 'the page never opens a microphone');
   return { app, page };
 }
@@ -443,7 +445,7 @@ test('on a panel the app speaks for the card: its own room is left out and the p
   // Even where the page could have one.
   const { app, page } = await inPanel(t, 'k', { secure: true });
   assert.deepEqual(app.heard, ['broadcastQuery']);
-  assert.deepEqual(page.chips(), ['Landing', 'Office (offline)']);
+  assert.deepEqual(page.tiles(), [['Landing', '1 panel'], ['Office', 'Offline']]);
   assert.equal(page.talk.disabled, false);
   assert.equal(page.$('status').textContent, '');
   await page.accept();
@@ -523,7 +525,7 @@ for (const room of [null, undefined]) test(`a panel that answers ${room} cannot 
   const cannot = () => {
     assert.equal(page.talk.disabled, true);
     assert.equal(page.$('status').textContent, M.panelApp);
-    assert.equal(page.chips().length, 3);
+    assert.equal(page.tiles().length, 3);
   };
   cannot();
   await page.press();
@@ -533,7 +535,7 @@ for (const room of [null, undefined]) test(`a panel that answers ${room} cannot 
   document.dispatchEvent(new Event('visibilitychange'));
   await tick();
   assert.equal(page.talk.disabled, false);
-  assert.equal(page.chips().length, 2);
+  assert.equal(page.tiles().length, 2);
   app.room = null;
   page.card.disconnectedCallback();
   page.card.connectedCallback();
@@ -656,28 +658,118 @@ test('the card is defined and listed once however often its file loads, and stay
   assert.deepEqual(window.customCards, [{ type: TAG, name: M.heading, description: M.description, preview: true }]);
   // It carries its texts in 19 languages, the mark and its look; the limit only catches a library or the
   // sidebar being pulled in.
-  assert.ok((await stat(new URL('../../static/broadcast-card.js', import.meta.url))).size < 52000);
+  assert.ok((await stat(new URL('../../static/broadcast-card.js', import.meta.url))).size < 60000);
 });
 
-test('the shipped card carries the shared pill and mark, and not the sheet they come from', async () => {
+test('the shipped card carries the shared mark, and not the sheet it comes from', async () => {
   const shipped = await readFile(new URL('../../static/broadcast-card.js', import.meta.url), 'utf8');
-  assert.ok(shipped.includes(PILL_CSS.slice(0, 60)), 'the pill as the shared look defines it');
+  assert.ok(shipped.includes(JSON.stringify(ICON_SVG).slice(1, 60)));
   assert.ok(!shipped.includes('.topbar{'), 'a rule only the sidebar uses');
-  assert.throws(() => sharedRules('.pill{color:red}', ['.gone']), /no rule for \.gone/);
-  assert.equal(sharedRules('/* { */.a{x:1}@media (x){.pill{y:2}}.pill{z:3}', ['.pill']), '.pill{z:3}');
 });
 
-test('editing the card shows a form with its one option, the title', async () => {
-  assert.deepEqual(Card.getConfigForm(), { schema: [{ name: 'title', selector: { text: {} } }] });
+test('editing the card shows a form: the title, the areas that have a panel, and compact, each explained', async () => {
+  const { schema, computeLabel, computeHelper } = Card.getConfigForm();
+  assert.deepEqual(schema.map(({ name, selector }) => [name, selector]), [['title', { text: {} }],
+    ['areas', { area: { multiple: true, device: { integration: 'panel_assistant' } } }], ['compact', { boolean: {} }]]);
+  assert.deepEqual(schema.map(computeLabel), [undefined, M.shownAreas, M.compact]);
+  assert.deepEqual(schema.map(computeHelper), [undefined, M.shownAreasHelp, M.compactHelp]);
   const page = await mount();
   assert.equal(page.$('title').textContent, M.heading);
   page.card.setConfig({ type: `custom:${TAG}`, title: 'Call the kids' });
   assert.equal(page.$('title').textContent, 'Call the kids');
 });
 
-test('the rooms have a caption only when there are rooms', async () => {
-  const page = await mount();
-  assert.equal(page.$('cap').textContent, M.rooms);
-  assert.equal(page.$('cap').hidden, false);
-  assert.equal((await mount({ rooms: [] })).$('cap').hidden, true);
+// Bedroom holds two panels, Hall one, and Loose is in no area.
+const HOME = () => ({
+  rooms: [['h', 'Stairs'], ['d', 'Door'], ['x', 'Loose'], ['b', 'Bedside']].map(([id, name]) => ({ id, name, available: true })),
+  areas: { bed: { area_id: 'bed', name: 'Bedroom' }, hall: { area_id: 'hall', name: 'Hall' } },
+  devices: Object.fromEntries([['h', 'hall'], ['d', 'bed'], ['b', 'bed'], ['x', null]].map(([id, area]) =>
+    [`device-${id}`, { identifiers: [['panel_assistant', id]], area_id: area }]).concat([['lamp', { identifiers: [['hue', 'x']], area_id: 'hall' }]])),
+});
+
+test('panels in one area share a tile that starts and leaves out all of them; a panel in no area has its own', async () => {
+  const page = await mount(HOME());
+  assert.deepEqual(page.tiles(), [['Bedroom', '2 panels'], ['Hall', '1 panel'], ['Loose', '1 panel']]);
+  const [bedroom] = page.$('areas').children;
+  bedroom.fire('click');
+  assert.deepEqual(page.$('areas').children.map(tile => tile.getAttribute('aria-pressed')), ['false', 'true', 'true']);
+  await page.press();
+  page.speak();
+  assert.deepEqual(page.connection.subs[0].message.rooms, ['h', 'x']);
+  await page.end({ h: 'played', x: 'played' });
+  assert.deepEqual(page.tiles()[0], ['Bedroom', '2 panels'], 'nothing is claimed for an area that was left out');
+  bedroom.fire('click');
+  assert.deepEqual(page.tiles()[1], ['Hall', '1 panel'], 'the next choice clears the last results');
+  await page.press();
+  page.speak();
+  assert.deepEqual(page.connection.subs[1].message.rooms, ['h', 'd', 'x', 'b']);
+});
+
+test('an area whose panels ended differently names the ones that missed it, and gives one answer when they agree', async () => {
+  const say = async (d, b, heard) => {
+    const page = await mount(HOME());
+    await page.press();
+    page.speak();
+    await page.end({ h: 'played', d, b, x: 'played' }, heard);
+    assert.equal(page.results()[0], `Bedroom: ${page.tiles()[0][1]}`);
+    return page.tiles()[0][1];
+  };
+  assert.equal(await say('muted', 'played', ['b']), 'Door: Muted');
+  assert.equal(await say('muted', 'offline'), 'Door: Muted, Bedside: Offline');
+  assert.equal(await say('muted', 'muted'), 'Muted');
+  assert.equal(await say('played', 'played', ['d', 'b']), 'Played');
+  assert.equal(await say('played', 'played', ['d']), 'Sent', 'one unconfirmed panel leaves the area unconfirmed');
+});
+
+test('an area with one panel offline names it, still works, and is spoken to through the other', async () => {
+  const home = HOME();
+  home.rooms[1].available = false;
+  const page = await mount(home);
+  assert.deepEqual(page.tiles()[0], ['Bedroom', 'Door: Offline']);
+  assert.equal(page.$('areas').children[0].disabled, false);
+  await page.press();
+  page.speak();
+  assert.deepEqual(page.connection.subs[0].message.rooms, ['h', 'x', 'b']);
+  await page.end({ h: 'played', x: 'played', b: 'played' }, ['b']);
+  assert.deepEqual(page.tiles()[0], ['Bedroom', 'Door: Offline']);
+});
+
+test('the tiles follow a panel that moves to another area and an area that is renamed', async () => {
+  const home = HOME();
+  const page = await mount(home);
+  const devices = { ...home.devices, 'device-x': { ...home.devices['device-x'], area_id: 'hall' } };
+  page.card.hass = { ...page.hass, devices };
+  assert.deepEqual(page.tiles(), [['Bedroom', '2 panels'], ['Hall', '2 panels']]);
+  page.card.hass = { ...page.hass, devices, areas: { ...home.areas, bed: { area_id: 'bed', name: 'Loft' } } };
+  assert.deepEqual(page.tiles().map(([name]) => name), ['Hall', 'Loft']);
+});
+
+test('a card shows and speaks to only the areas chosen for it', async () => {
+  const page = await mount({ ...HOME(), config: { areas: ['bed'] } });
+  assert.deepEqual(page.tiles(), [['Bedroom', '2 panels']]);
+  assert.equal(page.$('card').getAttribute('class'), null, 'one area is one line only when asked for');
+  await page.press();
+  page.speak();
+  assert.deepEqual(page.connection.subs[0].message.rooms, ['d', 'b']);
+  assert.equal((await mount({ ...HOME(), config: { areas: [] } })).tiles().length, 3, 'none chosen shows every area');
+  const none = await mount({ ...HOME(), config: { areas: ['gone'] } });
+  assert.deepEqual([none.tiles(), none.$('status').textContent], [[], M.noneShown]);
+  assert.equal((await mount({ rooms: [], config: { areas: ['bed'] } })).$('status').textContent, M.noRooms);
+});
+
+test('compact puts an only area on one line, always spoken to, and changes nothing for several', async () => {
+  const page = await mount({ ...HOME(), config: { compact: true } });
+  assert.equal(page.$('card').getAttribute('class'), null);
+  // Bedroom was left out before it became the card's only area.
+  page.$('areas').children[0].fire('click');
+  page.card.setConfig({ compact: true, areas: ['bed'] });
+  const [tile] = page.$('areas').children;
+  assert.deepEqual([page.$('card').getAttribute('class'), tile.getAttribute('aria-pressed'), tile.disabled], ['compact', 'true', true]);
+  assert.equal(page.card.getCardSize(), 2);
+  tile.fire('click');
+  await page.press();
+  page.speak();
+  assert.deepEqual(page.connection.subs[0].message.rooms, ['d', 'b']);
+  await page.end({ d: 'played', b: 'muted' }, ['d']);
+  assert.deepEqual(page.tiles(), [['Bedroom', 'Bedside: Muted']]);
 });

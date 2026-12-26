@@ -1078,11 +1078,13 @@
     "shellyBusy": "En annan åtgärd ändrar redan den här panelen."
   },
   "broadcast": {
-    "heading": "Utrop",
+    "heading": "Panel Assistant Utrop",
     "description": "Håll en knapp intryckt och tala till panelerna i ditt hem.",
     "rooms": "Rum",
-    "roomOffline": "{room} (utan anslutning)",
+    "panels": "{count} paneler",
+    "panelsOne": "{count} panel",
     "noRooms": "Det finns inga paneler att göra utrop till ännu.",
+    "noneShown": "The areas chosen for this card have no other panels.",
     "roomsFailed": "Det gick inte att läsa in rummen. Tryck på knappen för att försöka igen.",
     "pickRoom": "Välj först minst ett rum.",
     "idle": "Håll in för att tala",
@@ -1105,6 +1107,10 @@
     "resultMuted": "Muted",
     "resultOffline": "Utan anslutning",
     "resultInterrupted": "Avbrutet",
-    "resultFailed": "Spelades inte upp"
+    "resultFailed": "Spelades inte upp",
+    "shownAreas": "Areas on this card",
+    "shownAreasHelp": "Leave empty to show every area with a panel.",
+    "compact": "Compact",
+    "compactHelp": "When the card shows only one area, put it and the button on one line."
   }
 }

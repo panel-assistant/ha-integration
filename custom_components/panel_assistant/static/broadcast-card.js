@@ -1,13 +1,17 @@
 // src/translations/index.mjs
 var e = Object.freeze({
 	en: { broadcast: {
-		heading: "Broadcast",
+		heading: "Panel Assistant Broadcast",
 		description: "Hold a button and speak to the panels in your home.",
-		rooms: "Rooms",
-		roomOffline: "{room} (offline)",
+		rooms: "Areas",
+		panels: "{count} panels",
+		"panels.few": "{count} panels",
+		"panels.many": "{count} panels",
+		panelsOne: "{count} panel",
 		noRooms: "There are no panels to broadcast to yet.",
-		roomsFailed: "The rooms could not be loaded. Press the button to try again.",
-		pickRoom: "Choose at least one room first.",
+		noneShown: "The areas chosen for this card have no other panels.",
+		roomsFailed: "The areas could not be loaded. Press the button to try again.",
+		pickRoom: "Choose at least one area first.",
 		idle: "Hold to talk",
 		starting: "Starting…",
 		live: "Speak now",
@@ -21,21 +25,28 @@ var e = Object.freeze({
 		startFailed: "The broadcast could not start. Try again.",
 		connectionLost: "The connection to Home Assistant was lost. Try again when it is back.",
 		limitReached: "The {seconds}-second limit was reached.",
-		noResult: "No result came back from the rooms.",
+		noResult: "No result came back from the panels.",
 		result: "{room}: {result}",
 		resultPlayed: "Played",
 		resultSent: "Sent",
 		resultMuted: "Muted",
 		resultOffline: "Offline",
 		resultInterrupted: "Interrupted",
-		resultFailed: "Did not play"
+		resultFailed: "Did not play",
+		shownAreas: "Areas on this card",
+		shownAreasHelp: "Leave empty to show every area with a panel.",
+		compact: "Compact",
+		compactHelp: "When the card shows only one area, put it and the button on one line."
 	} },
 	cs: { broadcast: {
-		heading: "Hlášení",
+		heading: "Panel Assistant Hlášení",
 		description: "Podržte tlačítko a promluvte k lidem u panelů ve vaší domácnosti.",
 		rooms: "Místnosti",
-		roomOffline: "{room} (offline)",
+		panels: "Panely: {count}",
+		"panels.few": "{count} panely",
+		panelsOne: "{count} panel",
 		noRooms: "Zatím nejsou k dispozici žádné panely pro hlášení.",
+		noneShown: "The areas chosen for this card have no other panels.",
 		roomsFailed: "Místnosti se nepodařilo načíst. Stisknutím tlačítka to zkuste znovu.",
 		pickRoom: "Nejprve vyberte alespoň jednu místnost.",
 		idle: "Podržte a mluvte",
@@ -58,14 +69,20 @@ var e = Object.freeze({
 		resultMuted: "Muted",
 		resultOffline: "Offline",
 		resultInterrupted: "Přerušeno",
-		resultFailed: "Nepřehrálo se"
+		resultFailed: "Nepřehrálo se",
+		shownAreas: "Areas on this card",
+		shownAreasHelp: "Leave empty to show every area with a panel.",
+		compact: "Compact",
+		compactHelp: "When the card shows only one area, put it and the button on one line."
 	} },
 	da: { broadcast: {
-		heading: "Fællesbesked",
+		heading: "Panel Assistant Fællesbesked",
 		description: "Hold en knap nede, og tal til panelerne i dit hjem.",
 		rooms: "Rum",
-		roomOffline: "{room} (offline)",
+		panels: "{count} paneler",
+		panelsOne: "{count} panel",
 		noRooms: "Der er endnu ingen paneler at sende fællesbeskeder til.",
+		noneShown: "The areas chosen for this card have no other panels.",
 		roomsFailed: "Rummene kunne ikke indlæses. Tryk på knappen for at prøve igen.",
 		pickRoom: "Vælg mindst ét rum først.",
 		idle: "Hold nede for at tale",
@@ -88,14 +105,20 @@ var e = Object.freeze({
 		resultMuted: "Muted",
 		resultOffline: "Offline",
 		resultInterrupted: "Afbrudt",
-		resultFailed: "Ikke afspillet"
+		resultFailed: "Ikke afspillet",
+		shownAreas: "Areas on this card",
+		shownAreasHelp: "Leave empty to show every area with a panel.",
+		compact: "Compact",
+		compactHelp: "When the card shows only one area, put it and the button on one line."
 	} },
 	de: { broadcast: {
-		heading: "Durchsage",
+		heading: "Panel Assistant Durchsage",
 		description: "Halte eine Taste gedrückt und sprich über die Panels in deinem Zuhause.",
 		rooms: "Räume",
-		roomOffline: "{room} (offline)",
+		panels: "{count} Panels",
+		panelsOne: "{count} Panel",
 		noRooms: "Es gibt noch keine Panels für Durchsagen.",
+		noneShown: "The areas chosen for this card have no other panels.",
 		roomsFailed: "Die Räume konnten nicht geladen werden. Drücke die Taste für einen neuen Versuch.",
 		pickRoom: "Wähle zuerst mindestens einen Raum aus.",
 		idle: "Zum Sprechen gedrückt halten",
@@ -118,14 +141,20 @@ var e = Object.freeze({
 		resultMuted: "Muted",
 		resultOffline: "Offline",
 		resultInterrupted: "Unterbrochen",
-		resultFailed: "Nicht abgespielt"
+		resultFailed: "Nicht abgespielt",
+		shownAreas: "Areas on this card",
+		shownAreasHelp: "Leave empty to show every area with a panel.",
+		compact: "Compact",
+		compactHelp: "When the card shows only one area, put it and the button on one line."
 	} },
 	es: { broadcast: {
-		heading: "Anuncio",
+		heading: "Panel Assistant Anuncio",
 		description: "Mantén pulsado un botón y habla a través de los paneles de tu casa.",
 		rooms: "Habitaciones",
-		roomOffline: "{room} (sin conexión)",
+		panels: "{count} paneles",
+		panelsOne: "{count} panel",
 		noRooms: "Aún no hay paneles a los que enviar anuncios.",
+		noneShown: "The areas chosen for this card have no other panels.",
 		roomsFailed: "No se pudieron cargar las habitaciones. Pulsa el botón para volver a intentarlo.",
 		pickRoom: "Elige primero al menos una habitación.",
 		idle: "Mantén pulsado para hablar",
@@ -148,14 +177,20 @@ var e = Object.freeze({
 		resultMuted: "Muted",
 		resultOffline: "Sin conexión",
 		resultInterrupted: "Interrumpido",
-		resultFailed: "No se reprodujo"
+		resultFailed: "No se reprodujo",
+		shownAreas: "Areas on this card",
+		shownAreasHelp: "Leave empty to show every area with a panel.",
+		compact: "Compact",
+		compactHelp: "When the card shows only one area, put it and the button on one line."
 	} },
 	fi: { broadcast: {
-		heading: "Kuulutus",
+		heading: "Panel Assistant Kuulutus",
 		description: "Pidä painiketta painettuna ja kuuluta kotisi paneelien kautta.",
 		rooms: "Huoneet",
-		roomOffline: "{room} (ei yhteyttä)",
+		panels: "{count} paneelia",
+		panelsOne: "{count} paneeli",
 		noRooms: "Kuulutusta ei voi vielä lähettää yhdellekään paneelille.",
+		noneShown: "The areas chosen for this card have no other panels.",
 		roomsFailed: "Huoneita ei voitu ladata. Yritä uudelleen painamalla painiketta.",
 		pickRoom: "Valitse ensin vähintään yksi huone.",
 		idle: "Pidä pohjassa ja puhu",
@@ -178,14 +213,20 @@ var e = Object.freeze({
 		resultMuted: "Muted",
 		resultOffline: "Ei yhteyttä",
 		resultInterrupted: "Keskeytyi",
-		resultFailed: "Ei toistettu"
+		resultFailed: "Ei toistettu",
+		shownAreas: "Areas on this card",
+		shownAreasHelp: "Leave empty to show every area with a panel.",
+		compact: "Compact",
+		compactHelp: "When the card shows only one area, put it and the button on one line."
 	} },
 	fr: { broadcast: {
-		heading: "Annonce",
+		heading: "Panel Assistant Annonce",
 		description: "Maintenez le bouton enfoncé pour parler via les panneaux de votre domicile.",
 		rooms: "Pièces",
-		roomOffline: "{room} (hors ligne)",
+		panels: "{count} panneaux",
+		panelsOne: "{count} panneau",
 		noRooms: "Aucun panneau ne peut encore recevoir d’annonce.",
+		noneShown: "The areas chosen for this card have no other panels.",
 		roomsFailed: "Impossible de charger les pièces. Appuyez sur le bouton pour réessayer.",
 		pickRoom: "Choisissez d’abord au moins une pièce.",
 		idle: "Maintenir enfoncé pour parler",
@@ -208,14 +249,20 @@ var e = Object.freeze({
 		resultMuted: "Muted",
 		resultOffline: "Hors ligne",
 		resultInterrupted: "Interrompue",
-		resultFailed: "Lecture impossible"
+		resultFailed: "Lecture impossible",
+		shownAreas: "Areas on this card",
+		shownAreasHelp: "Leave empty to show every area with a panel.",
+		compact: "Compact",
+		compactHelp: "When the card shows only one area, put it and the button on one line."
 	} },
 	hu: { broadcast: {
-		heading: "Bemondás",
+		heading: "Panel Assistant Bemondás",
 		description: "Tartsa nyomva a gombot, és beszéljen az otthonában lévő paneleken keresztül.",
 		rooms: "Helyiségek",
-		roomOffline: "{room} (offline)",
+		panels: "{count} panel",
+		panelsOne: "{count} panel",
 		noRooms: "Még nincs olyan panel, amelyre bemondást küldhetne.",
+		noneShown: "The areas chosen for this card have no other panels.",
 		roomsFailed: "Nem sikerült betölteni a helyiségeket. Az újrapróbálkozáshoz nyomja meg a gombot.",
 		pickRoom: "Először válasszon ki legalább egy helyiséget.",
 		idle: "Beszédhez tartsa nyomva",
@@ -238,14 +285,20 @@ var e = Object.freeze({
 		resultMuted: "Muted",
 		resultOffline: "Offline",
 		resultInterrupted: "Megszakítva",
-		resultFailed: "Nem sikerült lejátszani"
+		resultFailed: "Nem sikerült lejátszani",
+		shownAreas: "Areas on this card",
+		shownAreasHelp: "Leave empty to show every area with a panel.",
+		compact: "Compact",
+		compactHelp: "When the card shows only one area, put it and the button on one line."
 	} },
 	it: { broadcast: {
-		heading: "Annuncio",
+		heading: "Panel Assistant Annuncio",
 		description: "Tieni premuto un pulsante e parla attraverso i pannelli di casa.",
 		rooms: "Stanze",
-		roomOffline: "{room} (offline)",
+		panels: "{count} pannelli",
+		panelsOne: "{count} pannello",
 		noRooms: "Non ci sono ancora pannelli a cui inviare annunci.",
+		noneShown: "The areas chosen for this card have no other panels.",
 		roomsFailed: "Impossibile caricare le stanze. Premi il pulsante per riprovare.",
 		pickRoom: "Scegli prima almeno una stanza.",
 		idle: "Tieni premuto per parlare",
@@ -268,14 +321,20 @@ var e = Object.freeze({
 		resultMuted: "Muted",
 		resultOffline: "Offline",
 		resultInterrupted: "Interrotto",
-		resultFailed: "Non riprodotto"
+		resultFailed: "Non riprodotto",
+		shownAreas: "Areas on this card",
+		shownAreasHelp: "Leave empty to show every area with a panel.",
+		compact: "Compact",
+		compactHelp: "When the card shows only one area, put it and the button on one line."
 	} },
 	nb: { broadcast: {
-		heading: "Fellesmelding",
+		heading: "Panel Assistant Fellesmelding",
 		description: "Hold inne en knapp og snakk til panelene i hjemmet ditt.",
 		rooms: "Rom",
-		roomOffline: "{room} (frakoblet)",
+		panels: "{count} paneler",
+		panelsOne: "{count} panel",
 		noRooms: "Det er ingen paneler å sende fellesmeldinger til ennå.",
+		noneShown: "The areas chosen for this card have no other panels.",
 		roomsFailed: "Kunne ikke laste inn rommene. Trykk på knappen for å prøve igjen.",
 		pickRoom: "Velg minst ett rom først.",
 		idle: "Hold inne for å snakke",
@@ -298,14 +357,20 @@ var e = Object.freeze({
 		resultMuted: "Muted",
 		resultOffline: "Frakoblet",
 		resultInterrupted: "Avbrutt",
-		resultFailed: "Ikke avspilt"
+		resultFailed: "Ikke avspilt",
+		shownAreas: "Areas on this card",
+		shownAreasHelp: "Leave empty to show every area with a panel.",
+		compact: "Compact",
+		compactHelp: "When the card shows only one area, put it and the button on one line."
 	} },
 	nl: { broadcast: {
-		heading: "Omroepbericht",
+		heading: "Panel Assistant Omroepbericht",
 		description: "Houd een knop ingedrukt en spreek via de panelen in je huis.",
 		rooms: "Kamers",
-		roomOffline: "{room} (offline)",
+		panels: "{count} panelen",
+		panelsOne: "{count} paneel",
 		noRooms: "Er zijn nog geen panelen om een omroepbericht naar te sturen.",
+		noneShown: "The areas chosen for this card have no other panels.",
 		roomsFailed: "De kamers konden niet worden geladen. Druk op de knop om het opnieuw te proberen.",
 		pickRoom: "Kies eerst minstens één kamer.",
 		idle: "Ingedrukt houden om te praten",
@@ -328,14 +393,22 @@ var e = Object.freeze({
 		resultMuted: "Muted",
 		resultOffline: "Offline",
 		resultInterrupted: "Onderbroken",
-		resultFailed: "Niet afgespeeld"
+		resultFailed: "Niet afgespeeld",
+		shownAreas: "Areas on this card",
+		shownAreasHelp: "Leave empty to show every area with a panel.",
+		compact: "Compact",
+		compactHelp: "When the card shows only one area, put it and the button on one line."
 	} },
 	pl: { broadcast: {
-		heading: "Komunikat głosowy",
+		heading: "Panel Assistant Komunikat głosowy",
 		description: "Przytrzymaj przycisk i mów do paneli w domu.",
 		rooms: "Pomieszczenia",
-		roomOffline: "{room} (offline)",
+		panels: "Panele: {count}",
+		"panels.few": "{count} panele",
+		"panels.many": "{count} paneli",
+		panelsOne: "{count} panel",
 		noRooms: "Nie ma jeszcze paneli, do których można wysłać komunikat.",
+		noneShown: "The areas chosen for this card have no other panels.",
 		roomsFailed: "Nie udało się wczytać pomieszczeń. Naciśnij przycisk, aby spróbować ponownie.",
 		pickRoom: "Najpierw wybierz co najmniej jedno pomieszczenie.",
 		idle: "Przytrzymaj, aby mówić",
@@ -358,14 +431,20 @@ var e = Object.freeze({
 		resultMuted: "Muted",
 		resultOffline: "Offline",
 		resultInterrupted: "Przerwano",
-		resultFailed: "Nie odtworzono"
+		resultFailed: "Nie odtworzono",
+		shownAreas: "Areas on this card",
+		shownAreasHelp: "Leave empty to show every area with a panel.",
+		compact: "Compact",
+		compactHelp: "When the card shows only one area, put it and the button on one line."
 	} },
 	pt: { broadcast: {
-		heading: "Transmissão",
+		heading: "Panel Assistant Transmissão",
 		description: "Mantenha um botão premido e fale para os painéis da sua casa.",
 		rooms: "Divisões",
-		roomOffline: "{room} (offline)",
+		panels: "{count} painéis",
+		panelsOne: "{count} painel",
 		noRooms: "Ainda não há painéis para os quais transmitir.",
+		noneShown: "The areas chosen for this card have no other panels.",
 		roomsFailed: "Não foi possível carregar as divisões. Prima o botão para tentar novamente.",
 		pickRoom: "Escolha primeiro pelo menos uma divisão.",
 		idle: "Mantenha premido para falar",
@@ -388,14 +467,20 @@ var e = Object.freeze({
 		resultMuted: "Muted",
 		resultOffline: "Offline",
 		resultInterrupted: "Interrompida",
-		resultFailed: "Não reproduzida"
+		resultFailed: "Não reproduzida",
+		shownAreas: "Areas on this card",
+		shownAreasHelp: "Leave empty to show every area with a panel.",
+		compact: "Compact",
+		compactHelp: "When the card shows only one area, put it and the button on one line."
 	} },
 	"pt-BR": { broadcast: {
-		heading: "Transmissão",
+		heading: "Panel Assistant Transmissão",
 		description: "Pressione e segure um botão para falar com os painéis da sua casa.",
 		rooms: "Cômodos",
-		roomOffline: "{room} (offline)",
+		panels: "{count} painéis",
+		panelsOne: "{count} painel",
 		noRooms: "Ainda não há painéis para receber a transmissão.",
+		noneShown: "The areas chosen for this card have no other panels.",
 		roomsFailed: "Não foi possível carregar os cômodos. Pressione o botão para tentar novamente.",
 		pickRoom: "Escolha pelo menos um cômodo primeiro.",
 		idle: "Segure para falar",
@@ -418,14 +503,21 @@ var e = Object.freeze({
 		resultMuted: "Muted",
 		resultOffline: "Offline",
 		resultInterrupted: "Interrompida",
-		resultFailed: "Não reproduzida"
+		resultFailed: "Não reproduzida",
+		shownAreas: "Areas on this card",
+		shownAreasHelp: "Leave empty to show every area with a panel.",
+		compact: "Compact",
+		compactHelp: "When the card shows only one area, put it and the button on one line."
 	} },
 	ro: { broadcast: {
-		heading: "Anunț",
+		heading: "Panel Assistant Anunț",
 		description: "Ține apăsat butonul și vorbește prin panourile din locuință.",
 		rooms: "Camere",
-		roomOffline: "{room} (offline)",
+		panels: "Panouri: {count}",
+		"panels.few": "{count} panouri",
+		panelsOne: "Panouri: {count}",
 		noRooms: "Încă nu există panouri către care să trimiți anunțuri.",
+		noneShown: "The areas chosen for this card have no other panels.",
 		roomsFailed: "Camerele nu au putut fi încărcate. Apasă butonul pentru a încerca din nou.",
 		pickRoom: "Alege mai întâi cel puțin o cameră.",
 		idle: "Ține apăsat și vorbește",
@@ -448,14 +540,20 @@ var e = Object.freeze({
 		resultMuted: "Muted",
 		resultOffline: "Offline",
 		resultInterrupted: "Întrerupt",
-		resultFailed: "Nu s-a redat"
+		resultFailed: "Nu s-a redat",
+		shownAreas: "Areas on this card",
+		shownAreasHelp: "Leave empty to show every area with a panel.",
+		compact: "Compact",
+		compactHelp: "When the card shows only one area, put it and the button on one line."
 	} },
 	sv: { broadcast: {
-		heading: "Utrop",
+		heading: "Panel Assistant Utrop",
 		description: "Håll en knapp intryckt och tala till panelerna i ditt hem.",
 		rooms: "Rum",
-		roomOffline: "{room} (utan anslutning)",
+		panels: "{count} paneler",
+		panelsOne: "{count} panel",
 		noRooms: "Det finns inga paneler att göra utrop till ännu.",
+		noneShown: "The areas chosen for this card have no other panels.",
 		roomsFailed: "Det gick inte att läsa in rummen. Tryck på knappen för att försöka igen.",
 		pickRoom: "Välj först minst ett rum.",
 		idle: "Håll in för att tala",
@@ -478,14 +576,22 @@ var e = Object.freeze({
 		resultMuted: "Muted",
 		resultOffline: "Utan anslutning",
 		resultInterrupted: "Avbrutet",
-		resultFailed: "Spelades inte upp"
+		resultFailed: "Spelades inte upp",
+		shownAreas: "Areas on this card",
+		shownAreasHelp: "Leave empty to show every area with a panel.",
+		compact: "Compact",
+		compactHelp: "When the card shows only one area, put it and the button on one line."
 	} },
 	uk: { broadcast: {
-		heading: "Голосове оголошення",
+		heading: "Panel Assistant Голосове оголошення",
 		description: "Утримуйте кнопку й говоріть до панелей у вашому домі.",
 		rooms: "Кімнати",
-		roomOffline: "{room} (поза мережею)",
+		panels: "Панелі: {count}",
+		"panels.few": "{count} панелі",
+		"panels.many": "{count} панелей",
+		panelsOne: "{count} панель",
 		noRooms: "Ще немає панелей, на які можна надіслати оголошення.",
+		noneShown: "The areas chosen for this card have no other panels.",
 		roomsFailed: "Не вдалося завантажити кімнати. Натисніть кнопку, щоб спробувати ще раз.",
 		pickRoom: "Спочатку виберіть хоча б одну кімнату.",
 		idle: "Утримуйте, щоб говорити",
@@ -508,14 +614,20 @@ var e = Object.freeze({
 		resultMuted: "Muted",
 		resultOffline: "Поза мережею",
 		resultInterrupted: "Перервано",
-		resultFailed: "Не відтворено"
+		resultFailed: "Не відтворено",
+		shownAreas: "Areas on this card",
+		shownAreasHelp: "Leave empty to show every area with a panel.",
+		compact: "Compact",
+		compactHelp: "When the card shows only one area, put it and the button on one line."
 	} },
 	"zh-Hans": { broadcast: {
-		heading: "广播",
+		heading: "Panel Assistant 广播",
 		description: "按住按钮说话，向家中的面板广播。",
 		rooms: "房间",
-		roomOffline: "{room}（离线）",
+		panels: "{count} 个面板",
+		panelsOne: "{count} 个面板",
 		noRooms: "目前没有可接收广播的面板。",
+		noneShown: "The areas chosen for this card have no other panels.",
 		roomsFailed: "无法加载房间列表。请按按钮重试。",
 		pickRoom: "请先选择至少一个房间。",
 		idle: "按住说话",
@@ -538,14 +650,20 @@ var e = Object.freeze({
 		resultMuted: "Muted",
 		resultOffline: "离线",
 		resultInterrupted: "已中断",
-		resultFailed: "未播放"
+		resultFailed: "未播放",
+		shownAreas: "Areas on this card",
+		shownAreasHelp: "Leave empty to show every area with a panel.",
+		compact: "Compact",
+		compactHelp: "When the card shows only one area, put it and the button on one line."
 	} },
 	"zh-Hant": { broadcast: {
-		heading: "廣播",
+		heading: "Panel Assistant 廣播",
 		description: "按住按鈕說話，向家中的面板廣播。",
 		rooms: "房間",
-		roomOffline: "{room}（離線）",
+		panels: "{count} 部面板",
+		panelsOne: "{count} 部面板",
 		noRooms: "目前沒有可接收廣播的面板。",
+		noneShown: "The areas chosen for this card have no other panels.",
 		roomsFailed: "無法載入房間清單。請按下按鈕重試。",
 		pickRoom: "請先選取至少一個房間。",
 		idle: "按住說話",
@@ -568,7 +686,11 @@ var e = Object.freeze({
 		resultMuted: "Muted",
 		resultOffline: "離線",
 		resultInterrupted: "已中斷",
-		resultFailed: "未播放"
+		resultFailed: "未播放",
+		shownAreas: "Areas on this card",
+		shownAreasHelp: "Leave empty to show every area with a panel.",
+		compact: "Compact",
+		compactHelp: "When the card shows only one area, put it and the button on one line."
 	} }
 }), t = e.en, n = Object.keys(e);
 function r(e) {
@@ -576,14 +698,17 @@ function r(e) {
 	let t = e.trim().replaceAll("_", "-").toLowerCase(), r = t.split("-")[0];
 	return r === "pt" ? /^pt-br(?:-|$)/.test(t) ? "pt-BR" : t === "pt" || /^pt-pt(?:-|$)/.test(t) ? "pt" : "en" : r === "zh" ? /^zh-hans(?:-|$)/.test(t) ? "zh-Hans" : /^zh-(?:hant|tw|hk|mo)(?:-|$)/.test(t) ? "zh-Hant" : t === "zh" || /^zh-(?:cn|sg)(?:-|$)/.test(t) ? "zh-Hans" : "en" : t === "no" || /^no-no(?:-|$)/.test(t) ? "nb" : n.includes(r) ? r : "en";
 }
-var i = /* @__PURE__ */ new WeakMap();
-function a(e) {
+var i = /* @__PURE__ */ new WeakMap(), a = /* @__PURE__ */ new Map();
+function o(e, t) {
+	return typeof Intl.PluralRules == "function" ? (a.has(e) || a.set(e, new Intl.PluralRules(e === "pt" ? "pt-PT" : e)), a.get(e).select(t)) : t === 1 ? "one" : "other";
+}
+function s(e) {
 	return [...e.matchAll(/\{([A-Za-z_]+)\}/g)].map((e) => e[1]).sort().join(",");
 }
-function o(n, o, s = e) {
-	let c = t[n], l = r(o), u = s[l]?.[n], d = {}, f = {};
+function c(n, a, o = e) {
+	let c = t[n], l = r(a), u = o[l]?.[n], d = {}, f = {};
 	for (let [e, t] of Object.entries(c)) {
-		let n = u?.[e], r = typeof n == "string" && (n || !t) && a(n) === a(t);
+		let n = u?.[e], r = typeof n == "string" && (n || !t) && s(n) === s(t);
 		r && (d[e] = n), (r || !e.includes(".")) && (f[e] = r ? n : t);
 	}
 	return i.set(f, {
@@ -592,24 +717,25 @@ function o(n, o, s = e) {
 		available: d
 	}), f;
 }
-function s(e, t) {
+function l(e, t, n, r, a) {
+	let { english: s, locale: c, available: l } = i.get(e), d = o(c, r), f = `${t}One`;
+	return u((r === 1 ? l[f] : void 0) ?? l[`${t}.${d}`] ?? l[n] ?? s[r === 1 ? f : n], a);
+}
+function u(e, t) {
 	return e.replace(/\{([A-Za-z_]+)\}/g, (e, n) => Object.hasOwn(t, n) ? String(t[n]) : e);
 }
 // src/dom-update.mjs
-function c(e, t) {
+function d(e, t) {
 	let n = String(t ?? "");
 	e.textContent !== n && (e.textContent = n);
 }
-function l(e, t, n) {
+function f(e, t, n) {
 	n == null || n === !1 ? e.getAttribute(t) !== null && e.removeAttribute(t) : e.getAttribute(t) !== String(n) && e.setAttribute(t, String(n));
 }
-function u(e, t) {
-	e.hidden !== !!t && (e.hidden = !!t);
-}
-function d(e, t) {
+function p(e, t) {
 	e.disabled !== !!t && (e.disabled = !!t);
 }
-function f(e, t, n, r, i) {
+function m(e, t, n, r, i) {
 	let a = /* @__PURE__ */ new Map();
 	for (let t of e.children) t.rowKey !== void 0 && a.set(t.rowKey, t);
 	let o = t.map((e) => {
@@ -622,14 +748,14 @@ function f(e, t, n, r, i) {
 	}), o;
 }
 // src/dom-build.mjs
-function p(e, t, n) {
+function h(e, t, n) {
 	let r = document.createElement(e);
 	return t !== void 0 && (r.textContent = t), n && r.setAttribute("class", n), r;
 }
 // src/broadcast-audio.mjs
-var m = 16e3;
-m * .04;
-function h(e, t) {
+var g = 16e3;
+g * .04;
+function _(e, t) {
 	let n = 0, r = 0, i = 0;
 	return (a) => {
 		let o = [];
@@ -642,7 +768,7 @@ function h(e, t) {
 		return Int16Array.from(o);
 	};
 }
-function g(e = 640) {
+function v(e = 640) {
 	let t = new Int16Array(e), n = 0;
 	return {
 		push(r) {
@@ -656,293 +782,389 @@ function g(e = 640) {
 		}
 	};
 }
-function _(e, t = /* @__PURE__ */ new Int16Array()) {
+function y(e, t = /* @__PURE__ */ new Int16Array()) {
 	let n = new Uint8Array(1 + t.length * 2);
 	n[0] = e;
 	let r = new DataView(n.buffer);
 	return t.forEach((e, t) => r.setInt16(1 + t * 2, e, !0)), n;
 }
-// src/broadcast-look.mjs
-var v = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"24 32 60 45\">\n<path d=\"M28,32 h52 a4,4 0 0 1 4,4 v37 a4,4 0 0 1 -4,4 h-52 a4,4 0 0 1 -4,-4 v-37 a4,4 0 0 1 4,-4 z\" fill=\"#607D8B\"/>\n<path d=\"M29,35 h50 a2,2 0 0 1 2,2 v35 a2,2 0 0 1 -2,2 h-50 a2,2 0 0 1 -2,-2 v-35 a2,2 0 0 1 2,-2 z\" fill=\"#10284A\" stroke=\"#CFD8DC\" stroke-width=\"1\"/>\n<g transform=\"translate(42.00,42.50) scale(0.1000)\">\n<path fill=\"#F2F4F9\" d=\"M240 224.813C240 233.063 233.25 239.813 225 239.813H15C6.75 239.813 0 233.063 0 224.813V134.813C0 126.563 4.77 115.043 10.61 109.203L109.39 10.423C115.22 4.59304 124.77 4.59304 130.6 10.423L229.39 109.213C235.22 115.043 240 126.573 240 134.823V224.823V224.813Z\"/>\n<path fill=\"#18BCF2\" d=\"M229.39 109.203L130.61 10.423C124.78 4.59304 115.23 4.59304 109.4 10.423L10.61 109.203C4.78 115.033 0 126.563 0 134.813V224.813C0 233.063 6.75 239.813 15 239.813H107.27L66.64 199.183C64.55 199.903 62.32 200.313 60 200.313C48.7 200.313 39.5 191.113 39.5 179.813C39.5 168.513 48.7 159.313 60 159.313C71.3 159.313 80.5 168.513 80.5 179.813C80.5 182.143 80.09 184.373 79.37 186.463L111 218.093V102.213C104.2 98.873 99.5 91.893 99.5 83.823C99.5 72.523 108.7 63.323 120 63.323C131.3 63.323 140.5 72.523 140.5 83.823C140.5 91.893 135.8 98.873 129 102.213V183.483L160.46 152.023C159.84 150.063 159.5 147.983 159.5 145.823C159.5 134.523 168.7 125.323 180 125.323C191.3 125.323 200.5 134.523 200.5 145.823C200.5 157.123 191.3 166.323 180 166.323C177.5 166.323 175.12 165.853 172.91 165.033L129 208.943V239.823H225C233.25 239.823 240 233.073 240 224.823V134.823C240 126.573 235.23 115.053 229.39 109.213V109.203Z\"/>\n</g>\n</svg>", y = ".pill,.notice-pill{display:inline-flex;align-items:center;gap:6px;flex:0 0 auto;white-space:nowrap;padding:0 10px;line-height:1.3;border-radius:999px;border:1px solid var(--border-strong);font-size:.82rem;font-weight:600;vertical-align:middle}.pill.dot::before,.notice-pill::before{content:\"\";width:7px;height:7px;border-radius:50%;background:var(--accent)}", b = "panel-assistant-broadcast", x = [
+Object.freeze({
+	repository: "panel-assistant/android",
+	commit: "962e08e9af9f89f081404c64ed93f081725a0765",
+	sha256: {
+		TOKENS_CSS: "0051cccf12549cda666e1bec4257703acb178e5792ad782611ca07065d05dc6b",
+		COMPONENTS_CSS: "5d0ca34133e7f2b5d718762904e77ee81f6a3931133d72139d18ab9281968f73",
+		ICON_SVG: "7c67447903573a39586503128cf5cab60989f86ba3fdaa45070a1211990278d7",
+		NAME_SVG: "62d6cba58c86fd2fe160822da9e8eeb09e1a2157738e63ffb2305c5a87208568"
+	}
+});
+var b = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"24 32 60 45\">\n<path d=\"M28,32 h52 a4,4 0 0 1 4,4 v37 a4,4 0 0 1 -4,4 h-52 a4,4 0 0 1 -4,-4 v-37 a4,4 0 0 1 4,-4 z\" fill=\"#607D8B\"/>\n<path d=\"M29,35 h50 a2,2 0 0 1 2,2 v35 a2,2 0 0 1 -2,2 h-50 a2,2 0 0 1 -2,-2 v-35 a2,2 0 0 1 2,-2 z\" fill=\"#10284A\" stroke=\"#CFD8DC\" stroke-width=\"1\"/>\n<g transform=\"translate(42.00,42.50) scale(0.1000)\">\n<path fill=\"#F2F4F9\" d=\"M240 224.813C240 233.063 233.25 239.813 225 239.813H15C6.75 239.813 0 233.063 0 224.813V134.813C0 126.563 4.77 115.043 10.61 109.203L109.39 10.423C115.22 4.59304 124.77 4.59304 130.6 10.423L229.39 109.213C235.22 115.043 240 126.573 240 134.823V224.823V224.813Z\"/>\n<path fill=\"#18BCF2\" d=\"M229.39 109.203L130.61 10.423C124.78 4.59304 115.23 4.59304 109.4 10.423L10.61 109.203C4.78 115.033 0 126.563 0 134.813V224.813C0 233.063 6.75 239.813 15 239.813H107.27L66.64 199.183C64.55 199.903 62.32 200.313 60 200.313C48.7 200.313 39.5 191.113 39.5 179.813C39.5 168.513 48.7 159.313 60 159.313C71.3 159.313 80.5 168.513 80.5 179.813C80.5 182.143 80.09 184.373 79.37 186.463L111 218.093V102.213C104.2 98.873 99.5 91.893 99.5 83.823C99.5 72.523 108.7 63.323 120 63.323C131.3 63.323 140.5 72.523 140.5 83.823C140.5 91.893 135.8 98.873 129 102.213V183.483L160.46 152.023C159.84 150.063 159.5 147.983 159.5 145.823C159.5 134.523 168.7 125.323 180 125.323C191.3 125.323 200.5 134.523 200.5 145.823C200.5 157.123 191.3 166.323 180 166.323C177.5 166.323 175.12 165.853 172.91 165.033L129 208.943V239.823H225C233.25 239.823 240 233.073 240 224.823V134.823C240 126.573 235.23 115.053 229.39 109.213V109.203Z\"/>\n</g>\n</svg>\n", x = "panel-assistant-broadcast", S = [
 	"__panelAssistantWebView",
 	"__panelMicrophone",
 	"__panelMicrophoneState",
 	"__panelNotifications",
 	"__panelNotificationAdmission",
 	"haPaneldV2"
-], S = 3 * m / 640, C = 15e3, w = {
+], C = 3 * g / 640, w = 15e3, T = {
 	heard: "resultPlayed",
 	played: "resultSent",
 	muted: "resultMuted",
 	offline: "resultOffline",
 	interrupted: "resultInterrupted",
 	failed: "resultFailed"
-}, T = 1e4, E = {
+}, E = 1e4, D = {
 	busy: "panelBusy",
 	muted: "panelMuted",
 	touch: "nothingSent"
-}, D = /* @__PURE__ */ new Set(["heard", "played"]), O = (e) => `url('data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">${e}</svg>`)}')`, k = O("<rect x=\"9\" y=\"2.5\" width=\"6\" height=\"11.5\" rx=\"3\" fill=\"#fff\"/><path d=\"M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3.5\" fill=\"none\" stroke=\"#fff\" stroke-width=\"2\" stroke-linecap=\"round\"/>"), A = O("<path d=\"M5 12.5l4.5 4.5L19 7\" fill=\"none\" stroke=\"#000\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"), j = `<style>
-  :host{--border-strong:var(--divider-color,rgba(127,127,127,.4));--accent:var(--warning-color,#d9a528)}
-  ${y}
+}, O = /* @__PURE__ */ new Set(["heard", "played"]), k = (e) => `url('data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">${e}</svg>`)}')`, A = k("<rect x=\"9\" y=\"2.5\" width=\"6\" height=\"11.5\" rx=\"3\" /><path d=\"M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3.5\" fill=\"none\" stroke=\"#000\" stroke-width=\"2\" stroke-linecap=\"round\"/>"), j = k("<path d=\"M5 12.5l4.5 4.5L19 7\" fill=\"none\" stroke=\"#000\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"), M = `<style>
+  :host{--line:var(--divider-color,rgba(127,127,127,.4));--fill:var(--primary-color);--live:var(--error-color)}
+  @supports (color:color-mix(in srgb,red 10%,blue)){:host{--fill:color-mix(in srgb,var(--primary-color) 80%,#000);--live:color-mix(in srgb,var(--error-color) 88%,#000)}}
   .head{display:flex;align-items:center;gap:10px;padding:14px 16px 0;color:var(--primary-text-color)}
   .mark{flex:none;width:32px}
   .mark svg{display:block;width:100%;height:auto}
   #title{font-size:var(--ha-font-size-l,16px);font-weight:var(--ha-font-weight-medium,500);line-height:1.3;overflow-wrap:anywhere}
-  .box{padding:14px 16px 18px;color:var(--primary-text-color)}
-  .cap{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--secondary-text-color)}
+  .box{padding:10px 16px 16px;color:var(--primary-text-color)}
   button{font:inherit;cursor:pointer}
   button:disabled{opacity:.5;cursor:default}
-  #rooms{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 18px}
-  #rooms:empty{display:none}
-  #rooms button{display:inline-flex;align-items:center;gap:5px;min-height:44px;padding:0 14px;border-radius:999px;background:none;border:1px solid var(--border-strong);color:var(--secondary-text-color);overflow-wrap:anywhere;text-align:start}
-  #rooms button:focus-visible{outline:2px solid var(--primary-text-color);outline-offset:2px}
-  #rooms button[aria-pressed=true]{border-color:var(--primary-color);color:var(--primary-text-color)}
-  @supports (background:color-mix(in srgb,red 10%,transparent)){#rooms button[aria-pressed=true]{background:color-mix(in srgb,var(--primary-color) 14%,transparent)}}
-  #rooms button[aria-pressed=true]:disabled{opacity:1}
-  #rooms button[aria-pressed=true]::before{content:"";flex:none;width:14px;height:14px;background:var(--primary-color);-webkit-mask:${A} center/contain no-repeat;mask:${A} center/contain no-repeat}
-  #rooms button[aria-pressed=false]:disabled{border-style:dashed}
-  #talk{display:flex;flex-direction:column;align-items:center;gap:10px;margin:0 auto;padding:6px 24px;border:0;background:none;color:var(--primary-text-color);font-weight:600;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
-  #talk:focus-visible{outline:none}
-  #talk::before{content:"";width:76px;height:76px;border-radius:50%;background:var(--primary-color) ${k} center/36px no-repeat;box-shadow:0 2px 6px rgba(0,0,0,.24);transition:background-color .15s,transform .15s}
-  #talk:focus-visible::before{outline:2px solid var(--primary-text-color);outline-offset:3px}
-  #talk.starting::before{opacity:.7}
-  #talk.live::before{background-color:var(--error-color);transform:scale(1.06);animation:ring 1.3s ease-out infinite}
-  #talk.finishing::before{background-color:var(--secondary-text-color)}
-  @keyframes ring{from{box-shadow:0 0 0 0 var(--error-color)}to{box-shadow:0 0 0 18px transparent}}
-  @media (prefers-reduced-motion:reduce){#talk.live::before{animation:none}}
-  #status{margin:14px 0 0;text-align:center;color:var(--secondary-text-color)}
+  button:focus-visible{outline:2px solid var(--primary-text-color);outline-offset:2px}
+  #areas{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(140px,100%),1fr));gap:8px;margin-bottom:12px}
+  #areas:empty{display:none}
+  #areas button{display:flex;align-items:center;gap:10px;min-width:0;min-height:52px;padding:6px 10px;border-radius:12px;background:none;border:1px solid var(--line);color:var(--secondary-text-color);line-height:1.3;text-align:start}
+  #areas button[aria-pressed=true]{border-color:var(--primary-color);color:var(--primary-text-color)}
+  @supports (color:color-mix(in srgb,red 10%,blue)){#areas button[aria-pressed=true]{background:color-mix(in srgb,var(--primary-color) 14%,transparent)}}
+  #areas button[aria-pressed=true]:disabled{opacity:1}
+  #areas button[aria-pressed=false]:disabled{border-style:dashed;opacity:.7}
+  .tick{flex:none;display:grid;place-items:center;box-sizing:border-box;width:22px;height:22px;border:2px solid var(--line);border-radius:50%}
+  [aria-pressed=true] .tick{background:var(--fill);border-color:var(--fill)}
+  [aria-pressed=true] .tick::before{content:"";width:14px;height:14px;background:var(--text-primary-color,#fff);-webkit-mask:${j} center/contain no-repeat;mask:${j} center/contain no-repeat}
+  .words{min-width:0;overflow-wrap:anywhere}
+  .words span,.words small{display:block}
+  .words small{font-size:12px;color:var(--secondary-text-color)}
+  .words .result{font-weight:600;color:var(--primary-text-color)}
+  .words .dot::before{content:"";display:inline-block;width:7px;height:7px;margin-inline-end:5px;border-radius:50%;background:var(--warning-color)}
+  .words .dot.lost::before{background:var(--error-color)}
+  #talk{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:52px;padding:0 20px;border:0;border-radius:999px;background:var(--fill);color:var(--text-primary-color,#fff);font-size:16px;font-weight:500;transition:background-color .15s;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+  #talk::before{content:"";flex:none;width:24px;height:24px;background:currentColor;-webkit-mask:${A} center/contain no-repeat;mask:${A} center/contain no-repeat}
+  #talk.starting,#talk.finishing{opacity:.7}
+  #talk.live{background:var(--live);animation:ring 1.3s ease-out infinite}
+  @keyframes ring{from{box-shadow:0 0 0 0 var(--live)}to{box-shadow:0 0 0 10px transparent}}
+  .compact{display:flex;align-items:center;padding:12px 16px}
+  .compact .head{padding:0}
+  .compact #title,.compact .tick{display:none}
+  .compact .box{flex:1;display:flex;flex-wrap:wrap;align-items:center;gap:0 12px;min-width:0;padding:0 0 0 12px}
+  .compact #areas{flex:1 1 90px;display:block;margin:0}
+  .compact #areas button{min-height:0;padding:0;border:0;background:none;cursor:default}
+  .compact #talk{flex:0 1 auto;width:auto;min-width:156px}
+  .compact #status:not(.spoken){flex-basis:100%;margin-top:8px}
+  @media (prefers-reduced-motion:reduce){#talk.live{animation:none}}
+  #status{margin:12px 0 0;text-align:center;color:var(--secondary-text-color)}
   #status:empty{display:none}
-  #status.spoken{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%)}
-  #results{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;list-style:none;margin:14px 0 0;padding:0}
-  #results:empty{display:none}
-  #results .offline,#results .interrupted,#results .failed{--accent:var(--error-color)}
+  .spoken{position:absolute;width:1px;height:1px;margin:0!important;padding:0;overflow:hidden;clip-path:inset(50%)}
 </style>
 <ha-card id="card">
-  <div class="head"><span class="mark" aria-hidden="true">${v}</span><span id="title"></span></div>
+  <div class="head"><span class="mark" aria-hidden="true">${b}</span><span id="title"></span></div>
   <div class="box">
-    <div class="cap" id="cap"></div>
-    <div id="rooms" role="group"></div>
+    <div id="areas" role="group"></div>
     <button id="talk" type="button"></button>
-    <div aria-live="polite"><p id="status"></p><ul id="results"></ul></div>
+    <p id="status" aria-live="polite"></p><ul id="results" class="spoken" aria-live="polite"></ul>
   </div>
-</ha-card>`, M = () => x.some((e) => e in window), N = (e) => window.haPaneldV2?.postMessage(JSON.stringify({ type: e })), P = () => window.isSecureContext && !!navigator.mediaDevices?.getUserMedia, F = null;
-function I(e) {
-	F === e && (F = null, e.asked && N("broadcastStop")), e.processor && (e.processor.onaudioprocess = null, e.processor.disconnect());
+</ha-card>`, N = () => S.some((e) => e in window), P = (e) => window.haPaneldV2?.postMessage(JSON.stringify({ type: e })), F = () => window.isSecureContext && !!navigator.mediaDevices?.getUserMedia, I = null;
+function L(e) {
+	I === e && (I = null, e.asked && P("broadcastStop")), e.processor && (e.processor.onaudioprocess = null, e.processor.disconnect());
 	for (let t of e.stream?.getTracks() ?? []) t.stop();
 	e.context?.close().catch(() => {}), e.processor = e.stream = e.context = null;
 }
-var L = class extends HTMLElement {
+var R = class extends HTMLElement {
 	#e;
 	#t;
-	#n;
-	#r = o("broadcast", "en");
-	#i = null;
-	#a = !1;
+	#n = [];
+	#r = !1;
+	#i;
+	#a = c("broadcast", "en");
 	#o = null;
-	#s = null;
-	#c = /* @__PURE__ */ new Set();
+	#s = !1;
+	#c = null;
 	#l = null;
-	#u = null;
-	#d = [];
-	#f = !1;
-	#p = (e) => this.shadowRoot.querySelector(`#${e}`);
+	#u = /* @__PURE__ */ new Map();
+	#d = /* @__PURE__ */ new Set();
+	#f = null;
+	#p = null;
+	#m = /* @__PURE__ */ new Map();
+	#h = !1;
+	#g = (e) => this.shadowRoot.querySelector(`#${e}`);
 	static getStubConfig() {
 		return {};
 	}
 	static getConfigForm() {
-		return { schema: [{
-			name: "title",
-			selector: { text: {} }
-		}] };
+		let e = c("broadcast", document.documentElement?.lang);
+		return {
+			schema: [
+				{
+					name: "title",
+					selector: { text: {} }
+				},
+				{
+					name: "areas",
+					selector: { area: {
+						multiple: !0,
+						device: { integration: "panel_assistant" }
+					} }
+				},
+				{
+					name: "compact",
+					selector: { boolean: {} }
+				}
+			],
+			computeLabel: ({ name: t }) => ({
+				areas: e.shownAreas,
+				compact: e.compact
+			})[t],
+			computeHelper: ({ name: t }) => ({
+				areas: e.shownAreasHelp,
+				compact: e.compactHelp
+			})[t]
+		};
 	}
 	constructor() {
-		super(), this.attachShadow({ mode: "open" }), this.shadowRoot.innerHTML = j;
-		let e = this.#p("talk");
+		super(), this.attachShadow({ mode: "open" }), this.shadowRoot.innerHTML = M;
+		let e = this.#g("talk");
 		e.addEventListener("pointerdown", (t) => {
-			t.button === 0 && (t.preventDefault(), e.setPointerCapture(t.pointerId), this.#S(t.pointerId));
+			t.button === 0 && (t.preventDefault(), e.setPointerCapture(t.pointerId), this.#A(t.pointerId));
 		});
 		for (let t of [
 			"pointerup",
 			"pointercancel",
 			"lostpointercapture",
 			"blur"
-		]) e.addEventListener(t, this.#k);
+		]) e.addEventListener(t, this.#L);
 		e.addEventListener("keydown", (e) => {
-			(e.key === " " || e.key === "Enter") && (e.preventDefault(), e.repeat || this.#S());
+			(e.key === " " || e.key === "Enter") && (e.preventDefault(), e.repeat || this.#A());
 		}), e.addEventListener("pointermove", (e) => {
-			e.pointerType !== "touch" && !(e.buttons & 1) && this.#l && e.pointerId === this.#l.pointer && this.#k();
-		}), e.addEventListener("keyup", this.#k), e.addEventListener("contextmenu", (e) => e.preventDefault());
+			e.pointerType !== "touch" && !(e.buttons & 1) && this.#f && e.pointerId === this.#f.pointer && this.#L();
+		}), e.addEventListener("keyup", this.#L), e.addEventListener("contextmenu", (e) => e.preventDefault());
 	}
 	setConfig(e) {
-		this.#t = typeof e?.title == "string" ? e.title : void 0, this.#M();
+		this.#t = typeof e?.title == "string" ? e.title : void 0, this.#n = Array.isArray(e?.areas) ? e.areas : [], this.#r = e?.compact === !0, this.#B();
 	}
 	getCardSize() {
-		return 3;
+		return this.#O() ? 2 : 5;
 	}
 	set hass(e) {
-		this.#e = e;
-		let t = e.locale?.language ?? e.language;
-		t !== this.#n && (this.#n = t, this.#r = o("broadcast", t), this.#M()), this.#m();
+		let t = e.devices !== this.#e?.devices || e.areas !== this.#e?.areas;
+		this.#e = e, t && (this.#C(), this.#B());
+		let n = e.locale?.language ?? e.language;
+		n !== this.#i && (this.#i = n, this.#a = c("broadcast", n), this.#B()), this.#_();
 	}
 	connectedCallback() {
-		this.#m();
+		this.#_();
 	}
 	disconnectedCallback() {
-		this.#k(), this.#f && this.#h("removeEventListener"), this.#f = !1, clearTimeout(this.#s);
+		this.#L(), this.#h && this.#v("removeEventListener"), this.#h = !1, clearTimeout(this.#l);
 	}
-	#m() {
-		this.#f || !this.#e || !this.isConnected || (this.#f = !0, this.#h("addEventListener"), this.#v(), N("broadcastQuery"));
+	#_() {
+		this.#h || !this.#e || !this.isConnected || (this.#h = !0, this.#v("addEventListener"), this.#x(), P("broadcastQuery"));
 	}
-	#h(e) {
-		window.haPaneldV2?.[e]("message", this.#C), this.#e.connection[e]("ready", this.#v), this.#e.connection[e]("disconnected", this.#_), document[e]("visibilitychange", this.#g);
-		for (let t of ["pagehide", "blur"]) window[e](t, this.#k);
+	#v(e) {
+		window.haPaneldV2?.[e]("message", this.#j), this.#e.connection[e]("ready", this.#x), this.#e.connection[e]("disconnected", this.#b), document[e]("visibilitychange", this.#y);
+		for (let t of ["pagehide", "blur"]) window[e](t, this.#L);
 	}
-	#g = () => {
-		document.visibilityState === "hidden" ? this.#k() : (N("broadcastQuery"), this.#l || this.#v());
+	#y = () => {
+		document.visibilityState === "hidden" ? this.#L() : (P("broadcastQuery"), this.#f || this.#x());
 	};
-	#_ = () => {
-		this.#l && this.#A(["connectionLost"]);
+	#b = () => {
+		this.#f && this.#R(["connectionLost"]);
 	};
-	#v = async () => {
+	#x = async () => {
 		try {
-			this.#i = await this.#e.callWS({ type: "panel_assistant/broadcast/rooms" }), this.#a = !1;
+			this.#o = await this.#e.callWS({ type: "panel_assistant/broadcast/rooms" }), this.#s = !1;
 		} catch {
-			this.#a = !0;
+			this.#s = !0;
 		}
-		this.#u?.[0] === "pickRoom" && this.#y()?.some((e) => this.#x(e)) && (this.#u = null), this.#M();
+		this.#p?.[0] === "pickRoom" && this.#S()?.some((e) => this.#k(e)) && (this.#p = null), this.#B();
 	};
-	#y() {
-		return this.#i?.filter((e) => e.id !== this.#o);
+	#S() {
+		return this.#o?.filter((e) => e.id !== this.#c && (!this.#n.length || this.#n.includes(this.#u.get(e.id)?.area_id)));
 	}
-	#b() {
-		return M() ? !!this.#o : P();
+	#C() {
+		this.#u.clear();
+		for (let { identifiers: e, area_id: t } of Object.values(this.#e.devices ?? {})) {
+			let n = this.#e.areas?.[t];
+			if (n) for (let [t, r] of e) t === "panel_assistant" && this.#u.set(r, n);
+		}
 	}
-	#x(e) {
-		return e.available && !this.#c.has(e.id);
+	#w(e) {
+		return this.#u.has(e.id) ? `area:${this.#u.get(e.id).area_id}` : e.id;
 	}
-	#S(e = null) {
-		if (this.#l || F || !this.#e || !this.#b()) return;
-		let t = this.#y();
+	#T() {
+		let e = /* @__PURE__ */ new Map();
+		for (let t of this.#S() ?? []) {
+			let n = this.#w(t);
+			e.has(n) || e.set(n, {
+				key: n,
+				name: this.#u.get(t.id)?.name ?? t.name,
+				rooms: []
+			}), e.get(n).rooms.push(t);
+		}
+		return [...e.values()].sort((e, t) => e.name.localeCompare(t.name));
+	}
+	#E({ rooms: e }) {
+		let t = this.#a, n = e.some((e) => this.#m.has(e.id)), r = e.map((e) => ({
+			room: e,
+			result: this.#m.get(e.id) ?? (e.available ? null : "offline")
+		})).filter(({ result: e }) => e), i = r.filter(({ result: e }) => !O.has(e)), a = (e) => t[T[e]];
+		return {
+			ended: n,
+			text: i.length ? i.length === e.length && i.every(({ result: e }) => e === i[0].result) ? a(i[0].result) : i.map(({ room: e, result: n }) => u(t.result, {
+				room: e.name,
+				result: a(n)
+			})).join(", ") : n ? a(r.some(({ result: e }) => e === "played") ? "played" : "heard") : l(t, "panels", "panels", e.length, { count: e.length }),
+			look: n ? `result${i.length ? " dot" : ""}${i.some(({ result: e }) => e !== "muted") ? " lost" : ""}` : null
+		};
+	}
+	#D() {
+		return N() ? !!this.#c : F();
+	}
+	#O() {
+		return this.#r && this.#T().length === 1;
+	}
+	#k(e) {
+		return e.available && (this.#O() || !this.#d.has(this.#w(e)));
+	}
+	#A(e = null) {
+		if (this.#f || I || !this.#e || !this.#D()) return;
+		let t = this.#S();
 		if (!t?.length) {
-			this.#v();
+			this.#x();
 			return;
 		}
-		let n = t.filter((e) => this.#x(e)), { connection: r } = this.#e;
-		this.#d = [], this.#u = n.length ? r.connected === !1 ? ["connectionLost"] : null : ["pickRoom"], this.#u ? n.length || this.#v() : (this.#l = {
+		let n = t.filter((e) => this.#k(e)), { connection: r } = this.#e;
+		this.#m.clear(), this.#p = n.length ? r.connected === !1 ? ["connectionLost"] : null : ["pickRoom"], this.#p ? n.length || this.#x() : (this.#f = {
 			phase: "starting",
 			pointer: e,
 			rooms: n,
 			connection: r,
-			source: this.#o,
+			source: this.#c,
 			pending: [],
-			framer: g(),
+			framer: v(),
 			frames: 0,
 			maxSeconds: 60
-		}, this.#l.source ? (F = this.#l, this.#T(this.#l)) : (this.#l.context = new AudioContext(), this.#l.context.resume().catch(() => {}), this.#w(this.#l))), this.#M();
+		}, this.#f.source ? (I = this.#f, this.#N(this.#f)) : (this.#f.context = new AudioContext(), this.#f.context.resume().catch(() => {}), this.#M(this.#f))), this.#B();
 	}
-	#C = ({ data: e }) => {
-		let t = JSON.parse(e), n = this.#l;
-		if (t.type === "broadcastState") this.#o = t.room, clearTimeout(this.#s), !t.room && this.#f && (this.#s = setTimeout(() => N("broadcastQuery"), T)), this.#M();
+	#j = ({ data: e }) => {
+		let t = JSON.parse(e), n = this.#f;
+		if (t.type === "broadcastState") this.#c = t.room, clearTimeout(this.#l), !t.room && this.#h && (this.#l = setTimeout(() => P("broadcastQuery"), E)), this.#B();
 		else if (!n?.asked) return;
 		else if (t.type === "broadcastTalk" && n.phase === "starting") {
 			if (t.ok) {
-				n.phase = "live", this.#M();
+				n.phase = "live", this.#B();
 				return;
 			}
-			F = null, this.#A([E[t.reason] ?? "startFailed"]);
-		} else t.type === "broadcastEnded" && n.phase === "live" && (F = null, this.#k());
+			I = null, this.#R([D[t.reason] ?? "startFailed"]);
+		} else t.type === "broadcastEnded" && n.phase === "live" && (I = null, this.#L());
 	};
-	async #w(e) {
+	async #M(e) {
 		try {
 			if (e.stream = await navigator.mediaDevices.getUserMedia({ audio: {
 				channelCount: 1,
 				echoCancellation: !0,
 				noiseSuppression: !0,
 				autoGainControl: !0
-			} }), this.#l !== e) {
-				I(e);
+			} }), this.#f !== e) {
+				L(e);
 				return;
 			}
-			let { context: t } = e, n = h(t.sampleRate, m), r = e.processor = t.createScriptProcessor(4096, 1, 1), i = t.createGain();
-			i.gain.value = 0, r.onaudioprocess = (t) => this.#E(e, n(t.inputBuffer.getChannelData(0))), t.createMediaStreamSource(e.stream).connect(r), r.connect(i), i.connect(t.destination);
+			let { context: t } = e, n = _(t.sampleRate, g), r = e.processor = t.createScriptProcessor(4096, 1, 1), i = t.createGain();
+			i.gain.value = 0, r.onaudioprocess = (t) => this.#P(e, n(t.inputBuffer.getChannelData(0))), t.createMediaStreamSource(e.stream).connect(r), r.connect(i), i.connect(t.destination);
 		} catch {
-			this.#l === e && this.#A(["microphoneFailed"]);
+			this.#f === e && this.#R(["microphoneFailed"]);
 		}
 	}
-	#T(e) {
-		e.subscription = e.connection.subscribeMessage((t) => this.#O(e, t), {
+	#N(e) {
+		e.subscription = e.connection.subscribeMessage((t) => this.#I(e, t), {
 			type: "panel_assistant/broadcast/start",
 			rooms: e.rooms.map((e) => e.id),
 			...e.source && { source: e.source }
 		}, { resubscribe: !1 }), e.subscription.catch((t) => {
-			this.#l === e && this.#A([E[t?.code] ?? "startFailed"]);
+			this.#f === e && this.#R([D[t?.code] ?? "startFailed"]);
 		});
 	}
-	#E(e, t) {
-		e.phase === "starting" && (e.phase = "live", this.#T(e), this.#M());
+	#P(e, t) {
+		e.phase === "starting" && (e.phase = "live", this.#N(e), this.#B());
 		let n = e.framer.push(t);
-		e.frames += n.length, e.pending.push(...n), this.#D(e), e.pending.length > S && e.pending.splice(0, e.pending.length - S), e.frames * 640 >= e.maxSeconds * 16e3 && (this.#u = ["limitReached", { seconds: e.maxSeconds }], this.#k());
+		e.frames += n.length, e.pending.push(...n), this.#F(e), e.pending.length > C && e.pending.splice(0, e.pending.length - C), e.frames * 640 >= e.maxSeconds * 16e3 && (this.#p = ["limitReached", { seconds: e.maxSeconds }], this.#L());
 	}
-	#D(e) {
+	#F(e) {
 		if (e.handler === void 0) return;
 		let { socket: t } = e.connection;
-		for (let n of e.pending.splice(0)) t.send(_(e.handler, n));
-		e.phase === "finishing" && t.send(_(e.handler));
+		for (let n of e.pending.splice(0)) t.send(y(e.handler, n));
+		e.phase === "finishing" && t.send(y(e.handler));
 	}
-	#O(e, t) {
-		this.#l === e && (t.kind === "ready" ? (e.handler = t.handler, e.maxSeconds = t.max_seconds, e.source && (e.asked = !0, N("broadcastTalk")), this.#D(e)) : t.kind === "end" && (this.#d = e.rooms.map((e) => ({
-			id: e.id,
-			name: e.name,
-			result: t.heard?.includes(e.id) ? "heard" : t.rooms[e.id]
-		})), this.#A(this.#u)));
-	}
-	#k = () => {
-		let e = this.#l;
-		e && e.phase !== "finishing" && (e.phase === "starting" ? this.#A(["nothingSent"]) : (e.phase = "finishing", I(e), e.pending.push(...e.framer.flush()), e.timer = setTimeout(() => this.#A(["noResult"]), C), this.#D(e), this.#M()));
-	};
-	#A(e) {
-		let t = this.#l;
-		this.#l = null, this.#u = e, clearTimeout(t.timer), I(t), t.subscription?.then((e) => e()).catch(() => {}), this.#M(), this.#v();
-	}
-	#j() {
-		let e = this.#r;
-		if (!this.#l) {
-			if (!this.#b()) return M() ? e.panelApp : e.needsHttps;
-			if (!this.#u && !this.#i && this.#a) return e.roomsFailed;
-			if (!this.#u && this.#y()?.length === 0) return e.noRooms;
+	#I(e, t) {
+		if (this.#f === e) {
+			if (t.kind === "ready") e.handler = t.handler, e.maxSeconds = t.max_seconds, e.source && (e.asked = !0, P("broadcastTalk")), this.#F(e);
+			else if (t.kind === "end") {
+				for (let { id: n } of e.rooms) this.#m.set(n, t.heard?.includes(n) ? "heard" : T[t.rooms[n]] ? t.rooms[n] : "failed");
+				this.#R(this.#p);
+			}
 		}
-		return this.#u ? s(e[this.#u[0]], this.#u[1] ?? {}) : "";
 	}
-	#M() {
-		let e = this.#r;
-		c(this.#p("title"), this.#t ?? e.heading), l(this.#p("rooms"), "aria-label", e.rooms);
-		let t = f(this.#p("rooms"), this.#y() ?? [], (e) => e.id, (e) => JSON.stringify([e, this.#n]), (t) => {
-			let n = p("button", t.available ? t.name : s(e.roomOffline, { room: t.name }));
-			return n.setAttribute("type", "button"), n.addEventListener("click", () => {
-				!t.available || this.#l || (this.#c.delete(t.id) || this.#c.add(t.id), this.#l || (this.#u = null), this.#M());
+	#L = () => {
+		let e = this.#f;
+		e && e.phase !== "finishing" && (e.phase === "starting" ? this.#R(["nothingSent"]) : (e.phase = "finishing", L(e), e.pending.push(...e.framer.flush()), e.timer = setTimeout(() => this.#R(["noResult"]), w), this.#F(e), this.#B()));
+	};
+	#R(e) {
+		let t = this.#f;
+		this.#f = null, this.#p = e, clearTimeout(t.timer), L(t), t.subscription?.then((e) => e()).catch(() => {}), this.#B(), this.#x();
+	}
+	#z() {
+		let e = this.#a;
+		if (!this.#f) {
+			if (!this.#D()) return N() ? e.panelApp : e.needsHttps;
+			if (!this.#p && !this.#o && this.#s) return e.roomsFailed;
+			if (!this.#p && this.#S()?.length === 0) return this.#n.length && this.#o.length ? e.noneShown : e.noRooms;
+		}
+		return this.#p ? u(e[this.#p[0]], this.#p[1] ?? {}) : "";
+	}
+	#B() {
+		let e = this.#a;
+		d(this.#g("title"), this.#t ?? e.heading), f(this.#g("areas"), "aria-label", e.rooms);
+		let t = this.#T(), n = this.#O();
+		f(this.#g("card"), "class", n ? "compact" : null);
+		let r = m(this.#g("areas"), t, (e) => e.key, (e) => e.name, (e, t) => {
+			let n = h("button");
+			return n.setAttribute("type", "button"), n.words = h("span", void 0, "words"), n.line = h("small"), n.words.append(h("span", e.name), n.line), n.append(h("span", void 0, "tick"), n.words), n.addEventListener("click", () => {
+				let { key: e, rooms: n } = t();
+				this.#f || this.#O() || !n.some((e) => e.available) || (this.#d.delete(e) || this.#d.add(e), this.#p = null, this.#m.clear(), this.#B());
 			}), n;
-		});
-		c(this.#p("cap"), e.rooms), u(this.#p("cap"), !t.length);
-		let n = this.#l?.rooms;
-		for (let e of t) l(e, "aria-pressed", String(n ? n.some((t) => t.id === e.item.id) : this.#x(e.item))), d(e, !!n || !e.item.available);
-		let r = this.#p("talk"), i = this.#l?.phase;
-		c(r, e[i ?? "idle"]), l(r, "class", i), d(r, !this.#b());
-		let a = this.#j();
-		c(this.#p("status"), a || e[i]), l(this.#p("status"), "class", !a && i ? "spoken" : null), f(this.#p("results"), this.#d, (e) => e.id, (e) => JSON.stringify([e, this.#n]), (t) => p("li", s(e.result, {
+		}), i = this.#f?.rooms;
+		for (let e of r) {
+			let { rooms: t } = e.item, { text: r, look: a } = this.#E(e.item);
+			d(e.line, r), f(e.line, "class", a), f(e, "aria-pressed", String(t.some((e) => i ? i.some(({ id: t }) => t === e.id) : this.#k(e)))), p(e, n || !!i || !t.some((e) => e.available));
+		}
+		let a = this.#g("talk"), o = this.#f?.phase;
+		d(a, e[o ?? "idle"]), f(a, "class", o), p(a, !this.#D());
+		let s = this.#z();
+		d(this.#g("status"), s || e[o]), f(this.#g("status"), "class", !s && o ? "spoken" : null);
+		let c = t.map((e) => ({
+			name: e.name,
+			key: e.key,
+			...this.#E(e)
+		})).filter((e) => e.ended);
+		m(this.#g("results"), c, (e) => e.key, (e) => `${e.name}: ${e.text}`, (t) => h("li", u(e.result, {
 			room: t.name,
-			result: e[w[t.result] ?? w.failed]
-		}), `pill ${D.has(t.result) ? "" : "dot "}${w[t.result] ? t.result : "failed"}`));
+			result: t.text
+		})));
 	}
 };
 if (customElements.whenDefined("home-assistant").then(() => {
-	customElements.get(b) || customElements.define(b, L);
-}), window.customCards ??= [], !window.customCards.some((e) => e.type === b)) {
-	let { heading: e, description: t } = o("broadcast", document.documentElement?.lang);
+	customElements.get(x) || customElements.define(x, R);
+}), window.customCards ??= [], !window.customCards.some((e) => e.type === x)) {
+	let { heading: e, description: t } = c("broadcast", document.documentElement?.lang);
 	window.customCards.push({
-		type: b,
+		type: x,
 		name: e,
 		description: t,
 		preview: !0
 	});
 }
-export { x as PANEL_APP_GLOBALS };
+export { S as PANEL_APP_GLOBALS };

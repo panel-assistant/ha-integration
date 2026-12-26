@@ -1078,11 +1078,13 @@
     "shellyBusy": "Un’altra operazione sta già modificando questo pannello."
   },
   "broadcast": {
-    "heading": "Annuncio",
+    "heading": "Panel Assistant Annuncio",
     "description": "Tieni premuto un pulsante e parla attraverso i pannelli di casa.",
     "rooms": "Stanze",
-    "roomOffline": "{room} (offline)",
+    "panels": "{count} pannelli",
+    "panelsOne": "{count} pannello",
     "noRooms": "Non ci sono ancora pannelli a cui inviare annunci.",
+    "noneShown": "The areas chosen for this card have no other panels.",
     "roomsFailed": "Impossibile caricare le stanze. Premi il pulsante per riprovare.",
     "pickRoom": "Scegli prima almeno una stanza.",
     "idle": "Tieni premuto per parlare",
@@ -1105,6 +1107,10 @@
     "resultMuted": "Muted",
     "resultOffline": "Offline",
     "resultInterrupted": "Interrotto",
-    "resultFailed": "Non riprodotto"
+    "resultFailed": "Non riprodotto",
+    "shownAreas": "Areas on this card",
+    "shownAreasHelp": "Leave empty to show every area with a panel.",
+    "compact": "Compact",
+    "compactHelp": "When the card shows only one area, put it and the button on one line."
   }
 }

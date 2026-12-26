@@ -1078,11 +1078,13 @@
     "shellyBusy": "Outra operação já está alterando este painel."
   },
   "broadcast": {
-    "heading": "Transmissão",
+    "heading": "Panel Assistant Transmissão",
     "description": "Pressione e segure um botão para falar com os painéis da sua casa.",
     "rooms": "Cômodos",
-    "roomOffline": "{room} (offline)",
+    "panels": "{count} painéis",
+    "panelsOne": "{count} painel",
     "noRooms": "Ainda não há painéis para receber a transmissão.",
+    "noneShown": "The areas chosen for this card have no other panels.",
     "roomsFailed": "Não foi possível carregar os cômodos. Pressione o botão para tentar novamente.",
     "pickRoom": "Escolha pelo menos um cômodo primeiro.",
     "idle": "Segure para falar",
@@ -1105,6 +1107,10 @@
     "resultMuted": "Muted",
     "resultOffline": "Offline",
     "resultInterrupted": "Interrompida",
-    "resultFailed": "Não reproduzida"
+    "resultFailed": "Não reproduzida",
+    "shownAreas": "Areas on this card",
+    "shownAreasHelp": "Leave empty to show every area with a panel.",
+    "compact": "Compact",
+    "compactHelp": "When the card shows only one area, put it and the button on one line."
   }
 }

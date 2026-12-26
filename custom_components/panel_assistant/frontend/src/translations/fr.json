@@ -1078,11 +1078,13 @@
     "shellyBusy": "Une autre opération modifie déjà ce panneau."
   },
   "broadcast": {
-    "heading": "Annonce",
+    "heading": "Panel Assistant Annonce",
     "description": "Maintenez le bouton enfoncé pour parler via les panneaux de votre domicile.",
     "rooms": "Pièces",
-    "roomOffline": "{room} (hors ligne)",
+    "panels": "{count} panneaux",
+    "panelsOne": "{count} panneau",
     "noRooms": "Aucun panneau ne peut encore recevoir d’annonce.",
+    "noneShown": "The areas chosen for this card have no other panels.",
     "roomsFailed": "Impossible de charger les pièces. Appuyez sur le bouton pour réessayer.",
     "pickRoom": "Choisissez d’abord au moins une pièce.",
     "idle": "Maintenir enfoncé pour parler",
@@ -1105,6 +1107,10 @@
     "resultMuted": "Muted",
     "resultOffline": "Hors ligne",
     "resultInterrupted": "Interrompue",
-    "resultFailed": "Lecture impossible"
+    "resultFailed": "Lecture impossible",
+    "shownAreas": "Areas on this card",
+    "shownAreasHelp": "Leave empty to show every area with a panel.",
+    "compact": "Compact",
+    "compactHelp": "When the card shows only one area, put it and the button on one line."
   }
 }

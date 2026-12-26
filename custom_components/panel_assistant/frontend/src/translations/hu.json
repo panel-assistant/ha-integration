@@ -1078,11 +1078,13 @@
     "shellyBusy": "Egy másik művelet már módosítja ezt a panelt."
   },
   "broadcast": {
-    "heading": "Bemondás",
+    "heading": "Panel Assistant Bemondás",
     "description": "Tartsa nyomva a gombot, és beszéljen az otthonában lévő paneleken keresztül.",
     "rooms": "Helyiségek",
-    "roomOffline": "{room} (offline)",
+    "panels": "{count} panel",
+    "panelsOne": "{count} panel",
     "noRooms": "Még nincs olyan panel, amelyre bemondást küldhetne.",
+    "noneShown": "The areas chosen for this card have no other panels.",
     "roomsFailed": "Nem sikerült betölteni a helyiségeket. Az újrapróbálkozáshoz nyomja meg a gombot.",
     "pickRoom": "Először válasszon ki legalább egy helyiséget.",
     "idle": "Beszédhez tartsa nyomva",
@@ -1105,6 +1107,10 @@
     "resultMuted": "Muted",
     "resultOffline": "Offline",
     "resultInterrupted": "Megszakítva",
-    "resultFailed": "Nem sikerült lejátszani"
+    "resultFailed": "Nem sikerült lejátszani",
+    "shownAreas": "Areas on this card",
+    "shownAreasHelp": "Leave empty to show every area with a panel.",
+    "compact": "Compact",
+    "compactHelp": "When the card shows only one area, put it and the button on one line."
   }
 }

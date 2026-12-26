@@ -1,9 +1,9 @@
-// The dashboard card that broadcasts speech: hold the button and the chosen rooms' panels play it.
-import { frontendMessages, formatFrontendMessage } from './frontend-localization.mjs';
-import { keyedRows, setAttr, setDisabled, setHidden, setText } from './dom-update.mjs';
+// The dashboard card that broadcasts speech: hold the button and the panels in the chosen areas play it.
+import { frontendMessages, formatFrontendMessage, formatFrontendPlural } from './frontend-localization.mjs';
+import { keyedRows, setAttr, setDisabled, setText } from './dom-update.mjs';
 import { node } from './dom-build.mjs';
 import { RATE, FRAME_SAMPLES, createDownsampler, createFramer, packet } from './broadcast-audio.mjs';
-import { MARK_SVG, PILL_CSS } from './broadcast-look.mjs';
+import { ICON_SVG } from './tokens.mjs';
 
 const TAG = 'panel-assistant-broadcast';
 // The names the panel app adds to its dashboard pages.
@@ -22,57 +22,65 @@ const PANEL_RETRY_MS = 10000;
 // reason is a start that failed.
 const REFUSAL_TEXT = { busy: 'panelBusy', muted: 'panelMuted', touch: 'nothingSent' };
 
-// Results that did not reach the room's ears get the pill's dot.
+// Results that did not reach the room's ears are named on the area's tile, with a dot.
 const RESULT_QUIET = new Set(['heard', 'played']);
 const glyph = shape => `url('data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">${shape}</svg>`)}')`;
-const MICROPHONE = glyph('<rect x="9" y="2.5" width="6" height="11.5" rx="3" fill="#fff"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3.5" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/>');
+const MICROPHONE = glyph('<rect x="9" y="2.5" width="6" height="11.5" rx="3" /><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3.5" fill="none" stroke="#000" stroke-width="2" stroke-linecap="round"/>');
 const TICK = glyph('<path d="M5 12.5l4.5 4.5L19 7" fill="none" stroke="#000" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>');
 
-// Home Assistant's theme colours throughout, so the card follows the dashboard's theme; the mark and the
-// pill are the ones every Panel Assistant page uses.
+// Home Assistant's theme colours throughout, so the card follows the dashboard's theme; the mark is
+// the one every Panel Assistant page uses.
 const MARKUP = `<style>
-  :host{--border-strong:var(--divider-color,rgba(127,127,127,.4));--accent:var(--warning-color,#d9a528)}
-  ${PILL_CSS}
+  :host{--line:var(--divider-color,rgba(127,127,127,.4));--fill:var(--primary-color);--live:var(--error-color)}
+  @supports (color:color-mix(in srgb,red 10%,blue)){:host{--fill:color-mix(in srgb,var(--primary-color) 80%,#000);--live:color-mix(in srgb,var(--error-color) 88%,#000)}}
   .head{display:flex;align-items:center;gap:10px;padding:14px 16px 0;color:var(--primary-text-color)}
   .mark{flex:none;width:32px}
   .mark svg{display:block;width:100%;height:auto}
   #title{font-size:var(--ha-font-size-l,16px);font-weight:var(--ha-font-weight-medium,500);line-height:1.3;overflow-wrap:anywhere}
-  .box{padding:14px 16px 18px;color:var(--primary-text-color)}
-  .cap{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--secondary-text-color)}
+  .box{padding:10px 16px 16px;color:var(--primary-text-color)}
   button{font:inherit;cursor:pointer}
   button:disabled{opacity:.5;cursor:default}
-  #rooms{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 18px}
-  #rooms:empty{display:none}
-  #rooms button{display:inline-flex;align-items:center;gap:5px;min-height:44px;padding:0 14px;border-radius:999px;background:none;border:1px solid var(--border-strong);color:var(--secondary-text-color);overflow-wrap:anywhere;text-align:start}
-  #rooms button:focus-visible{outline:2px solid var(--primary-text-color);outline-offset:2px}
-  #rooms button[aria-pressed=true]{border-color:var(--primary-color);color:var(--primary-text-color)}
-  @supports (background:color-mix(in srgb,red 10%,transparent)){#rooms button[aria-pressed=true]{background:color-mix(in srgb,var(--primary-color) 14%,transparent)}}
-  #rooms button[aria-pressed=true]:disabled{opacity:1}
-  #rooms button[aria-pressed=true]::before{content:"";flex:none;width:14px;height:14px;background:var(--primary-color);-webkit-mask:${TICK} center/contain no-repeat;mask:${TICK} center/contain no-repeat}
-  #rooms button[aria-pressed=false]:disabled{border-style:dashed}
-  #talk{display:flex;flex-direction:column;align-items:center;gap:10px;margin:0 auto;padding:6px 24px;border:0;background:none;color:var(--primary-text-color);font-weight:600;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
-  #talk:focus-visible{outline:none}
-  #talk::before{content:"";width:76px;height:76px;border-radius:50%;background:var(--primary-color) ${MICROPHONE} center/36px no-repeat;box-shadow:0 2px 6px rgba(0,0,0,.24);transition:background-color .15s,transform .15s}
-  #talk:focus-visible::before{outline:2px solid var(--primary-text-color);outline-offset:3px}
-  #talk.starting::before{opacity:.7}
-  #talk.live::before{background-color:var(--error-color);transform:scale(1.06);animation:ring 1.3s ease-out infinite}
-  #talk.finishing::before{background-color:var(--secondary-text-color)}
-  @keyframes ring{from{box-shadow:0 0 0 0 var(--error-color)}to{box-shadow:0 0 0 18px transparent}}
-  @media (prefers-reduced-motion:reduce){#talk.live::before{animation:none}}
-  #status{margin:14px 0 0;text-align:center;color:var(--secondary-text-color)}
+  button:focus-visible{outline:2px solid var(--primary-text-color);outline-offset:2px}
+  #areas{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(140px,100%),1fr));gap:8px;margin-bottom:12px}
+  #areas:empty{display:none}
+  #areas button{display:flex;align-items:center;gap:10px;min-width:0;min-height:52px;padding:6px 10px;border-radius:12px;background:none;border:1px solid var(--line);color:var(--secondary-text-color);line-height:1.3;text-align:start}
+  #areas button[aria-pressed=true]{border-color:var(--primary-color);color:var(--primary-text-color)}
+  @supports (color:color-mix(in srgb,red 10%,blue)){#areas button[aria-pressed=true]{background:color-mix(in srgb,var(--primary-color) 14%,transparent)}}
+  #areas button[aria-pressed=true]:disabled{opacity:1}
+  #areas button[aria-pressed=false]:disabled{border-style:dashed;opacity:.7}
+  .tick{flex:none;display:grid;place-items:center;box-sizing:border-box;width:22px;height:22px;border:2px solid var(--line);border-radius:50%}
+  [aria-pressed=true] .tick{background:var(--fill);border-color:var(--fill)}
+  [aria-pressed=true] .tick::before{content:"";width:14px;height:14px;background:var(--text-primary-color,#fff);-webkit-mask:${TICK} center/contain no-repeat;mask:${TICK} center/contain no-repeat}
+  .words{min-width:0;overflow-wrap:anywhere}
+  .words span,.words small{display:block}
+  .words small{font-size:12px;color:var(--secondary-text-color)}
+  .words .result{font-weight:600;color:var(--primary-text-color)}
+  .words .dot::before{content:"";display:inline-block;width:7px;height:7px;margin-inline-end:5px;border-radius:50%;background:var(--warning-color)}
+  .words .dot.lost::before{background:var(--error-color)}
+  #talk{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:52px;padding:0 20px;border:0;border-radius:999px;background:var(--fill);color:var(--text-primary-color,#fff);font-size:16px;font-weight:500;transition:background-color .15s;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+  #talk::before{content:"";flex:none;width:24px;height:24px;background:currentColor;-webkit-mask:${MICROPHONE} center/contain no-repeat;mask:${MICROPHONE} center/contain no-repeat}
+  #talk.starting,#talk.finishing{opacity:.7}
+  #talk.live{background:var(--live);animation:ring 1.3s ease-out infinite}
+  @keyframes ring{from{box-shadow:0 0 0 0 var(--live)}to{box-shadow:0 0 0 10px transparent}}
+  .compact{display:flex;align-items:center;padding:12px 16px}
+  .compact .head{padding:0}
+  .compact #title,.compact .tick{display:none}
+  .compact .box{flex:1;display:flex;flex-wrap:wrap;align-items:center;gap:0 12px;min-width:0;padding:0 0 0 12px}
+  .compact #areas{flex:1 1 90px;display:block;margin:0}
+  .compact #areas button{min-height:0;padding:0;border:0;background:none;cursor:default}
+  .compact #talk{flex:0 1 auto;width:auto;min-width:156px}
+  .compact #status:not(.spoken){flex-basis:100%;margin-top:8px}
+  @media (prefers-reduced-motion:reduce){#talk.live{animation:none}}
+  #status{margin:12px 0 0;text-align:center;color:var(--secondary-text-color)}
   #status:empty{display:none}
-  #status.spoken{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%)}
-  #results{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;list-style:none;margin:14px 0 0;padding:0}
-  #results:empty{display:none}
-  #results .offline,#results .interrupted,#results .failed{--accent:var(--error-color)}
+  .spoken{position:absolute;width:1px;height:1px;margin:0!important;padding:0;overflow:hidden;clip-path:inset(50%)}
 </style>
 <ha-card id="card">
-  <div class="head"><span class="mark" aria-hidden="true">${MARK_SVG}</span><span id="title"></span></div>
+  <div class="head"><span class="mark" aria-hidden="true">${ICON_SVG}</span><span id="title"></span></div>
   <div class="box">
-    <div class="cap" id="cap"></div>
-    <div id="rooms" role="group"></div>
+    <div id="areas" role="group"></div>
     <button id="talk" type="button"></button>
-    <div aria-live="polite"><p id="status"></p><ul id="results"></ul></div>
+    <p id="status" aria-live="polite"></p><ul id="results" class="spoken" aria-live="polite"></ul>
   </div>
 </ha-card>`;
 
@@ -96,23 +104,37 @@ function stopMicrophone(live) {
 }
 
 class BroadcastCard extends HTMLElement {
-  #hass; #title; #language; #messages = frontendMessages('broadcast', 'en');
+  #hass; #title; #shown = []; #compact = false; #language; #messages = frontendMessages('broadcast', 'en');
   #rooms = null; #roomsFailed = false;
   // The panel this page is on, once its app says it can speak for the card. Its microphone never reaches
   // this page: the app sends the sound itself.
   #ownRoom = null; #asking = null;
+  // The area each panel is in, by the panel's room id. A panel without one stands for itself.
+  #areas = new Map();
   #unselected = new Set();
   // The one broadcast that is starting, live or finishing; those phases are also their texts' keys.
   #live = null;
   // [message key, values] for the status line.
   #message = null;
-  #results = [];
+  // How the last broadcast ended in each room it went to, by room id.
+  #results = new Map();
   #listening = false;
   #$ = id => this.shadowRoot.querySelector(`#${id}`);
 
   static getStubConfig() { return {}; }
-  // Home Assistant's own form, with its own translated label for the one option.
-  static getConfigForm() { return { schema: [{ name: 'title', selector: { text: {} } }] }; }
+  // Home Assistant's own form and area list; the title's label is Home Assistant's own too.
+  static getConfigForm() {
+    const messages = frontendMessages('broadcast', document.documentElement?.lang);
+    return {
+      schema: [
+        { name: 'title', selector: { text: {} } },
+        { name: 'areas', selector: { area: { multiple: true, device: { integration: 'panel_assistant' } } } },
+        { name: 'compact', selector: { boolean: {} } },
+      ],
+      computeLabel: ({ name }) => ({ areas: messages.shownAreas, compact: messages.compact })[name],
+      computeHelper: ({ name }) => ({ areas: messages.shownAreasHelp, compact: messages.compactHelp })[name],
+    };
+  }
 
   constructor() {
     super();
@@ -145,13 +167,17 @@ class BroadcastCard extends HTMLElement {
 
   setConfig(config) {
     this.#title = typeof config?.title === 'string' ? config.title : undefined;
+    this.#shown = Array.isArray(config?.areas) ? config.areas : [];
+    this.#compact = config?.compact === true;
     this.#render();
   }
 
-  getCardSize() { return 3; }
+  getCardSize() { return this.#single() ? 2 : 5; }
 
   set hass(hass) {
+    const moved = hass.devices !== this.#hass?.devices || hass.areas !== this.#hass?.areas;
     this.#hass = hass;
+    if (moved) { this.#findAreas(); this.#render(); }
     const language = hass.locale?.language ?? hass.language;
     if (language !== this.#language) {
       this.#language = language;
@@ -205,11 +231,54 @@ class BroadcastCard extends HTMLElement {
   };
 
   // A panel never plays what is said at it, so its own room is no choice.
-  #choices() { return this.#rooms?.filter(room => room.id !== this.#ownRoom); }
+  // With areas chosen for this card, the panels elsewhere are none of its business.
+  #choices() {
+    return this.#rooms?.filter(room => room.id !== this.#ownRoom && (!this.#shown.length || this.#shown.includes(this.#areas.get(room.id)?.area_id)));
+  }
+
+  #findAreas() {
+    this.#areas.clear();
+    for (const { identifiers, area_id: id } of Object.values(this.#hass.devices ?? {})) {
+      const area = this.#hass.areas?.[id];
+      if (area) for (const [domain, room] of identifiers) if (domain === 'panel_assistant') this.#areas.set(room, area);
+    }
+  }
+
+  // One key for all the panels of an area. A room id is a bare word, so the two kinds never meet.
+  #key(room) { return this.#areas.has(room.id) ? `area:${this.#areas.get(room.id).area_id}` : room.id; }
+
+  // The tiles: the choices grouped by area, by name.
+  #groups() {
+    const groups = new Map();
+    for (const room of this.#choices() ?? []) {
+      const key = this.#key(room);
+      if (!groups.has(key)) groups.set(key, { key, name: this.#areas.get(room.id)?.name ?? room.name, rooms: [] });
+      groups.get(key).rooms.push(room);
+    }
+    return [...groups.values()].sort((a, b) => a.name.localeCompare(b.name));
+  }
+
+  // The line under an area's name: how many panels it has, or how the last broadcast ended there. Panels
+  // that end differently are never folded into one answer: those that missed it are named.
+  #line({ rooms }) {
+    const messages = this.#messages;
+    const ended = rooms.some(room => this.#results.has(room.id));
+    const known = rooms.map(room => ({ room, result: this.#results.get(room.id) ?? (room.available ? null : 'offline') })).filter(({ result }) => result);
+    const missed = known.filter(({ result }) => !RESULT_QUIET.has(result));
+    const say = result => messages[RESULT_TEXT[result]];
+    const text = missed.length ? (missed.length === rooms.length && missed.every(({ result }) => result === missed[0].result) ? say(missed[0].result)
+      : missed.map(({ room, result }) => formatFrontendMessage(messages.result, { room: room.name, result: say(result) })).join(', '))
+      : ended ? say(known.some(({ result }) => result === 'played') ? 'played' : 'heard')
+        : formatFrontendPlural(messages, 'panels', 'panels', rooms.length, { count: rooms.length });
+    return { ended, text, look: ended ? `result${missed.length ? ' dot' : ''}${missed.some(({ result }) => result !== 'muted') ? ' lost' : ''}` : null };
+  }
 
   #canSpeak() { return inPanelApp() ? Boolean(this.#ownRoom) : hasMicrophone(); }
 
-  #selected(room) { return room.available && !this.#unselected.has(room.id); }
+  // One line for the only area: there is nothing to choose, so it is always spoken to.
+  #single() { return this.#compact && this.#groups().length === 1; }
+
+  #selected(room) { return room.available && (this.#single() || !this.#unselected.has(this.#key(room))); }
 
   // `pointer` is the pointer holding Talk down, or null for a key.
   #press(pointer = null) {
@@ -218,7 +287,7 @@ class BroadcastCard extends HTMLElement {
     if (!choices?.length) { this.#loadRooms(); return; }
     const rooms = choices.filter(room => this.#selected(room));
     const { connection } = this.#hass;
-    this.#results = [];
+    this.#results.clear();
     this.#message = !rooms.length ? ['pickRoom'] : connection.connected === false ? ['connectionLost'] : null;
     if (!this.#message) {
       this.#live = { phase: 'starting', pointer, rooms, connection, source: this.#ownRoom, pending: [], framer: createFramer(), frames: 0, maxSeconds: 60 };
@@ -315,7 +384,7 @@ class BroadcastCard extends HTMLElement {
       if (live.source) { live.asked = true; askPanel('broadcastTalk'); }
       this.#send(live);
     } else if (event.kind === 'end') {
-      this.#results = live.rooms.map(room => ({ id: room.id, name: room.name, result: event.heard?.includes(room.id) ? 'heard' : event.rooms[room.id] }));
+      for (const { id } of live.rooms) this.#results.set(id, event.heard?.includes(id) ? 'heard' : RESULT_TEXT[event.rooms[id]] ? event.rooms[id] : 'failed');
       this.#close(this.#message);
     }
   }
@@ -349,7 +418,7 @@ class BroadcastCard extends HTMLElement {
     if (!this.#live) {
       if (!this.#canSpeak()) return inPanelApp() ? messages.panelApp : messages.needsHttps;
       if (!this.#message && !this.#rooms && this.#roomsFailed) return messages.roomsFailed;
-      if (!this.#message && this.#choices()?.length === 0) return messages.noRooms;
+      if (!this.#message && this.#choices()?.length === 0) return this.#shown.length && this.#rooms.length ? messages.noneShown : messages.noRooms;
     }
     return this.#message ? formatFrontendMessage(messages[this.#message[0]], this.#message[1] ?? {}) : '';
   }
@@ -357,25 +426,36 @@ class BroadcastCard extends HTMLElement {
   #render() {
     const messages = this.#messages;
     setText(this.#$('title'), this.#title ?? messages.heading);
-    setAttr(this.#$('rooms'), 'aria-label', messages.rooms);
-    const chips = keyedRows(this.#$('rooms'), this.#choices() ?? [], room => room.id, room => JSON.stringify([room, this.#language]), room => {
-      const chip = node('button', room.available ? room.name : formatFrontendMessage(messages.roomOffline, { room: room.name }));
-      chip.setAttribute('type', 'button');
-      chip.addEventListener('click', () => {
-        if (!room.available || this.#live) return;
-        if (!this.#unselected.delete(room.id)) this.#unselected.add(room.id);
-        if (!this.#live) this.#message = null;
+    setAttr(this.#$('areas'), 'aria-label', messages.rooms);
+    const groups = this.#groups();
+    const single = this.#single();
+    setAttr(this.#$('card'), 'class', single ? 'compact' : null);
+    const tiles = keyedRows(this.#$('areas'), groups, group => group.key, group => group.name, (group, current) => {
+      const tile = node('button');
+      tile.setAttribute('type', 'button');
+      tile.words = node('span', undefined, 'words');
+      tile.line = node('small');
+      tile.words.append(node('span', group.name), tile.line);
+      tile.append(node('span', undefined, 'tick'), tile.words);
+      tile.addEventListener('click', () => {
+        const { key, rooms } = current();
+        if (this.#live || this.#single() || !rooms.some(room => room.available)) return;
+        if (!this.#unselected.delete(key)) this.#unselected.add(key);
+        this.#message = null;
+        this.#results.clear();
         this.#render();
       });
-      return chip;
+      return tile;
     });
-    // While a broadcast runs the chips show where it is going, which was fixed at the press.
-    setText(this.#$('cap'), messages.rooms);
-    setHidden(this.#$('cap'), !chips.length);
+    // While a broadcast runs the tiles show where it is going, which was fixed at the press.
     const going = this.#live?.rooms;
-    for (const chip of chips) {
-      setAttr(chip, 'aria-pressed', String(going ? going.some(room => room.id === chip.item.id) : this.#selected(chip.item)));
-      setDisabled(chip, Boolean(going) || !chip.item.available);
+    for (const tile of tiles) {
+      const { rooms } = tile.item;
+      const { text, look } = this.#line(tile.item);
+      setText(tile.line, text);
+      setAttr(tile.line, 'class', look);
+      setAttr(tile, 'aria-pressed', String(rooms.some(room => (going ? going.some(({ id }) => id === room.id) : this.#selected(room)))));
+      setDisabled(tile, single || Boolean(going) || !rooms.some(room => room.available));
     }
     const talk = this.#$('talk');
     const phase = this.#live?.phase;
@@ -386,9 +466,10 @@ class BroadcastCard extends HTMLElement {
     const status = this.#statusText();
     setText(this.#$('status'), status || messages[phase]);
     setAttr(this.#$('status'), 'class', !status && phase ? 'spoken' : null);
-    keyedRows(this.#$('results'), this.#results, item => item.id, item => JSON.stringify([item, this.#language]), item =>
-      node('li', formatFrontendMessage(messages.result, { room: item.name, result: messages[RESULT_TEXT[item.result] ?? RESULT_TEXT.failed] }),
-        `pill ${RESULT_QUIET.has(item.result) ? '' : 'dot '}${RESULT_TEXT[item.result] ? item.result : 'failed'}`));
+    // Spoken only: the tiles show it.
+    const ended = groups.map(group => ({ name: group.name, key: group.key, ...this.#line(group) })).filter(group => group.ended);
+    keyedRows(this.#$('results'), ended, group => group.key, group => `${group.name}: ${group.text}`, group =>
+      node('li', formatFrontendMessage(messages.result, { room: group.name, result: group.text })));
   }
 }
 
