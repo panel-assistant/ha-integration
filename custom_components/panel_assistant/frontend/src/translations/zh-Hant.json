@@ -947,6 +947,7 @@
     "deleteConfirm": "要刪除 {time} 的備份嗎？這項操作無法復原。",
     "deleted": "已刪除備份。",
     "deleteFailed": "無法刪除備份。請再試一次。如果仍然失敗，請確認 Home Assistant 是否還有可用的儲存空間。",
+    "deleteUnknown": "The connection to Home Assistant was lost, so the result is not known. If the backup is still listed here once the connection is back, it was not deleted.",
     "notKept": "這份備份已不存在。",
     "restoreBackupUnusable": "這份備份已無法使用，因此未變更任何項目。請選擇另一份備份。",
     "fromAnother": "從另一部面板的備份還原",

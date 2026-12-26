@@ -947,6 +947,7 @@
     "deleteConfirm": "¿Quieres eliminar la copia de seguridad del {time}? Esta acción no se puede deshacer.",
     "deleted": "Copia de seguridad eliminada.",
     "deleteFailed": "No se ha podido eliminar la copia de seguridad. Vuelve a intentarlo. Si vuelve a fallar, comprueba que Home Assistant tenga espacio de almacenamiento libre.",
+    "deleteUnknown": "The connection to Home Assistant was lost, so the result is not known. If the backup is still listed here once the connection is back, it was not deleted.",
     "notKept": "Esa copia de seguridad ya no está disponible.",
     "restoreBackupUnusable": "Esa copia de seguridad ya no se puede usar, por lo que no se ha cambiado nada. Elige otra copia de seguridad.",
     "fromAnother": "Restaurar desde otro panel",

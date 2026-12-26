@@ -947,6 +947,7 @@
     "deleteConfirm": "Poistetaanko varmuuskopio ajalta {time}? Tätä ei voi kumota.",
     "deleted": "Varmuuskopio poistettu.",
     "deleteFailed": "Varmuuskopiota ei voitu poistaa. Yritä uudelleen. Jos poistaminen epäonnistuu uudelleen, tarkista, että Home Assistantilla on vapaata tallennustilaa.",
+    "deleteUnknown": "The connection to Home Assistant was lost, so the result is not known. If the backup is still listed here once the connection is back, it was not deleted.",
     "notKept": "Tätä varmuuskopiota ei enää säilytetä.",
     "restoreBackupUnusable": "Tätä varmuuskopiota ei voi enää käyttää, joten mitään ei muutettu. Valitse toinen varmuuskopio.",
     "fromAnother": "Palauta toisesta paneelista",

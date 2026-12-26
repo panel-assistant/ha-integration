@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { markup, tick, row, fakeHass, mount } from './fixtures/sidebar-harness.mjs';
-import { frontendMessages, formatFrontendMessage } from '../src/frontend-localization.mjs';
+import { frontendMessages, formatFrontendMessage, formatFrontendPlural } from '../src/frontend-localization.mjs';
 import { backupTime, lastCheck, previewLines, sourcesFor } from '../src/panel-backups.mjs';
 
 const M = frontendMessages('backups', 'en');
@@ -190,6 +190,18 @@ for (const lost of [false, true]) {
     });
     assert.ok(shown.includes(formatFrontendMessage(M.lastBackup, { time: backupTime('2026-11-19T10:00:00Z', 'en'), reason: M.triggerManual })), 'the list was read again after the backup');
     assert.ok(!shown.includes(M.backUpFailed), `the backup was kept, but the page says: ${M.backUpFailed}`);
+  });
+
+  test(`a backup Home Assistant deleted is not reported as kept ${lost ? 'after the browser lost its connection' : 'while the browser stays connected'}`, async () => {
+    globalThis.window.confirm = () => true;
+    const shown = await workWhileConnected({
+      lost, command: 'panel_assistant/panel_backups/delete', reply: {},
+      begin: async $ => { press(walk(card($, 'one')).find(e => e.getAttribute('data-snapshot') === 's1'), M.delete); await tick(); },
+      finished: panel => { panel.snapshots = panel.snapshots.filter(kept => kept.id !== 's1'); },
+    });
+    assert.ok(shown.includes(formatFrontendPlural(M, 'backups', 'backupsMany', 1, { count: 1 })), 'the list was read again after the delete');
+    assert.ok(!shown.includes(M.deleteFailed), `the backup was deleted, but the page says: ${M.deleteFailed}`);
+    assert.ok(shown.includes(lost ? M.deleteUnknown : M.deleted));
   });
 }
 

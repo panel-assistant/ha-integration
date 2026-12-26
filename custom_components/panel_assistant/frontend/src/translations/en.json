@@ -976,6 +976,7 @@
     "deleteConfirm": "Delete the backup from {time}? This cannot be undone.",
     "deleted": "Backup deleted.",
     "deleteFailed": "The backup could not be deleted. Try again. If it fails again, check that Home Assistant has free storage space.",
+    "deleteUnknown": "The connection to Home Assistant was lost, so the result is not known. If the backup is still listed here once the connection is back, it was not deleted.",
     "notKept": "That backup is no longer kept.",
     "restoreBackupUnusable": "That backup can no longer be used, so nothing was changed. Choose another backup.",
     "fromAnother": "Restore from another panel",

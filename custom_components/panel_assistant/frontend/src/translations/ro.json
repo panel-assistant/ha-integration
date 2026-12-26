@@ -960,6 +960,7 @@
     "deleteConfirm": "Ștergi copia de rezervă de la {time}? Acțiunea nu poate fi anulată.",
     "deleted": "Copia de rezervă a fost ștearsă.",
     "deleteFailed": "Copia de rezervă nu a putut fi ștearsă. Încearcă din nou. Dacă ștergerea eșuează din nou, verifică dacă Home Assistant mai are spațiu de stocare liber.",
+    "deleteUnknown": "The connection to Home Assistant was lost, so the result is not known. If the backup is still listed here once the connection is back, it was not deleted.",
     "notKept": "Copia de rezervă respectivă nu mai este păstrată.",
     "restoreBackupUnusable": "Acea copie de rezervă nu mai poate fi folosită, așa că nu s-a modificat nimic. Alege altă copie de rezervă.",
     "fromAnother": "Restaurează din copia altui panou",

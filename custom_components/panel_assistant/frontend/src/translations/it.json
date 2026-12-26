@@ -947,6 +947,7 @@
     "deleteConfirm": "Eliminare il backup del {time}? L’operazione è irreversibile.",
     "deleted": "Backup eliminato.",
     "deleteFailed": "Non è stato possibile eliminare il backup. Riprova. Se l’operazione fallisce di nuovo, verifica che Home Assistant abbia spazio di archiviazione libero.",
+    "deleteUnknown": "The connection to Home Assistant was lost, so the result is not known. If the backup is still listed here once the connection is back, it was not deleted.",
     "notKept": "Il backup non è più disponibile.",
     "restoreBackupUnusable": "Questo backup non è più utilizzabile, quindi non è stata apportata alcuna modifica. Scegli un altro backup.",
     "fromAnother": "Ripristina da un altro pannello",

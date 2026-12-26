@@ -960,6 +960,7 @@
     "deleteConfirm": "Smazat zálohu z {time}? Tuto akci nelze vrátit zpět.",
     "deleted": "Záloha byla smazána.",
     "deleteFailed": "Zálohu se nepodařilo smazat. Zkuste to znovu. Pokud se to znovu nepodaří, zkontrolujte, zda má Home Assistant volné místo v úložišti.",
+    "deleteUnknown": "The connection to Home Assistant was lost, so the result is not known. If the backup is still listed here once the connection is back, it was not deleted.",
     "notKept": "Tato záloha už není k dispozici.",
     "restoreBackupUnusable": "Tuto zálohu už nelze použít, takže se nic nezměnilo. Vyberte jinou zálohu.",
     "fromAnother": "Obnovit ze zálohy jiného panelu",

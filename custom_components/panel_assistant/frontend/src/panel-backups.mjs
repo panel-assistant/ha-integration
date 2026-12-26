@@ -187,7 +187,7 @@ export class PanelBackups {
       await this.#host.hass().callWS({ type: `${PREFIX}/delete`, entry_id: entryId, ...target });
       this.#result(entryId, 'ok', 'deleted');
     } catch (error) {
-      const key = error?.code === 'panel_backup_pinned' ? 'backupPinned'
+      const key = replyLost(error) ? 'deleteUnknown' : error?.code === 'panel_backup_pinned' ? 'backupPinned'
         : error?.code === 'panel_backup_not_found' ? 'notKept' : 'deleteFailed';
       this.#result(entryId, 'error', key);
     }
