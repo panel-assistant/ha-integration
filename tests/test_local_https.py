@@ -18,6 +18,7 @@ from homeassistant.components.http.config import DATA_STORE
 from homeassistant.const import CONF_ADDRESS
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.http import HomeAssistantView
 from homeassistant.helpers.storage import Store
 from homeassistant.setup import async_setup_component
@@ -635,5 +636,84 @@ async def test_options_flow_rolls_back_listener_when_settings_save_fails(
     assert result["errors"] == {"base": "local_https_failed"}
     assert await local_https.async_local_https_enabled(hass) is False
     assert local_https.async_local_https(hass) is None
+    with pytest.raises(ConnectionRefusedError):
+        await asyncio.open_connection("127.0.0.1", secondary)
+
+
+async def test_storage_read_error_does_not_overwrite_stored_off_with_yaml(
+    hass: HomeAssistant,
+    reserved_tcp_port_factory: Callable[[], int],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A read error is not absence: YAML true must neither overwrite off nor bind."""
+    primary, secondary = reserved_tcp_port_factory(), reserved_tcp_port_factory()
+    await _start(hass, primary, secondary, monkeypatch, opt_in=True)
+    entry = _panel_entry(hass)
+    form = await _open_local_https_option(hass, entry)
+    result = await hass.config_entries.options.async_configure(
+        form["flow_id"], {local_https.CONF_LOCAL_HTTPS: False}
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    settings_path = Path(hass.config.path(".storage", f"{DOMAIN}.local_https_settings"))
+    assert json.loads(await asyncio.to_thread(settings_path.read_text))["data"] == {
+        "enabled": False
+    }
+
+    # Simulate a restart where reading the settings store raises HomeAssistantError
+    # while YAML still has local_https: true.
+    hass.data[DOMAIN].pop(local_https._DATA_LOCAL_HTTPS_STATE, None)
+    real_load = Store.async_load
+
+    async def failing_load(self: Store[Any]) -> Any:
+        if self.key == f"{DOMAIN}.local_https_settings":
+            raise HomeAssistantError("transient settings read failure")
+        return await real_load(self)
+
+    monkeypatch.setattr(Store, "async_load", failing_load)
+    await local_https.async_setup_local_https_settings(hass, yaml_enabled=True)
+    assert local_https.async_local_https(hass) is None
+    with pytest.raises(ConnectionRefusedError):
+        await asyncio.open_connection("127.0.0.1", secondary)
+    assert json.loads(await asyncio.to_thread(settings_path.read_text))["data"] == {
+        "enabled": False
+    }
+
+    # Once storage recovers, reading the setting still sees the stored False.
+    monkeypatch.setattr(Store, "async_load", real_load)
+    assert await local_https.async_local_https_enabled(hass) is False
+
+
+async def test_cancelling_enable_during_save_does_not_advertise_or_leave_port_open(
+    hass: HomeAssistant,
+    reserved_tcp_port_factory: Callable[[], int],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A paused enable save must not advertise 8124 and must stop it if cancelled."""
+    primary, secondary = reserved_tcp_port_factory(), reserved_tcp_port_factory()
+    await _start(hass, primary, secondary, monkeypatch, opt_in=False)
+
+    entered = asyncio.Event()
+    release = asyncio.Event()
+    real_save = Store.async_save
+
+    async def paused_save(self: Store[Any], data: Any) -> None:
+        if self.key == f"{DOMAIN}.local_https_settings":
+            entered.set()
+            await release.wait()
+        await real_save(self, data)
+
+    monkeypatch.setattr(Store, "async_save", paused_save)
+    task = asyncio.create_task(local_https.async_set_local_https_enabled(hass, True))
+    await asyncio.wait_for(entered.wait(), timeout=5)
+
+    # Bound but not saved yet: must not be advertised to handovers.
+    assert local_https.async_local_https(hass) is None
+
+    task.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await task
+
+    assert local_https.async_local_https(hass) is None
+    assert await local_https.async_local_https_enabled(hass) is False
     with pytest.raises(ConnectionRefusedError):
         await asyncio.open_connection("127.0.0.1", secondary)

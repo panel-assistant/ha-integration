@@ -179,6 +179,7 @@ class _LocalHttpsState:
     loaded: bool = False
     pending_start: bool = False
     site: web.TCPSite | None = None
+    active: LocalHttps | None = None
     unsub_renew: CALLBACK_TYPE | None = None
 
 
@@ -217,10 +218,22 @@ async def _async_load_locked(
     store = _settings_store(hass)
     try:
         stored = await store.async_load()
-    except HomeAssistantError, OSError, ValueError:
-        stored = None
-    if isinstance(stored, dict) and isinstance(stored.get("enabled"), bool):
-        state.enabled = stored["enabled"]
+    except (HomeAssistantError, OSError, ValueError) as err:
+        _LOGGER.warning(
+            "Could not read Panel Assistant local HTTPS setting; keeping it off: %s",
+            err,
+        )
+        state.enabled = False
+        return
+    if stored is not None:
+        if isinstance(stored, dict) and isinstance(stored.get("enabled"), bool):
+            state.enabled = stored["enabled"]
+        else:
+            _LOGGER.warning(
+                "Ignoring unreadable Panel Assistant local HTTPS setting;"
+                " keeping it off"
+            )
+            state.enabled = False
         state.loaded = True
         return
     if isinstance(yaml_enabled, bool):
@@ -256,11 +269,15 @@ async def _async_start_when_ready(hass: HomeAssistant) -> None:
 
 
 async def _async_start_locked(
-    hass: HomeAssistant, state: _LocalHttpsState
+    hass: HomeAssistant, state: _LocalHttpsState, *, publish: bool = True
 ) -> str | None:
     """Add the site once Core's runner is ready, without changing its HTTP port."""
     domain_data = hass.data.setdefault(DOMAIN, {})
     if _DATA_LOCAL_HTTPS in domain_data:
+        return None
+    if state.site is not None and state.active is not None:
+        if publish:
+            domain_data[_DATA_LOCAL_HTTPS] = state.active
         return None
     http = hass.http
     api = hass.config.api
@@ -330,8 +347,14 @@ async def _async_start_locked(
         await site.stop()
         _LOGGER.error("Could not start Panel Assistant HTTPS on port %s: %s", PORT, err)
         return ERROR_PORT_IN_USE
+    except BaseException:
+        await site.stop()
+        raise
+    active = LocalHttps(site.name, authority["certificate"])
     state.site = site
-    domain_data[_DATA_LOCAL_HTTPS] = LocalHttps(site.name, authority["certificate"])
+    state.active = active
+    if publish:
+        domain_data[_DATA_LOCAL_HTTPS] = active
 
     async def async_renew(_now: datetime) -> None:
         nonlocal context, expires
@@ -363,6 +386,7 @@ async def _async_stop_locked(hass: HomeAssistant, state: _LocalHttpsState) -> No
     if state.unsub_renew is not None:
         state.unsub_renew()
         state.unsub_renew = None
+    state.active = None
     hass.data.get(DOMAIN, {}).pop(_DATA_LOCAL_HTTPS, None)
     if state.site is not None:
         site, state.site = state.site, None
@@ -406,18 +430,28 @@ async def async_set_local_https_enabled(
         store = _settings_store(hass)
         if enabled:
             was_listening = state.site is not None
-            error = await _async_start_locked(hass, state)
+            error = await _async_start_locked(hass, state, publish=was_listening)
             if error is not None:
                 return error
-            if not await _async_save_enabled(store, True):
+            try:
+                saved = await _async_save_enabled(store, True)
+            except BaseException:
+                if not was_listening:
+                    await _async_stop_locked(hass, state)
+                raise
+            if not saved:
                 if not was_listening:
                     await _async_stop_locked(hass, state)
                 return ERROR_FAILED
             state.enabled = True
+            state.loaded = True
+            if state.active is not None:
+                hass.data.setdefault(DOMAIN, {})[_DATA_LOCAL_HTTPS] = state.active
             return None
         if not await _async_save_enabled(store, False):
             return ERROR_FAILED
         state.enabled = False
+        state.loaded = True
         await _async_stop_locked(hass, state)
         return None
 
