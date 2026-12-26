@@ -366,6 +366,8 @@
     "voiceImport": "Importar uma palavra de ativação treinada…",
     "voiceAddButton": "Adicionar",
     "voiceAdvancedMark": "Definição avançada",
+    "assistThinking": "Thinking sound",
+    "assistThinkingDesc": "Play a soft sound while Assist works out its answer.",
     "voiceStopWord": "Palavra de paragem",
     "voiceStopWordDesc": "Diga «stop» para terminar uma resposta, um anúncio ou um temporizador a tocar.",
     "voiceFollowing": "✓ {count} painéis com microfone usam estas palavras.",

@@ -366,6 +366,8 @@
     "voiceImport": "Importera ett tränat väckningsord…",
     "voiceAddButton": "Lägg till",
     "voiceAdvancedMark": "Avancerad inställning",
+    "assistThinking": "Thinking sound",
+    "assistThinkingDesc": "Play a soft sound while Assist works out its answer.",
     "voiceStopWord": "Stoppord",
     "voiceStopWordDesc": "Säg ”stop” för att avbryta ett svar, ett meddelande eller en timer som ringer.",
     "voiceFollowing": "✓ {count} paneler med mikrofon använder de här inställningarna.",

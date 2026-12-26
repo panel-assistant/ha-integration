@@ -366,6 +366,8 @@
     "voiceImport": "Importer et trent vekkeord …",
     "voiceAddButton": "Legg til",
     "voiceAdvancedMark": "Avansert innstilling",
+    "assistThinking": "Thinking sound",
+    "assistThinkingDesc": "Play a soft sound while Assist works out its answer.",
     "voiceStopWord": "Stoppord",
     "voiceStopWordDesc": "Si «stop» for å avslutte et svar, en kunngjøring eller en tidtaker som ringer.",
     "voiceFollowing": "✓ {count} paneler med mikrofon bruker disse.",

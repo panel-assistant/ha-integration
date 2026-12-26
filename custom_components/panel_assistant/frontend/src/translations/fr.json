@@ -366,6 +366,8 @@
     "voiceImport": "Importer un mot d’activation déjà entraîné…",
     "voiceAddButton": "Ajouter",
     "voiceAdvancedMark": "Paramètre avancé",
+    "assistThinking": "Thinking sound",
+    "assistThinkingDesc": "Play a soft sound while Assist works out its answer.",
     "voiceStopWord": "Mot d’arrêt",
     "voiceStopWordDesc": "Dites \"stop\" pour interrompre une réponse ou une annonce, ou arrêter un minuteur qui sonne.",
     "voiceFollowing": "✓ {count} panneaux équipés d’un microphone utilisent ces paramètres.",

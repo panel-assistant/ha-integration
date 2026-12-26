@@ -365,6 +365,8 @@
     "voiceImport": "Trainiertes Aktivierungswort importieren…",
     "voiceAddButton": "Hinzufügen",
     "voiceAdvancedMark": "Erweiterte Einstellung",
+    "assistThinking": "Thinking sound",
+    "assistThinkingDesc": "Play a soft sound while Assist works out its answer.",
     "voiceStopWord": "Stoppwort",
     "voiceStopWordDesc": "Sage \"stop\", um eine Antwort oder Ansage zu beenden oder einen klingelnden Timer abzustellen.",
     "voiceFollowing": "✓ {count} Panels mit Mikrofon verwenden diese Einstellungen.",

@@ -365,6 +365,8 @@
     "voiceImport": "Імпортувати навчене слово активації…",
     "voiceAddButton": "Додати",
     "voiceAdvancedMark": "Розширене налаштування",
+    "assistThinking": "Thinking sound",
+    "assistThinkingDesc": "Play a soft sound while Assist works out its answer.",
     "voiceStopWord": "Слово для зупинки",
     "voiceStopWordDesc": "Скажіть \"stop\", щоб перервати відповідь, оголошення або сигнал таймера.",
     "voiceFollowing": "✓ Панелі з мікрофоном, які використовують ці налаштування: {count}.",

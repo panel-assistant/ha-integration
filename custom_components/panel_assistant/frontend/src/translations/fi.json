@@ -366,6 +366,8 @@
     "voiceImport": "Tuo koulutettu herätyssana…",
     "voiceAddButton": "Lisää",
     "voiceAdvancedMark": "Lisäasetus",
+    "assistThinking": "Thinking sound",
+    "assistThinkingDesc": "Play a soft sound while Assist works out its answer.",
     "voiceStopWord": "Lopetussana",
     "voiceStopWordDesc": "Sano ”stop”, kun haluat keskeyttää vastauksen, kuulutuksen tai ajastimen soiton.",
     "voiceFollowing": "✓ Näitä käyttää {count} mikrofonilla varustettua paneelia.",

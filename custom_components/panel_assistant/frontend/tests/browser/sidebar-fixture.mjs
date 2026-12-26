@@ -79,6 +79,9 @@ const bluetooth={seeded:true,keys:['bluetooth_proxy'],values:{bluetooth_proxy:tr
 differs:{bluetooth_proxy:[{entry_id:panels[0].entry_id,panel:panels[0].title,value:false}]},
 following:2,pending:[],read:3,older:[],panels:3,capable:3,
 waiting:[{panel:panels[1].title,status:'permission_needed'},{panel:panels[2].title,status:'not_granted'}]};
+// The thinking sound in the Voice card, with one panel that keeps its own Off and one too old to follow it.
+const assist={seeded:true,keys:['voice_thinking_sound'],values:{voice_thinking_sound:true},defaults:{voice_thinking_sound:true},
+differs:{voice_thinking_sound:[{entry_id:panels[0].entry_id,panel:panels[0].title,value:false}]},following:2,pending:[],read:2,older:[panels[2].title],panels:3};
 localStorage.setItem('ha-paneld.configure.view.v1',JSON.stringify({advanced:q.get('view')!=='basic',descriptions:true,revealed:[],filter:''}));
 window.hass={user:{id:'u',is_admin:true},language:'en',themes:{darkMode:q.get('dark')==='1'},states,
 callWS:async m=>{
@@ -93,6 +96,7 @@ if(m.type==='panel_assistant/voice')return voice;
 if(m.type==='panel_assistant/renderer')return renderer;
 if(m.type==='panel_assistant/system')return system;
 if(m.type==='panel_assistant/bluetooth')return bluetooth;
+if(m.type==='panel_assistant/assist')return assist;
 if(m.type==='persistent_notification/get')return [];
 throw Object.assign(Error('Unexpected command '+m.type),{code:'unknown_command'});},
 connection:{addEventListener(){},removeEventListener(){},subscribeMessage:async(cb,m)=>{

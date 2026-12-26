@@ -14,7 +14,8 @@ const names = list => list.filter(name => typeof name === 'string').join(', ');
 // view must carry; menu(view, messages, language), by key, the [value, text] choices of a menu and what
 // decides them; text(key, value, messages), a value as a Differs line names it; notes(view, value, messages,
 // $), the card's own notes; differs(key, row, messages), a Differs line's text; own (whether the status says
-// how many panels keep their own value).
+// how many panels keep their own value); within (its rows sit in another card, which has the reveal and says who
+// follows).
 export class CentralCard {
   #root; #host; #group;
   // The view Panel Assistant sent, values on their way by key, requests waiting their turn (one per setting
@@ -36,7 +37,7 @@ export class CentralCard {
       else if (kind === 'number') control.addEventListener('change', () => this.#chooseNumber(key));
       else control.addEventListener('change', () => this.#choose(key, control.checked === true));
     }
-    this.#$(`${group.name}-more`).addEventListener('click', () => { this.#revealed = !this.#revealed; this.#host.render(); });
+    if (!group.within) this.#$(`${group.name}-more`).addEventListener('click', () => { this.#revealed = !this.#revealed; this.#host.render(); });
   }
 
   // A view answers the request that fetched it; one asked earlier than the view on show is stale (a slow
@@ -131,13 +132,15 @@ export class CentralCard {
     setHidden(this.#$(`row-${name}-result`), !this.#result);
     setAttr(result, 'data-kind', this.#result ? this.#result.kind : null);
     if (!view) return;
-    const advanced = this.#host.advanced?.() === true;
-    const open = advanced || this.#revealed;
-    setAttr(card, 'class', open ? 'card vcard rc show-adv' : 'card vcard rc');
-    const more = this.#$(`${name}-more`);
-    setHidden(more, advanced || group.advanced.length === 0);
-    setAttr(more, 'aria-expanded', String(open));
-    setText(more, open ? messages.rendererHideAdvanced : formatFrontendMessage(messages.rendererShowAdvanced, { count: group.advanced.length }));
+    if (!group.within) {
+      const advanced = this.#host.advanced?.() === true;
+      const open = advanced || this.#revealed;
+      setAttr(card, 'class', open ? 'card vcard rc show-adv' : 'card vcard rc');
+      const more = this.#$(`${name}-more`);
+      setHidden(more, advanced || group.advanced.length === 0);
+      setAttr(more, 'aria-expanded', String(open));
+      setText(more, open ? messages.rendererHideAdvanced : formatFrontendMessage(messages.rendererShowAdvanced, { count: group.advanced.length }));
+    }
     // An advanced setting's label keeps its last word and the advanced mark together.
     for (const key of group.advanced) {
       const id = group.controls[key].id;
@@ -188,9 +191,12 @@ export class CentralCard {
       });
     }
     const older = view.older.filter(each => typeof each === 'string');
-    setText(this.#$(`${name}-following`), view.following
-      ? formatFrontendPlural(messages, 'rendererFollowing', 'rendererFollowingMany', view.following, { count: view.following }) : '');
-    setHidden(this.#$(`${name}-following`), !view.following);
+    const following = group.within ? 0 : view.following;
+    if (!group.within) {
+      setText(this.#$(`${name}-following`), following
+        ? formatFrontendPlural(messages, 'rendererFollowing', 'rendererFollowingMany', following, { count: following }) : '');
+      setHidden(this.#$(`${name}-following`), !following);
+    }
     // How many panels keep their own value for some setting, where the card says so.
     if (group.own) {
       const ownLine = this.#$(`${name}-own`);
@@ -205,7 +211,7 @@ export class CentralCard {
     setText(this.#$(`${name}-pending`), pending.length
       ? formatFrontendPlural(messages, 'rendererPending', 'rendererPendingMany', pending.length, { panels: names(pending) }) : '');
     setHidden(this.#$(`${name}-pending`), pending.length === 0);
-    setHidden(this.#$(`${name}-status`), !view.following && pending.length === 0 && older.length === 0);
+    setHidden(this.#$(`${name}-status`), !following && pending.length === 0 && older.length === 0);
   }
 }
 
@@ -334,4 +340,19 @@ export const BLUETOOTH_GROUP = Object.freeze({
     return formatFrontendMessage(messages.rendererDiffersLine, { panel: row.panel, value: onOff(row.value, messages) });
   },
   own: false,
+});
+
+// The Assist sounds (assist_settings.py), rows of the Voice assistant card.
+export const ASSIST_GROUP = Object.freeze({
+  name: 'assist',
+  keys: ['voice_thinking_sound'],
+  controls: { voice_thinking_sound: { id: 'assist-thinking', kind: 'switch' } },
+  labels: { voice_thinking_sound: 'assistThinking' },
+  advanced: [],
+  errors: { panel_unavailable: 'rendererErrorPanel', assist_reset_refused: 'rendererErrorRefused' },
+  valid: () => true,
+  notes() {},
+  differs: (_key, row, messages) => formatFrontendMessage(messages.rendererDiffersLine, { panel: row.panel, value: onOff(row.value, messages) }),
+  own: false,
+  within: true,
 });

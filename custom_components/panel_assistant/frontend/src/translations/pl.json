@@ -365,6 +365,8 @@
     "voiceImport": "Importuj wytrenowane słowo budzące…",
     "voiceAddButton": "Dodaj",
     "voiceAdvancedMark": "Ustawienie zaawansowane",
+    "assistThinking": "Thinking sound",
+    "assistThinkingDesc": "Play a soft sound while Assist works out its answer.",
     "voiceStopWord": "Słowo przerywające",
     "voiceStopWordDesc": "Powiedz \"stop\", aby przerwać odpowiedź, komunikat lub dźwięk minutnika.",
     "voiceFollowing": "✓ Z tych ustawień korzystają panele z mikrofonem ({count}).",

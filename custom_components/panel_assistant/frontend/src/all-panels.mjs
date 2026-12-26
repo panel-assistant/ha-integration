@@ -12,7 +12,7 @@ import { VoiceCard, VOICE_CSS, VOICE_MARKUP, VOICE_TEXT } from './voice-card.mjs
 import { SearchCard, SEARCH_MARKUP, SEARCH_TEXT } from './search-card.mjs';
 import { LogsView, LOGS_CSS, LOGS_MARKUP, LOGS_TEXT } from './logs-view.mjs';
 import { LoggingCard, LOGGING_HELP_MARKUP, LOGGING_MARKUP, LOGGING_TEXT } from './logging-card.mjs';
-import { BLUETOOTH_GROUP, CentralCard, RENDERER_GROUP, SYSTEM_GROUP } from './central-card.mjs';
+import { ASSIST_GROUP, BLUETOOTH_GROUP, CentralCard, RENDERER_GROUP, SYSTEM_GROUP } from './central-card.mjs';
 import { PanelUpdatesRow } from './panel-updates-row.mjs';
 import { PROFILE_PARTS_CSS } from './profile-styles.mjs';
 // "All panels" in the sidebar's panel picker: Panel Assistant's own page for what applies to every
@@ -136,8 +136,8 @@ export class AllPanels {
   // The Settings cards with a module each, and the panel list that last asked which panels differ from the
   // central settings.
   #gestures; #voice; #search; #logging; #settingsRoster = null;
-  // The central settings cards: System, Built-in renderer and Bluetooth.
-  #system; #renderer; #bluetooth; #updates;
+  // The central settings cards: System, Built-in renderer and Bluetooth; the Assist sounds are rows of the Voice card.
+  #system; #renderer; #bluetooth; #assist; #updates;
   #$ = id => this.#root.querySelector(`#${id}`);
 
   // host: hass(), choose(tab), the sidebar's route change for a tab, and openPanel(entryId), which opens
@@ -171,6 +171,7 @@ export class AllPanels {
     this.#system = new CentralCard(root, central, SYSTEM_GROUP);
     this.#renderer = new CentralCard(root, central, RENDERER_GROUP);
     this.#bluetooth = new CentralCard(root, central, BLUETOOTH_GROUP);
+    this.#assist = new CentralCard(root, central, ASSIST_GROUP);
     this.#updates = new PanelUpdatesRow(root, central);
     this.#logging = new LoggingCard(root, central);
     this.#logs = new LogsView(root, central);
@@ -249,6 +250,7 @@ export class AllPanels {
       this.#updates.load();
       this.#renderer.load();
       this.#bluetooth.load();
+      this.#assist.load();
       await this.#search.load();
     }
     await this.#loadPolicy();
@@ -270,7 +272,7 @@ export class AllPanels {
     // The first list only seeds the comparison: opening the tab has just read the backups.
     if (roster !== this.#roster) { const first = this.#roster === null; this.#roster = roster; if (!first && this.#tab === 'backups') this.#backups.load(); }
     if (this.#tab === 'settings' || this.#tab === 'logs') this.#loadPolicy();
-    if (this.#tab === 'settings' && moved) { this.#gestures.load(); this.#voice.load(); this.#system.load(); this.#updates.load(); this.#renderer.load(); this.#bluetooth.load(); }
+    if (this.#tab === 'settings' && moved) { this.#gestures.load(); this.#voice.load(); this.#system.load(); this.#updates.load(); this.#renderer.load(); this.#bluetooth.load(); this.#assist.load(); }
   }
 
   // Home Assistant says what one tab shows has changed: `logs` (the fleet log policy), `search`
@@ -283,6 +285,7 @@ export class AllPanels {
     else if (topic === 'voice' && this.#tab === 'settings') this.#voice.load();
     else if (topic === 'renderer' && this.#tab === 'settings') this.#renderer.load();
     else if (topic === 'bluetooth' && this.#tab === 'settings') this.#bluetooth.load();
+    else if (topic === 'assist' && this.#tab === 'settings') this.#assist.load();
     else if (topic === 'system' && this.#tab === 'settings') { this.#system.load(); this.#updates.load(); }
     else if (topic === 'profiles' && this.#tab === 'profiles') this.#profiles.changed();
     else if (topic === 'backups' && this.#tab === 'backups') this.#backups.load();
@@ -323,6 +326,7 @@ export class AllPanels {
     this.#updates.render(messages);
     this.#renderer.render(messages);
     this.#bluetooth.render(messages);
+    this.#assist.render(messages);
     this.#search.render(messages);
     this.#logs.render(messages, this.#logging.view);
   }
