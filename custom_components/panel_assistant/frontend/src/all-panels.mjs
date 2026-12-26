@@ -28,7 +28,7 @@ export const DEFAULT_ALL_TAB = 'overview';
 export const allTabPath = tab => `/panel-assistant/${ALL}/${tab}`;
 
 // The page starts from the app document's text base, not from what Home Assistant's document passes in.
-export const ALL_PANELS_CSS = `${PROFILE_PARTS_CSS}  .all{flex:1;min-height:0;overflow:auto;box-sizing:border-box;padding:0 max(clamp(8px,50vw - 409px,20px),calc(50% - 930px)) clamp(8px,50% - 409px,20px);background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,sans-serif;${APP_TEXT_BASE}}
+export const ALL_PANELS_CSS = `${PROFILE_PARTS_CSS}  .all{isolation:isolate;flex:1;min-height:0;overflow:auto;box-sizing:border-box;padding:0 max(clamp(8px,50vw - 409px,20px),calc(50% - 930px)) clamp(8px,50% - 409px,20px);background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,sans-serif;${APP_TEXT_BASE}}
   /* The app's page padding above the bar is outside its scroller, so the stuck bar meets the frame's top edge;
      here the bar carries it as a margin for the same reason (a sticky bar stops at the scroller's padding). */
   .all>.topbar{margin-top:clamp(8px,50% - 409px,20px)}

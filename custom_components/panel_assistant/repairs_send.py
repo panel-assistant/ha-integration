@@ -1,4 +1,4 @@
-"""Support for a Repair that states a failure: send its report, or copy it.
+"""Ask the developer from a Repair that states a failure.
 
 The installer-failure Repair has its own saved report; every other failing
 Repair builds one when the owner asks, from what Home Assistant already holds:
@@ -89,7 +89,7 @@ def after_failure_schema() -> vol.Schema:
                 SelectSelectorConfig(
                     options=[TRY_AGAIN, SUPPORT_STEP],
                     translation_key=AFTER_FAILURE,
-                    # A list keeps Support in view beside the retry.
+                    # A list keeps Ask the developer in view beside the retry.
                     mode=SelectSelectorMode.LIST,
                 )
             )
@@ -98,7 +98,7 @@ def after_failure_schema() -> vol.Schema:
 
 
 class _SupportFlow(Protocol):
-    """A flow with the Support page: the installer's, or a RepairReportFlow."""
+    """A flow with Ask the developer: the installer's or a RepairReportFlow."""
 
     async def async_step_support(self) -> RepairsFlowResult: ...
 
@@ -106,7 +106,7 @@ class _SupportFlow(Protocol):
 async def async_report_choice(
     flow: _SupportFlow, user_input: dict[str, Any] | None
 ) -> RepairsFlowResult | None:
-    """Open Support when a failed form chose it; None when it tries again."""
+    """Open Ask the developer when a failed form chose it, else None."""
     if (user_input or {}).get(AFTER_FAILURE) != SUPPORT_STEP:
         return None
     return await flow.async_step_support()
@@ -118,7 +118,7 @@ def _sent(hass: HomeAssistant) -> dict[tuple[str, str, str], str]:
 
 
 class RepairReportFlow(RepairsFlow):
-    """A Repair flow whose menu offers Support.
+    """A Repair flow whose menu offers Ask the developer.
 
     Subclasses name the panel entry and may add their own events and details;
     the menu step they return to is ``init``.
@@ -369,7 +369,7 @@ class RepairReportFlow(RepairsFlow):
 
 
 class ReportOnlyFlow(RepairReportFlow):
-    """Repeat a failure Repair's guidance, with Support and Ignore."""
+    """Repeat a failure Repair's guidance, with Ask the developer and Ignore."""
 
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None

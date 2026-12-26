@@ -617,7 +617,7 @@ async def test_unverified_session_address_is_refused_and_reported(
         "address": STORED,
         "session_address": MOVED,
         "integration_url": "/config/integrations/integration/panel_assistant",
-        # Its flow, which offers Support, links its help too.
+        # Its flow, which offers Ask the developer, links its help too.
         "learn_more_url": issue.learn_more_url,
     }
     # Refused is not unavailable: the panel is still connected.
@@ -700,7 +700,7 @@ async def test_session_without_a_usable_address_is_reported_as_unreachable(
         "address": STORED,
         "session_address": remote or STORED,
         "integration_url": "/config/integrations/integration/panel_assistant",
-        # Its flow, which offers Support, links its help too.
+        # Its flow, which offers Ask the developer, links its help too.
         "learn_more_url": issue.learn_more_url,
     }
     assert _state(hass, STATUS_ENTITY) == "connected"

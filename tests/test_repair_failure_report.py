@@ -1,7 +1,7 @@
 """A Repair whose Submit failed offers the report steps on the failed page.
 
 Each Repair step that shows itself again with an error also offers Try again,
-Support there, so an owner whose Submit keeps
+Ask the developer there, so an owner whose Submit keeps
 failing is never left with Submit alone. Every case is driven through the
 Repairs API, as the dialog drives it, with the intake answered by the HTTP mock.
 """
