@@ -510,7 +510,7 @@
     "rendererAdvancedMark": "Impostazione avanzata",
     "bluetoothCard": "Bluetooth",
     "bluetoothProxy": "Bluetooth proxy",
-    "bluetoothProxyDesc": "Panels pass the Bluetooth signals they hear to Home Assistant, for sensors and room presence. Panels you add later join in.",
+    "bluetoothProxyDesc": "Home Assistant uses your panels to hear and connect to nearby Bluetooth devices, such as sensors, and for room presence. Panels you add later join in.",
     "bluetoothCapableOne": "Applies to {count} panel with Bluetooth.",
     "bluetoothCapableMany": "Applies to {count} panels with Bluetooth.",
     "bluetoothPermission": "Not listening: {panels}. On the panel, open Panel Assistant and tap Bluetooth permissions. While Lock Android to dashboard is on, turn that off first.",
