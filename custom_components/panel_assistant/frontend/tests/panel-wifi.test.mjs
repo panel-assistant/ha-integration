@@ -284,7 +284,7 @@ const framedSections = (prefix, pairs) => [
 ].join('\n') + '\n';
 
 test('SDK capability gates allow Chrome Wi-Fi only on Android 11+ and hidden networks only on Android 12+', () => {
-  assert.equal(supportsInBrowserWifi(27), false);
+  assert.equal(supportsInBrowserWifi(27), true);
   assert.equal(supportsInBrowserWifi(28), false);
   assert.equal(supportsInBrowserWifi(29), false);
   assert.equal(supportsInBrowserWifi(30), true);

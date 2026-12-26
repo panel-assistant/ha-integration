@@ -61,6 +61,8 @@ function runMountedWifiScenario(scenario) {
     const calls = { handover: 0, wifiSavedSave: 0, networkAdb: 0 };
     const savedArgs = [];
     const shellCommands = [];
+    const httpRequests = [];
+    const isAndroid8 = scenario === 'android8_loopback_join' || scenario === 'android8_old_apk_fallback';
     globalThis.calls = calls;
     globalThis.savedArgs = savedArgs;
     globalThis.mockSavedWifi = (scenario === 'refresh_with_saved_network' || scenario === 'refresh_saved_security_change')
@@ -87,16 +89,85 @@ function runMountedWifiScenario(scenario) {
       'HAPANELD_' + prefix + '_END:' + n,
     ].join('\\n') + '\\n';
 
+    const httpReply = (status, body) => {
+      const payload = JSON.stringify(body);
+      const bytes = new TextEncoder().encode(payload);
+      return 'HTTP/1.1 ' + status + ' OK\\r\\nContent-Type: application/json\\r\\nCache-Control: no-store\\r\\nContent-Length: ' + bytes.length + '\\r\\n\\r\\n' + payload;
+    };
+
     globalThis.mockSocket = async service => {
+      if (service === 'tcp:8888\\0') {
+        const written = [];
+        let respond;
+        const ready = new Promise(resolve => { respond = resolve; });
+        return {
+          writable: new WritableStream({
+            write(chunk) {
+              written.push(new TextDecoder().decode(chunk));
+              const raw = written.join('');
+              const split = raw.indexOf('\\r\\n\\r\\n');
+              if (split < 0) return;
+              const head = raw.slice(0, split);
+              const [method, path] = head.split('\\r\\n')[0].split(' ');
+              const cl = /Content-Length:\\s*(\\d+)/i.exec(head);
+              const need = cl ? Number(cl[1]) : 0;
+              const bodyText = raw.slice(split + 4);
+              if (new TextEncoder().encode(bodyText).length < need) return;
+              const parsed = bodyText ? JSON.parse(bodyText) : null;
+              httpRequests.push({ method, path, body: parsed });
+              if (scenario === 'android8_old_apk_fallback') {
+                respond(httpReply(404, { error: 'not_found' }));
+                return;
+              }
+              if (method === 'GET' && path === '/api/v1/wifi/status') {
+                respond(httpReply(200, { supported: true, sdk: 27, securities: ['open', 'wpa2'], hidden_supported: true }));
+              } else if (method === 'POST' && path === '/api/v1/wifi/scan') {
+                respond(httpReply(200, {
+                  ok: true,
+                  scan_restricted: false,
+                  networks: [
+                    { ssid: 'Home_WPA3', rssi: -45, security: 'wpa3' },
+                    { ssid: 'Home_IoT', rssi: -52, security: 'wpa2' },
+                  ],
+                }));
+              } else if (method === 'POST' && path === '/api/v1/wifi/join') {
+                if (parsed.security === 'wpa3') {
+                  respond(httpReply(400, { error: 'unsupported_security' }));
+                } else {
+                  respond(httpReply(200, { ok: true, status: 'initiated', net_id: 4, added: true }));
+                }
+              } else if (method === 'GET' && path === '/api/v1/wifi/status?net_id=4') {
+                respond(httpReply(200, {
+                  supported: true, sdk: 27, wifi_enabled: true, connected: true,
+                  connected_ssid: null, connected_net_id: 4, supplicant_state: 'COMPLETED', wrong_password: false,
+                }));
+              } else {
+                respond(httpReply(404, { error: 'not_found' }));
+              }
+            },
+          }),
+          close: async () => {},
+          readable: new ReadableStream({
+            async start(c) { c.enqueue(new TextEncoder().encode(await ready)); c.close(); },
+          }),
+        };
+      }
       const command = service.slice('shell:'.length);
       shellCommands.push(command);
       const m = /HAPANELD_([A-Z]+)_BEGIN:([0-9a-f]{32})/.exec(command);
       const prefix = m?.[1] ?? '';
       const n = m?.[2] ?? '';
+      if (prefix === 'WIFISET') {
+        return encode(frame('WIFISET', n, [
+          ['ENABLE', [], 0],
+          ['START', ['Starting: Intent { act=android.settings.WIFI_SETTINGS }'], 0],
+        ]));
+      }
       if (prefix === 'ADDR') {
         addrReads++;
         if (addrReads === 1) return encode(frame('ADDR', n, [['IPV4', [], 0], ['IPV6', [], 0]]));
-        const ip = scenario === 'status_read_failure_after_join' ? '192.168.1.70' : '192.168.1.60';
+        const ip = scenario === 'status_read_failure_after_join' ? '192.168.1.70'
+          : scenario === 'android8_loopback_join' ? '192.168.1.81' : '192.168.1.60';
         return encode(frame('ADDR', n, [
           ['IPV4', ['2: wlan0    inet ' + ip + '/24 brd 192.168.1.255 scope global wlan0'], 0],
           ['IPV6', [], 0],
@@ -174,7 +245,7 @@ function runMountedWifiScenario(scenario) {
       '@yume-chan/adb-credential-web': 'export default class Store {}',
       '@yume-chan/adb-daemon-webusb': 'export class AdbDaemonWebUsbDevice { static DeviceBusyError = class extends Error {}; } export class AdbDaemonWebUsbDeviceManager { constructor() {} requestDevice() { return Promise.resolve({ raw: { close() {} }, serial: "panel", connect: async () => ({}) }); } }',
       'usb-bounds.mjs': 'export const boundedUsb = value => value;',
-      'session-target.mjs': 'export const inspectSessionTarget = async () => ({ serial: "panel", androidSdk: 34 });',
+      'session-target.mjs': 'export const inspectSessionTarget = async () => ({ serial: "panel", androidSdk: ' + (isAndroid8 ? 27 : 34) + ' });',
       'job-store.mjs': 'export const openJobStore = async () => ({ close() {} });',
       'usb-transaction-ports.mjs': 'export function createUsbTransactionPorts() { return { appPort: () => 8888 }; }',
       'install-controller.mjs': 'export function createInstallController() { return { preview: async () => ({ receipt: null, adopt: false, discarded: null }), install: async () => ({ receipt: { id: "b".repeat(32) }, permissions: {} }), completeSetup: async () => ({}) }; }',
@@ -199,7 +270,37 @@ function runMountedWifiScenario(scenario) {
     await node('connect').listeners.get('click')();
     const pending = node('install').listeners.get('click')();
     for (let i = 0; i < 12; i++) await tick();
+    if (scenario === 'android8_old_apk_fallback') {
+      assert.equal(node('wifi-form-pane').hidden, true, 'older APK returning 404 must leave form pane hidden');
+      assert.equal(node('wifi-panel-pane').hidden, false, 'older APK returning 404 must fall back to on-panel settings pane');
+      assert.equal(httpRequests.some(r => r.path === '/api/v1/wifi/scan'), true);
+      node('wifi-skip').listeners.get('click')();
+      await pending;
+      process.exit(0);
+    }
     assert.equal(node('wifi-form-pane').hidden, false);
+
+    if (scenario === 'android8_loopback_join') {
+      assert.equal(node('wifi-network').value, 'net:0');
+      // Try WPA3 first on Android 8 -> app refuses unsupported_security and form shows wifiErrorUnsupported.
+      node('wifi-password').value = 'Android8Wpa3Pass!';
+      await node('wifi-form').listeners.get('submit')({ preventDefault() {} });
+      assert.equal(node('wifi-error').hidden, false, 'unsupported WPA3 on Android 8 must show error');
+      // Switch to WPA2 Home_IoT and join cleanly over loopback tcp:8888.
+      node('wifi-network').value = 'net:1';
+      node('wifi-network').listeners.get('change')();
+      node('wifi-password').value = 'Android8Secret!99';
+      await node('wifi-form').listeners.get('submit')({ preventDefault() {} });
+      await pending;
+      assert.equal(node('wifi-password').value, '', 'password cleared on exit');
+      assert.equal(node('open-setup').href, 'http://192.168.1.81:8888/setup');
+      assert.equal(calls.handover, 1);
+      assert.equal(calls.wifiSavedSave, 1);
+      assert.equal(shellCommands.some(c => c.includes('Android8Secret!99')), false, 'password must never enter ADB shell');
+      assert.equal(node('support-log').textContent.includes('Android8Secret!99'), false);
+      assert.equal(node('support-log').textContent.includes('Android8Wpa3Pass!'), false);
+      process.exit(0);
+    }
 
     if (scenario === 'status_read_failure_after_join') {
       node('wifi-password').value = 'FreshWifiPass!77';
@@ -328,6 +429,11 @@ test('mounted USB Wi-Fi form preserves selection by SSID and security on refresh
 
 test('mounted USB Wi-Fi form preserves working network on failed final status read without saving unverified credentials', () => {
   runMountedWifiScenario('status_read_failure_after_join');
+});
+
+test('mounted USB Wi-Fi form joins Android 8 over loopback HTTP without shell password exposure and falls back on older APKs', () => {
+  runMountedWifiScenario('android8_loopback_join');
+  runMountedWifiScenario('android8_old_apk_fallback');
 });
 
 test('joinPanelWifiNetwork forgets only a uniquely added ID for the requested SSID on timeout, leaving other, ambiguous, and pre-existing IDs alone', async () => {
