@@ -22,6 +22,7 @@ from custom_components.panel_assistant.const import (
     CONF_TIMER_RING_MINUTES,
     CONF_TRANSPORT_USER_ID,
 )
+from custom_components.panel_assistant.local_https import CONF_LOCAL_HTTPS
 from custom_components.panel_assistant.options_flow import HaPaneldOptionsFlow
 
 STEPS = HaPaneldOptionsFlow
@@ -80,7 +81,7 @@ def test_menu_composition(onboarded, health, user_input):
     options = kw["menu_options"]
     assert kind == "menu"
     assert len(options) == len(set(options))
-    assert {"updates", "voice", "support"} <= set(options)
+    assert {"updates", "voice", "local_https", "support"} <= set(options)
     assert options[-1] == "remove_app"
     assert ("onboarding" in options) == (not onboarded)
     if not onboarded:
@@ -185,6 +186,58 @@ def test_updates_abort_reason(state, running_prerelease, url):
     assert kind == "abort"
     assert kw["reason"] == expected
     assert kw["description_placeholders"] == {"store_url": url}
+
+
+@given(
+    options=extra_options,
+    use_ssl=st.booleans(),
+    initial=st.booleans(),
+    wanted=st.booleans(),
+)
+def test_local_https_step_aborts_on_core_ssl_and_preserves_entry_options(
+    options, use_ssl, initial, wanted
+):
+    """Core SSL aborts the step; saving echoes a fresh copy of entry options
+    (options_flow.async_step_local_https)."""
+    before = dict(options)
+    flow = make_flow(options=options)
+    flow.hass = SimpleNamespace(
+        config=SimpleNamespace(api=SimpleNamespace(use_ssl=use_ssl))
+    )
+
+    async def _get(_hass):
+        return initial
+
+    async def _set(_hass, _enabled):
+        return None
+
+    with (
+        patch(
+            "custom_components.panel_assistant.options_flow.async_local_https_enabled",
+            _get,
+        ),
+        patch(
+            "custom_components.panel_assistant.options_flow.async_set_local_https_enabled",
+            _set,
+        ),
+    ):
+        if use_ssl:
+            kind, kw = run(STEPS.async_step_local_https(flow, None))
+            assert kind == "abort"
+            assert kw["reason"] == "local_https_core_ssl"
+        else:
+            kind, kw = run(STEPS.async_step_local_https(flow, None))
+            assert kind == "form"
+            assert {key.schema: key.default() for key in kw["data_schema"].schema} == {
+                CONF_LOCAL_HTTPS: initial
+            }
+            kind, kw = run(
+                STEPS.async_step_local_https(flow, {CONF_LOCAL_HTTPS: wanted})
+            )
+            assert kind == "entry"
+            assert kw["data"] == before
+            assert kw["data"] is not options
+            assert options == before
 
 
 @given(done=st.booleans(), has_waiter=st.booleans())

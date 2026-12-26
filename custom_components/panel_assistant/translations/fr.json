@@ -3873,12 +3873,14 @@
           "voice": "Voix",
           "support": "Support",
           "undo_replacement": "Undo the replacement",
-          "shelly_buttons": "Boutons Shelly"
+          "shelly_buttons": "Boutons Shelly",
+          "local_https": "Local HTTPS"
         },
         "menu_option_descriptions": {
           "remove_app": "Rend l'écran d'accueil au lanceur propre du panneau, puis désinstalle l'application.",
           "undo_replacement": "Gives this panel's name, area and entities back to the panel it replaced.",
-          "shelly_buttons": "Masquez ou affichez les boutons flottants de Shelly sur le tableau de bord."
+          "shelly_buttons": "Masquez ou affichez les boutons flottants de Shelly sur le tableau de bord.",
+          "local_https": "Serve Home Assistant over local HTTPS on port 8124 for new panels, without changing Home Assistant's own settings."
         }
       },
       "onboarding": {
@@ -3949,6 +3951,16 @@
         "data": {
           "shelly_overlay": "Boutons Shelly sur le tableau de bord"
         }
+      },
+      "local_https": {
+        "title": "Local HTTPS",
+        "description": "Start a separate local HTTPS listener on TCP port 8124 for compatible new panels, so features that require a secure connection work on your local network. Home Assistant's own HTTP port and security settings do not change, and no extra certificate step is needed. Turning this off stops port 8124 immediately, which cuts off any panels already using that local HTTPS address until you turn it back on or switch them to another address.",
+        "data": {
+          "local_https": "Enable local HTTPS for new panels"
+        },
+        "data_description": {
+          "local_https": "Applies to this Home Assistant installation. Turning this on leaves existing panels on their current Home Assistant address; turning it off disconnects panels using port 8124."
+        }
       }
     },
     "error": {
@@ -3992,7 +4004,10 @@
       "send_failed": "The report could not be sent. Select Submit to try again, or choose Manual to copy the report yourself.",
       "replacement_busy": "Home Assistant is still saving the last change to this panel, or the panel is being updated. Wait a minute, then try again.",
       "panel_busy": "Une autre opération modifie déjà ce panneau. Réessayez lorsqu'elle sera terminée.",
-      "shelly_overlay_failed": "Home Assistant n'a pas pu modifier les boutons Shelly sur ce panneau. Vérifiez que le panneau est allumé et réessayez."
+      "shelly_overlay_failed": "Home Assistant n'a pas pu modifier les boutons Shelly sur ce panneau. Vérifiez que le panneau est allumé et réessayez.",
+      "local_https_port_in_use": "Panel Assistant could not listen on TCP port 8124 because another service is already using it. Nothing was changed.",
+      "local_https_no_address": "Panel Assistant found no private network address within Home Assistant's HTTP bind scope to listen on. Nothing was changed.",
+      "local_https_failed": "Panel Assistant could not update or start its local HTTPS listener. Check Home Assistant's log and free storage space, then try again."
     },
     "abort": {
       "store_prerelease_on": "Les préversions sont activées dans la boutique.\n\n[Ouvrir Panel Assistant dans la boutique]({store_url})",
@@ -4003,7 +4018,8 @@
       "removed_entry_deleted": "Panel Assistant a été retiré et le panneau supprimé de Home Assistant.",
       "panel_connected": "Le panneau est configuré et connecté à Home Assistant.",
       "replacement_undone": "The old panel is {panel} again. To keep using the other panel, add it to Panel Assistant.",
-      "replacement_changed": "This replacement can no longer be undone, so nothing was changed."
+      "replacement_changed": "This replacement can no longer be undone, so nothing was changed.",
+      "local_https_core_ssl": "Home Assistant already serves HTTPS on its own port, so Panel Assistant does not need a separate local HTTPS listener. Home Assistant's own HTTPS settings were not changed."
     },
     "progress": {
       "authorize_adb": "Regardez l’écran de {panel} : cochez **Toujours autoriser sur cet ordinateur**, puis touchez **Autoriser**. Android peut décrire Home Assistant comme un ordinateur.\n\nL'opération se poursuivra d'elle-même dès que le panneau l'aura autorisé.",

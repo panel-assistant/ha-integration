@@ -3873,12 +3873,14 @@
           "voice": "语音",
           "support": "Support",
           "undo_replacement": "Undo the replacement",
-          "shelly_buttons": "Shelly 按钮"
+          "shelly_buttons": "Shelly 按钮",
+          "local_https": "Local HTTPS"
         },
         "menu_option_descriptions": {
           "remove_app": "把主屏幕交还给面板原先的启动器，然后卸载该应用。",
           "undo_replacement": "Gives this panel's name, area and entities back to the panel it replaced.",
-          "shelly_buttons": "隐藏或显示仪表盘上方的 Shelly 悬浮按钮。"
+          "shelly_buttons": "隐藏或显示仪表盘上方的 Shelly 悬浮按钮。",
+          "local_https": "Serve Home Assistant over local HTTPS on port 8124 for new panels, without changing Home Assistant's own settings."
         }
       },
       "onboarding": {
@@ -3949,6 +3951,16 @@
         "data": {
           "shelly_overlay": "仪表盘上的 Shelly 按钮"
         }
+      },
+      "local_https": {
+        "title": "Local HTTPS",
+        "description": "Start a separate local HTTPS listener on TCP port 8124 for compatible new panels, so features that require a secure connection work on your local network. Home Assistant's own HTTP port and security settings do not change, and no extra certificate step is needed. Turning this off stops port 8124 immediately, which cuts off any panels already using that local HTTPS address until you turn it back on or switch them to another address.",
+        "data": {
+          "local_https": "Enable local HTTPS for new panels"
+        },
+        "data_description": {
+          "local_https": "Applies to this Home Assistant installation. Turning this on leaves existing panels on their current Home Assistant address; turning it off disconnects panels using port 8124."
+        }
       }
     },
     "error": {
@@ -3992,7 +4004,10 @@
       "send_failed": "The report could not be sent. Select Submit to try again, or choose Manual to copy the report yourself.",
       "replacement_busy": "Home Assistant is still saving the last change to this panel, or the panel is being updated. Wait a minute, then try again.",
       "panel_busy": "另一项操作正在更改此面板。请在该操作完成后重试。",
-      "shelly_overlay_failed": "Home Assistant 无法更改此面板上的 Shelly 按钮。请确认面板已开机并重试。"
+      "shelly_overlay_failed": "Home Assistant 无法更改此面板上的 Shelly 按钮。请确认面板已开机并重试。",
+      "local_https_port_in_use": "Panel Assistant could not listen on TCP port 8124 because another service is already using it. Nothing was changed.",
+      "local_https_no_address": "Panel Assistant found no private network address within Home Assistant's HTTP bind scope to listen on. Nothing was changed.",
+      "local_https_failed": "Panel Assistant could not update or start its local HTTPS listener. Check Home Assistant's log and free storage space, then try again."
     },
     "abort": {
       "store_prerelease_on": "商店已启用预发布版本。\n\n[在商店中打开 Panel Assistant]({store_url})",
@@ -4003,7 +4018,8 @@
       "removed_entry_deleted": "已移除 Panel Assistant，并已从 Home Assistant 删除该面板。",
       "panel_connected": "面板已设置完成，并已连接到 Home Assistant。",
       "replacement_undone": "The old panel is {panel} again. To keep using the other panel, add it to Panel Assistant.",
-      "replacement_changed": "This replacement can no longer be undone, so nothing was changed."
+      "replacement_changed": "This replacement can no longer be undone, so nothing was changed.",
+      "local_https_core_ssl": "Home Assistant already serves HTTPS on its own port, so Panel Assistant does not need a separate local HTTPS listener. Home Assistant's own HTTPS settings were not changed."
     },
     "progress": {
       "authorize_adb": "请查看 {panel} 的屏幕：勾选“**一律允许使用这台计算机进行调试**”，然后点按“**允许**”。Android 可能会将 Home Assistant 称为一台计算机。\n\n面板允许后，将自动继续。",

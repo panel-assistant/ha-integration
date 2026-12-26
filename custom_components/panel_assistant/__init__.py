@@ -90,7 +90,7 @@ from .known_panel_search import (
 )
 from .lifecycle import async_setup_lifecycle
 from .local_account import async_local_accounts
-from .local_https import CONF_LOCAL_HTTPS, async_setup_local_https
+from .local_https import CONF_LOCAL_HTTPS, async_setup_local_https_settings
 from .native import CONF_NATIVE_ENTITIES, NATIVE_ONLY_PLATFORMS
 from .notifications import (
     async_add_notify_target,
@@ -161,13 +161,15 @@ from .wake_words import async_delete_wake_word_issues
 
 PLATFORMS = [Platform.SENSOR, Platform.UPDATE, *NATIVE_ONLY_PLATFORMS]
 # Panels are config entries. YAML can configure an optional build feed. The legacy
-# native_entities key is ignored, and so is entity_filter_entries: every panel that
-# offers the capability now uses the central entity filter without enrolment.
+# native_entities key is ignored, local_https is imported once into the
+# integration's options, and entity_filter_entries is ignored because every panel
+# that offers the capability now uses the central entity filter without enrolment.
 CONF_ENTITY_FILTER_ENTRIES = "entity_filter_entries"
 CONFIG_SCHEMA = vol.Schema(
     {
         vol.Optional(DOMAIN): vol.All(
             cv.deprecated(CONF_ENTITY_FILTER_ENTRIES),
+            cv.deprecated(CONF_LOCAL_HTTPS),
             vol.Schema(
                 {
                     vol.Optional(CONF_BUILD_FEED): cv.string,
@@ -401,8 +403,12 @@ async def _async_setup_shared(
             hass.async_create_background_task(
                 coordinator.async_refresh(), f"{DOMAIN} first build feed read"
             )
-    if config.get(DOMAIN, {}).get(CONF_LOCAL_HTTPS, False):
-        await times.wait("local HTTPS", async_setup_local_https(hass))
+    await times.wait(
+        "local HTTPS",
+        async_setup_local_https_settings(
+            hass, yaml_enabled=config.get(DOMAIN, {}).get(CONF_LOCAL_HTTPS)
+        ),
+    )
     # Last, so a resumed install downloads from the feed configured above. With
     # or without a configured panel: a first install a restart interrupted is
     # otherwise looked at by nothing until someone adds a panel.
