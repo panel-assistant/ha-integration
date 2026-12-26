@@ -513,18 +513,22 @@ async def async_clear_update_failure_if_installed(
         # before it, but only while the panel runs an older app. From that app on
         # its proof is owed: it can end the wait that it replaced, and one reading
         # may not know yet what the next one proves.
-        sent = saved_apk_update(
-            [
-                event
-                for event in events
-                if isinstance(event, dict)
-                and isinstance(event.get("target_version"), str)
-            ],
+        named = [
+            event
+            for event in events
+            if isinstance(event, dict) and isinstance(event.get("target_version"), str)
+        ]
+        for sent in (
             # Known not to run, a file for the other engine hides none that does.
-            lambda event: observed_renderer is None or not other_file(event),
-        )
-        if sent is not None and passed(sent, record):
-            return sent
+            saved_apk_update(
+                named,
+                lambda event: observed_renderer is None or not other_file(event),
+            ),
+            # Alone it is owed: the panel may be about to switch to that engine.
+            saved_apk_update(named),
+        ):
+            if sent is not None and passed(sent, record):
+                return sent
         return _latest_update(events)
 
     # Fetch live readiness outside the storage lock. Only the inspected report

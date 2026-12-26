@@ -2120,7 +2120,8 @@ async def test_a_cleared_update_is_still_awaited_unless_the_last_apk_sent_runs(
 ) -> None:
     """What failed last names no build, and the panel runs none that ends the wait.
 
-    That failure ends all the same.
+    That failure ends all the same, unless the panel runs the build of the last
+    APK sent, whose own file is for the other engine.
     """
     hass, entry_id = panel.hass, panel.entry.entry_id
     device_setup.async_mark_owed(hass, panel.entry, device_setup.OWED_UPDATE)
@@ -2143,7 +2144,7 @@ async def test_a_cleared_update_is_still_awaited_unless_the_last_apk_sent_runs(
 
     running = ("1.0.7", 1500) if since == "older-build" else ("1.0.8", 1600)
     await _panel_shows(panel, *running, "webview")
-    assert UPDATE not in panel.visible()
+    assert panel.visible() == ({UPDATE} if since == "other-engine" else set())
     assert {"target_version": "1.0.9"} in panel.entry.data[CONF_DEVICE_SETUP_AWAITS]
 
 

@@ -414,6 +414,34 @@ async def test_a_cleared_file_for_the_other_engine_hides_none_that_runs(
     assert CONF_DEVICE_SETUP_AWAITS not in panel.entry.data
 
 
+@pytest.mark.parametrize("sent", ["1.0.9", "1.0.8 build 1650"])
+async def test_a_cleared_file_for_the_engine_the_panel_switches_to_ends_the_wait(
+    panel: Panel,  # noqa: F811
+    sent: str,
+) -> None:
+    """The file for Gecko replaced the wait, and one poll still sees WebView.
+
+    Both updates were cleared. What failed last names no build.
+    """
+    hass, entry_id = panel.hass, panel.entry.entry_id
+    device_setup.async_mark_owed(hass, panel.entry, device_setup.OWED_UPDATE)
+    awaited = _release_file(sent.split()[0], 1650 if "build" in sent else 1700)
+    for target, apk in (
+        (sent, awaited),
+        ("1.0.8", _release_file("1.0.8", 1600, gecko=True)),
+    ):
+        await async_record_apk_submission(hass, entry_id, target, apk)
+        await panel.restart()
+        await panel.clear_error()
+    await _update_without_a_build_failed(panel)
+
+    await _panel_shows(panel, "1.0.8", 1600, "webview")
+    assert {"target_version": sent} in panel.entry.data[CONF_DEVICE_SETUP_AWAITS]
+    await _panel_shows(panel, "1.0.8", 1600, "gecko")
+    assert CONF_DEVICE_SETUP_AWAITS not in panel.entry.data
+    assert panel.visible() == {SETUP}
+
+
 async def test_a_cleared_build_that_runs_keeps_no_later_failure(
     panel: Panel,  # noqa: F811
 ) -> None:
