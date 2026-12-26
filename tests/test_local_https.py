@@ -717,3 +717,80 @@ async def test_cancelling_enable_during_save_does_not_advertise_or_leave_port_op
     assert await local_https.async_local_https_enabled(hass) is False
     with pytest.raises(ConnectionRefusedError):
         await asyncio.open_connection("127.0.0.1", secondary)
+
+
+async def test_truncated_settings_file_does_not_reimport_yaml_across_restarts(
+    hass: HomeAssistant,
+    reserved_tcp_port_factory: Callable[[], int],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Truncated settings renamed to .corrupt by Core never re-import YAML."""
+    primary, secondary = reserved_tcp_port_factory(), reserved_tcp_port_factory()
+    await _start(hass, primary, secondary, monkeypatch, opt_in=True)
+    entry = _panel_entry(hass)
+    form = await _open_local_https_option(hass, entry)
+    result = await hass.config_entries.options.async_configure(
+        form["flow_id"], {local_https.CONF_LOCAL_HTTPS: False}
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    settings_path = Path(hass.config.path(".storage", f"{DOMAIN}.local_https_settings"))
+    await asyncio.to_thread(
+        settings_path.write_text, '{"version": 1, "data":', encoding="utf-8"
+    )
+
+    # First restart after truncation: Core renames to .corrupt.* and returns None.
+    hass.data[DOMAIN].pop(local_https._DATA_LOCAL_HTTPS_STATE, None)
+    await local_https.async_setup_local_https_settings(hass, yaml_enabled=True)
+    assert local_https.async_local_https(hass) is None
+    assert await local_https.async_local_https_enabled(hass) is False
+    assert not await asyncio.to_thread(settings_path.exists)
+    assert await asyncio.to_thread(
+        lambda: list(settings_path.parent.glob(f"{settings_path.name}.corrupt.*"))
+    )
+    with pytest.raises(ConnectionRefusedError):
+        await asyncio.open_connection("127.0.0.1", secondary)
+
+    # Second restart: main file is absent, .corrupt.* remains, still no YAML import.
+    hass.data[DOMAIN].pop(local_https._DATA_LOCAL_HTTPS_STATE, None)
+    await local_https.async_setup_local_https_settings(hass, yaml_enabled=True)
+    assert local_https.async_local_https(hass) is None
+    assert await local_https.async_local_https_enabled(hass) is False
+    assert not await asyncio.to_thread(settings_path.exists)
+    with pytest.raises(ConnectionRefusedError):
+        await asyncio.open_connection("127.0.0.1", secondary)
+
+    # Explicit UI choice still recovers cleanly despite the earlier .corrupt.* file.
+    form_on = await _open_local_https_option(hass, entry)
+    enabled = await hass.config_entries.options.async_configure(
+        form_on["flow_id"], {local_https.CONF_LOCAL_HTTPS: True}
+    )
+    assert enabled["type"] is FlowResultType.CREATE_ENTRY
+    assert local_https.async_local_https(hass) is not None
+
+    state = hass.data[DOMAIN].pop(local_https._DATA_LOCAL_HTTPS_STATE)
+    await local_https._async_stop_locked(hass, state)
+    await local_https.async_setup_local_https_settings(hass, yaml_enabled=None)
+    assert await local_https.async_local_https_enabled(hass) is True
+    assert local_https.async_local_https(hass) is not None
+
+
+async def test_missing_envelope_version_does_not_crash_setup_or_import_yaml(
+    hass: HomeAssistant,
+    reserved_tcp_port_factory: Callable[[], int],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A settings file missing Core's version envelope stays off without crashing."""
+    primary, secondary = reserved_tcp_port_factory(), reserved_tcp_port_factory()
+    await _start(hass, primary, secondary, monkeypatch, opt_in=False)
+    settings_path = Path(hass.config.path(".storage", f"{DOMAIN}.local_https_settings"))
+    await asyncio.to_thread(settings_path.parent.mkdir, parents=True, exist_ok=True)
+    damaged = '{"data": {"enabled": false}}'
+    await asyncio.to_thread(settings_path.write_text, damaged, encoding="utf-8")
+
+    hass.data[DOMAIN].pop(local_https._DATA_LOCAL_HTTPS_STATE, None)
+    await local_https.async_setup_local_https_settings(hass, yaml_enabled=True)
+    assert local_https.async_local_https(hass) is None
+    assert await local_https.async_local_https_enabled(hass) is False
+    assert await asyncio.to_thread(settings_path.read_text, encoding="utf-8") == damaged
+    with pytest.raises(ConnectionRefusedError):
+        await asyncio.open_connection("127.0.0.1", secondary)

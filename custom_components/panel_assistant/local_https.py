@@ -195,6 +195,14 @@ def _settings_store(hass: HomeAssistant) -> Store[dict[str, Any]]:
     return Store(hass, 1, _SETTINGS_STORE_KEY, atomic_writes=True)
 
 
+def _has_settings_artifact(path: Path) -> bool:
+    """Return whether a settings file or a Core corrupt backup exists on disk."""
+    if path.exists() or path.is_symlink():
+        return True
+    parent = path.parent
+    return parent.is_dir() and any(parent.glob(f"{path.name}.corrupt.*"))
+
+
 async def _async_save_enabled(store: Store[dict[str, Any]], enabled: bool) -> bool:
     """Persist the enabled choice and confirm by readback."""
     payload = {"enabled": enabled}
@@ -202,7 +210,7 @@ async def _async_save_enabled(store: Store[dict[str, Any]], enabled: bool) -> bo
         await store.async_save(payload)
     try:
         return await store.async_load() == payload
-    except HomeAssistantError, OSError, ValueError:
+    except HomeAssistantError, KeyError, OSError, TypeError, ValueError:
         return False
 
 
@@ -217,8 +225,11 @@ async def _async_load_locked(
         return
     store = _settings_store(hass)
     try:
+        had_artifact = await hass.async_add_executor_job(
+            _has_settings_artifact, Path(store.path)
+        )
         stored = await store.async_load()
-    except (HomeAssistantError, OSError, ValueError) as err:
+    except (HomeAssistantError, KeyError, OSError, TypeError, ValueError) as err:
         _LOGGER.warning(
             "Could not read Panel Assistant local HTTPS setting; keeping it off: %s",
             err,
@@ -234,6 +245,14 @@ async def _async_load_locked(
                 " keeping it off"
             )
             state.enabled = False
+        state.loaded = True
+        return
+    if had_artifact:
+        _LOGGER.warning(
+            "Panel Assistant local HTTPS setting was damaged or unreadable;"
+            " keeping it off instead of re-importing YAML"
+        )
+        state.enabled = False
         state.loaded = True
         return
     if isinstance(yaml_enabled, bool):

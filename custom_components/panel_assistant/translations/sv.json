@@ -3954,12 +3954,12 @@
       },
       "local_https": {
         "title": "Local HTTPS",
-        "description": "Start a separate local HTTPS listener on TCP port 8124 for compatible new panels, so features that require a secure connection work on your local network. Home Assistant's own HTTP port, security settings, and existing panels do not change, and no extra certificate step is needed.",
+        "description": "Start a separate local HTTPS listener on TCP port 8124 for compatible new panels, so features that require a secure connection work on your local network. Home Assistant's own HTTP port and security settings do not change, and no extra certificate step is needed. Turning this off stops port 8124 immediately, which cuts off any panels already using that local HTTPS address until you turn it back on or switch them to another address.",
         "data": {
           "local_https": "Enable local HTTPS for new panels"
         },
         "data_description": {
-          "local_https": "Applies to this Home Assistant installation. Existing panels keep their current Home Assistant address."
+          "local_https": "Applies to this Home Assistant installation. Turning this on leaves existing panels on their current Home Assistant address; turning it off disconnects panels using port 8124."
         }
       }
     },
