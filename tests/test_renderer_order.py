@@ -195,13 +195,15 @@ async def test_the_status_sensor_reads_the_order_from_the_panel_profile(
 def test_a_profile_with_a_list_goes_only_to_a_build_that_reads_it(
     code: int | None, bundled: bool, listed: bool, supported: bool
 ) -> None:
-    ref = {"id": "tpa10", "revision": "a" * 64}
+    ref = {"id": "nspanel-pro", "revision": "a" * 64}
     catalog = {
         "profiles": [{"ref": ref, "origin": "bundled", "compatible": True}]
         if bundled
         else []
     }
-    document = (PROFILES / ("tpa10.yaml" if listed else "generic.yaml")).read_text()
+    document = (
+        PROFILES / ("nspanel-pro.yaml" if listed else "generic.yaml")
+    ).read_text()
     assert (
         follow_target_supported(
             catalog,
@@ -212,4 +214,31 @@ def test_a_profile_with_a_list_goes_only_to_a_build_that_reads_it(
             app_version_code=code,
         )
         is supported
+    )
+
+
+def test_tpa10_launch_options_profile_waits_for_rc2_core() -> None:
+    ref = {"id": "tpa10", "revision": "b" * 64}
+    document = (PROFILES / "tpa10.yaml").read_text()
+    assert (
+        follow_target_supported(
+            {"profiles": []},
+            ref,
+            "supplied",
+            intent_yaml=document,
+            app_version="1.1.0-rc1",
+            app_version_code=93280,
+        )
+        is False
+    )
+    assert (
+        follow_target_supported(
+            {"profiles": []},
+            ref,
+            "supplied",
+            intent_yaml=document,
+            app_version="1.1.0-rc2",
+            app_version_code=93434,
+        )
+        is True
     )
