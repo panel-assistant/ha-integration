@@ -18,6 +18,7 @@ from homeassistant.helpers import issue_registry as ir
 from .client import PanelHealth
 from .const import (
     CONF_CUTOVER,
+    CONF_REMOVAL_TARGET,
     DOMAIN,
     help_url,
 )
@@ -323,6 +324,9 @@ def _commit_identity(
     data[CONF_INSTALL_IDENTITY] = True
     data[CONF_PREVIOUS_IDENTITY] = entry.unique_id
     data.pop(CONF_IDENTITY_PENDING, None)
+    # A removal that stopped had bound the app this one replaces: the next
+    # removal binds the panel's app afresh, once it answers as this entry.
+    data.pop(CONF_REMOVAL_TARGET, None)
     hass.config_entries.async_update_entry(entry, unique_id=did, data=data)
     coordinator = getattr(getattr(entry, "runtime_data", None), "coordinator", None)
     if coordinator is not None:

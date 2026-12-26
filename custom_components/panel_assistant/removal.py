@@ -40,6 +40,7 @@ from .client_errors import (
     PanelSessionRequiredError,
     UpdateApprovalRequiredError,
 )
+from .const import CONF_REMOVAL_TARGET
 from .install_adb import (
     MoveObservation,
     MoveStep,
@@ -69,9 +70,6 @@ from .webview_rollback import (
 from .wire_values import is_valid_discovery_id
 
 _LOGGER = logging.getLogger(__name__)
-
-#: The physical target bound to the entry when the owner confirms removal.
-CONF_REMOVAL_TARGET: Final = "removal_target"
 
 #: Why a removal stopped; each is an options-flow error with its own text.
 REASON_BUSY: Final = "busy"
