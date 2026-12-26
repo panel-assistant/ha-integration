@@ -80,11 +80,7 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.network import is_hass_url
 from homeassistant.helpers.storage import Store
 
-from .best_heard import (
-    ERR_DUPLICATE_WAKE_UP,
-    async_get_best_heard,
-    async_setup_best_heard,
-)
+from .best_heard import ERR_DUPLICATE_WAKE_UP, BestHeard
 from .const import DOMAIN
 from .repairs_microphone import async_reconcile_microphone_issue
 from .repairs_permission import async_reconcile_permission_issue_for_voice
@@ -146,6 +142,7 @@ AUDIO_IDLE_TIMEOUT: Final = 5.0
 MAX_QUEUED_FRAMES: Final = 2_000
 
 _DATA_SATELLITES: Final = f"{DOMAIN}_voice_satellites"
+_DATA_BEST_HEARD: Final = f"{DOMAIN}_best_heard"
 _DATA_COLORS: Final = f"{DOMAIN}_voice_colors"
 _COLORS_STORAGE_KEY: Final = f"{DOMAIN}.voice_colors"
 _COLORS_STORAGE_VERSION: Final = 1
@@ -395,6 +392,14 @@ def satellites(hass: HomeAssistant) -> dict[str, PanelAssistSatellite]:
     return known
 
 
+def best_heard(hass: HomeAssistant) -> BestHeard:
+    """Return the one decision on which panel answers a wake word."""
+    known: BestHeard | None = hass.data.get(_DATA_BEST_HEARD)
+    if known is None:
+        known = hass.data[_DATA_BEST_HEARD] = BestHeard(hass, satellites(hass))
+    return known
+
+
 class PipelineColors:
     """Hands each pipeline one colour and keeps it, for every panel.
 
@@ -623,7 +628,7 @@ def ws_voice_run(
         wake_word_audio_ms=duration,
     )
     verdict = (
-        async_get_best_heard(hass).claim(entry.entry_id, phrase, msg.get("wake_claim"))
+        best_heard(hass).claim(entry.entry_id, phrase, msg.get("wake_claim"))
         if phrase
         else None
     )
@@ -761,7 +766,7 @@ async def ws_voice_stream_stop(
 @callback
 def async_setup_voice(hass: HomeAssistant) -> None:
     """Register the voice requests once for the domain, never per entry."""
-    async_setup_best_heard(hass)
+    best_heard(hass).async_follow_areas()
     websocket_api.async_register_command(hass, ws_voice_configuration)
     websocket_api.async_register_command(hass, ws_voice_run)
     websocket_api.async_register_command(hass, ws_voice_played)

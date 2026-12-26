@@ -42,7 +42,6 @@ from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from yarl import URL
 
-from .best_heard import async_get_best_heard
 from .browser_panel import STATIC_URL
 from .client_errors import HaPaneldError, PanelSessionRequiredError
 from .const import (
@@ -79,6 +78,7 @@ from .voice import (
     PREFERRED_PIPELINE,
     VoiceConfiguration,
     VoiceRun,
+    best_heard,
     panel_url,
     pipeline_colors,
     satellite_unique_id,
@@ -253,13 +253,13 @@ class PanelAssistSatellite(AssistSatelliteEntity):
         self._sync_timers()
         self._schedule_colors()
         self._sync_verification()
-        async_get_best_heard(self.hass).sync()
+        best_heard(self.hass).sync()
 
     async def async_will_remove_from_hass(self) -> None:
         """Stop answering for the panel."""
         if satellites(self.hass).get(self._entry_id) is self:
             del satellites(self.hass)[self._entry_id]
-            async_get_best_heard(self.hass).sync()
+            best_heard(self.hass).sync()
         self._fail_announcements()
         self._duck.release()
         await super().async_will_remove_from_hass()
@@ -277,7 +277,7 @@ class PanelAssistSatellite(AssistSatelliteEntity):
         self._sync_timers()
         self._schedule_colors()
         self._sync_verification()
-        async_get_best_heard(self.hass).sync()
+        best_heard(self.hass).sync()
 
     @callback
     def _sync_verification(self) -> None:

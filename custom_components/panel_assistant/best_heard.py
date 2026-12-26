@@ -25,9 +25,7 @@ from typing import TYPE_CHECKING, Any, Final
 from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
-from homeassistant.util.hass_dict import HassKey
 
-from .const import DOMAIN
 from .device_areas import entity_area_id
 
 if TYPE_CHECKING:
@@ -59,17 +57,32 @@ class _Contest:
 class BestHeard:
     """Decides which panel of an area answers a wake word."""
 
-    def __init__(self, hass: HomeAssistant) -> None:
-        """Start with no wake word being decided."""
+    def __init__(
+        self, hass: HomeAssistant, satellites: dict[str, PanelAssistSatellite]
+    ) -> None:
+        """Start with no wake word being decided among these panels, by entry."""
         self._hass = hass
+        self._satellites = satellites
         # By phrase, as Core keeps its own record of the last wake word.
         self._contests: dict[str, _Contest] = {}
+
+    @callback
+    def async_follow_areas(self) -> None:
+        """Follow panels as they move between areas."""
+
+        @callback
+        def _moved(event: Event[Any]) -> None:
+            if "area_id" in event.data.get("changes", {}):
+                self.sync()
+
+        self._hass.bus.async_listen(dr.EVENT_DEVICE_REGISTRY_UPDATED, _moved)
+        self._hass.bus.async_listen(er.EVENT_ENTITY_REGISTRY_UPDATED, _moved)
 
     def _takes_part(self) -> dict[str, tuple[str, frozenset[str]]]:
         """Each panel that can stay silent for another: its area and phrases."""
         entities = er.async_get(self._hass)
         found = {}
-        for entry_id, satellite in _satellites(self._hass).items():
+        for entry_id, satellite in self._satellites.items():
             phrases = satellite.claimable_phrases
             area_id = entity_area_id(
                 self._hass, entities.async_get(satellite.entity_id)
@@ -87,7 +100,7 @@ class BestHeard:
             for area_id, phrases in taking_part.values()
             for phrase in phrases
         )
-        for entry_id, satellite in _satellites(self._hass).items():
+        for entry_id, satellite in self._satellites.items():
             area_id, phrases = taking_part.get(entry_id, ("", frozenset()))
             satellite.share_phrases(
                 {phrase for phrase in phrases if heard[area_id, phrase] > 1}
@@ -136,9 +149,8 @@ class BestHeard:
             (loop.time() - contest.opened) * 1000,
             claim,
         )
-        satellites = _satellites(self._hass)
         if all(
-            other in contest.claims or satellites[other].in_turn
+            other in contest.claims or self._satellites[other].in_turn
             for other, (area, phrases) in self._takes_part().items()
             if area == contest.area_id and phrase in phrases
         ):
@@ -160,34 +172,3 @@ class BestHeard:
         _LOGGER.debug("%s answers %r", best, phrase)
         for entry_id, (_rank, verdict) in waiting.items():
             verdict.set_result(entry_id == best)
-
-
-_DATA_BEST_HEARD: Final[HassKey[BestHeard]] = HassKey(f"{DOMAIN}_best_heard")
-
-
-def _satellites(hass: HomeAssistant) -> dict[str, PanelAssistSatellite]:
-    from .voice import satellites
-
-    return satellites(hass)
-
-
-@callback
-def async_get_best_heard(hass: HomeAssistant) -> BestHeard:
-    """Return the one decision Home Assistant keeps for all panels."""
-    best_heard = hass.data.get(_DATA_BEST_HEARD)
-    if best_heard is None:
-        best_heard = hass.data[_DATA_BEST_HEARD] = BestHeard(hass)
-    return best_heard
-
-
-@callback
-def async_setup_best_heard(hass: HomeAssistant) -> None:
-    """Follow panels as they move between areas."""
-
-    @callback
-    def _moved(event: Event[Any]) -> None:
-        if "area_id" in event.data.get("changes", {}):
-            async_get_best_heard(hass).sync()
-
-    hass.bus.async_listen(dr.EVENT_DEVICE_REGISTRY_UPDATED, _moved)
-    hass.bus.async_listen(er.EVENT_ENTITY_REGISTRY_UPDATED, _moved)
