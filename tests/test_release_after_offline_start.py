@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from dataclasses import replace
 from datetime import timedelta
 from typing import Any
@@ -119,7 +120,7 @@ async def test_a_long_outage_is_logged_once_and_the_usual_interval_returns(
     coordinator = feed_coordinator.StableReleaseCoordinator(hass)
 
     def warnings() -> int:
-        return caplog.text.count("The recent releases could not be authenticated")
+        return sum(record.levelno >= logging.WARNING for record in caplog.records)
 
     await coordinator.async_refresh()
     logged = warnings()
@@ -139,3 +140,18 @@ async def test_a_long_outage_is_logged_once_and_the_usual_interval_returns(
     internet.online = False
     await coordinator.async_refresh()
     assert warnings() == 2 * logged
+
+
+async def test_a_read_that_runs_out_of_time_is_tried_again_soon(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A connection too slow for the whole read is an outage like any other."""
+    monkeypatch.setattr(
+        feed_coordinator,
+        "async_resolve_update_candidates",
+        AsyncMock(side_effect=TimeoutError),
+    )
+    coordinator = feed_coordinator.StableReleaseCoordinator(hass)
+    await coordinator.async_refresh()
+    assert not coordinator.last_update_success
+    assert coordinator.update_interval == timedelta(minutes=15)

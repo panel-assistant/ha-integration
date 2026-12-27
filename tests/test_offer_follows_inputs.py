@@ -224,7 +224,7 @@ async def panels(
         assert artifact.descriptor is not None
         return b"x" * artifact.descriptor.apk_size
 
-    async def resolve(_session: Any) -> list[SimpleNamespace]:
+    async def resolve(_session: Any, **_: Any) -> list[SimpleNamespace]:
         return [SimpleNamespace(artifact=artifact) for artifact in fleet.releases]
 
     monkeypatch.setattr(HaPaneldClient, "async_get_health", health)

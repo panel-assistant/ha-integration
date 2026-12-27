@@ -271,9 +271,12 @@ class StableReleaseCoordinator(DataUpdateCoordinator[ReleaseArtifact | None]):
         )
 
     async def _async_update_data(self) -> ReleaseArtifact | None:
+        # Until this read succeeds, whatever stops it.
+        self.update_interval = STABLE_RETRY
         try:
             candidates = await async_resolve_update_candidates(
-                async_get_clientsession(self.hass)
+                async_get_clientsession(self.hass),
+                repeated=not self.last_update_success,
             )
         except ReleaseResolutionError as err:
             # GitHub's answer, when it refused the listing, says why: a rate
@@ -284,7 +287,6 @@ class StableReleaseCoordinator(DataUpdateCoordinator[ReleaseArtifact | None]):
             if self.last_update_success:
                 # Once per outage: the reads after it repeat every few minutes.
                 _LOGGER.warning(reason, exc_info=True)
-            self.update_interval = STABLE_RETRY
             raise UpdateFailed(reason) from err
         self.update_interval = STABLE_REFRESH
         authenticated: dict[tuple[str, str], ReleaseArtifact] = {}

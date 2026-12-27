@@ -126,7 +126,7 @@ async def _async_site_release_documents(
 
 
 async def _async_release_documents(
-    session: ClientSession,
+    session: ClientSession, *, repeated: bool
 ) -> tuple[Any, list[Any], bool]:
     """Fall back only on transport or schema errors, never authentication failure."""
     try:
@@ -134,7 +134,8 @@ async def _async_release_documents(
         return latest, recent, True
     except ReleaseResolutionError as err:
         site_failure = str(err) or type(err.__cause__ or err).__name__
-        _LOGGER.warning(
+        _LOGGER.log(
+            logging.DEBUG if repeated else logging.WARNING,
             "Release list %s unavailable (%s); using GitHub",
             _SITE_RELEASES_URL,
             site_failure,
@@ -215,7 +216,7 @@ async def _async_release_choice(
 
 
 async def async_resolve_update_candidates(
-    session: ClientSession,
+    session: ClientSession, *, repeated: bool = False
 ) -> list[InstallReleaseBundle]:
     """Authenticate the bounded recent catalogue, including stable promotions.
 
@@ -223,8 +224,12 @@ async def async_resolve_update_candidates(
     No APK is downloaded here. A release that fails is ineligible, but when
     every release fails to download the check itself has failed, so raise
     rather than report that nothing is available.
+
+    A read repeated because the last one failed has already logged why.
     """
-    latest, recent, site_snapshot = await _async_release_documents(session)
+    latest, recent, site_snapshot = await _async_release_documents(
+        session, repeated=repeated
+    )
     choices = _release_choices(latest, recent)
 
     async def resolve(tag: str, document: Any) -> InstallReleaseBundle | None:
