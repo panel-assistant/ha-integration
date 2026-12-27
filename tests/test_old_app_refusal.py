@@ -226,9 +226,6 @@ _TRANSLATIONS = (
     Path(__file__).parents[1] / "custom_components/panel_assistant/translations"
 )
 
-# These locales intentionally retain the reviewed English recovery instructions.
-_RECOVERY_ENGLISH_LOCALES = {"en", "sv", "da", "pt", "nb", "ro", "hu", "zh-Hant", "fi"}
-
 
 @pytest.mark.parametrize(
     "language", sorted(path.stem for path in _TRANSLATIONS.glob("*.json"))
@@ -245,7 +242,7 @@ async def test_old_app_recovery_links_survive_core_localization(
     text = setup[key]
     assert "]({old_app_help_url})" in text
     assert "0.9.0" not in text
-    assert (text == english_setup[key]) == (language in _RECOVERY_ENGLISH_LOCALES)
+    assert (text == english_setup[key]) == (language == "en")
     # A form error is plain text, so it names an address and not a link.
     error = setup[f"{prefix}.config.error.old_app_installed"]
     assert "{old_app_help_address}" in error
