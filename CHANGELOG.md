@@ -47,6 +47,7 @@ Each section is what Home Assistant shows in its update dialog: a short, friendl
 - **Update Repairs end once the panel runs what they asked for.** After several failed or cleared updates in a row, a Repair could stay, or an old update could keep your other panels waiting, although the panel already ran a newer app. Try again could also take one build of a release for another, and leave the newer app on offer uninstalled.
 - **Clear error once is enough.** When only the browser-engine part of an update was unfinished, the Repair came back within half a minute and had to be cleared again.
 - **Panel pictures no longer go missing after a restart.** The cards on All panels could show plain icons instead of your panels' pictures for an hour or more after Home Assistant started. If the pictures cannot be fetched, the open page now tries again within a few minutes.
+- **A Meta Portal that is already set up is not asked again.** After an update, the Finish setting up Repair stays away from a Portal that still has the settings Panel Assistant gave it, even with USB debugging off. It still appears when one of them has changed. Portals need the 1.1.0-rc2 app.
 
 ## 1.1.0-rc1
 
