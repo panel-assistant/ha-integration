@@ -191,7 +191,7 @@ async def test_a_finished_refresh_calls_our_hook(hass: HomeAssistant) -> None:
     ):
         from custom_components.panel_assistant.const import CONF_DEVICE_SETUP_OWED
 
-        coordinator = _coordinator(hass, return_value=None)
+        coordinator = _coordinator(hass, return_value=MagicMock())
         entry = coordinator.config_entry
         hass.config_entries.async_update_entry(
             entry, data={CONF_DEVICE_SETUP_OWED: True}
@@ -210,7 +210,7 @@ async def test_a_coordinator_stamps_its_last_good_read(hass: HomeAssistant) -> N
         used_in="diagnostics.py",
         owners_lose="the age of the panel's readings in downloaded diagnostics",
     ):
-        coordinator = _coordinator(hass, return_value=None)
+        coordinator = _coordinator(hass, return_value=MagicMock())
         await coordinator.async_refresh()
         assert isinstance(coordinator.last_update_success_time, datetime)
 
