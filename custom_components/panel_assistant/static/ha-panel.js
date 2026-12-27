@@ -1692,7 +1692,7 @@ var n = Object.freeze({
 			result: "{room}: {result}",
 			resultPlayed: "Afspillet",
 			resultSent: "Sendt",
-			resultMuted: "Mikrofon slået fra",
+			resultMuted: "Lyd fra",
 			resultOffline: "Offline",
 			resultInterrupted: "Afbrudt",
 			resultFailed: "Ikke afspillet",
