@@ -1,4 +1,4 @@
-"""Property tests for the pure rules in ``panel_assistant.device_setup``.
+"""Property tests for device setup and its Repair.
 
 Covers the Repair id, the device admin claim answers (dpm line wording, the
 helper reply, the helper refusal), the local route fallback rule, the report
@@ -18,6 +18,7 @@ from custom_components.panel_assistant.adb_protocol import (
     InstallAdbErrorCode,
 )
 from custom_components.panel_assistant.local_commands import LocalCommandRefused
+from custom_components.panel_assistant.repairs_device_setup import _without_identity
 
 SETUP_ATTEMPTS = ds.SETUP_ATTEMPTS
 text = st.text(max_size=20)
@@ -171,8 +172,8 @@ def test_without_identity_redaction(rec: object) -> None:
     """A sent report drops the panel identity ('did') and nothing else; an
     unredacted record, or a non-dict marker, passes through unchanged
     (_without_identity)."""
-    assert ds._without_identity(rec, redact=False) is rec
-    out = ds._without_identity(rec, redact=True)
+    assert _without_identity(rec, redact=False) is rec
+    out = _without_identity(rec, redact=True)
     if isinstance(rec, dict):
         assert "did" not in out
         assert out == {k: v for k, v in rec.items() if k != "did"}
