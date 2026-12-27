@@ -955,16 +955,22 @@ class InstallerFailureFlow(RepairsFlow):
                     return "retry_panel_ambiguous"
                 fresh = await async_retry_install_job(self.hass, receipt)
                 finished = await executor.async_wait(fresh.job_id)
-                if finished.phase is not InstallPhase.HEALTHY_UNCLAIMED:
+                if finished.phase is InstallPhase.HEALTHY_UNCLAIMED:
+                    result = await self.hass.config_entries.flow.async_init(
+                        DOMAIN,
+                        context={"source": "repair_finalize"},
+                        data={"job_id": fresh.job_id},
+                    )
+                    if result["type"] is FlowResultType.CREATE_ENTRY:
+                        return None
+                    # A panel that is already added keeps its entry: the flow
+                    # aborts, and the install says whether that entry took it.
+                    finished = await manager.async_get(fresh.job_id)
+                    if finished.phase is not InstallPhase.CONSUMED:
+                        return "retry_finalization"
+                elif finished.phase is not InstallPhase.CONSUMED:
                     return "retry_failed"
-                result = await self.hass.config_entries.flow.async_init(
-                    DOMAIN,
-                    context={"source": "repair_finalize"},
-                    data={"job_id": fresh.job_id},
-                )
-                if result["type"] is FlowResultType.CREATE_ENTRY:
-                    return None
-                return "retry_finalization"
+                return None
             # A pre-submission Retry can change the displayed failure without
             # changing the APK target whose completion still needs proof.
             goal = saved_apk_update(events)
