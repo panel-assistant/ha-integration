@@ -119,6 +119,9 @@ am() {
             echo 'Broadcast completed: result=3,' \
               'data="panel-assistant-pending-home-restore"' ;;
         esac
+      elif [ -f "$STATE/native.refused" ]; then
+        echo 'Broadcast completed: result=4,' \
+          'data="panel-assistant-pending-home-refused"'
       elif [ -f "$STATE/native.home" ]; then
         while [ "$#" -ge 3 ]; do
           if [ "$1 $2" = "--es home_component" ]; then

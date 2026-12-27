@@ -941,6 +941,11 @@ def _setup_builtin_home_claim_command(
         shell = (
             'Broadcast completed: result=2, data="panel-assistant-pending-home-shell"'
         )
+        # The app's own claim ran and Android still names another launcher.
+        # Older apps answer that like any other claim they did not make.
+        refused = (
+            'Broadcast completed: result=4, data="panel-assistant-pending-home-refused"'
+        )
         eligible = (
             "Broadcast completed: result=1, "
             'data="panel-assistant-pending-home-shell-locked"'
@@ -979,6 +984,8 @@ def _setup_builtin_home_claim_command(
             "then hp_chooser=set; "
             f"elif printf '%s\\n' \"$hp_setup\" | grep -Fxq '{retained}'; "
             "then hp_chooser=retained; "
+            f"elif printf '%s\\n' \"$hp_setup\" | grep -Fxq '{refused}'; "
+            "then hp_chooser=other_home; "
             f"elif printf '%s\\n' \"$hp_setup\" | grep -Fxq '{restore}'; then "
             + _setup_home_claim_command(
                 package_id, launch_component, pending_restore=True

@@ -398,7 +398,7 @@ async def test_typed_repair_reports_the_shell_missing_names(
         "camera": "unknown",
         "notifications": "unknown",
     }
-    home = {"policy": "builtin", "chooser": "other_home", "home": "unknown"}
+    home = {"policy": "none", "chooser": "other_home", "home": "unknown"}
     commands = FakeCommands({"PA_REPAIR": repair, "PA_HOME": home})
     target = _target(commands)
     with caplog.at_level(logging.WARNING):
