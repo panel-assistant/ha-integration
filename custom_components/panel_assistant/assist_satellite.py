@@ -422,7 +422,9 @@ class PanelAssistSatellite(AssistSatelliteEntity):
             async with asyncio.timeout(minutes * 60.0):
                 while not stopped.is_set():
                     try:
-                        if timer.name:
+                        if self._run is not None and self._run.ring is stopped:
+                            pass  # a ring would cancel the wake word's check
+                        elif timer.name:
                             await self.async_internal_announce(
                                 message=timer.name,
                                 preannounce_media_id=TIMER_FINISHED_URL,
@@ -583,8 +585,16 @@ class PanelAssistSatellite(AssistSatelliteEntity):
 
     async def async_run(self, run: VoiceRun) -> None:
         """Run one conversation turn from the panel's audio."""
-        # The owner speaking to the panel answers a ringing timer.
-        if self._ring_stopped is not None:
+        # Core still needs the boundary to skip the prefix if verification
+        # switched off while the panel was starting the turn.
+        options: dict[str, Any] = {}
+        if voice_support is not None and run.wake_word_audio_ms is not None:
+            options["wake_word_audio_ms"] = run.wake_word_audio_ms
+        # The owner speaking to the panel answers a ringing timer, once Core has
+        # accepted a wake word it checks.
+        if options:
+            run.ring = self._ring_stopped
+        elif self._ring_stopped is not None:
             self._ring_stopped.set()
         self._run = run
         self._reply_run = run
@@ -600,11 +610,6 @@ class PanelAssistSatellite(AssistSatelliteEntity):
         self._code = None
         cancelled = False
         try:
-            # Core still needs the boundary to skip the prefix if verification
-            # switched off while the panel was starting the turn.
-            options: dict[str, Any] = {}
-            if voice_support is not None and run.wake_word_audio_ms is not None:
-                options["wake_word_audio_ms"] = run.wake_word_audio_ms
             await self.async_accept_pipeline_from_satellite(
                 run.stream(), wake_word_phrase=run.wake_word_phrase, **options
             )
@@ -664,6 +669,9 @@ class PanelAssistSatellite(AssistSatelliteEntity):
                 url := tts_output.get("url"), str
             ):
                 self._stream_url = url
+        elif event.type is PipelineEventType.WAKE_WORD_END:
+            if run.ring is not None:
+                run.ring.set()
         elif event.type is getattr(PipelineEventType, "WAKE_WORD_REJECTED", None):
             self._outcome = "wake_word_rejected"
         elif event.type is PipelineEventType.STT_START:
