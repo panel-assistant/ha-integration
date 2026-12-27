@@ -12,7 +12,7 @@ import voluptuous as vol
 from homeassistant.components.repairs import RepairsFlow, RepairsFlowResult
 from homeassistant.components.update import UpdateEntityFeature
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import STATE_OFF, STATE_ON, Platform
+from homeassistant.const import STATE_OFF, STATE_ON, STATE_UNAVAILABLE, Platform
 from homeassistant.core import Event, EventStateChangedData, HomeAssistant, callback
 from homeassistant.data_entry_flow import FlowResultType, UnknownStep
 from homeassistant.exceptions import HomeAssistantError
@@ -977,6 +977,9 @@ class InstallerFailureFlow(RepairsFlow):
             if entity_id is None:
                 raise RetrySafetyHold("retry_update_unavailable")
             state = self.hass.states.get(entity_id)
+            if state is not None and state.state == STATE_UNAVAILABLE:
+                # Home Assistant skips an unavailable entity without an error.
+                return "retry_update_unavailable"
             if state is not None and state.attributes.get("in_progress"):
                 # The update is still running; its own outcome ends this Repair.
                 return "retry_panel_busy"
