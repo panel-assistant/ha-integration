@@ -75,6 +75,13 @@ MAX_SECONDS: Final = 60
 CLAIM_TIMEOUT: Final = 5.0
 # Less sound than this holds no word: the button was let go too soon.
 MIN_SPEECH: Final = 0.2
+# The finger landing and lifting beside the microphone, and a microphone that is
+# just starting, click: this much goes from each end of what was said, and the
+# new ends are faded over FADE.
+TRIM: Final = 0.06
+FADE: Final = 0.01
+# The card fills its last frame, at most this long, with silence.
+MAX_FILL: Final = 0.04
 # From the sender's last sound the rooms have this long in all: what is already
 # queued plays out, then each panel reports. It is one deadline for every room
 # and shorter than the card's own wait (15 s), so however many rooms stall the
@@ -146,6 +153,48 @@ def _sound_in(pcm: bytes) -> tuple[int, int]:
     return start - start % 2, end + end % 2
 
 
+class _TrimmedSpeech:
+    """Pass speech on to ``audio`` without its first and last ``TRIM``.
+
+    The end is not known until it comes, so the latest sound is held back. That
+    is less than ``MIN_SPEECH``, which the rooms wait for in any case.
+    """
+
+    def __init__(self, audio: LiveAudio) -> None:
+        self._audio = audio
+        self._held = array("h")
+        self._started = False
+
+    def feed(self, pcm: bytes) -> None:
+        self._held.frombytes(pcm)
+        trim, fade = round(TRIM * RATE), round(FADE * RATE)
+        if not self._started:
+            if len(self._held) < trim + fade:
+                return
+            self._started = True
+            del self._held[:trim]
+            for index in range(fade):
+                self._held[index] = self._held[index] * index // fade
+        if (ready := len(self._held) - trim - fade - round(MAX_FILL * RATE)) > 0:
+            self._audio.feed(self._held[:ready].tobytes())
+            del self._held[:ready]
+
+    def end(self) -> None:
+        """Play out what is held, but for its last ``TRIM``, and end the speech."""
+        if self._started:
+            held = self._held
+            while held and not held[-1]:
+                held.pop()
+            del held[max(0, len(held) - round(TRIM * RATE)) :]
+            fade = min(len(held), round(FADE * RATE))
+            for index in range(fade):
+                held[-1 - index] = held[-1 - index] * index // fade
+            if held:
+                self._audio.feed(held.tobytes())
+            self._started = False
+        self._audio.feed(None)
+
+
 def _listen(
     hass: HomeAssistant,
     connection: ActiveConnection,
@@ -164,12 +213,13 @@ def _listen(
     """
     audio = LiveAudio(RATE)
     audio.feed(CHIME)
+    trimmed = _TrimmedSpeech(audio)
     received = 0
     sound = 0
 
     @callback
     def _end() -> None:
-        audio.feed(None)
+        trimmed.end()
         if not speech.done():
             speech.set_result(None)
 
@@ -193,7 +243,7 @@ def _listen(
             if sound:
                 start = 0
             if pcm := pcm[start:]:
-                audio.feed(pcm)
+                trimmed.feed(pcm)
                 # Silence after a sound counts only once more sound follows it.
                 heard = sound + end - start if end else 0
                 sound += len(pcm)
@@ -207,7 +257,7 @@ def _listen(
     def _stop() -> None:
         limit.cancel()
         unregister()
-        audio.feed(None)
+        trimmed.end()
 
     return handler, _stop
 
