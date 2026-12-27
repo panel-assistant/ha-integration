@@ -88,6 +88,7 @@ EXTRA_OBSERVATIONS = [
     {"channel": "auto_sleep_touch_delay", "state": "known", "value": 120},
     {"channel": "dashboard_fullscreen", "state": "known", "value": True},
     {"channel": "diag_boot", "state": "known", "value": "2026-09-14T08:00:00+00:00"},
+    {"channel": "intercom", "state": "known", "value": True},
     {"channel": "media", "state": "known", "value": {"state": "idle", "muted": False}},
     {"channel": "relay1", "state": "known", "value": True},
 ]

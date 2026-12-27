@@ -899,6 +899,9 @@
       "camera": {
         "name": "Cámara"
       },
+      "intercom": {
+        "name": "Intercom"
+      },
       "screenshot": {
         "name": "Captura de pantalla"
       }

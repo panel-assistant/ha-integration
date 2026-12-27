@@ -1,4 +1,4 @@
-"""Panel cameras controlled by the same setting as the panel's camera UI."""
+"""A panel's camera, its screen, and the voice of a panel without a camera."""
 
 from __future__ import annotations
 
@@ -23,12 +23,33 @@ from .const import DOMAIN, help_url
 from .native import NativeEntity, async_setup_native_platform
 from .panel_names import panel_display_name
 from .runtime import HaPaneldConfigEntry
-from .transport_protocol import OUTCOME_APPLIED
+from .transport_protocol import FEATURE_TALK_BACK, OUTCOME_APPLIED
 from .transport_sessions import PanelSession, session_manages
 from .ui_relay import async_manage
 
+# Remove this fallback when the minimum Core version reaches 2026.11. Older ones
+# never ask for the capabilities that need it.
+try:
+    from homeassistant.components.camera import (  # type: ignore[attr-defined]
+        CameraEntityCapabilities,
+    )
+except ImportError:
+    CameraEntityCapabilities = None
+
 _LOGGER = logging.getLogger(__name__)
 SCREENSHOT_INTERVAL = 10.0
+
+
+def _rtsp_url(entry: HaPaneldConfigEntry) -> str:
+    """Return the stream of the panel at its current address."""
+    return str(
+        URL.build(
+            scheme="rtsp",
+            host=entry.runtime_data.client.address.host,
+            port=8554,
+            path="/live",
+        )
+    )
 
 
 async def async_setup_entry(
@@ -36,13 +57,15 @@ async def async_setup_entry(
     entry: HaPaneldConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
-    """Add the camera only where the panel describes its camera capability."""
+    """Add each camera the panel describes."""
 
     def factory(
         entry_id: str, session: PanelSession, descriptor: Mapping[str, Any]
-    ) -> NativeCamera | ScreenshotCamera:
+    ) -> NativeCamera | ScreenshotCamera | IntercomCamera:
         if descriptor["channel"] == "screenshot":
             return ScreenshotCamera(entry_id, session, descriptor)
+        if descriptor["channel"] == "intercom":
+            return IntercomCamera(entry, session, descriptor)
         return NativeCamera(entry, session, descriptor)
 
     async_setup_native_platform(
@@ -110,6 +133,55 @@ class ScreenshotCamera(NativeEntity, Camera):
         super().async_entity_id_changed(old_entity_id)
 
 
+class IntercomCamera(NativeEntity, Camera):
+    """The voice of a panel without a camera.
+
+    Home Assistant can only talk through a camera entity, so such a panel has one
+    for a call to name. It has no picture, so it is hidden and offers none.
+    """
+
+    _attr_entity_registry_visible_default = False
+
+    def __init__(
+        self,
+        entry: HaPaneldConfigEntry,
+        session: PanelSession,
+        descriptor: Mapping[str, Any],
+    ) -> None:
+        NativeEntity.__init__(self, entry.entry_id, session, descriptor)
+        Camera.__init__(self)
+        self._entry = entry
+
+    @property
+    def camera_entity_capabilities(self) -> Any:
+        """Offer to talk: a panel describes this only when it can play a caller."""
+        return CameraEntityCapabilities(two_way_audio=True)
+
+    @property
+    def supported_features(self) -> CameraEntityFeature:
+        """Withdraw the stream's providers while the panel is away."""
+        return CameraEntityFeature.STREAM if self.available else CameraEntityFeature(0)
+
+    async def stream_source(self) -> str | None:
+        """Resolve the panel's current address."""
+        return _rtsp_url(self._entry) if self.available else None
+
+    async def async_create_stream(self) -> Stream | None:
+        """Open no video stream: it would wait for a picture and then give up."""
+        return None
+
+    async def async_camera_image(
+        self, width: int | None = None, height: int | None = None
+    ) -> bytes | None:
+        """Give no picture."""
+        return None
+
+    @callback
+    def async_entity_id_changed(self, old_entity_id: str) -> None:
+        """Opt this class's lifecycle override in to in-place renames too."""
+        super().async_entity_id_changed(old_entity_id)
+
+
 class NativeCamera(NativeEntity, Camera):
     """Snapshots and RTSP media from the currently verified panel address."""
 
@@ -168,6 +240,16 @@ class NativeCamera(NativeEntity, Camera):
             features |= CameraEntityFeature.STREAM
         return features
 
+    @property
+    def camera_entity_capabilities(self) -> Any:
+        """Offer to talk while the panel's app plays a caller and it has a speaker."""
+        session = self.session
+        return CameraEntityCapabilities(
+            two_way_audio=session is not None
+            and FEATURE_TALK_BACK in session.features
+            and "media" in session.descriptors
+        )
+
     def _media_identity(self) -> tuple[int, PanelSession | None, str]:
         return (
             self._media_generation,
@@ -194,14 +276,7 @@ class NativeCamera(NativeEntity, Camera):
         """Resolve only the integration's current panel, never a reported URL."""
         if not self.available or not self.is_on:
             return None
-        return str(
-            URL.build(
-                scheme="rtsp",
-                host=self._entry.runtime_data.client.address.host,
-                port=8554,
-                path="/live",
-            )
-        )
+        return _rtsp_url(self._entry)
 
     async def async_create_stream(self) -> Stream | None:
         """Do not reuse an old stream or complete creation across a privacy stop."""

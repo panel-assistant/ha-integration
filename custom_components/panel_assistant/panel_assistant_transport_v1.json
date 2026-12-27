@@ -673,6 +673,14 @@
       "attributes": []
     },
     {
+      "channel": "intercom",
+      "family": null,
+      "platform": "camera",
+      "translation_key": "intercom",
+      "unique_suffix": "intercom",
+      "attributes": []
+    },
+    {
       "channel": "screenshot",
       "family": null,
       "platform": "camera",

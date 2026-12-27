@@ -106,6 +106,9 @@ FEATURE_VOICE_TIMERS: Final = "voice_timers_v1"
 # A panel stating this waits, silent, for Panel Assistant to pick which panel of
 # its area answers a wake word they share (see ``best_heard.py``).
 FEATURE_WAKE_CLAIM: Final = "wake_claim_v1"
+# A panel stating this plays what a caller says on its camera's own stream, when
+# it has a speaker: the talk-back track an ONVIF client asks for (see ``camera.py``).
+FEATURE_TALK_BACK: Final = "talk_back_v1"
 # The one managed-profiles version this integration implements. A panel that
 # offers it is granted it in the hello result as ``managed_profiles``.
 MANAGED_PROFILES_VERSION: Final = 1

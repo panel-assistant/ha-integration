@@ -249,6 +249,9 @@
       "camera": {
         "name": "攝影機"
       },
+      "intercom": {
+        "name": "Intercom"
+      },
       "screenshot": {
         "name": "螢幕截圖"
       }

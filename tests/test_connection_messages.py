@@ -34,7 +34,7 @@ from custom_components.panel_assistant.entity_filter_transport import (
 
 from .connection_messages import CONTRACT_FILE, MESSAGES, PREFIX, differences
 
-SHA256 = "82aa13b1dbe9e38d28e6305bec48d6545a05f39fe24d09ceccdd3355c46a9296"
+SHA256 = "7cc8cd497aa6b383f0a31e6bbb61c070287cda25f436608bea480259b1f5f244"
 
 SCHEMAS: dict[str, Any] = {
     protocol.COMMAND_HELLO: protocol.HELLO_SCHEMA,
@@ -89,6 +89,7 @@ def test_the_version_vocabulary_and_limits_are_the_shared_ones() -> None:
         protocol.FEATURE_NOTIFICATION_CAMERA,
         protocol.FEATURE_VOICE_TIMERS,
         protocol.FEATURE_WAKE_CLAIM,
+        protocol.FEATURE_TALK_BACK,
     }
     assert MESSAGES["outcomes"] == list(protocol.OUTCOMES)
     assert MESSAGES["outcome_codes"] == sorted(CONTRACT["outcome_codes"])

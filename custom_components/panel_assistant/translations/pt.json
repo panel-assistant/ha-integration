@@ -249,6 +249,9 @@
       "camera": {
         "name": "Câmara"
       },
+      "intercom": {
+        "name": "Intercom"
+      },
       "screenshot": {
         "name": "Captura de ecrã"
       }
