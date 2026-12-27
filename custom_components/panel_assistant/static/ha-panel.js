@@ -13637,13 +13637,34 @@ var qn = class {
 	function a(e) {
 		return !!(e && e.classList && typeof e.classList.contains == "function" && e.classList.contains("card"));
 	}
-	function o(e) {
+	function o(t, n) {
+		if (e.getComputedStyle) {
+			var r = e.getComputedStyle(t), i = parseFloat(r.columnGap) || 0, a = Math.floor((t.clientWidth + i) / (parseFloat(r.columnWidth) + i));
+			if (a > 1) {
+				var o = parseFloat(e.getComputedStyle(n[0]).marginBottom) || 0, s = 0, c = 0;
+				n.forEach(function(e) {
+					e.offsetHeight && (s += e.offsetHeight + o, c = Math.max(c, e.offsetHeight + o));
+				});
+				var l = t.offsetHeight;
+				if (!(l <= (s + (a - 1) * c) / a + 1)) {
+					var u = [
+						a,
+						s,
+						c
+					].join();
+					t._laidOut !== u + "," + l && (t.style.minHeight = l + "px", t.style.columns = "auto", t.offsetHeight, t.style.columns = "", t.style.minHeight = "", t._laidOut = u + "," + t.offsetHeight);
+				}
+			}
+		}
+	}
+	function s(e) {
 		var t = Array.prototype.filter.call(e.children, function(e) {
 			return a(e) && e.style.display !== "none";
 		});
 		if (t.forEach(function(e) {
 			e.style.position = "", e.style.top = "";
 		}), !(t.length < 2)) {
+			o(e, t);
 			var n = {};
 			t.forEach(function(e) {
 				var t = e.getBoundingClientRect();
@@ -13669,7 +13690,7 @@ var qn = class {
 			}
 		}
 	}
-	function s(t, n) {
+	function c(t, n) {
 		var r = typeof e.ResizeObserver == "function" ? new e.ResizeObserver(function() {
 			n();
 		}) : null;
@@ -13685,27 +13706,27 @@ var qn = class {
 			}), n();
 		}).observe(t, { childList: !0 });
 	}
-	function c(t) {
+	function l(t) {
 		var a = typeof t == "string" ? t : null;
 		if (a !== null && n[a]) return n[a];
-		var c = a === null ? t : e.document && e.document.getElementById(a);
-		if (!c || !c.children) return null;
-		if (r && r.has(c)) return a !== null && (n[a] = r.get(c)), r.get(c);
+		var o = a === null ? t : e.document && e.document.getElementById(a);
+		if (!o || !o.children) return null;
+		if (r && r.has(o)) return a !== null && (n[a] = r.get(o)), r.get(o);
 		var l = null, u = !1;
 		function d() {
 			l !== null && (e.clearTimeout(l), l = null), u || (u = !0, i(function() {
-				u = !1, o(c), l = e.setTimeout(function() {
-					l = null, o(c);
+				u = !1, s(o), l = e.setTimeout(function() {
+					l = null, s(o);
 				}, 120);
 			}));
 		}
-		a !== null && (n[a] = d), r && r.set(c, d), s(c, d);
+		a !== null && (n[a] = d), r && r.set(o, d), c(o, d);
 		var f = e.document && e.document.fonts;
 		return f && f.ready && typeof f.ready.then == "function" && f.ready.then(d), d(), d;
 	}
 	return {
-		attach: c,
-		normalize: o
+		attach: l,
+		normalize: s
 	};
 })(globalThis, !1);
 // src/tab-bar.mjs

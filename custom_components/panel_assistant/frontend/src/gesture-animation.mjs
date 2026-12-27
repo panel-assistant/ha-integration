@@ -1,4 +1,4 @@
-// Synced by sync-widgets.mjs from panel-assistant/android at 962e08e9af9f89f081404c64ed93f081725a0765. Do not edit.
+// Synced by sync-widgets.mjs from panel-assistant/android at cd377275d308f63c465c0684ca036f3a6700d808. Do not edit.
 // How each configurable gesture is done, as a short looping drawing of a panel: one definition keyed by
 // trigger id, shared by this app's Configure page and Panel Assistant's All panels Gestures card (Panel
 // Assistant's frontend copies this file byte for byte with sync-widgets.mjs). The motion is the gx-* rules in

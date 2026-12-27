@@ -1,4 +1,4 @@
-// Synced by sync-widgets.mjs from panel-assistant/android at 962e08e9af9f89f081404c64ed93f081725a0765. Do not edit.
+// Synced by sync-widgets.mjs from panel-assistant/android at cd377275d308f63c465c0684ca036f3a6700d808. Do not edit.
 // Keep the first card in each CSS-masonry column on one top edge. Safari can retain a stale
 // fragment origin after asynchronous card hydration, so the correction re-runs whenever the
 // container's own cards change: a card added or removed, a card shown, hidden or resized, or the
@@ -21,6 +21,37 @@ var CardColumnAlignment = (function (global, panel) {
       node.classList.contains("card"));
   }
 
+  // WebKit never makes a wall shorter than the tallest card it has held. When that card shrinks, as
+  // cards measured in a zero-width frame do, the rest pile up in too few columns. Cards kept in order
+  // always fit within an even share plus (n - 1) / n of the tallest card, so a taller wall is stale
+  // and is laid out again. Its height is held meanwhile, or a page scrolled to the end would jump.
+  // WebKit also balances some walls poorly from the start; one that did not improve is left alone until
+  // its cards or its height change.
+  function rebalance(root, cards) {
+    if (!global.getComputedStyle) return;
+    var wall = global.getComputedStyle(root);
+    var gap = parseFloat(wall.columnGap) || 0;
+    var count = Math.floor((root.clientWidth + gap) / (parseFloat(wall.columnWidth) + gap));
+    if (!(count > 1)) return;
+    var margin = parseFloat(global.getComputedStyle(cards[0]).marginBottom) || 0;
+    var total = 0, tallest = 0;
+    cards.forEach(function (card) {
+      if (!card.offsetHeight) return;
+      total += card.offsetHeight + margin;
+      tallest = Math.max(tallest, card.offsetHeight + margin);
+    });
+    var height = root.offsetHeight;
+    if (height <= (total + (count - 1) * tallest) / count + 1) return;
+    var cardSizes = [count, total, tallest].join();
+    if (root._laidOut === cardSizes + "," + height) return;
+    root.style.minHeight = height + "px";
+    root.style.columns = "auto";
+    void root.offsetHeight;
+    root.style.columns = "";
+    root.style.minHeight = "";
+    root._laidOut = cardSizes + "," + root.offsetHeight;
+  }
+
   function normalize(root) {
     var cards = Array.prototype.filter.call(root.children, function (node) {
       return isCard(node) && node.style.display !== "none";
@@ -30,6 +61,7 @@ var CardColumnAlignment = (function (global, panel) {
       card.style.top = "";
     });
     if (cards.length < 2) return;
+    rebalance(root, cards);
 
     var columns = {};
     cards.forEach(function (card) {
