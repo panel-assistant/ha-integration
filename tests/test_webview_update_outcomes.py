@@ -430,7 +430,7 @@ async def test_unfinished_webview_names_the_webview_and_the_installed_app(
 async def test_recovered_webview_attempt_names_the_webview_after_a_restart(
     hass: HomeAssistant,
 ) -> None:
-    from custom_components.panel_assistant.repairs_failure import (
+    from custom_components.panel_assistant.failure_restore import (
         async_restore_update_failure,
     )
 
@@ -463,7 +463,7 @@ async def test_plain_update_failure_keeps_the_update_wording(
 async def test_adb_authorization_update_repair_comes_back_as_itself_after_a_restart(
     hass: HomeAssistant,
 ) -> None:
-    from custom_components.panel_assistant.repairs_failure import (
+    from custom_components.panel_assistant.failure_restore import (
         async_restore_update_failure,
     )
     from custom_components.panel_assistant.update_errors import adb_authorization_error

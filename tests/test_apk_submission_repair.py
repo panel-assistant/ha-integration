@@ -41,6 +41,9 @@ from custom_components.panel_assistant.const import (
     DOMAIN,
 )
 from custom_components.panel_assistant.failure_reports import async_support_report
+from custom_components.panel_assistant.failure_restore import (
+    async_restore_update_failure,
+)
 from custom_components.panel_assistant.failure_store import (
     _DATA_KEY,
     async_setup_update_pending,
@@ -57,7 +60,6 @@ from custom_components.panel_assistant.identity_records import (
 from custom_components.panel_assistant.issue_ids import panel_failure_issue_id
 from custom_components.panel_assistant.repairs_failure import (
     async_failure_events,
-    async_restore_update_failure,
 )
 from custom_components.panel_assistant.status import PanelStatus
 from custom_components.panel_assistant.update_coordinator import PanelUpdateSnapshot

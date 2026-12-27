@@ -15,10 +15,12 @@ from homeassistant.helpers.translation import async_get_translations
 from homeassistant.setup import async_setup_component
 
 from custom_components.panel_assistant.const import DOMAIN, update_unique_id
+from custom_components.panel_assistant.failure_restore import (
+    async_restore_update_failure,
+)
 from custom_components.panel_assistant.repairs_failure import (
     async_failure_events,
     async_refresh_update_failure_name,
-    async_restore_update_failure,
 )
 from tests.test_support_report_send import report_field
 
