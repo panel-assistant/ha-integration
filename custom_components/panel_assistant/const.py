@@ -157,6 +157,8 @@ CONF_DEVICE_SETUP_AWAITS = "device_setup_awaits"
 # cleared a Repair for an unfinished WebView step alone. That transaction does
 # not raise the Repair again; any other one does.
 CONF_WEBVIEW_DISMISSED = "webview_dismissed"
+# The physical target bound to the entry when the owner confirms removal.
+CONF_REMOVAL_TARGET = "removal_target"
 # Durable mirror of the panel's bounded WebView rollback ownership record,
 # retained across app uninstall until Remove from this panel settles rollback.
 CONF_WEBVIEW_OWNERSHIP = "webview_ownership"
