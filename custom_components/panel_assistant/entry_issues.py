@@ -18,14 +18,14 @@ from homeassistant.helpers.dispatcher import async_dispatcher_connect
 
 from .const import DOMAIN, help_url
 from .failure_issues import failure_help_topic
-from .failure_store import async_update_failure_entry_ids
-from .issue_ids import ISSUE_INSTALLER_FAILURE, panel_failure_issue_id
-from .repairs_failure import (
+from .failure_restore import (
     async_delete_ended_failures,
-    async_delete_issue_and_report,
     async_restore_install_failures,
     async_restore_update_failure,
 )
+from .failure_store import async_update_failure_entry_ids
+from .issue_ids import ISSUE_INSTALLER_FAILURE, panel_failure_issue_id
+from .repairs_failure import async_delete_issue_and_report
 from .repairs_permission import permission_issue_id
 from .repairs_proximity import proximity_issue_id
 from .repairs_root import root_issue_id

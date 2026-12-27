@@ -33,6 +33,9 @@ from custom_components.panel_assistant.client_errors import (
 )
 from custom_components.panel_assistant.const import DOMAIN
 from custom_components.panel_assistant.failure_reports import async_support_report
+from custom_components.panel_assistant.failure_restore import (
+    async_restore_update_failure,
+)
 from custom_components.panel_assistant.failure_store import (
     _DATA_KEY,
     UpdateReportStorageError,
@@ -48,7 +51,6 @@ from custom_components.panel_assistant.repairs_failure import (
     async_failure_events,
     async_record_apk_submission,
     async_record_update_failure,
-    async_restore_update_failure,
 )
 from custom_components.panel_assistant.saved_updates import saved_apk_update
 from custom_components.panel_assistant.status import PanelStatus
