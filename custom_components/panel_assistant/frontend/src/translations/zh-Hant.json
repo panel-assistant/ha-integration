@@ -1054,6 +1054,7 @@
     "androidSettings": "Android 設定",
     "capturing": "正在擷取螢幕畫面…",
     "tapHint": "按一下圖片，就會在面板上點按相同的位置。",
+    "tapKeys": "使用方向鍵移動十字標記，按住 Shift 可小幅移動。按 Enter 鍵就會在面板上點按相同的位置。",
     "viewOnlyHint": "這部面板支援查看螢幕畫面，但無法接收點按。",
     "shotFailed": "面板未傳送螢幕截圖。請嘗試選取「重新整理」。",
     "sendingTap": "正在傳送點按操作…",

@@ -1054,6 +1054,7 @@
     "androidSettings": "Android-innstillinger",
     "capturing": "Tar skjermbilde…",
     "tapHint": "Klikk i bildet for å trykke på samme sted på panelet.",
+    "tapKeys": "Flytt krysset med piltastene, eller hold Shift nede for små steg. Trykk på Enter for å trykke på samme sted på panelet.",
     "viewOnlyHint": "Dette panelet kan vise skjermen, men kan ikke motta trykk.",
     "shotFailed": "Panelet sendte ikke noe skjermbilde. Prøv å velge Oppdater.",
     "sendingTap": "Sender trykk…",

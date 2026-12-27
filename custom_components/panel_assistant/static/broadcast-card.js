@@ -735,27 +735,31 @@ function f(e, t, n) {
 function p(e, t) {
 	e.disabled !== !!t && (e.disabled = !!t);
 }
-function m(e, t, n, r, i) {
+function m(e, t) {
+	let n = new Set(t);
+	for (let t of Array.from(e.children)) n.has(t) || e.removeChild(t);
+	t.forEach((t, n) => {
+		e.children[n] !== t && e.insertBefore(t, e.children[n] ?? null);
+	});
+}
+function h(e, t, n, r, i) {
 	let a = /* @__PURE__ */ new Map();
 	for (let t of e.children) t.rowKey !== void 0 && a.set(t.rowKey, t);
 	let o = t.map((e) => {
 		let t = n(e), o = r(e), s = a.get(t);
 		return a.delete(t), s && s.rowSignature === o || (s = i(e, () => s.item), s.rowKey = t, s.rowSignature = o), s.item = e, s;
-	}), s = new Set(o);
-	for (let t of Array.from(e.children)) s.has(t) || e.removeChild(t);
-	return o.forEach((t, n) => {
-		e.children[n] !== t && e.insertBefore(t, e.children[n] ?? null);
-	}), o;
+	});
+	return m(e, o), o;
 }
 // src/dom-build.mjs
-function h(e, t, n) {
+function g(e, t, n) {
 	let r = document.createElement(e);
 	return t !== void 0 && (r.textContent = t), n && r.setAttribute("class", n), r;
 }
 // src/broadcast-audio.mjs
-var g = 16e3;
-g * .04;
-function _(e, t) {
+var _ = 16e3;
+_ * .04;
+function v(e, t) {
 	let n = 0, r = 0, i = 0;
 	return (a) => {
 		let o = [];
@@ -768,7 +772,7 @@ function _(e, t) {
 		return Int16Array.from(o);
 	};
 }
-function v(e = 640) {
+function y(e = 640) {
 	let t = new Int16Array(e), n = 0;
 	return {
 		push(r) {
@@ -782,7 +786,7 @@ function v(e = 640) {
 		}
 	};
 }
-function y(e, t = /* @__PURE__ */ new Int16Array()) {
+function b(e, t = /* @__PURE__ */ new Int16Array()) {
 	let n = new Uint8Array(1 + t.length * 2);
 	n[0] = e;
 	let r = new DataView(n.buffer);
@@ -798,25 +802,25 @@ Object.freeze({
 		NAME_SVG: "62d6cba58c86fd2fe160822da9e8eeb09e1a2157738e63ffb2305c5a87208568"
 	}
 });
-var b = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"24 32 60 45\">\n<path d=\"M28,32 h52 a4,4 0 0 1 4,4 v37 a4,4 0 0 1 -4,4 h-52 a4,4 0 0 1 -4,-4 v-37 a4,4 0 0 1 4,-4 z\" fill=\"#607D8B\"/>\n<path d=\"M29,35 h50 a2,2 0 0 1 2,2 v35 a2,2 0 0 1 -2,2 h-50 a2,2 0 0 1 -2,-2 v-35 a2,2 0 0 1 2,-2 z\" fill=\"#10284A\" stroke=\"#CFD8DC\" stroke-width=\"1\"/>\n<g transform=\"translate(42.00,42.50) scale(0.1000)\">\n<path fill=\"#F2F4F9\" d=\"M240 224.813C240 233.063 233.25 239.813 225 239.813H15C6.75 239.813 0 233.063 0 224.813V134.813C0 126.563 4.77 115.043 10.61 109.203L109.39 10.423C115.22 4.59304 124.77 4.59304 130.6 10.423L229.39 109.213C235.22 115.043 240 126.573 240 134.823V224.823V224.813Z\"/>\n<path fill=\"#18BCF2\" d=\"M229.39 109.203L130.61 10.423C124.78 4.59304 115.23 4.59304 109.4 10.423L10.61 109.203C4.78 115.033 0 126.563 0 134.813V224.813C0 233.063 6.75 239.813 15 239.813H107.27L66.64 199.183C64.55 199.903 62.32 200.313 60 200.313C48.7 200.313 39.5 191.113 39.5 179.813C39.5 168.513 48.7 159.313 60 159.313C71.3 159.313 80.5 168.513 80.5 179.813C80.5 182.143 80.09 184.373 79.37 186.463L111 218.093V102.213C104.2 98.873 99.5 91.893 99.5 83.823C99.5 72.523 108.7 63.323 120 63.323C131.3 63.323 140.5 72.523 140.5 83.823C140.5 91.893 135.8 98.873 129 102.213V183.483L160.46 152.023C159.84 150.063 159.5 147.983 159.5 145.823C159.5 134.523 168.7 125.323 180 125.323C191.3 125.323 200.5 134.523 200.5 145.823C200.5 157.123 191.3 166.323 180 166.323C177.5 166.323 175.12 165.853 172.91 165.033L129 208.943V239.823H225C233.25 239.823 240 233.073 240 224.823V134.823C240 126.573 235.23 115.053 229.39 109.213V109.203Z\"/>\n</g>\n</svg>\n", x = "panel-assistant-broadcast", S = [
+var x = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"24 32 60 45\">\n<path d=\"M28,32 h52 a4,4 0 0 1 4,4 v37 a4,4 0 0 1 -4,4 h-52 a4,4 0 0 1 -4,-4 v-37 a4,4 0 0 1 4,-4 z\" fill=\"#607D8B\"/>\n<path d=\"M29,35 h50 a2,2 0 0 1 2,2 v35 a2,2 0 0 1 -2,2 h-50 a2,2 0 0 1 -2,-2 v-35 a2,2 0 0 1 2,-2 z\" fill=\"#10284A\" stroke=\"#CFD8DC\" stroke-width=\"1\"/>\n<g transform=\"translate(42.00,42.50) scale(0.1000)\">\n<path fill=\"#F2F4F9\" d=\"M240 224.813C240 233.063 233.25 239.813 225 239.813H15C6.75 239.813 0 233.063 0 224.813V134.813C0 126.563 4.77 115.043 10.61 109.203L109.39 10.423C115.22 4.59304 124.77 4.59304 130.6 10.423L229.39 109.213C235.22 115.043 240 126.573 240 134.823V224.823V224.813Z\"/>\n<path fill=\"#18BCF2\" d=\"M229.39 109.203L130.61 10.423C124.78 4.59304 115.23 4.59304 109.4 10.423L10.61 109.203C4.78 115.033 0 126.563 0 134.813V224.813C0 233.063 6.75 239.813 15 239.813H107.27L66.64 199.183C64.55 199.903 62.32 200.313 60 200.313C48.7 200.313 39.5 191.113 39.5 179.813C39.5 168.513 48.7 159.313 60 159.313C71.3 159.313 80.5 168.513 80.5 179.813C80.5 182.143 80.09 184.373 79.37 186.463L111 218.093V102.213C104.2 98.873 99.5 91.893 99.5 83.823C99.5 72.523 108.7 63.323 120 63.323C131.3 63.323 140.5 72.523 140.5 83.823C140.5 91.893 135.8 98.873 129 102.213V183.483L160.46 152.023C159.84 150.063 159.5 147.983 159.5 145.823C159.5 134.523 168.7 125.323 180 125.323C191.3 125.323 200.5 134.523 200.5 145.823C200.5 157.123 191.3 166.323 180 166.323C177.5 166.323 175.12 165.853 172.91 165.033L129 208.943V239.823H225C233.25 239.823 240 233.073 240 224.823V134.823C240 126.573 235.23 115.053 229.39 109.213V109.203Z\"/>\n</g>\n</svg>\n", S = "panel-assistant-broadcast", C = [
 	"__panelAssistantWebView",
 	"__panelMicrophone",
 	"__panelMicrophoneState",
 	"__panelNotifications",
 	"__panelNotificationAdmission",
 	"haPaneldV2"
-], C = 3 * g / 640, w = 15e3, T = {
+], w = 3 * _ / 640, T = 15e3, E = {
 	heard: "resultPlayed",
 	played: "resultSent",
 	muted: "resultMuted",
 	offline: "resultOffline",
 	interrupted: "resultInterrupted",
 	failed: "resultFailed"
-}, E = 1e4, D = {
+}, D = 1e4, O = {
 	busy: "panelBusy",
 	muted: "panelMuted",
 	touch: "nothingSent"
-}, O = /* @__PURE__ */ new Set(["heard", "played"]), k = (e) => `url('data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">${e}</svg>`)}')`, A = k("<rect x=\"9\" y=\"2.5\" width=\"6\" height=\"11.5\" rx=\"3\" /><path d=\"M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3.5\" fill=\"none\" stroke=\"#000\" stroke-width=\"2\" stroke-linecap=\"round\"/>"), j = k("<path d=\"M5 12.5l4.5 4.5L19 7\" fill=\"none\" stroke=\"#000\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"), M = `<style>
+}, k = /* @__PURE__ */ new Set(["heard", "played"]), A = (e) => `url('data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">${e}</svg>`)}')`, j = A("<rect x=\"9\" y=\"2.5\" width=\"6\" height=\"11.5\" rx=\"3\" /><path d=\"M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3.5\" fill=\"none\" stroke=\"#000\" stroke-width=\"2\" stroke-linecap=\"round\"/>"), M = A("<path d=\"M5 12.5l4.5 4.5L19 7\" fill=\"none\" stroke=\"#000\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"), N = `<style>
   :host{--line:var(--divider-color,rgba(127,127,127,.4));--fill:var(--primary-color);--live:var(--error-color)}
   @supports (color:color-mix(in srgb,red 10%,blue)){:host{--fill:color-mix(in srgb,var(--primary-color) 80%,#000);--live:color-mix(in srgb,var(--error-color) 88%,#000)}}
   .head{display:flex;align-items:center;gap:10px;padding:14px 16px 0;color:var(--primary-text-color)}
@@ -836,7 +840,7 @@ var b = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"24 32 60 45\">\n<pa
   #areas button[aria-pressed=false]:disabled{border-style:dashed;opacity:.7}
   .tick{flex:none;display:grid;place-items:center;box-sizing:border-box;width:22px;height:22px;border:2px solid var(--line);border-radius:50%}
   [aria-pressed=true] .tick{background:var(--fill);border-color:var(--fill)}
-  [aria-pressed=true] .tick::before{content:"";width:14px;height:14px;background:var(--text-primary-color,#fff);-webkit-mask:${j} center/contain no-repeat;mask:${j} center/contain no-repeat}
+  [aria-pressed=true] .tick::before{content:"";width:14px;height:14px;background:var(--text-primary-color,#fff);-webkit-mask:${M} center/contain no-repeat;mask:${M} center/contain no-repeat}
   .words{min-width:0;overflow-wrap:anywhere}
   .words span,.words small{display:block}
   .words small{font-size:12px;color:var(--secondary-text-color)}
@@ -844,7 +848,7 @@ var b = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"24 32 60 45\">\n<pa
   .words .dot::before{content:"";display:inline-block;width:7px;height:7px;margin-inline-end:5px;border-radius:50%;background:var(--warning-color)}
   .words .dot.lost::before{background:var(--error-color)}
   #talk{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:52px;padding:0 20px;border:0;border-radius:999px;background:var(--fill);color:var(--text-primary-color,#fff);font-size:16px;font-weight:500;transition:background-color .15s;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
-  #talk::before{content:"";flex:none;width:24px;height:24px;background:currentColor;-webkit-mask:${A} center/contain no-repeat;mask:${A} center/contain no-repeat}
+  #talk::before{content:"";flex:none;width:24px;height:24px;background:currentColor;-webkit-mask:${j} center/contain no-repeat;mask:${j} center/contain no-repeat}
   #talk.starting,#talk.finishing{opacity:.7}
   #talk.live{background:var(--live);animation:ring 1.3s ease-out infinite}
   @keyframes ring{from{box-shadow:0 0 0 0 var(--live)}to{box-shadow:0 0 0 10px transparent}}
@@ -862,19 +866,19 @@ var b = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"24 32 60 45\">\n<pa
   .spoken{position:absolute;width:1px;height:1px;margin:0!important;padding:0;overflow:hidden;clip-path:inset(50%)}
 </style>
 <ha-card id="card">
-  <div class="head"><span class="mark" aria-hidden="true">${b}</span><span id="title"></span></div>
+  <div class="head"><span class="mark" aria-hidden="true">${x}</span><span id="title"></span></div>
   <div class="box">
     <div id="areas" role="group"></div>
     <button id="talk" type="button"></button>
     <p id="status" aria-live="polite"></p><ul id="results" class="spoken" aria-live="polite"></ul>
   </div>
-</ha-card>`, N = () => S.some((e) => e in window), P = (e) => window.haPaneldV2?.postMessage(JSON.stringify({ type: e })), F = () => window.isSecureContext && !!navigator.mediaDevices?.getUserMedia, I = null;
-function L(e) {
-	I === e && (I = null, e.asked && P("broadcastStop")), e.processor && (e.processor.onaudioprocess = null, e.processor.disconnect());
+</ha-card>`, P = () => C.some((e) => e in window), F = (e) => window.haPaneldV2?.postMessage(JSON.stringify({ type: e })), I = () => window.isSecureContext && !!navigator.mediaDevices?.getUserMedia, L = null;
+function R(e) {
+	L === e && (L = null, e.asked && F("broadcastStop")), e.processor && (e.processor.onaudioprocess = null, e.processor.disconnect());
 	for (let t of e.stream?.getTracks() ?? []) t.stop();
 	e.context?.close().catch(() => {}), e.processor = e.stream = e.context = null;
 }
-var R = class extends HTMLElement {
+var z = class extends HTMLElement {
 	#e;
 	#t;
 	#n = [];
@@ -925,7 +929,7 @@ var R = class extends HTMLElement {
 		};
 	}
 	constructor() {
-		super(), this.attachShadow({ mode: "open" }), this.shadowRoot.innerHTML = M;
+		super(), this.attachShadow({ mode: "open" }), this.shadowRoot.innerHTML = N;
 		let e = this.#h("talk");
 		e.addEventListener("pointerdown", (t) => {
 			t.button === 0 && (t.preventDefault(), e.setPointerCapture(t.pointerId), this.#O(t.pointerId));
@@ -960,14 +964,14 @@ var R = class extends HTMLElement {
 		this.#F(), this.#m && this.#_("removeEventListener"), this.#m = !1, clearTimeout(this.#l);
 	}
 	#g() {
-		this.#m || !this.#e || !this.isConnected || (this.#m = !0, this.#_("addEventListener"), this.#b(), P("broadcastQuery"));
+		this.#m || !this.#e || !this.isConnected || (this.#m = !0, this.#_("addEventListener"), this.#b(), F("broadcastQuery"));
 	}
 	#_(e) {
 		window.haPaneldV2?.[e]("message", this.#k), this.#e.connection[e]("ready", this.#b), this.#e.connection[e]("disconnected", this.#y), document[e]("visibilitychange", this.#v);
 		for (let t of ["pagehide", "blur"]) window[e](t, this.#F);
 	}
 	#v = () => {
-		document.visibilityState === "hidden" ? this.#F() : (P("broadcastQuery"), this.#d || this.#b());
+		document.visibilityState === "hidden" ? this.#F() : (F("broadcastQuery"), this.#d || this.#b());
 	};
 	#y = () => {
 		this.#d && this.#I(["connectionLost"]);
@@ -1002,7 +1006,7 @@ var R = class extends HTMLElement {
 		let n = this.#a, r = this.#p.get(e), i = r?.size === t.length && t.every((e) => r.has(e.id)), a = t.map((e) => ({
 			room: e,
 			result: i ? r.get(e.id) : e.available ? null : "offline"
-		})).filter(({ result: e }) => e), o = a.filter(({ result: e }) => !O.has(e)), s = (e) => n[T[e]];
+		})).filter(({ result: e }) => e), o = a.filter(({ result: e }) => !k.has(e)), s = (e) => n[E[e]];
 		return {
 			ended: i,
 			text: o.length ? o.length === t.length && o.every(({ result: e }) => e === o[0].result) ? s(o[0].result) : o.map(({ room: e, result: t }) => u(n.result, {
@@ -1013,7 +1017,7 @@ var R = class extends HTMLElement {
 		};
 	}
 	#T() {
-		return N() ? !!this.#c : F();
+		return P() ? !!this.#c : I();
 	}
 	#E() {
 		return this.#r && this.#C().length < 2;
@@ -1022,7 +1026,7 @@ var R = class extends HTMLElement {
 		return e.available && (this.#E() || !this.#u.has(this.#S(e)));
 	}
 	#O(e = null) {
-		if (this.#d || I || !this.#e || !this.#T()) return;
+		if (this.#d || L || !this.#e || !this.#T()) return;
 		let t = this.#x();
 		if (!t?.length) {
 			this.#b();
@@ -1040,24 +1044,24 @@ var R = class extends HTMLElement {
 				connection: r,
 				source: this.#c,
 				pending: [],
-				framer: v(),
+				framer: y(),
 				frames: 0,
 				maxSeconds: 60
-			}, this.#d.source ? (I = this.#d, this.#j(this.#d)) : (this.#d.context = new AudioContext(), this.#d.context.resume().catch(() => {}), this.#A(this.#d));
+			}, this.#d.source ? (L = this.#d, this.#j(this.#d)) : (this.#d.context = new AudioContext(), this.#d.context.resume().catch(() => {}), this.#A(this.#d));
 		}
 		this.#R();
 	}
 	#k = ({ data: e }) => {
 		let t = JSON.parse(e), n = this.#d;
-		if (t.type === "broadcastState") this.#c = t.room, clearTimeout(this.#l), !t.room && this.#m && (this.#l = setTimeout(() => P("broadcastQuery"), E)), this.#R();
+		if (t.type === "broadcastState") this.#c = t.room, clearTimeout(this.#l), !t.room && this.#m && (this.#l = setTimeout(() => F("broadcastQuery"), D)), this.#R();
 		else if (!n?.asked) return;
 		else if (t.type === "broadcastTalk" && n.phase === "starting") {
 			if (t.ok) {
 				n.phase = "live", this.#R();
 				return;
 			}
-			I = null, this.#I([D[t.reason] ?? "startFailed"]);
-		} else t.type === "broadcastEnded" && n.phase === "live" && (I = null, this.#F());
+			L = null, this.#I([O[t.reason] ?? "startFailed"]);
+		} else t.type === "broadcastEnded" && n.phase === "live" && (L = null, this.#F());
 	};
 	async #A(e) {
 		try {
@@ -1067,10 +1071,10 @@ var R = class extends HTMLElement {
 				noiseSuppression: !0,
 				autoGainControl: !0
 			} }), this.#d !== e) {
-				L(e);
+				R(e);
 				return;
 			}
-			let { context: t } = e, n = _(t.sampleRate, g), r = e.processor = t.createScriptProcessor(4096, 1, 1), i = t.createGain();
+			let { context: t } = e, n = v(t.sampleRate, _), r = e.processor = t.createScriptProcessor(4096, 1, 1), i = t.createGain();
 			i.gain.value = 0, r.onaudioprocess = (t) => this.#M(e, n(t.inputBuffer.getChannelData(0))), t.createMediaStreamSource(e.stream).connect(r), r.connect(i), i.connect(t.destination);
 		} catch {
 			this.#d === e && this.#I(["microphoneFailed"]);
@@ -1082,26 +1086,26 @@ var R = class extends HTMLElement {
 			rooms: e.rooms.map((e) => e.id),
 			...e.source && { source: e.source }
 		}, { resubscribe: !1 }), e.subscription.catch((t) => {
-			this.#d === e && this.#I([D[t?.code] ?? "startFailed"]);
+			this.#d === e && this.#I([O[t?.code] ?? "startFailed"]);
 		});
 	}
 	#M(e, t) {
 		e.phase === "starting" && (e.phase = "live", this.#j(e), this.#R());
 		let n = e.framer.push(t);
-		e.frames += n.length, e.pending.push(...n), this.#N(e), e.pending.length > C && e.pending.splice(0, e.pending.length - C), e.frames * 640 >= e.maxSeconds * 16e3 && (this.#f = ["limitReached", { seconds: e.maxSeconds }], this.#F());
+		e.frames += n.length, e.pending.push(...n), this.#N(e), e.pending.length > w && e.pending.splice(0, e.pending.length - w), e.frames * 640 >= e.maxSeconds * 16e3 && (this.#f = ["limitReached", { seconds: e.maxSeconds }], this.#F());
 	}
 	#N(e) {
 		if (e.handler === void 0) return;
 		let { socket: t } = e.connection;
-		for (let n of e.pending.splice(0)) t.send(y(e.handler, n));
-		e.phase === "finishing" && t.send(y(e.handler));
+		for (let n of e.pending.splice(0)) t.send(b(e.handler, n));
+		e.phase === "finishing" && t.send(b(e.handler));
 	}
 	#P(e, t) {
 		if (this.#d === e) {
-			if (t.kind === "ready") e.handler = t.handler, e.maxSeconds = t.max_seconds, e.source && (e.asked = !0, P("broadcastTalk")), this.#N(e);
+			if (t.kind === "ready") e.handler = t.handler, e.maxSeconds = t.max_seconds, e.source && (e.asked = !0, F("broadcastTalk")), this.#N(e);
 			else if (t.kind === "end" && Object.values(t.rooms).includes("unheard")) this.#I([e.frames * 640 < 16e3 ? "nothingSent" : "microphoneFailed"]);
 			else if (t.kind === "end") {
-				let n = (n) => e.rooms.includes(n) ? t.heard?.includes(n.id) ? "heard" : T[t.rooms[n.id]] ? t.rooms[n.id] : "failed" : "offline";
+				let n = (n) => e.rooms.includes(n) ? t.heard?.includes(n.id) ? "heard" : E[t.rooms[n.id]] ? t.rooms[n.id] : "failed" : "offline";
 				for (let { key: t, rooms: r } of e.groups) this.#p.set(t, new Map(r.map((e) => [e.id, n(e)])));
 				this.#I(this.#f);
 			}
@@ -1109,16 +1113,16 @@ var R = class extends HTMLElement {
 	}
 	#F = () => {
 		let e = this.#d;
-		e && e.phase !== "finishing" && (e.phase === "starting" ? this.#I(["nothingSent"]) : (e.phase = "finishing", L(e), e.pending.push(...e.framer.flush()), e.timer = setTimeout(() => this.#I(["noResult"]), w), this.#N(e), this.#R()));
+		e && e.phase !== "finishing" && (e.phase === "starting" ? this.#I(["nothingSent"]) : (e.phase = "finishing", R(e), e.pending.push(...e.framer.flush()), e.timer = setTimeout(() => this.#I(["noResult"]), T), this.#N(e), this.#R()));
 	};
 	#I(e) {
 		let t = this.#d;
-		this.#d = null, this.#f = e, clearTimeout(t.timer), L(t), t.subscription?.then((e) => e()).catch(() => {}), this.#R(), this.#b();
+		this.#d = null, this.#f = e, clearTimeout(t.timer), R(t), t.subscription?.then((e) => e()).catch(() => {}), this.#R(), this.#b();
 	}
 	#L() {
 		let e = this.#a;
 		if (!this.#d) {
-			if (!this.#T()) return N() ? e.panelApp : e.needsHttps;
+			if (!this.#T()) return P() ? e.panelApp : e.needsHttps;
 			if (!this.#f && !this.#o && this.#s) return e.roomsFailed;
 			let t = this.#x(), n = this.#f?.[0] === "pickRoom";
 			if ((!this.#f || n) && t?.length === 0) return this.#n.length && this.#o.length ? e.noneShown : e.noRooms;
@@ -1134,9 +1138,9 @@ var R = class extends HTMLElement {
 		d(this.#h("title"), this.#t ?? e.heading), f(this.#h("areas"), "aria-label", e.rooms);
 		let t = this.#C(), n = this.#E();
 		f(this.#h("card"), "class", n ? "compact" : null);
-		let r = m(this.#h("areas"), t, (e) => e.key, (e) => e.name, (e, t) => {
-			let n = h("button");
-			return n.setAttribute("type", "button"), n.words = h("span", void 0, "words"), n.line = h("small"), n.words.append(h("span", e.name), n.line), n.append(h("span", void 0, "tick"), n.words), n.addEventListener("click", () => {
+		let r = h(this.#h("areas"), t, (e) => e.key, (e) => e.name, (e, t) => {
+			let n = g("button");
+			return n.setAttribute("type", "button"), n.words = g("span", void 0, "words"), n.line = g("small"), n.words.append(g("span", e.name), n.line), n.append(g("span", void 0, "tick"), n.words), n.addEventListener("click", () => {
 				let { key: e, rooms: n } = t();
 				this.#d || this.#E() || !n.some((e) => e.available) || (this.#u.delete(e) || this.#u.add(e), this.#f = null, this.#p.clear(), this.#R());
 			}), n;
@@ -1154,21 +1158,21 @@ var R = class extends HTMLElement {
 			key: e.key,
 			...this.#w(e)
 		})).filter((e) => e.ended);
-		m(this.#h("results"), c, (e) => e.key, (e) => `${e.name}: ${e.text}`, (t) => h("li", u(e.result, {
+		h(this.#h("results"), c, (e) => e.key, (e) => `${e.name}: ${e.text}`, (t) => g("li", u(e.result, {
 			room: t.name,
 			result: t.text
 		})));
 	}
 };
 if (customElements.whenDefined("home-assistant").then(() => {
-	customElements.get(x) || customElements.define(x, R);
-}), window.customCards ??= [], !window.customCards.some((e) => e.type === x)) {
+	customElements.get(S) || customElements.define(S, z);
+}), window.customCards ??= [], !window.customCards.some((e) => e.type === S)) {
 	let { heading: e, description: t } = c("broadcast", document.documentElement?.lang);
 	window.customCards.push({
-		type: x,
+		type: S,
 		name: e,
 		description: t,
 		preview: !0
 	});
 }
-export { S as PANEL_APP_GLOBALS };
+export { C as PANEL_APP_GLOBALS };

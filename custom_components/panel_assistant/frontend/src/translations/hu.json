@@ -1054,6 +1054,7 @@
     "androidSettings": "Android-beállítások",
     "capturing": "Képernyőkép készítése…",
     "tapHint": "Kattints a képen arra a helyre, amelyet meg szeretnél érinteni a panelen.",
+    "tapKeys": "A keresztet a nyílbillentyűkkel mozgathatod, a Shift lenyomásával kis lépésekben. Az Enter megnyomásával azon a helyen érinted meg a panelt.",
     "viewOnlyHint": "Ez a panel meg tudja jeleníteni a képernyőképét, de nem fogad érintéseket.",
     "shotFailed": "A panel nem küldött képernyőképet. Próbáld megnyomni a Frissítés gombot.",
     "sendingTap": "Érintés küldése…",

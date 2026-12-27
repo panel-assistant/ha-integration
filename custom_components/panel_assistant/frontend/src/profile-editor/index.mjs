@@ -1,5 +1,5 @@
 import { autocompletion } from "@codemirror/autocomplete";
-import { defaultKeymap, history, historyKeymap, indentWithTab } from "@codemirror/commands";
+import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
 import {
   bracketMatching,
   defaultHighlightStyle,
@@ -114,7 +114,8 @@ export function create(parent, options = {}) {
       highlightActiveLine(),
       highlightSelectionMatches(),
       syntaxHighlighting(defaultHighlightStyle, { fallback: true }),
-      keymap.of([...defaultKeymap, ...searchKeymap, ...historyKeymap, indentWithTab]),
+      // Tab moves on to the next control, as it does everywhere else on the page; Ctrl+] and Ctrl+[ indent.
+      keymap.of([...defaultKeymap, ...searchKeymap, ...historyKeymap]),
       yaml(),
       autocompletion({
         override: [(context) => completeProfileSchemaValue(context, schemaFields)],

@@ -1054,6 +1054,7 @@
     "androidSettings": "Android-Einstellungen",
     "capturing": "Screenshot wird erstellt…",
     "tapHint": "Klicke auf das Bild, um an dieser Stelle auf das Panel zu tippen.",
+    "tapKeys": "Bewege das Kreuz mit den Pfeiltasten, mit gedrückter Umschalttaste in kleinen Schritten. Drücke die Eingabetaste, um an dieser Stelle auf das Panel zu tippen.",
     "viewOnlyHint": "Dieses Panel kann seinen Bildschirm anzeigen, aber keine Tippbefehle empfangen.",
     "shotFailed": "Das Panel hat keinen Screenshot gesendet. Wähle „Aktualisieren“ und versuche es erneut.",
     "sendingTap": "Tippbefehl wird gesendet…",

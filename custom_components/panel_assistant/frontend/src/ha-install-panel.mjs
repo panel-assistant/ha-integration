@@ -1,6 +1,7 @@
 import { frontendMessages, frontendLocale } from './frontend-localization.mjs';
 import { startReleaseHandoff } from './ha-release-handoff.mjs';
 import { fetchReleaseCatalog } from './release-catalog.mjs';
+import { keepFocus } from './keep-focus.mjs';
 import { appRem, APP_TEXT_BASE } from './page-base.mjs';
 import { BRAND_HTML, WIZARD_CSS, journeyHtml, renderJourney, versionText } from './wizard-look.mjs';
 
@@ -18,6 +19,8 @@ export class HaPaneldUsbInstallPanel extends HTMLElement {
   // Set while Home Assistant has not yet said which installer copy to open.
   #installerLookup;
   #transfer;
+  #letGo;
+  #retrying = false;
   // A finished transfer keeps answering a reloaded installer window until this
   // page goes away or a new transfer starts.
   #served;
@@ -54,7 +57,7 @@ export class HaPaneldUsbInstallPanel extends HTMLElement {
     }
     this.shadowRoot.querySelector('#start').addEventListener('click', () => this.#start());
     this.shadowRoot.querySelector('#cancel').addEventListener('click', () => this.#transfer?.cancel());
-    this.shadowRoot.querySelector('#retry').addEventListener('click', () => this.#loadCatalog());
+    this.shadowRoot.querySelector('#retry').addEventListener('click', () => { this.#retrying = true; this.#loadCatalog(); });
     this.shadowRoot.querySelector('#release').addEventListener('change', () => this.#render());
     this.#render();
   }
@@ -78,11 +81,11 @@ export class HaPaneldUsbInstallPanel extends HTMLElement {
     if (changed) this.#loadCatalog();
     this.#render();
   }
-  connectedCallback() { this.#loadCatalog(); }
+  connectedCallback() { this.#letGo ??= keepFocus(this.shadowRoot); this.#loadCatalog(); }
   // Home Assistant takes this page out of a tab hidden for five minutes. An
   // installer window that has its app still asks this one for its next steps, so
   // the served handoff goes on; it ends itself when that window closes.
-  disconnectedCallback() { this.#transfer?.cancel(); this.#catalogRequest?.abort(); this.#catalogRequest = undefined; }
+  disconnectedCallback() { this.#letGo?.(); this.#letGo = undefined; this.#transfer?.cancel(); this.#catalogRequest?.abort(); this.#catalogRequest = undefined; }
   async #loadCatalog() {
     this.#installerUrl = undefined;
     this.#installerLookup = undefined;
@@ -170,7 +173,12 @@ export class HaPaneldUsbInstallPanel extends HTMLElement {
     const catalog = this.shadowRoot.querySelector('#catalog-status');
     catalog.textContent = allowed && configured && this.#catalogState !== 'ready' ? this.#messages[this.#catalogState] : '';
     catalog.hidden = !catalog.textContent;
-    this.shadowRoot.querySelector('#retry').hidden = !allowed || !configured || !['catalogError', 'empty'].includes(this.#catalogState);
+    // Pressed, it stays in its place while the list loads, so it can be pressed again if that fails too.
+    const retry = this.shadowRoot.querySelector('#retry');
+    const loading = this.#catalogState === 'loading';
+    if (!loading) this.#retrying = false;
+    retry.disabled = loading;
+    retry.hidden = !allowed || !configured || !(loading ? this.#retrying : ['catalogError', 'empty'].includes(this.#catalogState));
     this.shadowRoot.querySelector('#cancel').hidden = !this.#transfer;
     const key = !allowed ? 'admin' : !configured ? 'unavailable' : this.#status;
     const status = this.shadowRoot.querySelector('#status');

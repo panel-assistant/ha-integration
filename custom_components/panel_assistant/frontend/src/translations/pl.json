@@ -1084,6 +1084,7 @@
     "androidSettings": "Ustawienia Androida",
     "capturing": "Tworzenie zrzutu ekranu…",
     "tapHint": "Kliknij obraz, aby stuknąć w odpowiednie miejsce na panelu.",
+    "tapKeys": "Przesuwaj krzyżyk klawiszami strzałek, a z wciśniętym klawiszem Shift małymi krokami. Naciśnij Enter, aby stuknąć w odpowiednie miejsce na panelu.",
     "viewOnlyHint": "Ten panel może wyświetlać obraz ekranu, ale nie przyjmuje zdalnych stuknięć.",
     "shotFailed": "Panel nie przesłał zrzutu ekranu. Spróbuj użyć przycisku Odśwież.",
     "sendingTap": "Wysyłanie stuknięcia…",

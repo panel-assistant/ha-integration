@@ -1054,6 +1054,7 @@
     "androidSettings": "Android-instellingen",
     "capturing": "Er wordt een schermafbeelding gemaakt…",
     "tapHint": "Klik op de afbeelding om op die plek op het paneel te tikken.",
+    "tapKeys": "Verplaats het kruis met de pijltjestoetsen, of houd Shift ingedrukt voor kleine stappen. Druk op Enter om op die plek op het paneel te tikken.",
     "viewOnlyHint": "Dit paneel kan zijn scherm weergeven, maar accepteert geen tikken op afstand.",
     "shotFailed": "Het paneel heeft geen schermafbeelding verstuurd. Probeer Vernieuwen.",
     "sendingTap": "Tik wordt verstuurd…",

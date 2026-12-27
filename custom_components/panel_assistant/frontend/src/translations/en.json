@@ -1087,6 +1087,7 @@
     "androidSettings": "Android settings",
     "capturing": "Capturing the screen…",
     "tapHint": "Click the picture to tap the panel there.",
+    "tapKeys": "Move the cross with the arrow keys, or hold Shift for small steps. Press Enter to tap the panel there.",
     "viewOnlyHint": "This panel can show its screen but cannot take taps.",
     "shotFailed": "The panel did not send a screenshot. Try Refresh.",
     "sendingTap": "Sending tap…",

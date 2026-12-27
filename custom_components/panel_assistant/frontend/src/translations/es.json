@@ -1054,6 +1054,7 @@
     "androidSettings": "Ajustes de Android",
     "capturing": "Capturando la pantalla…",
     "tapHint": "Haz clic en la imagen para tocar ese punto en el panel.",
+    "tapKeys": "Mueve la cruz con las teclas de flecha, o mantén pulsada Mayús para avanzar poco a poco. Pulsa Intro para tocar ese punto en el panel.",
     "viewOnlyHint": "Este panel puede mostrar su pantalla, pero no admite toques remotos.",
     "shotFailed": "El panel no envió ninguna captura de pantalla. Prueba a seleccionar «Actualizar».",
     "sendingTap": "Enviando toque…",

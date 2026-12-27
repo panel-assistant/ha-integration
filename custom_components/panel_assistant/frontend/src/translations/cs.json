@@ -1069,6 +1069,7 @@
     "androidSettings": "Nastavení Androidu",
     "capturing": "Pořizuje se snímek obrazovky…",
     "tapHint": "Kliknutím na snímek klepnete na odpovídající místo na panelu.",
+    "tapKeys": "Křížek posouvejte šipkami, po malých krocích se stisknutou klávesou Shift. Klávesou Enter klepnete na odpovídající místo na panelu.",
     "viewOnlyHint": "Tento panel může zobrazit snímek obrazovky, ale nepřijímá vzdálená klepnutí.",
     "shotFailed": "Panel neposlal snímek obrazovky. Zkuste použít Obnovit.",
     "sendingTap": "Odesílá se klepnutí…",

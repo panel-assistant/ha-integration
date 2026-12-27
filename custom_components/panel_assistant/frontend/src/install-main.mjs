@@ -16,6 +16,7 @@ import { readSetupAddress } from './panel-address.mjs';
 import { joinPanelWifiNetwork, openPanelWifiSettings, scanPanelWifiNetworks,
   supportsHiddenWifi, supportsInBrowserWifi, waitForPanelAddress } from './panel-wifi.mjs';
 import { renderJourney } from './wizard-look.mjs';
+import { keepFocus } from './keep-focus.mjs';
 import { newNonce, parseSavedWifi } from './shared.mjs';
 import { provisionUsbWebView } from './webview.mjs';
 
@@ -85,8 +86,17 @@ void stopPromise.catch(() => {});
 // Where each screen sits in the whole journey. Version was chosen in Home
 // Assistant; Set up continues on the panel's own wizard. An error stays put.
 const JOURNEY_STOP = Object.freeze({ preparing: 1, connect: 1, checking: 1, allow: 1, confirm: 2, progress: 2, wifi: 3, done: 3 });
+keepFocus(document);
+let place = null; // the step that last had the focus
+document.addEventListener?.('focusin', event => { place = event.target.closest('.step'); });
 function show(step) {
   for (const name of STEPS) element(`step-${name}`).hidden = name !== step;
+  // The control just used went with its step: a keyboard or screen-reader user goes on from the new step's heading.
+  if (place?.hidden && (document.activeElement === document.body || place.contains(document.activeElement))) {
+    const heading = element(`step-${step}`).querySelector('h2');
+    heading.tabIndex = -1;
+    heading.focus();
+  }
   if (Object.hasOwn(JOURNEY_STOP, step)) { journeyStop = JOURNEY_STOP[step]; renderJourney(element('journey'), journeyStop, document, language); }
 }
 

@@ -25,6 +25,7 @@ const modules = {
   'card-column-alignment': 'export const { attach: alignCardColumns, normalize: normalizeCardColumns } = CardColumnAlignment;',
   'card-size-memory': 'export const cardSizeMemory = CardSizeMemory.attach;',
   'gesture-animation': 'export default PaneldGestureAnimation;',
+  'keep-focus': 'export const keepFocus = KeepFocus.attach;',
 };
 const paths = {
   ...Object.fromEntries(Object.keys(modules).map(name => [`src/${name}.mjs`, assets + name + '.js'])),

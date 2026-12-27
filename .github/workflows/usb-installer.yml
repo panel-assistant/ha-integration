@@ -41,9 +41,9 @@ jobs:
       - name: Verify bundled HA module matches source
         run: git diff --exit-code -- custom_components/panel_assistant/static
       # The runner image brings Chrome, so nothing is downloaded here.
-      - name: Check the sidebar and the installer for accessibility
+      - name: Check the sidebar and the installer for accessibility and keyboard use
         working-directory: custom_components/panel_assistant/frontend
-        run: node tests/browser/accessibility.mjs
+        run: node tests/browser/accessibility.mjs && node tests/browser/keyboard.mjs
 
   # A release tag publishes its own permanent copy at /<version>/. A deploy
   # replaces the whole site, so it is rebuilt from every release tag that has a

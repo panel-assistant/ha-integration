@@ -1054,6 +1054,7 @@
     "androidSettings": "Android-inställningar",
     "capturing": "Tar en skärmbild…",
     "tapHint": "Klicka på bilden för att trycka på motsvarande ställe på panelen.",
+    "tapKeys": "Flytta krysset med piltangenterna, eller håll ned Skift för små steg. Tryck på Retur för att trycka på motsvarande ställe på panelen.",
     "viewOnlyHint": "Du kan se panelens skärm, men tryck på bilden skickas inte till panelen.",
     "shotFailed": "Panelen skickade ingen skärmbild. Prova att välja Uppdatera.",
     "sendingTap": "Skickar tryck…",

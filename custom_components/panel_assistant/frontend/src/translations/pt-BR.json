@@ -1054,6 +1054,7 @@
     "androidSettings": "Configurações do Android",
     "capturing": "Capturando a tela…",
     "tapHint": "Clique na imagem para tocar no mesmo ponto no painel.",
+    "tapKeys": "Mova a cruz com as teclas de seta ou mantenha Shift pressionada para passos pequenos. Pressione Enter para tocar no mesmo ponto no painel.",
     "viewOnlyHint": "Este painel pode mostrar a tela, mas não aceita toques remotos.",
     "shotFailed": "O painel não enviou uma captura de tela. Tente usar Atualizar.",
     "sendingTap": "Enviando toque…",
