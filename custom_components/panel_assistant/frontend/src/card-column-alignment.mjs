@@ -1,4 +1,4 @@
-// Synced by sync-widgets.mjs from panel-assistant/android at cd377275d308f63c465c0684ca036f3a6700d808. Do not edit.
+// Synced by sync-widgets.mjs from panel-assistant/android at 8c32f2a911176d901bdbb4321a8e0468aed933fe. Do not edit.
 // Keep the first card in each CSS-masonry column on one top edge. Safari can retain a stale
 // fragment origin after asynchronous card hydration, so the correction re-runs whenever the
 // container's own cards change: a card added or removed, a card shown, hidden or resized, or the

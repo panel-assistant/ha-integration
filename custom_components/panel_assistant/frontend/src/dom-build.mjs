@@ -46,10 +46,12 @@ export function fill(select, options) {
 }
 
 // A card's help opens in the shared help popover beside its button, as a Settings row's help does on the
-// panel; on a phone the shared rule docks it at the bottom instead.
+// panel; on a phone the shared rule docks it at the bottom instead. Its Close button takes the focus, so Escape
+// closes it; keep-focus.mjs then returns the focus to the button that opened it.
 export function showHelp(help, button, open) {
   setAttr(help, 'class', open ? 'cfg-help open' : 'cfg-help');
   button?.setAttribute('aria-expanded', String(open));
+  if (open) help.querySelector?.('.cfg-help-close')?.focus();
   if (!open || !button || (globalThis.innerWidth ?? 0) <= 600 || typeof button.getBoundingClientRect !== 'function') return;
   const at = button.getBoundingClientRect();
   help.style.left = `${Math.max(16, Math.min(at.left, (globalThis.innerWidth ?? 0) - help.offsetWidth - 16))}px`;

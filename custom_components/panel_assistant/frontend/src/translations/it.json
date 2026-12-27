@@ -1054,6 +1054,7 @@
     "androidSettings": "Impostazioni Android",
     "capturing": "Acquisizione della schermata in corso…",
     "tapHint": "Fai clic sull’immagine per toccare lo schermo del pannello in quel punto.",
+    "tapKeys": "Sposta la croce con i tasti freccia, o tieni premuto Maiusc per piccoli passi. Premi Invio per toccare lo schermo del pannello in quel punto.",
     "viewOnlyHint": "Questo pannello può mostrare lo schermo, ma non accetta tocchi da remoto.",
     "shotFailed": "Il pannello non ha inviato una schermata. Prova a selezionare «Aggiorna».",
     "sendingTap": "Invio del tocco…",

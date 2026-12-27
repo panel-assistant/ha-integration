@@ -1054,6 +1054,7 @@
     "androidSettings": "Android 设置",
     "capturing": "正在截取屏幕…",
     "tapHint": "点击图片即可点按面板屏幕上的对应位置。",
+    "tapKeys": "使用方向键移动十字标记，按住 Shift 可小幅移动。按 Enter 键即可点按面板屏幕上的对应位置。",
     "viewOnlyHint": "此面板支持查看屏幕，但不接受远程点按。",
     "shotFailed": "面板未发送截图。请尝试“刷新”。",
     "sendingTap": "正在发送点按操作…",

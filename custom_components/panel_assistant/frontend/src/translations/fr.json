@@ -1054,6 +1054,7 @@
     "androidSettings": "Paramètres Android",
     "capturing": "Capture de l’écran en cours…",
     "tapHint": "Cliquez sur l’image pour toucher l’écran du panneau à cet endroit.",
+    "tapKeys": "Déplacez la croix avec les touches fléchées, ou maintenez Maj enfoncée pour avancer par petits pas. Appuyez sur Entrée pour toucher l’écran du panneau à cet endroit.",
     "viewOnlyHint": "Ce panneau peut afficher son écran, mais il n’accepte pas les appuis à distance.",
     "shotFailed": "Le panneau n’a pas envoyé de capture d’écran. Essayez « Actualiser ».",
     "sendingTap": "Envoi de l’appui…",

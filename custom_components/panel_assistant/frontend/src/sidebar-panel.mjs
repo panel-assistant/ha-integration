@@ -9,6 +9,7 @@ import { ConfigView, parseConfigView } from './config-view.mjs';
 import { ConnectionDetails } from './connection-details.mjs';
 import { setText } from './dom-update.mjs';
 import { FrameRelay } from './frame-relay.mjs';
+import { keepFocus } from './keep-focus.mjs';
 import { NotificationDot } from './notification-dot.mjs';
 import { parsePanels, REPO_URL } from './panel-list.mjs';
 import { ADD_PANEL_PATH, ANCHOR, navigate, panelRoute, routeTarget, ROUTE_PAGES, SETTINGS_PATH } from './sidebar-routes.mjs';
@@ -85,6 +86,8 @@ export class PanelAssistantSidebar extends HTMLElement {
   #servedPage;
   // All panels: the tab shown and its view (all-panels.mjs).
   #allTab = DEFAULT_ALL_TAB; #allPanels;
+  // Ends keeping a keyboard user's place (keep-focus.mjs), once this leaves the page.
+  #letGo;
   // The title's update indicator (update-indicator.mjs).
   #update;
   #onReady = () => this.#reconnected();
@@ -278,9 +281,6 @@ export class PanelAssistantSidebar extends HTMLElement {
     for (const id of ['ask', 'ask-menu', 'open-report']) {
       root.querySelector('#' + id).addEventListener('click', () => {
         this.#showMenu();
-        // A closed menu's entry cannot take the focus back when the dialog closes; its button can.
-        if (this.#narrow && id !== 'open-report') root.querySelector('#overflow').focus();
-        else if (id === 'ask-menu') root.querySelector('#github').focus();
         this.#report.open();
       });
     }
@@ -300,7 +300,6 @@ export class PanelAssistantSidebar extends HTMLElement {
     root.querySelector('#root').addEventListener('keydown', event => {
       if (event.key !== 'Escape' || !this.#menuOpen()) return;
       this.#showMenu();
-      (this.#narrow ? overflow : github).focus();
     });
     root.querySelector('#frame').setAttribute('title', this.#messages.frameTitle);
     root.querySelector('#frame').setAttribute('name', frameName());
@@ -451,12 +450,15 @@ export class PanelAssistantSidebar extends HTMLElement {
   #menuOpen() { return !this.shadowRoot.querySelector('#backdrop').hidden; }
   #showMenu(active) {
     const root = this.shadowRoot;
+    const left = active ? null : root.activeElement?.closest?.('[role=menu]');
     for (const [id, trigger] of [['more', 'overflow'], ['community', 'github']]) {
       const menu = root.querySelector('#' + id);
       if (active === id) menu.setAttribute('data-open', ''); else menu.removeAttribute('data-open');
       root.querySelector('#' + trigger).setAttribute('aria-expanded', String(active === id));
     }
     root.querySelector('#backdrop').hidden = !active;
+    // An entry of a closed menu cannot keep the focus, nor take it back when a dialog it opened closes; the menu's button can.
+    if (left) root.querySelector(this.#narrow ? '#overflow' : '#github').focus();
   }
 
   // The menu button's name says what its dot shows.
@@ -472,10 +474,13 @@ export class PanelAssistantSidebar extends HTMLElement {
 
   connectedCallback() {
     window.addEventListener('message', this.#onMessage);
+    this.#letGo ??= keepFocus(this.shadowRoot);
     this.#restart();
   }
   disconnectedCallback() {
     window.removeEventListener('message', this.#onMessage);
+    this.#letGo?.();
+    this.#letGo = undefined;
     this.#report.close();
     this.#update.close();
     this.#connectionDetails.stop();

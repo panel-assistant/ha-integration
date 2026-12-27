@@ -1069,6 +1069,7 @@
     "androidSettings": "Setări Android",
     "capturing": "Se face o captură de ecran…",
     "tapHint": "Dă clic pe imagine pentru a atinge același loc pe panou.",
+    "tapKeys": "Mută crucea cu tastele săgeți sau ține apăsată tasta Shift pentru pași mici. Apasă Enter pentru a atinge același loc pe panou.",
     "viewOnlyHint": "Acest panou poate afișa imaginea ecranului, dar nu poate primi comenzi de atingere.",
     "shotFailed": "Panoul nu a trimis nicio captură de ecran. Încearcă opțiunea Reîmprospătează.",
     "sendingTap": "Se trimite comanda de atingere…",

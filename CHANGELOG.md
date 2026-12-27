@@ -49,6 +49,7 @@ Each section is what Home Assistant shows in its update dialog: a short, friendl
 - **Clear error once is enough.** When only the browser-engine part of an update was unfinished, the Repair came back within half a minute and had to be cleared again.
 - **Panel pictures no longer go missing after a restart.** The cards on All panels could show plain icons instead of your panels' pictures for an hour or more after Home Assistant started. If the pictures cannot be fetched, the open page now tries again within a few minutes.
 - **A Meta Portal that is already set up is not asked again.** After an update, the Finish setting up Repair stays away from a Portal that still has the settings Panel Assistant gave it, even with USB debugging off. It still appears when one of them has changed. Portals need the 1.1.0-rc2 app.
+- **The sidebar keeps your place when you use a keyboard.** After you press a button, you stay where you were instead of going back to the top of the page. Tab now moves on from the profile editor (Ctrl+] indents), and the arrow keys and Enter tap any point on a panel's screenshot.
 
 ## 1.1.0-rc1
 

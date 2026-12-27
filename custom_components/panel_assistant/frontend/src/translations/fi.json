@@ -1054,6 +1054,7 @@
     "androidSettings": "Androidin asetukset",
     "capturing": "Otetaan näyttökuvaa…",
     "tapHint": "Napsauta kuvaa lähettääksesi napautuksen vastaavaan kohtaan paneelissa.",
+    "tapKeys": "Siirrä ristiä nuolinäppäimillä, tai pidä Vaihto-näppäintä painettuna, kun haluat siirtää sitä vähän kerrallaan. Paina Enter lähettääksesi napautuksen vastaavaan kohtaan paneelissa.",
     "viewOnlyHint": "Tämä paneeli voi näyttää näyttönsä, mutta ei vastaanottaa napautuksia.",
     "shotFailed": "Paneeli ei lähettänyt kuvakaappausta. Kokeile Päivitä-painiketta.",
     "sendingTap": "Lähetetään napautusta…",

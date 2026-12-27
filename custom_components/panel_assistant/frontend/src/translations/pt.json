@@ -1054,6 +1054,7 @@
     "androidSettings": "Definições do Android",
     "capturing": "A capturar o ecrã…",
     "tapHint": "Clique na imagem para tocar nesse ponto do ecrã do painel.",
+    "tapKeys": "Mova a cruz com as teclas de seta ou mantenha Shift premida para passos pequenos. Prima Enter para tocar nesse ponto do ecrã do painel.",
     "viewOnlyHint": "Pode ver o ecrã deste painel, mas não pode enviar toques.",
     "shotFailed": "O painel não enviou uma captura de ecrã. Experimente selecionar Atualizar.",
     "sendingTap": "A enviar o toque…",

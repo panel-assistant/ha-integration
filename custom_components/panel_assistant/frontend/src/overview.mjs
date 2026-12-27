@@ -1,5 +1,5 @@
 import { frontendMessages, formatFrontendMessage, formatFrontendPlural } from './frontend-localization.mjs';
-import { setAttr, setDisabled, setHidden, setText } from './dom-update.mjs';
+import { place, setAttr, setDisabled, setHidden, setText } from './dom-update.mjs';
 import { BRAND_ICON } from './wizard-look.mjs';
 // All panels' Overview tab: one card per panel with its main facts, a few controls and its live readings.
 // Facts link to the panel's own Dashboard; a control acts on that panel at once. Home Assistant pushes the
@@ -121,6 +121,9 @@ export const OVERVIEW_CSS = `
      no longer squeezed into a small fixed dialog. --ar is the screenshot's width over its height. */
   .all .ov-shot img{display:block;width:min(calc(100vw - 60px),calc((100vh - 200px) * var(--ar,1.6)));width:min(calc(100vw - 60px),calc((100dvh - 200px) * var(--ar,1.6)));aspect-ratio:var(--ar,1.6);height:auto;cursor:crosshair}
   .all .ov-shot.view-only img{cursor:default}
+  .all .ov-shot-picture{display:block;position:relative}
+  .all .ov-cross{display:none;position:absolute;left:50%;top:50%;width:28px;height:28px;margin:-14px 0 0 -14px;pointer-events:none;background:linear-gradient(#fff,#fff) center/2px 100% no-repeat,linear-gradient(#fff,#fff) center/100% 2px no-repeat;filter:drop-shadow(0 0 1px #000) drop-shadow(0 0 1px #000)}
+  .all .ov-shot:focus-visible .ov-cross{display:block}
   .all .ov-shot[aria-busy=true]{opacity:.7}
   .all .ov-shot-status{margin:0 0 10px;font-size:.82rem;color:var(--text-soft);min-height:1.2em}
   @media (max-width:600px){.all .ov-grid{grid-template-columns:minmax(0,1fr);gap:14px}}
@@ -133,7 +136,7 @@ export const OVERVIEW_MARKUP = `<div id="all-overview" hidden>
     <p id="ov-empty" class="muted" hidden></p>
     <dialog id="ov-dialog" class="ov-dialog" aria-labelledby="ov-dialog-title">
       <div class="ov-dialog-head"><b id="ov-dialog-title"></b><span id="ov-dialog-where" class="muted"></span><span class="ov-grow"></span><button id="ov-refresh" class="pbtn" type="button"></button><button id="ov-close" class="pbtn" type="button"></button></div>
-      <button id="ov-shot" class="ov-shot" type="button" aria-describedby="ov-shot-status"><img id="ov-shot-img" alt=""></button>
+      <button id="ov-shot" class="ov-shot" type="button" aria-describedby="ov-shot-status"><span class="ov-shot-picture"><img id="ov-shot-img" alt=""><span id="ov-cross" class="ov-cross"></span></span></button>
       <p id="ov-shot-status" class="ov-shot-status" role="status" aria-live="polite"></p>
       <div class="ov-dialog-foot"><button id="ov-back" class="pbtn" type="button"></button><button id="ov-home" class="pbtn" type="button"></button><button id="ov-launcher" class="pbtn" type="button"></button><button id="ov-settings" class="pbtn" type="button"></button><span class="ov-grow"></span><span id="ov-screen-label" class="muted"></span><label class="ov-switch"><input id="ov-screen" type="checkbox"><span class="toggle"></span></label></div>
     </dialog>
@@ -184,7 +187,7 @@ function validCard(card) {
 
 export class PanelOverview {
   #root; #host; #active = false; #subscription = null; #failed = false; #cards = null; #views = new Map();
-  #dialog = null; #shotBusy = false; #issuesLoaded = false; #measured = '';
+  #dialog = null; #shotBusy = false; #cross = [.5, .5]; #issuesLoaded = false; #measured = '';
   #$ = id => this.#root.querySelector(`#${id}`);
 
   // host: hass(), openPanel(entryId).
@@ -197,6 +200,11 @@ export class PanelOverview {
     dialog.addEventListener('cancel', () => { this.#dialog = null; this.#busy(false); });
     this.#$('ov-refresh').addEventListener('click', () => this.#shot());
     this.#$('ov-shot').addEventListener('click', event => this.#tap(event));
+    this.#$('ov-shot').addEventListener('keydown', event => this.#aim(event));
+    // Only the plain hint makes way for the keys: a failed refresh or tap stays said.
+    this.#$('ov-shot').addEventListener('focus', () => {
+      if (this.#dialog && this.#$('ov-shot-status').textContent === this.#messages.tapHint) this.#status(this.#hint());
+    });
     const shot = this.#$('ov-shot-img');
     shot.addEventListener('load', () => { if (shot.naturalWidth && shot.naturalHeight) shot.style?.setProperty?.('--ar', String(shot.naturalWidth / shot.naturalHeight)); });
     for (const [id, kind, channel] of DIALOG_BUTTONS) this.#$(id).addEventListener('click', () => this.#dialogCommand(kind, channel));
@@ -324,8 +332,7 @@ export class PanelOverview {
       order.push(view.element);
     }
     for (const [entryId, view] of this.#views) if (!seen.has(entryId)) { view.dispose(); this.#views.delete(entryId); }
-    const current = Array.from(grid.children);
-    if (current.length !== order.length || order.some((element, index) => current[index] !== element)) grid.replaceChildren(...order);
+    place(grid, order);
     this.#measure(messages);
     if (this.#dialog) {
       const card = cards?.find(item => item.entry_id === this.#dialog.entryId);
@@ -447,12 +454,29 @@ export class PanelOverview {
     try {
       const reply = await this.#host.hass().callWS({ type: SCREEN_TYPE, entry_id: dialog.entryId });
       if (this.#dialog !== dialog) return;
-      this.#status(this.#show(reply) ? (after ? `${after}Done` : dialog.control === false ? 'viewOnlyHint' : 'tapHint') : 'shotFailed');
+      this.#status(this.#show(reply) ? (after ? `${after}Done` : this.#hint()) : 'shotFailed');
     } catch {
       if (this.#dialog === dialog) this.#status('shotFailed');
     } finally {
       if (this.#dialog === dialog) this.#busy(false);
     }
+  }
+
+  #hint() {
+    if (this.#dialog.control === false) return 'viewOnlyHint';
+    return this.#$('ov-shot').matches?.(':focus-visible') ? 'tapKeys' : 'tapHint';
+  }
+
+  // From the keyboard, the arrow keys move a cross over the picture and Enter taps the panel there.
+  #aim(event) {
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    if (event.key === 'Enter' && event.repeat) { event.preventDefault(); return; }
+    const move = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[event.key];
+    if (!move) return;
+    event.preventDefault();
+    const style = this.#$('ov-cross').style;
+    this.#cross = this.#cross.map((at, axis) => Math.max(0, Math.min(.999, at + move[axis] * (event.shiftKey ? .01 : .05))));
+    [style.left, style.top] = this.#cross.map(at => `${at * 100}%`);
   }
 
   // A tap is sent once. When its outcome is unknown, the screenshot is taken again; the tap is never resent.
@@ -463,8 +487,10 @@ export class PanelOverview {
     const box = image.getBoundingClientRect?.();
     const width = image.naturalWidth, height = image.naturalHeight;
     if (!box || !width || !height || box.width <= 0 || box.height <= 0) return;
-    const x = Math.floor((event.clientX - box.left) * width / box.width);
-    const y = Math.floor((event.clientY - box.top) * height / box.height);
+    // A click made by a key or a screen reader has no place of its own: it taps where the cross is.
+    const [across, down] = event.detail === 0 ? this.#cross : [(event.clientX - box.left) / box.width, (event.clientY - box.top) / box.height];
+    const x = Math.floor(across * width);
+    const y = Math.floor(down * height);
     if (x < 0 || y < 0 || x >= width || y >= height) return;
     this.#busy(true);
     this.#status('sendingTap');
@@ -500,7 +526,7 @@ class CardView {
   #owner; #entryId; #card = null; #parts = {}; #buttons = new Map(); #state = new Map(); #timers = new Map();
   #menuKey = null; #shellyKey = null; #shellyAuth = null; #shellyAuthorizing = false; #shellyError = null;
   #report = null;
-  #dragging = false; #held = null; #confirming = false; #error = null; #messages = {}; #heroFailed = new Set();
+  #dragging = false; #held = null; #next = null; #confirming = false; #error = null; #messages = {}; #heroFailed = new Set();
 
   constructor(owner, entryId) {
     this.#owner = owner;
@@ -825,7 +851,8 @@ class CardView {
       const shown = this.#held?.percent ?? percent;
       if (!this.#dragging && shown !== null && String(p.range.value) !== String(shown)) p.range.value = String(shown);
       const isOn = this.#held?.on ?? on;
-      setDisabled(p.range, this.#state.get('screen') === 'busy' || !isOn || shown === null);
+      // It stays usable while a brightness is being sent; see #brightness.
+      setDisabled(p.range, this.#report !== null || !isOn || shown === null);
       if (!this.#dragging) setText(p.pct, isOn ? (shown === null ? '' : `${shown}%`) : messages.off);
     }
     const shown = [];
@@ -856,8 +883,7 @@ class CardView {
       shown.push(button);
     }
     setText(p.live, said);
-    const current = Array.from(p.buttons.children);
-    if (current.length !== shown.length || shown.some((button, index) => current[index] !== button)) p.buttons.replaceChildren(...shown);
+    place(p.buttons, shown);
     setHidden(p.buttons, shown.length === 0);
     // Online by its polls but with no session to Panel Assistant: its controls wait for the session.
     const why = live ? '' : card.state === 'restarting' ? messages.whyRestarting
@@ -950,9 +976,14 @@ class CardView {
     this.send('screen', 'screen', { on });
   }
 
-  #brightness(percent) {
+  // Moved again while a command is under way, the slider sends its last position once that is done.
+  async #brightness(percent) {
     const value = Math.max(1, Math.min(100, Math.round(percent)));
     this.#held = { on: true, percent: value, until: Date.now() + HOLD_MS };
-    this.send('screen', 'screen', { on: true, brightness: Math.max(1, Math.round(value * 255 / 100)) });
+    if (this.busy('screen')) { this.#next = value; return; }
+    await this.send('screen', 'screen', { on: true, brightness: Math.max(1, Math.round(value * 255 / 100)) });
+    const next = this.#next;
+    this.#next = null;
+    if (next !== null && next !== value) this.#brightness(next);
   }
 }
