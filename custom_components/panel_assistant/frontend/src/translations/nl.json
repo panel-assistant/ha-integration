@@ -1084,7 +1084,7 @@
     "panels": "{count} panelen",
     "panelsOne": "{count} paneel",
     "noRooms": "Er zijn nog geen panelen om een omroepbericht naar te sturen.",
-    "noneShown": "De voor deze kaart gekozen ruimtes bevatten geen andere panelen.",
+    "noneShown": "De voor deze kaart gekozen ruimtes hebben geen andere panelen.",
     "roomsFailed": "De kamers konden niet worden geladen. Druk op de knop om het opnieuw te proberen.",
     "pickRoom": "Kies eerst minstens één kamer.",
     "idle": "Ingedrukt houden om te praten",
@@ -1109,8 +1109,8 @@
     "resultInterrupted": "Onderbroken",
     "resultFailed": "Niet afgespeeld",
     "shownAreas": "Ruimtes op deze kaart",
-    "shownAreasHelp": "Laat dit leeg om alle ruimtes met een paneel te tonen.",
+    "shownAreasHelp": "Laat leeg om alle ruimtes met een paneel te tonen.",
     "compact": "Compact",
-    "compactHelp": "Als de kaart maar één ruimte toont, zet de ruimte en de knop dan op dezelfde regel."
+    "compactHelp": "Toont de kaart maar één ruimte, zet die dan op dezelfde regel als de knop."
   }
 }

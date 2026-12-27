@@ -1168,7 +1168,7 @@ var n = Object.freeze({
 			"panels.few": "{count} panely",
 			panelsOne: "{count} panel",
 			noRooms: "Zatím nejsou k dispozici žádné panely pro hlášení.",
-			noneShown: "V oblastech vybraných pro tuto kartu nejsou žádné další panely.",
+			noneShown: "V oblastech vybraných pro tuto kartu nejsou další panely.",
 			roomsFailed: "Místnosti se nepodařilo načíst. Stisknutím tlačítka to zkuste znovu.",
 			pickRoom: "Nejprve vyberte alespoň jednu místnost.",
 			idle: "Podržte a mluvte",
@@ -1177,7 +1177,7 @@ var n = Object.freeze({
 			finishing: "Dokončování…",
 			needsHttps: "Mikrofon funguje, jen když otevřete Home Assistant přes HTTPS.",
 			panelApp: "Z tohoto panelu zatím nelze odesílat hlášení.",
-			panelBusy: "Reproduktor nebo mikrofon tohoto panelu se právě používá. Zkuste to za chvíli znovu.",
+			panelBusy: "Reproduktor nebo mikrofon tohoto panelu se používá. Zkuste to znovu za chvíli.",
 			panelMuted: "Mikrofon tohoto panelu je ztlumený.",
 			microphoneFailed: "Mikrofon se nepodařilo použít. Ověřte, že je připojený a tento prohlížeč má oprávnění ho používat.",
 			nothingSent: "Nic se neodeslalo. Při mluvení držte tlačítko stisknuté.",
@@ -1193,9 +1193,9 @@ var n = Object.freeze({
 			resultInterrupted: "Přerušeno",
 			resultFailed: "Nepřehrálo se",
 			shownAreas: "Oblasti na této kartě",
-			shownAreasHelp: "Chcete-li zobrazit všechny oblasti s panelem, ponechte pole prázdné.",
+			shownAreasHelp: "Pro zobrazení všech oblastí s panelem nechte pole prázdné.",
 			compact: "Kompaktní zobrazení",
-			compactHelp: "Pokud je na kartě jen jedna oblast, zobrazí se na jednom řádku s tlačítkem."
+			compactHelp: "Je-li na kartě jediná oblast, zobrazit ji s tlačítkem na jednom řádku."
 		}
 	},
 	da: {
@@ -1672,7 +1672,7 @@ var n = Object.freeze({
 			panels: "{count} paneler",
 			panelsOne: "{count} panel",
 			noRooms: "Der er endnu ingen paneler at sende fællesbeskeder til.",
-			noneShown: "Der er ingen andre paneler i de områder, der er valgt til dette kort.",
+			noneShown: "Ingen andre paneler i de områder, der er valgt til dette kort.",
 			roomsFailed: "Rummene kunne ikke indlæses. Tryk på knappen for at prøve igen.",
 			pickRoom: "Vælg mindst ét rum først.",
 			idle: "Hold nede for at tale",
@@ -1697,7 +1697,7 @@ var n = Object.freeze({
 			resultInterrupted: "Afbrudt",
 			resultFailed: "Ikke afspillet",
 			shownAreas: "Områder på dette kort",
-			shownAreasHelp: "Lad feltet stå tomt for at vise alle områder med et panel.",
+			shownAreasHelp: "Lad feltet stå tomt for at vise alle områder med panel.",
 			compact: "Kompakt",
 			compactHelp: "Vis området og knappen på samme linje, når kortet kun viser ét område."
 		}
@@ -2176,7 +2176,7 @@ var n = Object.freeze({
 			panels: "{count} Panels",
 			panelsOne: "{count} Panel",
 			noRooms: "Es gibt noch keine Panels für Durchsagen.",
-			noneShown: "In den für diese Karte ausgewählten Bereichen gibt es keine weiteren Panels.",
+			noneShown: "Die für diese Karte gewählten Bereiche haben keine weiteren Panels.",
 			roomsFailed: "Die Räume konnten nicht geladen werden. Drücke die Taste für einen neuen Versuch.",
 			pickRoom: "Wähle zuerst mindestens einen Raum aus.",
 			idle: "Zum Sprechen gedrückt halten",
@@ -2185,7 +2185,7 @@ var n = Object.freeze({
 			finishing: "Wird abgeschlossen…",
 			needsHttps: "Das Mikrofon funktioniert nur, wenn du Home Assistant über HTTPS öffnest.",
 			panelApp: "Von diesem Panel aus kannst du noch keine Durchsagen senden.",
-			panelBusy: "Der Lautsprecher oder das Mikrofon dieses Panels ist gerade in Gebrauch. Versuche es gleich noch einmal.",
+			panelBusy: "Lautsprecher oder Mikrofon dieses Panels ist belegt. Versuche es gleich erneut.",
 			panelMuted: "Das Mikrofon dieses Panels ist stummgeschaltet.",
 			microphoneFailed: "Das Mikrofon konnte nicht verwendet werden. Prüfe, ob ein Mikrofon angeschlossen ist und dieser Browser darauf zugreifen darf.",
 			nothingSent: "Es wurde nichts gesendet. Halte die Taste beim Sprechen gedrückt.",
@@ -2201,7 +2201,7 @@ var n = Object.freeze({
 			resultInterrupted: "Unterbrochen",
 			resultFailed: "Nicht abgespielt",
 			shownAreas: "Bereiche auf dieser Karte",
-			shownAreasHelp: "Leer lassen, um alle Bereiche mit einem Panel anzuzeigen.",
+			shownAreasHelp: "Leer lassen, um alle Bereiche mit Panel anzuzeigen.",
 			compact: "Kompakt",
 			compactHelp: "Bei nur einem Bereich den Bereich und die Schaltfläche in derselben Zeile anzeigen."
 		}
@@ -2680,7 +2680,7 @@ var n = Object.freeze({
 			panels: "{count} paneles",
 			panelsOne: "{count} panel",
 			noRooms: "Aún no hay paneles a los que enviar anuncios.",
-			noneShown: "No hay otros paneles en las áreas seleccionadas para esta tarjeta.",
+			noneShown: "No hay otros paneles en las áreas elegidas para esta tarjeta.",
 			roomsFailed: "No se pudieron cargar las habitaciones. Pulsa el botón para volver a intentarlo.",
 			pickRoom: "Elige primero al menos una habitación.",
 			idle: "Mantén pulsado para hablar",
@@ -2689,7 +2689,7 @@ var n = Object.freeze({
 			finishing: "Finalizando…",
 			needsHttps: "El micrófono solo funciona si abres Home Assistant mediante HTTPS.",
 			panelApp: "Aún no se pueden enviar anuncios desde este panel.",
-			panelBusy: "El altavoz o el micrófono de este panel está en uso. Vuelve a intentarlo en un momento.",
+			panelBusy: "El altavoz o el micrófono de este panel está en uso. Inténtalo de nuevo en breve.",
 			panelMuted: "El micrófono de este panel está silenciado.",
 			microphoneFailed: "No se pudo usar el micrófono. Comprueba que haya uno conectado y que este navegador tenga permiso para usarlo.",
 			nothingSent: "No se envió nada. Mantén pulsado el botón mientras hablas.",
@@ -2705,9 +2705,9 @@ var n = Object.freeze({
 			resultInterrupted: "Interrumpido",
 			resultFailed: "No se reprodujo",
 			shownAreas: "Áreas de esta tarjeta",
-			shownAreasHelp: "Deja este campo vacío para mostrar todas las áreas que tengan un panel.",
+			shownAreasHelp: "Deja en blanco para mostrar todas las áreas con panel.",
 			compact: "Compacto",
-			compactHelp: "Cuando la tarjeta muestre una sola área, coloca el área y el botón en la misma línea."
+			compactHelp: "Si la tarjeta muestra una sola área, ponla en la misma línea que el botón."
 		}
 	},
 	fi: {
@@ -3209,9 +3209,9 @@ var n = Object.freeze({
 			resultInterrupted: "Keskeytyi",
 			resultFailed: "Ei toistettu",
 			shownAreas: "Kortilla näkyvät alueet",
-			shownAreasHelp: "Jätä tyhjäksi, jos haluat näyttää kaikki alueet, joilla on paneeli.",
+			shownAreasHelp: "Jätä tyhjäksi näyttääksesi kaikki alueet, joilla on paneeli.",
 			compact: "Tiivis",
-			compactHelp: "Kun kortilla näkyy vain yksi alue, näytä alue ja painike samalla rivillä."
+			compactHelp: "Jos kortilla on vain yksi alue, näytä se ja painike samalla rivillä."
 		}
 	},
 	fr: {
@@ -3688,7 +3688,7 @@ var n = Object.freeze({
 			panels: "{count} panneaux",
 			panelsOne: "{count} panneau",
 			noRooms: "Aucun panneau ne peut encore recevoir d’annonce.",
-			noneShown: "Les pièces sélectionnées pour cette carte ne contiennent aucun autre panneau.",
+			noneShown: "Les pièces choisies pour cette carte n’ont pas d’autre panneau.",
 			roomsFailed: "Impossible de charger les pièces. Appuyez sur le bouton pour réessayer.",
 			pickRoom: "Choisissez d’abord au moins une pièce.",
 			idle: "Maintenir enfoncé pour parler",
@@ -3697,7 +3697,7 @@ var n = Object.freeze({
 			finishing: "Finalisation…",
 			needsHttps: "Le micro ne fonctionne que si vous ouvrez Home Assistant via HTTPS.",
 			panelApp: "L’envoi depuis ce panneau n’est pas encore disponible.",
-			panelBusy: "Le haut-parleur ou le microphone de ce panneau est en cours d’utilisation. Réessayez dans un instant.",
+			panelBusy: "Le haut-parleur ou le microphone de ce panneau est utilisé. Réessayez dans un instant.",
 			panelMuted: "Le microphone de ce panneau est coupé.",
 			microphoneFailed: "Impossible d’utiliser le micro. Vérifiez qu’un micro est connecté et que ce navigateur est autorisé à l’utiliser.",
 			nothingSent: "Rien n’a été envoyé. Maintenez le bouton enfoncé pendant que vous parlez.",
@@ -3713,9 +3713,9 @@ var n = Object.freeze({
 			resultInterrupted: "Interrompue",
 			resultFailed: "Lecture impossible",
 			shownAreas: "Pièces affichées sur cette carte",
-			shownAreasHelp: "Laissez ce champ vide pour afficher toutes les pièces équipées d’un panneau.",
+			shownAreasHelp: "Laissez vide pour afficher toutes les pièces avec un panneau.",
 			compact: "Compact",
-			compactHelp: "Si la carte n’affiche qu’une seule pièce, afficher la pièce et le bouton sur la même ligne."
+			compactHelp: "Si la carte n’affiche qu’une pièce, la placer sur la même ligne que le bouton."
 		}
 	},
 	hu: {
@@ -4192,7 +4192,7 @@ var n = Object.freeze({
 			panels: "{count} panel",
 			panelsOne: "{count} panel",
 			noRooms: "Még nincs olyan panel, amelyre bemondást küldhetne.",
-			noneShown: "A kártyához kiválasztott területeken nincs másik panel.",
+			noneShown: "A kártyához választott területeken nincs másik panel.",
 			roomsFailed: "Nem sikerült betölteni a helyiségeket. Az újrapróbálkozáshoz nyomja meg a gombot.",
 			pickRoom: "Először válasszon ki legalább egy helyiséget.",
 			idle: "Beszédhez tartsa nyomva",
@@ -4201,7 +4201,7 @@ var n = Object.freeze({
 			finishing: "Befejezés…",
 			needsHttps: "A mikrofon csak akkor működik, ha HTTPS-en keresztül nyitja meg a Home Assistant felületét.",
 			panelApp: "Erről a panelről még nem lehet bemondást küldeni.",
-			panelBusy: "A panel hangszórója vagy mikrofonja használatban van. Próbáld újra egy kis idő múlva.",
+			panelBusy: "A panel hangszórója vagy mikrofonja foglalt. Próbáld újra hamarosan.",
 			panelMuted: "A panel mikrofonja el van némítva.",
 			microphoneFailed: "Nem sikerült használni a mikrofont. Ellenőrizze, hogy csatlakoztatva van-e, és hogy a böngésző használhatja-e.",
 			nothingSent: "Nem történt küldés. Beszéd közben tartsa nyomva a gombot.",
@@ -4219,7 +4219,7 @@ var n = Object.freeze({
 			shownAreas: "A kártyán megjelenő területek",
 			shownAreasHelp: "Hagyd üresen, ha minden olyan területet meg szeretnél jeleníteni, ahol van panel.",
 			compact: "Kompakt",
-			compactHelp: "Ha a kártyán csak egy terület látható, a terület és a gomb egy sorban jelenjen meg."
+			compactHelp: "Ha a kártyán csak egy terület van, jelenjen meg a gombbal egy sorban."
 		}
 	},
 	it: {
@@ -4696,7 +4696,7 @@ var n = Object.freeze({
 			panels: "{count} pannelli",
 			panelsOne: "{count} pannello",
 			noRooms: "Non ci sono ancora pannelli a cui inviare annunci.",
-			noneShown: "Le aree selezionate per questa scheda non contengono altri pannelli.",
+			noneShown: "Nelle aree scelte per questa scheda non ci sono altri pannelli.",
 			roomsFailed: "Impossibile caricare le stanze. Premi il pulsante per riprovare.",
 			pickRoom: "Scegli prima almeno una stanza.",
 			idle: "Tieni premuto per parlare",
@@ -4723,7 +4723,7 @@ var n = Object.freeze({
 			shownAreas: "Aree in questa scheda",
 			shownAreasHelp: "Lascia vuoto per mostrare tutte le aree con un pannello.",
 			compact: "Compatta",
-			compactHelp: "Quando la scheda mostra una sola area, visualizza l'area e il pulsante sulla stessa riga."
+			compactHelp: "Se la scheda mostra una sola area, mettila sulla stessa riga del pulsante."
 		}
 	},
 	nb: {
@@ -5200,7 +5200,7 @@ var n = Object.freeze({
 			panels: "{count} paneler",
 			panelsOne: "{count} panel",
 			noRooms: "Det er ingen paneler å sende fellesmeldinger til ennå.",
-			noneShown: "Det er ingen andre paneler i områdene som er valgt for dette kortet.",
+			noneShown: "Ingen andre paneler i områdene som er valgt for dette kortet.",
 			roomsFailed: "Kunne ikke laste inn rommene. Trykk på knappen for å prøve igjen.",
 			pickRoom: "Velg minst ett rom først.",
 			idle: "Hold inne for å snakke",
@@ -5209,8 +5209,8 @@ var n = Object.freeze({
 			finishing: "Avslutter …",
 			needsHttps: "Mikrofonen virker bare når Home Assistant åpnes via HTTPS.",
 			panelApp: "Det er ennå ikke mulig å sende fra dette panelet.",
-			panelBusy: "Høyttaleren eller mikrofonen på dette panelet er i bruk. Prøv igjen om litt.",
-			panelMuted: "Mikrofonen på dette panelet er dempet.",
+			panelBusy: "Panelets høyttaler eller mikrofon er i bruk. Prøv igjen om litt.",
+			panelMuted: "Panelets mikrofon er dempet.",
 			microphoneFailed: "Kunne ikke bruke mikrofonen. Sjekk at en mikrofon er koblet til, og at nettleseren har tillatelse til å bruke den.",
 			nothingSent: "Ingenting ble sendt. Hold knappen inne mens du snakker.",
 			startFailed: "Kunne ikke starte sendingen. Prøv igjen.",
@@ -5225,7 +5225,7 @@ var n = Object.freeze({
 			resultInterrupted: "Avbrutt",
 			resultFailed: "Ikke avspilt",
 			shownAreas: "Områder på dette kortet",
-			shownAreasHelp: "La feltet stå tomt for å vise alle områder med panel.",
+			shownAreasHelp: "La stå tomt for å vise alle områder med panel.",
 			compact: "Kompakt",
 			compactHelp: "Vis området og knappen på samme linje når kortet bare viser ett område."
 		}
@@ -5704,7 +5704,7 @@ var n = Object.freeze({
 			panels: "{count} panelen",
 			panelsOne: "{count} paneel",
 			noRooms: "Er zijn nog geen panelen om een omroepbericht naar te sturen.",
-			noneShown: "De voor deze kaart gekozen ruimtes bevatten geen andere panelen.",
+			noneShown: "De voor deze kaart gekozen ruimtes hebben geen andere panelen.",
 			roomsFailed: "De kamers konden niet worden geladen. Druk op de knop om het opnieuw te proberen.",
 			pickRoom: "Kies eerst minstens één kamer.",
 			idle: "Ingedrukt houden om te praten",
@@ -5729,9 +5729,9 @@ var n = Object.freeze({
 			resultInterrupted: "Onderbroken",
 			resultFailed: "Niet afgespeeld",
 			shownAreas: "Ruimtes op deze kaart",
-			shownAreasHelp: "Laat dit leeg om alle ruimtes met een paneel te tonen.",
+			shownAreasHelp: "Laat leeg om alle ruimtes met een paneel te tonen.",
 			compact: "Compact",
-			compactHelp: "Als de kaart maar één ruimte toont, zet de ruimte en de knop dan op dezelfde regel."
+			compactHelp: "Toont de kaart maar één ruimte, zet die dan op dezelfde regel als de knop."
 		}
 	},
 	pl: {
@@ -6225,7 +6225,7 @@ var n = Object.freeze({
 			finishing: "Kończenie…",
 			needsHttps: "Mikrofon działa tylko wtedy, gdy Home Assistant jest otwarty przez HTTPS.",
 			panelApp: "Wysyłanie komunikatów z tego panelu nie jest jeszcze dostępne.",
-			panelBusy: "Głośnik lub mikrofon tego panelu jest w użyciu. Spróbuj ponownie za chwilę.",
+			panelBusy: "Głośnik lub mikrofon tego panelu jest zajęty. Spróbuj znów za chwilę.",
 			panelMuted: "Mikrofon tego panelu jest wyciszony.",
 			microphoneFailed: "Nie udało się użyć mikrofonu. Sprawdź, czy mikrofon jest podłączony i czy ta przeglądarka ma do niego dostęp.",
 			nothingSent: "Nic nie wysłano. Przytrzymuj przycisk przez cały czas mówienia.",
@@ -6241,9 +6241,9 @@ var n = Object.freeze({
 			resultInterrupted: "Przerwano",
 			resultFailed: "Nie odtworzono",
 			shownAreas: "Obszary na tej karcie",
-			shownAreasHelp: "Pozostaw puste, aby wyświetlić wszystkie obszary z panelem.",
+			shownAreasHelp: "Zostaw puste, aby pokazać wszystkie obszary z panelem.",
 			compact: "Tryb kompaktowy",
-			compactHelp: "Gdy karta pokazuje tylko jeden obszar, wyświetl go razem z przyciskiem w jednym wierszu."
+			compactHelp: "Gdy karta pokazuje tylko jeden obszar, umieść go w jednym wierszu z przyciskiem."
 		}
 	},
 	pt: {
@@ -6729,7 +6729,7 @@ var n = Object.freeze({
 			finishing: "A terminar…",
 			needsHttps: "O microfone só funciona se abrir o Home Assistant por HTTPS.",
 			panelApp: "Ainda não é possível transmitir a partir deste painel.",
-			panelBusy: "O altifalante ou o microfone deste painel está a ser utilizado. Tente novamente daqui a pouco.",
+			panelBusy: "O altifalante ou o microfone deste painel está em uso. Tente de novo daqui a pouco.",
 			panelMuted: "O microfone deste painel está silenciado.",
 			microphoneFailed: "Não foi possível usar o microfone. Verifique se há um microfone ligado e se este navegador tem permissão para o usar.",
 			nothingSent: "Nada foi enviado. Mantenha o botão premido enquanto fala.",
@@ -6745,9 +6745,9 @@ var n = Object.freeze({
 			resultInterrupted: "Interrompida",
 			resultFailed: "Não reproduzida",
 			shownAreas: "Áreas neste cartão",
-			shownAreasHelp: "Deixe em branco para mostrar todas as áreas com um painel.",
+			shownAreasHelp: "Deixe em branco para mostrar todas as áreas com painel.",
 			compact: "Compacto",
-			compactHelp: "Quando o cartão mostrar apenas uma área, apresente a área e o botão na mesma linha."
+			compactHelp: "Se o cartão mostrar só uma área, coloque-a na mesma linha do botão."
 		}
 	},
 	"pt-BR": {
@@ -7233,7 +7233,7 @@ var n = Object.freeze({
 			finishing: "Finalizando…",
 			needsHttps: "O microfone só funciona se você abrir o Home Assistant via HTTPS.",
 			panelApp: "Ainda não é possível transmitir deste painel.",
-			panelBusy: "O alto-falante ou o microfone deste painel está em uso. Tente novamente em instantes.",
+			panelBusy: "O alto-falante ou o microfone deste painel está em uso. Tente de novo em instantes.",
 			panelMuted: "O microfone deste painel está silenciado.",
 			microphoneFailed: "Não foi possível usar o microfone. Confira se há um microfone conectado e se este navegador tem permissão para usá-lo.",
 			nothingSent: "Nada foi enviado. Mantenha o botão pressionado enquanto fala.",
@@ -7251,7 +7251,7 @@ var n = Object.freeze({
 			shownAreas: "Áreas neste cartão",
 			shownAreasHelp: "Deixe em branco para mostrar todas as áreas com painel.",
 			compact: "Compacto",
-			compactHelp: "Quando o cartão mostrar apenas uma área, exiba a área e o botão na mesma linha."
+			compactHelp: "Se o cartão mostrar só uma área, exiba-a na mesma linha do botão."
 		}
 	},
 	ro: {
@@ -7732,7 +7732,7 @@ var n = Object.freeze({
 			"panels.few": "{count} panouri",
 			panelsOne: "Panouri: {count}",
 			noRooms: "Încă nu există panouri către care să trimiți anunțuri.",
-			noneShown: "În zonele selectate pentru acest card nu există alte panouri.",
+			noneShown: "Zonele alese pentru acest card nu au alte panouri.",
 			roomsFailed: "Camerele nu au putut fi încărcate. Apasă butonul pentru a încerca din nou.",
 			pickRoom: "Alege mai întâi cel puțin o cameră.",
 			idle: "Ține apăsat și vorbește",
@@ -7757,7 +7757,7 @@ var n = Object.freeze({
 			resultInterrupted: "Întrerupt",
 			resultFailed: "Nu s-a redat",
 			shownAreas: "Zone afișate pe acest card",
-			shownAreasHelp: "Lasă câmpul necompletat pentru a afișa toate zonele cu cel puțin un panou.",
+			shownAreasHelp: "Lasă câmpul gol pentru a afișa toate zonele cu panouri.",
 			compact: "Compact",
 			compactHelp: "Dacă pe card apare o singură zonă, afișeaz-o pe același rând cu butonul."
 		}
@@ -8236,7 +8236,7 @@ var n = Object.freeze({
 			panels: "{count} paneler",
 			panelsOne: "{count} panel",
 			noRooms: "Det finns inga paneler att göra utrop till ännu.",
-			noneShown: "Det finns inga andra paneler i de områden som valts för det här kortet.",
+			noneShown: "Inga andra paneler i områdena som valts för det här kortet.",
 			roomsFailed: "Det gick inte att läsa in rummen. Tryck på knappen för att försöka igen.",
 			pickRoom: "Välj först minst ett rum.",
 			idle: "Håll in för att tala",
@@ -8572,7 +8572,7 @@ var n = Object.freeze({
 			"panels.many": "{count} панелей",
 			panelsOne: "{count} панель",
 			noRooms: "Ще немає панелей, на які можна надіслати оголошення.",
-			noneShown: "У зонах, вибраних для цієї картки, немає інших панелей.",
+			noneShown: "У вибраних для цієї картки зонах немає інших панелей.",
 			roomsFailed: "Не вдалося завантажити кімнати. Натисніть кнопку, щоб спробувати ще раз.",
 			pickRoom: "Спочатку виберіть хоча б одну кімнату.",
 			idle: "Утримуйте, щоб говорити",
@@ -8581,7 +8581,7 @@ var n = Object.freeze({
 			finishing: "Завершення…",
 			needsHttps: "Мікрофон працює, лише коли Home Assistant відкрито через HTTPS.",
 			panelApp: "Надсилати оголошення з цієї панелі поки що неможливо.",
-			panelBusy: "Динамік або мікрофон цієї панелі зараз використовується. Спробуйте ще раз трохи згодом.",
+			panelBusy: "Динамік або мікрофон цієї панелі зайнятий. Спробуйте ще раз за мить.",
 			panelMuted: "Мікрофон цієї панелі вимкнено.",
 			microphoneFailed: "Не вдалося скористатися мікрофоном. Перевірте, чи під’єднано мікрофон і чи має цей браузер дозвіл на його використання.",
 			nothingSent: "Нічого не надіслано. Утримуйте кнопку, поки говорите.",
@@ -8597,9 +8597,9 @@ var n = Object.freeze({
 			resultInterrupted: "Перервано",
 			resultFailed: "Не відтворено",
 			shownAreas: "Зони на цій картці",
-			shownAreasHelp: "Залиште поле порожнім, щоб показати всі зони, де є панель.",
+			shownAreasHelp: "Залиште поле порожнім, щоб показати всі зони з панелями.",
 			compact: "Компактний вигляд",
-			compactHelp: "Якщо на картці показано лише одну зону, розміщувати її та кнопку в одному рядку."
+			compactHelp: "Якщо на картці лише одна зона, розмістіть її й кнопку в одному рядку."
 		}
 	},
 	"zh-Hans": {
@@ -9076,7 +9076,7 @@ var n = Object.freeze({
 			panels: "{count} 个面板",
 			panelsOne: "{count} 个面板",
 			noRooms: "目前没有可接收广播的面板。",
-			noneShown: "此卡片所选的区域内没有其他面板。",
+			noneShown: "此卡片所选区域内没有其他面板。",
 			roomsFailed: "无法加载房间列表。请按按钮重试。",
 			pickRoom: "请先选择至少一个房间。",
 			idle: "按住说话",
@@ -9085,7 +9085,7 @@ var n = Object.freeze({
 			finishing: "正在结束…",
 			needsHttps: "只有通过 HTTPS 打开 Home Assistant 才能使用麦克风。",
 			panelApp: "暂时无法从此面板发送广播。",
-			panelBusy: "此面板的扬声器或麦克风正在使用中。请稍后重试。",
+			panelBusy: "此面板的扬声器或麦克风正被占用。请稍后重试。",
 			panelMuted: "此面板的麦克风已静音。",
 			microphoneFailed: "无法使用麦克风。请检查是否已连接麦克风，并确认此浏览器有权使用它。",
 			nothingSent: "未发送任何内容。说话时请一直按住按钮。",
@@ -9101,7 +9101,7 @@ var n = Object.freeze({
 			resultInterrupted: "已中断",
 			resultFailed: "未播放",
 			shownAreas: "此卡片显示的区域",
-			shownAreasHelp: "留空可显示所有包含面板的区域。",
+			shownAreasHelp: "留空显示所有带面板的区域。",
 			compact: "紧凑模式",
 			compactHelp: "卡片仅显示一个区域时，将区域和按钮放在同一行。"
 		}
@@ -9580,7 +9580,7 @@ var n = Object.freeze({
 			panels: "{count} 部面板",
 			panelsOne: "{count} 部面板",
 			noRooms: "目前沒有可接收廣播的面板。",
-			noneShown: "為這張卡片選取的區域中沒有其他面板。",
+			noneShown: "此卡片所選的區域沒有其他面板。",
 			roomsFailed: "無法載入房間清單。請按下按鈕重試。",
 			pickRoom: "請先選取至少一個房間。",
 			idle: "按住說話",
@@ -9589,7 +9589,7 @@ var n = Object.freeze({
 			finishing: "正在結束…",
 			needsHttps: "只有透過 HTTPS 開啟 Home Assistant 才能使用麥克風。",
 			panelApp: "目前無法從此面板傳送廣播。",
-			panelBusy: "此面板的喇叭或麥克風正在使用中。請稍後再試。",
+			panelBusy: "此面板的喇叭或麥克風使用中。請稍後再試。",
 			panelMuted: "此面板的麥克風已靜音。",
 			microphoneFailed: "無法使用麥克風。請檢查是否已連接麥克風，並確認此瀏覽器有權使用它。",
 			nothingSent: "未傳送任何內容。說話時請持續按住按鈕。",
@@ -9605,9 +9605,9 @@ var n = Object.freeze({
 			resultInterrupted: "已中斷",
 			resultFailed: "未播放",
 			shownAreas: "這張卡片顯示的區域",
-			shownAreasHelp: "留空即可顯示所有設有面板的區域。",
+			shownAreasHelp: "留空以顯示所有設有面板的區域。",
 			compact: "精簡模式",
-			compactHelp: "卡片只顯示一個區域時，將區域與按鈕排在同一行。"
+			compactHelp: "卡片只顯示一個區域時，區域與按鈕排在同一行。"
 		}
 	}
 }), r = n.en, i = Object.keys(n);

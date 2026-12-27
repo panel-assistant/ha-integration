@@ -1084,7 +1084,7 @@
     "panels": "{count} pannelli",
     "panelsOne": "{count} pannello",
     "noRooms": "Non ci sono ancora pannelli a cui inviare annunci.",
-    "noneShown": "Le aree selezionate per questa scheda non contengono altri pannelli.",
+    "noneShown": "Nelle aree scelte per questa scheda non ci sono altri pannelli.",
     "roomsFailed": "Impossibile caricare le stanze. Premi il pulsante per riprovare.",
     "pickRoom": "Scegli prima almeno una stanza.",
     "idle": "Tieni premuto per parlare",
@@ -1111,6 +1111,6 @@
     "shownAreas": "Aree in questa scheda",
     "shownAreasHelp": "Lascia vuoto per mostrare tutte le aree con un pannello.",
     "compact": "Compatta",
-    "compactHelp": "Quando la scheda mostra una sola area, visualizza l'area e il pulsante sulla stessa riga."
+    "compactHelp": "Se la scheda mostra una sola area, mettila sulla stessa riga del pulsante."
   }
 }

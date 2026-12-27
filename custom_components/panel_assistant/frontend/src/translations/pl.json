@@ -1125,7 +1125,7 @@
     "finishing": "Kończenie…",
     "needsHttps": "Mikrofon działa tylko wtedy, gdy Home Assistant jest otwarty przez HTTPS.",
     "panelApp": "Wysyłanie komunikatów z tego panelu nie jest jeszcze dostępne.",
-    "panelBusy": "Głośnik lub mikrofon tego panelu jest w użyciu. Spróbuj ponownie za chwilę.",
+    "panelBusy": "Głośnik lub mikrofon tego panelu jest zajęty. Spróbuj znów za chwilę.",
     "panelMuted": "Mikrofon tego panelu jest wyciszony.",
     "microphoneFailed": "Nie udało się użyć mikrofonu. Sprawdź, czy mikrofon jest podłączony i czy ta przeglądarka ma do niego dostęp.",
     "nothingSent": "Nic nie wysłano. Przytrzymuj przycisk przez cały czas mówienia.",
@@ -1141,8 +1141,8 @@
     "resultInterrupted": "Przerwano",
     "resultFailed": "Nie odtworzono",
     "shownAreas": "Obszary na tej karcie",
-    "shownAreasHelp": "Pozostaw puste, aby wyświetlić wszystkie obszary z panelem.",
+    "shownAreasHelp": "Zostaw puste, aby pokazać wszystkie obszary z panelem.",
     "compact": "Tryb kompaktowy",
-    "compactHelp": "Gdy karta pokazuje tylko jeden obszar, wyświetl go razem z przyciskiem w jednym wierszu."
+    "compactHelp": "Gdy karta pokazuje tylko jeden obszar, umieść go w jednym wierszu z przyciskiem."
   }
 }

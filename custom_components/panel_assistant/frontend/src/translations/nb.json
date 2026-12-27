@@ -1084,7 +1084,7 @@
     "panels": "{count} paneler",
     "panelsOne": "{count} panel",
     "noRooms": "Det er ingen paneler å sende fellesmeldinger til ennå.",
-    "noneShown": "Det er ingen andre paneler i områdene som er valgt for dette kortet.",
+    "noneShown": "Ingen andre paneler i områdene som er valgt for dette kortet.",
     "roomsFailed": "Kunne ikke laste inn rommene. Trykk på knappen for å prøve igjen.",
     "pickRoom": "Velg minst ett rom først.",
     "idle": "Hold inne for å snakke",
@@ -1093,8 +1093,8 @@
     "finishing": "Avslutter …",
     "needsHttps": "Mikrofonen virker bare når Home Assistant åpnes via HTTPS.",
     "panelApp": "Det er ennå ikke mulig å sende fra dette panelet.",
-    "panelBusy": "Høyttaleren eller mikrofonen på dette panelet er i bruk. Prøv igjen om litt.",
-    "panelMuted": "Mikrofonen på dette panelet er dempet.",
+    "panelBusy": "Panelets høyttaler eller mikrofon er i bruk. Prøv igjen om litt.",
+    "panelMuted": "Panelets mikrofon er dempet.",
     "microphoneFailed": "Kunne ikke bruke mikrofonen. Sjekk at en mikrofon er koblet til, og at nettleseren har tillatelse til å bruke den.",
     "nothingSent": "Ingenting ble sendt. Hold knappen inne mens du snakker.",
     "startFailed": "Kunne ikke starte sendingen. Prøv igjen.",
@@ -1109,7 +1109,7 @@
     "resultInterrupted": "Avbrutt",
     "resultFailed": "Ikke avspilt",
     "shownAreas": "Områder på dette kortet",
-    "shownAreasHelp": "La feltet stå tomt for å vise alle områder med panel.",
+    "shownAreasHelp": "La stå tomt for å vise alle områder med panel.",
     "compact": "Kompakt",
     "compactHelp": "Vis området og knappen på samme linje når kortet bare viser ett område."
   }

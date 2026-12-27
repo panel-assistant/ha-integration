@@ -1084,7 +1084,7 @@
     "panels": "{count} paneles",
     "panelsOne": "{count} panel",
     "noRooms": "Aún no hay paneles a los que enviar anuncios.",
-    "noneShown": "No hay otros paneles en las áreas seleccionadas para esta tarjeta.",
+    "noneShown": "No hay otros paneles en las áreas elegidas para esta tarjeta.",
     "roomsFailed": "No se pudieron cargar las habitaciones. Pulsa el botón para volver a intentarlo.",
     "pickRoom": "Elige primero al menos una habitación.",
     "idle": "Mantén pulsado para hablar",
@@ -1093,7 +1093,7 @@
     "finishing": "Finalizando…",
     "needsHttps": "El micrófono solo funciona si abres Home Assistant mediante HTTPS.",
     "panelApp": "Aún no se pueden enviar anuncios desde este panel.",
-    "panelBusy": "El altavoz o el micrófono de este panel está en uso. Vuelve a intentarlo en un momento.",
+    "panelBusy": "El altavoz o el micrófono de este panel está en uso. Inténtalo de nuevo en breve.",
     "panelMuted": "El micrófono de este panel está silenciado.",
     "microphoneFailed": "No se pudo usar el micrófono. Comprueba que haya uno conectado y que este navegador tenga permiso para usarlo.",
     "nothingSent": "No se envió nada. Mantén pulsado el botón mientras hablas.",
@@ -1109,8 +1109,8 @@
     "resultInterrupted": "Interrumpido",
     "resultFailed": "No se reprodujo",
     "shownAreas": "Áreas de esta tarjeta",
-    "shownAreasHelp": "Deja este campo vacío para mostrar todas las áreas que tengan un panel.",
+    "shownAreasHelp": "Deja en blanco para mostrar todas las áreas con panel.",
     "compact": "Compacto",
-    "compactHelp": "Cuando la tarjeta muestre una sola área, coloca el área y el botón en la misma línea."
+    "compactHelp": "Si la tarjeta muestra una sola área, ponla en la misma línea que el botón."
   }
 }

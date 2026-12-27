@@ -1093,7 +1093,7 @@
     "finishing": "Finalizando…",
     "needsHttps": "O microfone só funciona se você abrir o Home Assistant via HTTPS.",
     "panelApp": "Ainda não é possível transmitir deste painel.",
-    "panelBusy": "O alto-falante ou o microfone deste painel está em uso. Tente novamente em instantes.",
+    "panelBusy": "O alto-falante ou o microfone deste painel está em uso. Tente de novo em instantes.",
     "panelMuted": "O microfone deste painel está silenciado.",
     "microphoneFailed": "Não foi possível usar o microfone. Confira se há um microfone conectado e se este navegador tem permissão para usá-lo.",
     "nothingSent": "Nada foi enviado. Mantenha o botão pressionado enquanto fala.",
@@ -1111,6 +1111,6 @@
     "shownAreas": "Áreas neste cartão",
     "shownAreasHelp": "Deixe em branco para mostrar todas as áreas com painel.",
     "compact": "Compacto",
-    "compactHelp": "Quando o cartão mostrar apenas uma área, exiba a área e o botão na mesma linha."
+    "compactHelp": "Se o cartão mostrar só uma área, exiba-a na mesma linha do botão."
   }
 }

@@ -1084,7 +1084,7 @@
     "panels": "{count} panel",
     "panelsOne": "{count} panel",
     "noRooms": "Még nincs olyan panel, amelyre bemondást küldhetne.",
-    "noneShown": "A kártyához kiválasztott területeken nincs másik panel.",
+    "noneShown": "A kártyához választott területeken nincs másik panel.",
     "roomsFailed": "Nem sikerült betölteni a helyiségeket. Az újrapróbálkozáshoz nyomja meg a gombot.",
     "pickRoom": "Először válasszon ki legalább egy helyiséget.",
     "idle": "Beszédhez tartsa nyomva",
@@ -1093,7 +1093,7 @@
     "finishing": "Befejezés…",
     "needsHttps": "A mikrofon csak akkor működik, ha HTTPS-en keresztül nyitja meg a Home Assistant felületét.",
     "panelApp": "Erről a panelről még nem lehet bemondást küldeni.",
-    "panelBusy": "A panel hangszórója vagy mikrofonja használatban van. Próbáld újra egy kis idő múlva.",
+    "panelBusy": "A panel hangszórója vagy mikrofonja foglalt. Próbáld újra hamarosan.",
     "panelMuted": "A panel mikrofonja el van némítva.",
     "microphoneFailed": "Nem sikerült használni a mikrofont. Ellenőrizze, hogy csatlakoztatva van-e, és hogy a böngésző használhatja-e.",
     "nothingSent": "Nem történt küldés. Beszéd közben tartsa nyomva a gombot.",
@@ -1111,6 +1111,6 @@
     "shownAreas": "A kártyán megjelenő területek",
     "shownAreasHelp": "Hagyd üresen, ha minden olyan területet meg szeretnél jeleníteni, ahol van panel.",
     "compact": "Kompakt",
-    "compactHelp": "Ha a kártyán csak egy terület látható, a terület és a gomb egy sorban jelenjen meg."
+    "compactHelp": "Ha a kártyán csak egy terület van, jelenjen meg a gombbal egy sorban."
   }
 }

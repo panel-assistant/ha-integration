@@ -1100,7 +1100,7 @@
     "panels.few": "{count} panely",
     "panelsOne": "{count} panel",
     "noRooms": "Zatím nejsou k dispozici žádné panely pro hlášení.",
-    "noneShown": "V oblastech vybraných pro tuto kartu nejsou žádné další panely.",
+    "noneShown": "V oblastech vybraných pro tuto kartu nejsou další panely.",
     "roomsFailed": "Místnosti se nepodařilo načíst. Stisknutím tlačítka to zkuste znovu.",
     "pickRoom": "Nejprve vyberte alespoň jednu místnost.",
     "idle": "Podržte a mluvte",
@@ -1109,7 +1109,7 @@
     "finishing": "Dokončování…",
     "needsHttps": "Mikrofon funguje, jen když otevřete Home Assistant přes HTTPS.",
     "panelApp": "Z tohoto panelu zatím nelze odesílat hlášení.",
-    "panelBusy": "Reproduktor nebo mikrofon tohoto panelu se právě používá. Zkuste to za chvíli znovu.",
+    "panelBusy": "Reproduktor nebo mikrofon tohoto panelu se používá. Zkuste to znovu za chvíli.",
     "panelMuted": "Mikrofon tohoto panelu je ztlumený.",
     "microphoneFailed": "Mikrofon se nepodařilo použít. Ověřte, že je připojený a tento prohlížeč má oprávnění ho používat.",
     "nothingSent": "Nic se neodeslalo. Při mluvení držte tlačítko stisknuté.",
@@ -1125,8 +1125,8 @@
     "resultInterrupted": "Přerušeno",
     "resultFailed": "Nepřehrálo se",
     "shownAreas": "Oblasti na této kartě",
-    "shownAreasHelp": "Chcete-li zobrazit všechny oblasti s panelem, ponechte pole prázdné.",
+    "shownAreasHelp": "Pro zobrazení všech oblastí s panelem nechte pole prázdné.",
     "compact": "Kompaktní zobrazení",
-    "compactHelp": "Pokud je na kartě jen jedna oblast, zobrazí se na jednom řádku s tlačítkem."
+    "compactHelp": "Je-li na kartě jediná oblast, zobrazit ji s tlačítkem na jednom řádku."
   }
 }

@@ -1084,7 +1084,7 @@
     "panels": "{count} paneler",
     "panelsOne": "{count} panel",
     "noRooms": "Der er endnu ingen paneler at sende fællesbeskeder til.",
-    "noneShown": "Der er ingen andre paneler i de områder, der er valgt til dette kort.",
+    "noneShown": "Ingen andre paneler i de områder, der er valgt til dette kort.",
     "roomsFailed": "Rummene kunne ikke indlæses. Tryk på knappen for at prøve igen.",
     "pickRoom": "Vælg mindst ét rum først.",
     "idle": "Hold nede for at tale",
@@ -1109,7 +1109,7 @@
     "resultInterrupted": "Afbrudt",
     "resultFailed": "Ikke afspillet",
     "shownAreas": "Områder på dette kort",
-    "shownAreasHelp": "Lad feltet stå tomt for at vise alle områder med et panel.",
+    "shownAreasHelp": "Lad feltet stå tomt for at vise alle områder med panel.",
     "compact": "Kompakt",
     "compactHelp": "Vis området og knappen på samme linje, når kortet kun viser ét område."
   }

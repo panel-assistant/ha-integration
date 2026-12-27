@@ -1084,7 +1084,7 @@
     "panels": "{count} Panels",
     "panelsOne": "{count} Panel",
     "noRooms": "Es gibt noch keine Panels für Durchsagen.",
-    "noneShown": "In den für diese Karte ausgewählten Bereichen gibt es keine weiteren Panels.",
+    "noneShown": "Die für diese Karte gewählten Bereiche haben keine weiteren Panels.",
     "roomsFailed": "Die Räume konnten nicht geladen werden. Drücke die Taste für einen neuen Versuch.",
     "pickRoom": "Wähle zuerst mindestens einen Raum aus.",
     "idle": "Zum Sprechen gedrückt halten",
@@ -1093,7 +1093,7 @@
     "finishing": "Wird abgeschlossen…",
     "needsHttps": "Das Mikrofon funktioniert nur, wenn du Home Assistant über HTTPS öffnest.",
     "panelApp": "Von diesem Panel aus kannst du noch keine Durchsagen senden.",
-    "panelBusy": "Der Lautsprecher oder das Mikrofon dieses Panels ist gerade in Gebrauch. Versuche es gleich noch einmal.",
+    "panelBusy": "Lautsprecher oder Mikrofon dieses Panels ist belegt. Versuche es gleich erneut.",
     "panelMuted": "Das Mikrofon dieses Panels ist stummgeschaltet.",
     "microphoneFailed": "Das Mikrofon konnte nicht verwendet werden. Prüfe, ob ein Mikrofon angeschlossen ist und dieser Browser darauf zugreifen darf.",
     "nothingSent": "Es wurde nichts gesendet. Halte die Taste beim Sprechen gedrückt.",
@@ -1109,7 +1109,7 @@
     "resultInterrupted": "Unterbrochen",
     "resultFailed": "Nicht abgespielt",
     "shownAreas": "Bereiche auf dieser Karte",
-    "shownAreasHelp": "Leer lassen, um alle Bereiche mit einem Panel anzuzeigen.",
+    "shownAreasHelp": "Leer lassen, um alle Bereiche mit Panel anzuzeigen.",
     "compact": "Kompakt",
     "compactHelp": "Bei nur einem Bereich den Bereich und die Schaltfläche in derselben Zeile anzeigen."
   }

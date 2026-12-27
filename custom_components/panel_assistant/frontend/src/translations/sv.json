@@ -1084,7 +1084,7 @@
     "panels": "{count} paneler",
     "panelsOne": "{count} panel",
     "noRooms": "Det finns inga paneler att göra utrop till ännu.",
-    "noneShown": "Det finns inga andra paneler i de områden som valts för det här kortet.",
+    "noneShown": "Inga andra paneler i områdena som valts för det här kortet.",
     "roomsFailed": "Det gick inte att läsa in rummen. Tryck på knappen för att försöka igen.",
     "pickRoom": "Välj först minst ett rum.",
     "idle": "Håll in för att tala",

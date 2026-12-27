@@ -1109,8 +1109,8 @@
     "resultInterrupted": "Keskeytyi",
     "resultFailed": "Ei toistettu",
     "shownAreas": "Kortilla näkyvät alueet",
-    "shownAreasHelp": "Jätä tyhjäksi, jos haluat näyttää kaikki alueet, joilla on paneeli.",
+    "shownAreasHelp": "Jätä tyhjäksi näyttääksesi kaikki alueet, joilla on paneeli.",
     "compact": "Tiivis",
-    "compactHelp": "Kun kortilla näkyy vain yksi alue, näytä alue ja painike samalla rivillä."
+    "compactHelp": "Jos kortilla on vain yksi alue, näytä se ja painike samalla rivillä."
   }
 }

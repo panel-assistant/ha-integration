@@ -1084,7 +1084,7 @@
     "panels": "{count} panneaux",
     "panelsOne": "{count} panneau",
     "noRooms": "Aucun panneau ne peut encore recevoir d’annonce.",
-    "noneShown": "Les pièces sélectionnées pour cette carte ne contiennent aucun autre panneau.",
+    "noneShown": "Les pièces choisies pour cette carte n’ont pas d’autre panneau.",
     "roomsFailed": "Impossible de charger les pièces. Appuyez sur le bouton pour réessayer.",
     "pickRoom": "Choisissez d’abord au moins une pièce.",
     "idle": "Maintenir enfoncé pour parler",
@@ -1093,7 +1093,7 @@
     "finishing": "Finalisation…",
     "needsHttps": "Le micro ne fonctionne que si vous ouvrez Home Assistant via HTTPS.",
     "panelApp": "L’envoi depuis ce panneau n’est pas encore disponible.",
-    "panelBusy": "Le haut-parleur ou le microphone de ce panneau est en cours d’utilisation. Réessayez dans un instant.",
+    "panelBusy": "Le haut-parleur ou le microphone de ce panneau est utilisé. Réessayez dans un instant.",
     "panelMuted": "Le microphone de ce panneau est coupé.",
     "microphoneFailed": "Impossible d’utiliser le micro. Vérifiez qu’un micro est connecté et que ce navigateur est autorisé à l’utiliser.",
     "nothingSent": "Rien n’a été envoyé. Maintenez le bouton enfoncé pendant que vous parlez.",
@@ -1109,8 +1109,8 @@
     "resultInterrupted": "Interrompue",
     "resultFailed": "Lecture impossible",
     "shownAreas": "Pièces affichées sur cette carte",
-    "shownAreasHelp": "Laissez ce champ vide pour afficher toutes les pièces équipées d’un panneau.",
+    "shownAreasHelp": "Laissez vide pour afficher toutes les pièces avec un panneau.",
     "compact": "Compact",
-    "compactHelp": "Si la carte n’affiche qu’une seule pièce, afficher la pièce et le bouton sur la même ligne."
+    "compactHelp": "Si la carte n’affiche qu’une pièce, la placer sur la même ligne que le bouton."
   }
 }

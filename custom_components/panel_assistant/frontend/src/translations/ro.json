@@ -1100,7 +1100,7 @@
     "panels.few": "{count} panouri",
     "panelsOne": "Panouri: {count}",
     "noRooms": "Încă nu există panouri către care să trimiți anunțuri.",
-    "noneShown": "În zonele selectate pentru acest card nu există alte panouri.",
+    "noneShown": "Zonele alese pentru acest card nu au alte panouri.",
     "roomsFailed": "Camerele nu au putut fi încărcate. Apasă butonul pentru a încerca din nou.",
     "pickRoom": "Alege mai întâi cel puțin o cameră.",
     "idle": "Ține apăsat și vorbește",
@@ -1125,7 +1125,7 @@
     "resultInterrupted": "Întrerupt",
     "resultFailed": "Nu s-a redat",
     "shownAreas": "Zone afișate pe acest card",
-    "shownAreasHelp": "Lasă câmpul necompletat pentru a afișa toate zonele cu cel puțin un panou.",
+    "shownAreasHelp": "Lasă câmpul gol pentru a afișa toate zonele cu panouri.",
     "compact": "Compact",
     "compactHelp": "Dacă pe card apare o singură zonă, afișeaz-o pe același rând cu butonul."
   }

@@ -1084,7 +1084,7 @@
     "panels": "{count} 个面板",
     "panelsOne": "{count} 个面板",
     "noRooms": "目前没有可接收广播的面板。",
-    "noneShown": "此卡片所选的区域内没有其他面板。",
+    "noneShown": "此卡片所选区域内没有其他面板。",
     "roomsFailed": "无法加载房间列表。请按按钮重试。",
     "pickRoom": "请先选择至少一个房间。",
     "idle": "按住说话",
@@ -1093,7 +1093,7 @@
     "finishing": "正在结束…",
     "needsHttps": "只有通过 HTTPS 打开 Home Assistant 才能使用麦克风。",
     "panelApp": "暂时无法从此面板发送广播。",
-    "panelBusy": "此面板的扬声器或麦克风正在使用中。请稍后重试。",
+    "panelBusy": "此面板的扬声器或麦克风正被占用。请稍后重试。",
     "panelMuted": "此面板的麦克风已静音。",
     "microphoneFailed": "无法使用麦克风。请检查是否已连接麦克风，并确认此浏览器有权使用它。",
     "nothingSent": "未发送任何内容。说话时请一直按住按钮。",
@@ -1109,7 +1109,7 @@
     "resultInterrupted": "已中断",
     "resultFailed": "未播放",
     "shownAreas": "此卡片显示的区域",
-    "shownAreasHelp": "留空可显示所有包含面板的区域。",
+    "shownAreasHelp": "留空显示所有带面板的区域。",
     "compact": "紧凑模式",
     "compactHelp": "卡片仅显示一个区域时，将区域和按钮放在同一行。"
   }
