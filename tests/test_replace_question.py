@@ -24,6 +24,7 @@ from homeassistant.util import dt as dt_util
 from custom_components.panel_assistant import (
     config_flow,
     replacement,
+    replacement_flow,
     transport_sessions,
 )
 from custom_components.panel_assistant.client import (
@@ -304,7 +305,7 @@ async def test_a_card_opened_again_stops_what_was_still_looking(
         looking.set()
         await look.wait()
 
-    monkeypatch.setattr(config_flow, "async_sign_of_life", sign_of_life)
+    monkeypatch.setattr(replacement_flow, "async_sign_of_life", sign_of_life)
     confirmed = asyncio.ensure_future(configure(consent["flow_id"], {}))
     await looking.wait()
 
