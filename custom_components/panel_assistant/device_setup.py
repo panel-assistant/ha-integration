@@ -52,6 +52,7 @@ from homeassistant.util import dt as dt_util
 from . import adb_protocol as adb
 from . import local_adb
 from . import local_commands as typed
+from .adb_authorization import _install_network_error
 from .adb_credentials import AdbCredentialError, async_get_durable_adb_credential
 from .adb_protocol import _SERVICE_COMPONENT
 from .app_identity import (
@@ -83,7 +84,7 @@ from .install_network import (
     async_pin_entry_target,
     async_revalidate_install_target,
 )
-from .install_receipt import InstallJobError
+from .install_receipt import InstallJobConflictError, InstallJobError
 from .issue_ids import ISSUE_INSTALLER_FAILURE, panel_failure_issue_id
 from .local_commands import LocalCommandRefused
 from .panel_names import panel_display_name
@@ -426,6 +427,29 @@ def async_observe_completion(
     _debt_settled(entry.entry_id)
     _forget_tries(entry.entry_id)
     return True
+
+
+@callback
+def async_observe_home(hass: HomeAssistant, entry: ConfigEntry, health: Any) -> None:
+    """End the home-screen notice once the panel no longer asks to be HOME.
+
+    The owner chose the panel app as the home screen, or handed it back. The
+    record forgets it too, so the owner is told again if Android ever keeps
+    another launcher after that.
+    """
+    record = entry.data.get(CONF_DEVICE_SETUP)
+    if (
+        not isinstance(record, dict)
+        or record.get("home_screen") != HOME_SCREEN_KEPT
+        or not health.home_pending_known
+        or health.home_pending
+    ):
+        return
+    ir.async_delete_issue(hass, DOMAIN, home_screen_kept_issue_id(entry.entry_id))
+    record = {key: value for key, value in record.items() if key != "home_screen"}
+    hass.config_entries.async_update_entry(
+        entry, data={**entry.data, CONF_DEVICE_SETUP: record}
+    )
 
 
 def _update_unconfirmed_error(hass: HomeAssistant, entry_id: str) -> str | None:
@@ -1601,7 +1625,9 @@ async def async_attempt(
             if (
                 admin
                 and vendor
-                and not health.home_pending
+                # The grant step leaves it when the app declined the claim, as
+                # it does once the owner has chosen the app, or gave no answer.
+                and (not health.home_pending or chooser in (None, "deferred"))
                 and home in own_homes
                 and not (shelly_overlay_shown(entry) and has_shelly_launcher(entry))
             ):
@@ -1675,8 +1701,12 @@ async def async_attempt(
             return blocked(
                 "panel_build_changed", "the running app build changed after the claim"
             )
-        if not needs_admin and _needs_device_admin(
-            hass, entry_id, getattr(fresh, "status", None)
+        # A status lost since the panel said it needs no admin changes nothing.
+        status = getattr(fresh, "status", None)
+        if (
+            not needs_admin
+            and status is not None
+            and _needs_device_admin(hass, entry_id, status)
         ):
             return blocked(
                 "panel_admin_unconfirmed",
@@ -1770,10 +1800,13 @@ async def async_attempt(
             # Only the address check raises it: the panel's own connection can
             # be up while Home Assistant cannot reach the panel.
             return blocked("panel_unreachable", detail, admin=refusal)
-        if isinstance(
-            err,
-            (AdbCredentialError, InstallNetworkError, AdbConnectionError, OSError),
-        ):
+        if isinstance(err, InstallNetworkError):
+            # The address itself, not network debugging, is what to look at.
+            return blocked(_install_network_error(err), detail, admin=refusal)
+        if isinstance(err, InstallJobConflictError):
+            # Its receipt names the same panel by another address.
+            return blocked("panel_installing", detail, admin=refusal)
+        if isinstance(err, (AdbCredentialError, AdbConnectionError, OSError)):
             return blocked("panel_connection_unavailable", detail, admin=refusal)
         if isinstance(err, adb.InstallAdbError):
             if err.code is adb.InstallAdbErrorCode.AUTHORIZATION_REQUIRED:

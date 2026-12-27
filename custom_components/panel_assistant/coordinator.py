@@ -69,7 +69,11 @@ from .const import (
     MAX_STATUS_RESPONSE_BYTES,
     NOT_SIGNED_IN_GRACE,
 )
-from .device_setup import async_confirm_awaited_update, async_observe_completion
+from .device_setup import (
+    async_confirm_awaited_update,
+    async_observe_completion,
+    async_observe_home,
+)
 from .failure_issues import clear_unreachable_install_failure
 from .failure_store import async_awaited_replacement_pending, async_setup_update_pending
 from .feed_coordinator import DATA_STABLE_RELEASE, StableReleaseCoordinator
@@ -1589,8 +1593,12 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
         # Stamps when the cached health and status were read, for reports.
         super()._async_refresh_finished()
         entry = self._entry()
-        if entry is not None and CONF_DEVICE_SETUP_OWED in entry.data:
+        if entry is None:
+            return
+        if CONF_DEVICE_SETUP_OWED in entry.data:
             async_observe_completion(self.hass, entry)
+        if self.last_update_success:
+            async_observe_home(self.hass, entry, self.data.health)
 
     async def _async_clear_update_failure(
         self,
