@@ -8,6 +8,7 @@ from typing import Any
 from unittest.mock import patch
 
 import pytest
+from homeassistant.components.assist_pipeline import PipelineEvent, PipelineEventType
 from homeassistant.components.intent.timers import (
     TimersNotSupportedError,
     async_register_timer_handler,
@@ -424,6 +425,120 @@ async def test_speaking_to_the_panel_answers_a_ringing_timer(
         await asyncio.sleep(1.3)
         events = await _nothing_announced(panel)
     assert all(event.get("kind") != "voice_announce" for event in events), events
+
+
+class _WakeCheck:
+    """Core's pipeline while it checks the wake word that starts a turn's audio."""
+
+    def __init__(self) -> None:
+        self.started = asyncio.Event()
+        self.verdict: asyncio.Future[str] = asyncio.get_running_loop().create_future()
+        self.cancelled = asyncio.Event()
+
+    async def __call__(self, hass: HomeAssistant, **kwargs: Any) -> None:
+        callback = kwargs["event_callback"]
+        self.started.set()
+        try:
+            verdict = await asyncio.shield(self.verdict)
+        except asyncio.CancelledError:
+            self.cancelled.set()
+            # The answer can still arrive while the turn is being cancelled.
+            callback(PipelineEvent(PipelineEventType(await self.verdict)))
+            raise
+        callback(PipelineEvent(PipelineEventType(verdict)))
+        if verdict == PipelineEventType.WAKE_WORD_END:
+            await asyncio.Event().wait()
+        callback(PipelineEvent(PipelineEventType.RUN_END))
+
+
+@pytest.fixture
+async def wake_check() -> Any:
+    pytest.importorskip("homeassistant.components.voice_support")
+    check = _WakeCheck()
+    with patch(
+        "homeassistant.components.assist_satellite.entity.async_pipeline_from_audio_stream",
+        check,
+    ):
+        yield check
+
+
+async def _wake_between_rings(panel: Panel, check: _WakeCheck) -> None:
+    """Say a wake word Core has yet to check, once the ring's sound has ended."""
+    await _played(panel, await _announcement(panel))
+    await _run(panel, "hey_jarvis", wake_word_audio_ms=1500)
+    async with asyncio.timeout(5):
+        await check.started.wait()
+    # Past when the next ring was due: it would cut the check short.
+    await asyncio.sleep(0.3)
+    await _nothing_announced(panel)
+    assert not check.cancelled.is_set()
+
+
+async def test_a_rejected_wake_leaves_the_timer_ringing(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    entry: MockConfigEntry,  # noqa: F811
+    wake_check: _WakeCheck,
+) -> None:
+    panel, entity_id = await _ready(
+        hass, hass_ws_client, hass_read_only_access_token, entry
+    )
+    await _timer(hass, _device(hass, entity_id))
+    await _wake_between_rings(panel, wake_check)
+
+    wake_check.verdict.set_result(PipelineEventType.WAKE_WORD_REJECTED)
+    async with asyncio.timeout(5):
+        ended = (await panel.receive())["event"]
+    assert ended == {"kind": "end", "outcome": "wake_word_rejected"}
+    await _played(panel, await _announcement(panel), outcome="stopped")
+
+
+async def test_an_accepted_wake_answers_the_ringing_timer(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    entry: MockConfigEntry,  # noqa: F811
+    wake_check: _WakeCheck,
+) -> None:
+    panel, entity_id = await _ready(
+        hass, hass_ws_client, hass_read_only_access_token, entry
+    )
+    await _timer(hass, _device(hass, entity_id))
+    await _wake_between_rings(panel, wake_check)
+
+    wake_check.verdict.set_result(PipelineEventType.WAKE_WORD_END)
+    await asyncio.sleep(0.3)
+    await _nothing_announced(panel)
+    assert not wake_check.cancelled.is_set()
+
+
+async def test_an_accepted_wake_leaves_a_later_timer_ringing(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    entry: MockConfigEntry,  # noqa: F811
+    wake_check: _WakeCheck,
+) -> None:
+    """The wake word answers the timer that rang before it, not one after it."""
+    panel, entity_id = await _ready(
+        hass, hass_ws_client, hass_read_only_access_token, entry
+    )
+    device_id = _device(hass, entity_id)
+    await _timer(hass, device_id)
+    await _wake_between_rings(panel, wake_check)
+
+    # The later timer's ring cancels the turn, as the check accepts its wake word.
+    await _timer(hass, device_id)
+    async with asyncio.timeout(5):
+        await wake_check.cancelled.wait()
+    wake_check.verdict.set_result(PipelineEventType.WAKE_WORD_END)
+    async with asyncio.timeout(5):
+        while (event := (await panel.receive())["event"])["kind"] != "voice_announce":
+            pass
+    await _played(panel, event)
+    # It rings again, so the wake word did not answer it.
+    await _played(panel, await _announcement(panel), outcome="stopped")
 
 
 async def _countdown(panel: Panel) -> list[tuple[str | None, int]]:

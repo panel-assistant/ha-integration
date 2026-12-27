@@ -4,6 +4,7 @@ A turn here runs through Home Assistant's real voice pipeline; only the speech
 engines and the conversation agent, which owners install, are made up.
 """
 
+import asyncio
 import time
 from collections.abc import AsyncIterable, AsyncIterator, Awaitable, Callable
 from functools import partial
@@ -419,6 +420,19 @@ async def test_a_wake_word_nobody_said(hass: HomeAssistant, connect: Connect) ->
     ):
         events = await panel.say("hello", wake_word_audio_ms=100)
         assert events == [{"kind": "end", "outcome": "wake_word_rejected"}]
+
+
+@pytest.mark.skipif(CORE < (2026, 12), reason="Home Assistant has no voice app")
+async def test_a_wake_word_somebody_said(hass: HomeAssistant, connect: Connect) -> None:
+    panel = await connect()
+    ring = asyncio.Event()
+    panel.entity._ring_stopped = ring
+    with voice_part(
+        "PipelineEventType.WAKE_WORD_END for a wake word a panel heard",
+        owners_lose="a ringing timer stopping when they speak to the panel",
+    ):
+        await panel.say("hello", wake_word_audio_ms=100)
+        assert ring.is_set()
 
 
 async def test_the_preferred_assistant(hass: HomeAssistant) -> None:

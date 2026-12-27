@@ -475,6 +475,8 @@ class VoiceRun:
     audio: asyncio.Queue[bytes | None]
     pipeline_id: str | None = None
     wake_word_audio_ms: int | None = None
+    # The timer ring to stop if Core accepts the turn's wake word.
+    ring: asyncio.Event | None = None
 
     @callback
     def send(self, event: dict[str, Any]) -> None:
