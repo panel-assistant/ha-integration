@@ -46,10 +46,22 @@ def _speech(ms: int) -> bytes:
     return array(
         "h",
         (
-            int(8000 * math.sin(2 * math.pi * 440 * i / broadcast.RATE))
+            # The offset keeps its ends off zero, which would be silence.
+            int(8000 * math.sin(2 * math.pi * 440 * i / broadcast.RATE + 1))
             for i in range(count)
         ),
     ).tobytes()
+
+
+def _silence(ms: int) -> bytes:
+    """What a microphone gives that has not started yet, or never does."""
+    return bytes(broadcast.RATE * ms // 1000 * 2)
+
+
+def _frames(pcm: bytes) -> list[bytes]:
+    """Sound as the card cuts it, 40 ms to a frame."""
+    size = broadcast.RATE * 40 // 1000 * 2
+    return [pcm[start : start + size] for start in range(0, len(pcm), size)]
 
 
 class Sender:
@@ -94,6 +106,10 @@ class Sender:
         start = loop.time()
         for index in range(ms // FRAME_MS):
             await asyncio.sleep(max(0, start + index * FRAME_MS / 1000 - loop.time()))
+            await self.client.send_bytes(self.handler + frame)
+
+    async def send(self, pcm: bytes) -> None:
+        for frame in _frames(pcm):
             await self.client.send_bytes(self.handler + frame)
 
     async def let_go(self) -> None:
@@ -162,6 +178,10 @@ class Microphone:
         """Send 10 ms frames, as many as ``ms`` of speech holds, at once."""
         for _ in range(ms // 10):
             await self.panel.client.send_bytes(self.handler + _speech(10))
+
+    async def send(self, pcm: bytes) -> None:
+        for frame in _frames(pcm):
+            await self.panel.client.send_bytes(self.handler + frame)
 
     async def let_go(self) -> None:
         await self.panel.client.send_bytes(self.handler)
@@ -349,12 +369,94 @@ async def test_a_broadcast_with_no_room_to_play_in_ends_at_once(
     native: MockConfigEntry,  # noqa: F811
     hass_ws_client: WsClientFactory,
     hass_access_token: str,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    # Not once the wait for a sound is over.
+    monkeypatch.setattr(broadcast, "CLAIM_TIMEOUT", 60)
     study = _absent_panel(hass, "Study")
     sender = Sender(await hass_ws_client(hass, hass_access_token))
     await sender.press([study, native.entry_id])
     # While the button is still held: nothing was let go.
     assert await sender.results() == {study: "offline", native.entry_id: "offline"}
+
+
+@LINGERING
+@pytest.mark.parametrize("from_panel", [False, True])
+@pytest.mark.parametrize(
+    "sent",
+    [
+        _silence(1000),
+        _speech(180),
+        _silence(600) + _speech(180),
+        # The frame in which it starts, or is let go, is part silence.
+        _silence(30) + _speech(170),
+        _speech(170) + _silence(30),
+        _speech(170) + _silence(110),
+    ],
+    ids=[
+        "nothing",
+        "a tap",
+        "late",
+        "late within a frame",
+        "a filled last frame",
+        "a tap, then silence",
+    ],
+)
+async def test_a_press_that_sent_no_voice_plays_nothing_and_says_so(
+    home: Home,
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    monkeypatch: pytest.MonkeyPatch,
+    sent: bytes,
+    from_panel: bool,
+) -> None:
+    # The let-go ends it, not the wait for a sound.
+    monkeypatch.setattr(broadcast, "CLAIM_TIMEOUT", 60)
+    study = _absent_panel(hass, "Study")
+    sender: Sender | Microphone
+    if from_panel:
+        await home.press([home.kitchen, study])
+        sender = Microphone(home.panel)
+        await sender.open()
+    else:
+        sender = home.card
+        await sender.press([home.kitchen, study])
+    await sender.send(sent)
+    await sender.let_go()
+
+    assert await home.card.end() == {
+        "rooms": {home.kitchen: "unheard", study: "offline"},
+        "heard": [],
+    }
+    # Not even the chime.
+    await home.silent()
+
+
+@LINGERING
+async def test_a_microphone_that_starts_late_chimes_with_its_first_sound(
+    home: Home,
+) -> None:
+    played = bytearray()
+    assert home.kitchen_speaker.client is not None
+    home.kitchen_speaker.client.add_audio_chunk_listener(
+        lambda _ts, data, _fmt, _ahead: played.extend(data)
+    )
+    await home.card.press([home.kitchen])
+    await home.card.send(_silence(600))
+    await home.silent()
+    # It starts within a frame, on a sample whose low byte alone is zero.
+    first = array("h", [256]).tobytes()
+    await home.card.client.send_bytes(
+        home.card.handler + _silence(500) + first + _speech(400)
+    )
+    await home.card.let_go()
+
+    await _stream_command(home.kitchen_panel)
+    assert await home.card.results() == {home.kitchen: "played"}
+    await home.kitchen_speaker.ended(1)
+    # All of the speech, whole, and none of the silence before it.
+    assert abs(home.kitchen_speaker.seconds(0) - (CHIME_SECONDS + 0.4)) < 0.05
+    assert max(map(abs, array("h", bytes(played)))) < 10_000
 
 
 @LINGERING
@@ -454,11 +556,11 @@ async def test_a_panel_that_will_not_take_the_broadcast_did_not_play(
     )
     sender = Sender(await hass_ws_client(hass, hass_access_token))
     await sender.press([native.entry_id])
+    await sender.speak(200)
     command = await panel.command()
     assert (
         await panel.answer(command["command_id"], "failed", code="hardware_unavailable")
     )["success"]
-    await sender.speak(200)
     await sender.let_go()
 
     assert await sender.results() == {native.entry_id: "failed"}
@@ -976,6 +1078,7 @@ async def _never_opens(_microphone: Microphone) -> None:
 
 async def _stays_silent(microphone: Microphone) -> None:
     await microphone.open()
+    await microphone.send(_silence(100))
 
 
 async def _lets_go_unheard(microphone: Microphone) -> None:
@@ -995,7 +1098,7 @@ async def test_a_start_no_panel_speaks_into_ends_with_nothing_played(
     await home.press()
     await panel(microphone)
 
-    assert await home.card.end() == {"rooms": {home.kitchen: "offline"}, "heard": []}
+    assert await home.card.end() == {"rooms": {home.kitchen: "unheard"}, "heard": []}
     if microphone.id:
         await microphone.closed()
     await home.silent()
@@ -1013,13 +1116,13 @@ async def test_a_panel_cannot_speak_without_a_waiting_start(home: Home) -> None:
     await microphone.open()
     # That start has its microphone, before and after it is heard: it takes no other.
     await Microphone(home.panel).refused()
-    await microphone.speak(100)
+    await microphone.speak(200)
     await _stream_command(home.kitchen_panel)
     await Microphone(home.panel).refused()
     await microphone.let_go()
     assert await home.card.results() == {home.kitchen: "played"}
     await home.kitchen_speaker.ended(1)
-    assert abs(home.kitchen_speaker.seconds(0) - (CHIME_SECONDS + 0.1)) < 0.05
+    assert abs(home.kitchen_speaker.seconds(0) - (CHIME_SECONDS + 0.2)) < 0.05
 
 
 @LINGERING
@@ -1058,7 +1161,7 @@ async def test_a_withdrawn_press_plays_nothing_and_leaves_the_start_waiting(
     # and it takes no other sound: one press, one start.
     await Microphone(home.panel).refused()
     await home.refused(second, "busy")
-    assert await home.card.results() == {home.kitchen: "offline"}
+    assert await home.card.results() == {home.kitchen: "unheard"}
     await home.silent()
     # The panel closed its microphone itself, so it is told nothing.
     await home.panel.nothing_sent()

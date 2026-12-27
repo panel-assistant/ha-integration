@@ -298,6 +298,21 @@ test('a room whose panel confirmed the sound says Played, a muted one says so, a
   assert.deepEqual(page.$('areas').children.map(tile => tile.line.getAttribute('class')), ['result', 'result dot', 'result']);
 });
 
+for (const [name, seconds, message] of [['a press too short to say a word', 0.5, 'nothingSent'], ['a microphone that gave no sound', 2, 'microphoneFailed']]) {
+  test(`${name} says so and claims no result for any area`, async () => {
+    const page = await mount({ rooms: ['a', 'b'].map(id => ({ id, name: id, available: true })) });
+    await page.press();
+    page.speak(48000 * seconds);
+    page.ready();
+    await page.letGo();
+    await page.end({ a: 'unheard', b: 'offline' });
+    assert.equal(page.$('status').textContent, M[message]);
+    assert.deepEqual(page.results(), []);
+    assert.deepEqual(page.tiles(), [['a', '1 panel'], ['b', '1 panel']]);
+    assert.equal(page.talk.textContent, M.idle);
+  });
+}
+
 test('an offline room cannot be chosen, and with no room chosen a press only asks for one', async () => {
   const page = await mount();
   const chips = page.$('areas').children;
@@ -581,6 +596,15 @@ for (const [reason, text] of Object.entries(REFUSALS)) test(`a press the panel r
   await page.accept();
   assert.equal(page.talk.textContent, M.live, 'the next press is a new one');
   page.untouched();
+});
+
+test('a press at a panel that nobody was heard in says nothing was sent', async t => {
+  const { page } = await inPanel(t, 'k');
+  await page.accept();
+  await page.letGo();
+  await page.end({ l: 'unheard' });
+  assert.equal(page.$('status').textContent, M.nothingSent);
+  assert.deepEqual(page.results(), []);
 });
 
 test('a panel that closes its microphone itself ends the broadcast like a let-go, once, and the card never asks again', async t => {

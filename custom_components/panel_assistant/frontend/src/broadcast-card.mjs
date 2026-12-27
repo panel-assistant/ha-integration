@@ -339,9 +339,9 @@ class BroadcastCard extends HTMLElement {
     }
   }
 
-  // The rooms chime as soon as this arrives, so it waits until the browser's microphone is heard; for a panel
-  // they chime once the panel is heard, so it comes first. Never repeated after a reconnect: that would start a
-  // second broadcast nobody is speaking into.
+  // The rooms chime once Panel Assistant hears someone. For a browser this waits until its microphone is open,
+  // because the wait for a first sound begins here; a panel's app opens its own once this is taken. Never repeated
+  // after a reconnect: that would start a second broadcast nobody is speaking into.
   #subscribe(live) {
     live.subscription = live.connection.subscribeMessage(event => this.#event(live, event),
       { type: 'panel_assistant/broadcast/start', rooms: live.rooms.map(room => room.id), ...(live.source && { source: live.source }) }, { resubscribe: false });
@@ -376,6 +376,10 @@ class BroadcastCard extends HTMLElement {
       live.maxSeconds = event.max_seconds;
       if (live.source) { live.asked = true; askPanel('broadcastTalk'); }
       this.#send(live);
+    } else if (event.kind === 'end' && Object.values(event.rooms).includes('unheard')) {
+      // Nothing played anywhere. This page's own microphone gave only silence for longer than a slip of the
+      // finger: that is the microphone, not the press.
+      this.#close([live.frames * FRAME_SAMPLES < RATE ? 'nothingSent' : 'microphoneFailed']);
     } else if (event.kind === 'end') {
       const result = room => (!live.rooms.includes(room) ? 'offline' : event.heard?.includes(room.id) ? 'heard' : RESULT_TEXT[event.rooms[room.id]] ? event.rooms[room.id] : 'failed');
       for (const { key, rooms } of live.groups) this.#results.set(key, new Map(rooms.map(room => [room.id, result(room)])));

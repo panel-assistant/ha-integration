@@ -1099,6 +1099,7 @@ var R = class extends HTMLElement {
 	#P(e, t) {
 		if (this.#d === e) {
 			if (t.kind === "ready") e.handler = t.handler, e.maxSeconds = t.max_seconds, e.source && (e.asked = !0, P("broadcastTalk")), this.#N(e);
+			else if (t.kind === "end" && Object.values(t.rooms).includes("unheard")) this.#I([e.frames * 640 < 16e3 ? "nothingSent" : "microphoneFailed"]);
 			else if (t.kind === "end") {
 				let n = (n) => e.rooms.includes(n) ? t.heard?.includes(n.id) ? "heard" : T[t.rooms[n.id]] ? t.rooms[n.id] : "failed" : "offline";
 				for (let { key: t, rooms: r } of e.groups) this.#p.set(t, new Map(r.map((e) => [e.id, n(e)])));

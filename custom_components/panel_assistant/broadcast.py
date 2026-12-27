@@ -2,14 +2,15 @@
 
 Someone holds the Broadcast card's button and speaks. The card asks to start,
 then sends 16-bit mono PCM as binary frames on its own Home Assistant
-connection; a frame with no sound means the sender let go. Each chosen panel
+connection; an empty frame means the sender let go. Each chosen panel
 plays a short chime and then the speech, in step with the others, as a
-streamed announcement on its media channel. Nothing is recorded or kept.
+streamed announcement on its media channel. Nothing is recorded or kept, and
+nothing plays, not even the chime, before someone is heard.
 
 On a panel's own dashboard the page never holds the microphone. The card's start
-names that panel as its ``source`` and waits, playing nothing. Only then does
-the card ask the panel app to talk. The app opens the microphone, only for a
-press on that panel, and sends the sound on the panel's session with
+names that panel as its ``source`` and waits. Only then does the card ask the
+panel app to talk. The app opens the microphone, only for a press on that
+panel, and sends the sound on the panel's session with
 ``broadcast_audio``. That sound goes to the start that is waiting and to no
 other, so what is said at a panel plays only in the rooms chosen for that press.
 Nothing here can ask a panel to open its microphone.
@@ -69,8 +70,11 @@ BROADCAST_AUDIO_SCHEMA: Final = vol.Schema(
 
 RATE: Final = 16_000
 MAX_SECONDS: Final = 60
-# A panel's card asks its app to talk as soon as its start is taken.
+# A press in which nobody is heard for this long ends: no microphone was opened,
+# or the one that was gives nothing.
 CLAIM_TIMEOUT: Final = 5.0
+# Less sound than this holds no word: the button was let go too soon.
+MIN_SPEECH: Final = 0.2
 # From the sender's last sound the rooms have this long in all: what is already
 # queued plays out, then each panel reports. It is one deadline for every room
 # and shorter than the card's own wait (15 s), so however many rooms stall the
@@ -90,6 +94,8 @@ RESULT_OFFLINE: Final = "offline"
 RESULT_INTERRUPTED: Final = "interrupted"
 RESULT_FAILED: Final = "failed"
 RESULT_MUTED: Final = "muted"
+# Nobody was heard, so the room was sent nothing.
+RESULT_UNHEARD: Final = "unheard"
 _RESULTS: Final = {
     OUTCOME_PLAYED: RESULT_PLAYED,
     OUTCOME_PREEMPTED: RESULT_INTERRUPTED,
@@ -133,39 +139,66 @@ def _speaker(
     return session
 
 
+def _sound_in(pcm: bytes) -> tuple[int, int]:
+    """Where the samples that are not digital silence start and end, in bytes."""
+    start = len(pcm) - len(pcm.lstrip(b"\0"))
+    end = len(pcm.rstrip(b"\0"))
+    return start - start % 2, end + end % 2
+
+
 def _listen(
     hass: HomeAssistant,
     connection: ActiveConnection,
-    heard: Callable[[], None] | None = None,
+    speech: asyncio.Future[LiveAudio | None],
     cut: Callable[[], None] | None = None,
-) -> tuple[LiveAudio, int, Callable[[], None]]:
+) -> tuple[int, Callable[[], None]]:
     """Take the speech a connection sends as binary frames, after the chime.
 
-    Return it, its frames' handler, and what stops it, to be called once.
-    ``heard`` is told of each frame with sound, and ``cut`` that the speech was
-    ended here, not by its sender.
+    Return the frames' handler, and what stops it, to be called once.
+    ``speech`` gets it once someone is heard, or None when it ends before that.
+    ``cut`` is told that the speech was ended here, not by its sender.
+
+    Digital silence is no sound: a microphone that has not started yet, or that
+    gives nothing, sends it, and the card fills its last frame with it. What
+    comes of it before the first sound is dropped.
     """
     audio = LiveAudio(RATE)
     audio.feed(CHIME)
     received = 0
+    sound = 0
+
+    @callback
+    def _end() -> None:
+        audio.feed(None)
+        if not speech.done():
+            speech.set_result(None)
 
     @callback
     def _cut() -> None:
-        audio.feed(None)
+        _end()
         if cut is not None:
             cut()
 
     @callback
     def _frame(_hass: HomeAssistant, _connection: ActiveConnection, pcm: bytes) -> None:
-        nonlocal received
+        nonlocal received, sound
         received += len(pcm)
         # An odd or oversized frame is not our sender's; it ends the broadcast.
         if len(pcm) % 2 or len(pcm) > RATE * 2 or received > MAX_SECONDS * RATE * 2:
             _cut()
+        elif not pcm:
+            _end()
         else:
-            audio.feed(pcm or None)
-            if pcm and heard is not None:
-                heard()
+            start, end = _sound_in(pcm)
+            if sound:
+                start = 0
+            if pcm := pcm[start:]:
+                audio.feed(pcm)
+                # Silence after a sound counts only once more sound follows it.
+                heard = sound + end - start if end else 0
+                sound += len(pcm)
+                if heard >= MIN_SPEECH * RATE * 2 and not speech.done():
+                    speech.set_result(audio)
 
     handler, unregister = connection.async_register_binary_handler(_frame)
     limit = hass.loop.call_later(MAX_SECONDS, _cut)
@@ -176,15 +209,15 @@ def _listen(
         unregister()
         audio.feed(None)
 
-    return audio, handler, _stop
+    return handler, _stop
 
 
 @dataclass(slots=True)
 class PanelStart:
     """The one broadcast a panel's own microphone may speak into."""
 
-    # What is said, from its first sound on; cancelled once none is wanted.
-    speech: asyncio.Future[LiveAudio]
+    # What is said, once it is heard; cancelled once none is wanted.
+    speech: asyncio.Future[LiveAudio | None]
     # Has the panel close the microphone it has open for this broadcast.
     close: Callable[[], None] | None = None
 
@@ -214,11 +247,6 @@ def ws_broadcast_audio(
         return
 
     @callback
-    def _heard() -> None:
-        if not start.speech.done():
-            start.speech.set_result(audio)
-
-    @callback
     def _withdrawn() -> None:
         """The panel took it back or left: this start hears nothing more."""
         stop()
@@ -229,7 +257,7 @@ def ws_broadcast_audio(
             _withdrawn()
             connection.send_message(event_message(msg_id, {"kind": "end"}))
 
-    audio, handler, stop = _listen(hass, connection, _heard, _end)
+    handler, stop = _listen(hass, connection, start.speech, _end)
     start.close = _end
     connection.subscriptions[msg_id] = _withdrawn
     connection.send_result(msg_id, {"handler_id": handler})
@@ -293,10 +321,15 @@ def ws_start(
     """Relay one held-button broadcast and report how it ended in each room."""
     msg_id: int = msg["id"]
     ready: dict[str, Any] = {"kind": "ready", "rate": RATE, "max_seconds": MAX_SECONDS}
-    speech: asyncio.Future[LiveAudio] = hass.loop.create_future()
+    speech: asyncio.Future[LiveAudio | None] = hass.loop.create_future()
     if (source := msg.get("source")) is None:
-        audio, ready["handler"], stop = _listen(hass, connection)
-        speech.set_result(audio)
+        ready["handler"], stop_listening = _listen(hass, connection, speech)
+
+        @callback
+        def _stop() -> None:
+            speech.cancel()
+            stop_listening()
+
     else:
         speaking = async_get_sessions(hass).get(source)
         # A panel's dashboard is signed in with the panel's own account.
@@ -317,7 +350,6 @@ def ws_start(
             if start.close is not None:
                 start.close()
 
-        stop = _stop
     # A panel never plays what was said at it.
     rooms = [room for room in msg["rooms"] if room != source]
     voice_stream = async_get_voice_stream(hass)
@@ -389,9 +421,12 @@ def ws_start(
         audio: LiveAudio | None = None
         heard: set[str] = set()  # rooms whose panel says the sound came out
         try:
-            # Nothing plays, not even the chime, before someone is heard.
+            if not listeners:
+                return
             async with asyncio.timeout(CLAIM_TIMEOUT):
                 audio = await speech
+            if audio is None:
+                return
             async with asyncio.timeout(MAX_SECONDS + END_TIMEOUT) as wait:
 
                 @callback
@@ -440,7 +475,9 @@ def ws_start(
             # One result for every room asked for. A panel that left between
             # the list and the start is offline, like one that was never there.
             results = {
-                room: RESULT_FAILED
+                room: RESULT_UNHEARD
+                if audio is None and room in listeners
+                else RESULT_FAILED
                 if room in refused
                 else RESULT_OFFLINE
                 if room not in (playing or ())
@@ -448,7 +485,7 @@ def ws_start(
                 for room in rooms
             }
             if connection.subscriptions.pop(msg_id, None) is not None:
-                stop()
+                _stop()
                 connection.send_message(
                     event_message(
                         msg_id,
@@ -461,7 +498,7 @@ def ws_start(
                 )
 
     # The sender let go, left or was cut off: end the speech and tidy up.
-    connection.subscriptions[msg_id] = stop
+    connection.subscriptions[msg_id] = _stop
     connection.send_result(msg_id)
     connection.send_message(event_message(msg_id, ready))
     hass.async_create_background_task(_run(), f"{DOMAIN} broadcast")
