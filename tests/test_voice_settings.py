@@ -605,8 +605,12 @@ async def test_words_chosen_and_dropped_at_once_all_apply(
     hass_ws_client: WsClientFactory,
 ) -> None:
     shared = async_get_shared_settings(hass)
+    # Two words, so the drop is allowed whichever change arrives first.
     await _card(
-        hass, hass_ws_client, type="panel_assistant/voice/set", wake_words=["alexa"]
+        hass,
+        hass_ws_client,
+        type="panel_assistant/voice/set",
+        wake_words=["alexa", "hey_mycroft"],
     )
     before = shared.revision
 
@@ -623,15 +627,16 @@ async def test_words_chosen_and_dropped_at_once_all_apply(
     )
 
     assert all(reply["success"] for reply in replies), replies
-    assert set(shared.voice["wake_words"]) == {"hey_jarvis", "okay_nabu"}
+    assert set(shared.voice["wake_words"]) == {"hey_jarvis", "hey_mycroft", "okay_nabu"}
     # Every view names the revision it shows; a later one is never lower.
     revisions = [reply["result"]["revision"] for reply in replies]
     assert min(revisions) > before
     assert max(revisions) == shared.revision
     # Dropping the last word is refused, as a whole list without one is.
-    await _card(
-        hass, hass_ws_client, type="panel_assistant/voice/set", disable="okay_nabu"
-    )
+    for word in ("hey_mycroft", "okay_nabu"):
+        await _card(
+            hass, hass_ws_client, type="panel_assistant/voice/set", disable=word
+        )
     refused = await _card(
         hass, hass_ws_client, type="panel_assistant/voice/set", disable="hey_jarvis"
     )
