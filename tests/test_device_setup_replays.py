@@ -27,6 +27,7 @@ from adb_shell.exceptions import (
 )
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.setup import async_setup_component
 
 from custom_components.panel_assistant import (
     adb_protocol,
@@ -548,6 +549,10 @@ async def test_no_helper_and_no_network_debugging_waits_for_a_fixed_app(
     await hass.config_entries.async_unload(entry.entry_id)
 
 
+#: A Portal turns its screen off through device admin, so it reports that too.
+PORTAL = {"admin_active": True, "admin_required": True}
+
+
 @pytest.mark.parametrize(
     ("complete", "reinstalled", "finishes"),
     [
@@ -555,8 +560,17 @@ async def test_no_helper_and_no_network_debugging_waits_for_a_fixed_app(
         ({"admin_active": False, "admin_required": False}, True, False),
         ({"admin_active": False, "admin_required": True}, False, False),
         (None, False, False),
+        (PORTAL, False, True),
+        ({**PORTAL, "vendor_setup_required": True}, False, False),
     ],
-    ids=["needs-nothing", "reinstalled-meanwhile", "needs-admin", "older-app"],
+    ids=[
+        "needs-nothing",
+        "reinstalled-meanwhile",
+        "needs-admin",
+        "older-app",
+        "portal-unchanged",
+        "portal-values-reset",
+    ],
 )
 async def test_a_rootless_panel_without_debugging_after_an_update(
     hass: HomeAssistant,
@@ -568,7 +582,7 @@ async def test_a_rootless_panel_without_debugging_after_an_update(
     reinstalled: bool,
     finishes: bool,
 ) -> None:
-    """A stock tablet: no root, network debugging off, setup owed.
+    """A stock tablet or a Meta Portal: no root, network debugging off, setup owed.
 
     One that reports its setup complete never shows the Repair, although no
     try could reach it. A reinstall recorded while the pass asks for that
@@ -592,6 +606,7 @@ async def test_a_rootless_panel_without_debugging_after_an_update(
             )
         ),
     )
+    assert await async_setup_component(hass, "repairs", {})
     _prepare(panel, "no_record")
     panel.state.health = replace(panel.state.health, panel_id="alpha")
     entry = panel.entry
@@ -601,7 +616,7 @@ async def test_a_rootless_panel_without_debugging_after_an_update(
     )
     status = json.loads(STATUS_BODY)
     if complete is not None:
-        status["device_setup"] = {**complete, "vendor_setup_required": False}
+        status["device_setup"] = {"vendor_setup_required": False, **complete}
     health = SESSION_HEALTH.format(vc=1, pending=0)
 
     async def respond() -> None:
@@ -630,6 +645,13 @@ async def test_a_rootless_panel_without_debugging_after_an_update(
         monkeypatch.setattr(coordinator, "async_refresh", final_read)
         await _operation(hass, entry)
         assert panel.state.connections == 0
+        owner = await hass_ws_client(hass)
+        await owner.send_json_auto_id({"type": "repairs/list_issues"})
+        issues = (await owner.receive_json())["result"]["issues"]
+        listed = device_setup.device_setup_issue_id(entry.entry_id) in {
+            issue["issue_id"] for issue in issues
+        }
+        assert listed is not finishes
         if finishes:
             _assert_finished(hass, entry)
             assert raised == []
