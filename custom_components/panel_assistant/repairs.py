@@ -37,7 +37,6 @@ from .const import (
 from .coordinator import HaPaneldDataUpdateCoordinator
 from .device_setup import (
     ISSUE_DEVICE_SETUP,
-    DeviceSetupFlow,
     async_await_update,
     async_start,
     async_try_again_confirmed_awaited,
@@ -77,6 +76,7 @@ from .release import (
     is_feed_build_tag,
 )
 from .release_catalog import async_resolve_install_choice
+from .repairs_device_setup import DeviceSetupFlow
 from .repairs_failure import (
     async_clear_failure,
     async_clear_judged_failure,
