@@ -212,12 +212,18 @@ def fill_disk(monkeypatch: pytest.MonkeyPatch) -> Callable[[str], None]:
     return fill
 
 
+@pytest.fixture
+def load_registries(request: pytest.FixtureRequest) -> bool:
+    """Only tests that ask for Core, directly or via a fixture, need registries."""
+    return "hass" in request.fixturenames
+
+
 @pytest.fixture(autouse=True)
-def _enable_custom_integrations(
-    enable_custom_integrations: None,
-) -> Generator[None]:
-    """Allow Home Assistant to load the integration under test."""
-    yield
+def _enable_custom_integrations(request: pytest.FixtureRequest) -> None:
+    """Keep Core's loop, time zone and teardown checks in every test."""
+    # A static dependency here adds hass to every test's fixture list.
+    # Request it after load_registries can see the test's own dependencies.
+    request.getfixturevalue("enable_custom_integrations")
 
 
 @pytest.fixture(autouse=True)
