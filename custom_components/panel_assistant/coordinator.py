@@ -4,15 +4,12 @@ from __future__ import annotations
 
 import asyncio
 import logging
-import socket
-import ssl
 from collections.abc import Awaitable, Callable, Collection
 from datetime import datetime
 from functools import partial
 from time import monotonic
 from typing import Any
 
-from aiohttp import ClientSSLError
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_ADDRESS
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
@@ -57,15 +54,14 @@ from .client_errors import (
     HaPaneldError,
     InvalidResponseError,
     NoAnswerError,
-    RequestRefusedError,
 )
+from .connection_evidence import ConnectionEvidence, _health_failure
 from .const import (
     CONF_DEVICE_SETUP,
     CONF_DEVICE_SETUP_OWED,
     DEFAULT_SCAN_INTERVAL,
     DEVICE_SETUP_ADOPT,
     DOMAIN,
-    HEALTH_PATH,
     MAX_STATUS_RESPONSE_BYTES,
     NOT_SIGNED_IN_GRACE,
 )
@@ -188,23 +184,6 @@ def _webview_done(status: PanelStatus) -> bool:
     return webview is not None and webview.settled
 
 
-def _health_failure(error: HaPaneldError) -> str:
-    """Classify an actual health response or connection failure for the sidebar."""
-    if isinstance(error, InvalidResponseError | RequestRefusedError):
-        return "invalid"
-    cause = error.__cause__
-    if isinstance(cause, TimeoutError):
-        return "timeout"
-    if isinstance(cause, ClientSSLError | ssl.SSLError):
-        return "tls"
-    os_error = getattr(cause, "os_error", cause)
-    if isinstance(os_error, socket.gaierror):
-        return "dns"
-    if isinstance(os_error, ConnectionRefusedError):
-        return "refused"
-    return "failed"
-
-
 class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot]):
     """Read the panel's health and status, over its session where it can.
 
@@ -252,11 +231,7 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
         # True until the first poll answers otherwise, as `last_update_success` starts.
         self._reachability: tuple[int, bool | None] = (self._address_revision, True)
         self._http_status_generation = 0
-        self._health_poll_attempt: tuple[int, str | None, str, str] | None = None
-        self._last_health_poll: tuple[str | None, datetime] | None = None
-        self._health_recovery: tuple[int, str | None, list[dict[str, str]]] | None = (
-            None
-        )
+        self._connection_evidence = ConnectionEvidence()
         # Whether anything answered during the current refresh: the session,
         # the stored address or a recovery candidate, however badly. Only a
         # refresh in which nothing answered is unreachability.
@@ -458,41 +433,16 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
         """Return bounded observations for the admin sidebar and support report."""
         entry = self._entry()
         did = entry.unique_id if entry is not None else None
-        attempt = self._health_poll_attempt
-        success = self._last_health_poll
-        recovery = self._health_recovery
-        scope = self._address_revision, did
-        return {
-            "live_session": self.connected,
-            "last_success": (
-                success[1].isoformat()
-                if success is not None and success[0] == did
-                else None
-            ),
-            "attempt": (
-                {"address": attempt[2], "outcome": attempt[3]}
-                if attempt is not None and attempt[:2] == scope
-                else None
-            ),
-            **(
-                {"recovery": recovery[2]}
-                if recovery is not None and recovery[:2] == scope and recovery[2]
-                else {}
-            ),
-        }
+        return self._connection_evidence.describe(
+            self._address_revision, did, connected=self.connected
+        )
 
     def _record_health_poll(self, outcome: str) -> None:
         entry = self._entry()
         did = entry.unique_id if entry is not None else None
-        self._health_poll_attempt = (
-            self._address_revision,
-            did,
-            str(self.client.health_url),
-            outcome,
+        self._connection_evidence.record_poll(
+            self._address_revision, did, str(self.client.health_url), outcome
         )
-        self._health_recovery = None
-        if outcome == "answered":
-            self._last_health_poll = did, dt_util.utcnow()
 
     @property
     def reported_storage_usage(self) -> StorageUsage | None:
@@ -1876,24 +1826,8 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
 
         if chosen is None:
             if record_poll:
-                self._health_recovery = (
-                    revision,
-                    did,
-                    [
-                        {
-                            "address": str(candidate.base_url.with_path(HEALTH_PATH)),
-                            "outcome": (
-                                _health_failure(failures[candidate])
-                                if candidate in failures
-                                else "identity"
-                                if health is not None
-                                else "failed"
-                            ),
-                        }
-                        for candidate, health in zip(
-                            candidates[:8], answers[:8], strict=True
-                        )
-                    ],
+                self._connection_evidence.record_recovery(
+                    revision, did, candidates, answers, failures
                 )
             self._record_endpoint_results(
                 entry, rejected=rejected, unanswered=unanswered, accepted=accepted
