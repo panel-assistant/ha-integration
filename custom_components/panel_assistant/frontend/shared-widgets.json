@@ -1,9 +1,9 @@
 {
-  "commit": "962e08e9af9f89f081404c64ed93f081725a0765",
+  "commit": "cd377275d308f63c465c0684ca036f3a6700d808",
   "sha256": {
-    "src/card-column-alignment.mjs": "b17ff135e6e6312122aa77fa32aee710426cb709168840444275cacd39a990d5",
-    "src/card-size-memory.mjs": "192b23981ca90837877f895972055548e79e6e0da1ffbe40f2885473a71368b7",
-    "src/gesture-animation.mjs": "dfa465a756bce004a91cdd92ffdc53c8f2125f27bafd291e5651fe747c5ea7f0",
+    "src/card-column-alignment.mjs": "f29b02aa7958796283fef9f6a19469e8393bf2bd378d64bf0b04b684d6d45d88",
+    "src/card-size-memory.mjs": "afd0ae53b7ce1ba599bad1b1a4ceed22f5659c19f004c4daae39121863be0f3d",
+    "src/gesture-animation.mjs": "1950ddd13b08850e592dee9ae514b8f34e15cb7005ffc903bc2827db1afdfd26",
     "../static/pickles.svg": "0ea9aec79092d104dee06f66f2896a5607b673cfe26d4fcbcead0adf7c9b0591",
     "pickles/upstream.json": "47ef624bda7f60840626e6136e0a24d4186809d9c0ed11cad2630d74a29103ff"
   }
