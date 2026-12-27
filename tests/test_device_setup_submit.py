@@ -75,6 +75,47 @@ async def _kept(panel: Any) -> None:  # noqa: F811
     assert _notice(panel) is not None
 
 
+@pytest.mark.parametrize("app", ["says-refused", "older"])
+async def test_setup_ends_when_the_app_says_android_refused_its_own_claim(
+    panel: Any,  # noqa: F811
+    app: str,
+) -> None:
+    """A rooted app claims HOME itself; an older one cannot say what happened."""
+    flow = await _ready(panel, VENDOR_HOME, pending=True)
+    answer = "native.refused" if app == "says-refused" else "incomplete.setup"
+    (panel.directory / answer).touch()
+
+    result = await _submit(flow)
+
+    assert (panel.directory / "home").read_text().strip() == VENDOR_HOME
+    if app == "older":
+        _assert_refused(panel, result, "panel_home_pending", "home screen")
+        assert _notice(panel) is None
+        return
+    _assert_done(panel, result)
+    assert _notice(panel) is not None
+
+
+async def test_choosing_the_app_ends_setup_beside_another_dashboard(
+    panel: Any,  # noqa: F811
+) -> None:
+    """The app shows another dashboard and has no earlier launcher recorded."""
+    chooser = "android/com.android.internal.app.ResolverActivity"
+    flow = await _ready(panel, chooser, pending=True)
+    (panel.directory / "incomplete.setup").touch()
+    _assert_refused(panel, await _submit(flow), "panel_home_pending", "home screen")
+
+    # The owner chooses the app; it answers that the request is over.
+    (panel.directory / "home").write_text(f"{OWN_HOME}\n")
+    (panel.directory / "incomplete.setup").unlink()
+    (panel.directory / "home.policy").write_text(
+        'Broadcast completed: result=2, data="panel-assistant-home-retained"\n'
+    )
+    _assert_done(panel, await _submit(flow))
+    assert _notice(panel) is None
+    assert (panel.directory / "home").read_text().strip() == OWN_HOME
+
+
 async def test_the_kept_home_notice_ends_once_the_panel_app_is_home(
     panel: Any,  # noqa: F811
 ) -> None:
