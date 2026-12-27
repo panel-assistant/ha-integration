@@ -4,6 +4,7 @@
 import asyncio
 import base64
 from dataclasses import replace
+from datetime import timedelta
 from typing import Any
 from unittest.mock import AsyncMock, patch
 
@@ -11,14 +12,23 @@ import pytest
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import issue_registry as ir
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from homeassistant.util import dt as dt_util
+from pytest_homeassistant_custom_component.common import (
+    MockConfigEntry,
+    async_fire_time_changed,
+)
 from pytest_homeassistant_custom_component.test_util.aiohttp import (
     AiohttpClientMockResponse,
 )
 
 from custom_components.panel_assistant.client_errors import HaPaneldError
 from custom_components.panel_assistant.const import DOMAIN
-from custom_components.panel_assistant.hero_images import HERO_INDEX_URL, hero_images
+from custom_components.panel_assistant.hero_images import (
+    CHECK_S,
+    HERO_INDEX_URL,
+    RETRY_S,
+    hero_images,
+)
 from custom_components.panel_assistant.overview import overview_cards
 from custom_components.panel_assistant.panel_names import panel_display_name
 from custom_components.panel_assistant.status import PanelDevice
@@ -645,6 +655,70 @@ async def test_a_card_shows_its_models_hero_from_the_image_cms(
             # The snapshot is read in the background; the card follows when it arrives.
             [cards[index]] = (await _event(admin))["panels"]
     assert [card["hero"] for card in cards] == [picture, picture]
+    assert hero_index.call_count == 1
+
+
+async def test_a_failed_picture_read_is_retried_only_while_an_overview_is_open(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    entry: MockConfigEntry,
+    hero_index: Any,
+) -> None:
+    """No panel is connected, so nothing but the Overview itself asks again."""
+    now = [1000.0]
+    hero_images(hass)._clock = lambda: now[0]
+    passed = 0
+
+    async def wait(seconds: int) -> None:
+        nonlocal passed
+        passed += seconds
+        now[0] += seconds
+        async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=passed + 1))
+        await hass.async_block_till_done(wait_background_tasks=True)
+
+    hero_index.clear_requests()
+    hero_index.get(HERO_INDEX_URL, status=503)
+    admin = await hass_ws_client(hass)
+    [card] = await _subscribe(admin)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert hero_index.call_count == 1
+    await wait(CHECK_S)
+    assert hero_index.call_count == 1, "not asked again at once"
+
+    picture = "https://assets.panel-assistant.io/published-images/" + "b" * 64 + ".png"
+    image = {
+        "id": "h",
+        "alt": "Tuya TPA10",
+        "credit": "",
+        "thumb": picture,
+        "large": picture,
+        "width": 800,
+        "height": 600,
+    }
+    published = {
+        "id": "tuya/tpa10",
+        "title": "Tuya TPA10",
+        "heroImageId": "h",
+        "images": [image],
+    }
+    registry = dr.async_get(hass)
+    [device] = dr.async_entries_for_config_entry(registry, entry.entry_id)
+    registry.async_update_device(device.id, manufacturer="Tuya", model="TPA10")
+    hero_index.clear_requests()
+    hero_index.get(HERO_INDEX_URL, json={"revision": "r", "models": [published]})
+    await wait(RETRY_S)
+    assert hero_index.call_count == 1
+    while card["hero"] is None:
+        [card] = (await _event(admin))["panels"]
+    assert card["hero"] == picture
+
+    # With the Overview closed, even an overdue read is left alone.
+    await admin.send_json_auto_id({"type": "unsubscribe_events", "subscription": 1})
+    await hass.async_block_till_done()
+    assert (await admin.receive_json())["event"] == {"kind": "ended"}
+    assert (await admin.receive_json())["success"]
+    hero_images(hass)._next_read = 0.0
+    await wait(RETRY_S)
     assert hero_index.call_count == 1
 
 

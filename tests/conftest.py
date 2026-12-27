@@ -20,6 +20,9 @@ from pytest_homeassistant_custom_component.common import get_test_config_dir
 from pytest_homeassistant_custom_component.plugins import (  # noqa: F401
     aiohttp_client,
 )
+from pytest_homeassistant_custom_component.test_util.aiohttp import (
+    AiohttpClientMockResponse,
+)
 
 from custom_components.panel_assistant import (
     browser_panel,
@@ -38,6 +41,12 @@ from custom_components.panel_assistant.client import (
 )
 
 from . import CORE_DEPRECATIONS, connection_messages
+
+# Every real reply has these; Home Assistant's mocked one lacks them on some of
+# the tested versions, and the integration's bounded reader checks both.
+for _name, _value in (("history", ()), ("content_length", None)):
+    if not hasattr(AiohttpClientMockResponse, _name):
+        setattr(AiohttpClientMockResponse, _name, _value)
 
 
 @pytest.fixture(autouse=True)

@@ -1,12 +1,18 @@
 """Product hero pictures for the Overview, from the image CMS snapshot."""
 
+import asyncio
+import json
+import logging
 from typing import Any
 
 import pytest
+from aiohttp import web
+from aiohttp.test_utils import TestServer
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClientMocker
 
+from custom_components.panel_assistant import hero_images
 from custom_components.panel_assistant.hero_images import (
     FRESH_S,
     HERO_INDEX_URL,
@@ -173,8 +179,11 @@ def test_a_model_gets_its_hero_only_when_the_match_is_certain() -> None:
 
 
 async def test_the_snapshot_is_read_once_a_day_and_a_failed_read_keeps_the_last(
-    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    caplog: pytest.LogCaptureFixture,
 ) -> None:
+    caplog.set_level(logging.DEBUG, logger=hero_images.__name__)
     now = [1000.0]
     holder = HeroImages(hass, clock=lambda: now[0])
     changes: list[None] = []
@@ -210,7 +219,56 @@ async def test_the_snapshot_is_read_once_a_day_and_a_failed_read_keeps_the_last(
     now[0] += RETRY_S - 1
     holder.refresh()
     await hass.async_block_till_done(wait_background_tasks=True)
-    assert aioclient_mock.call_count == 1, "a failed read waits an hour"
+    assert aioclient_mock.call_count == 1, "a failed read waits before it is retried"
+    # Two failures in a row are one debug line.
+    [record] = [r for r in caplog.records if r.name == hero_images.__name__]
+    assert record.levelno == logging.DEBUG
+    assert "HTTP 503" in record.getMessage()
+
+
+async def test_a_snapshot_that_arrives_in_pieces_is_read_to_its_end(
+    hass: HomeAssistant, socket_enabled: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A real server sends the list in pieces; the size limit covers their sum."""
+    now = [1000.0]
+    whole = json.dumps(SNAPSHOT).encode()
+    third = len(whole) // 3
+    pieces = [whole[:third], whole[third : 2 * third], whole[2 * third :]]
+
+    async def serve(request: web.Request) -> web.StreamResponse:
+        response = web.StreamResponse()
+        await response.prepare(request)
+        for piece in pieces:
+            await response.write(piece)
+            # Long enough for the reader to see this piece on its own.
+            await asyncio.sleep(0.05)
+        return response
+
+    app = web.Application()
+    app.router.add_get("/current.json", serve)
+    async with TestServer(app, host="127.0.0.1") as server:
+        monkeypatch.setattr(
+            hero_images, "HERO_INDEX_URL", server.make_url("/current.json")
+        )
+        holder = HeroImages(hass, clock=lambda: now[0])
+        holder.refresh()
+        await hass.async_block_till_done(wait_background_tasks=True)
+        assert holder.lookup("Tuya", "TPA10") == _picture(8)
+
+        # Valid JSON for another picture, but padded past the limit: refused.
+        other = GOOD | {"images": [IMAGE | {"thumb": _picture(9)}]}
+        pieces[:] = [json.dumps(_snap(other)).encode(), *[b" " * 1024 * 1024] * 2]
+        now[0] += FRESH_S
+        holder.refresh()
+        await hass.async_block_till_done(wait_background_tasks=True)
+        assert holder.lookup("Tuya", "TPA10") == _picture(8)
+
+        # The same list without the padding is taken.
+        del pieces[1:]
+        now[0] += RETRY_S
+        holder.refresh()
+        await hass.async_block_till_done(wait_background_tasks=True)
+        assert holder.lookup("Tuya", "TPA10") == _picture(9)
 
 
 # The same model with square icons: its own image on light backgrounds, another on dark.
