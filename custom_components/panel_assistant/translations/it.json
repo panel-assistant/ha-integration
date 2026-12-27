@@ -163,7 +163,7 @@
     "progress": {
       "authorize_adb": "Guarda lo schermo del pannello all’indirizzo {address}. Seleziona **Consenti sempre da questo computer**, poi tocca **Consenti**. Android potrebbe indicare Home Assistant come un computer. Se hai più pannelli, cerca quello che mostra questa richiesta.\n\nQuesta autorizzazione consente a Home Assistant di installare e aggiornare l’app del pannello. Il pannello memorizza l’autorizzazione. Per revocarla in seguito, sulla maggior parte dei pannelli puoi aprire **Opzioni sviluppatore** e selezionare **Revoca autorizzazioni debug USB**.\n\nHome Assistant prosegue automaticamente non appena il pannello concede l’autorizzazione.",
       "installing": "Installazione di Panel Assistant all’indirizzo {address}. L’operazione prosegue da sola. Se chiudi questa finestra, l’installazione continua e puoi completarla aggiungendo di nuovo lo stesso indirizzo.\n\nSe il pannello ti chiede «Inviare l’app per un controllo di sicurezza?», tocca uno dei pulsanti sul pannello. L’installazione resta in attesa finché non lo fai.",
-      "updating_webview": "Aggiornamento del motore del browser del pannello all’indirizzo {address}. L’operazione richiede fino a due minuti e prosegue da sola.",
+      "updating_webview": "Aggiornamento del motore del browser del pannello all’indirizzo {address}. L’operazione prosegue automaticamente e può richiedere diversi minuti.",
       "panel_setup": "Completa ora la configurazione del pannello. La pagina di configurazione è visibile sul suo schermo. Puoi anche aprire la [pagina di configurazione]({setup_url}) qui da un dispositivo sulla stessa rete del pannello.\n\nL’operazione riprende da sola appena la configurazione del pannello è completata."
     },
     "error": {
@@ -1899,7 +1899,7 @@
           "retry_credential_changed": "La chiave che Home Assistant usa per collegarsi ai pannelli è cambiata dal tentativo precedente, quindi non è possibile proseguire con questo tentativo. Aggiungi di nuovo il pannello in Impostazioni → Dispositivi e servizi e, se il pannello lo richiede, autorizza Home Assistant sul pannello.",
           "retry_panel_ambiguous": "Home Assistant non ha potuto confermare che la versione dell’app Panel Assistant sul pannello sia quella del tentativo precedente, quindi non è stata avviata una nuova installazione. Apri Panel Assistant sul pannello, poi aggiungi di nuovo il pannello in Impostazioni → Dispositivi e servizi.",
           "retry_cannot_prove_safe": "Home Assistant non ha potuto eseguire tutti i controlli necessari per riprovare in sicurezza. Verifica che il pannello sia acceso e connesso alla tua rete e che Home Assistant abbia accesso a Internet, poi riprova.",
-          "retry_update_unavailable": "Il comando di aggiornamento del pannello non è disponibile. In Impostazioni → Dispositivi e servizi, apri Panel Assistant, ricarica questo pannello e riprova.",
+          "retry_update_unavailable": "Il comando di aggiornamento del pannello non è disponibile, quindi non è stato inviato alcun aggiornamento. Verifica che il pannello sia acceso e connesso alla tua rete, poi riprova. Se il messaggio ricompare, apri Panel Assistant in Impostazioni → Dispositivi e servizi e ricarica questo pannello.",
           "retry_finalization": "L’app è pronta, ma Home Assistant non è riuscito a completare l’aggiunta del pannello. Completa gli eventuali passaggi di configurazione mostrati sul pannello, poi riprova.",
           "retry_failed": "The retry failed. To read the details, select Submit, then Ask the developer and Manual.",
           "retry_failed_reason": "{retry_reason} Se riprovare non può risolvere il problema, seleziona «Invia» e poi «Cancella errore».",
@@ -1960,7 +1960,7 @@
           "retry_credential_changed": "La chiave che Home Assistant usa per collegarsi ai pannelli è cambiata dal tentativo precedente, quindi non è possibile proseguire con questo tentativo. Aggiungi di nuovo il pannello in Impostazioni → Dispositivi e servizi e, se il pannello lo richiede, autorizza Home Assistant sul pannello.",
           "retry_panel_ambiguous": "Home Assistant non ha potuto confermare che la versione dell’app Panel Assistant sul pannello sia quella del tentativo precedente, quindi non è stata avviata una nuova installazione. Apri Panel Assistant sul pannello, poi aggiungi di nuovo il pannello in Impostazioni → Dispositivi e servizi.",
           "retry_cannot_prove_safe": "Home Assistant non ha potuto eseguire tutti i controlli necessari per riprovare in sicurezza. Verifica che il pannello sia acceso e connesso alla tua rete e che Home Assistant abbia accesso a Internet, poi riprova.",
-          "retry_update_unavailable": "Il comando di aggiornamento del pannello non è disponibile. In Impostazioni → Dispositivi e servizi, apri Panel Assistant, ricarica questo pannello e riprova.",
+          "retry_update_unavailable": "Il comando di aggiornamento del pannello non è disponibile, quindi non è stato inviato alcun aggiornamento. Verifica che il pannello sia acceso e connesso alla tua rete, poi riprova. Se il messaggio ricompare, apri Panel Assistant in Impostazioni → Dispositivi e servizi e ricarica questo pannello.",
           "retry_finalization": "L’app è pronta, ma Home Assistant non è riuscito a completare l’aggiunta del pannello. Completa gli eventuali passaggi di configurazione mostrati sul pannello, poi riprova.",
           "retry_failed": "The retry failed. To read the details, select Submit, then Ask the developer and Manual.",
           "retry_failed_reason": "{retry_reason} Se riprovare non può risolvere il problema, seleziona «Invia» e poi «Cancella errore».",
@@ -2021,7 +2021,7 @@
           "retry_credential_changed": "La chiave che Home Assistant usa per collegarsi ai pannelli è cambiata dal tentativo precedente, quindi non è possibile proseguire con questo tentativo. Aggiungi di nuovo il pannello in Impostazioni → Dispositivi e servizi e, se il pannello lo richiede, autorizza Home Assistant sul pannello.",
           "retry_panel_ambiguous": "Home Assistant non ha potuto confermare che la versione dell’app Panel Assistant sul pannello sia quella del tentativo precedente, quindi non è stata avviata una nuova installazione. Apri Panel Assistant sul pannello, poi aggiungi di nuovo il pannello in Impostazioni → Dispositivi e servizi.",
           "retry_cannot_prove_safe": "Home Assistant non ha potuto eseguire tutti i controlli necessari per riprovare in sicurezza. Verifica che il pannello sia acceso e connesso alla tua rete e che Home Assistant abbia accesso a Internet, poi riprova.",
-          "retry_update_unavailable": "Il comando di aggiornamento del pannello non è disponibile. In Impostazioni → Dispositivi e servizi, apri Panel Assistant, ricarica questo pannello e riprova.",
+          "retry_update_unavailable": "Il comando di aggiornamento del pannello non è disponibile, quindi non è stato inviato alcun aggiornamento. Verifica che il pannello sia acceso e connesso alla tua rete, poi riprova. Se il messaggio ricompare, apri Panel Assistant in Impostazioni → Dispositivi e servizi e ricarica questo pannello.",
           "retry_finalization": "L’app è pronta, ma Home Assistant non è riuscito a completare l’aggiunta del pannello. Completa gli eventuali passaggi di configurazione mostrati sul pannello, poi riprova.",
           "retry_failed": "The retry failed. To read the details, select Submit, then Ask the developer and Manual.",
           "retry_failed_reason": "{retry_reason} Se riprovare non può risolvere il problema, seleziona «Invia» e poi «Cancella errore».",
@@ -2082,7 +2082,7 @@
           "retry_credential_changed": "La chiave che Home Assistant usa per collegarsi ai pannelli è cambiata dal tentativo precedente, quindi non è possibile proseguire con questo tentativo. Aggiungi di nuovo il pannello in Impostazioni → Dispositivi e servizi e, se il pannello lo richiede, autorizza Home Assistant sul pannello.",
           "retry_panel_ambiguous": "Home Assistant non ha potuto confermare che la versione dell’app Panel Assistant sul pannello sia quella del tentativo precedente, quindi non è stata avviata una nuova installazione. Apri Panel Assistant sul pannello, poi aggiungi di nuovo il pannello in Impostazioni → Dispositivi e servizi.",
           "retry_cannot_prove_safe": "Home Assistant non ha potuto eseguire tutti i controlli necessari per riprovare in sicurezza. Verifica che il pannello sia acceso e connesso alla tua rete e che Home Assistant abbia accesso a Internet, poi riprova.",
-          "retry_update_unavailable": "Il comando di aggiornamento del pannello non è disponibile. In Impostazioni → Dispositivi e servizi, apri Panel Assistant, ricarica questo pannello e riprova.",
+          "retry_update_unavailable": "Il comando di aggiornamento del pannello non è disponibile, quindi non è stato inviato alcun aggiornamento. Verifica che il pannello sia acceso e connesso alla tua rete, poi riprova. Se il messaggio ricompare, apri Panel Assistant in Impostazioni → Dispositivi e servizi e ricarica questo pannello.",
           "retry_finalization": "L’app è pronta, ma Home Assistant non è riuscito a completare l’aggiunta del pannello. Completa gli eventuali passaggi di configurazione mostrati sul pannello, poi riprova.",
           "retry_failed": "The retry failed. To read the details, select Submit, then Ask the developer and Manual.",
           "retry_failed_reason": "{retry_reason} Se riprovare non può risolvere il problema, seleziona «Invia» e poi «Cancella errore».",
@@ -2143,7 +2143,7 @@
           "retry_credential_changed": "La chiave che Home Assistant usa per collegarsi ai pannelli è cambiata dal tentativo precedente, quindi non è possibile proseguire con questo tentativo. Aggiungi di nuovo il pannello in Impostazioni → Dispositivi e servizi e, se il pannello lo richiede, autorizza Home Assistant sul pannello.",
           "retry_panel_ambiguous": "Home Assistant non ha potuto confermare che la versione dell’app Panel Assistant sul pannello sia quella del tentativo precedente, quindi non è stata avviata una nuova installazione. Apri Panel Assistant sul pannello, poi aggiungi di nuovo il pannello in Impostazioni → Dispositivi e servizi.",
           "retry_cannot_prove_safe": "Home Assistant non ha potuto eseguire tutti i controlli necessari per riprovare in sicurezza. Verifica che il pannello sia acceso e connesso alla tua rete e che Home Assistant abbia accesso a Internet, poi riprova.",
-          "retry_update_unavailable": "Il comando di aggiornamento del pannello non è disponibile. In Impostazioni → Dispositivi e servizi, apri Panel Assistant, ricarica questo pannello e riprova.",
+          "retry_update_unavailable": "Il comando di aggiornamento del pannello non è disponibile, quindi non è stato inviato alcun aggiornamento. Verifica che il pannello sia acceso e connesso alla tua rete, poi riprova. Se il messaggio ricompare, apri Panel Assistant in Impostazioni → Dispositivi e servizi e ricarica questo pannello.",
           "retry_finalization": "L’app è pronta, ma Home Assistant non è riuscito a completare l’aggiunta del pannello. Completa gli eventuali passaggi di configurazione mostrati sul pannello, poi riprova.",
           "retry_failed": "The retry failed. To read the details, select Submit, then Ask the developer and Manual.",
           "retry_failed_reason": "{retry_reason} Se riprovare non può risolvere il problema, seleziona «Invia» e poi «Cancella errore».",
@@ -2204,7 +2204,7 @@
           "retry_credential_changed": "La chiave che Home Assistant usa per collegarsi ai pannelli è cambiata dal tentativo precedente, quindi non è possibile proseguire con questo tentativo. Aggiungi di nuovo il pannello in Impostazioni → Dispositivi e servizi e, se il pannello lo richiede, autorizza Home Assistant sul pannello.",
           "retry_panel_ambiguous": "Home Assistant non ha potuto confermare che la versione dell’app Panel Assistant sul pannello sia quella del tentativo precedente, quindi non è stata avviata una nuova installazione. Apri Panel Assistant sul pannello, poi aggiungi di nuovo il pannello in Impostazioni → Dispositivi e servizi.",
           "retry_cannot_prove_safe": "Home Assistant non ha potuto eseguire tutti i controlli necessari per riprovare in sicurezza. Verifica che il pannello sia acceso e connesso alla tua rete e che Home Assistant abbia accesso a Internet, poi riprova.",
-          "retry_update_unavailable": "Il comando di aggiornamento del pannello non è disponibile. In Impostazioni → Dispositivi e servizi, apri Panel Assistant, ricarica questo pannello e riprova.",
+          "retry_update_unavailable": "Il comando di aggiornamento del pannello non è disponibile, quindi non è stato inviato alcun aggiornamento. Verifica che il pannello sia acceso e connesso alla tua rete, poi riprova. Se il messaggio ricompare, apri Panel Assistant in Impostazioni → Dispositivi e servizi e ricarica questo pannello.",
           "retry_finalization": "L’app è pronta, ma Home Assistant non è riuscito a completare l’aggiunta del pannello. Completa gli eventuali passaggi di configurazione mostrati sul pannello, poi riprova.",
           "retry_failed": "The retry failed. To read the details, select Submit, then Ask the developer and Manual.",
           "retry_failed_reason": "{retry_reason} Se riprovare non può risolvere il problema, seleziona «Invia» e poi «Cancella errore».",
@@ -2265,7 +2265,7 @@
           "retry_credential_changed": "La chiave che Home Assistant usa per collegarsi ai pannelli è cambiata dal tentativo precedente, quindi non è possibile proseguire con questo tentativo. Aggiungi di nuovo il pannello in Impostazioni → Dispositivi e servizi e, se il pannello lo richiede, autorizza Home Assistant sul pannello.",
           "retry_panel_ambiguous": "Home Assistant non ha potuto confermare che la versione dell’app Panel Assistant sul pannello sia quella del tentativo precedente, quindi non è stata avviata una nuova installazione. Apri Panel Assistant sul pannello, poi aggiungi di nuovo il pannello in Impostazioni → Dispositivi e servizi.",
           "retry_cannot_prove_safe": "Home Assistant non ha potuto eseguire tutti i controlli necessari per riprovare in sicurezza. Verifica che il pannello sia acceso e connesso alla tua rete e che Home Assistant abbia accesso a Internet, poi riprova.",
-          "retry_update_unavailable": "Il comando di aggiornamento del pannello non è disponibile. In Impostazioni → Dispositivi e servizi, apri Panel Assistant, ricarica questo pannello e riprova.",
+          "retry_update_unavailable": "Il comando di aggiornamento del pannello non è disponibile, quindi non è stato inviato alcun aggiornamento. Verifica che il pannello sia acceso e connesso alla tua rete, poi riprova. Se il messaggio ricompare, apri Panel Assistant in Impostazioni → Dispositivi e servizi e ricarica questo pannello.",
           "retry_finalization": "L’app è pronta, ma Home Assistant non è riuscito a completare l’aggiunta del pannello. Completa gli eventuali passaggi di configurazione mostrati sul pannello, poi riprova.",
           "retry_failed": "The retry failed. To read the details, select Submit, then Ask the developer and Manual.",
           "retry_failed_reason": "{retry_reason} Se riprovare non può risolvere il problema, seleziona «Invia» e poi «Cancella errore».",
@@ -2326,7 +2326,7 @@
           "retry_credential_changed": "La chiave che Home Assistant usa per collegarsi ai pannelli è cambiata dal tentativo precedente, quindi non è possibile proseguire con questo tentativo. Aggiungi di nuovo il pannello in Impostazioni → Dispositivi e servizi e, se il pannello lo richiede, autorizza Home Assistant sul pannello.",
           "retry_panel_ambiguous": "Home Assistant non ha potuto confermare che la versione dell’app Panel Assistant sul pannello sia quella del tentativo precedente, quindi non è stata avviata una nuova installazione. Apri Panel Assistant sul pannello, poi aggiungi di nuovo il pannello in Impostazioni → Dispositivi e servizi.",
           "retry_cannot_prove_safe": "Home Assistant non ha potuto eseguire tutti i controlli necessari per riprovare in sicurezza. Verifica che il pannello sia acceso e connesso alla tua rete e che Home Assistant abbia accesso a Internet, poi riprova.",
-          "retry_update_unavailable": "Il comando di aggiornamento del pannello non è disponibile. In Impostazioni → Dispositivi e servizi, apri Panel Assistant, ricarica questo pannello e riprova.",
+          "retry_update_unavailable": "Il comando di aggiornamento del pannello non è disponibile, quindi non è stato inviato alcun aggiornamento. Verifica che il pannello sia acceso e connesso alla tua rete, poi riprova. Se il messaggio ricompare, apri Panel Assistant in Impostazioni → Dispositivi e servizi e ricarica questo pannello.",
           "retry_finalization": "L’app è pronta, ma Home Assistant non è riuscito a completare l’aggiunta del pannello. Completa gli eventuali passaggi di configurazione mostrati sul pannello, poi riprova.",
           "retry_failed": "The retry failed. To read the details, select Submit, then Ask the developer and Manual.",
           "retry_failed_reason": "{retry_reason} Se riprovare non può risolvere il problema, seleziona «Invia» e poi «Cancella errore».",
@@ -2387,7 +2387,7 @@
           "retry_credential_changed": "La chiave che Home Assistant usa per collegarsi ai pannelli è cambiata dal tentativo precedente, quindi non è possibile proseguire con questo tentativo. Aggiungi di nuovo il pannello in Impostazioni → Dispositivi e servizi e, se il pannello lo richiede, autorizza Home Assistant sul pannello.",
           "retry_panel_ambiguous": "Home Assistant non ha potuto confermare che la versione dell’app Panel Assistant sul pannello sia quella del tentativo precedente, quindi non è stata avviata una nuova installazione. Apri Panel Assistant sul pannello, poi aggiungi di nuovo il pannello in Impostazioni → Dispositivi e servizi.",
           "retry_cannot_prove_safe": "Home Assistant non ha potuto eseguire tutti i controlli necessari per riprovare in sicurezza. Verifica che il pannello sia acceso e connesso alla tua rete e che Home Assistant abbia accesso a Internet, poi riprova.",
-          "retry_update_unavailable": "Il comando di aggiornamento del pannello non è disponibile. In Impostazioni → Dispositivi e servizi, apri Panel Assistant, ricarica questo pannello e riprova.",
+          "retry_update_unavailable": "Il comando di aggiornamento del pannello non è disponibile, quindi non è stato inviato alcun aggiornamento. Verifica che il pannello sia acceso e connesso alla tua rete, poi riprova. Se il messaggio ricompare, apri Panel Assistant in Impostazioni → Dispositivi e servizi e ricarica questo pannello.",
           "retry_finalization": "L’app è pronta, ma Home Assistant non è riuscito a completare l’aggiunta del pannello. Completa gli eventuali passaggi di configurazione mostrati sul pannello, poi riprova.",
           "retry_failed": "The retry failed. To read the details, select Submit, then Ask the developer and Manual.",
           "retry_failed_reason": "{retry_reason} Se riprovare non può risolvere il problema, seleziona «Invia» e poi «Cancella errore».",
@@ -2470,7 +2470,7 @@
           "retry_credential_changed": "La chiave che Home Assistant usa per collegarsi ai pannelli è cambiata dal tentativo precedente, quindi non è possibile proseguire con questo tentativo. Aggiungi di nuovo il pannello in Impostazioni → Dispositivi e servizi e, se il pannello lo richiede, autorizza Home Assistant sul pannello.",
           "retry_panel_ambiguous": "Home Assistant non ha potuto confermare che la versione dell’app Panel Assistant sul pannello sia quella del tentativo precedente, quindi non è stata avviata una nuova installazione. Apri Panel Assistant sul pannello, poi aggiungi di nuovo il pannello in Impostazioni → Dispositivi e servizi.",
           "retry_cannot_prove_safe": "Home Assistant non ha potuto eseguire tutti i controlli necessari per riprovare in sicurezza. Verifica che il pannello sia acceso e connesso alla tua rete e che Home Assistant abbia accesso a Internet, poi riprova.",
-          "retry_update_unavailable": "Il comando di aggiornamento del pannello non è disponibile. In Impostazioni → Dispositivi e servizi, apri Panel Assistant, ricarica questo pannello e riprova.",
+          "retry_update_unavailable": "Il comando di aggiornamento del pannello non è disponibile, quindi non è stato inviato alcun aggiornamento. Verifica che il pannello sia acceso e connesso alla tua rete, poi riprova. Se il messaggio ricompare, apri Panel Assistant in Impostazioni → Dispositivi e servizi e ricarica questo pannello.",
           "retry_finalization": "L’app è pronta, ma Home Assistant non è riuscito a completare l’aggiunta del pannello. Completa gli eventuali passaggi di configurazione mostrati sul pannello, poi riprova.",
           "retry_failed": "The retry failed. To read the details, select Submit, then Ask the developer and Manual.",
           "retry_failed_reason": "{retry_reason} Se riprovare non può risolvere il problema, seleziona «Invia» e poi «Cancella errore».",
@@ -2572,7 +2572,7 @@
           "retry_credential_changed": "La chiave che Home Assistant usa per collegarsi ai pannelli è cambiata dal tentativo precedente, quindi non è possibile proseguire con questo tentativo. Aggiungi di nuovo il pannello in Impostazioni → Dispositivi e servizi e, se il pannello lo richiede, autorizza Home Assistant sul pannello.",
           "retry_panel_ambiguous": "Home Assistant non ha potuto confermare che la versione dell’app Panel Assistant sul pannello sia quella del tentativo precedente, quindi non è stata avviata una nuova installazione. Apri Panel Assistant sul pannello, poi aggiungi di nuovo il pannello in Impostazioni → Dispositivi e servizi.",
           "retry_cannot_prove_safe": "Home Assistant non ha potuto eseguire tutti i controlli necessari per riprovare in sicurezza. Verifica che il pannello sia acceso e connesso alla tua rete e che Home Assistant abbia accesso a Internet, poi riprova.",
-          "retry_update_unavailable": "Il comando di aggiornamento del pannello non è disponibile. In Impostazioni → Dispositivi e servizi, apri Panel Assistant, ricarica questo pannello e riprova.",
+          "retry_update_unavailable": "Il comando di aggiornamento del pannello non è disponibile, quindi non è stato inviato alcun aggiornamento. Verifica che il pannello sia acceso e connesso alla tua rete, poi riprova. Se il messaggio ricompare, apri Panel Assistant in Impostazioni → Dispositivi e servizi e ricarica questo pannello.",
           "retry_finalization": "L’app è pronta, ma Home Assistant non è riuscito a completare l’aggiunta del pannello. Completa gli eventuali passaggi di configurazione mostrati sul pannello, poi riprova.",
           "retry_failed": "The retry failed. To read the details, select Submit, then Ask the developer and Manual.",
           "retry_failed_reason": "{retry_reason} Se riprovare non può risolvere il problema, seleziona «Invia» e poi «Cancella errore».",
@@ -2674,7 +2674,7 @@
           "retry_credential_changed": "La chiave che Home Assistant usa per collegarsi ai pannelli è cambiata dal tentativo precedente, quindi non è possibile proseguire con questo tentativo. Aggiungi di nuovo il pannello in Impostazioni → Dispositivi e servizi e, se il pannello lo richiede, autorizza Home Assistant sul pannello.",
           "retry_panel_ambiguous": "Home Assistant non ha potuto confermare che la versione dell’app Panel Assistant sul pannello sia quella del tentativo precedente, quindi non è stata avviata una nuova installazione. Apri Panel Assistant sul pannello, poi aggiungi di nuovo il pannello in Impostazioni → Dispositivi e servizi.",
           "retry_cannot_prove_safe": "Home Assistant non ha potuto eseguire tutti i controlli necessari per riprovare in sicurezza. Verifica che il pannello sia acceso e connesso alla tua rete e che Home Assistant abbia accesso a Internet, poi riprova.",
-          "retry_update_unavailable": "Il comando di aggiornamento del pannello non è disponibile. In Impostazioni → Dispositivi e servizi, apri Panel Assistant, ricarica questo pannello e riprova.",
+          "retry_update_unavailable": "Il comando di aggiornamento del pannello non è disponibile, quindi non è stato inviato alcun aggiornamento. Verifica che il pannello sia acceso e connesso alla tua rete, poi riprova. Se il messaggio ricompare, apri Panel Assistant in Impostazioni → Dispositivi e servizi e ricarica questo pannello.",
           "retry_finalization": "L’app è pronta, ma Home Assistant non è riuscito a completare l’aggiunta del pannello. Completa gli eventuali passaggi di configurazione mostrati sul pannello, poi riprova.",
           "retry_failed": "The retry failed. To read the details, select Submit, then Ask the developer and Manual.",
           "retry_failed_reason": "{retry_reason} Se riprovare non può risolvere il problema, seleziona «Invia» e poi «Cancella errore».",
@@ -2776,7 +2776,7 @@
           "retry_credential_changed": "La chiave che Home Assistant usa per collegarsi ai pannelli è cambiata dal tentativo precedente, quindi non è possibile proseguire con questo tentativo. Aggiungi di nuovo il pannello in Impostazioni → Dispositivi e servizi e, se il pannello lo richiede, autorizza Home Assistant sul pannello.",
           "retry_panel_ambiguous": "Home Assistant non ha potuto confermare che la versione dell’app Panel Assistant sul pannello sia quella del tentativo precedente, quindi non è stata avviata una nuova installazione. Apri Panel Assistant sul pannello, poi aggiungi di nuovo il pannello in Impostazioni → Dispositivi e servizi.",
           "retry_cannot_prove_safe": "Home Assistant non ha potuto eseguire tutti i controlli necessari per riprovare in sicurezza. Verifica che il pannello sia acceso e connesso alla tua rete e che Home Assistant abbia accesso a Internet, poi riprova.",
-          "retry_update_unavailable": "Il comando di aggiornamento del pannello non è disponibile. In Impostazioni → Dispositivi e servizi, apri Panel Assistant, ricarica questo pannello e riprova.",
+          "retry_update_unavailable": "Il comando di aggiornamento del pannello non è disponibile, quindi non è stato inviato alcun aggiornamento. Verifica che il pannello sia acceso e connesso alla tua rete, poi riprova. Se il messaggio ricompare, apri Panel Assistant in Impostazioni → Dispositivi e servizi e ricarica questo pannello.",
           "retry_finalization": "L’app è pronta, ma Home Assistant non è riuscito a completare l’aggiunta del pannello. Completa gli eventuali passaggi di configurazione mostrati sul pannello, poi riprova.",
           "retry_failed": "The retry failed. To read the details, select Submit, then Ask the developer and Manual.",
           "retry_failed_reason": "{retry_reason} Se riprovare non può risolvere il problema, seleziona «Invia» e poi «Cancella errore».",
@@ -2866,7 +2866,7 @@
           "retry_credential_changed": "La chiave che Home Assistant usa per collegarsi ai pannelli è cambiata dal tentativo precedente, quindi non è possibile proseguire con questo tentativo. Aggiungi di nuovo il pannello in Impostazioni → Dispositivi e servizi e, se il pannello lo richiede, autorizza Home Assistant sul pannello.",
           "retry_panel_ambiguous": "Home Assistant non ha potuto confermare che la versione dell’app Panel Assistant sul pannello sia quella del tentativo precedente, quindi non è stata avviata una nuova installazione. Apri Panel Assistant sul pannello, poi aggiungi di nuovo il pannello in Impostazioni → Dispositivi e servizi.",
           "retry_cannot_prove_safe": "Home Assistant non ha potuto eseguire tutti i controlli necessari per riprovare in sicurezza. Verifica che il pannello sia acceso e connesso alla tua rete e che Home Assistant abbia accesso a Internet, poi riprova.",
-          "retry_update_unavailable": "Il comando di aggiornamento del pannello non è disponibile. In Impostazioni → Dispositivi e servizi, apri Panel Assistant, ricarica questo pannello e riprova.",
+          "retry_update_unavailable": "Il comando di aggiornamento del pannello non è disponibile, quindi non è stato inviato alcun aggiornamento. Verifica che il pannello sia acceso e connesso alla tua rete, poi riprova. Se il messaggio ricompare, apri Panel Assistant in Impostazioni → Dispositivi e servizi e ricarica questo pannello.",
           "retry_finalization": "L’app è pronta, ma Home Assistant non è riuscito a completare l’aggiunta del pannello. Completa gli eventuali passaggi di configurazione mostrati sul pannello, poi riprova.",
           "retry_failed": "The retry failed. To read the details, select Submit, then Ask the developer and Manual.",
           "retry_failed_reason": "{retry_reason} Se riprovare non può risolvere il problema, seleziona «Invia» e poi «Cancella errore».",
@@ -3222,7 +3222,7 @@
           "retry_credential_changed": "La chiave che Home Assistant usa per collegarsi ai pannelli è cambiata dal tentativo precedente, quindi non è possibile proseguire con questo tentativo. Aggiungi di nuovo il pannello in Impostazioni → Dispositivi e servizi e, se il pannello lo richiede, autorizza Home Assistant sul pannello.",
           "retry_panel_ambiguous": "Home Assistant non ha potuto confermare che la versione dell’app Panel Assistant sul pannello sia quella del tentativo precedente, quindi non è stata avviata una nuova installazione. Apri Panel Assistant sul pannello, poi aggiungi di nuovo il pannello in Impostazioni → Dispositivi e servizi.",
           "retry_cannot_prove_safe": "Home Assistant non ha potuto eseguire tutti i controlli necessari per riprovare in sicurezza. Verifica che il pannello sia acceso e connesso alla tua rete e che Home Assistant abbia accesso a Internet, poi riprova.",
-          "retry_update_unavailable": "Il comando di aggiornamento del pannello non è disponibile. In Impostazioni → Dispositivi e servizi, apri Panel Assistant, ricarica questo pannello e riprova.",
+          "retry_update_unavailable": "Il comando di aggiornamento del pannello non è disponibile, quindi non è stato inviato alcun aggiornamento. Verifica che il pannello sia acceso e connesso alla tua rete, poi riprova. Se il messaggio ricompare, apri Panel Assistant in Impostazioni → Dispositivi e servizi e ricarica questo pannello.",
           "retry_finalization": "L’app è pronta, ma Home Assistant non è riuscito a completare l’aggiunta del pannello. Completa gli eventuali passaggi di configurazione mostrati sul pannello, poi riprova.",
           "retry_failed": "The retry failed. To read the details, select Submit, then Ask the developer and Manual.",
           "retry_failed_reason": "{retry_reason} Se riprovare non può risolvere il problema, seleziona «Invia» e poi «Cancella errore».",
@@ -3542,12 +3542,12 @@
             }
           },
           "browser_engine": {
-            "title": "The panel's browser engine is too old",
-            "description": "Setup on {panel} cannot finish because its built-in browser engine ({webview}) is too old to open your dashboard. Panel Assistant could not update that engine.\n\nTo fix:\n1. Read [the Repairs help]({learn_more_url}).\n2. If **Settings** > **Updates** offers an update for {panel}, install it. On many panels the update brings a browser engine of its own.\n3. When the dashboard appears on {panel}, choose the option to finish setup now if this Repair is still open.\n4. If there is no update, or the dashboard still does not appear, choose Ask the developer.\n\n[Learn more]({learn_more_url})",
+            "title": "Il motore del browser del pannello è troppo vecchio",
+            "description": "Non è possibile completare la configurazione di {panel} perché il motore del browser integrato ({webview}) è troppo vecchio per aprire la tua plancia. Panel Assistant non è riuscito ad aggiornare il motore.\n\nCome risolvere il problema:\n1. Leggi la [guida alle riparazioni]({learn_more_url}).\n2. Se in **Impostazioni** > **Aggiornamenti** è disponibile un aggiornamento per {panel}, installalo. Su molti pannelli l’aggiornamento include un proprio motore del browser.\n3. Quando la plancia appare su {panel}, scegli «Completa il setup ora» se questa riparazione è ancora aperta.\n4. Se non ci sono aggiornamenti o la plancia continua a non apparire, scegli «Chiedi allo sviluppatore».\n\n[Scopri di più]({learn_more_url})",
             "menu_options": {
               "confirm_setup": "Completa il setup ora",
               "stop_asking": "Non chiedere più",
-              "support": "Ask the developer"
+              "support": "Chiedi allo sviluppatore"
             }
           },
           "confirm_setup": {
@@ -3597,7 +3597,7 @@
           "panel_not_loaded": "Home Assistant non ha ancora caricato {panel}. In «Impostazioni → Dispositivi e servizi», verifica che Panel Assistant sia abilitato per questo pannello e che il caricamento sia terminato, poi seleziona di nuovo «Invia».",
           "panel_unreachable": "Home Assistant non è riuscito a raggiungere {panel}. Verifica che il pannello sia acceso e connesso alla rete, poi seleziona di nuovo «Invia».",
           "panel_setup_incomplete": "La configurazione su {panel} è ancora in corso. Completala sul pannello, poi seleziona di nuovo «Invia» se questa riparazione è ancora aperta.",
-          "panel_browser_engine": "Setup on {panel} cannot finish because its built-in browser engine (WebView) is too old to open your dashboard. If Settings > Updates offers an update for {panel}, install it: on many panels it brings a browser engine of its own. If there is none, or the dashboard still does not appear, choose Ask the developer below.",
+          "panel_browser_engine": "Non è possibile completare la configurazione di {panel} perché il motore del browser integrato (WebView) è troppo vecchio per aprire la tua plancia. Se in Impostazioni > Aggiornamenti è disponibile un aggiornamento per {panel}, installalo. Su molti pannelli l’aggiornamento include un proprio motore del browser. Se non ci sono aggiornamenti o la plancia continua a non apparire, scegli «Chiedi allo sviluppatore» qui sotto.",
           "panel_identity_changed": "Home Assistant non ha potuto confermare di essere connesso a {panel}. Controlla l’indirizzo del pannello in Panel Assistant prima di selezionare di nuovo «Invia».",
           "panel_build_changed": "L’app su {panel} è cambiata durante la configurazione. Attendi che l’aggiornamento termini, poi seleziona di nuovo «Invia» se questa riparazione è ancora aperta.",
           "panel_app_unmanaged": "Home Assistant cannot finish setup with the app running on {panel}. If Repairs also says that {panel} still runs the old app, follow that Repair first. Otherwise, choose Ask the developer below.",
@@ -4068,7 +4068,7 @@
     "after_failure": {
       "options": {
         "try_again": "Riprova",
-        "support": "Ask the developer"
+        "support": "Chiedi allo sviluppatore"
       }
     },
     "how_to_report": {

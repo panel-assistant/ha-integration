@@ -163,7 +163,7 @@
     "progress": {
       "authorize_adb": "Privește ecranul panoului de la adresa {address}. Bifează „**Permite întotdeauna de pe acest computer**”, apoi apasă pe „**Permite**”. Android poate afișa Home Assistant ca fiind un computer. Dacă ai mai multe panouri, caută-l pe cel care afișează această solicitare.\n\nAceastă autorizare îi permite sistemului Home Assistant să instaleze și să actualizeze aplicația de pe panou. Panoul reține autorizarea. Dacă vrei să o retragi mai târziu, pe majoritatea panourilor poți deschide „**Opțiuni pentru dezvoltatori**” și selecta „**Revocă autorizările pentru depanarea USB**”.\n\nHome Assistant continuă automat imediat ce panoul permite accesul.",
       "installing": "Installing Panel Assistant on {address}. This carries on by itself; if you close this dialog, the install keeps running, and adding the same address again finishes it.\n\nIf the panel asks \"Send app for a security check?\", tap one of its buttons on the panel. The install waits until you do.",
-      "updating_webview": "Se actualizează motorul browserului de pe panoul cu adresa {address}. Actualizarea durează cel mult două minute și continuă automat.",
+      "updating_webview": "Se actualizează motorul browserului de pe panoul cu adresa {address}. Procesul continuă automat și poate dura câteva minute.",
       "panel_setup": "Termină acum configurarea panoului. Pagina de configurare este afișată pe ecranul panoului. Poți deschide și [pagina de configurare]({setup_url}) de aici, de pe un dispozitiv aflat în aceeași rețea cu panoul.\n\nProcesul continuă automat imediat ce ai terminat configurarea panoului."
     },
     "error": {
@@ -1899,7 +1899,7 @@
           "retry_credential_changed": "Cheia pe care Home Assistant o folosește pentru a se conecta la panouri s-a schimbat de la încercarea anterioară, așa că noua încercare nu poate continua. Adaugă din nou panoul în Setări → Dispozitive și servicii și permite accesul pentru Home Assistant dacă panoul îți cere acest lucru.",
           "retry_panel_ambiguous": "Home Assistant nu a putut confirma că versiunea aplicației Panel Assistant de pe panou este cea de la încercarea anterioară, așa că nu a pornit o nouă instalare. Deschide Panel Assistant pe panou, apoi adaugă din nou panoul în Setări → Dispozitive și servicii.",
           "retry_cannot_prove_safe": "Home Assistant nu a putut face toate verificările necesare pentru a încerca din nou în siguranță. Verifică dacă panoul este pornit și conectat la rețeaua ta și dacă Home Assistant are acces la internet, apoi încearcă din nou.",
-          "retry_update_unavailable": "Comanda de actualizare a panoului nu este disponibilă. În Setări → Dispozitive și servicii, deschide Panel Assistant, reîncarcă acest panou, apoi încearcă din nou.",
+          "retry_update_unavailable": "Comanda de actualizare a panoului nu este disponibilă, așa că nu s-a trimis nicio actualizare. Verifică dacă panoul este pornit și conectat la rețeaua ta, apoi încearcă din nou. Dacă mesajul reapare, deschide Panel Assistant în Setări → Dispozitive și servicii și reîncarcă acest panou.",
           "retry_finalization": "Aplicația este pregătită, dar Home Assistant nu a putut finaliza adăugarea panoului. Parcurge eventualii pași de configurare afișați pe panou, apoi încearcă din nou.",
           "retry_failed": "The retry failed. To read the details, select Submit, then Ask the developer and Manual.",
           "retry_failed_reason": "{retry_reason} Dacă o nouă încercare nu poate ajuta, alege Trimite, apoi Șterge eroarea.",
@@ -1960,7 +1960,7 @@
           "retry_credential_changed": "Cheia pe care Home Assistant o folosește pentru a se conecta la panouri s-a schimbat de la încercarea anterioară, așa că noua încercare nu poate continua. Adaugă din nou panoul în Setări → Dispozitive și servicii și permite accesul pentru Home Assistant dacă panoul îți cere acest lucru.",
           "retry_panel_ambiguous": "Home Assistant nu a putut confirma că versiunea aplicației Panel Assistant de pe panou este cea de la încercarea anterioară, așa că nu a pornit o nouă instalare. Deschide Panel Assistant pe panou, apoi adaugă din nou panoul în Setări → Dispozitive și servicii.",
           "retry_cannot_prove_safe": "Home Assistant nu a putut face toate verificările necesare pentru a încerca din nou în siguranță. Verifică dacă panoul este pornit și conectat la rețeaua ta și dacă Home Assistant are acces la internet, apoi încearcă din nou.",
-          "retry_update_unavailable": "Comanda de actualizare a panoului nu este disponibilă. În Setări → Dispozitive și servicii, deschide Panel Assistant, reîncarcă acest panou, apoi încearcă din nou.",
+          "retry_update_unavailable": "Comanda de actualizare a panoului nu este disponibilă, așa că nu s-a trimis nicio actualizare. Verifică dacă panoul este pornit și conectat la rețeaua ta, apoi încearcă din nou. Dacă mesajul reapare, deschide Panel Assistant în Setări → Dispozitive și servicii și reîncarcă acest panou.",
           "retry_finalization": "Aplicația este pregătită, dar Home Assistant nu a putut finaliza adăugarea panoului. Parcurge eventualii pași de configurare afișați pe panou, apoi încearcă din nou.",
           "retry_failed": "The retry failed. To read the details, select Submit, then Ask the developer and Manual.",
           "retry_failed_reason": "{retry_reason} Dacă o nouă încercare nu poate ajuta, alege Trimite, apoi Șterge eroarea.",
@@ -2021,7 +2021,7 @@
           "retry_credential_changed": "Cheia pe care Home Assistant o folosește pentru a se conecta la panouri s-a schimbat de la încercarea anterioară, așa că noua încercare nu poate continua. Adaugă din nou panoul în Setări → Dispozitive și servicii și permite accesul pentru Home Assistant dacă panoul îți cere acest lucru.",
           "retry_panel_ambiguous": "Home Assistant nu a putut confirma că versiunea aplicației Panel Assistant de pe panou este cea de la încercarea anterioară, așa că nu a pornit o nouă instalare. Deschide Panel Assistant pe panou, apoi adaugă din nou panoul în Setări → Dispozitive și servicii.",
           "retry_cannot_prove_safe": "Home Assistant nu a putut face toate verificările necesare pentru a încerca din nou în siguranță. Verifică dacă panoul este pornit și conectat la rețeaua ta și dacă Home Assistant are acces la internet, apoi încearcă din nou.",
-          "retry_update_unavailable": "Comanda de actualizare a panoului nu este disponibilă. În Setări → Dispozitive și servicii, deschide Panel Assistant, reîncarcă acest panou, apoi încearcă din nou.",
+          "retry_update_unavailable": "Comanda de actualizare a panoului nu este disponibilă, așa că nu s-a trimis nicio actualizare. Verifică dacă panoul este pornit și conectat la rețeaua ta, apoi încearcă din nou. Dacă mesajul reapare, deschide Panel Assistant în Setări → Dispozitive și servicii și reîncarcă acest panou.",
           "retry_finalization": "Aplicația este pregătită, dar Home Assistant nu a putut finaliza adăugarea panoului. Parcurge eventualii pași de configurare afișați pe panou, apoi încearcă din nou.",
           "retry_failed": "The retry failed. To read the details, select Submit, then Ask the developer and Manual.",
           "retry_failed_reason": "{retry_reason} Dacă o nouă încercare nu poate ajuta, alege Trimite, apoi Șterge eroarea.",
@@ -2082,7 +2082,7 @@
           "retry_credential_changed": "Cheia pe care Home Assistant o folosește pentru a se conecta la panouri s-a schimbat de la încercarea anterioară, așa că noua încercare nu poate continua. Adaugă din nou panoul în Setări → Dispozitive și servicii și permite accesul pentru Home Assistant dacă panoul îți cere acest lucru.",
           "retry_panel_ambiguous": "Home Assistant nu a putut confirma că versiunea aplicației Panel Assistant de pe panou este cea de la încercarea anterioară, așa că nu a pornit o nouă instalare. Deschide Panel Assistant pe panou, apoi adaugă din nou panoul în Setări → Dispozitive și servicii.",
           "retry_cannot_prove_safe": "Home Assistant nu a putut face toate verificările necesare pentru a încerca din nou în siguranță. Verifică dacă panoul este pornit și conectat la rețeaua ta și dacă Home Assistant are acces la internet, apoi încearcă din nou.",
-          "retry_update_unavailable": "Comanda de actualizare a panoului nu este disponibilă. În Setări → Dispozitive și servicii, deschide Panel Assistant, reîncarcă acest panou, apoi încearcă din nou.",
+          "retry_update_unavailable": "Comanda de actualizare a panoului nu este disponibilă, așa că nu s-a trimis nicio actualizare. Verifică dacă panoul este pornit și conectat la rețeaua ta, apoi încearcă din nou. Dacă mesajul reapare, deschide Panel Assistant în Setări → Dispozitive și servicii și reîncarcă acest panou.",
           "retry_finalization": "Aplicația este pregătită, dar Home Assistant nu a putut finaliza adăugarea panoului. Parcurge eventualii pași de configurare afișați pe panou, apoi încearcă din nou.",
           "retry_failed": "The retry failed. To read the details, select Submit, then Ask the developer and Manual.",
           "retry_failed_reason": "{retry_reason} Dacă o nouă încercare nu poate ajuta, alege Trimite, apoi Șterge eroarea.",
@@ -2143,7 +2143,7 @@
           "retry_credential_changed": "Cheia pe care Home Assistant o folosește pentru a se conecta la panouri s-a schimbat de la încercarea anterioară, așa că noua încercare nu poate continua. Adaugă din nou panoul în Setări → Dispozitive și servicii și permite accesul pentru Home Assistant dacă panoul îți cere acest lucru.",
           "retry_panel_ambiguous": "Home Assistant nu a putut confirma că versiunea aplicației Panel Assistant de pe panou este cea de la încercarea anterioară, așa că nu a pornit o nouă instalare. Deschide Panel Assistant pe panou, apoi adaugă din nou panoul în Setări → Dispozitive și servicii.",
           "retry_cannot_prove_safe": "Home Assistant nu a putut face toate verificările necesare pentru a încerca din nou în siguranță. Verifică dacă panoul este pornit și conectat la rețeaua ta și dacă Home Assistant are acces la internet, apoi încearcă din nou.",
-          "retry_update_unavailable": "Comanda de actualizare a panoului nu este disponibilă. În Setări → Dispozitive și servicii, deschide Panel Assistant, reîncarcă acest panou, apoi încearcă din nou.",
+          "retry_update_unavailable": "Comanda de actualizare a panoului nu este disponibilă, așa că nu s-a trimis nicio actualizare. Verifică dacă panoul este pornit și conectat la rețeaua ta, apoi încearcă din nou. Dacă mesajul reapare, deschide Panel Assistant în Setări → Dispozitive și servicii și reîncarcă acest panou.",
           "retry_finalization": "Aplicația este pregătită, dar Home Assistant nu a putut finaliza adăugarea panoului. Parcurge eventualii pași de configurare afișați pe panou, apoi încearcă din nou.",
           "retry_failed": "The retry failed. To read the details, select Submit, then Ask the developer and Manual.",
           "retry_failed_reason": "{retry_reason} Dacă o nouă încercare nu poate ajuta, alege Trimite, apoi Șterge eroarea.",
@@ -2204,7 +2204,7 @@
           "retry_credential_changed": "Cheia pe care Home Assistant o folosește pentru a se conecta la panouri s-a schimbat de la încercarea anterioară, așa că noua încercare nu poate continua. Adaugă din nou panoul în Setări → Dispozitive și servicii și permite accesul pentru Home Assistant dacă panoul îți cere acest lucru.",
           "retry_panel_ambiguous": "Home Assistant nu a putut confirma că versiunea aplicației Panel Assistant de pe panou este cea de la încercarea anterioară, așa că nu a pornit o nouă instalare. Deschide Panel Assistant pe panou, apoi adaugă din nou panoul în Setări → Dispozitive și servicii.",
           "retry_cannot_prove_safe": "Home Assistant nu a putut face toate verificările necesare pentru a încerca din nou în siguranță. Verifică dacă panoul este pornit și conectat la rețeaua ta și dacă Home Assistant are acces la internet, apoi încearcă din nou.",
-          "retry_update_unavailable": "Comanda de actualizare a panoului nu este disponibilă. În Setări → Dispozitive și servicii, deschide Panel Assistant, reîncarcă acest panou, apoi încearcă din nou.",
+          "retry_update_unavailable": "Comanda de actualizare a panoului nu este disponibilă, așa că nu s-a trimis nicio actualizare. Verifică dacă panoul este pornit și conectat la rețeaua ta, apoi încearcă din nou. Dacă mesajul reapare, deschide Panel Assistant în Setări → Dispozitive și servicii și reîncarcă acest panou.",
           "retry_finalization": "Aplicația este pregătită, dar Home Assistant nu a putut finaliza adăugarea panoului. Parcurge eventualii pași de configurare afișați pe panou, apoi încearcă din nou.",
           "retry_failed": "The retry failed. To read the details, select Submit, then Ask the developer and Manual.",
           "retry_failed_reason": "{retry_reason} Dacă o nouă încercare nu poate ajuta, alege Trimite, apoi Șterge eroarea.",
@@ -2265,7 +2265,7 @@
           "retry_credential_changed": "Cheia pe care Home Assistant o folosește pentru a se conecta la panouri s-a schimbat de la încercarea anterioară, așa că noua încercare nu poate continua. Adaugă din nou panoul în Setări → Dispozitive și servicii și permite accesul pentru Home Assistant dacă panoul îți cere acest lucru.",
           "retry_panel_ambiguous": "Home Assistant nu a putut confirma că versiunea aplicației Panel Assistant de pe panou este cea de la încercarea anterioară, așa că nu a pornit o nouă instalare. Deschide Panel Assistant pe panou, apoi adaugă din nou panoul în Setări → Dispozitive și servicii.",
           "retry_cannot_prove_safe": "Home Assistant nu a putut face toate verificările necesare pentru a încerca din nou în siguranță. Verifică dacă panoul este pornit și conectat la rețeaua ta și dacă Home Assistant are acces la internet, apoi încearcă din nou.",
-          "retry_update_unavailable": "Comanda de actualizare a panoului nu este disponibilă. În Setări → Dispozitive și servicii, deschide Panel Assistant, reîncarcă acest panou, apoi încearcă din nou.",
+          "retry_update_unavailable": "Comanda de actualizare a panoului nu este disponibilă, așa că nu s-a trimis nicio actualizare. Verifică dacă panoul este pornit și conectat la rețeaua ta, apoi încearcă din nou. Dacă mesajul reapare, deschide Panel Assistant în Setări → Dispozitive și servicii și reîncarcă acest panou.",
           "retry_finalization": "Aplicația este pregătită, dar Home Assistant nu a putut finaliza adăugarea panoului. Parcurge eventualii pași de configurare afișați pe panou, apoi încearcă din nou.",
           "retry_failed": "The retry failed. To read the details, select Submit, then Ask the developer and Manual.",
           "retry_failed_reason": "{retry_reason} Dacă o nouă încercare nu poate ajuta, alege Trimite, apoi Șterge eroarea.",
@@ -2326,7 +2326,7 @@
           "retry_credential_changed": "Cheia pe care Home Assistant o folosește pentru a se conecta la panouri s-a schimbat de la încercarea anterioară, așa că noua încercare nu poate continua. Adaugă din nou panoul în Setări → Dispozitive și servicii și permite accesul pentru Home Assistant dacă panoul îți cere acest lucru.",
           "retry_panel_ambiguous": "Home Assistant nu a putut confirma că versiunea aplicației Panel Assistant de pe panou este cea de la încercarea anterioară, așa că nu a pornit o nouă instalare. Deschide Panel Assistant pe panou, apoi adaugă din nou panoul în Setări → Dispozitive și servicii.",
           "retry_cannot_prove_safe": "Home Assistant nu a putut face toate verificările necesare pentru a încerca din nou în siguranță. Verifică dacă panoul este pornit și conectat la rețeaua ta și dacă Home Assistant are acces la internet, apoi încearcă din nou.",
-          "retry_update_unavailable": "Comanda de actualizare a panoului nu este disponibilă. În Setări → Dispozitive și servicii, deschide Panel Assistant, reîncarcă acest panou, apoi încearcă din nou.",
+          "retry_update_unavailable": "Comanda de actualizare a panoului nu este disponibilă, așa că nu s-a trimis nicio actualizare. Verifică dacă panoul este pornit și conectat la rețeaua ta, apoi încearcă din nou. Dacă mesajul reapare, deschide Panel Assistant în Setări → Dispozitive și servicii și reîncarcă acest panou.",
           "retry_finalization": "Aplicația este pregătită, dar Home Assistant nu a putut finaliza adăugarea panoului. Parcurge eventualii pași de configurare afișați pe panou, apoi încearcă din nou.",
           "retry_failed": "The retry failed. To read the details, select Submit, then Ask the developer and Manual.",
           "retry_failed_reason": "{retry_reason} Dacă o nouă încercare nu poate ajuta, alege Trimite, apoi Șterge eroarea.",
@@ -2387,7 +2387,7 @@
           "retry_credential_changed": "Cheia pe care Home Assistant o folosește pentru a se conecta la panouri s-a schimbat de la încercarea anterioară, așa că noua încercare nu poate continua. Adaugă din nou panoul în Setări → Dispozitive și servicii și permite accesul pentru Home Assistant dacă panoul îți cere acest lucru.",
           "retry_panel_ambiguous": "Home Assistant nu a putut confirma că versiunea aplicației Panel Assistant de pe panou este cea de la încercarea anterioară, așa că nu a pornit o nouă instalare. Deschide Panel Assistant pe panou, apoi adaugă din nou panoul în Setări → Dispozitive și servicii.",
           "retry_cannot_prove_safe": "Home Assistant nu a putut face toate verificările necesare pentru a încerca din nou în siguranță. Verifică dacă panoul este pornit și conectat la rețeaua ta și dacă Home Assistant are acces la internet, apoi încearcă din nou.",
-          "retry_update_unavailable": "Comanda de actualizare a panoului nu este disponibilă. În Setări → Dispozitive și servicii, deschide Panel Assistant, reîncarcă acest panou, apoi încearcă din nou.",
+          "retry_update_unavailable": "Comanda de actualizare a panoului nu este disponibilă, așa că nu s-a trimis nicio actualizare. Verifică dacă panoul este pornit și conectat la rețeaua ta, apoi încearcă din nou. Dacă mesajul reapare, deschide Panel Assistant în Setări → Dispozitive și servicii și reîncarcă acest panou.",
           "retry_finalization": "Aplicația este pregătită, dar Home Assistant nu a putut finaliza adăugarea panoului. Parcurge eventualii pași de configurare afișați pe panou, apoi încearcă din nou.",
           "retry_failed": "The retry failed. To read the details, select Submit, then Ask the developer and Manual.",
           "retry_failed_reason": "{retry_reason} Dacă o nouă încercare nu poate ajuta, alege Trimite, apoi Șterge eroarea.",
@@ -2470,7 +2470,7 @@
           "retry_credential_changed": "Cheia pe care Home Assistant o folosește pentru a se conecta la panouri s-a schimbat de la încercarea anterioară, așa că noua încercare nu poate continua. Adaugă din nou panoul în Setări → Dispozitive și servicii și permite accesul pentru Home Assistant dacă panoul îți cere acest lucru.",
           "retry_panel_ambiguous": "Home Assistant nu a putut confirma că versiunea aplicației Panel Assistant de pe panou este cea de la încercarea anterioară, așa că nu a pornit o nouă instalare. Deschide Panel Assistant pe panou, apoi adaugă din nou panoul în Setări → Dispozitive și servicii.",
           "retry_cannot_prove_safe": "Home Assistant nu a putut face toate verificările necesare pentru a încerca din nou în siguranță. Verifică dacă panoul este pornit și conectat la rețeaua ta și dacă Home Assistant are acces la internet, apoi încearcă din nou.",
-          "retry_update_unavailable": "Comanda de actualizare a panoului nu este disponibilă. În Setări → Dispozitive și servicii, deschide Panel Assistant, reîncarcă acest panou, apoi încearcă din nou.",
+          "retry_update_unavailable": "Comanda de actualizare a panoului nu este disponibilă, așa că nu s-a trimis nicio actualizare. Verifică dacă panoul este pornit și conectat la rețeaua ta, apoi încearcă din nou. Dacă mesajul reapare, deschide Panel Assistant în Setări → Dispozitive și servicii și reîncarcă acest panou.",
           "retry_finalization": "Aplicația este pregătită, dar Home Assistant nu a putut finaliza adăugarea panoului. Parcurge eventualii pași de configurare afișați pe panou, apoi încearcă din nou.",
           "retry_failed": "The retry failed. To read the details, select Submit, then Ask the developer and Manual.",
           "retry_failed_reason": "{retry_reason} Dacă o nouă încercare nu poate ajuta, alege Trimite, apoi Șterge eroarea.",
@@ -2572,7 +2572,7 @@
           "retry_credential_changed": "Cheia pe care Home Assistant o folosește pentru a se conecta la panouri s-a schimbat de la încercarea anterioară, așa că noua încercare nu poate continua. Adaugă din nou panoul în Setări → Dispozitive și servicii și permite accesul pentru Home Assistant dacă panoul îți cere acest lucru.",
           "retry_panel_ambiguous": "Home Assistant nu a putut confirma că versiunea aplicației Panel Assistant de pe panou este cea de la încercarea anterioară, așa că nu a pornit o nouă instalare. Deschide Panel Assistant pe panou, apoi adaugă din nou panoul în Setări → Dispozitive și servicii.",
           "retry_cannot_prove_safe": "Home Assistant nu a putut face toate verificările necesare pentru a încerca din nou în siguranță. Verifică dacă panoul este pornit și conectat la rețeaua ta și dacă Home Assistant are acces la internet, apoi încearcă din nou.",
-          "retry_update_unavailable": "Comanda de actualizare a panoului nu este disponibilă. În Setări → Dispozitive și servicii, deschide Panel Assistant, reîncarcă acest panou, apoi încearcă din nou.",
+          "retry_update_unavailable": "Comanda de actualizare a panoului nu este disponibilă, așa că nu s-a trimis nicio actualizare. Verifică dacă panoul este pornit și conectat la rețeaua ta, apoi încearcă din nou. Dacă mesajul reapare, deschide Panel Assistant în Setări → Dispozitive și servicii și reîncarcă acest panou.",
           "retry_finalization": "Aplicația este pregătită, dar Home Assistant nu a putut finaliza adăugarea panoului. Parcurge eventualii pași de configurare afișați pe panou, apoi încearcă din nou.",
           "retry_failed": "The retry failed. To read the details, select Submit, then Ask the developer and Manual.",
           "retry_failed_reason": "{retry_reason} Dacă o nouă încercare nu poate ajuta, alege Trimite, apoi Șterge eroarea.",
@@ -2674,7 +2674,7 @@
           "retry_credential_changed": "Cheia pe care Home Assistant o folosește pentru a se conecta la panouri s-a schimbat de la încercarea anterioară, așa că noua încercare nu poate continua. Adaugă din nou panoul în Setări → Dispozitive și servicii și permite accesul pentru Home Assistant dacă panoul îți cere acest lucru.",
           "retry_panel_ambiguous": "Home Assistant nu a putut confirma că versiunea aplicației Panel Assistant de pe panou este cea de la încercarea anterioară, așa că nu a pornit o nouă instalare. Deschide Panel Assistant pe panou, apoi adaugă din nou panoul în Setări → Dispozitive și servicii.",
           "retry_cannot_prove_safe": "Home Assistant nu a putut face toate verificările necesare pentru a încerca din nou în siguranță. Verifică dacă panoul este pornit și conectat la rețeaua ta și dacă Home Assistant are acces la internet, apoi încearcă din nou.",
-          "retry_update_unavailable": "Comanda de actualizare a panoului nu este disponibilă. În Setări → Dispozitive și servicii, deschide Panel Assistant, reîncarcă acest panou, apoi încearcă din nou.",
+          "retry_update_unavailable": "Comanda de actualizare a panoului nu este disponibilă, așa că nu s-a trimis nicio actualizare. Verifică dacă panoul este pornit și conectat la rețeaua ta, apoi încearcă din nou. Dacă mesajul reapare, deschide Panel Assistant în Setări → Dispozitive și servicii și reîncarcă acest panou.",
           "retry_finalization": "Aplicația este pregătită, dar Home Assistant nu a putut finaliza adăugarea panoului. Parcurge eventualii pași de configurare afișați pe panou, apoi încearcă din nou.",
           "retry_failed": "The retry failed. To read the details, select Submit, then Ask the developer and Manual.",
           "retry_failed_reason": "{retry_reason} Dacă o nouă încercare nu poate ajuta, alege Trimite, apoi Șterge eroarea.",
@@ -2776,7 +2776,7 @@
           "retry_credential_changed": "Cheia pe care Home Assistant o folosește pentru a se conecta la panouri s-a schimbat de la încercarea anterioară, așa că noua încercare nu poate continua. Adaugă din nou panoul în Setări → Dispozitive și servicii și permite accesul pentru Home Assistant dacă panoul îți cere acest lucru.",
           "retry_panel_ambiguous": "Home Assistant nu a putut confirma că versiunea aplicației Panel Assistant de pe panou este cea de la încercarea anterioară, așa că nu a pornit o nouă instalare. Deschide Panel Assistant pe panou, apoi adaugă din nou panoul în Setări → Dispozitive și servicii.",
           "retry_cannot_prove_safe": "Home Assistant nu a putut face toate verificările necesare pentru a încerca din nou în siguranță. Verifică dacă panoul este pornit și conectat la rețeaua ta și dacă Home Assistant are acces la internet, apoi încearcă din nou.",
-          "retry_update_unavailable": "Comanda de actualizare a panoului nu este disponibilă. În Setări → Dispozitive și servicii, deschide Panel Assistant, reîncarcă acest panou, apoi încearcă din nou.",
+          "retry_update_unavailable": "Comanda de actualizare a panoului nu este disponibilă, așa că nu s-a trimis nicio actualizare. Verifică dacă panoul este pornit și conectat la rețeaua ta, apoi încearcă din nou. Dacă mesajul reapare, deschide Panel Assistant în Setări → Dispozitive și servicii și reîncarcă acest panou.",
           "retry_finalization": "Aplicația este pregătită, dar Home Assistant nu a putut finaliza adăugarea panoului. Parcurge eventualii pași de configurare afișați pe panou, apoi încearcă din nou.",
           "retry_failed": "The retry failed. To read the details, select Submit, then Ask the developer and Manual.",
           "retry_failed_reason": "{retry_reason} Dacă o nouă încercare nu poate ajuta, alege Trimite, apoi Șterge eroarea.",
@@ -2866,7 +2866,7 @@
           "retry_credential_changed": "Cheia pe care Home Assistant o folosește pentru a se conecta la panouri s-a schimbat de la încercarea anterioară, așa că noua încercare nu poate continua. Adaugă din nou panoul în Setări → Dispozitive și servicii și permite accesul pentru Home Assistant dacă panoul îți cere acest lucru.",
           "retry_panel_ambiguous": "Home Assistant nu a putut confirma că versiunea aplicației Panel Assistant de pe panou este cea de la încercarea anterioară, așa că nu a pornit o nouă instalare. Deschide Panel Assistant pe panou, apoi adaugă din nou panoul în Setări → Dispozitive și servicii.",
           "retry_cannot_prove_safe": "Home Assistant nu a putut face toate verificările necesare pentru a încerca din nou în siguranță. Verifică dacă panoul este pornit și conectat la rețeaua ta și dacă Home Assistant are acces la internet, apoi încearcă din nou.",
-          "retry_update_unavailable": "Comanda de actualizare a panoului nu este disponibilă. În Setări → Dispozitive și servicii, deschide Panel Assistant, reîncarcă acest panou, apoi încearcă din nou.",
+          "retry_update_unavailable": "Comanda de actualizare a panoului nu este disponibilă, așa că nu s-a trimis nicio actualizare. Verifică dacă panoul este pornit și conectat la rețeaua ta, apoi încearcă din nou. Dacă mesajul reapare, deschide Panel Assistant în Setări → Dispozitive și servicii și reîncarcă acest panou.",
           "retry_finalization": "Aplicația este pregătită, dar Home Assistant nu a putut finaliza adăugarea panoului. Parcurge eventualii pași de configurare afișați pe panou, apoi încearcă din nou.",
           "retry_failed": "The retry failed. To read the details, select Submit, then Ask the developer and Manual.",
           "retry_failed_reason": "{retry_reason} Dacă o nouă încercare nu poate ajuta, alege Trimite, apoi Șterge eroarea.",
@@ -3222,7 +3222,7 @@
           "retry_credential_changed": "Cheia pe care Home Assistant o folosește pentru a se conecta la panouri s-a schimbat de la încercarea anterioară, așa că noua încercare nu poate continua. Adaugă din nou panoul în Setări → Dispozitive și servicii și permite accesul pentru Home Assistant dacă panoul îți cere acest lucru.",
           "retry_panel_ambiguous": "Home Assistant nu a putut confirma că versiunea aplicației Panel Assistant de pe panou este cea de la încercarea anterioară, așa că nu a pornit o nouă instalare. Deschide Panel Assistant pe panou, apoi adaugă din nou panoul în Setări → Dispozitive și servicii.",
           "retry_cannot_prove_safe": "Home Assistant nu a putut face toate verificările necesare pentru a încerca din nou în siguranță. Verifică dacă panoul este pornit și conectat la rețeaua ta și dacă Home Assistant are acces la internet, apoi încearcă din nou.",
-          "retry_update_unavailable": "Comanda de actualizare a panoului nu este disponibilă. În Setări → Dispozitive și servicii, deschide Panel Assistant, reîncarcă acest panou, apoi încearcă din nou.",
+          "retry_update_unavailable": "Comanda de actualizare a panoului nu este disponibilă, așa că nu s-a trimis nicio actualizare. Verifică dacă panoul este pornit și conectat la rețeaua ta, apoi încearcă din nou. Dacă mesajul reapare, deschide Panel Assistant în Setări → Dispozitive și servicii și reîncarcă acest panou.",
           "retry_finalization": "Aplicația este pregătită, dar Home Assistant nu a putut finaliza adăugarea panoului. Parcurge eventualii pași de configurare afișați pe panou, apoi încearcă din nou.",
           "retry_failed": "The retry failed. To read the details, select Submit, then Ask the developer and Manual.",
           "retry_failed_reason": "{retry_reason} Dacă o nouă încercare nu poate ajuta, alege Trimite, apoi Șterge eroarea.",
@@ -3542,12 +3542,12 @@
             }
           },
           "browser_engine": {
-            "title": "The panel's browser engine is too old",
-            "description": "Setup on {panel} cannot finish because its built-in browser engine ({webview}) is too old to open your dashboard. Panel Assistant could not update that engine.\n\nTo fix:\n1. Read [the Repairs help]({learn_more_url}).\n2. If **Settings** > **Updates** offers an update for {panel}, install it. On many panels the update brings a browser engine of its own.\n3. When the dashboard appears on {panel}, choose the option to finish setup now if this Repair is still open.\n4. If there is no update, or the dashboard still does not appear, choose Ask the developer.\n\n[Learn more]({learn_more_url})",
+            "title": "Motorul browserului de pe panou este prea vechi",
+            "description": "Configurarea panoului {panel} nu poate fi finalizată deoarece motorul browserului încorporat ({webview}) este prea vechi pentru a deschide tabloul tău de bord. Panel Assistant nu a putut actualiza acest motor.\n\nCum rezolvi problema:\n1. Citește [ajutorul pentru reparații]({learn_more_url}).\n2. Dacă în **Setări** > **Actualizări** este disponibilă o actualizare pentru {panel}, instaleaz-o. Pe multe panouri, actualizarea include propriul motor de browser.\n3. Când apare tabloul de bord pe {panel}, alege „Finalizează configurarea acum” dacă această reparație este încă deschisă.\n4. Dacă nu există nicio actualizare sau dacă tabloul de bord tot nu apare, alege „Întreabă dezvoltatorul”.\n\n[Află mai multe]({learn_more_url})",
             "menu_options": {
               "confirm_setup": "Finalizează configurarea acum",
               "stop_asking": "Nu mai întreba",
-              "support": "Ask the developer"
+              "support": "Întreabă dezvoltatorul"
             }
           },
           "confirm_setup": {
@@ -3597,7 +3597,7 @@
           "panel_not_loaded": "Home Assistant nu a încărcat încă panoul {panel}. În Configurare → Dispozitive și servicii, verifică dacă Panel Assistant este activat pentru acest panou și s-a încărcat complet, apoi alege din nou Trimite.",
           "panel_unreachable": "Home Assistant nu a putut contacta panoul {panel}. Verifică dacă panoul este pornit și conectat la rețea, apoi alege din nou Trimite.",
           "panel_setup_incomplete": "Configurarea pe {panel} este încă în desfășurare. Finalizează configurarea pe panou, apoi alege din nou Trimite dacă această remediere este încă deschisă.",
-          "panel_browser_engine": "Setup on {panel} cannot finish because its built-in browser engine (WebView) is too old to open your dashboard. If Settings > Updates offers an update for {panel}, install it: on many panels it brings a browser engine of its own. If there is none, or the dashboard still does not appear, choose Ask the developer below.",
+          "panel_browser_engine": "Configurarea panoului {panel} nu poate fi finalizată deoarece motorul browserului încorporat (WebView) este prea vechi pentru a deschide tabloul tău de bord. Dacă în Setări > Actualizări este disponibilă o actualizare pentru {panel}, instaleaz-o. Pe multe panouri, actualizarea include propriul motor de browser. Dacă nu există nicio actualizare sau dacă tabloul de bord tot nu apare, alege „Întreabă dezvoltatorul” mai jos.",
           "panel_identity_changed": "Home Assistant nu a putut confirma că s-a conectat la {panel}. Verifică adresa panoului în Panel Assistant înainte de a alege din nou Trimite.",
           "panel_build_changed": "Aplicația de pe {panel} s-a schimbat în timpul configurării. Așteaptă să se termine actualizarea, apoi alege din nou Trimite dacă această remediere este încă deschisă.",
           "panel_app_unmanaged": "Home Assistant cannot finish setup with the app running on {panel}. If Repairs also says that {panel} still runs the old app, follow that Repair first. Otherwise, choose Ask the developer below.",
@@ -4068,7 +4068,7 @@
     "after_failure": {
       "options": {
         "try_again": "Încearcă din nou",
-        "support": "Ask the developer"
+        "support": "Întreabă dezvoltatorul"
       }
     },
     "how_to_report": {

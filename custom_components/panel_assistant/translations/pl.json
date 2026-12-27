@@ -163,7 +163,7 @@
     "progress": {
       "authorize_adb": "Spójrz na ekran panelu pod adresem {address}. Zaznacz **Zawsze zezwalaj z tego komputera**, a następnie dotknij **Zezwól**. Android może nazywać Home Assistant komputerem. Jeśli masz kilka paneli, znajdź ten, na którym widać tę prośbę.\n\nDzięki tej zgodzie Home Assistant może instalować i aktualizować aplikację na panelu. Panel zapamięta tę zgodę. Aby później cofnąć tę zgodę, na większości paneli otwórz **Opcje programistyczne** i wybierz **Cofnij autoryzacje debugowania USB**.\n\nGdy tylko panel udzieli zgody, Home Assistant automatycznie przejdzie dalej.",
       "installing": "Trwa instalowanie Panel Assistant pod adresem {address}. Instalacja przebiega automatycznie i będzie trwała nawet po zamknięciu tego okna. Aby ją dokończyć, dodaj ponownie ten sam adres.\n\nJeśli panel zapyta „Wysłać aplikację do sprawdzenia pod kątem bezpieczeństwa?”, dotknij jednego z przycisków w tym komunikacie na panelu. Do tego czasu instalacja będzie wstrzymana.",
-      "updating_webview": "Trwa aktualizowanie silnika przeglądarki panelu pod adresem {address}. Zajmie to do dwóch minut i przebiegnie automatycznie.",
+      "updating_webview": "Trwa aktualizacja silnika przeglądarki na panelu pod adresem {address}. Może to potrwać kilka minut i nie wymaga żadnych działań.",
       "panel_setup": "Dokończ teraz konfigurację panelu. Strona konfiguracji jest dostępna bezpośrednio na ekranie panelu. Możesz też otworzyć [stronę konfiguracji]({setup_url}) tutaj, na urządzeniu w tej samej sieci co panel.\n\nProces będzie kontynuowany automatycznie zaraz po zakończeniu konfiguracji panelu."
     },
     "error": {
@@ -1899,7 +1899,7 @@
           "retry_credential_changed": "Od poprzedniej próby zmienił się klucz, którego Home Assistant używa do łączenia się z panelami, dlatego nie można kontynuować tej próby. Dodaj panel ponownie w sekcji Ustawienia → Urządzenia oraz usługi. Jeśli na panelu pojawi się prośba o zgodę, zezwól na dostęp systemowi Home Assistant.",
           "retry_panel_ambiguous": "Home Assistant nie mógł potwierdzić, że aplikacja Panel Assistant na panelu ma tę samą wersję co przy wcześniejszej próbie, dlatego nie rozpoczął nowej instalacji. Otwórz Panel Assistant na panelu, a następnie dodaj panel ponownie w sekcji Ustawienia → Urządzenia oraz usługi.",
           "retry_cannot_prove_safe": "Home Assistant nie mógł sprawdzić wszystkich warunków potrzebnych do bezpiecznego ponowienia próby. Sprawdź, czy panel jest włączony i połączony z Twoją siecią oraz czy Home Assistant ma dostęp do internetu. Następnie spróbuj ponownie.",
-          "retry_update_unavailable": "Opcja aktualizacji panelu jest niedostępna. W sekcji Ustawienia → Urządzenia oraz usługi otwórz Panel Assistant, wczytaj ten panel ponownie, a następnie spróbuj jeszcze raz.",
+          "retry_update_unavailable": "Opcja aktualizacji panelu jest niedostępna, więc nie wysłano aktualizacji. Sprawdź, czy panel jest włączony i połączony z Twoją siecią, a następnie spróbuj ponownie. Jeśli ten komunikat pojawi się ponownie, otwórz Panel Assistant w sekcji Ustawienia → Urządzenia oraz usługi i ponownie wczytaj ten panel.",
           "retry_finalization": "Aplikacja jest gotowa, ale Home Assistant nie mógł zakończyć dodawania panelu. Dokończ wszystkie kroki konfiguracji widoczne na panelu, a następnie spróbuj ponownie.",
           "retry_failed": "The retry failed. To read the details, select Submit, then Ask the developer and Manual.",
           "retry_failed_reason": "{retry_reason} Jeśli ponowienie próby nie może pomóc, wybierz Zatwierdź, a następnie Usuń błąd.",
@@ -1960,7 +1960,7 @@
           "retry_credential_changed": "Od poprzedniej próby zmienił się klucz, którego Home Assistant używa do łączenia się z panelami, dlatego nie można kontynuować tej próby. Dodaj panel ponownie w sekcji Ustawienia → Urządzenia oraz usługi. Jeśli na panelu pojawi się prośba o zgodę, zezwól na dostęp systemowi Home Assistant.",
           "retry_panel_ambiguous": "Home Assistant nie mógł potwierdzić, że aplikacja Panel Assistant na panelu ma tę samą wersję co przy wcześniejszej próbie, dlatego nie rozpoczął nowej instalacji. Otwórz Panel Assistant na panelu, a następnie dodaj panel ponownie w sekcji Ustawienia → Urządzenia oraz usługi.",
           "retry_cannot_prove_safe": "Home Assistant nie mógł sprawdzić wszystkich warunków potrzebnych do bezpiecznego ponowienia próby. Sprawdź, czy panel jest włączony i połączony z Twoją siecią oraz czy Home Assistant ma dostęp do internetu. Następnie spróbuj ponownie.",
-          "retry_update_unavailable": "Opcja aktualizacji panelu jest niedostępna. W sekcji Ustawienia → Urządzenia oraz usługi otwórz Panel Assistant, wczytaj ten panel ponownie, a następnie spróbuj jeszcze raz.",
+          "retry_update_unavailable": "Opcja aktualizacji panelu jest niedostępna, więc nie wysłano aktualizacji. Sprawdź, czy panel jest włączony i połączony z Twoją siecią, a następnie spróbuj ponownie. Jeśli ten komunikat pojawi się ponownie, otwórz Panel Assistant w sekcji Ustawienia → Urządzenia oraz usługi i ponownie wczytaj ten panel.",
           "retry_finalization": "Aplikacja jest gotowa, ale Home Assistant nie mógł zakończyć dodawania panelu. Dokończ wszystkie kroki konfiguracji widoczne na panelu, a następnie spróbuj ponownie.",
           "retry_failed": "The retry failed. To read the details, select Submit, then Ask the developer and Manual.",
           "retry_failed_reason": "{retry_reason} Jeśli ponowienie próby nie może pomóc, wybierz Zatwierdź, a następnie Usuń błąd.",
@@ -2021,7 +2021,7 @@
           "retry_credential_changed": "Od poprzedniej próby zmienił się klucz, którego Home Assistant używa do łączenia się z panelami, dlatego nie można kontynuować tej próby. Dodaj panel ponownie w sekcji Ustawienia → Urządzenia oraz usługi. Jeśli na panelu pojawi się prośba o zgodę, zezwól na dostęp systemowi Home Assistant.",
           "retry_panel_ambiguous": "Home Assistant nie mógł potwierdzić, że aplikacja Panel Assistant na panelu ma tę samą wersję co przy wcześniejszej próbie, dlatego nie rozpoczął nowej instalacji. Otwórz Panel Assistant na panelu, a następnie dodaj panel ponownie w sekcji Ustawienia → Urządzenia oraz usługi.",
           "retry_cannot_prove_safe": "Home Assistant nie mógł sprawdzić wszystkich warunków potrzebnych do bezpiecznego ponowienia próby. Sprawdź, czy panel jest włączony i połączony z Twoją siecią oraz czy Home Assistant ma dostęp do internetu. Następnie spróbuj ponownie.",
-          "retry_update_unavailable": "Opcja aktualizacji panelu jest niedostępna. W sekcji Ustawienia → Urządzenia oraz usługi otwórz Panel Assistant, wczytaj ten panel ponownie, a następnie spróbuj jeszcze raz.",
+          "retry_update_unavailable": "Opcja aktualizacji panelu jest niedostępna, więc nie wysłano aktualizacji. Sprawdź, czy panel jest włączony i połączony z Twoją siecią, a następnie spróbuj ponownie. Jeśli ten komunikat pojawi się ponownie, otwórz Panel Assistant w sekcji Ustawienia → Urządzenia oraz usługi i ponownie wczytaj ten panel.",
           "retry_finalization": "Aplikacja jest gotowa, ale Home Assistant nie mógł zakończyć dodawania panelu. Dokończ wszystkie kroki konfiguracji widoczne na panelu, a następnie spróbuj ponownie.",
           "retry_failed": "The retry failed. To read the details, select Submit, then Ask the developer and Manual.",
           "retry_failed_reason": "{retry_reason} Jeśli ponowienie próby nie może pomóc, wybierz Zatwierdź, a następnie Usuń błąd.",
@@ -2082,7 +2082,7 @@
           "retry_credential_changed": "Od poprzedniej próby zmienił się klucz, którego Home Assistant używa do łączenia się z panelami, dlatego nie można kontynuować tej próby. Dodaj panel ponownie w sekcji Ustawienia → Urządzenia oraz usługi. Jeśli na panelu pojawi się prośba o zgodę, zezwól na dostęp systemowi Home Assistant.",
           "retry_panel_ambiguous": "Home Assistant nie mógł potwierdzić, że aplikacja Panel Assistant na panelu ma tę samą wersję co przy wcześniejszej próbie, dlatego nie rozpoczął nowej instalacji. Otwórz Panel Assistant na panelu, a następnie dodaj panel ponownie w sekcji Ustawienia → Urządzenia oraz usługi.",
           "retry_cannot_prove_safe": "Home Assistant nie mógł sprawdzić wszystkich warunków potrzebnych do bezpiecznego ponowienia próby. Sprawdź, czy panel jest włączony i połączony z Twoją siecią oraz czy Home Assistant ma dostęp do internetu. Następnie spróbuj ponownie.",
-          "retry_update_unavailable": "Opcja aktualizacji panelu jest niedostępna. W sekcji Ustawienia → Urządzenia oraz usługi otwórz Panel Assistant, wczytaj ten panel ponownie, a następnie spróbuj jeszcze raz.",
+          "retry_update_unavailable": "Opcja aktualizacji panelu jest niedostępna, więc nie wysłano aktualizacji. Sprawdź, czy panel jest włączony i połączony z Twoją siecią, a następnie spróbuj ponownie. Jeśli ten komunikat pojawi się ponownie, otwórz Panel Assistant w sekcji Ustawienia → Urządzenia oraz usługi i ponownie wczytaj ten panel.",
           "retry_finalization": "Aplikacja jest gotowa, ale Home Assistant nie mógł zakończyć dodawania panelu. Dokończ wszystkie kroki konfiguracji widoczne na panelu, a następnie spróbuj ponownie.",
           "retry_failed": "The retry failed. To read the details, select Submit, then Ask the developer and Manual.",
           "retry_failed_reason": "{retry_reason} Jeśli ponowienie próby nie może pomóc, wybierz Zatwierdź, a następnie Usuń błąd.",
@@ -2143,7 +2143,7 @@
           "retry_credential_changed": "Od poprzedniej próby zmienił się klucz, którego Home Assistant używa do łączenia się z panelami, dlatego nie można kontynuować tej próby. Dodaj panel ponownie w sekcji Ustawienia → Urządzenia oraz usługi. Jeśli na panelu pojawi się prośba o zgodę, zezwól na dostęp systemowi Home Assistant.",
           "retry_panel_ambiguous": "Home Assistant nie mógł potwierdzić, że aplikacja Panel Assistant na panelu ma tę samą wersję co przy wcześniejszej próbie, dlatego nie rozpoczął nowej instalacji. Otwórz Panel Assistant na panelu, a następnie dodaj panel ponownie w sekcji Ustawienia → Urządzenia oraz usługi.",
           "retry_cannot_prove_safe": "Home Assistant nie mógł sprawdzić wszystkich warunków potrzebnych do bezpiecznego ponowienia próby. Sprawdź, czy panel jest włączony i połączony z Twoją siecią oraz czy Home Assistant ma dostęp do internetu. Następnie spróbuj ponownie.",
-          "retry_update_unavailable": "Opcja aktualizacji panelu jest niedostępna. W sekcji Ustawienia → Urządzenia oraz usługi otwórz Panel Assistant, wczytaj ten panel ponownie, a następnie spróbuj jeszcze raz.",
+          "retry_update_unavailable": "Opcja aktualizacji panelu jest niedostępna, więc nie wysłano aktualizacji. Sprawdź, czy panel jest włączony i połączony z Twoją siecią, a następnie spróbuj ponownie. Jeśli ten komunikat pojawi się ponownie, otwórz Panel Assistant w sekcji Ustawienia → Urządzenia oraz usługi i ponownie wczytaj ten panel.",
           "retry_finalization": "Aplikacja jest gotowa, ale Home Assistant nie mógł zakończyć dodawania panelu. Dokończ wszystkie kroki konfiguracji widoczne na panelu, a następnie spróbuj ponownie.",
           "retry_failed": "The retry failed. To read the details, select Submit, then Ask the developer and Manual.",
           "retry_failed_reason": "{retry_reason} Jeśli ponowienie próby nie może pomóc, wybierz Zatwierdź, a następnie Usuń błąd.",
@@ -2204,7 +2204,7 @@
           "retry_credential_changed": "Od poprzedniej próby zmienił się klucz, którego Home Assistant używa do łączenia się z panelami, dlatego nie można kontynuować tej próby. Dodaj panel ponownie w sekcji Ustawienia → Urządzenia oraz usługi. Jeśli na panelu pojawi się prośba o zgodę, zezwól na dostęp systemowi Home Assistant.",
           "retry_panel_ambiguous": "Home Assistant nie mógł potwierdzić, że aplikacja Panel Assistant na panelu ma tę samą wersję co przy wcześniejszej próbie, dlatego nie rozpoczął nowej instalacji. Otwórz Panel Assistant na panelu, a następnie dodaj panel ponownie w sekcji Ustawienia → Urządzenia oraz usługi.",
           "retry_cannot_prove_safe": "Home Assistant nie mógł sprawdzić wszystkich warunków potrzebnych do bezpiecznego ponowienia próby. Sprawdź, czy panel jest włączony i połączony z Twoją siecią oraz czy Home Assistant ma dostęp do internetu. Następnie spróbuj ponownie.",
-          "retry_update_unavailable": "Opcja aktualizacji panelu jest niedostępna. W sekcji Ustawienia → Urządzenia oraz usługi otwórz Panel Assistant, wczytaj ten panel ponownie, a następnie spróbuj jeszcze raz.",
+          "retry_update_unavailable": "Opcja aktualizacji panelu jest niedostępna, więc nie wysłano aktualizacji. Sprawdź, czy panel jest włączony i połączony z Twoją siecią, a następnie spróbuj ponownie. Jeśli ten komunikat pojawi się ponownie, otwórz Panel Assistant w sekcji Ustawienia → Urządzenia oraz usługi i ponownie wczytaj ten panel.",
           "retry_finalization": "Aplikacja jest gotowa, ale Home Assistant nie mógł zakończyć dodawania panelu. Dokończ wszystkie kroki konfiguracji widoczne na panelu, a następnie spróbuj ponownie.",
           "retry_failed": "The retry failed. To read the details, select Submit, then Ask the developer and Manual.",
           "retry_failed_reason": "{retry_reason} Jeśli ponowienie próby nie może pomóc, wybierz Zatwierdź, a następnie Usuń błąd.",
@@ -2265,7 +2265,7 @@
           "retry_credential_changed": "Od poprzedniej próby zmienił się klucz, którego Home Assistant używa do łączenia się z panelami, dlatego nie można kontynuować tej próby. Dodaj panel ponownie w sekcji Ustawienia → Urządzenia oraz usługi. Jeśli na panelu pojawi się prośba o zgodę, zezwól na dostęp systemowi Home Assistant.",
           "retry_panel_ambiguous": "Home Assistant nie mógł potwierdzić, że aplikacja Panel Assistant na panelu ma tę samą wersję co przy wcześniejszej próbie, dlatego nie rozpoczął nowej instalacji. Otwórz Panel Assistant na panelu, a następnie dodaj panel ponownie w sekcji Ustawienia → Urządzenia oraz usługi.",
           "retry_cannot_prove_safe": "Home Assistant nie mógł sprawdzić wszystkich warunków potrzebnych do bezpiecznego ponowienia próby. Sprawdź, czy panel jest włączony i połączony z Twoją siecią oraz czy Home Assistant ma dostęp do internetu. Następnie spróbuj ponownie.",
-          "retry_update_unavailable": "Opcja aktualizacji panelu jest niedostępna. W sekcji Ustawienia → Urządzenia oraz usługi otwórz Panel Assistant, wczytaj ten panel ponownie, a następnie spróbuj jeszcze raz.",
+          "retry_update_unavailable": "Opcja aktualizacji panelu jest niedostępna, więc nie wysłano aktualizacji. Sprawdź, czy panel jest włączony i połączony z Twoją siecią, a następnie spróbuj ponownie. Jeśli ten komunikat pojawi się ponownie, otwórz Panel Assistant w sekcji Ustawienia → Urządzenia oraz usługi i ponownie wczytaj ten panel.",
           "retry_finalization": "Aplikacja jest gotowa, ale Home Assistant nie mógł zakończyć dodawania panelu. Dokończ wszystkie kroki konfiguracji widoczne na panelu, a następnie spróbuj ponownie.",
           "retry_failed": "The retry failed. To read the details, select Submit, then Ask the developer and Manual.",
           "retry_failed_reason": "{retry_reason} Jeśli ponowienie próby nie może pomóc, wybierz Zatwierdź, a następnie Usuń błąd.",
@@ -2326,7 +2326,7 @@
           "retry_credential_changed": "Od poprzedniej próby zmienił się klucz, którego Home Assistant używa do łączenia się z panelami, dlatego nie można kontynuować tej próby. Dodaj panel ponownie w sekcji Ustawienia → Urządzenia oraz usługi. Jeśli na panelu pojawi się prośba o zgodę, zezwól na dostęp systemowi Home Assistant.",
           "retry_panel_ambiguous": "Home Assistant nie mógł potwierdzić, że aplikacja Panel Assistant na panelu ma tę samą wersję co przy wcześniejszej próbie, dlatego nie rozpoczął nowej instalacji. Otwórz Panel Assistant na panelu, a następnie dodaj panel ponownie w sekcji Ustawienia → Urządzenia oraz usługi.",
           "retry_cannot_prove_safe": "Home Assistant nie mógł sprawdzić wszystkich warunków potrzebnych do bezpiecznego ponowienia próby. Sprawdź, czy panel jest włączony i połączony z Twoją siecią oraz czy Home Assistant ma dostęp do internetu. Następnie spróbuj ponownie.",
-          "retry_update_unavailable": "Opcja aktualizacji panelu jest niedostępna. W sekcji Ustawienia → Urządzenia oraz usługi otwórz Panel Assistant, wczytaj ten panel ponownie, a następnie spróbuj jeszcze raz.",
+          "retry_update_unavailable": "Opcja aktualizacji panelu jest niedostępna, więc nie wysłano aktualizacji. Sprawdź, czy panel jest włączony i połączony z Twoją siecią, a następnie spróbuj ponownie. Jeśli ten komunikat pojawi się ponownie, otwórz Panel Assistant w sekcji Ustawienia → Urządzenia oraz usługi i ponownie wczytaj ten panel.",
           "retry_finalization": "Aplikacja jest gotowa, ale Home Assistant nie mógł zakończyć dodawania panelu. Dokończ wszystkie kroki konfiguracji widoczne na panelu, a następnie spróbuj ponownie.",
           "retry_failed": "The retry failed. To read the details, select Submit, then Ask the developer and Manual.",
           "retry_failed_reason": "{retry_reason} Jeśli ponowienie próby nie może pomóc, wybierz Zatwierdź, a następnie Usuń błąd.",
@@ -2387,7 +2387,7 @@
           "retry_credential_changed": "Od poprzedniej próby zmienił się klucz, którego Home Assistant używa do łączenia się z panelami, dlatego nie można kontynuować tej próby. Dodaj panel ponownie w sekcji Ustawienia → Urządzenia oraz usługi. Jeśli na panelu pojawi się prośba o zgodę, zezwól na dostęp systemowi Home Assistant.",
           "retry_panel_ambiguous": "Home Assistant nie mógł potwierdzić, że aplikacja Panel Assistant na panelu ma tę samą wersję co przy wcześniejszej próbie, dlatego nie rozpoczął nowej instalacji. Otwórz Panel Assistant na panelu, a następnie dodaj panel ponownie w sekcji Ustawienia → Urządzenia oraz usługi.",
           "retry_cannot_prove_safe": "Home Assistant nie mógł sprawdzić wszystkich warunków potrzebnych do bezpiecznego ponowienia próby. Sprawdź, czy panel jest włączony i połączony z Twoją siecią oraz czy Home Assistant ma dostęp do internetu. Następnie spróbuj ponownie.",
-          "retry_update_unavailable": "Opcja aktualizacji panelu jest niedostępna. W sekcji Ustawienia → Urządzenia oraz usługi otwórz Panel Assistant, wczytaj ten panel ponownie, a następnie spróbuj jeszcze raz.",
+          "retry_update_unavailable": "Opcja aktualizacji panelu jest niedostępna, więc nie wysłano aktualizacji. Sprawdź, czy panel jest włączony i połączony z Twoją siecią, a następnie spróbuj ponownie. Jeśli ten komunikat pojawi się ponownie, otwórz Panel Assistant w sekcji Ustawienia → Urządzenia oraz usługi i ponownie wczytaj ten panel.",
           "retry_finalization": "Aplikacja jest gotowa, ale Home Assistant nie mógł zakończyć dodawania panelu. Dokończ wszystkie kroki konfiguracji widoczne na panelu, a następnie spróbuj ponownie.",
           "retry_failed": "The retry failed. To read the details, select Submit, then Ask the developer and Manual.",
           "retry_failed_reason": "{retry_reason} Jeśli ponowienie próby nie może pomóc, wybierz Zatwierdź, a następnie Usuń błąd.",
@@ -2470,7 +2470,7 @@
           "retry_credential_changed": "Od poprzedniej próby zmienił się klucz, którego Home Assistant używa do łączenia się z panelami, dlatego nie można kontynuować tej próby. Dodaj panel ponownie w sekcji Ustawienia → Urządzenia oraz usługi. Jeśli na panelu pojawi się prośba o zgodę, zezwól na dostęp systemowi Home Assistant.",
           "retry_panel_ambiguous": "Home Assistant nie mógł potwierdzić, że aplikacja Panel Assistant na panelu ma tę samą wersję co przy wcześniejszej próbie, dlatego nie rozpoczął nowej instalacji. Otwórz Panel Assistant na panelu, a następnie dodaj panel ponownie w sekcji Ustawienia → Urządzenia oraz usługi.",
           "retry_cannot_prove_safe": "Home Assistant nie mógł sprawdzić wszystkich warunków potrzebnych do bezpiecznego ponowienia próby. Sprawdź, czy panel jest włączony i połączony z Twoją siecią oraz czy Home Assistant ma dostęp do internetu. Następnie spróbuj ponownie.",
-          "retry_update_unavailable": "Opcja aktualizacji panelu jest niedostępna. W sekcji Ustawienia → Urządzenia oraz usługi otwórz Panel Assistant, wczytaj ten panel ponownie, a następnie spróbuj jeszcze raz.",
+          "retry_update_unavailable": "Opcja aktualizacji panelu jest niedostępna, więc nie wysłano aktualizacji. Sprawdź, czy panel jest włączony i połączony z Twoją siecią, a następnie spróbuj ponownie. Jeśli ten komunikat pojawi się ponownie, otwórz Panel Assistant w sekcji Ustawienia → Urządzenia oraz usługi i ponownie wczytaj ten panel.",
           "retry_finalization": "Aplikacja jest gotowa, ale Home Assistant nie mógł zakończyć dodawania panelu. Dokończ wszystkie kroki konfiguracji widoczne na panelu, a następnie spróbuj ponownie.",
           "retry_failed": "The retry failed. To read the details, select Submit, then Ask the developer and Manual.",
           "retry_failed_reason": "{retry_reason} Jeśli ponowienie próby nie może pomóc, wybierz Zatwierdź, a następnie Usuń błąd.",
@@ -2572,7 +2572,7 @@
           "retry_credential_changed": "Od poprzedniej próby zmienił się klucz, którego Home Assistant używa do łączenia się z panelami, dlatego nie można kontynuować tej próby. Dodaj panel ponownie w sekcji Ustawienia → Urządzenia oraz usługi. Jeśli na panelu pojawi się prośba o zgodę, zezwól na dostęp systemowi Home Assistant.",
           "retry_panel_ambiguous": "Home Assistant nie mógł potwierdzić, że aplikacja Panel Assistant na panelu ma tę samą wersję co przy wcześniejszej próbie, dlatego nie rozpoczął nowej instalacji. Otwórz Panel Assistant na panelu, a następnie dodaj panel ponownie w sekcji Ustawienia → Urządzenia oraz usługi.",
           "retry_cannot_prove_safe": "Home Assistant nie mógł sprawdzić wszystkich warunków potrzebnych do bezpiecznego ponowienia próby. Sprawdź, czy panel jest włączony i połączony z Twoją siecią oraz czy Home Assistant ma dostęp do internetu. Następnie spróbuj ponownie.",
-          "retry_update_unavailable": "Opcja aktualizacji panelu jest niedostępna. W sekcji Ustawienia → Urządzenia oraz usługi otwórz Panel Assistant, wczytaj ten panel ponownie, a następnie spróbuj jeszcze raz.",
+          "retry_update_unavailable": "Opcja aktualizacji panelu jest niedostępna, więc nie wysłano aktualizacji. Sprawdź, czy panel jest włączony i połączony z Twoją siecią, a następnie spróbuj ponownie. Jeśli ten komunikat pojawi się ponownie, otwórz Panel Assistant w sekcji Ustawienia → Urządzenia oraz usługi i ponownie wczytaj ten panel.",
           "retry_finalization": "Aplikacja jest gotowa, ale Home Assistant nie mógł zakończyć dodawania panelu. Dokończ wszystkie kroki konfiguracji widoczne na panelu, a następnie spróbuj ponownie.",
           "retry_failed": "The retry failed. To read the details, select Submit, then Ask the developer and Manual.",
           "retry_failed_reason": "{retry_reason} Jeśli ponowienie próby nie może pomóc, wybierz Zatwierdź, a następnie Usuń błąd.",
@@ -2674,7 +2674,7 @@
           "retry_credential_changed": "Od poprzedniej próby zmienił się klucz, którego Home Assistant używa do łączenia się z panelami, dlatego nie można kontynuować tej próby. Dodaj panel ponownie w sekcji Ustawienia → Urządzenia oraz usługi. Jeśli na panelu pojawi się prośba o zgodę, zezwól na dostęp systemowi Home Assistant.",
           "retry_panel_ambiguous": "Home Assistant nie mógł potwierdzić, że aplikacja Panel Assistant na panelu ma tę samą wersję co przy wcześniejszej próbie, dlatego nie rozpoczął nowej instalacji. Otwórz Panel Assistant na panelu, a następnie dodaj panel ponownie w sekcji Ustawienia → Urządzenia oraz usługi.",
           "retry_cannot_prove_safe": "Home Assistant nie mógł sprawdzić wszystkich warunków potrzebnych do bezpiecznego ponowienia próby. Sprawdź, czy panel jest włączony i połączony z Twoją siecią oraz czy Home Assistant ma dostęp do internetu. Następnie spróbuj ponownie.",
-          "retry_update_unavailable": "Opcja aktualizacji panelu jest niedostępna. W sekcji Ustawienia → Urządzenia oraz usługi otwórz Panel Assistant, wczytaj ten panel ponownie, a następnie spróbuj jeszcze raz.",
+          "retry_update_unavailable": "Opcja aktualizacji panelu jest niedostępna, więc nie wysłano aktualizacji. Sprawdź, czy panel jest włączony i połączony z Twoją siecią, a następnie spróbuj ponownie. Jeśli ten komunikat pojawi się ponownie, otwórz Panel Assistant w sekcji Ustawienia → Urządzenia oraz usługi i ponownie wczytaj ten panel.",
           "retry_finalization": "Aplikacja jest gotowa, ale Home Assistant nie mógł zakończyć dodawania panelu. Dokończ wszystkie kroki konfiguracji widoczne na panelu, a następnie spróbuj ponownie.",
           "retry_failed": "The retry failed. To read the details, select Submit, then Ask the developer and Manual.",
           "retry_failed_reason": "{retry_reason} Jeśli ponowienie próby nie może pomóc, wybierz Zatwierdź, a następnie Usuń błąd.",
@@ -2776,7 +2776,7 @@
           "retry_credential_changed": "Od poprzedniej próby zmienił się klucz, którego Home Assistant używa do łączenia się z panelami, dlatego nie można kontynuować tej próby. Dodaj panel ponownie w sekcji Ustawienia → Urządzenia oraz usługi. Jeśli na panelu pojawi się prośba o zgodę, zezwól na dostęp systemowi Home Assistant.",
           "retry_panel_ambiguous": "Home Assistant nie mógł potwierdzić, że aplikacja Panel Assistant na panelu ma tę samą wersję co przy wcześniejszej próbie, dlatego nie rozpoczął nowej instalacji. Otwórz Panel Assistant na panelu, a następnie dodaj panel ponownie w sekcji Ustawienia → Urządzenia oraz usługi.",
           "retry_cannot_prove_safe": "Home Assistant nie mógł sprawdzić wszystkich warunków potrzebnych do bezpiecznego ponowienia próby. Sprawdź, czy panel jest włączony i połączony z Twoją siecią oraz czy Home Assistant ma dostęp do internetu. Następnie spróbuj ponownie.",
-          "retry_update_unavailable": "Opcja aktualizacji panelu jest niedostępna. W sekcji Ustawienia → Urządzenia oraz usługi otwórz Panel Assistant, wczytaj ten panel ponownie, a następnie spróbuj jeszcze raz.",
+          "retry_update_unavailable": "Opcja aktualizacji panelu jest niedostępna, więc nie wysłano aktualizacji. Sprawdź, czy panel jest włączony i połączony z Twoją siecią, a następnie spróbuj ponownie. Jeśli ten komunikat pojawi się ponownie, otwórz Panel Assistant w sekcji Ustawienia → Urządzenia oraz usługi i ponownie wczytaj ten panel.",
           "retry_finalization": "Aplikacja jest gotowa, ale Home Assistant nie mógł zakończyć dodawania panelu. Dokończ wszystkie kroki konfiguracji widoczne na panelu, a następnie spróbuj ponownie.",
           "retry_failed": "The retry failed. To read the details, select Submit, then Ask the developer and Manual.",
           "retry_failed_reason": "{retry_reason} Jeśli ponowienie próby nie może pomóc, wybierz Zatwierdź, a następnie Usuń błąd.",
@@ -2866,7 +2866,7 @@
           "retry_credential_changed": "Od poprzedniej próby zmienił się klucz, którego Home Assistant używa do łączenia się z panelami, dlatego nie można kontynuować tej próby. Dodaj panel ponownie w sekcji Ustawienia → Urządzenia oraz usługi. Jeśli na panelu pojawi się prośba o zgodę, zezwól na dostęp systemowi Home Assistant.",
           "retry_panel_ambiguous": "Home Assistant nie mógł potwierdzić, że aplikacja Panel Assistant na panelu ma tę samą wersję co przy wcześniejszej próbie, dlatego nie rozpoczął nowej instalacji. Otwórz Panel Assistant na panelu, a następnie dodaj panel ponownie w sekcji Ustawienia → Urządzenia oraz usługi.",
           "retry_cannot_prove_safe": "Home Assistant nie mógł sprawdzić wszystkich warunków potrzebnych do bezpiecznego ponowienia próby. Sprawdź, czy panel jest włączony i połączony z Twoją siecią oraz czy Home Assistant ma dostęp do internetu. Następnie spróbuj ponownie.",
-          "retry_update_unavailable": "Opcja aktualizacji panelu jest niedostępna. W sekcji Ustawienia → Urządzenia oraz usługi otwórz Panel Assistant, wczytaj ten panel ponownie, a następnie spróbuj jeszcze raz.",
+          "retry_update_unavailable": "Opcja aktualizacji panelu jest niedostępna, więc nie wysłano aktualizacji. Sprawdź, czy panel jest włączony i połączony z Twoją siecią, a następnie spróbuj ponownie. Jeśli ten komunikat pojawi się ponownie, otwórz Panel Assistant w sekcji Ustawienia → Urządzenia oraz usługi i ponownie wczytaj ten panel.",
           "retry_finalization": "Aplikacja jest gotowa, ale Home Assistant nie mógł zakończyć dodawania panelu. Dokończ wszystkie kroki konfiguracji widoczne na panelu, a następnie spróbuj ponownie.",
           "retry_failed": "The retry failed. To read the details, select Submit, then Ask the developer and Manual.",
           "retry_failed_reason": "{retry_reason} Jeśli ponowienie próby nie może pomóc, wybierz Zatwierdź, a następnie Usuń błąd.",
@@ -3222,7 +3222,7 @@
           "retry_credential_changed": "Od poprzedniej próby zmienił się klucz, którego Home Assistant używa do łączenia się z panelami, dlatego nie można kontynuować tej próby. Dodaj panel ponownie w sekcji Ustawienia → Urządzenia oraz usługi. Jeśli na panelu pojawi się prośba o zgodę, zezwól na dostęp systemowi Home Assistant.",
           "retry_panel_ambiguous": "Home Assistant nie mógł potwierdzić, że aplikacja Panel Assistant na panelu ma tę samą wersję co przy wcześniejszej próbie, dlatego nie rozpoczął nowej instalacji. Otwórz Panel Assistant na panelu, a następnie dodaj panel ponownie w sekcji Ustawienia → Urządzenia oraz usługi.",
           "retry_cannot_prove_safe": "Home Assistant nie mógł sprawdzić wszystkich warunków potrzebnych do bezpiecznego ponowienia próby. Sprawdź, czy panel jest włączony i połączony z Twoją siecią oraz czy Home Assistant ma dostęp do internetu. Następnie spróbuj ponownie.",
-          "retry_update_unavailable": "Opcja aktualizacji panelu jest niedostępna. W sekcji Ustawienia → Urządzenia oraz usługi otwórz Panel Assistant, wczytaj ten panel ponownie, a następnie spróbuj jeszcze raz.",
+          "retry_update_unavailable": "Opcja aktualizacji panelu jest niedostępna, więc nie wysłano aktualizacji. Sprawdź, czy panel jest włączony i połączony z Twoją siecią, a następnie spróbuj ponownie. Jeśli ten komunikat pojawi się ponownie, otwórz Panel Assistant w sekcji Ustawienia → Urządzenia oraz usługi i ponownie wczytaj ten panel.",
           "retry_finalization": "Aplikacja jest gotowa, ale Home Assistant nie mógł zakończyć dodawania panelu. Dokończ wszystkie kroki konfiguracji widoczne na panelu, a następnie spróbuj ponownie.",
           "retry_failed": "The retry failed. To read the details, select Submit, then Ask the developer and Manual.",
           "retry_failed_reason": "{retry_reason} Jeśli ponowienie próby nie może pomóc, wybierz Zatwierdź, a następnie Usuń błąd.",
@@ -3542,12 +3542,12 @@
             }
           },
           "browser_engine": {
-            "title": "The panel's browser engine is too old",
-            "description": "Setup on {panel} cannot finish because its built-in browser engine ({webview}) is too old to open your dashboard. Panel Assistant could not update that engine.\n\nTo fix:\n1. Read [the Repairs help]({learn_more_url}).\n2. If **Settings** > **Updates** offers an update for {panel}, install it. On many panels the update brings a browser engine of its own.\n3. When the dashboard appears on {panel}, choose the option to finish setup now if this Repair is still open.\n4. If there is no update, or the dashboard still does not appear, choose Ask the developer.\n\n[Learn more]({learn_more_url})",
+            "title": "Silnik przeglądarki panelu jest zbyt stary",
+            "description": "Nie można dokończyć konfiguracji panelu {panel}, ponieważ wbudowany silnik przeglądarki ({webview}) jest zbyt stary, aby otworzyć Twój pulpit. Panel Assistant nie mógł zaktualizować tego silnika.\n\nJak rozwiązać problem:\n1. Przeczytaj [pomoc dotyczącą napraw]({learn_more_url}).\n2. Jeśli w sekcji **Ustawienia** > **Aktualizacje** jest dostępna aktualizacja dla panelu {panel}, zainstaluj ją. Na wielu panelach aktualizacja zawiera własny silnik przeglądarki.\n3. Gdy na panelu {panel} pojawi się pulpit, wybierz „Dokończ konfigurację teraz”, jeśli ta naprawa jest nadal otwarta.\n4. Jeśli nie ma aktualizacji lub pulpit nadal się nie wyświetla, wybierz „Zapytaj dewelopera”.\n\n[Dowiedz się więcej]({learn_more_url})",
             "menu_options": {
               "confirm_setup": "Dokończ konfigurację teraz",
               "stop_asking": "Nie pytaj ponownie",
-              "support": "Ask the developer"
+              "support": "Zapytaj dewelopera"
             }
           },
           "confirm_setup": {
@@ -3597,7 +3597,7 @@
           "panel_not_loaded": "Home Assistant nie załadował jeszcze panelu {panel}. W sekcji Ustawienia → Urządzenia oraz usługi sprawdź, czy Panel Assistant jest włączony dla tego panelu i czy zakończył się proces jego ładowania. Następnie ponownie wybierz Zatwierdź.",
           "panel_unreachable": "Home Assistant nie mógł uzyskać dostępu do panelu {panel}. Sprawdź, czy panel jest włączony i połączony z siecią, a następnie ponownie wybierz Zatwierdź.",
           "panel_setup_incomplete": "Konfiguracja na panelu {panel} nadal trwa. Dokończ konfigurację na panelu, a następnie ponownie wybierz Zatwierdź, jeśli to zgłoszenie naprawy jest nadal otwarte.",
-          "panel_browser_engine": "Setup on {panel} cannot finish because its built-in browser engine (WebView) is too old to open your dashboard. If Settings > Updates offers an update for {panel}, install it: on many panels it brings a browser engine of its own. If there is none, or the dashboard still does not appear, choose Ask the developer below.",
+          "panel_browser_engine": "Nie można dokończyć konfiguracji panelu {panel}, ponieważ wbudowany silnik przeglądarki (WebView) jest zbyt stary, aby otworzyć Twój pulpit. Jeśli w sekcji Ustawienia > Aktualizacje jest dostępna aktualizacja dla panelu {panel}, zainstaluj ją. Na wielu panelach aktualizacja zawiera własny silnik przeglądarki. Jeśli nie ma aktualizacji lub pulpit nadal się nie wyświetla, wybierz poniżej „Zapytaj dewelopera”.",
           "panel_identity_changed": "Home Assistant nie mógł potwierdzić, że połączył się z panelem {panel}. Sprawdź adres panelu w Panel Assistant, zanim ponownie wybierzesz Zatwierdź.",
           "panel_build_changed": "Aplikacja na panelu {panel} zmieniła się w trakcie konfiguracji. Poczekaj na zakończenie aktualizacji, a następnie ponownie wybierz Zatwierdź, jeśli to zgłoszenie naprawy jest nadal otwarte.",
           "panel_app_unmanaged": "Home Assistant cannot finish setup with the app running on {panel}. If Repairs also says that {panel} still runs the old app, follow that Repair first. Otherwise, choose Ask the developer below.",
@@ -4068,7 +4068,7 @@
     "after_failure": {
       "options": {
         "try_again": "Spróbuj ponownie",
-        "support": "Ask the developer"
+        "support": "Zapytaj dewelopera"
       }
     },
     "how_to_report": {
