@@ -99,7 +99,7 @@ async def test_release_authentication_failure_log_includes_cause(
     coordinator = StableReleaseCoordinator(hass)
     detail = "Release signature does not match"
 
-    async def cannot_authenticate(_session: object) -> None:
+    async def cannot_authenticate(_session: object, **_: object) -> None:
         try:
             raise ValueError(detail)
         except ValueError as err:
