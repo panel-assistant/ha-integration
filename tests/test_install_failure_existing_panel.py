@@ -25,6 +25,7 @@ from pytest_homeassistant_custom_component.test_util.aiohttp import (
     AiohttpClientMockResponse,
 )
 
+from custom_components.panel_assistant import failure_store, transport_sessions
 from custom_components.panel_assistant.const import DOMAIN, SOURCE_USB_INSTALL
 from custom_components.panel_assistant.failure_issues import record_install_failure
 from custom_components.panel_assistant.install_receipt import (
@@ -157,7 +158,7 @@ async def test_a_failed_install_repair_goes_when_the_panel_is_back(
     }
 
 
-@pytest.mark.parametrize("managed", [False, True], ids=["address", "connection"])
+@pytest.mark.parametrize("route", ["address", "connection", "silent-connection"])
 @pytest.mark.parametrize(
     ("subcode", "retried", "left"),
     [
@@ -172,14 +173,15 @@ async def test_an_answer_ends_only_the_repair_it_disproves(
     hass_ws_client: Any,
     hass_read_only_user: Any,
     hass_read_only_access_token: str,
-    managed: bool,
+    monkeypatch: pytest.MonkeyPatch,
+    route: str,
     subcode: str,
     retried: bool,
     left: bool,
 ) -> None:
     """Whichever way the panel answers, a refused install keeps its Repair."""
     serial = "SERIAL-1"
-    if managed:
+    if route != "address":
         entry, panel = await _connected(
             hass, hass_ws_client, hass_read_only_user.id, hass_read_only_access_token
         )
@@ -200,7 +202,7 @@ async def test_an_answer_ends_only_the_repair_it_disproves(
         )
     assert ir.async_get(hass).async_get_issue(DOMAIN, issue_id) is not None
 
-    if managed:
+    if route == "connection":
         refresh = asyncio.ensure_future(entry.runtime_data.coordinator.async_refresh())
         await panel.answer(
             await panel.manage(),
@@ -213,8 +215,37 @@ async def test_an_answer_ends_only_the_repair_it_disproves(
         await refresh
         await hass.async_block_till_done()
     else:
+        # A connection that stays silent leaves the address to answer the read.
+        monkeypatch.setattr(transport_sessions, "MANAGE_TIMEOUT", 0.05)
         await _poll(hass, entry, {STORED: replace(HEALTH, adb_serial=serial)})
     assert entry.runtime_data.coordinator.data.health.adb_serial == serial
 
     still_open = ir.async_get(hass).async_get_issue(DOMAIN, issue_id) is not None
     assert still_open is left
+
+
+async def test_an_older_saved_outage_does_not_end_a_newer_unsaved_refusal(
+    hass: HomeAssistant, hass_read_only_user: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The disk refused the newer report, so the saved one is not the last install."""
+    serial = "SERIAL-1"
+    entry = await _load(hass, hass_read_only_user.id)
+    outage = replace(
+        durable_receipt(),
+        target=install_target(serial=serial),
+        result_subcode=HEALTH_UNREACHABLE_SUBCODE,
+    )
+    record_install_failure(hass, outage)
+    await hass.async_block_till_done()
+    with monkeypatch.context() as disk:
+        refuse = AsyncMock(side_effect=failure_store.UpdateReportStorageError)
+        disk.setattr(failure_store._FailureStore, "append", refuse)
+        record_install_failure(
+            hass, replace(outage, result_subcode="adb:authorization_required")
+        )
+        await hass.async_block_till_done()
+
+    await _poll(hass, entry, {STORED: replace(HEALTH, adb_serial=serial)})
+
+    issue_id = panel_failure_issue_id(f"install:{serial}")
+    assert ir.async_get(hass).async_get_issue(DOMAIN, issue_id) is not None

@@ -227,13 +227,15 @@ def clear_unreachable_install_failure(hass: HomeAssistant, health: PanelHealth) 
     Any other install failure stays: an answer from the app settles none of them.
     """
     issue_id = panel_failure_issue_id(f"install:{health.adb_serial}")
-    if (
-        health.adb_serial is None
-        or ir.async_get(hass).async_get_issue(DOMAIN, issue_id) is None
-    ):
+    issues = ir.async_get(hass)
+    if health.adb_serial is None or issues.async_get_issue(DOMAIN, issue_id) is None:
         return
 
     def unreachable(record: dict[str, Any]) -> bool:
+        issue = issues.async_get_issue(DOMAIN, issue_id)
+        if issue is None or (issue.data or {}).get("unreported"):
+            # The saved report is older than the install this Repair is about.
+            return False
         # Read from the report: a Try again that failed renames the Repair.
         installs = [
             event

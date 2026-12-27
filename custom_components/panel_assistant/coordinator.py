@@ -1026,6 +1026,7 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
                     health, is_current=probe_current, observed_renderer=None
                 )
                 if probe_current():
+                    clear_unreachable_install_failure(self.hass, health)
                     self.identity_mismatch = False
                     snapshot = PanelSnapshot(
                         health=health, status=None, status_error="unavailable"
