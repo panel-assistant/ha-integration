@@ -28,6 +28,11 @@ export const DEFAULT_ALL_TAB = 'overview';
 export const allTabPath = tab => `/panel-assistant/${ALL}/${tab}`;
 
 // The page starts from the app document's text base, not from what Home Assistant's document passes in.
+// Keep isolation:isolate on .all. It keeps the tab bar's z-index below the header's menus, and it keeps the Settings
+// cards visible in WebKit. In a CSS column wall WebKit paints positioned boxes of the second and later columns too low
+// in their stacking context, below even z-index -1, where Home Assistant draws an opaque backdrop behind every page.
+// card-column-alignment.mjs positions whole cards, so without a stacking context here they keep their boxes and are not
+// seen. tests/browser/settings-cards-painted.mjs checks it.
 export const ALL_PANELS_CSS = `${PROFILE_PARTS_CSS}  .all{isolation:isolate;flex:1;min-height:0;overflow:auto;box-sizing:border-box;padding:0 max(clamp(8px,50vw - 409px,20px),calc(50% - 930px)) clamp(8px,50% - 409px,20px);background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,sans-serif;${APP_TEXT_BASE}}
   /* The app's page padding above the bar is outside its scroller, so the stuck bar meets the frame's top edge;
      here the bar carries it as a margin for the same reason (a sticky bar stops at the scroller's padding). */
