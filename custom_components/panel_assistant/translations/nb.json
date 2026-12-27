@@ -163,7 +163,7 @@
     "progress": {
       "authorize_adb": "Se på skjermen til panelet med adressen {address}. Merk av for **Tillat alltid fra denne datamaskinen**, og trykk deretter på **Tillat**. Android kan omtale Home Assistant som en datamaskin. Hvis du har flere paneler, ser du etter det som viser denne forespørselen.\n\nDenne tillatelsen gir Home Assistant mulighet til å installere og oppdatere appen på panelet. Panelet husker tillatelsen. På de fleste paneler kan du trekke den tilbake senere ved å åpne **Utvikleralternativer** og velge **Tilbakekall autorisasjoner for USB-feilsøking**.\n\nHome Assistant fortsetter automatisk når panelet gir tillatelse.",
       "installing": "Installing Panel Assistant on {address}. This carries on by itself; if you close this dialog, the install keeps running, and adding the same address again finishes it.\n\nIf the panel asks \"Send app for a security check?\", tap one of its buttons on the panel. The install waits until you do.",
-      "updating_webview": "Oppdaterer nettlesermotoren på panelet på {address}. Dette tar opptil to minutter og fortsetter automatisk.",
+      "updating_webview": "Nettlesermotoren på panelet med adressen {address} oppdateres. Dette kan ta flere minutter og fortsetter automatisk.",
       "panel_setup": "Fullfør oppsettet på panelet nå. Oppsettssiden vises på panelets egen skjerm. Du kan også åpne [oppsettssiden]({setup_url}) her fra en enhet på samme nettverk som panelet.\n\nOppsettet her fortsetter automatisk når oppsettet på panelet er ferdig."
     },
     "error": {
@@ -1899,7 +1899,7 @@
           "retry_credential_changed": "Nøkkelen Home Assistant bruker til å koble seg til paneler, er endret siden forrige forsøk. Derfor kan ikke dette forsøket fortsette. Legg til panelet på nytt under Innstillinger → Enheter og tjenester, og gi Home Assistant tilgang hvis panelet ber om det.",
           "retry_panel_ambiguous": "Home Assistant kunne ikke bekrefte at Panel Assistant-appen på panelet har samme versjon som ved forrige forsøk. Derfor ble ingen ny installasjon startet. Åpne Panel Assistant på panelet, og legg deretter til panelet på nytt under Innstillinger → Enheter og tjenester.",
           "retry_cannot_prove_safe": "Home Assistant kunne ikke sjekke alt som trengs for å prøve på nytt på en trygg måte. Sjekk at panelet er slått på og koblet til nettverket ditt, og at Home Assistant har tilgang til internett. Prøv deretter på nytt.",
-          "retry_update_unavailable": "Funksjonen for å oppdatere panelet er utilgjengelig. Åpne Panel Assistant under Innstillinger → Enheter og tjenester, last inn dette panelet på nytt og prøv igjen.",
+          "retry_update_unavailable": "Funksjonen for å oppdatere panelet er utilgjengelig, så ingen oppdatering ble sendt. Sjekk at panelet er på og koblet til nettverket ditt, og prøv igjen. Hvis meldingen vises igjen, åpner du Panel Assistant under Innstillinger → Enheter og tjenester og laster inn dette panelet på nytt.",
           "retry_finalization": "Appen er klar, men Home Assistant kunne ikke fullføre prosessen med å legge til panelet. Fullfør eventuelt oppsett som vises på panelet, og prøv deretter på nytt.",
           "retry_failed": "The retry failed. To read the details, select Submit, then Ask the developer and Manual.",
           "retry_failed_reason": "{retry_reason} Hvis et nytt forsøk ikke vil hjelpe, velger du «Send inn» og deretter «Fjern feilen».",
@@ -1960,7 +1960,7 @@
           "retry_credential_changed": "Nøkkelen Home Assistant bruker til å koble seg til paneler, er endret siden forrige forsøk. Derfor kan ikke dette forsøket fortsette. Legg til panelet på nytt under Innstillinger → Enheter og tjenester, og gi Home Assistant tilgang hvis panelet ber om det.",
           "retry_panel_ambiguous": "Home Assistant kunne ikke bekrefte at Panel Assistant-appen på panelet har samme versjon som ved forrige forsøk. Derfor ble ingen ny installasjon startet. Åpne Panel Assistant på panelet, og legg deretter til panelet på nytt under Innstillinger → Enheter og tjenester.",
           "retry_cannot_prove_safe": "Home Assistant kunne ikke sjekke alt som trengs for å prøve på nytt på en trygg måte. Sjekk at panelet er slått på og koblet til nettverket ditt, og at Home Assistant har tilgang til internett. Prøv deretter på nytt.",
-          "retry_update_unavailable": "Funksjonen for å oppdatere panelet er utilgjengelig. Åpne Panel Assistant under Innstillinger → Enheter og tjenester, last inn dette panelet på nytt og prøv igjen.",
+          "retry_update_unavailable": "Funksjonen for å oppdatere panelet er utilgjengelig, så ingen oppdatering ble sendt. Sjekk at panelet er på og koblet til nettverket ditt, og prøv igjen. Hvis meldingen vises igjen, åpner du Panel Assistant under Innstillinger → Enheter og tjenester og laster inn dette panelet på nytt.",
           "retry_finalization": "Appen er klar, men Home Assistant kunne ikke fullføre prosessen med å legge til panelet. Fullfør eventuelt oppsett som vises på panelet, og prøv deretter på nytt.",
           "retry_failed": "The retry failed. To read the details, select Submit, then Ask the developer and Manual.",
           "retry_failed_reason": "{retry_reason} Hvis et nytt forsøk ikke vil hjelpe, velger du «Send inn» og deretter «Fjern feilen».",
@@ -2021,7 +2021,7 @@
           "retry_credential_changed": "Nøkkelen Home Assistant bruker til å koble seg til paneler, er endret siden forrige forsøk. Derfor kan ikke dette forsøket fortsette. Legg til panelet på nytt under Innstillinger → Enheter og tjenester, og gi Home Assistant tilgang hvis panelet ber om det.",
           "retry_panel_ambiguous": "Home Assistant kunne ikke bekrefte at Panel Assistant-appen på panelet har samme versjon som ved forrige forsøk. Derfor ble ingen ny installasjon startet. Åpne Panel Assistant på panelet, og legg deretter til panelet på nytt under Innstillinger → Enheter og tjenester.",
           "retry_cannot_prove_safe": "Home Assistant kunne ikke sjekke alt som trengs for å prøve på nytt på en trygg måte. Sjekk at panelet er slått på og koblet til nettverket ditt, og at Home Assistant har tilgang til internett. Prøv deretter på nytt.",
-          "retry_update_unavailable": "Funksjonen for å oppdatere panelet er utilgjengelig. Åpne Panel Assistant under Innstillinger → Enheter og tjenester, last inn dette panelet på nytt og prøv igjen.",
+          "retry_update_unavailable": "Funksjonen for å oppdatere panelet er utilgjengelig, så ingen oppdatering ble sendt. Sjekk at panelet er på og koblet til nettverket ditt, og prøv igjen. Hvis meldingen vises igjen, åpner du Panel Assistant under Innstillinger → Enheter og tjenester og laster inn dette panelet på nytt.",
           "retry_finalization": "Appen er klar, men Home Assistant kunne ikke fullføre prosessen med å legge til panelet. Fullfør eventuelt oppsett som vises på panelet, og prøv deretter på nytt.",
           "retry_failed": "The retry failed. To read the details, select Submit, then Ask the developer and Manual.",
           "retry_failed_reason": "{retry_reason} Hvis et nytt forsøk ikke vil hjelpe, velger du «Send inn» og deretter «Fjern feilen».",
@@ -2082,7 +2082,7 @@
           "retry_credential_changed": "Nøkkelen Home Assistant bruker til å koble seg til paneler, er endret siden forrige forsøk. Derfor kan ikke dette forsøket fortsette. Legg til panelet på nytt under Innstillinger → Enheter og tjenester, og gi Home Assistant tilgang hvis panelet ber om det.",
           "retry_panel_ambiguous": "Home Assistant kunne ikke bekrefte at Panel Assistant-appen på panelet har samme versjon som ved forrige forsøk. Derfor ble ingen ny installasjon startet. Åpne Panel Assistant på panelet, og legg deretter til panelet på nytt under Innstillinger → Enheter og tjenester.",
           "retry_cannot_prove_safe": "Home Assistant kunne ikke sjekke alt som trengs for å prøve på nytt på en trygg måte. Sjekk at panelet er slått på og koblet til nettverket ditt, og at Home Assistant har tilgang til internett. Prøv deretter på nytt.",
-          "retry_update_unavailable": "Funksjonen for å oppdatere panelet er utilgjengelig. Åpne Panel Assistant under Innstillinger → Enheter og tjenester, last inn dette panelet på nytt og prøv igjen.",
+          "retry_update_unavailable": "Funksjonen for å oppdatere panelet er utilgjengelig, så ingen oppdatering ble sendt. Sjekk at panelet er på og koblet til nettverket ditt, og prøv igjen. Hvis meldingen vises igjen, åpner du Panel Assistant under Innstillinger → Enheter og tjenester og laster inn dette panelet på nytt.",
           "retry_finalization": "Appen er klar, men Home Assistant kunne ikke fullføre prosessen med å legge til panelet. Fullfør eventuelt oppsett som vises på panelet, og prøv deretter på nytt.",
           "retry_failed": "The retry failed. To read the details, select Submit, then Ask the developer and Manual.",
           "retry_failed_reason": "{retry_reason} Hvis et nytt forsøk ikke vil hjelpe, velger du «Send inn» og deretter «Fjern feilen».",
@@ -2143,7 +2143,7 @@
           "retry_credential_changed": "Nøkkelen Home Assistant bruker til å koble seg til paneler, er endret siden forrige forsøk. Derfor kan ikke dette forsøket fortsette. Legg til panelet på nytt under Innstillinger → Enheter og tjenester, og gi Home Assistant tilgang hvis panelet ber om det.",
           "retry_panel_ambiguous": "Home Assistant kunne ikke bekrefte at Panel Assistant-appen på panelet har samme versjon som ved forrige forsøk. Derfor ble ingen ny installasjon startet. Åpne Panel Assistant på panelet, og legg deretter til panelet på nytt under Innstillinger → Enheter og tjenester.",
           "retry_cannot_prove_safe": "Home Assistant kunne ikke sjekke alt som trengs for å prøve på nytt på en trygg måte. Sjekk at panelet er slått på og koblet til nettverket ditt, og at Home Assistant har tilgang til internett. Prøv deretter på nytt.",
-          "retry_update_unavailable": "Funksjonen for å oppdatere panelet er utilgjengelig. Åpne Panel Assistant under Innstillinger → Enheter og tjenester, last inn dette panelet på nytt og prøv igjen.",
+          "retry_update_unavailable": "Funksjonen for å oppdatere panelet er utilgjengelig, så ingen oppdatering ble sendt. Sjekk at panelet er på og koblet til nettverket ditt, og prøv igjen. Hvis meldingen vises igjen, åpner du Panel Assistant under Innstillinger → Enheter og tjenester og laster inn dette panelet på nytt.",
           "retry_finalization": "Appen er klar, men Home Assistant kunne ikke fullføre prosessen med å legge til panelet. Fullfør eventuelt oppsett som vises på panelet, og prøv deretter på nytt.",
           "retry_failed": "The retry failed. To read the details, select Submit, then Ask the developer and Manual.",
           "retry_failed_reason": "{retry_reason} Hvis et nytt forsøk ikke vil hjelpe, velger du «Send inn» og deretter «Fjern feilen».",
@@ -2204,7 +2204,7 @@
           "retry_credential_changed": "Nøkkelen Home Assistant bruker til å koble seg til paneler, er endret siden forrige forsøk. Derfor kan ikke dette forsøket fortsette. Legg til panelet på nytt under Innstillinger → Enheter og tjenester, og gi Home Assistant tilgang hvis panelet ber om det.",
           "retry_panel_ambiguous": "Home Assistant kunne ikke bekrefte at Panel Assistant-appen på panelet har samme versjon som ved forrige forsøk. Derfor ble ingen ny installasjon startet. Åpne Panel Assistant på panelet, og legg deretter til panelet på nytt under Innstillinger → Enheter og tjenester.",
           "retry_cannot_prove_safe": "Home Assistant kunne ikke sjekke alt som trengs for å prøve på nytt på en trygg måte. Sjekk at panelet er slått på og koblet til nettverket ditt, og at Home Assistant har tilgang til internett. Prøv deretter på nytt.",
-          "retry_update_unavailable": "Funksjonen for å oppdatere panelet er utilgjengelig. Åpne Panel Assistant under Innstillinger → Enheter og tjenester, last inn dette panelet på nytt og prøv igjen.",
+          "retry_update_unavailable": "Funksjonen for å oppdatere panelet er utilgjengelig, så ingen oppdatering ble sendt. Sjekk at panelet er på og koblet til nettverket ditt, og prøv igjen. Hvis meldingen vises igjen, åpner du Panel Assistant under Innstillinger → Enheter og tjenester og laster inn dette panelet på nytt.",
           "retry_finalization": "Appen er klar, men Home Assistant kunne ikke fullføre prosessen med å legge til panelet. Fullfør eventuelt oppsett som vises på panelet, og prøv deretter på nytt.",
           "retry_failed": "The retry failed. To read the details, select Submit, then Ask the developer and Manual.",
           "retry_failed_reason": "{retry_reason} Hvis et nytt forsøk ikke vil hjelpe, velger du «Send inn» og deretter «Fjern feilen».",
@@ -2265,7 +2265,7 @@
           "retry_credential_changed": "Nøkkelen Home Assistant bruker til å koble seg til paneler, er endret siden forrige forsøk. Derfor kan ikke dette forsøket fortsette. Legg til panelet på nytt under Innstillinger → Enheter og tjenester, og gi Home Assistant tilgang hvis panelet ber om det.",
           "retry_panel_ambiguous": "Home Assistant kunne ikke bekrefte at Panel Assistant-appen på panelet har samme versjon som ved forrige forsøk. Derfor ble ingen ny installasjon startet. Åpne Panel Assistant på panelet, og legg deretter til panelet på nytt under Innstillinger → Enheter og tjenester.",
           "retry_cannot_prove_safe": "Home Assistant kunne ikke sjekke alt som trengs for å prøve på nytt på en trygg måte. Sjekk at panelet er slått på og koblet til nettverket ditt, og at Home Assistant har tilgang til internett. Prøv deretter på nytt.",
-          "retry_update_unavailable": "Funksjonen for å oppdatere panelet er utilgjengelig. Åpne Panel Assistant under Innstillinger → Enheter og tjenester, last inn dette panelet på nytt og prøv igjen.",
+          "retry_update_unavailable": "Funksjonen for å oppdatere panelet er utilgjengelig, så ingen oppdatering ble sendt. Sjekk at panelet er på og koblet til nettverket ditt, og prøv igjen. Hvis meldingen vises igjen, åpner du Panel Assistant under Innstillinger → Enheter og tjenester og laster inn dette panelet på nytt.",
           "retry_finalization": "Appen er klar, men Home Assistant kunne ikke fullføre prosessen med å legge til panelet. Fullfør eventuelt oppsett som vises på panelet, og prøv deretter på nytt.",
           "retry_failed": "The retry failed. To read the details, select Submit, then Ask the developer and Manual.",
           "retry_failed_reason": "{retry_reason} Hvis et nytt forsøk ikke vil hjelpe, velger du «Send inn» og deretter «Fjern feilen».",
@@ -2326,7 +2326,7 @@
           "retry_credential_changed": "Nøkkelen Home Assistant bruker til å koble seg til paneler, er endret siden forrige forsøk. Derfor kan ikke dette forsøket fortsette. Legg til panelet på nytt under Innstillinger → Enheter og tjenester, og gi Home Assistant tilgang hvis panelet ber om det.",
           "retry_panel_ambiguous": "Home Assistant kunne ikke bekrefte at Panel Assistant-appen på panelet har samme versjon som ved forrige forsøk. Derfor ble ingen ny installasjon startet. Åpne Panel Assistant på panelet, og legg deretter til panelet på nytt under Innstillinger → Enheter og tjenester.",
           "retry_cannot_prove_safe": "Home Assistant kunne ikke sjekke alt som trengs for å prøve på nytt på en trygg måte. Sjekk at panelet er slått på og koblet til nettverket ditt, og at Home Assistant har tilgang til internett. Prøv deretter på nytt.",
-          "retry_update_unavailable": "Funksjonen for å oppdatere panelet er utilgjengelig. Åpne Panel Assistant under Innstillinger → Enheter og tjenester, last inn dette panelet på nytt og prøv igjen.",
+          "retry_update_unavailable": "Funksjonen for å oppdatere panelet er utilgjengelig, så ingen oppdatering ble sendt. Sjekk at panelet er på og koblet til nettverket ditt, og prøv igjen. Hvis meldingen vises igjen, åpner du Panel Assistant under Innstillinger → Enheter og tjenester og laster inn dette panelet på nytt.",
           "retry_finalization": "Appen er klar, men Home Assistant kunne ikke fullføre prosessen med å legge til panelet. Fullfør eventuelt oppsett som vises på panelet, og prøv deretter på nytt.",
           "retry_failed": "The retry failed. To read the details, select Submit, then Ask the developer and Manual.",
           "retry_failed_reason": "{retry_reason} Hvis et nytt forsøk ikke vil hjelpe, velger du «Send inn» og deretter «Fjern feilen».",
@@ -2387,7 +2387,7 @@
           "retry_credential_changed": "Nøkkelen Home Assistant bruker til å koble seg til paneler, er endret siden forrige forsøk. Derfor kan ikke dette forsøket fortsette. Legg til panelet på nytt under Innstillinger → Enheter og tjenester, og gi Home Assistant tilgang hvis panelet ber om det.",
           "retry_panel_ambiguous": "Home Assistant kunne ikke bekrefte at Panel Assistant-appen på panelet har samme versjon som ved forrige forsøk. Derfor ble ingen ny installasjon startet. Åpne Panel Assistant på panelet, og legg deretter til panelet på nytt under Innstillinger → Enheter og tjenester.",
           "retry_cannot_prove_safe": "Home Assistant kunne ikke sjekke alt som trengs for å prøve på nytt på en trygg måte. Sjekk at panelet er slått på og koblet til nettverket ditt, og at Home Assistant har tilgang til internett. Prøv deretter på nytt.",
-          "retry_update_unavailable": "Funksjonen for å oppdatere panelet er utilgjengelig. Åpne Panel Assistant under Innstillinger → Enheter og tjenester, last inn dette panelet på nytt og prøv igjen.",
+          "retry_update_unavailable": "Funksjonen for å oppdatere panelet er utilgjengelig, så ingen oppdatering ble sendt. Sjekk at panelet er på og koblet til nettverket ditt, og prøv igjen. Hvis meldingen vises igjen, åpner du Panel Assistant under Innstillinger → Enheter og tjenester og laster inn dette panelet på nytt.",
           "retry_finalization": "Appen er klar, men Home Assistant kunne ikke fullføre prosessen med å legge til panelet. Fullfør eventuelt oppsett som vises på panelet, og prøv deretter på nytt.",
           "retry_failed": "The retry failed. To read the details, select Submit, then Ask the developer and Manual.",
           "retry_failed_reason": "{retry_reason} Hvis et nytt forsøk ikke vil hjelpe, velger du «Send inn» og deretter «Fjern feilen».",
@@ -2470,7 +2470,7 @@
           "retry_credential_changed": "Nøkkelen Home Assistant bruker til å koble seg til paneler, er endret siden forrige forsøk. Derfor kan ikke dette forsøket fortsette. Legg til panelet på nytt under Innstillinger → Enheter og tjenester, og gi Home Assistant tilgang hvis panelet ber om det.",
           "retry_panel_ambiguous": "Home Assistant kunne ikke bekrefte at Panel Assistant-appen på panelet har samme versjon som ved forrige forsøk. Derfor ble ingen ny installasjon startet. Åpne Panel Assistant på panelet, og legg deretter til panelet på nytt under Innstillinger → Enheter og tjenester.",
           "retry_cannot_prove_safe": "Home Assistant kunne ikke sjekke alt som trengs for å prøve på nytt på en trygg måte. Sjekk at panelet er slått på og koblet til nettverket ditt, og at Home Assistant har tilgang til internett. Prøv deretter på nytt.",
-          "retry_update_unavailable": "Funksjonen for å oppdatere panelet er utilgjengelig. Åpne Panel Assistant under Innstillinger → Enheter og tjenester, last inn dette panelet på nytt og prøv igjen.",
+          "retry_update_unavailable": "Funksjonen for å oppdatere panelet er utilgjengelig, så ingen oppdatering ble sendt. Sjekk at panelet er på og koblet til nettverket ditt, og prøv igjen. Hvis meldingen vises igjen, åpner du Panel Assistant under Innstillinger → Enheter og tjenester og laster inn dette panelet på nytt.",
           "retry_finalization": "Appen er klar, men Home Assistant kunne ikke fullføre prosessen med å legge til panelet. Fullfør eventuelt oppsett som vises på panelet, og prøv deretter på nytt.",
           "retry_failed": "The retry failed. To read the details, select Submit, then Ask the developer and Manual.",
           "retry_failed_reason": "{retry_reason} Hvis et nytt forsøk ikke vil hjelpe, velger du «Send inn» og deretter «Fjern feilen».",
@@ -2572,7 +2572,7 @@
           "retry_credential_changed": "Nøkkelen Home Assistant bruker til å koble seg til paneler, er endret siden forrige forsøk. Derfor kan ikke dette forsøket fortsette. Legg til panelet på nytt under Innstillinger → Enheter og tjenester, og gi Home Assistant tilgang hvis panelet ber om det.",
           "retry_panel_ambiguous": "Home Assistant kunne ikke bekrefte at Panel Assistant-appen på panelet har samme versjon som ved forrige forsøk. Derfor ble ingen ny installasjon startet. Åpne Panel Assistant på panelet, og legg deretter til panelet på nytt under Innstillinger → Enheter og tjenester.",
           "retry_cannot_prove_safe": "Home Assistant kunne ikke sjekke alt som trengs for å prøve på nytt på en trygg måte. Sjekk at panelet er slått på og koblet til nettverket ditt, og at Home Assistant har tilgang til internett. Prøv deretter på nytt.",
-          "retry_update_unavailable": "Funksjonen for å oppdatere panelet er utilgjengelig. Åpne Panel Assistant under Innstillinger → Enheter og tjenester, last inn dette panelet på nytt og prøv igjen.",
+          "retry_update_unavailable": "Funksjonen for å oppdatere panelet er utilgjengelig, så ingen oppdatering ble sendt. Sjekk at panelet er på og koblet til nettverket ditt, og prøv igjen. Hvis meldingen vises igjen, åpner du Panel Assistant under Innstillinger → Enheter og tjenester og laster inn dette panelet på nytt.",
           "retry_finalization": "Appen er klar, men Home Assistant kunne ikke fullføre prosessen med å legge til panelet. Fullfør eventuelt oppsett som vises på panelet, og prøv deretter på nytt.",
           "retry_failed": "The retry failed. To read the details, select Submit, then Ask the developer and Manual.",
           "retry_failed_reason": "{retry_reason} Hvis et nytt forsøk ikke vil hjelpe, velger du «Send inn» og deretter «Fjern feilen».",
@@ -2674,7 +2674,7 @@
           "retry_credential_changed": "Nøkkelen Home Assistant bruker til å koble seg til paneler, er endret siden forrige forsøk. Derfor kan ikke dette forsøket fortsette. Legg til panelet på nytt under Innstillinger → Enheter og tjenester, og gi Home Assistant tilgang hvis panelet ber om det.",
           "retry_panel_ambiguous": "Home Assistant kunne ikke bekrefte at Panel Assistant-appen på panelet har samme versjon som ved forrige forsøk. Derfor ble ingen ny installasjon startet. Åpne Panel Assistant på panelet, og legg deretter til panelet på nytt under Innstillinger → Enheter og tjenester.",
           "retry_cannot_prove_safe": "Home Assistant kunne ikke sjekke alt som trengs for å prøve på nytt på en trygg måte. Sjekk at panelet er slått på og koblet til nettverket ditt, og at Home Assistant har tilgang til internett. Prøv deretter på nytt.",
-          "retry_update_unavailable": "Funksjonen for å oppdatere panelet er utilgjengelig. Åpne Panel Assistant under Innstillinger → Enheter og tjenester, last inn dette panelet på nytt og prøv igjen.",
+          "retry_update_unavailable": "Funksjonen for å oppdatere panelet er utilgjengelig, så ingen oppdatering ble sendt. Sjekk at panelet er på og koblet til nettverket ditt, og prøv igjen. Hvis meldingen vises igjen, åpner du Panel Assistant under Innstillinger → Enheter og tjenester og laster inn dette panelet på nytt.",
           "retry_finalization": "Appen er klar, men Home Assistant kunne ikke fullføre prosessen med å legge til panelet. Fullfør eventuelt oppsett som vises på panelet, og prøv deretter på nytt.",
           "retry_failed": "The retry failed. To read the details, select Submit, then Ask the developer and Manual.",
           "retry_failed_reason": "{retry_reason} Hvis et nytt forsøk ikke vil hjelpe, velger du «Send inn» og deretter «Fjern feilen».",
@@ -2776,7 +2776,7 @@
           "retry_credential_changed": "Nøkkelen Home Assistant bruker til å koble seg til paneler, er endret siden forrige forsøk. Derfor kan ikke dette forsøket fortsette. Legg til panelet på nytt under Innstillinger → Enheter og tjenester, og gi Home Assistant tilgang hvis panelet ber om det.",
           "retry_panel_ambiguous": "Home Assistant kunne ikke bekrefte at Panel Assistant-appen på panelet har samme versjon som ved forrige forsøk. Derfor ble ingen ny installasjon startet. Åpne Panel Assistant på panelet, og legg deretter til panelet på nytt under Innstillinger → Enheter og tjenester.",
           "retry_cannot_prove_safe": "Home Assistant kunne ikke sjekke alt som trengs for å prøve på nytt på en trygg måte. Sjekk at panelet er slått på og koblet til nettverket ditt, og at Home Assistant har tilgang til internett. Prøv deretter på nytt.",
-          "retry_update_unavailable": "Funksjonen for å oppdatere panelet er utilgjengelig. Åpne Panel Assistant under Innstillinger → Enheter og tjenester, last inn dette panelet på nytt og prøv igjen.",
+          "retry_update_unavailable": "Funksjonen for å oppdatere panelet er utilgjengelig, så ingen oppdatering ble sendt. Sjekk at panelet er på og koblet til nettverket ditt, og prøv igjen. Hvis meldingen vises igjen, åpner du Panel Assistant under Innstillinger → Enheter og tjenester og laster inn dette panelet på nytt.",
           "retry_finalization": "Appen er klar, men Home Assistant kunne ikke fullføre prosessen med å legge til panelet. Fullfør eventuelt oppsett som vises på panelet, og prøv deretter på nytt.",
           "retry_failed": "The retry failed. To read the details, select Submit, then Ask the developer and Manual.",
           "retry_failed_reason": "{retry_reason} Hvis et nytt forsøk ikke vil hjelpe, velger du «Send inn» og deretter «Fjern feilen».",
@@ -2866,7 +2866,7 @@
           "retry_credential_changed": "Nøkkelen Home Assistant bruker til å koble seg til paneler, er endret siden forrige forsøk. Derfor kan ikke dette forsøket fortsette. Legg til panelet på nytt under Innstillinger → Enheter og tjenester, og gi Home Assistant tilgang hvis panelet ber om det.",
           "retry_panel_ambiguous": "Home Assistant kunne ikke bekrefte at Panel Assistant-appen på panelet har samme versjon som ved forrige forsøk. Derfor ble ingen ny installasjon startet. Åpne Panel Assistant på panelet, og legg deretter til panelet på nytt under Innstillinger → Enheter og tjenester.",
           "retry_cannot_prove_safe": "Home Assistant kunne ikke sjekke alt som trengs for å prøve på nytt på en trygg måte. Sjekk at panelet er slått på og koblet til nettverket ditt, og at Home Assistant har tilgang til internett. Prøv deretter på nytt.",
-          "retry_update_unavailable": "Funksjonen for å oppdatere panelet er utilgjengelig. Åpne Panel Assistant under Innstillinger → Enheter og tjenester, last inn dette panelet på nytt og prøv igjen.",
+          "retry_update_unavailable": "Funksjonen for å oppdatere panelet er utilgjengelig, så ingen oppdatering ble sendt. Sjekk at panelet er på og koblet til nettverket ditt, og prøv igjen. Hvis meldingen vises igjen, åpner du Panel Assistant under Innstillinger → Enheter og tjenester og laster inn dette panelet på nytt.",
           "retry_finalization": "Appen er klar, men Home Assistant kunne ikke fullføre prosessen med å legge til panelet. Fullfør eventuelt oppsett som vises på panelet, og prøv deretter på nytt.",
           "retry_failed": "The retry failed. To read the details, select Submit, then Ask the developer and Manual.",
           "retry_failed_reason": "{retry_reason} Hvis et nytt forsøk ikke vil hjelpe, velger du «Send inn» og deretter «Fjern feilen».",
@@ -3222,7 +3222,7 @@
           "retry_credential_changed": "Nøkkelen Home Assistant bruker til å koble seg til paneler, er endret siden forrige forsøk. Derfor kan ikke dette forsøket fortsette. Legg til panelet på nytt under Innstillinger → Enheter og tjenester, og gi Home Assistant tilgang hvis panelet ber om det.",
           "retry_panel_ambiguous": "Home Assistant kunne ikke bekrefte at Panel Assistant-appen på panelet har samme versjon som ved forrige forsøk. Derfor ble ingen ny installasjon startet. Åpne Panel Assistant på panelet, og legg deretter til panelet på nytt under Innstillinger → Enheter og tjenester.",
           "retry_cannot_prove_safe": "Home Assistant kunne ikke sjekke alt som trengs for å prøve på nytt på en trygg måte. Sjekk at panelet er slått på og koblet til nettverket ditt, og at Home Assistant har tilgang til internett. Prøv deretter på nytt.",
-          "retry_update_unavailable": "Funksjonen for å oppdatere panelet er utilgjengelig. Åpne Panel Assistant under Innstillinger → Enheter og tjenester, last inn dette panelet på nytt og prøv igjen.",
+          "retry_update_unavailable": "Funksjonen for å oppdatere panelet er utilgjengelig, så ingen oppdatering ble sendt. Sjekk at panelet er på og koblet til nettverket ditt, og prøv igjen. Hvis meldingen vises igjen, åpner du Panel Assistant under Innstillinger → Enheter og tjenester og laster inn dette panelet på nytt.",
           "retry_finalization": "Appen er klar, men Home Assistant kunne ikke fullføre prosessen med å legge til panelet. Fullfør eventuelt oppsett som vises på panelet, og prøv deretter på nytt.",
           "retry_failed": "The retry failed. To read the details, select Submit, then Ask the developer and Manual.",
           "retry_failed_reason": "{retry_reason} Hvis et nytt forsøk ikke vil hjelpe, velger du «Send inn» og deretter «Fjern feilen».",
@@ -3542,12 +3542,12 @@
             }
           },
           "browser_engine": {
-            "title": "The panel's browser engine is too old",
-            "description": "Setup on {panel} cannot finish because its built-in browser engine ({webview}) is too old to open your dashboard. Panel Assistant could not update that engine.\n\nTo fix:\n1. Read [the Repairs help]({learn_more_url}).\n2. If **Settings** > **Updates** offers an update for {panel}, install it. On many panels the update brings a browser engine of its own.\n3. When the dashboard appears on {panel}, choose the option to finish setup now if this Repair is still open.\n4. If there is no update, or the dashboard still does not appear, choose Ask the developer.\n\n[Learn more]({learn_more_url})",
+            "title": "Nettlesermotoren på panelet er for gammel",
+            "description": "Oppsettet på {panel} kan ikke fullføres fordi den innebygde nettlesermotoren ({webview}) er for gammel til å åpne dashbordet ditt. Panel Assistant kunne ikke oppdatere nettlesermotoren.\n\nSlik løser du problemet:\n1. Les [hjelpen for reparasjoner]({learn_more_url}).\n2. Hvis det finnes en oppdatering for {panel} under **Innstillinger** > **Oppdateringer**, installerer du den. På mange paneler følger det med en egen nettlesermotor i oppdateringen.\n3. Når dashbordet vises på {panel}, velger du «Fullfør oppsettet nå» hvis denne reparasjonen fortsatt er åpen.\n4. Hvis det ikke finnes en oppdatering eller dashbordet fortsatt ikke vises, velger du «Spør utvikleren».\n\n[Les mer]({learn_more_url})",
             "menu_options": {
               "confirm_setup": "Fullfør oppsettet nå",
               "stop_asking": "Slutt å spørre",
-              "support": "Ask the developer"
+              "support": "Spør utvikleren"
             }
           },
           "confirm_setup": {
@@ -3597,7 +3597,7 @@
           "panel_not_loaded": "Home Assistant har ikke lastet inn {panel} ennå. Gå til Innstillinger → Enheter og tjenester. Sjekk at Panel Assistant er aktivert for dette panelet og er lastet inn, og velg deretter «Send inn» på nytt.",
           "panel_unreachable": "Home Assistant fikk ikke kontakt med {panel}. Sjekk at panelet er slått på og koblet til nettverket, og velg «Send inn» på nytt.",
           "panel_setup_incomplete": "Oppsettet på {panel} pågår fortsatt. Fullfør oppsettet på panelet, og velg «Send inn» på nytt hvis denne reparasjonen fortsatt er åpen.",
-          "panel_browser_engine": "Setup on {panel} cannot finish because its built-in browser engine (WebView) is too old to open your dashboard. If Settings > Updates offers an update for {panel}, install it: on many panels it brings a browser engine of its own. If there is none, or the dashboard still does not appear, choose Ask the developer below.",
+          "panel_browser_engine": "Oppsettet på {panel} kan ikke fullføres fordi den innebygde nettlesermotoren (WebView) er for gammel til å åpne dashbordet ditt. Hvis det finnes en oppdatering for {panel} under Innstillinger > Oppdateringer, installerer du den. På mange paneler følger det med en egen nettlesermotor i oppdateringen. Hvis det ikke finnes en oppdatering eller dashbordet fortsatt ikke vises, velger du «Spør utvikleren» nedenfor.",
           "panel_identity_changed": "Home Assistant kunne ikke bekrefte at den var koblet til {panel}. Kontroller panelets adresse i Panel Assistant før du velger «Send inn» på nytt.",
           "panel_build_changed": "Appen på {panel} ble endret under oppsettet. Vent til oppdateringen er ferdig, og velg deretter «Send inn» på nytt hvis denne reparasjonen fortsatt er åpen.",
           "panel_app_unmanaged": "Home Assistant cannot finish setup with the app running on {panel}. If Repairs also says that {panel} still runs the old app, follow that Repair first. Otherwise, choose Ask the developer below.",
@@ -4068,7 +4068,7 @@
     "after_failure": {
       "options": {
         "try_again": "Prøv på nytt",
-        "support": "Ask the developer"
+        "support": "Spør utvikleren"
       }
     },
     "how_to_report": {

@@ -163,7 +163,7 @@
     "progress": {
       "authorize_adb": "Podívejte se na obrazovku panelu na adrese {address}. Zaškrtněte **Vždy povolit z tohoto počítače** a pak klepněte na **Povolit**. Android může Home Assistant označovat jako počítač. Pokud máte více panelů, najděte ten, na kterém se tato žádost zobrazuje.\n\nTím službě Home Assistant povolíte instalovat a aktualizovat aplikaci na panelu. Panel si toto oprávnění zapamatuje. Na většině panelů ho můžete později odvolat tak, že otevřete **Možnosti pro vývojáře** a vyberete **Zrušit oprávnění k ladění USB**.\n\nJakmile panel udělí oprávnění, Home Assistant bude automaticky pokračovat.",
       "installing": "Probíhá instalace aplikace Panel Assistant na adrese {address}. Instalace probíhá automaticky a pokračuje i po zavření tohoto dialogu. Dokončíte ji opětovným přidáním stejné adresy.\n\nPokud panel zobrazí dotaz „Odeslat aplikaci ke kontrole zabezpečení?“, klepněte přímo na panelu na jedno z tlačítek. Do té doby bude instalace čekat.",
-      "updating_webview": "Probíhá aktualizace jádra prohlížeče panelu na adrese {address}. Aktualizace probíhá automaticky a trvá nejvýše dvě minuty.",
+      "updating_webview": "Aktualizuje se jádro prohlížeče na panelu s adresou {address}. Aktualizace pokračuje automaticky a může trvat několik minut.",
       "panel_setup": "Nyní dokončete nastavení panelu. Stránka nastavení je přímo na jeho obrazovce. Můžete také zde otevřít [stránku nastavení]({setup_url}) ze zařízení ve stejné síti jako panel.\n\nProces bude automaticky pokračovat, jakmile bude nastavení panelu dokončeno."
     },
     "error": {
@@ -1899,7 +1899,7 @@
           "retry_credential_changed": "Klíč, který Home Assistant používá k připojení k panelům, se od předchozího pokusu změnil. V tomto pokusu proto nelze pokračovat. V části Nastavení → Zařízení a služby panel znovu přidejte. Pokud vás panel požádá o povolení přístupu pro Home Assistant, povolte ho.",
           "retry_panel_ambiguous": "Home Assistant nemohl ověřit, že verze aplikace Panel Assistant na panelu odpovídá verzi z předchozího pokusu, a proto nezahájil novou instalaci. Otevřete na panelu aplikaci Panel Assistant a pak panel znovu přidejte v části Nastavení → Zařízení a služby.",
           "retry_cannot_prove_safe": "Home Assistant nemohl ověřit vše potřebné k bezpečnému opakování pokusu. Zkontrolujte, zda je panel zapnutý a připojený k vaší síti a zda má Home Assistant přístup k internetu. Pak to zkuste znovu.",
-          "retry_update_unavailable": "Ovládací prvek pro aktualizaci panelu není dostupný. V části Nastavení → Zařízení a služby otevřete Panel Assistant, znovu načtěte tento panel a pak to zkuste znovu.",
+          "retry_update_unavailable": "Ovládací prvek pro aktualizaci panelu není dostupný, takže se žádná aktualizace neodeslala. Zkontrolujte, zda je panel zapnutý a připojený k vaší síti, a zkuste to znovu. Pokud se zpráva zobrazí znovu, v části Nastavení → Zařízení a služby otevřete Panel Assistant a znovu načtěte tento panel.",
           "retry_finalization": "Aplikace je připravená, ale Home Assistant nemohl dokončit přidání panelu. Dokončete všechny kroky nastavení zobrazené na panelu a pak to zkuste znovu.",
           "retry_failed": "The retry failed. To read the details, select Submit, then Ask the developer and Manual.",
           "retry_failed_reason": "{retry_reason} Pokud opakování nemůže pomoci, zvolte Odeslat a poté Vymazat chybu.",
@@ -1960,7 +1960,7 @@
           "retry_credential_changed": "Klíč, který Home Assistant používá k připojení k panelům, se od předchozího pokusu změnil. V tomto pokusu proto nelze pokračovat. V části Nastavení → Zařízení a služby panel znovu přidejte. Pokud vás panel požádá o povolení přístupu pro Home Assistant, povolte ho.",
           "retry_panel_ambiguous": "Home Assistant nemohl ověřit, že verze aplikace Panel Assistant na panelu odpovídá verzi z předchozího pokusu, a proto nezahájil novou instalaci. Otevřete na panelu aplikaci Panel Assistant a pak panel znovu přidejte v části Nastavení → Zařízení a služby.",
           "retry_cannot_prove_safe": "Home Assistant nemohl ověřit vše potřebné k bezpečnému opakování pokusu. Zkontrolujte, zda je panel zapnutý a připojený k vaší síti a zda má Home Assistant přístup k internetu. Pak to zkuste znovu.",
-          "retry_update_unavailable": "Ovládací prvek pro aktualizaci panelu není dostupný. V části Nastavení → Zařízení a služby otevřete Panel Assistant, znovu načtěte tento panel a pak to zkuste znovu.",
+          "retry_update_unavailable": "Ovládací prvek pro aktualizaci panelu není dostupný, takže se žádná aktualizace neodeslala. Zkontrolujte, zda je panel zapnutý a připojený k vaší síti, a zkuste to znovu. Pokud se zpráva zobrazí znovu, v části Nastavení → Zařízení a služby otevřete Panel Assistant a znovu načtěte tento panel.",
           "retry_finalization": "Aplikace je připravená, ale Home Assistant nemohl dokončit přidání panelu. Dokončete všechny kroky nastavení zobrazené na panelu a pak to zkuste znovu.",
           "retry_failed": "The retry failed. To read the details, select Submit, then Ask the developer and Manual.",
           "retry_failed_reason": "{retry_reason} Pokud opakování nemůže pomoci, zvolte Odeslat a poté Vymazat chybu.",
@@ -2021,7 +2021,7 @@
           "retry_credential_changed": "Klíč, který Home Assistant používá k připojení k panelům, se od předchozího pokusu změnil. V tomto pokusu proto nelze pokračovat. V části Nastavení → Zařízení a služby panel znovu přidejte. Pokud vás panel požádá o povolení přístupu pro Home Assistant, povolte ho.",
           "retry_panel_ambiguous": "Home Assistant nemohl ověřit, že verze aplikace Panel Assistant na panelu odpovídá verzi z předchozího pokusu, a proto nezahájil novou instalaci. Otevřete na panelu aplikaci Panel Assistant a pak panel znovu přidejte v části Nastavení → Zařízení a služby.",
           "retry_cannot_prove_safe": "Home Assistant nemohl ověřit vše potřebné k bezpečnému opakování pokusu. Zkontrolujte, zda je panel zapnutý a připojený k vaší síti a zda má Home Assistant přístup k internetu. Pak to zkuste znovu.",
-          "retry_update_unavailable": "Ovládací prvek pro aktualizaci panelu není dostupný. V části Nastavení → Zařízení a služby otevřete Panel Assistant, znovu načtěte tento panel a pak to zkuste znovu.",
+          "retry_update_unavailable": "Ovládací prvek pro aktualizaci panelu není dostupný, takže se žádná aktualizace neodeslala. Zkontrolujte, zda je panel zapnutý a připojený k vaší síti, a zkuste to znovu. Pokud se zpráva zobrazí znovu, v části Nastavení → Zařízení a služby otevřete Panel Assistant a znovu načtěte tento panel.",
           "retry_finalization": "Aplikace je připravená, ale Home Assistant nemohl dokončit přidání panelu. Dokončete všechny kroky nastavení zobrazené na panelu a pak to zkuste znovu.",
           "retry_failed": "The retry failed. To read the details, select Submit, then Ask the developer and Manual.",
           "retry_failed_reason": "{retry_reason} Pokud opakování nemůže pomoci, zvolte Odeslat a poté Vymazat chybu.",
@@ -2082,7 +2082,7 @@
           "retry_credential_changed": "Klíč, který Home Assistant používá k připojení k panelům, se od předchozího pokusu změnil. V tomto pokusu proto nelze pokračovat. V části Nastavení → Zařízení a služby panel znovu přidejte. Pokud vás panel požádá o povolení přístupu pro Home Assistant, povolte ho.",
           "retry_panel_ambiguous": "Home Assistant nemohl ověřit, že verze aplikace Panel Assistant na panelu odpovídá verzi z předchozího pokusu, a proto nezahájil novou instalaci. Otevřete na panelu aplikaci Panel Assistant a pak panel znovu přidejte v části Nastavení → Zařízení a služby.",
           "retry_cannot_prove_safe": "Home Assistant nemohl ověřit vše potřebné k bezpečnému opakování pokusu. Zkontrolujte, zda je panel zapnutý a připojený k vaší síti a zda má Home Assistant přístup k internetu. Pak to zkuste znovu.",
-          "retry_update_unavailable": "Ovládací prvek pro aktualizaci panelu není dostupný. V části Nastavení → Zařízení a služby otevřete Panel Assistant, znovu načtěte tento panel a pak to zkuste znovu.",
+          "retry_update_unavailable": "Ovládací prvek pro aktualizaci panelu není dostupný, takže se žádná aktualizace neodeslala. Zkontrolujte, zda je panel zapnutý a připojený k vaší síti, a zkuste to znovu. Pokud se zpráva zobrazí znovu, v části Nastavení → Zařízení a služby otevřete Panel Assistant a znovu načtěte tento panel.",
           "retry_finalization": "Aplikace je připravená, ale Home Assistant nemohl dokončit přidání panelu. Dokončete všechny kroky nastavení zobrazené na panelu a pak to zkuste znovu.",
           "retry_failed": "The retry failed. To read the details, select Submit, then Ask the developer and Manual.",
           "retry_failed_reason": "{retry_reason} Pokud opakování nemůže pomoci, zvolte Odeslat a poté Vymazat chybu.",
@@ -2143,7 +2143,7 @@
           "retry_credential_changed": "Klíč, který Home Assistant používá k připojení k panelům, se od předchozího pokusu změnil. V tomto pokusu proto nelze pokračovat. V části Nastavení → Zařízení a služby panel znovu přidejte. Pokud vás panel požádá o povolení přístupu pro Home Assistant, povolte ho.",
           "retry_panel_ambiguous": "Home Assistant nemohl ověřit, že verze aplikace Panel Assistant na panelu odpovídá verzi z předchozího pokusu, a proto nezahájil novou instalaci. Otevřete na panelu aplikaci Panel Assistant a pak panel znovu přidejte v části Nastavení → Zařízení a služby.",
           "retry_cannot_prove_safe": "Home Assistant nemohl ověřit vše potřebné k bezpečnému opakování pokusu. Zkontrolujte, zda je panel zapnutý a připojený k vaší síti a zda má Home Assistant přístup k internetu. Pak to zkuste znovu.",
-          "retry_update_unavailable": "Ovládací prvek pro aktualizaci panelu není dostupný. V části Nastavení → Zařízení a služby otevřete Panel Assistant, znovu načtěte tento panel a pak to zkuste znovu.",
+          "retry_update_unavailable": "Ovládací prvek pro aktualizaci panelu není dostupný, takže se žádná aktualizace neodeslala. Zkontrolujte, zda je panel zapnutý a připojený k vaší síti, a zkuste to znovu. Pokud se zpráva zobrazí znovu, v části Nastavení → Zařízení a služby otevřete Panel Assistant a znovu načtěte tento panel.",
           "retry_finalization": "Aplikace je připravená, ale Home Assistant nemohl dokončit přidání panelu. Dokončete všechny kroky nastavení zobrazené na panelu a pak to zkuste znovu.",
           "retry_failed": "The retry failed. To read the details, select Submit, then Ask the developer and Manual.",
           "retry_failed_reason": "{retry_reason} Pokud opakování nemůže pomoci, zvolte Odeslat a poté Vymazat chybu.",
@@ -2204,7 +2204,7 @@
           "retry_credential_changed": "Klíč, který Home Assistant používá k připojení k panelům, se od předchozího pokusu změnil. V tomto pokusu proto nelze pokračovat. V části Nastavení → Zařízení a služby panel znovu přidejte. Pokud vás panel požádá o povolení přístupu pro Home Assistant, povolte ho.",
           "retry_panel_ambiguous": "Home Assistant nemohl ověřit, že verze aplikace Panel Assistant na panelu odpovídá verzi z předchozího pokusu, a proto nezahájil novou instalaci. Otevřete na panelu aplikaci Panel Assistant a pak panel znovu přidejte v části Nastavení → Zařízení a služby.",
           "retry_cannot_prove_safe": "Home Assistant nemohl ověřit vše potřebné k bezpečnému opakování pokusu. Zkontrolujte, zda je panel zapnutý a připojený k vaší síti a zda má Home Assistant přístup k internetu. Pak to zkuste znovu.",
-          "retry_update_unavailable": "Ovládací prvek pro aktualizaci panelu není dostupný. V části Nastavení → Zařízení a služby otevřete Panel Assistant, znovu načtěte tento panel a pak to zkuste znovu.",
+          "retry_update_unavailable": "Ovládací prvek pro aktualizaci panelu není dostupný, takže se žádná aktualizace neodeslala. Zkontrolujte, zda je panel zapnutý a připojený k vaší síti, a zkuste to znovu. Pokud se zpráva zobrazí znovu, v části Nastavení → Zařízení a služby otevřete Panel Assistant a znovu načtěte tento panel.",
           "retry_finalization": "Aplikace je připravená, ale Home Assistant nemohl dokončit přidání panelu. Dokončete všechny kroky nastavení zobrazené na panelu a pak to zkuste znovu.",
           "retry_failed": "The retry failed. To read the details, select Submit, then Ask the developer and Manual.",
           "retry_failed_reason": "{retry_reason} Pokud opakování nemůže pomoci, zvolte Odeslat a poté Vymazat chybu.",
@@ -2265,7 +2265,7 @@
           "retry_credential_changed": "Klíč, který Home Assistant používá k připojení k panelům, se od předchozího pokusu změnil. V tomto pokusu proto nelze pokračovat. V části Nastavení → Zařízení a služby panel znovu přidejte. Pokud vás panel požádá o povolení přístupu pro Home Assistant, povolte ho.",
           "retry_panel_ambiguous": "Home Assistant nemohl ověřit, že verze aplikace Panel Assistant na panelu odpovídá verzi z předchozího pokusu, a proto nezahájil novou instalaci. Otevřete na panelu aplikaci Panel Assistant a pak panel znovu přidejte v části Nastavení → Zařízení a služby.",
           "retry_cannot_prove_safe": "Home Assistant nemohl ověřit vše potřebné k bezpečnému opakování pokusu. Zkontrolujte, zda je panel zapnutý a připojený k vaší síti a zda má Home Assistant přístup k internetu. Pak to zkuste znovu.",
-          "retry_update_unavailable": "Ovládací prvek pro aktualizaci panelu není dostupný. V části Nastavení → Zařízení a služby otevřete Panel Assistant, znovu načtěte tento panel a pak to zkuste znovu.",
+          "retry_update_unavailable": "Ovládací prvek pro aktualizaci panelu není dostupný, takže se žádná aktualizace neodeslala. Zkontrolujte, zda je panel zapnutý a připojený k vaší síti, a zkuste to znovu. Pokud se zpráva zobrazí znovu, v části Nastavení → Zařízení a služby otevřete Panel Assistant a znovu načtěte tento panel.",
           "retry_finalization": "Aplikace je připravená, ale Home Assistant nemohl dokončit přidání panelu. Dokončete všechny kroky nastavení zobrazené na panelu a pak to zkuste znovu.",
           "retry_failed": "The retry failed. To read the details, select Submit, then Ask the developer and Manual.",
           "retry_failed_reason": "{retry_reason} Pokud opakování nemůže pomoci, zvolte Odeslat a poté Vymazat chybu.",
@@ -2326,7 +2326,7 @@
           "retry_credential_changed": "Klíč, který Home Assistant používá k připojení k panelům, se od předchozího pokusu změnil. V tomto pokusu proto nelze pokračovat. V části Nastavení → Zařízení a služby panel znovu přidejte. Pokud vás panel požádá o povolení přístupu pro Home Assistant, povolte ho.",
           "retry_panel_ambiguous": "Home Assistant nemohl ověřit, že verze aplikace Panel Assistant na panelu odpovídá verzi z předchozího pokusu, a proto nezahájil novou instalaci. Otevřete na panelu aplikaci Panel Assistant a pak panel znovu přidejte v části Nastavení → Zařízení a služby.",
           "retry_cannot_prove_safe": "Home Assistant nemohl ověřit vše potřebné k bezpečnému opakování pokusu. Zkontrolujte, zda je panel zapnutý a připojený k vaší síti a zda má Home Assistant přístup k internetu. Pak to zkuste znovu.",
-          "retry_update_unavailable": "Ovládací prvek pro aktualizaci panelu není dostupný. V části Nastavení → Zařízení a služby otevřete Panel Assistant, znovu načtěte tento panel a pak to zkuste znovu.",
+          "retry_update_unavailable": "Ovládací prvek pro aktualizaci panelu není dostupný, takže se žádná aktualizace neodeslala. Zkontrolujte, zda je panel zapnutý a připojený k vaší síti, a zkuste to znovu. Pokud se zpráva zobrazí znovu, v části Nastavení → Zařízení a služby otevřete Panel Assistant a znovu načtěte tento panel.",
           "retry_finalization": "Aplikace je připravená, ale Home Assistant nemohl dokončit přidání panelu. Dokončete všechny kroky nastavení zobrazené na panelu a pak to zkuste znovu.",
           "retry_failed": "The retry failed. To read the details, select Submit, then Ask the developer and Manual.",
           "retry_failed_reason": "{retry_reason} Pokud opakování nemůže pomoci, zvolte Odeslat a poté Vymazat chybu.",
@@ -2387,7 +2387,7 @@
           "retry_credential_changed": "Klíč, který Home Assistant používá k připojení k panelům, se od předchozího pokusu změnil. V tomto pokusu proto nelze pokračovat. V části Nastavení → Zařízení a služby panel znovu přidejte. Pokud vás panel požádá o povolení přístupu pro Home Assistant, povolte ho.",
           "retry_panel_ambiguous": "Home Assistant nemohl ověřit, že verze aplikace Panel Assistant na panelu odpovídá verzi z předchozího pokusu, a proto nezahájil novou instalaci. Otevřete na panelu aplikaci Panel Assistant a pak panel znovu přidejte v části Nastavení → Zařízení a služby.",
           "retry_cannot_prove_safe": "Home Assistant nemohl ověřit vše potřebné k bezpečnému opakování pokusu. Zkontrolujte, zda je panel zapnutý a připojený k vaší síti a zda má Home Assistant přístup k internetu. Pak to zkuste znovu.",
-          "retry_update_unavailable": "Ovládací prvek pro aktualizaci panelu není dostupný. V části Nastavení → Zařízení a služby otevřete Panel Assistant, znovu načtěte tento panel a pak to zkuste znovu.",
+          "retry_update_unavailable": "Ovládací prvek pro aktualizaci panelu není dostupný, takže se žádná aktualizace neodeslala. Zkontrolujte, zda je panel zapnutý a připojený k vaší síti, a zkuste to znovu. Pokud se zpráva zobrazí znovu, v části Nastavení → Zařízení a služby otevřete Panel Assistant a znovu načtěte tento panel.",
           "retry_finalization": "Aplikace je připravená, ale Home Assistant nemohl dokončit přidání panelu. Dokončete všechny kroky nastavení zobrazené na panelu a pak to zkuste znovu.",
           "retry_failed": "The retry failed. To read the details, select Submit, then Ask the developer and Manual.",
           "retry_failed_reason": "{retry_reason} Pokud opakování nemůže pomoci, zvolte Odeslat a poté Vymazat chybu.",
@@ -2470,7 +2470,7 @@
           "retry_credential_changed": "Klíč, který Home Assistant používá k připojení k panelům, se od předchozího pokusu změnil. V tomto pokusu proto nelze pokračovat. V části Nastavení → Zařízení a služby panel znovu přidejte. Pokud vás panel požádá o povolení přístupu pro Home Assistant, povolte ho.",
           "retry_panel_ambiguous": "Home Assistant nemohl ověřit, že verze aplikace Panel Assistant na panelu odpovídá verzi z předchozího pokusu, a proto nezahájil novou instalaci. Otevřete na panelu aplikaci Panel Assistant a pak panel znovu přidejte v části Nastavení → Zařízení a služby.",
           "retry_cannot_prove_safe": "Home Assistant nemohl ověřit vše potřebné k bezpečnému opakování pokusu. Zkontrolujte, zda je panel zapnutý a připojený k vaší síti a zda má Home Assistant přístup k internetu. Pak to zkuste znovu.",
-          "retry_update_unavailable": "Ovládací prvek pro aktualizaci panelu není dostupný. V části Nastavení → Zařízení a služby otevřete Panel Assistant, znovu načtěte tento panel a pak to zkuste znovu.",
+          "retry_update_unavailable": "Ovládací prvek pro aktualizaci panelu není dostupný, takže se žádná aktualizace neodeslala. Zkontrolujte, zda je panel zapnutý a připojený k vaší síti, a zkuste to znovu. Pokud se zpráva zobrazí znovu, v části Nastavení → Zařízení a služby otevřete Panel Assistant a znovu načtěte tento panel.",
           "retry_finalization": "Aplikace je připravená, ale Home Assistant nemohl dokončit přidání panelu. Dokončete všechny kroky nastavení zobrazené na panelu a pak to zkuste znovu.",
           "retry_failed": "The retry failed. To read the details, select Submit, then Ask the developer and Manual.",
           "retry_failed_reason": "{retry_reason} Pokud opakování nemůže pomoci, zvolte Odeslat a poté Vymazat chybu.",
@@ -2572,7 +2572,7 @@
           "retry_credential_changed": "Klíč, který Home Assistant používá k připojení k panelům, se od předchozího pokusu změnil. V tomto pokusu proto nelze pokračovat. V části Nastavení → Zařízení a služby panel znovu přidejte. Pokud vás panel požádá o povolení přístupu pro Home Assistant, povolte ho.",
           "retry_panel_ambiguous": "Home Assistant nemohl ověřit, že verze aplikace Panel Assistant na panelu odpovídá verzi z předchozího pokusu, a proto nezahájil novou instalaci. Otevřete na panelu aplikaci Panel Assistant a pak panel znovu přidejte v části Nastavení → Zařízení a služby.",
           "retry_cannot_prove_safe": "Home Assistant nemohl ověřit vše potřebné k bezpečnému opakování pokusu. Zkontrolujte, zda je panel zapnutý a připojený k vaší síti a zda má Home Assistant přístup k internetu. Pak to zkuste znovu.",
-          "retry_update_unavailable": "Ovládací prvek pro aktualizaci panelu není dostupný. V části Nastavení → Zařízení a služby otevřete Panel Assistant, znovu načtěte tento panel a pak to zkuste znovu.",
+          "retry_update_unavailable": "Ovládací prvek pro aktualizaci panelu není dostupný, takže se žádná aktualizace neodeslala. Zkontrolujte, zda je panel zapnutý a připojený k vaší síti, a zkuste to znovu. Pokud se zpráva zobrazí znovu, v části Nastavení → Zařízení a služby otevřete Panel Assistant a znovu načtěte tento panel.",
           "retry_finalization": "Aplikace je připravená, ale Home Assistant nemohl dokončit přidání panelu. Dokončete všechny kroky nastavení zobrazené na panelu a pak to zkuste znovu.",
           "retry_failed": "The retry failed. To read the details, select Submit, then Ask the developer and Manual.",
           "retry_failed_reason": "{retry_reason} Pokud opakování nemůže pomoci, zvolte Odeslat a poté Vymazat chybu.",
@@ -2674,7 +2674,7 @@
           "retry_credential_changed": "Klíč, který Home Assistant používá k připojení k panelům, se od předchozího pokusu změnil. V tomto pokusu proto nelze pokračovat. V části Nastavení → Zařízení a služby panel znovu přidejte. Pokud vás panel požádá o povolení přístupu pro Home Assistant, povolte ho.",
           "retry_panel_ambiguous": "Home Assistant nemohl ověřit, že verze aplikace Panel Assistant na panelu odpovídá verzi z předchozího pokusu, a proto nezahájil novou instalaci. Otevřete na panelu aplikaci Panel Assistant a pak panel znovu přidejte v části Nastavení → Zařízení a služby.",
           "retry_cannot_prove_safe": "Home Assistant nemohl ověřit vše potřebné k bezpečnému opakování pokusu. Zkontrolujte, zda je panel zapnutý a připojený k vaší síti a zda má Home Assistant přístup k internetu. Pak to zkuste znovu.",
-          "retry_update_unavailable": "Ovládací prvek pro aktualizaci panelu není dostupný. V části Nastavení → Zařízení a služby otevřete Panel Assistant, znovu načtěte tento panel a pak to zkuste znovu.",
+          "retry_update_unavailable": "Ovládací prvek pro aktualizaci panelu není dostupný, takže se žádná aktualizace neodeslala. Zkontrolujte, zda je panel zapnutý a připojený k vaší síti, a zkuste to znovu. Pokud se zpráva zobrazí znovu, v části Nastavení → Zařízení a služby otevřete Panel Assistant a znovu načtěte tento panel.",
           "retry_finalization": "Aplikace je připravená, ale Home Assistant nemohl dokončit přidání panelu. Dokončete všechny kroky nastavení zobrazené na panelu a pak to zkuste znovu.",
           "retry_failed": "The retry failed. To read the details, select Submit, then Ask the developer and Manual.",
           "retry_failed_reason": "{retry_reason} Pokud opakování nemůže pomoci, zvolte Odeslat a poté Vymazat chybu.",
@@ -2776,7 +2776,7 @@
           "retry_credential_changed": "Klíč, který Home Assistant používá k připojení k panelům, se od předchozího pokusu změnil. V tomto pokusu proto nelze pokračovat. V části Nastavení → Zařízení a služby panel znovu přidejte. Pokud vás panel požádá o povolení přístupu pro Home Assistant, povolte ho.",
           "retry_panel_ambiguous": "Home Assistant nemohl ověřit, že verze aplikace Panel Assistant na panelu odpovídá verzi z předchozího pokusu, a proto nezahájil novou instalaci. Otevřete na panelu aplikaci Panel Assistant a pak panel znovu přidejte v části Nastavení → Zařízení a služby.",
           "retry_cannot_prove_safe": "Home Assistant nemohl ověřit vše potřebné k bezpečnému opakování pokusu. Zkontrolujte, zda je panel zapnutý a připojený k vaší síti a zda má Home Assistant přístup k internetu. Pak to zkuste znovu.",
-          "retry_update_unavailable": "Ovládací prvek pro aktualizaci panelu není dostupný. V části Nastavení → Zařízení a služby otevřete Panel Assistant, znovu načtěte tento panel a pak to zkuste znovu.",
+          "retry_update_unavailable": "Ovládací prvek pro aktualizaci panelu není dostupný, takže se žádná aktualizace neodeslala. Zkontrolujte, zda je panel zapnutý a připojený k vaší síti, a zkuste to znovu. Pokud se zpráva zobrazí znovu, v části Nastavení → Zařízení a služby otevřete Panel Assistant a znovu načtěte tento panel.",
           "retry_finalization": "Aplikace je připravená, ale Home Assistant nemohl dokončit přidání panelu. Dokončete všechny kroky nastavení zobrazené na panelu a pak to zkuste znovu.",
           "retry_failed": "The retry failed. To read the details, select Submit, then Ask the developer and Manual.",
           "retry_failed_reason": "{retry_reason} Pokud opakování nemůže pomoci, zvolte Odeslat a poté Vymazat chybu.",
@@ -2866,7 +2866,7 @@
           "retry_credential_changed": "Klíč, který Home Assistant používá k připojení k panelům, se od předchozího pokusu změnil. V tomto pokusu proto nelze pokračovat. V části Nastavení → Zařízení a služby panel znovu přidejte. Pokud vás panel požádá o povolení přístupu pro Home Assistant, povolte ho.",
           "retry_panel_ambiguous": "Home Assistant nemohl ověřit, že verze aplikace Panel Assistant na panelu odpovídá verzi z předchozího pokusu, a proto nezahájil novou instalaci. Otevřete na panelu aplikaci Panel Assistant a pak panel znovu přidejte v části Nastavení → Zařízení a služby.",
           "retry_cannot_prove_safe": "Home Assistant nemohl ověřit vše potřebné k bezpečnému opakování pokusu. Zkontrolujte, zda je panel zapnutý a připojený k vaší síti a zda má Home Assistant přístup k internetu. Pak to zkuste znovu.",
-          "retry_update_unavailable": "Ovládací prvek pro aktualizaci panelu není dostupný. V části Nastavení → Zařízení a služby otevřete Panel Assistant, znovu načtěte tento panel a pak to zkuste znovu.",
+          "retry_update_unavailable": "Ovládací prvek pro aktualizaci panelu není dostupný, takže se žádná aktualizace neodeslala. Zkontrolujte, zda je panel zapnutý a připojený k vaší síti, a zkuste to znovu. Pokud se zpráva zobrazí znovu, v části Nastavení → Zařízení a služby otevřete Panel Assistant a znovu načtěte tento panel.",
           "retry_finalization": "Aplikace je připravená, ale Home Assistant nemohl dokončit přidání panelu. Dokončete všechny kroky nastavení zobrazené na panelu a pak to zkuste znovu.",
           "retry_failed": "The retry failed. To read the details, select Submit, then Ask the developer and Manual.",
           "retry_failed_reason": "{retry_reason} Pokud opakování nemůže pomoci, zvolte Odeslat a poté Vymazat chybu.",
@@ -3222,7 +3222,7 @@
           "retry_credential_changed": "Klíč, který Home Assistant používá k připojení k panelům, se od předchozího pokusu změnil. V tomto pokusu proto nelze pokračovat. V části Nastavení → Zařízení a služby panel znovu přidejte. Pokud vás panel požádá o povolení přístupu pro Home Assistant, povolte ho.",
           "retry_panel_ambiguous": "Home Assistant nemohl ověřit, že verze aplikace Panel Assistant na panelu odpovídá verzi z předchozího pokusu, a proto nezahájil novou instalaci. Otevřete na panelu aplikaci Panel Assistant a pak panel znovu přidejte v části Nastavení → Zařízení a služby.",
           "retry_cannot_prove_safe": "Home Assistant nemohl ověřit vše potřebné k bezpečnému opakování pokusu. Zkontrolujte, zda je panel zapnutý a připojený k vaší síti a zda má Home Assistant přístup k internetu. Pak to zkuste znovu.",
-          "retry_update_unavailable": "Ovládací prvek pro aktualizaci panelu není dostupný. V části Nastavení → Zařízení a služby otevřete Panel Assistant, znovu načtěte tento panel a pak to zkuste znovu.",
+          "retry_update_unavailable": "Ovládací prvek pro aktualizaci panelu není dostupný, takže se žádná aktualizace neodeslala. Zkontrolujte, zda je panel zapnutý a připojený k vaší síti, a zkuste to znovu. Pokud se zpráva zobrazí znovu, v části Nastavení → Zařízení a služby otevřete Panel Assistant a znovu načtěte tento panel.",
           "retry_finalization": "Aplikace je připravená, ale Home Assistant nemohl dokončit přidání panelu. Dokončete všechny kroky nastavení zobrazené na panelu a pak to zkuste znovu.",
           "retry_failed": "The retry failed. To read the details, select Submit, then Ask the developer and Manual.",
           "retry_failed_reason": "{retry_reason} Pokud opakování nemůže pomoci, zvolte Odeslat a poté Vymazat chybu.",
@@ -3542,12 +3542,12 @@
             }
           },
           "browser_engine": {
-            "title": "The panel's browser engine is too old",
-            "description": "Setup on {panel} cannot finish because its built-in browser engine ({webview}) is too old to open your dashboard. Panel Assistant could not update that engine.\n\nTo fix:\n1. Read [the Repairs help]({learn_more_url}).\n2. If **Settings** > **Updates** offers an update for {panel}, install it. On many panels the update brings a browser engine of its own.\n3. When the dashboard appears on {panel}, choose the option to finish setup now if this Repair is still open.\n4. If there is no update, or the dashboard still does not appear, choose Ask the developer.\n\n[Learn more]({learn_more_url})",
+            "title": "Jádro prohlížeče panelu je příliš staré",
+            "description": "Nastavení panelu {panel} nelze dokončit, protože vestavěné jádro prohlížeče ({webview}) je příliš staré na to, aby otevřelo váš přehled. Aplikaci Panel Assistant se toto jádro nepodařilo aktualizovat.\n\nPostup nápravy:\n1. Přečtěte si [nápovědu k opravám]({learn_more_url}).\n2. Pokud je v části **Nastavení** > **Aktualizace** k dispozici aktualizace pro {panel}, nainstalujte ji. Na mnoha panelech obsahuje vlastní jádro prohlížeče.\n3. Až se na panelu {panel} zobrazí přehled, vyberte možnost dokončit nastavení nyní, pokud je tato oprava stále otevřená.\n4. Pokud aktualizace není k dispozici nebo se přehled stále nezobrazuje, vyberte „Zeptat se vývojáře“.\n\n[Další informace]({learn_more_url})",
             "menu_options": {
               "confirm_setup": "Dokončit nastavení nyní",
               "stop_asking": "Přestat se ptát",
-              "support": "Ask the developer"
+              "support": "Zeptat se vývojáře"
             }
           },
           "confirm_setup": {
@@ -3597,7 +3597,7 @@
           "panel_not_loaded": "Home Assistant zatím nenačetl panel {panel}. V části Nastavení → Zařízení a služby zkontrolujte, zda je Panel Assistant pro tento panel povolený a zda se už načetl. Poté znovu zvolte Odeslat.",
           "panel_unreachable": "Home Assistant se nemohl spojit s panelem {panel}. Zkontrolujte, zda je panel zapnutý a připojený k síti. Poté znovu zvolte Odeslat.",
           "panel_setup_incomplete": "Nastavení panelu {panel} stále probíhá. Dokončete nastavení na panelu. Pokud je tato oprava stále otevřená, znovu zvolte Odeslat.",
-          "panel_browser_engine": "Setup on {panel} cannot finish because its built-in browser engine (WebView) is too old to open your dashboard. If Settings > Updates offers an update for {panel}, install it: on many panels it brings a browser engine of its own. If there is none, or the dashboard still does not appear, choose Ask the developer below.",
+          "panel_browser_engine": "Nastavení panelu {panel} nelze dokončit, protože vestavěné jádro prohlížeče (WebView) je příliš staré na to, aby otevřelo váš přehled. Pokud je v části Nastavení > Aktualizace k dispozici aktualizace pro {panel}, nainstalujte ji. Na mnoha panelech obsahuje vlastní jádro prohlížeče. Pokud aktualizace není k dispozici nebo se přehled stále nezobrazuje, vyberte níže „Zeptat se vývojáře“.",
           "panel_identity_changed": "Home Assistant nemohl potvrdit, že se připojil k panelu {panel}. Než znovu zvolíte Odeslat, zkontrolujte adresu panelu v Panel Assistant.",
           "panel_build_changed": "Aplikace na panelu {panel} se během nastavování změnila. Počkejte, až se aktualizace dokončí. Pokud je tato oprava stále otevřená, znovu zvolte Odeslat.",
           "panel_app_unmanaged": "Home Assistant cannot finish setup with the app running on {panel}. If Repairs also says that {panel} still runs the old app, follow that Repair first. Otherwise, choose Ask the developer below.",
@@ -4068,7 +4068,7 @@
     "after_failure": {
       "options": {
         "try_again": "Zkusit znovu",
-        "support": "Ask the developer"
+        "support": "Zeptat se vývojáře"
       }
     },
     "how_to_report": {

@@ -163,7 +163,7 @@
     "progress": {
       "authorize_adb": "請查看位址為 {address} 的面板畫面，勾選「**一律允許這部電腦**」，再點選「**允許**」。Android 可能會將 Home Assistant 顯示為一部電腦。如果你有多個面板，請找出顯示這項要求的面板。\n\n授權後，Home Assistant 就能安裝和更新面板上的應用程式，面板也會記住這項授權。日後若要撤銷授權，在大多數面板上都可以開啟「**開發人員選項**」，選取「**撤銷 USB 偵錯授權**」。\n\n面板一允許，Home Assistant 就會自動繼續。",
       "installing": "Installing Panel Assistant on {address}. This carries on by itself; if you close this dialog, the install keeps running, and adding the same address again finishes it.\n\nIf the panel asks \"Send app for a security check?\", tap one of its buttons on the panel. The install waits until you do.",
-      "updating_webview": "正在更新位址 {address} 的面板瀏覽器引擎。這最多需要兩分鐘，作業會自動繼續。",
+      "updating_webview": "正在更新位址為 {address} 的面板上的瀏覽器引擎。此程序會自動繼續，可能需要幾分鐘。",
       "panel_setup": "接著請完成面板設定。設定頁面會顯示在面板本身的畫面上。你也可以從與面板位於同一網路的裝置，開啟這裡的[設定頁面]({setup_url})。\n\n面板設定一完成，這項作業就會自動繼續。"
     },
     "error": {
@@ -1899,7 +1899,7 @@
           "retry_credential_changed": "自上次嘗試以來，Home Assistant 用來連線至面板的金鑰已變更，因此無法繼續這次重試。請前往「設定」→「裝置與服務」重新新增面板。如果面板要求授權，請在面板上允許 Home Assistant 連線。",
           "retry_panel_ambiguous": "Home Assistant 無法確認面板上的 Panel Assistant 應用程式是否為上次嘗試時的版本，因此未開始新的安裝作業。請在面板上開啟 Panel Assistant，然後前往「設定」→「裝置與服務」重新新增面板。",
           "retry_cannot_prove_safe": "Home Assistant 未能完成安全重試所需的所有檢查。請確認面板已開機並連上你的網路，而且 Home Assistant 可以連上網際網路，然後再試一次。",
-          "retry_update_unavailable": "面板的更新控制項無法使用。請前往「設定」→「裝置與服務」，開啟 Panel Assistant，重新載入這台面板，然後再試一次。",
+          "retry_update_unavailable": "面板的更新控制項無法使用，因此未傳送更新。請確認面板已開機並連上您的網路，然後再試一次。如果再次出現此訊息，請前往「設定」→「裝置與服務」，開啟 Panel Assistant 並重新載入這台面板。",
           "retry_finalization": "應用程式已準備就緒，但 Home Assistant 未能完成新增面板的作業。請完成面板上顯示的所有設定步驟，然後再試一次。",
           "retry_failed": "The retry failed. To read the details, select Submit, then Ask the developer and Manual.",
           "retry_failed_reason": "{retry_reason} 如果重試無法解決問題，請選取「傳送」，再選取「清除錯誤」。",
@@ -1960,7 +1960,7 @@
           "retry_credential_changed": "自上次嘗試以來，Home Assistant 用來連線至面板的金鑰已變更，因此無法繼續這次重試。請前往「設定」→「裝置與服務」重新新增面板。如果面板要求授權，請在面板上允許 Home Assistant 連線。",
           "retry_panel_ambiguous": "Home Assistant 無法確認面板上的 Panel Assistant 應用程式是否為上次嘗試時的版本，因此未開始新的安裝作業。請在面板上開啟 Panel Assistant，然後前往「設定」→「裝置與服務」重新新增面板。",
           "retry_cannot_prove_safe": "Home Assistant 未能完成安全重試所需的所有檢查。請確認面板已開機並連上你的網路，而且 Home Assistant 可以連上網際網路，然後再試一次。",
-          "retry_update_unavailable": "面板的更新控制項無法使用。請前往「設定」→「裝置與服務」，開啟 Panel Assistant，重新載入這台面板，然後再試一次。",
+          "retry_update_unavailable": "面板的更新控制項無法使用，因此未傳送更新。請確認面板已開機並連上您的網路，然後再試一次。如果再次出現此訊息，請前往「設定」→「裝置與服務」，開啟 Panel Assistant 並重新載入這台面板。",
           "retry_finalization": "應用程式已準備就緒，但 Home Assistant 未能完成新增面板的作業。請完成面板上顯示的所有設定步驟，然後再試一次。",
           "retry_failed": "The retry failed. To read the details, select Submit, then Ask the developer and Manual.",
           "retry_failed_reason": "{retry_reason} 如果重試無法解決問題，請選取「傳送」，再選取「清除錯誤」。",
@@ -2021,7 +2021,7 @@
           "retry_credential_changed": "自上次嘗試以來，Home Assistant 用來連線至面板的金鑰已變更，因此無法繼續這次重試。請前往「設定」→「裝置與服務」重新新增面板。如果面板要求授權，請在面板上允許 Home Assistant 連線。",
           "retry_panel_ambiguous": "Home Assistant 無法確認面板上的 Panel Assistant 應用程式是否為上次嘗試時的版本，因此未開始新的安裝作業。請在面板上開啟 Panel Assistant，然後前往「設定」→「裝置與服務」重新新增面板。",
           "retry_cannot_prove_safe": "Home Assistant 未能完成安全重試所需的所有檢查。請確認面板已開機並連上你的網路，而且 Home Assistant 可以連上網際網路，然後再試一次。",
-          "retry_update_unavailable": "面板的更新控制項無法使用。請前往「設定」→「裝置與服務」，開啟 Panel Assistant，重新載入這台面板，然後再試一次。",
+          "retry_update_unavailable": "面板的更新控制項無法使用，因此未傳送更新。請確認面板已開機並連上您的網路，然後再試一次。如果再次出現此訊息，請前往「設定」→「裝置與服務」，開啟 Panel Assistant 並重新載入這台面板。",
           "retry_finalization": "應用程式已準備就緒，但 Home Assistant 未能完成新增面板的作業。請完成面板上顯示的所有設定步驟，然後再試一次。",
           "retry_failed": "The retry failed. To read the details, select Submit, then Ask the developer and Manual.",
           "retry_failed_reason": "{retry_reason} 如果重試無法解決問題，請選取「傳送」，再選取「清除錯誤」。",
@@ -2082,7 +2082,7 @@
           "retry_credential_changed": "自上次嘗試以來，Home Assistant 用來連線至面板的金鑰已變更，因此無法繼續這次重試。請前往「設定」→「裝置與服務」重新新增面板。如果面板要求授權，請在面板上允許 Home Assistant 連線。",
           "retry_panel_ambiguous": "Home Assistant 無法確認面板上的 Panel Assistant 應用程式是否為上次嘗試時的版本，因此未開始新的安裝作業。請在面板上開啟 Panel Assistant，然後前往「設定」→「裝置與服務」重新新增面板。",
           "retry_cannot_prove_safe": "Home Assistant 未能完成安全重試所需的所有檢查。請確認面板已開機並連上你的網路，而且 Home Assistant 可以連上網際網路，然後再試一次。",
-          "retry_update_unavailable": "面板的更新控制項無法使用。請前往「設定」→「裝置與服務」，開啟 Panel Assistant，重新載入這台面板，然後再試一次。",
+          "retry_update_unavailable": "面板的更新控制項無法使用，因此未傳送更新。請確認面板已開機並連上您的網路，然後再試一次。如果再次出現此訊息，請前往「設定」→「裝置與服務」，開啟 Panel Assistant 並重新載入這台面板。",
           "retry_finalization": "應用程式已準備就緒，但 Home Assistant 未能完成新增面板的作業。請完成面板上顯示的所有設定步驟，然後再試一次。",
           "retry_failed": "The retry failed. To read the details, select Submit, then Ask the developer and Manual.",
           "retry_failed_reason": "{retry_reason} 如果重試無法解決問題，請選取「傳送」，再選取「清除錯誤」。",
@@ -2143,7 +2143,7 @@
           "retry_credential_changed": "自上次嘗試以來，Home Assistant 用來連線至面板的金鑰已變更，因此無法繼續這次重試。請前往「設定」→「裝置與服務」重新新增面板。如果面板要求授權，請在面板上允許 Home Assistant 連線。",
           "retry_panel_ambiguous": "Home Assistant 無法確認面板上的 Panel Assistant 應用程式是否為上次嘗試時的版本，因此未開始新的安裝作業。請在面板上開啟 Panel Assistant，然後前往「設定」→「裝置與服務」重新新增面板。",
           "retry_cannot_prove_safe": "Home Assistant 未能完成安全重試所需的所有檢查。請確認面板已開機並連上你的網路，而且 Home Assistant 可以連上網際網路，然後再試一次。",
-          "retry_update_unavailable": "面板的更新控制項無法使用。請前往「設定」→「裝置與服務」，開啟 Panel Assistant，重新載入這台面板，然後再試一次。",
+          "retry_update_unavailable": "面板的更新控制項無法使用，因此未傳送更新。請確認面板已開機並連上您的網路，然後再試一次。如果再次出現此訊息，請前往「設定」→「裝置與服務」，開啟 Panel Assistant 並重新載入這台面板。",
           "retry_finalization": "應用程式已準備就緒，但 Home Assistant 未能完成新增面板的作業。請完成面板上顯示的所有設定步驟，然後再試一次。",
           "retry_failed": "The retry failed. To read the details, select Submit, then Ask the developer and Manual.",
           "retry_failed_reason": "{retry_reason} 如果重試無法解決問題，請選取「傳送」，再選取「清除錯誤」。",
@@ -2204,7 +2204,7 @@
           "retry_credential_changed": "自上次嘗試以來，Home Assistant 用來連線至面板的金鑰已變更，因此無法繼續這次重試。請前往「設定」→「裝置與服務」重新新增面板。如果面板要求授權，請在面板上允許 Home Assistant 連線。",
           "retry_panel_ambiguous": "Home Assistant 無法確認面板上的 Panel Assistant 應用程式是否為上次嘗試時的版本，因此未開始新的安裝作業。請在面板上開啟 Panel Assistant，然後前往「設定」→「裝置與服務」重新新增面板。",
           "retry_cannot_prove_safe": "Home Assistant 未能完成安全重試所需的所有檢查。請確認面板已開機並連上你的網路，而且 Home Assistant 可以連上網際網路，然後再試一次。",
-          "retry_update_unavailable": "面板的更新控制項無法使用。請前往「設定」→「裝置與服務」，開啟 Panel Assistant，重新載入這台面板，然後再試一次。",
+          "retry_update_unavailable": "面板的更新控制項無法使用，因此未傳送更新。請確認面板已開機並連上您的網路，然後再試一次。如果再次出現此訊息，請前往「設定」→「裝置與服務」，開啟 Panel Assistant 並重新載入這台面板。",
           "retry_finalization": "應用程式已準備就緒，但 Home Assistant 未能完成新增面板的作業。請完成面板上顯示的所有設定步驟，然後再試一次。",
           "retry_failed": "The retry failed. To read the details, select Submit, then Ask the developer and Manual.",
           "retry_failed_reason": "{retry_reason} 如果重試無法解決問題，請選取「傳送」，再選取「清除錯誤」。",
@@ -2265,7 +2265,7 @@
           "retry_credential_changed": "自上次嘗試以來，Home Assistant 用來連線至面板的金鑰已變更，因此無法繼續這次重試。請前往「設定」→「裝置與服務」重新新增面板。如果面板要求授權，請在面板上允許 Home Assistant 連線。",
           "retry_panel_ambiguous": "Home Assistant 無法確認面板上的 Panel Assistant 應用程式是否為上次嘗試時的版本，因此未開始新的安裝作業。請在面板上開啟 Panel Assistant，然後前往「設定」→「裝置與服務」重新新增面板。",
           "retry_cannot_prove_safe": "Home Assistant 未能完成安全重試所需的所有檢查。請確認面板已開機並連上你的網路，而且 Home Assistant 可以連上網際網路，然後再試一次。",
-          "retry_update_unavailable": "面板的更新控制項無法使用。請前往「設定」→「裝置與服務」，開啟 Panel Assistant，重新載入這台面板，然後再試一次。",
+          "retry_update_unavailable": "面板的更新控制項無法使用，因此未傳送更新。請確認面板已開機並連上您的網路，然後再試一次。如果再次出現此訊息，請前往「設定」→「裝置與服務」，開啟 Panel Assistant 並重新載入這台面板。",
           "retry_finalization": "應用程式已準備就緒，但 Home Assistant 未能完成新增面板的作業。請完成面板上顯示的所有設定步驟，然後再試一次。",
           "retry_failed": "The retry failed. To read the details, select Submit, then Ask the developer and Manual.",
           "retry_failed_reason": "{retry_reason} 如果重試無法解決問題，請選取「傳送」，再選取「清除錯誤」。",
@@ -2326,7 +2326,7 @@
           "retry_credential_changed": "自上次嘗試以來，Home Assistant 用來連線至面板的金鑰已變更，因此無法繼續這次重試。請前往「設定」→「裝置與服務」重新新增面板。如果面板要求授權，請在面板上允許 Home Assistant 連線。",
           "retry_panel_ambiguous": "Home Assistant 無法確認面板上的 Panel Assistant 應用程式是否為上次嘗試時的版本，因此未開始新的安裝作業。請在面板上開啟 Panel Assistant，然後前往「設定」→「裝置與服務」重新新增面板。",
           "retry_cannot_prove_safe": "Home Assistant 未能完成安全重試所需的所有檢查。請確認面板已開機並連上你的網路，而且 Home Assistant 可以連上網際網路，然後再試一次。",
-          "retry_update_unavailable": "面板的更新控制項無法使用。請前往「設定」→「裝置與服務」，開啟 Panel Assistant，重新載入這台面板，然後再試一次。",
+          "retry_update_unavailable": "面板的更新控制項無法使用，因此未傳送更新。請確認面板已開機並連上您的網路，然後再試一次。如果再次出現此訊息，請前往「設定」→「裝置與服務」，開啟 Panel Assistant 並重新載入這台面板。",
           "retry_finalization": "應用程式已準備就緒，但 Home Assistant 未能完成新增面板的作業。請完成面板上顯示的所有設定步驟，然後再試一次。",
           "retry_failed": "The retry failed. To read the details, select Submit, then Ask the developer and Manual.",
           "retry_failed_reason": "{retry_reason} 如果重試無法解決問題，請選取「傳送」，再選取「清除錯誤」。",
@@ -2387,7 +2387,7 @@
           "retry_credential_changed": "自上次嘗試以來，Home Assistant 用來連線至面板的金鑰已變更，因此無法繼續這次重試。請前往「設定」→「裝置與服務」重新新增面板。如果面板要求授權，請在面板上允許 Home Assistant 連線。",
           "retry_panel_ambiguous": "Home Assistant 無法確認面板上的 Panel Assistant 應用程式是否為上次嘗試時的版本，因此未開始新的安裝作業。請在面板上開啟 Panel Assistant，然後前往「設定」→「裝置與服務」重新新增面板。",
           "retry_cannot_prove_safe": "Home Assistant 未能完成安全重試所需的所有檢查。請確認面板已開機並連上你的網路，而且 Home Assistant 可以連上網際網路，然後再試一次。",
-          "retry_update_unavailable": "面板的更新控制項無法使用。請前往「設定」→「裝置與服務」，開啟 Panel Assistant，重新載入這台面板，然後再試一次。",
+          "retry_update_unavailable": "面板的更新控制項無法使用，因此未傳送更新。請確認面板已開機並連上您的網路，然後再試一次。如果再次出現此訊息，請前往「設定」→「裝置與服務」，開啟 Panel Assistant 並重新載入這台面板。",
           "retry_finalization": "應用程式已準備就緒，但 Home Assistant 未能完成新增面板的作業。請完成面板上顯示的所有設定步驟，然後再試一次。",
           "retry_failed": "The retry failed. To read the details, select Submit, then Ask the developer and Manual.",
           "retry_failed_reason": "{retry_reason} 如果重試無法解決問題，請選取「傳送」，再選取「清除錯誤」。",
@@ -2470,7 +2470,7 @@
           "retry_credential_changed": "自上次嘗試以來，Home Assistant 用來連線至面板的金鑰已變更，因此無法繼續這次重試。請前往「設定」→「裝置與服務」重新新增面板。如果面板要求授權，請在面板上允許 Home Assistant 連線。",
           "retry_panel_ambiguous": "Home Assistant 無法確認面板上的 Panel Assistant 應用程式是否為上次嘗試時的版本，因此未開始新的安裝作業。請在面板上開啟 Panel Assistant，然後前往「設定」→「裝置與服務」重新新增面板。",
           "retry_cannot_prove_safe": "Home Assistant 未能完成安全重試所需的所有檢查。請確認面板已開機並連上你的網路，而且 Home Assistant 可以連上網際網路，然後再試一次。",
-          "retry_update_unavailable": "面板的更新控制項無法使用。請前往「設定」→「裝置與服務」，開啟 Panel Assistant，重新載入這台面板，然後再試一次。",
+          "retry_update_unavailable": "面板的更新控制項無法使用，因此未傳送更新。請確認面板已開機並連上您的網路，然後再試一次。如果再次出現此訊息，請前往「設定」→「裝置與服務」，開啟 Panel Assistant 並重新載入這台面板。",
           "retry_finalization": "應用程式已準備就緒，但 Home Assistant 未能完成新增面板的作業。請完成面板上顯示的所有設定步驟，然後再試一次。",
           "retry_failed": "The retry failed. To read the details, select Submit, then Ask the developer and Manual.",
           "retry_failed_reason": "{retry_reason} 如果重試無法解決問題，請選取「傳送」，再選取「清除錯誤」。",
@@ -2572,7 +2572,7 @@
           "retry_credential_changed": "自上次嘗試以來，Home Assistant 用來連線至面板的金鑰已變更，因此無法繼續這次重試。請前往「設定」→「裝置與服務」重新新增面板。如果面板要求授權，請在面板上允許 Home Assistant 連線。",
           "retry_panel_ambiguous": "Home Assistant 無法確認面板上的 Panel Assistant 應用程式是否為上次嘗試時的版本，因此未開始新的安裝作業。請在面板上開啟 Panel Assistant，然後前往「設定」→「裝置與服務」重新新增面板。",
           "retry_cannot_prove_safe": "Home Assistant 未能完成安全重試所需的所有檢查。請確認面板已開機並連上你的網路，而且 Home Assistant 可以連上網際網路，然後再試一次。",
-          "retry_update_unavailable": "面板的更新控制項無法使用。請前往「設定」→「裝置與服務」，開啟 Panel Assistant，重新載入這台面板，然後再試一次。",
+          "retry_update_unavailable": "面板的更新控制項無法使用，因此未傳送更新。請確認面板已開機並連上您的網路，然後再試一次。如果再次出現此訊息，請前往「設定」→「裝置與服務」，開啟 Panel Assistant 並重新載入這台面板。",
           "retry_finalization": "應用程式已準備就緒，但 Home Assistant 未能完成新增面板的作業。請完成面板上顯示的所有設定步驟，然後再試一次。",
           "retry_failed": "The retry failed. To read the details, select Submit, then Ask the developer and Manual.",
           "retry_failed_reason": "{retry_reason} 如果重試無法解決問題，請選取「傳送」，再選取「清除錯誤」。",
@@ -2674,7 +2674,7 @@
           "retry_credential_changed": "自上次嘗試以來，Home Assistant 用來連線至面板的金鑰已變更，因此無法繼續這次重試。請前往「設定」→「裝置與服務」重新新增面板。如果面板要求授權，請在面板上允許 Home Assistant 連線。",
           "retry_panel_ambiguous": "Home Assistant 無法確認面板上的 Panel Assistant 應用程式是否為上次嘗試時的版本，因此未開始新的安裝作業。請在面板上開啟 Panel Assistant，然後前往「設定」→「裝置與服務」重新新增面板。",
           "retry_cannot_prove_safe": "Home Assistant 未能完成安全重試所需的所有檢查。請確認面板已開機並連上你的網路，而且 Home Assistant 可以連上網際網路，然後再試一次。",
-          "retry_update_unavailable": "面板的更新控制項無法使用。請前往「設定」→「裝置與服務」，開啟 Panel Assistant，重新載入這台面板，然後再試一次。",
+          "retry_update_unavailable": "面板的更新控制項無法使用，因此未傳送更新。請確認面板已開機並連上您的網路，然後再試一次。如果再次出現此訊息，請前往「設定」→「裝置與服務」，開啟 Panel Assistant 並重新載入這台面板。",
           "retry_finalization": "應用程式已準備就緒，但 Home Assistant 未能完成新增面板的作業。請完成面板上顯示的所有設定步驟，然後再試一次。",
           "retry_failed": "The retry failed. To read the details, select Submit, then Ask the developer and Manual.",
           "retry_failed_reason": "{retry_reason} 如果重試無法解決問題，請選取「傳送」，再選取「清除錯誤」。",
@@ -2776,7 +2776,7 @@
           "retry_credential_changed": "自上次嘗試以來，Home Assistant 用來連線至面板的金鑰已變更，因此無法繼續這次重試。請前往「設定」→「裝置與服務」重新新增面板。如果面板要求授權，請在面板上允許 Home Assistant 連線。",
           "retry_panel_ambiguous": "Home Assistant 無法確認面板上的 Panel Assistant 應用程式是否為上次嘗試時的版本，因此未開始新的安裝作業。請在面板上開啟 Panel Assistant，然後前往「設定」→「裝置與服務」重新新增面板。",
           "retry_cannot_prove_safe": "Home Assistant 未能完成安全重試所需的所有檢查。請確認面板已開機並連上你的網路，而且 Home Assistant 可以連上網際網路，然後再試一次。",
-          "retry_update_unavailable": "面板的更新控制項無法使用。請前往「設定」→「裝置與服務」，開啟 Panel Assistant，重新載入這台面板，然後再試一次。",
+          "retry_update_unavailable": "面板的更新控制項無法使用，因此未傳送更新。請確認面板已開機並連上您的網路，然後再試一次。如果再次出現此訊息，請前往「設定」→「裝置與服務」，開啟 Panel Assistant 並重新載入這台面板。",
           "retry_finalization": "應用程式已準備就緒，但 Home Assistant 未能完成新增面板的作業。請完成面板上顯示的所有設定步驟，然後再試一次。",
           "retry_failed": "The retry failed. To read the details, select Submit, then Ask the developer and Manual.",
           "retry_failed_reason": "{retry_reason} 如果重試無法解決問題，請選取「傳送」，再選取「清除錯誤」。",
@@ -2866,7 +2866,7 @@
           "retry_credential_changed": "自上次嘗試以來，Home Assistant 用來連線至面板的金鑰已變更，因此無法繼續這次重試。請前往「設定」→「裝置與服務」重新新增面板。如果面板要求授權，請在面板上允許 Home Assistant 連線。",
           "retry_panel_ambiguous": "Home Assistant 無法確認面板上的 Panel Assistant 應用程式是否為上次嘗試時的版本，因此未開始新的安裝作業。請在面板上開啟 Panel Assistant，然後前往「設定」→「裝置與服務」重新新增面板。",
           "retry_cannot_prove_safe": "Home Assistant 未能完成安全重試所需的所有檢查。請確認面板已開機並連上你的網路，而且 Home Assistant 可以連上網際網路，然後再試一次。",
-          "retry_update_unavailable": "面板的更新控制項無法使用。請前往「設定」→「裝置與服務」，開啟 Panel Assistant，重新載入這台面板，然後再試一次。",
+          "retry_update_unavailable": "面板的更新控制項無法使用，因此未傳送更新。請確認面板已開機並連上您的網路，然後再試一次。如果再次出現此訊息，請前往「設定」→「裝置與服務」，開啟 Panel Assistant 並重新載入這台面板。",
           "retry_finalization": "應用程式已準備就緒，但 Home Assistant 未能完成新增面板的作業。請完成面板上顯示的所有設定步驟，然後再試一次。",
           "retry_failed": "The retry failed. To read the details, select Submit, then Ask the developer and Manual.",
           "retry_failed_reason": "{retry_reason} 如果重試無法解決問題，請選取「傳送」，再選取「清除錯誤」。",
@@ -3222,7 +3222,7 @@
           "retry_credential_changed": "自上次嘗試以來，Home Assistant 用來連線至面板的金鑰已變更，因此無法繼續這次重試。請前往「設定」→「裝置與服務」重新新增面板。如果面板要求授權，請在面板上允許 Home Assistant 連線。",
           "retry_panel_ambiguous": "Home Assistant 無法確認面板上的 Panel Assistant 應用程式是否為上次嘗試時的版本，因此未開始新的安裝作業。請在面板上開啟 Panel Assistant，然後前往「設定」→「裝置與服務」重新新增面板。",
           "retry_cannot_prove_safe": "Home Assistant 未能完成安全重試所需的所有檢查。請確認面板已開機並連上你的網路，而且 Home Assistant 可以連上網際網路，然後再試一次。",
-          "retry_update_unavailable": "面板的更新控制項無法使用。請前往「設定」→「裝置與服務」，開啟 Panel Assistant，重新載入這台面板，然後再試一次。",
+          "retry_update_unavailable": "面板的更新控制項無法使用，因此未傳送更新。請確認面板已開機並連上您的網路，然後再試一次。如果再次出現此訊息，請前往「設定」→「裝置與服務」，開啟 Panel Assistant 並重新載入這台面板。",
           "retry_finalization": "應用程式已準備就緒，但 Home Assistant 未能完成新增面板的作業。請完成面板上顯示的所有設定步驟，然後再試一次。",
           "retry_failed": "The retry failed. To read the details, select Submit, then Ask the developer and Manual.",
           "retry_failed_reason": "{retry_reason} 如果重試無法解決問題，請選取「傳送」，再選取「清除錯誤」。",
@@ -3542,12 +3542,12 @@
             }
           },
           "browser_engine": {
-            "title": "The panel's browser engine is too old",
-            "description": "Setup on {panel} cannot finish because its built-in browser engine ({webview}) is too old to open your dashboard. Panel Assistant could not update that engine.\n\nTo fix:\n1. Read [the Repairs help]({learn_more_url}).\n2. If **Settings** > **Updates** offers an update for {panel}, install it. On many panels the update brings a browser engine of its own.\n3. When the dashboard appears on {panel}, choose the option to finish setup now if this Repair is still open.\n4. If there is no update, or the dashboard still does not appear, choose Ask the developer.\n\n[Learn more]({learn_more_url})",
+            "title": "面板的瀏覽器引擎版本過舊",
+            "description": "{panel} 的內建瀏覽器引擎（{webview}）版本過舊，無法開啟您的儀表板，因此無法完成設定。Panel Assistant 無法更新該引擎。\n\n解決方法：\n1. 閱讀[修復說明]({learn_more_url})。\n2. 如果 **設定** > **更新** 中有適用於 {panel} 的更新，請安裝。許多面板的更新會隨附瀏覽器引擎。\n3. 當 {panel} 上顯示儀表板時，如果此修復項目仍開啟，請選擇「立即完成設定」。\n4. 如果沒有可用的更新，或儀表板仍未顯示，請選擇「詢問開發者」。\n\n[深入瞭解]({learn_more_url})",
             "menu_options": {
               "confirm_setup": "立即完成設定",
               "stop_asking": "不再詢問",
-              "support": "Ask the developer"
+              "support": "詢問開發者"
             }
           },
           "confirm_setup": {
@@ -3597,7 +3597,7 @@
           "panel_not_loaded": "Home Assistant 尚未載入 {panel}。請在「設定」→「裝置與服務」中確認這台面板的 Panel Assistant 已啟用並完成載入，再次選取「傳送」。",
           "panel_unreachable": "Home Assistant 無法連到 {panel}。請確認面板已開機並連上網路，再次選取「傳送」。",
           "panel_setup_incomplete": "{panel} 上的設定仍在進行。先在面板上完成設定。如果這項修復事項仍未關閉，再次選取「傳送」。",
-          "panel_browser_engine": "Setup on {panel} cannot finish because its built-in browser engine (WebView) is too old to open your dashboard. If Settings > Updates offers an update for {panel}, install it: on many panels it brings a browser engine of its own. If there is none, or the dashboard still does not appear, choose Ask the developer below.",
+          "panel_browser_engine": "{panel} 的內建瀏覽器引擎（WebView）版本過舊，無法開啟您的儀表板，因此無法完成設定。如果「設定 > 更新」中有適用於 {panel} 的更新，請安裝。許多面板的更新會隨附瀏覽器引擎。如果沒有可用的更新，或儀表板仍未顯示，請選擇下方的「詢問開發者」。",
           "panel_identity_changed": "Home Assistant 無法確認連到的是 {panel}。請先在 Panel Assistant 中檢查面板位址，再次選取「傳送」。",
           "panel_build_changed": "設定期間，{panel} 上的應用程式發生變更。請等更新完成，如果這項修復事項仍未關閉，再次選取「傳送」。",
           "panel_app_unmanaged": "Home Assistant cannot finish setup with the app running on {panel}. If Repairs also says that {panel} still runs the old app, follow that Repair first. Otherwise, choose Ask the developer below.",
@@ -4068,7 +4068,7 @@
     "after_failure": {
       "options": {
         "try_again": "重試",
-        "support": "Ask the developer"
+        "support": "詢問開發者"
       }
     },
     "how_to_report": {

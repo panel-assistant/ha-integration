@@ -163,7 +163,7 @@
     "progress": {
       "authorize_adb": "Katso osoitteessa {address} olevan paneelin näyttöä. Valitse **Salli aina tältä tietokoneelta** ja napauta sitten **Salli**. Android saattaa kutsua Home Assistantia tietokoneeksi. Jos sinulla on useita paneeleita, etsi se, jonka näytössä tämä pyyntö näkyy.\n\nTällä luvalla Home Assistant voi asentaa paneelin sovelluksen ja päivittää sen. Paneeli muistaa luvan. Useimmissa paneeleissa voit perua luvan myöhemmin avaamalla **Kehittäjäasetukset** ja valitsemalla **Peru USB-virheenkorjauksen valtuutukset**.\n\nHome Assistant jatkaa automaattisesti, kun paneeli antaa luvan.",
       "installing": "Installing Panel Assistant on {address}. This carries on by itself; if you close this dialog, the install keeps running, and adding the same address again finishes it.\n\nIf the panel asks \"Send app for a security check?\", tap one of its buttons on the panel. The install waits until you do.",
-      "updating_webview": "Päivitetään paneelin selainmoottoria osoitteessa {address}. Tämä kestää enintään kaksi minuuttia ja etenee automaattisesti.",
+      "updating_webview": "Osoitteessa {address} olevan paneelin selainmoottoria päivitetään. Päivitys jatkuu automaattisesti ja voi kestää useita minuutteja.",
       "panel_setup": "Viimeistele nyt paneelin käyttöönotto. Käyttöönottosivu näkyy paneelin omalla näytöllä. Voit myös avata [käyttöönottosivun]({setup_url}) tästä, kun laitteesi on samassa verkossa kuin paneeli.\n\nTämä vaihe jatkuu automaattisesti heti, kun paneelin käyttöönotto on valmis."
     },
     "error": {
@@ -1899,7 +1899,7 @@
           "retry_credential_changed": "Avain, jolla Home Assistant muodostaa yhteyden paneeleihin, on vaihtunut edellisen yrityksen jälkeen. Siksi tätä yritystä ei voi jatkaa. Lisää paneeli uudelleen kohdassa Asetukset → Laitteet & palvelut ja anna Home Assistantille lupa paneelissa, jos paneeli pyytää sitä.",
           "retry_panel_ambiguous": "Home Assistant ei voinut varmistaa, että paneelin Panel Assistant -sovelluksen versio on sama kuin edellisellä yrityksellä. Siksi uutta asennusta ei aloitettu. Avaa Panel Assistant paneelissa ja lisää paneeli sitten uudelleen kohdassa Asetukset → Laitteet & palvelut.",
           "retry_cannot_prove_safe": "Home Assistant ei voinut tehdä kaikkia turvalliseen uuteen yritykseen tarvittavia tarkistuksia. Tarkista, että paneeli on päällä ja yhdistetty verkkoosi ja että Home Assistantilla on internetyhteys. Yritä sitten uudelleen.",
-          "retry_update_unavailable": "Paneelin päivitystoiminto ei ole käytettävissä. Avaa Panel Assistant kohdassa Asetukset → Laitteet & palvelut, lataa tämä paneeli uudelleen ja yritä sitten uudestaan.",
+          "retry_update_unavailable": "Paneelin päivitystoiminto ei ole käytettävissä, joten päivitystä ei lähetetty. Tarkista, että paneeli on päällä ja yhdistetty verkkoosi, ja yritä uudelleen. Jos tämä viesti tulee uudelleen näkyviin, avaa Panel Assistant kohdassa Asetukset → Laitteet & palvelut ja lataa tämä paneeli uudelleen.",
           "retry_finalization": "Sovellus on valmis, mutta Home Assistant ei voinut viimeistellä paneelin lisäämistä. Jos paneelissa näkyy käyttöönottovaiheita, suorita ne loppuun. Yritä sitten uudelleen.",
           "retry_failed": "The retry failed. To read the details, select Submit, then Ask the developer and Manual.",
           "retry_failed_reason": "{retry_reason} Jos uudesta yrityksestä ei ole apua, valitse Lähetä ja sitten Poista virhe.",
@@ -1960,7 +1960,7 @@
           "retry_credential_changed": "Avain, jolla Home Assistant muodostaa yhteyden paneeleihin, on vaihtunut edellisen yrityksen jälkeen. Siksi tätä yritystä ei voi jatkaa. Lisää paneeli uudelleen kohdassa Asetukset → Laitteet & palvelut ja anna Home Assistantille lupa paneelissa, jos paneeli pyytää sitä.",
           "retry_panel_ambiguous": "Home Assistant ei voinut varmistaa, että paneelin Panel Assistant -sovelluksen versio on sama kuin edellisellä yrityksellä. Siksi uutta asennusta ei aloitettu. Avaa Panel Assistant paneelissa ja lisää paneeli sitten uudelleen kohdassa Asetukset → Laitteet & palvelut.",
           "retry_cannot_prove_safe": "Home Assistant ei voinut tehdä kaikkia turvalliseen uuteen yritykseen tarvittavia tarkistuksia. Tarkista, että paneeli on päällä ja yhdistetty verkkoosi ja että Home Assistantilla on internetyhteys. Yritä sitten uudelleen.",
-          "retry_update_unavailable": "Paneelin päivitystoiminto ei ole käytettävissä. Avaa Panel Assistant kohdassa Asetukset → Laitteet & palvelut, lataa tämä paneeli uudelleen ja yritä sitten uudestaan.",
+          "retry_update_unavailable": "Paneelin päivitystoiminto ei ole käytettävissä, joten päivitystä ei lähetetty. Tarkista, että paneeli on päällä ja yhdistetty verkkoosi, ja yritä uudelleen. Jos tämä viesti tulee uudelleen näkyviin, avaa Panel Assistant kohdassa Asetukset → Laitteet & palvelut ja lataa tämä paneeli uudelleen.",
           "retry_finalization": "Sovellus on valmis, mutta Home Assistant ei voinut viimeistellä paneelin lisäämistä. Jos paneelissa näkyy käyttöönottovaiheita, suorita ne loppuun. Yritä sitten uudelleen.",
           "retry_failed": "The retry failed. To read the details, select Submit, then Ask the developer and Manual.",
           "retry_failed_reason": "{retry_reason} Jos uudesta yrityksestä ei ole apua, valitse Lähetä ja sitten Poista virhe.",
@@ -2021,7 +2021,7 @@
           "retry_credential_changed": "Avain, jolla Home Assistant muodostaa yhteyden paneeleihin, on vaihtunut edellisen yrityksen jälkeen. Siksi tätä yritystä ei voi jatkaa. Lisää paneeli uudelleen kohdassa Asetukset → Laitteet & palvelut ja anna Home Assistantille lupa paneelissa, jos paneeli pyytää sitä.",
           "retry_panel_ambiguous": "Home Assistant ei voinut varmistaa, että paneelin Panel Assistant -sovelluksen versio on sama kuin edellisellä yrityksellä. Siksi uutta asennusta ei aloitettu. Avaa Panel Assistant paneelissa ja lisää paneeli sitten uudelleen kohdassa Asetukset → Laitteet & palvelut.",
           "retry_cannot_prove_safe": "Home Assistant ei voinut tehdä kaikkia turvalliseen uuteen yritykseen tarvittavia tarkistuksia. Tarkista, että paneeli on päällä ja yhdistetty verkkoosi ja että Home Assistantilla on internetyhteys. Yritä sitten uudelleen.",
-          "retry_update_unavailable": "Paneelin päivitystoiminto ei ole käytettävissä. Avaa Panel Assistant kohdassa Asetukset → Laitteet & palvelut, lataa tämä paneeli uudelleen ja yritä sitten uudestaan.",
+          "retry_update_unavailable": "Paneelin päivitystoiminto ei ole käytettävissä, joten päivitystä ei lähetetty. Tarkista, että paneeli on päällä ja yhdistetty verkkoosi, ja yritä uudelleen. Jos tämä viesti tulee uudelleen näkyviin, avaa Panel Assistant kohdassa Asetukset → Laitteet & palvelut ja lataa tämä paneeli uudelleen.",
           "retry_finalization": "Sovellus on valmis, mutta Home Assistant ei voinut viimeistellä paneelin lisäämistä. Jos paneelissa näkyy käyttöönottovaiheita, suorita ne loppuun. Yritä sitten uudelleen.",
           "retry_failed": "The retry failed. To read the details, select Submit, then Ask the developer and Manual.",
           "retry_failed_reason": "{retry_reason} Jos uudesta yrityksestä ei ole apua, valitse Lähetä ja sitten Poista virhe.",
@@ -2082,7 +2082,7 @@
           "retry_credential_changed": "Avain, jolla Home Assistant muodostaa yhteyden paneeleihin, on vaihtunut edellisen yrityksen jälkeen. Siksi tätä yritystä ei voi jatkaa. Lisää paneeli uudelleen kohdassa Asetukset → Laitteet & palvelut ja anna Home Assistantille lupa paneelissa, jos paneeli pyytää sitä.",
           "retry_panel_ambiguous": "Home Assistant ei voinut varmistaa, että paneelin Panel Assistant -sovelluksen versio on sama kuin edellisellä yrityksellä. Siksi uutta asennusta ei aloitettu. Avaa Panel Assistant paneelissa ja lisää paneeli sitten uudelleen kohdassa Asetukset → Laitteet & palvelut.",
           "retry_cannot_prove_safe": "Home Assistant ei voinut tehdä kaikkia turvalliseen uuteen yritykseen tarvittavia tarkistuksia. Tarkista, että paneeli on päällä ja yhdistetty verkkoosi ja että Home Assistantilla on internetyhteys. Yritä sitten uudelleen.",
-          "retry_update_unavailable": "Paneelin päivitystoiminto ei ole käytettävissä. Avaa Panel Assistant kohdassa Asetukset → Laitteet & palvelut, lataa tämä paneeli uudelleen ja yritä sitten uudestaan.",
+          "retry_update_unavailable": "Paneelin päivitystoiminto ei ole käytettävissä, joten päivitystä ei lähetetty. Tarkista, että paneeli on päällä ja yhdistetty verkkoosi, ja yritä uudelleen. Jos tämä viesti tulee uudelleen näkyviin, avaa Panel Assistant kohdassa Asetukset → Laitteet & palvelut ja lataa tämä paneeli uudelleen.",
           "retry_finalization": "Sovellus on valmis, mutta Home Assistant ei voinut viimeistellä paneelin lisäämistä. Jos paneelissa näkyy käyttöönottovaiheita, suorita ne loppuun. Yritä sitten uudelleen.",
           "retry_failed": "The retry failed. To read the details, select Submit, then Ask the developer and Manual.",
           "retry_failed_reason": "{retry_reason} Jos uudesta yrityksestä ei ole apua, valitse Lähetä ja sitten Poista virhe.",
@@ -2143,7 +2143,7 @@
           "retry_credential_changed": "Avain, jolla Home Assistant muodostaa yhteyden paneeleihin, on vaihtunut edellisen yrityksen jälkeen. Siksi tätä yritystä ei voi jatkaa. Lisää paneeli uudelleen kohdassa Asetukset → Laitteet & palvelut ja anna Home Assistantille lupa paneelissa, jos paneeli pyytää sitä.",
           "retry_panel_ambiguous": "Home Assistant ei voinut varmistaa, että paneelin Panel Assistant -sovelluksen versio on sama kuin edellisellä yrityksellä. Siksi uutta asennusta ei aloitettu. Avaa Panel Assistant paneelissa ja lisää paneeli sitten uudelleen kohdassa Asetukset → Laitteet & palvelut.",
           "retry_cannot_prove_safe": "Home Assistant ei voinut tehdä kaikkia turvalliseen uuteen yritykseen tarvittavia tarkistuksia. Tarkista, että paneeli on päällä ja yhdistetty verkkoosi ja että Home Assistantilla on internetyhteys. Yritä sitten uudelleen.",
-          "retry_update_unavailable": "Paneelin päivitystoiminto ei ole käytettävissä. Avaa Panel Assistant kohdassa Asetukset → Laitteet & palvelut, lataa tämä paneeli uudelleen ja yritä sitten uudestaan.",
+          "retry_update_unavailable": "Paneelin päivitystoiminto ei ole käytettävissä, joten päivitystä ei lähetetty. Tarkista, että paneeli on päällä ja yhdistetty verkkoosi, ja yritä uudelleen. Jos tämä viesti tulee uudelleen näkyviin, avaa Panel Assistant kohdassa Asetukset → Laitteet & palvelut ja lataa tämä paneeli uudelleen.",
           "retry_finalization": "Sovellus on valmis, mutta Home Assistant ei voinut viimeistellä paneelin lisäämistä. Jos paneelissa näkyy käyttöönottovaiheita, suorita ne loppuun. Yritä sitten uudelleen.",
           "retry_failed": "The retry failed. To read the details, select Submit, then Ask the developer and Manual.",
           "retry_failed_reason": "{retry_reason} Jos uudesta yrityksestä ei ole apua, valitse Lähetä ja sitten Poista virhe.",
@@ -2204,7 +2204,7 @@
           "retry_credential_changed": "Avain, jolla Home Assistant muodostaa yhteyden paneeleihin, on vaihtunut edellisen yrityksen jälkeen. Siksi tätä yritystä ei voi jatkaa. Lisää paneeli uudelleen kohdassa Asetukset → Laitteet & palvelut ja anna Home Assistantille lupa paneelissa, jos paneeli pyytää sitä.",
           "retry_panel_ambiguous": "Home Assistant ei voinut varmistaa, että paneelin Panel Assistant -sovelluksen versio on sama kuin edellisellä yrityksellä. Siksi uutta asennusta ei aloitettu. Avaa Panel Assistant paneelissa ja lisää paneeli sitten uudelleen kohdassa Asetukset → Laitteet & palvelut.",
           "retry_cannot_prove_safe": "Home Assistant ei voinut tehdä kaikkia turvalliseen uuteen yritykseen tarvittavia tarkistuksia. Tarkista, että paneeli on päällä ja yhdistetty verkkoosi ja että Home Assistantilla on internetyhteys. Yritä sitten uudelleen.",
-          "retry_update_unavailable": "Paneelin päivitystoiminto ei ole käytettävissä. Avaa Panel Assistant kohdassa Asetukset → Laitteet & palvelut, lataa tämä paneeli uudelleen ja yritä sitten uudestaan.",
+          "retry_update_unavailable": "Paneelin päivitystoiminto ei ole käytettävissä, joten päivitystä ei lähetetty. Tarkista, että paneeli on päällä ja yhdistetty verkkoosi, ja yritä uudelleen. Jos tämä viesti tulee uudelleen näkyviin, avaa Panel Assistant kohdassa Asetukset → Laitteet & palvelut ja lataa tämä paneeli uudelleen.",
           "retry_finalization": "Sovellus on valmis, mutta Home Assistant ei voinut viimeistellä paneelin lisäämistä. Jos paneelissa näkyy käyttöönottovaiheita, suorita ne loppuun. Yritä sitten uudelleen.",
           "retry_failed": "The retry failed. To read the details, select Submit, then Ask the developer and Manual.",
           "retry_failed_reason": "{retry_reason} Jos uudesta yrityksestä ei ole apua, valitse Lähetä ja sitten Poista virhe.",
@@ -2265,7 +2265,7 @@
           "retry_credential_changed": "Avain, jolla Home Assistant muodostaa yhteyden paneeleihin, on vaihtunut edellisen yrityksen jälkeen. Siksi tätä yritystä ei voi jatkaa. Lisää paneeli uudelleen kohdassa Asetukset → Laitteet & palvelut ja anna Home Assistantille lupa paneelissa, jos paneeli pyytää sitä.",
           "retry_panel_ambiguous": "Home Assistant ei voinut varmistaa, että paneelin Panel Assistant -sovelluksen versio on sama kuin edellisellä yrityksellä. Siksi uutta asennusta ei aloitettu. Avaa Panel Assistant paneelissa ja lisää paneeli sitten uudelleen kohdassa Asetukset → Laitteet & palvelut.",
           "retry_cannot_prove_safe": "Home Assistant ei voinut tehdä kaikkia turvalliseen uuteen yritykseen tarvittavia tarkistuksia. Tarkista, että paneeli on päällä ja yhdistetty verkkoosi ja että Home Assistantilla on internetyhteys. Yritä sitten uudelleen.",
-          "retry_update_unavailable": "Paneelin päivitystoiminto ei ole käytettävissä. Avaa Panel Assistant kohdassa Asetukset → Laitteet & palvelut, lataa tämä paneeli uudelleen ja yritä sitten uudestaan.",
+          "retry_update_unavailable": "Paneelin päivitystoiminto ei ole käytettävissä, joten päivitystä ei lähetetty. Tarkista, että paneeli on päällä ja yhdistetty verkkoosi, ja yritä uudelleen. Jos tämä viesti tulee uudelleen näkyviin, avaa Panel Assistant kohdassa Asetukset → Laitteet & palvelut ja lataa tämä paneeli uudelleen.",
           "retry_finalization": "Sovellus on valmis, mutta Home Assistant ei voinut viimeistellä paneelin lisäämistä. Jos paneelissa näkyy käyttöönottovaiheita, suorita ne loppuun. Yritä sitten uudelleen.",
           "retry_failed": "The retry failed. To read the details, select Submit, then Ask the developer and Manual.",
           "retry_failed_reason": "{retry_reason} Jos uudesta yrityksestä ei ole apua, valitse Lähetä ja sitten Poista virhe.",
@@ -2326,7 +2326,7 @@
           "retry_credential_changed": "Avain, jolla Home Assistant muodostaa yhteyden paneeleihin, on vaihtunut edellisen yrityksen jälkeen. Siksi tätä yritystä ei voi jatkaa. Lisää paneeli uudelleen kohdassa Asetukset → Laitteet & palvelut ja anna Home Assistantille lupa paneelissa, jos paneeli pyytää sitä.",
           "retry_panel_ambiguous": "Home Assistant ei voinut varmistaa, että paneelin Panel Assistant -sovelluksen versio on sama kuin edellisellä yrityksellä. Siksi uutta asennusta ei aloitettu. Avaa Panel Assistant paneelissa ja lisää paneeli sitten uudelleen kohdassa Asetukset → Laitteet & palvelut.",
           "retry_cannot_prove_safe": "Home Assistant ei voinut tehdä kaikkia turvalliseen uuteen yritykseen tarvittavia tarkistuksia. Tarkista, että paneeli on päällä ja yhdistetty verkkoosi ja että Home Assistantilla on internetyhteys. Yritä sitten uudelleen.",
-          "retry_update_unavailable": "Paneelin päivitystoiminto ei ole käytettävissä. Avaa Panel Assistant kohdassa Asetukset → Laitteet & palvelut, lataa tämä paneeli uudelleen ja yritä sitten uudestaan.",
+          "retry_update_unavailable": "Paneelin päivitystoiminto ei ole käytettävissä, joten päivitystä ei lähetetty. Tarkista, että paneeli on päällä ja yhdistetty verkkoosi, ja yritä uudelleen. Jos tämä viesti tulee uudelleen näkyviin, avaa Panel Assistant kohdassa Asetukset → Laitteet & palvelut ja lataa tämä paneeli uudelleen.",
           "retry_finalization": "Sovellus on valmis, mutta Home Assistant ei voinut viimeistellä paneelin lisäämistä. Jos paneelissa näkyy käyttöönottovaiheita, suorita ne loppuun. Yritä sitten uudelleen.",
           "retry_failed": "The retry failed. To read the details, select Submit, then Ask the developer and Manual.",
           "retry_failed_reason": "{retry_reason} Jos uudesta yrityksestä ei ole apua, valitse Lähetä ja sitten Poista virhe.",
@@ -2387,7 +2387,7 @@
           "retry_credential_changed": "Avain, jolla Home Assistant muodostaa yhteyden paneeleihin, on vaihtunut edellisen yrityksen jälkeen. Siksi tätä yritystä ei voi jatkaa. Lisää paneeli uudelleen kohdassa Asetukset → Laitteet & palvelut ja anna Home Assistantille lupa paneelissa, jos paneeli pyytää sitä.",
           "retry_panel_ambiguous": "Home Assistant ei voinut varmistaa, että paneelin Panel Assistant -sovelluksen versio on sama kuin edellisellä yrityksellä. Siksi uutta asennusta ei aloitettu. Avaa Panel Assistant paneelissa ja lisää paneeli sitten uudelleen kohdassa Asetukset → Laitteet & palvelut.",
           "retry_cannot_prove_safe": "Home Assistant ei voinut tehdä kaikkia turvalliseen uuteen yritykseen tarvittavia tarkistuksia. Tarkista, että paneeli on päällä ja yhdistetty verkkoosi ja että Home Assistantilla on internetyhteys. Yritä sitten uudelleen.",
-          "retry_update_unavailable": "Paneelin päivitystoiminto ei ole käytettävissä. Avaa Panel Assistant kohdassa Asetukset → Laitteet & palvelut, lataa tämä paneeli uudelleen ja yritä sitten uudestaan.",
+          "retry_update_unavailable": "Paneelin päivitystoiminto ei ole käytettävissä, joten päivitystä ei lähetetty. Tarkista, että paneeli on päällä ja yhdistetty verkkoosi, ja yritä uudelleen. Jos tämä viesti tulee uudelleen näkyviin, avaa Panel Assistant kohdassa Asetukset → Laitteet & palvelut ja lataa tämä paneeli uudelleen.",
           "retry_finalization": "Sovellus on valmis, mutta Home Assistant ei voinut viimeistellä paneelin lisäämistä. Jos paneelissa näkyy käyttöönottovaiheita, suorita ne loppuun. Yritä sitten uudelleen.",
           "retry_failed": "The retry failed. To read the details, select Submit, then Ask the developer and Manual.",
           "retry_failed_reason": "{retry_reason} Jos uudesta yrityksestä ei ole apua, valitse Lähetä ja sitten Poista virhe.",
@@ -2470,7 +2470,7 @@
           "retry_credential_changed": "Avain, jolla Home Assistant muodostaa yhteyden paneeleihin, on vaihtunut edellisen yrityksen jälkeen. Siksi tätä yritystä ei voi jatkaa. Lisää paneeli uudelleen kohdassa Asetukset → Laitteet & palvelut ja anna Home Assistantille lupa paneelissa, jos paneeli pyytää sitä.",
           "retry_panel_ambiguous": "Home Assistant ei voinut varmistaa, että paneelin Panel Assistant -sovelluksen versio on sama kuin edellisellä yrityksellä. Siksi uutta asennusta ei aloitettu. Avaa Panel Assistant paneelissa ja lisää paneeli sitten uudelleen kohdassa Asetukset → Laitteet & palvelut.",
           "retry_cannot_prove_safe": "Home Assistant ei voinut tehdä kaikkia turvalliseen uuteen yritykseen tarvittavia tarkistuksia. Tarkista, että paneeli on päällä ja yhdistetty verkkoosi ja että Home Assistantilla on internetyhteys. Yritä sitten uudelleen.",
-          "retry_update_unavailable": "Paneelin päivitystoiminto ei ole käytettävissä. Avaa Panel Assistant kohdassa Asetukset → Laitteet & palvelut, lataa tämä paneeli uudelleen ja yritä sitten uudestaan.",
+          "retry_update_unavailable": "Paneelin päivitystoiminto ei ole käytettävissä, joten päivitystä ei lähetetty. Tarkista, että paneeli on päällä ja yhdistetty verkkoosi, ja yritä uudelleen. Jos tämä viesti tulee uudelleen näkyviin, avaa Panel Assistant kohdassa Asetukset → Laitteet & palvelut ja lataa tämä paneeli uudelleen.",
           "retry_finalization": "Sovellus on valmis, mutta Home Assistant ei voinut viimeistellä paneelin lisäämistä. Jos paneelissa näkyy käyttöönottovaiheita, suorita ne loppuun. Yritä sitten uudelleen.",
           "retry_failed": "The retry failed. To read the details, select Submit, then Ask the developer and Manual.",
           "retry_failed_reason": "{retry_reason} Jos uudesta yrityksestä ei ole apua, valitse Lähetä ja sitten Poista virhe.",
@@ -2572,7 +2572,7 @@
           "retry_credential_changed": "Avain, jolla Home Assistant muodostaa yhteyden paneeleihin, on vaihtunut edellisen yrityksen jälkeen. Siksi tätä yritystä ei voi jatkaa. Lisää paneeli uudelleen kohdassa Asetukset → Laitteet & palvelut ja anna Home Assistantille lupa paneelissa, jos paneeli pyytää sitä.",
           "retry_panel_ambiguous": "Home Assistant ei voinut varmistaa, että paneelin Panel Assistant -sovelluksen versio on sama kuin edellisellä yrityksellä. Siksi uutta asennusta ei aloitettu. Avaa Panel Assistant paneelissa ja lisää paneeli sitten uudelleen kohdassa Asetukset → Laitteet & palvelut.",
           "retry_cannot_prove_safe": "Home Assistant ei voinut tehdä kaikkia turvalliseen uuteen yritykseen tarvittavia tarkistuksia. Tarkista, että paneeli on päällä ja yhdistetty verkkoosi ja että Home Assistantilla on internetyhteys. Yritä sitten uudelleen.",
-          "retry_update_unavailable": "Paneelin päivitystoiminto ei ole käytettävissä. Avaa Panel Assistant kohdassa Asetukset → Laitteet & palvelut, lataa tämä paneeli uudelleen ja yritä sitten uudestaan.",
+          "retry_update_unavailable": "Paneelin päivitystoiminto ei ole käytettävissä, joten päivitystä ei lähetetty. Tarkista, että paneeli on päällä ja yhdistetty verkkoosi, ja yritä uudelleen. Jos tämä viesti tulee uudelleen näkyviin, avaa Panel Assistant kohdassa Asetukset → Laitteet & palvelut ja lataa tämä paneeli uudelleen.",
           "retry_finalization": "Sovellus on valmis, mutta Home Assistant ei voinut viimeistellä paneelin lisäämistä. Jos paneelissa näkyy käyttöönottovaiheita, suorita ne loppuun. Yritä sitten uudelleen.",
           "retry_failed": "The retry failed. To read the details, select Submit, then Ask the developer and Manual.",
           "retry_failed_reason": "{retry_reason} Jos uudesta yrityksestä ei ole apua, valitse Lähetä ja sitten Poista virhe.",
@@ -2674,7 +2674,7 @@
           "retry_credential_changed": "Avain, jolla Home Assistant muodostaa yhteyden paneeleihin, on vaihtunut edellisen yrityksen jälkeen. Siksi tätä yritystä ei voi jatkaa. Lisää paneeli uudelleen kohdassa Asetukset → Laitteet & palvelut ja anna Home Assistantille lupa paneelissa, jos paneeli pyytää sitä.",
           "retry_panel_ambiguous": "Home Assistant ei voinut varmistaa, että paneelin Panel Assistant -sovelluksen versio on sama kuin edellisellä yrityksellä. Siksi uutta asennusta ei aloitettu. Avaa Panel Assistant paneelissa ja lisää paneeli sitten uudelleen kohdassa Asetukset → Laitteet & palvelut.",
           "retry_cannot_prove_safe": "Home Assistant ei voinut tehdä kaikkia turvalliseen uuteen yritykseen tarvittavia tarkistuksia. Tarkista, että paneeli on päällä ja yhdistetty verkkoosi ja että Home Assistantilla on internetyhteys. Yritä sitten uudelleen.",
-          "retry_update_unavailable": "Paneelin päivitystoiminto ei ole käytettävissä. Avaa Panel Assistant kohdassa Asetukset → Laitteet & palvelut, lataa tämä paneeli uudelleen ja yritä sitten uudestaan.",
+          "retry_update_unavailable": "Paneelin päivitystoiminto ei ole käytettävissä, joten päivitystä ei lähetetty. Tarkista, että paneeli on päällä ja yhdistetty verkkoosi, ja yritä uudelleen. Jos tämä viesti tulee uudelleen näkyviin, avaa Panel Assistant kohdassa Asetukset → Laitteet & palvelut ja lataa tämä paneeli uudelleen.",
           "retry_finalization": "Sovellus on valmis, mutta Home Assistant ei voinut viimeistellä paneelin lisäämistä. Jos paneelissa näkyy käyttöönottovaiheita, suorita ne loppuun. Yritä sitten uudelleen.",
           "retry_failed": "The retry failed. To read the details, select Submit, then Ask the developer and Manual.",
           "retry_failed_reason": "{retry_reason} Jos uudesta yrityksestä ei ole apua, valitse Lähetä ja sitten Poista virhe.",
@@ -2776,7 +2776,7 @@
           "retry_credential_changed": "Avain, jolla Home Assistant muodostaa yhteyden paneeleihin, on vaihtunut edellisen yrityksen jälkeen. Siksi tätä yritystä ei voi jatkaa. Lisää paneeli uudelleen kohdassa Asetukset → Laitteet & palvelut ja anna Home Assistantille lupa paneelissa, jos paneeli pyytää sitä.",
           "retry_panel_ambiguous": "Home Assistant ei voinut varmistaa, että paneelin Panel Assistant -sovelluksen versio on sama kuin edellisellä yrityksellä. Siksi uutta asennusta ei aloitettu. Avaa Panel Assistant paneelissa ja lisää paneeli sitten uudelleen kohdassa Asetukset → Laitteet & palvelut.",
           "retry_cannot_prove_safe": "Home Assistant ei voinut tehdä kaikkia turvalliseen uuteen yritykseen tarvittavia tarkistuksia. Tarkista, että paneeli on päällä ja yhdistetty verkkoosi ja että Home Assistantilla on internetyhteys. Yritä sitten uudelleen.",
-          "retry_update_unavailable": "Paneelin päivitystoiminto ei ole käytettävissä. Avaa Panel Assistant kohdassa Asetukset → Laitteet & palvelut, lataa tämä paneeli uudelleen ja yritä sitten uudestaan.",
+          "retry_update_unavailable": "Paneelin päivitystoiminto ei ole käytettävissä, joten päivitystä ei lähetetty. Tarkista, että paneeli on päällä ja yhdistetty verkkoosi, ja yritä uudelleen. Jos tämä viesti tulee uudelleen näkyviin, avaa Panel Assistant kohdassa Asetukset → Laitteet & palvelut ja lataa tämä paneeli uudelleen.",
           "retry_finalization": "Sovellus on valmis, mutta Home Assistant ei voinut viimeistellä paneelin lisäämistä. Jos paneelissa näkyy käyttöönottovaiheita, suorita ne loppuun. Yritä sitten uudelleen.",
           "retry_failed": "The retry failed. To read the details, select Submit, then Ask the developer and Manual.",
           "retry_failed_reason": "{retry_reason} Jos uudesta yrityksestä ei ole apua, valitse Lähetä ja sitten Poista virhe.",
@@ -2866,7 +2866,7 @@
           "retry_credential_changed": "Avain, jolla Home Assistant muodostaa yhteyden paneeleihin, on vaihtunut edellisen yrityksen jälkeen. Siksi tätä yritystä ei voi jatkaa. Lisää paneeli uudelleen kohdassa Asetukset → Laitteet & palvelut ja anna Home Assistantille lupa paneelissa, jos paneeli pyytää sitä.",
           "retry_panel_ambiguous": "Home Assistant ei voinut varmistaa, että paneelin Panel Assistant -sovelluksen versio on sama kuin edellisellä yrityksellä. Siksi uutta asennusta ei aloitettu. Avaa Panel Assistant paneelissa ja lisää paneeli sitten uudelleen kohdassa Asetukset → Laitteet & palvelut.",
           "retry_cannot_prove_safe": "Home Assistant ei voinut tehdä kaikkia turvalliseen uuteen yritykseen tarvittavia tarkistuksia. Tarkista, että paneeli on päällä ja yhdistetty verkkoosi ja että Home Assistantilla on internetyhteys. Yritä sitten uudelleen.",
-          "retry_update_unavailable": "Paneelin päivitystoiminto ei ole käytettävissä. Avaa Panel Assistant kohdassa Asetukset → Laitteet & palvelut, lataa tämä paneeli uudelleen ja yritä sitten uudestaan.",
+          "retry_update_unavailable": "Paneelin päivitystoiminto ei ole käytettävissä, joten päivitystä ei lähetetty. Tarkista, että paneeli on päällä ja yhdistetty verkkoosi, ja yritä uudelleen. Jos tämä viesti tulee uudelleen näkyviin, avaa Panel Assistant kohdassa Asetukset → Laitteet & palvelut ja lataa tämä paneeli uudelleen.",
           "retry_finalization": "Sovellus on valmis, mutta Home Assistant ei voinut viimeistellä paneelin lisäämistä. Jos paneelissa näkyy käyttöönottovaiheita, suorita ne loppuun. Yritä sitten uudelleen.",
           "retry_failed": "The retry failed. To read the details, select Submit, then Ask the developer and Manual.",
           "retry_failed_reason": "{retry_reason} Jos uudesta yrityksestä ei ole apua, valitse Lähetä ja sitten Poista virhe.",
@@ -3222,7 +3222,7 @@
           "retry_credential_changed": "Avain, jolla Home Assistant muodostaa yhteyden paneeleihin, on vaihtunut edellisen yrityksen jälkeen. Siksi tätä yritystä ei voi jatkaa. Lisää paneeli uudelleen kohdassa Asetukset → Laitteet & palvelut ja anna Home Assistantille lupa paneelissa, jos paneeli pyytää sitä.",
           "retry_panel_ambiguous": "Home Assistant ei voinut varmistaa, että paneelin Panel Assistant -sovelluksen versio on sama kuin edellisellä yrityksellä. Siksi uutta asennusta ei aloitettu. Avaa Panel Assistant paneelissa ja lisää paneeli sitten uudelleen kohdassa Asetukset → Laitteet & palvelut.",
           "retry_cannot_prove_safe": "Home Assistant ei voinut tehdä kaikkia turvalliseen uuteen yritykseen tarvittavia tarkistuksia. Tarkista, että paneeli on päällä ja yhdistetty verkkoosi ja että Home Assistantilla on internetyhteys. Yritä sitten uudelleen.",
-          "retry_update_unavailable": "Paneelin päivitystoiminto ei ole käytettävissä. Avaa Panel Assistant kohdassa Asetukset → Laitteet & palvelut, lataa tämä paneeli uudelleen ja yritä sitten uudestaan.",
+          "retry_update_unavailable": "Paneelin päivitystoiminto ei ole käytettävissä, joten päivitystä ei lähetetty. Tarkista, että paneeli on päällä ja yhdistetty verkkoosi, ja yritä uudelleen. Jos tämä viesti tulee uudelleen näkyviin, avaa Panel Assistant kohdassa Asetukset → Laitteet & palvelut ja lataa tämä paneeli uudelleen.",
           "retry_finalization": "Sovellus on valmis, mutta Home Assistant ei voinut viimeistellä paneelin lisäämistä. Jos paneelissa näkyy käyttöönottovaiheita, suorita ne loppuun. Yritä sitten uudelleen.",
           "retry_failed": "The retry failed. To read the details, select Submit, then Ask the developer and Manual.",
           "retry_failed_reason": "{retry_reason} Jos uudesta yrityksestä ei ole apua, valitse Lähetä ja sitten Poista virhe.",
@@ -3542,12 +3542,12 @@
             }
           },
           "browser_engine": {
-            "title": "The panel's browser engine is too old",
-            "description": "Setup on {panel} cannot finish because its built-in browser engine ({webview}) is too old to open your dashboard. Panel Assistant could not update that engine.\n\nTo fix:\n1. Read [the Repairs help]({learn_more_url}).\n2. If **Settings** > **Updates** offers an update for {panel}, install it. On many panels the update brings a browser engine of its own.\n3. When the dashboard appears on {panel}, choose the option to finish setup now if this Repair is still open.\n4. If there is no update, or the dashboard still does not appear, choose Ask the developer.\n\n[Learn more]({learn_more_url})",
+            "title": "Paneelin selainmoottori on liian vanha",
+            "description": "Paneelin {panel} käyttöönottoa ei voi viimeistellä, koska sen sisäinen selainmoottori ({webview}) on liian vanha avaamaan koontinäyttöäsi. Panel Assistant ei pystynyt päivittämään selainmoottoria.\n\nKorjausohjeet:\n1. Lue [korjausten ohjeet]({learn_more_url}).\n2. Jos kohdassa **Asetukset** > **Päivitykset** on saatavilla päivitys paneelille {panel}, asenna se. Monissa paneeleissa päivitys sisältää oman selainmoottorin.\n3. Kun koontinäyttö näkyy paneelissa {panel}, valitse ”Viimeistele käyttöönotto nyt”, jos tämä korjaus on yhä avoinna.\n4. Jos päivitystä ei ole tai koontinäyttö ei vieläkään näy, valitse ”Kysy kehittäjältä”.\n\n[Lue lisää]({learn_more_url})",
             "menu_options": {
               "confirm_setup": "Viimeistele käyttöönotto nyt",
               "stop_asking": "Älä kysy uudelleen",
-              "support": "Ask the developer"
+              "support": "Kysy kehittäjältä"
             }
           },
           "confirm_setup": {
@@ -3597,7 +3597,7 @@
           "panel_not_loaded": "Home Assistant ei ole vielä ladannut paneelia {panel}. Tarkista kohdassa Asetukset → Laitteet & palvelut, että Panel Assistant on käytössä tässä paneelissa ja että sen lataus on valmis. Valitse sitten Lähetä uudelleen.",
           "panel_unreachable": "Home Assistant ei tavoittanut paneelia {panel}. Tarkista, että paneeli on päällä ja yhteydessä verkkoon, ja valitse sitten Lähetä uudelleen.",
           "panel_setup_incomplete": "Paneelin {panel} käyttöönotto on vielä kesken. Viimeistele käyttöönotto paneelissa ja valitse sitten Lähetä uudelleen, jos tämä korjaus on yhä auki.",
-          "panel_browser_engine": "Setup on {panel} cannot finish because its built-in browser engine (WebView) is too old to open your dashboard. If Settings > Updates offers an update for {panel}, install it: on many panels it brings a browser engine of its own. If there is none, or the dashboard still does not appear, choose Ask the developer below.",
+          "panel_browser_engine": "Paneelin {panel} käyttöönottoa ei voi viimeistellä, koska sen sisäinen selainmoottori (WebView) on liian vanha avaamaan koontinäyttöäsi. Jos kohdassa Asetukset > Päivitykset on saatavilla päivitys paneelille {panel}, asenna se. Monissa paneeleissa päivitys sisältää oman selainmoottorin. Jos päivitystä ei ole tai koontinäyttö ei vieläkään näy, valitse alta ”Kysy kehittäjältä”.",
           "panel_identity_changed": "Home Assistant ei voinut vahvistaa, että yhteys muodostettiin paneeliin {panel}. Tarkista paneelin osoite Panel Assistantissa ennen kuin valitset Lähetä uudelleen.",
           "panel_build_changed": "Paneelin {panel} sovellus muuttui käyttöönoton aikana. Odota, että päivitys päättyy, ja valitse Lähetä uudelleen, jos tämä korjaus on yhä auki.",
           "panel_app_unmanaged": "Home Assistant cannot finish setup with the app running on {panel}. If Repairs also says that {panel} still runs the old app, follow that Repair first. Otherwise, choose Ask the developer below.",
@@ -4068,7 +4068,7 @@
     "after_failure": {
       "options": {
         "try_again": "Yritä uudelleen",
-        "support": "Ask the developer"
+        "support": "Kysy kehittäjältä"
       }
     },
     "how_to_report": {
