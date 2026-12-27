@@ -91,6 +91,8 @@ async def test_later_committed_apk_replaces_old_wait(
         lambda _old, *args, **kwargs: constructor(entry.entry_id, *args, **kwargs),
     )
     entity, transport = update_fixtures._entity(hass, feed=True)
+    # An entry and its update entity share one coordinator.
+    entry.runtime_data.coordinator = entity.coordinator
     monkeypatch.setattr(update_staging, "async_store_panel_backup", AsyncMock())
     monkeypatch.setattr(update_progress, "_ANDROID_PACKAGE_INSTALL_MAX_SECONDS", 0.1)
     monkeypatch.setattr(update_progress, "_RESTART_HEALTH_GRACE_SECONDS", 0)
