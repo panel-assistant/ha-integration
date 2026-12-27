@@ -24,11 +24,11 @@ from custom_components.panel_assistant.client_errors import (
     NoAnswerError,
     RequestRefusedError,
 )
+from custom_components.panel_assistant.connection_evidence import _health_failure
 from custom_components.panel_assistant.coordinator import (
     _MAX_REJECTED_ENDPOINTS,
     HaPaneldDataUpdateCoordinator,
     _endpoint_key,
-    _health_failure,
 )
 
 CLASSES = {"invalid", "timeout", "tls", "dns", "refused", "failed"}
@@ -94,8 +94,7 @@ causes = st.sampled_from(
 def test_invalid_and_refused_responses_classify_invalid(kind, cause):
     """A health response that was not the contract is "invalid" whatever the cause.
 
-    Promised by ``_health_failure`` in coordinator.py: an actual response is
-    classified before any connection-failure cause is looked at.
+    An actual response takes precedence over a connection failure.
     """
     assert _health_failure(_error(kind, cause)) == "invalid"
 
@@ -104,8 +103,8 @@ def test_invalid_and_refused_responses_classify_invalid(kind, cause):
 def test_failure_class_is_a_known_sidebar_class(kind, cause):
     """Every error maps to one of the fixed sidebar classes and never "invalid".
 
-    ``_health_failure`` in coordinator.py names the result for the sidebar;
-    only an actual response (invalid/refused response) is "invalid".
+    The sidebar uses the result of ``_health_failure``.
+    Only an actual response (invalid/refused response) is "invalid".
     """
     result = _health_failure(_error(kind, cause))
     assert result in CLASSES - {"invalid"}
