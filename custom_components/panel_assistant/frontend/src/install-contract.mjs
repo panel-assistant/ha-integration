@@ -1,6 +1,7 @@
 /** Fixed package-manager/activity-manager commands and bounded response contracts. */
 export const MAX_INSTALL_RESPONSE_BYTES = 32 * 1024;
 import { isLaunchComponent } from './app-identity.mjs';
+import { SHELL_REFUSAL, openFilesInstall } from './files-install.mjs';
 import { runtimePermissionRepair } from './permission-contract.mjs';
 import { snapshotPreviousHome, transferPreviousHome } from './previous-home.mjs';
 import { decodeLines } from './shell-session.mjs';
@@ -59,7 +60,23 @@ export function parseInstall(body, nonce) {
   const { lines, status } = parseSection(body, nonce, 'INSTALL');
   if (status === 0 && lines.length === 1 && lines[0] === 'Success') return 'installed';
   if (status === 1 && lines.length === 1 && /^Failure \[INSTALL_[A-Z0-9_]+(?:: [ -~]{1,1024})?\]$/.test(lines[0])) return 'refused';
+  // The vendor throws before a session exists, so Android prints a stack trace
+  // instead of a Failure line, with whatever status that leaves.
+  if (status !== 0 && lines.some(line => line.includes(SHELL_REFUSAL))) return 'shell_not_allowed';
   fail();
+}
+
+export function buildFilesInstall(nonce, jobId, apkSha256) {
+  checkId(nonce);
+  checkId(jobId);
+  if (typeof apkSha256 !== 'string' || !/^[0-9a-f]{64}$/.test(apkSha256)) fail('invalid_request');
+  return `echo HAPANELD_FILES_BEGIN:${nonce}; ` +
+    `${openFilesInstall(`/data/local/tmp/ha-paneld-install-${jobId}.apk`, apkSha256)}; ` +
+    `echo HAPANELD_FILES_END:${nonce}:$?`;
+}
+export function parseFilesInstall(body, nonce) {
+  const { lines, status } = parseSection(body, nonce, 'FILES');
+  return Object.freeze({ opened: status === 0, detail: lines.join('\n') });
 }
 
 /** As in the reference, activity-manager diagnostic text is never returned. */

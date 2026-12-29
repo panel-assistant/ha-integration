@@ -4,7 +4,7 @@ import { readShell, rendererPanel } from './shell-session.mjs';
 import { buildPathState, parsePathState, buildStagedObservation, parseStagedObservation,
   buildStagedPreparation, parseStagedPreparation } from './staging-contract.mjs';
 import { uploadApk } from './usb-upload.mjs';
-import { buildInstall, parseInstall, buildLaunch, parseLaunch, buildAppReady,
+import { buildInstall, parseInstall, buildFilesInstall, parseFilesInstall, buildLaunch, parseLaunch, buildAppReady,
   parseAppReady } from './install-contract.mjs';
 import { inspectInstalledApk } from './installed-observation.mjs';
 import { readUsbHealth, readUsbHomeProof } from './usb-health.mjs';
@@ -20,12 +20,16 @@ import { TransactionError } from './transaction.mjs';
 import { newNonce } from './shared.mjs';
 
 const fail = code => { throw new TransactionError(code); };
+// Fifteen minutes for the owner to reach the panel and tap; a miss is a retry.
+const PANEL_TAP_CHECKS = 300;
+const PANEL_TAP_PAUSE_MS = 3000;
 
 // Internal composition for a single live connection. Caller owns verified file
 // selection, confirmation, receipt creation and device-wide transaction lock.
 // No USB discovery, network ADB activation, HA credentials or entry creation.
 export function createUsbTransactionPorts({ adb, usbDevice, authenticate,
-  ensureCurrent = () => {}, quarantine, onUploadProgress = () => {} }) {
+  ensureCurrent = () => {}, quarantine, onUploadProgress = () => {}, onInstallOnPanel = () => {},
+  pause = () => new Promise(resolve => { setTimeout(resolve, PANEL_TAP_PAUSE_MS); }) }) {
   if (!adb || !usbDevice || typeof authenticate !== 'function' ||
       typeof ensureCurrent !== 'function' || typeof quarantine !== 'function') fail('invalid_request');
   let stopped = false;
@@ -81,6 +85,15 @@ export function createUsbTransactionPorts({ adb, usbDevice, authenticate,
     return verifyStagedPrefix(await readShell(adb, buildStagedObservation(n, receipt.id),
       {timeoutMs: 30000}), n, receipt.id, release);
   };
+  // The staged APK and what was noted beside it, only while its content is ours.
+  const discard = async (receipt, release) => {
+    const observation = await prefix(receipt, release);
+    binding(receipt, release);
+    const n = newNonce();
+    parsePrefixCleanup(await readShell(adb, buildPrefixCleanup(n, receipt.id, observation),
+      {timeoutMs: 30000}), n);
+    binding(receipt, release);
+  };
   const recovery = async (receipt, release) => {
     const target = await posture(receipt, release);
     await clean(receipt, release);
@@ -89,6 +102,27 @@ export function createUsbTransactionPorts({ adb, usbDevice, authenticate,
     if (present) await prefix(receipt, release);
     binding(receipt, release);
     return {target, clean: true, absent: !present, removable: present};
+  };
+  // For firmware that refuses every install over ADB: the owner installs the
+  // staged APK from the panel's own Files app, and only the installed app's
+  // bytes, equal to the signed release's, end the wait. The copy goes with the
+  // staged APK once the app is healthy, and here when the hand-over fails.
+  const installOnPanel = async (receipt, release) => {
+    const abandon = async (code, detail) => {
+      await discard(receipt, release);
+      throw Object.assign(new TransactionError(code), { detail });
+    };
+    const n = newNonce();
+    const { opened, detail } = parseFilesInstall(await readShell(adb,
+      buildFilesInstall(n, receipt.id, release.descriptor.apkSha256), { timeoutMs: 180000 }), n);
+    binding(receipt, release);
+    if (!opened) await abandon('adb_install_blocked', detail);
+    onInstallOnPanel();
+    for (let checks = 0; !await inspectInstalledApk(adb, release.descriptor, guard); checks++) {
+      if (checks === PANEL_TAP_CHECKS) await abandon('panel_tap_missing');
+      await pause();
+      guard();
+    }
   };
   // A panel that already runs the app is an answer, not a fault: the session
   // stays open so the installer can give Panel Assistant its route back.
@@ -143,12 +177,7 @@ export function createUsbTransactionPorts({ adb, usbDevice, authenticate,
       if (receipt.phase !== 'cleanup_pending') fail('transaction_invalid');
       await posture(receipt, release);
       await clean(receipt, release);
-      const observation = await prefix(receipt, release);
-      binding(receipt, release);
-      const n = newNonce();
-      parsePrefixCleanup(await readShell(adb, buildPrefixCleanup(n, receipt.id, observation),
-        {timeoutMs: 30000}), n);
-      binding(receipt, release);
+      await discard(receipt, release);
     }),
     // The staged copy of a job set aside at preview, on this same panel. The
     // caller holds the device lock and has already let that job's record go.
@@ -189,7 +218,8 @@ export function createUsbTransactionPorts({ adb, usbDevice, authenticate,
       await admission(receipt, release);
       const result = parseInstall(await readShell(adb, buildInstall(n, receipt.id, receipt.target.androidSdk),
         { timeoutMs: 180000 }), n);
-      if (result !== 'installed') fail('install_refused');
+      if (result === 'shell_not_allowed') await installOnPanel(receipt, release);
+      else if (result !== 'installed') fail('install_refused');
       binding(receipt, release);
     }),
     launch: protect(async (receipt, release) => {

@@ -49,6 +49,7 @@ from .app_identity import (
     RELEASE_DEVICE_ADMIN_RECEIVER,
 )
 from .client import PanelAddress
+from .files_install import SHELL_REFUSAL, clear_files_install, open_files_install
 from .home_chooser import CHOOSER_OUTCOMES, home_claim_command
 from .home_chooser import HOME_QUERY as _HOME_QUERY
 from .previous_home import (
@@ -247,6 +248,8 @@ class InstallOutcome(StrEnum):
 
     INSTALLED = "installed"
     REFUSED = "refused"
+    #: The firmware lets no ADB shell install anything; nothing was changed.
+    SHELL_NOT_ALLOWED = "shell_not_allowed"
 
 
 class LaunchOutcome(StrEnum):
@@ -609,6 +612,16 @@ def _install_command(nonce: str, remote_path: str, android_sdk: int) -> str:
             f'if [ "$hp_install" -eq 0 ]; then {transfer_previous_home(remote_path)}; '
             'else (exit "$hp_install"); fi; else false; fi',
             f"echo HAPANELD_INSTALL_END:{nonce}:$?",
+        )
+    )
+
+
+def _files_install_command(nonce: str, remote_path: str, apk_sha256: str) -> str:
+    return "; ".join(
+        (
+            f"echo HAPANELD_FILES_BEGIN:{nonce}",
+            open_files_install(remote_path, apk_sha256),
+            f"echo HAPANELD_FILES_END:{nonce}:$?",
         )
     )
 
@@ -1360,7 +1373,7 @@ def _cleanup_command(
         (
             f"echo HAPANELD_CLEANUP_BEGIN:{nonce}",
             f"echo HAPANELD_CLEANUP_RM_BEGIN:{nonce}",
-            f"{discard} && rm -f {remote_path}",
+            f"{clear_files_install()}; {discard} && rm -f {remote_path}",
             f"echo HAPANELD_CLEANUP_RM_END:{nonce}:$?",
             f"echo HAPANELD_CLEANUP_STATE_BEGIN:{nonce}",
             f"if [ -e {remote_path} ] || [ -L {remote_path} ]; then "
@@ -1810,7 +1823,16 @@ def _parse_install_outcome(body: bytes, nonce: str) -> InstallOutcome:
         is not None
     ):
         return InstallOutcome.REFUSED
+    # The vendor throws before a session exists, so Android prints a stack
+    # trace instead of a Failure line, with whatever status that leaves.
+    if status_code != 0 and any(SHELL_REFUSAL in line for line in lines):
+        return InstallOutcome.SHELL_NOT_ALLOWED
     raise _MalformedAdbResponse
+
+
+def _parse_files_install(body: bytes, nonce: str) -> tuple[bool, list[str]]:
+    lines, status_code = _parse_single_section(body, prefix="FILES", nonce=nonce)
+    return status_code == 0, lines
 
 
 def _parse_launch_outcome(body: bytes, nonce: str) -> LaunchOutcome:

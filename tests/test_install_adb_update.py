@@ -30,6 +30,7 @@ from .install_adb_fakes import (
     HANG,
     NONCES,
     REMOTE_PATH,
+    SHELL_NOT_ALLOWED,
     FakeDevice,
     _allow_install,
     _cleanup_output,
@@ -366,6 +367,11 @@ async def test_in_place_update_cleans_bad_stage_before_install(
                 1,
             ),
             InstallOutcome.REFUSED,
+        ),
+        pytest.param(
+            _single_output("INSTALL", NONCES[7], SHELL_NOT_ALLOWED, 255),
+            InstallOutcome.REFUSED,
+            id="shell-not-allowed",
         ),
         (
             AdbConnectionError("peer EOF after install"),

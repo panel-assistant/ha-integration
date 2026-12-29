@@ -128,6 +128,7 @@ from .install_network import (
 from .install_plan import InstallPlanError, build_install_plan
 from .install_receipt import (
     HEALTH_UNREACHABLE_SUBCODE,
+    PANEL_INSTALL_ENDINGS,
     InstallJobConflictError,
     InstallJobError,
     InstallJobReceipt,
@@ -1907,7 +1908,7 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
             return self.async_abort(reason="install_worker_stopped")
         self._progress_action = "installing"
         self._progress_waiter = self.hass.async_create_task(
-            executor.async_wait(receipt.job_id, until_webview=True),
+            executor.async_wait(receipt.job_id, while_step="installing"),
             f"wait for ha-paneld install {receipt.job_id}",
         )
         if self._progress_ticker is None or self._progress_ticker.done():
@@ -1946,7 +1947,7 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
                 (_INSTALL_PROGRESS_PHASES.index(phase) + 1)
                 / len(_INSTALL_PROGRESS_PHASES)
             )
-            if executor.is_updating_webview(job_id):
+            if executor.dialog_step(job_id) == "updating_webview":
                 webview_started = webview_started or loop.time()
                 fraction = _INSTALL_APP_SHARE + (1 - _INSTALL_APP_SHARE) * min(
                     (loop.time() - webview_started) / WEBVIEW_STEP_SECONDS, 0.95
@@ -1968,14 +1969,14 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
             waiter is not None
             and waiter.done()
             and executor is not None
-            and self._progress_action == "installing"
-            and executor.is_updating_webview(self._pending_job_id)
+            and (step := executor.dialog_step(self._pending_job_id)) is not None
+            and step != self._progress_action
         ):
-            # The worker is updating the panel's browser engine; say so, then
-            # wait for the rest of the job.
-            self._progress_action = "updating_webview"
+            # The worker waits for a tap on the panel, or updates its browser
+            # engine; say so, then wait for the rest of the job.
+            self._progress_action = step
             waiter = self._progress_waiter = self.hass.async_create_task(
-                executor.async_wait(self._pending_job_id),
+                executor.async_wait(self._pending_job_id, while_step=step),
                 f"wait for ha-paneld install {self._pending_job_id}",
             )
         if waiter is not None and not waiter.done():
@@ -2816,6 +2817,8 @@ def _install_terminal_abort_reason(receipt: InstallJobReceipt) -> str:
     if receipt.phase is InstallPhase.FAILED:
         if result_code is None:
             return "install_failed"
+        if ending := PANEL_INSTALL_ENDINGS.get(receipt.result_subcode or ""):
+            return ending
         return _FAILED_ABORT_REASONS.get(result_code, "install_failed")
     if receipt.phase is InstallPhase.RECOVERY_REQUIRED:
         if result_code is None:

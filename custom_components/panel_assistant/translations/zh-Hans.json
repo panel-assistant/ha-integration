@@ -163,6 +163,7 @@
     "progress": {
       "authorize_adb": "请查看地址为 {address} 的面板屏幕，勾选“**一律允许使用这台计算机进行调试**”，然后点按“**允许**”。Android 可能会将 Home Assistant 称为计算机。如果您有多个面板，请找到显示此请求的那一个。\n\n授权后，Home Assistant 就能安装和更新面板上的应用，面板会记住这项授权。日后如需撤销授权，在大多数面板上，您可以打开“**开发者选项**”，选择“**撤销 USB 调试授权**”。\n\n面板允许后，Home Assistant 会自动继续。",
       "installing": "正在 {address} 上安装 Panel Assistant。安装会自动进行，关闭此对话框后仍会继续。再次添加同一地址即可完成安装。\n\n如果面板询问“是否发送应用以进行安全检查？”，请在面板上点按其中一个按钮。安装会等待你作出选择。",
+      "install_on_panel": "On the panel at {address}, tap **☰**, the panel's name (such as **TPA10**), **Download**, **panel-assistant-setup.apk**, then **Install**.\n\nDo not use the **Downloads** shortcut in the same menu: it does nothing. If the panel's name is missing there, tap **⋮**, then **Show internal storage**.\n\nThis panel only installs apps that you confirm on its own screen. Home Assistant carries on by itself once you have.",
       "updating_webview": "正在更新地址为 {address} 的面板上的浏览器引擎。此过程会自动继续，可能需要几分钟。",
       "panel_setup": "现在请完成面板设置。设置页面就在面板自己的屏幕上。也可以使用与面板处在同一网络中的设备，在这里打开[设置页面]({setup_url})。\n\n面板设置完成后，流程将自动继续。"
     },
@@ -224,6 +225,8 @@
       "install_artifact_rejected": "Home Assistant 无法下载 Panel Assistant 应用或完成安装准备，因此未安装该应用。请确认 Home Assistant 可以访问互联网且有可用存储空间，然后使用相同的地址重新添加面板。如果问题再次出现，请按照“设置 → 系统 → 修复”中该面板的提示操作。",
       "install_transport_failed": "安装已停止，面板上尚未安装任何内容。请确认面板已开机并连接到你的网络，且 Home Assistant 可以访问互联网。如果面板询问是否允许连接，请允许。然后使用相同的地址重新添加面板。如果问题再次出现，请按照“设置 → 系统 → 修复”中该面板的提示操作。",
       "install_package_failed": "Panel Assistant 的安装请求被拒绝，因此未安装该应用。请查看面板屏幕上是否有安装提示，并在 Android 存储设置中检查可用空间，然后使用相同的地址重新添加面板。如果安装请求再次被拒绝，请按照“设置 → 系统 → 修复”中该面板的提示操作。",
+      "install_adb_blocked": "This panel's firmware does not allow apps to be installed over ADB, and Home Assistant could not open the panel's Files app to install it from there, so Panel Assistant was not installed. Look up this panel's page on panel-assistant.io: if the app can be installed by hand, the steps are there.",
+      "install_panel_tap_missing": "Home Assistant could not confirm within 15 minutes that this version of Panel Assistant was installed on the panel, so it stopped waiting. When you can be at the panel, add it again with the same address, then follow the steps to install the app on its screen.",
       "install_launch_failed": "面板上已安装 Panel Assistant，但 Home Assistant 无法启动它。如果面板有应用列表，请从中打开 Panel Assistant。如果能打开，请使用相同的地址重新添加面板以建立连接。如果无法打开，请按照 [{recovery_address}]({recovery_url}) 中的步骤操作。",
       "install_ambiguous_mutation": "安装中途停止，Home Assistant 无法确定安装进度。请勿卸载或重置面板上的任何内容。如果面板上显示 Panel Assistant，或能从应用列表中打开它，请使用相同的地址重新添加面板以建立连接。否则，请按照 [{recovery_address}]({recovery_url}) 中的步骤操作。",
       "install_verification_required": "Home Assistant 无法确认安装是否已完成。请勿卸载或重置面板上的任何内容。请确认面板已开机并连接到你的网络，然后在面板上打开 Panel Assistant，按提示完成所有设置。如果能打开应用，请使用相同的地址重新添加面板以建立连接。否则，请按照 [{recovery_address}]({recovery_url}) 中的步骤操作。",
@@ -2094,7 +2097,7 @@
         "step": {
           "init": {
             "title": "检查面板上的安装情况",
-            "description": "如果面板仍显示之前的画面，您可以继续使用，等方便时再处理此安装错误。\n\nPanel Assistant 的安装尚未完成就被拒绝了。\n\n1. 查看面板屏幕上是否有安装提示，并打开面板的 Android 存储设置，检查可用空间。\n2. 选择**咨询开发者**，再选择**手动**，查看 Home Assistant 记录的信息。如果其中未说明下一步该怎么做，请选择**咨询开发者**，再选择**自动**，以寻求帮助。\n\n[恢复步骤]({repair_url}) · [了解更多]({learn_more_url})",
+            "description": "如果面板仍显示之前的画面，您可以继续使用，等方便时再处理此安装错误。\n\nPanel Assistant 的安装尚未完成就被拒绝了。{install_guidance}\n\n1. 查看面板屏幕上是否有安装提示，并打开面板的 Android 存储设置，检查可用空间。\n2. 选择**咨询开发者**，再选择**手动**，查看 Home Assistant 记录的信息。如果其中未说明下一步该怎么做，请选择**咨询开发者**，再选择**自动**，以寻求帮助。\n\n[恢复步骤]({repair_url}) · [了解更多]({learn_more_url})",
             "menu_options": {
               "retry": "重试",
               "support": "咨询开发者",
@@ -2132,7 +2135,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant 正在面板 {panel} 上重试已保存的操作。重试结束后，结果将显示在这里。\n\n如果面板 {panel} 上出现 Google Play Protect 的“是否发送应用以进行安全检查？”提示，请在面板上点按提示中的任一按钮。点按后，重试才会继续。\n\n请保持此对话框打开，直到重试结束。关闭后，Home Assistant 可能会停止跟踪本次重试，而面板 {panel} 上的操作可能会在后台继续。再次尝试前，请先查看“修复”。\n\n[重试指南]({repair_url}) · [了解更多]({learn_more_url})"
+          "retrying": "Home Assistant 正在面板 {panel} 上重试已保存的操作。重试结束后，结果将显示在这里。\n\n如果面板 {panel} 上出现 Google Play Protect 的“是否发送应用以进行安全检查？”提示，请在面板上点按提示中的任一按钮。点按后，重试才会继续。\n\nIf {panel} opens its Files app, tap **☰**, the panel's name (such as **TPA10**), **Download**, **panel-assistant-setup.apk**, then **Install**. If the panel's name is missing there, tap **⋮**, then **Show internal storage**.\n\n请保持此对话框打开，直到重试结束。关闭后，Home Assistant 可能会停止跟踪本次重试，而面板 {panel} 上的操作可能会在后台继续。再次尝试前，请先查看“修复”。\n\n[重试指南]({repair_url}) · [了解更多]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Home Assistant 无法确认这是否是上次尝试安装时的那台面板，因此已停止重试。请确认面板已开机并已连接到您的网络，然后重试。如果再次出现此消息，请前往“设置”→“设备与服务”，使用面板当前的网络地址重新添加面板。",
