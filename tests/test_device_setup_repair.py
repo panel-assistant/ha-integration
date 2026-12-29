@@ -37,11 +37,16 @@ from custom_components.panel_assistant.client import (
     HaPaneldClient,
     parse_health_response,
 )
+from custom_components.panel_assistant.client_errors import (
+    CannotConnectError,
+    RequestRefusedError,
+)
 from custom_components.panel_assistant.const import (
     CONF_DEVICE_SETUP,
     CONF_DEVICE_SETUP_AWAITS,
     CONF_DEVICE_SETUP_OWED,
     DOMAIN,
+    SETUP_PATH,
 )
 from custom_components.panel_assistant.coordinator import HaPaneldDataUpdateCoordinator
 from custom_components.panel_assistant.diagnostics import panel_report_section
@@ -90,6 +95,7 @@ from .test_transport import WsClientFactory, _receive
 
 # Before any fixture replaces it.
 _PROBE_INSTALL_TARGET = provisioning.async_probe_install_target
+_REAL_SETUP_STATE = HaPaneldClient.async_get_setup_state
 
 
 async def _prepare_repair(panel: Any) -> str:  # noqa: F811
@@ -180,19 +186,81 @@ async def test_submit_names_the_blocker_and_keeps_the_repair(
     assert ir.async_get(hass).async_get_issue(DOMAIN, issue_id) is not None
 
 
-@pytest.mark.parametrize("engine_blocked", [True, False])
+def _setup_answers(*, complete: bool, proof: str) -> bytes:
+    """What the app answers on /api/v1/setup, below the engine floor or not."""
+    old = {"stage": "renderer", "status": "unknown", "detail": "webview_too_old"}
+    return json.dumps(
+        {
+            "complete": complete,
+            "needs_user": not complete,
+            "handover": {"supported": True, "alternates": True},
+            "steps": [
+                old,
+                {"stage": "render_proof", "status": "unknown", "detail": proof},
+            ],
+        }
+    ).encode()
+
+
+@pytest.mark.parametrize(
+    ("outcome", "answers", "engine_blocked"),
+    [
+        # The WebView has no bridge: the status says so, whatever else answers.
+        ("bridge_unavailable", CannotConnectError(), True),
+        # It has the bridge but is below the floor, so the dashboard never
+        # connects: only the panel's setup answers name it.
+        ("ok", _setup_answers(complete=True, proof="webview_too_old"), True),
+        # A question is still open: finishing setup on the panel is the advice.
+        (
+            "ok",
+            _setup_answers(complete=False, proof="prerequisites_missing"),
+            False,
+        ),
+        ("ok", _setup_answers(complete=False, proof="webview_too_old"), False),
+        ("ok", _setup_answers(complete=True, proof="user_attested"), False),
+        ("ok", b'{"complete": true, "steps": [null, "x"]}', False),
+        ("ok", CannotConnectError(), False),
+        ("ok", RequestRefusedError(403, "REST API is off"), False),
+        ("ok", b"<html>not json", False),
+    ],
+    ids=[
+        "no-bridge",
+        "below-floor",
+        "question-open",
+        "question-open-below-floor",
+        "attested",
+        "malformed-steps",
+        "silent",
+        "refused",
+        "not-json",
+    ],
+)
 async def test_a_repair_waiting_on_an_old_webview_names_the_browser_engine(
     panel: Any,  # noqa: F811
     hass_client: Any,
+    monkeypatch: pytest.MonkeyPatch,
+    outcome: str,
+    answers: bytes | Exception,
     engine_blocked: bool,
 ) -> None:
     """The panel's setup cannot end while its WebView cannot open the dashboard."""
     issue_id = await _prepare_repair(panel)
+    monkeypatch.setattr(HaPaneldClient, "async_get_setup_state", _REAL_SETUP_STATE)
+    read = HaPaneldClient._async_get_bounded
+
+    async def answer(self: Any, url: Any, *args: Any, **kwargs: Any) -> bytes:
+        if url.path != SETUP_PATH:
+            return await read(self, url, *args, **kwargs)
+        if isinstance(answers, Exception):
+            raise answers
+        return answers
+
+    monkeypatch.setattr(HaPaneldClient, "_async_get_bounded", answer)
     panel.state.health = replace(panel.state.health, setup_complete=False)
     status = PanelStatus(
         warning_count=0,
         capability_count=0,
-        renderer={"outcome": "bridge_unavailable" if engine_blocked else "loading"},
+        renderer={"outcome": outcome},
         webview=parse_webview(
             {
                 "schema": 1,

@@ -673,6 +673,11 @@ class PanelSetupState:
     ``handover_url`` and ``handover_reason`` are set only while an address was
     handed over and did not answer from the panel's network, which is the state
     the panel's wizard renders as a correction rather than a blank question.
+
+    ``complete`` means the wizard has no question left, which is enough to add
+    the panel. Setup is finished only when the health line says so, once the
+    panel has shown its dashboard. ``awaits_web_viewer`` is the gap between the
+    two: every question is answered, and the panel's WebView is too old.
     """
 
     complete: bool
@@ -683,6 +688,7 @@ class PanelSetupState:
     accepts_alternates: bool = False
     handover_url: str | None = None
     handover_reason: str | None = None
+    awaits_web_viewer: bool = False
 
 
 def _optional_string(value: Any) -> str | None:
@@ -1157,6 +1163,13 @@ class HaPaneldClient:
         needs_user = document.get("needs_user", not complete)
         if not isinstance(needs_user, bool):
             raise InvalidResponseError
+        steps = document.get("steps")
+        awaits_web_viewer = complete and any(
+            isinstance(step, dict)
+            and step.get("stage") == "render_proof"
+            and step.get("detail") == "webview_too_old"
+            for step in (steps if isinstance(steps, list) else ())
+        )
         # A panel older than the release that accepts a handover has no `handover`
         # object at all, and that absence IS the version gate: its config admission
         # refuses an unknown key, atomically, so posting the handover to it would
@@ -1165,10 +1178,14 @@ class HaPaneldClient:
         handover = document.get("handover")
         if not isinstance(handover, dict):
             return PanelSetupState(
-                complete=complete, needs_user=needs_user, accepts_handover=False
+                complete=complete,
+                awaits_web_viewer=awaits_web_viewer,
+                needs_user=needs_user,
+                accepts_handover=False,
             )
         return PanelSetupState(
             complete=complete,
+            awaits_web_viewer=awaits_web_viewer,
             needs_user=needs_user,
             accepts_handover=handover.get("supported") is True,
             accepts_alternates=handover.get("supported") is True

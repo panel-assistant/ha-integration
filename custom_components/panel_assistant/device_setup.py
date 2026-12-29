@@ -1288,6 +1288,25 @@ def _local_route_unreachable(err: Any) -> bool:
     )
 
 
+async def async_awaits_web_viewer(coordinator: Any) -> bool:
+    """Whether only the panel's WebView keeps its own setup from finishing.
+
+    The status names a WebView without the bridge the dashboard needs. One that
+    has the bridge but is too old to run the dashboard is named only by the
+    panel's setup answers, which say so once every question is answered.
+    """
+    snapshot = getattr(coordinator, "data", None)
+    if snapshot is None or snapshot.health.setup_complete:
+        return False
+    if web_viewer_too_old(snapshot.status):
+        return True
+    try:
+        state = await coordinator.client.async_get_setup_state()
+    except HaPaneldError:
+        return False
+    return bool(state.awaits_web_viewer)
+
+
 async def async_attempt(
     hass: HomeAssistant,
     entry: ConfigEntry,
@@ -1439,7 +1458,7 @@ async def async_attempt(
             "panel_identity_changed", "the panel reports a different identity"
         )
     if not health.setup_complete:
-        if web_viewer_too_old(snapshot.status):
+        if await async_awaits_web_viewer(coordinator):
             return blocked(
                 "panel_browser_engine",
                 "the panel's own setup is not finished: its browser engine "
