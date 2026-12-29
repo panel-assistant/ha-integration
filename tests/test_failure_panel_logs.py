@@ -263,10 +263,17 @@ async def test_single_oversized_warning_is_bounded_without_splitting_utf8(
 async def test_unanswered_cleanup_keeps_report_and_existing_browser_subscription(
     hass: HomeAssistant, entry: MockConfigEntry, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(failure_evidence, "_PANEL_LOG_TIMEOUT", 0.01)
     panel = BacklogPanel(
         hass, entry.entry_id, [line("W", "saved warning")], mode="cleanup_timeout"
     )
+    update = panel.update
+
+    def deliver_then_shorten(subscription: str) -> None:
+        update(subscription)
+        # The capture has its backlog, so only the unanswered cleanup runs out of time.
+        monkeypatch.setattr(failure_evidence, "_PANEL_LOG_TIMEOUT", 0.01)
+
+    monkeypatch.setattr(panel, "update", deliver_then_shorten)
     browser = Mock()
     panel.session.ui_relays["browser-subscription"] = [browser]
     event, issue_id = await record(hass, entry)
