@@ -45,10 +45,12 @@ from .transport_protocol import CAPABILITY_VOICE, ERR_SESSION_UNKNOWN, _session_
 from .transport_sessions import PanelSession, async_get_sessions, async_send_command
 from .voice import ERR_VOICE_UNAVAILABLE
 from .voice_stream import (
+    LAST_FRAME_US,
     OUTCOME_FAILED,
     OUTCOME_PLAYED,
     OUTCOME_PREEMPTED,
     OUTCOME_SILENT,
+    SLICE_MS,
     Listener,
     LiveAudio,
     VoiceStream,
@@ -75,6 +77,18 @@ MAX_SECONDS: Final = 60
 CLAIM_TIMEOUT: Final = 5.0
 # Less sound than this holds no word: the button was let go too soon.
 MIN_SPEECH: Final = 0.2
+# A panel's own touch sound, a microphone that is just starting, and a finger
+# lifting beside it all click. This much goes from the start and the end of what
+# was said, and the new ends are faded over FADE. The touch sound is the latest:
+# it is over about 80 ms after a panel starts to listen.
+TRIM_START: Final = 0.12
+TRIM_END: Final = 0.06
+FADE: Final = 0.01
+# The card fills its last frame, at most this long, with silence.
+MAX_FILL: Final = 0.04
+# A sender sends without a pause. Quiet for this long, it has stalled: the rooms
+# have about 1 s of sound left to play.
+STALL: Final = 0.5
 # From the sender's last sound the rooms have this long in all: what is already
 # queued plays out, then each panel reports. It is one deadline for every room
 # and shorter than the card's own wait (15 s), so however many rooms stall the
@@ -146,6 +160,73 @@ def _sound_in(pcm: bytes) -> tuple[int, int]:
     return start - start % 2, end + end % 2
 
 
+class _TrimmedSpeech(LiveAudio):
+    """The chime, then what is said without the clicks at its two ends.
+
+    The end is not known until it comes, so the latest sound is held back, less
+    than ``MIN_SPEECH`` of it. A sender that stalls may never let go: what is
+    held then plays while the rooms still have sound to play before it.
+    """
+
+    def __init__(self) -> None:
+        super().__init__(RATE)
+        self._held = array("h")
+        self._started = False
+        self._trim = round(TRIM_START * RATE)
+        self._stall: asyncio.TimerHandle | None = None
+        super().feed(CHIME)
+
+    def feed(self, pcm: bytes | None) -> None:
+        """Add speech, or end it."""
+        if self.ended_at is not None:
+            return
+        if self._stall is not None:
+            self._stall.cancel()
+        if not pcm:
+            self._finish()
+            super().feed(None)
+            return
+        self._stall = asyncio.get_running_loop().call_later(STALL, self._stalled)
+        held = self._held
+        held.frombytes(pcm)
+        if not self._started:
+            fade = round(FADE * RATE)
+            if len(held) < self._trim + fade:
+                return
+            self._started = True
+            del held[: self._trim]
+            for index in range(fade):
+                held[index] = held[index] * index // fade
+        ready = len(held) - round((TRIM_END + FADE + MAX_FILL) * RATE)
+        if ready > 0:
+            super().feed(held[:ready].tobytes())
+            del held[:ready]
+
+    def _finish(self) -> None:
+        """Play what is held but for ``TRIM_END``, faded out."""
+        if not self._started:
+            return
+        held = self._held
+        while held and not held[-1]:
+            held.pop()
+        del held[max(0, len(held) - round(TRIM_END * RATE)) :]
+        fade = min(len(held), round(FADE * RATE))
+        for index in range(fade):
+            held[-1 - index] = held[-1 - index] * index // fade
+        if held:
+            super().feed(held.tobytes())
+        self._held = array("h")
+        # What follows a stall is faded in, with nothing left out.
+        self._started = False
+        self._trim = 0
+
+    def _stalled(self) -> None:
+        if self._started:
+            self._finish()
+            # Only whole slices and frames play before more sound comes.
+            super().feed(bytes((SLICE_MS * 1000 + LAST_FRAME_US) * RATE // 10**6 * 2))
+
+
 def _listen(
     hass: HomeAssistant,
     connection: ActiveConnection,
@@ -162,8 +243,7 @@ def _listen(
     gives nothing, sends it, and the card fills its last frame with it. What
     comes of it before the first sound is dropped.
     """
-    audio = LiveAudio(RATE)
-    audio.feed(CHIME)
+    audio = _TrimmedSpeech()
     received = 0
     sound = 0
 

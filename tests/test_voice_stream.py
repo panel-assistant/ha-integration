@@ -131,11 +131,11 @@ def _pcm(*names: str) -> bytes:
 
 
 def _whole(pcm: bytes) -> Any:
-    """The seconds a player hears of ``pcm`` played whole, to within 10 ms.
+    """The seconds a player hears of ``pcm`` played whole.
 
-    The server's converter holds back a few samples (under 5 ms in 8 s).
+    The server fills the last frame, 25 ms at most, with silence.
     """
-    return pytest.approx(len(pcm) / 2 / NATIVE_RATE, abs=0.01)
+    return pytest.approx(len(pcm) / 2 / NATIVE_RATE + 0.0125, abs=0.015)
 
 
 class _ClipView(HomeAssistantView):

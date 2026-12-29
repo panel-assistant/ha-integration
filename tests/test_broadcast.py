@@ -41,6 +41,11 @@ RECEIPT = {"playback_receipt": True}
 CHIME_SECONDS = len(broadcast.CHIME) / 2 / broadcast.RATE
 
 
+def _played(spoken: float) -> float:
+    """Seconds a room plays of ``spoken`` seconds: the chime, and no click."""
+    return CHIME_SECONDS + spoken - broadcast.TRIM_START - broadcast.TRIM_END
+
+
 def _speech(ms: int) -> bytes:
     count = broadcast.RATE * ms // 1000
     return array(
@@ -56,6 +61,39 @@ def _speech(ms: int) -> bytes:
 def _silence(ms: int) -> bytes:
     """What a microphone gives that has not started yet, or never does."""
     return bytes(broadcast.RATE * ms // 1000 * 2)
+
+
+def _listen_to(speaker: Speaker) -> list[tuple[int, array[int]]]:
+    """What a room is given to play from now on: when, and which samples."""
+    played: list[tuple[int, array[int]]] = []
+    assert speaker.client is not None
+    speaker.client.add_audio_chunk_listener(
+        lambda ts, data, _fmt, _ahead: played.append((ts, array("h", bytes(data))))
+    )
+    return played
+
+
+def _without_silence(samples: array[int]) -> array[int]:
+    """``samples`` up to the last that can be heard."""
+    last = max(index for index, sample in enumerate(samples) if abs(sample) > 50)
+    return samples[: last + 1]
+
+
+def _until_silent(played: list[tuple[int, array[int]]]) -> array[int]:
+    """What plays before the first break or 60 ms of silence after the speech."""
+    samples = array("h")
+    quiet = 0
+    due = played[0][0]
+    for ts, pcm in played:
+        rate = len(pcm) * 40  # 25 ms to a chunk
+        if abs(ts - due) > 2_000:
+            break
+        due = ts + 25_000
+        samples.extend(pcm)
+        quiet = 0 if max(map(abs, pcm)) > 50 else quiet + 1
+        if quiet > 2 and len(samples) > (CHIME_SECONDS + 0.1) * rate:
+            break
+    return _without_silence(samples)
 
 
 def _frames(pcm: bytes) -> list[bytes]:
@@ -335,7 +373,7 @@ async def test_a_held_button_plays_in_the_room_and_every_room_asked_for_gets_a_r
     }
     await speaker.ended(1)
     # The room heard the chime, then everything that was said.
-    assert abs(speaker.seconds(0) - (CHIME_SECONDS + 1.0)) < 0.05
+    assert abs(speaker.seconds(0) - _played(1.0)) < 0.05
 
 
 async def test_a_room_says_which_area_its_panel_is_in(
@@ -455,8 +493,54 @@ async def test_a_microphone_that_starts_late_chimes_with_its_first_sound(
     assert await home.card.results() == {home.kitchen: "played"}
     await home.kitchen_speaker.ended(1)
     # All of the speech, whole, and none of the silence before it.
-    assert abs(home.kitchen_speaker.seconds(0) - (CHIME_SECONDS + 0.4)) < 0.05
+    assert abs(home.kitchen_speaker.seconds(0) - _played(0.4)) < 0.05
     assert max(map(abs, array("h", bytes(played)))) < 10_000
+
+
+@LINGERING
+@pytest.mark.parametrize("from_panel", [False, True])
+@pytest.mark.parametrize("filled", [0, 30], ids=["whole", "a filled last frame"])
+async def test_the_finger_on_the_button_is_not_heard_and_the_first_word_is(
+    home: Home, from_panel: bool, filled: int
+) -> None:
+    played = bytearray()
+    formats = set()
+
+    def _hear(_ts: int, data: bytes, fmt: Any, _ahead: Any) -> None:
+        played.extend(data)
+        formats.add(fmt.pcm_format.sample_rate)
+
+    assert home.kitchen_speaker.client is not None
+    home.kitchen_speaker.client.add_audio_chunk_listener(_hear)
+    # Someone who speaks from the first moment to the last, over the panel's
+    # touch sound in the first 100 ms and a finger lifting in the last 50 ms.
+    click = array("h", [32_000, -32_000] * (broadcast.RATE // 40)).tobytes()
+    said = click * 2 + _speech(400) + click
+    sender: Sender | Microphone = home.card
+    if from_panel:
+        await home.press()
+        sender = Microphone(home.panel)
+        await sender.open()
+    else:
+        await home.card.press([home.kitchen])
+    await sender.send(said + _silence(filled))
+    await sender.let_go()
+
+    await _stream_command(home.kitchen_panel)
+    assert await home.card.results() == {home.kitchen: "played"}
+    await home.kitchen_speaker.ended(1)
+    samples = array("h", bytes(played))
+    (rate,) = formats
+    chime = round(CHIME_SECONDS * rate)
+    assert max(map(abs, samples)) < 10_000
+    # The speech is at its full level within 40 ms of the click's end, and until
+    # 30 ms before the other's; all of it plays but for that.
+    voice = samples[chime:]
+    loud = [index for index, sample in enumerate(voice) if abs(sample) > 7_000]
+    assert loud[0] < 0.03 * rate
+    assert loud[-1] - loud[0] > 0.33 * rate
+    # Faded out, not cut off, before the silence that fills the last frame.
+    assert max(map(abs, _without_silence(samples)[-rate // 1000 :])) < 2_000
 
 
 @LINGERING
@@ -483,10 +567,11 @@ async def test_a_sender_that_leaves_ends_the_broadcast_in_the_room(
     async with asyncio.timeout(5):
         await speaker.ended(1)
     # Only what was said before the connection went: nothing replayed or added.
-    assert abs(speaker.seconds(0) - (CHIME_SECONDS + 0.4)) < 0.05
+    assert abs(speaker.seconds(0) - _played(0.4)) < 0.05
 
 
 @LINGERING
+@pytest.mark.parametrize("ms", [200, 400])
 async def test_a_sender_that_goes_quiet_has_let_go(
     hass: HomeAssistant,
     native: MockConfigEntry,  # noqa: F811
@@ -494,19 +579,57 @@ async def test_a_sender_that_goes_quiet_has_let_go(
     hass_read_only_access_token: str,
     hass_access_token: str,
     wires: list[tuple[Wire, Speaker]],  # noqa: F811
-    monkeypatch: pytest.MonkeyPatch,
+    ms: int,
 ) -> None:
-    monkeypatch.setattr(voice_stream, "LIVE_IDLE_TIMEOUT", 0.5)
     panel, speaker = await _room(
         hass, hass_ws_client, hass_read_only_access_token, wires
     )
+    played = _listen_to(speaker)
     sender = Sender(await hass_ws_client(hass, hass_access_token))
     await sender.press([native.entry_id])
-    await sender.speak(400)
+    await sender.speak(ms)
     await _stream_command(panel)
 
     assert await sender.results() == {native.entry_id: "played"}
     await speaker.ended(1)
+    # All of it plays without a break, and fades out.
+    voice = _until_silent(played)
+    assert abs(len(voice) / speaker.rate - _played(ms / 1000)) < 0.005
+    assert max(map(abs, voice[-speaker.rate // 1000 :])) < 2_000
+
+
+@LINGERING
+async def test_a_sender_that_stalls_goes_on_where_it_stopped(
+    hass: HomeAssistant,
+    native: MockConfigEntry,  # noqa: F811
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    hass_access_token: str,
+    wires: list[tuple[Wire, Speaker]],  # noqa: F811
+) -> None:
+    panel, speaker = await _room(
+        hass, hass_ws_client, hass_read_only_access_token, wires
+    )
+    played = _listen_to(speaker)
+    sender = Sender(await hass_ws_client(hass, hass_access_token))
+    await sender.press([native.entry_id])
+    await sender.speak(400)
+    await _stream_command(panel)
+    await asyncio.sleep(broadcast.STALL + 0.2)
+    await sender.speak(400)
+    await sender.let_go()
+
+    assert await sender.results() == {native.entry_id: "played"}
+    await speaker.ended(1)
+    first = _until_silent(played)
+    assert abs(len(first) / speaker.rate - _played(0.4)) < 0.005
+    # What follows the stall is whole but for its own end.
+    rest = array("h", (sample for _, pcm in played for sample in pcm))[len(first) :]
+    start = next(index for index, sample in enumerate(rest) if abs(sample) > 50)
+    second = _without_silence(rest[start:])
+    assert abs(len(second) / speaker.rate - (0.4 - broadcast.TRIM_END)) < 0.005
+    for end in (first, second):
+        assert max(map(abs, end[-speaker.rate // 1000 :])) < 2_000
 
 
 @LINGERING
@@ -536,7 +659,7 @@ async def test_a_frame_the_card_never_sends_ends_the_broadcast(
 
     assert await sender.results() == {native.entry_id: "played"}
     await speaker.ended(1)
-    assert abs(speaker.seconds(0) - (CHIME_SECONDS + 0.2)) < 0.05
+    assert abs(speaker.seconds(0) - _played(0.2)) < 0.05
 
 
 @LINGERING
@@ -628,7 +751,7 @@ async def test_two_rooms_hear_one_broadcast_and_a_room_taken_away_does_not_end_i
     }
     assert await other.results() == {study_entry.entry_id: "played"}
     await kitchen.ended(1)
-    assert abs(kitchen.seconds(0) - (CHIME_SECONDS + 0.6)) < 0.05
+    assert abs(kitchen.seconds(0) - _played(0.6)) < 0.05
     # The study heard the start of it before it was taken away.
     assert 0 < study.seconds(0) < kitchen.seconds(0)
 
@@ -998,7 +1121,7 @@ async def test_a_panel_speaks_to_the_other_rooms_with_its_own_microphone(
     assert command["sender"] == rooms[home.source]["name"]
     assert await home.card.results() == {home.kitchen: "played"}
     await home.kitchen_speaker.ended(1)
-    assert abs(home.kitchen_speaker.seconds(0) - (CHIME_SECONDS + 2.3)) < 0.05
+    assert abs(home.kitchen_speaker.seconds(0) - _played(2.3)) < 0.05
     # Never in the room that spoke, though the card named it.
     assert home.speaker.streams == []
 
@@ -1031,7 +1154,7 @@ async def test_a_delayed_start_never_gets_another_presss_sound(
     await _stream_command(study_panel)
     assert await home.card.results() == {study.entry_id: "played"}
     await study_speaker.ended(1)
-    assert abs(study_speaker.seconds(0) - (CHIME_SECONDS + 0.2)) < 0.05
+    assert abs(study_speaker.seconds(0) - _played(0.2)) < 0.05
     await home.silent()
 
 
@@ -1054,7 +1177,7 @@ async def test_a_panel_that_drops_off_while_speaking_ends_its_broadcast(
     # The room hears what was said, and the card is told how it ended.
     assert await home.card.results() == {home.kitchen: "played"}
     await home.kitchen_speaker.ended(1)
-    assert abs(home.kitchen_speaker.seconds(0) - (CHIME_SECONDS + 0.3)) < 0.05
+    assert abs(home.kitchen_speaker.seconds(0) - _played(0.3)) < 0.05
 
 
 @LINGERING
@@ -1122,7 +1245,7 @@ async def test_a_panel_cannot_speak_without_a_waiting_start(home: Home) -> None:
     await microphone.let_go()
     assert await home.card.results() == {home.kitchen: "played"}
     await home.kitchen_speaker.ended(1)
-    assert abs(home.kitchen_speaker.seconds(0) - (CHIME_SECONDS + 0.2)) < 0.05
+    assert abs(home.kitchen_speaker.seconds(0) - _played(0.2)) < 0.05
 
 
 @LINGERING
@@ -1141,7 +1264,7 @@ async def test_a_second_start_for_the_panel_is_refused_not_swapped_in(
     # The first card's broadcast is whole, and reported to the first card.
     assert await home.card.results() == {home.kitchen: "played"}
     await home.kitchen_speaker.ended(1)
-    assert abs(home.kitchen_speaker.seconds(0) - (CHIME_SECONDS + 0.2)) < 0.05
+    assert abs(home.kitchen_speaker.seconds(0) - _played(0.2)) < 0.05
 
 
 @LINGERING
@@ -1222,7 +1345,7 @@ async def test_a_card_that_leaves_ends_the_panels_broadcast(
         async with asyncio.timeout(5):
             await home.kitchen_speaker.ended(1)
         heard = home.kitchen_speaker.seconds(0)
-        assert abs(heard - (CHIME_SECONDS + said / 1000)) < 0.05
+        assert abs(heard - _played(said / 1000)) < 0.05
     else:
         await home.silent()
     # The panel is free for the next press at once.
@@ -1249,6 +1372,7 @@ async def test_a_broadcast_panel_assistant_ends_closes_the_panels_microphone(
     monkeypatch.setattr(voice_stream, "LIVE_IDLE_TIMEOUT", 60)
     if stop is _limit:
         monkeypatch.setattr(broadcast, "MAX_SECONDS", 1)
+    played = _listen_to(home.kitchen_speaker)
     microphone = Microphone(home.panel)
     await home.card.start([home.kitchen], home.source)
     await home.card.client.receive_json()
@@ -1262,7 +1386,8 @@ async def test_a_broadcast_panel_assistant_ends_closes_the_panels_microphone(
     assert home.kitchen_speaker.ends == 0
     assert await home.card.results() == {home.kitchen: "played"}
     await home.kitchen_speaker.ended(1)
-    assert abs(home.kitchen_speaker.seconds(0) - (CHIME_SECONDS + 0.2)) < 0.05
+    heard = len(_until_silent(played)) / home.kitchen_speaker.rate
+    assert abs(heard - _played(0.2)) < 0.005
     # Told once, however many ways it ended.
     await home.panel.nothing_sent()
 

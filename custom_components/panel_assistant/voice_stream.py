@@ -98,6 +98,8 @@ MAX_AHEAD_US: Final = 2_000_000
 # 164 ms, then 35 ms). This allows about twice that, so a reply starts about
 # 0.75 s later than its first audio could.
 REPLY_START_LEAD_US: Final = 1_000_000
+# The longest a stream's last frame runs past its last sample.
+LAST_FRAME_US: Final = 25_000
 # Home Assistant starts every entity of one service call together, so the calls
 # of one announcement arrive within a few ms of the first. The clip is fetched
 # and decoded while the window is open.
@@ -1126,9 +1128,12 @@ class VoiceStream:
                 end_us = at + len(part) // 2 * 1_000_000 // rate
                 offset += len(part)
                 await push.sleep_to_limit_buffer(MAX_AHEAD_US)
+            # The server keeps the last few ms until told that no more comes, and
+            # fills their frame with silence.
+            await push.flush_audio()
             # stream/end makes players clear their buffers, so wait on the
-            # server's clock until the last sample has played.
-            await asyncio.sleep(max(0, end_us - push.now_us()) / 1e6)
+            # server's clock until that frame has played.
+            await asyncio.sleep(max(0, end_us + LAST_FRAME_US - push.now_us()) / 1e6)
         except asyncio.CancelledError:
             outcome = stream.outcome
         except Exception:
