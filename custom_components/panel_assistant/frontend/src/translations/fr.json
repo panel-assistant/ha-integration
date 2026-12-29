@@ -545,7 +545,17 @@
     "systemAdbNoteMany": "Nombre de panneaux concernés qui peuvent contrôler ADB : {count}. Si vous activez « ADB réseau » sur un panneau, « Laisser ADB désactivé » y reste désactivé.",
     "systemDiffersNetworkAdb": "{panel} : {value} (ADB réseau activé).",
     "systemOwnOne": "{count} panneau utilise sa propre valeur pour un réglage.",
-    "systemOwnMany": "Nombre de panneaux qui utilisent leur propre valeur pour un réglage : {count}."
+    "systemOwnMany": "Nombre de panneaux qui utilisent leur propre valeur pour un réglage : {count}.",
+    "behaviourDark": "Mode sombre",
+    "behaviourDarkDesc": "Thème sombre des écrans de Panel Assistant et par défaut du tableau de bord.",
+    "behaviourTouch": "Son des appuis",
+    "behaviourTouchDesc": "Émet le son d’appui du système.",
+    "behaviourChime": "Couper le son de démarrage",
+    "behaviourChimeDesc": "Coupe le carillon de démarrage du micrologiciel.",
+    "behaviourKiosk": "Verrouiller Android sur le tableau de bord",
+    "behaviourKioskDesc": "Root uniquement. Ramène le tableau de bord si une autre appli s’ouvre.",
+    "centralCapableOne": "{count} panneau peut utiliser cette option.",
+    "centralCapableMany": "Panneaux pouvant utiliser cette option : {count}."
   },
   "entityFilter": {
     "liveUnavailable": "Les mises à jour en direct sont indisponibles. Les données affichées peuvent être obsolètes. Rechargez pour vous reconnecter.",

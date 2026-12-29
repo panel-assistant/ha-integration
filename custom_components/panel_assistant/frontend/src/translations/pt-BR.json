@@ -545,7 +545,17 @@
     "systemAdbNoteMany": "Número de painéis aos quais a opção se aplica por poderem controlar o ADB: {count}. Se você ativar “ADB pela rede” em um painel, a opção “Manter o ADB desativado” continua desligada nesse painel.",
     "systemDiffersNetworkAdb": "{panel}: {value} (ADB pela rede ativado).",
     "systemOwnOne": "{count} painel usa um valor próprio para alguma configuração.",
-    "systemOwnMany": "{count} painéis usam valores próprios para alguma configuração."
+    "systemOwnMany": "{count} painéis usam valores próprios para alguma configuração.",
+    "behaviourDark": "Modo escuro",
+    "behaviourDarkDesc": "Tema escuro para as telas do Panel Assistant e o padrão do dashboard.",
+    "behaviourTouch": "Som ao tocar",
+    "behaviourTouchDesc": "Reproduza o som do sistema ao tocar na tela.",
+    "behaviourChime": "Silenciar som de inicialização",
+    "behaviourChimeDesc": "Silencie o som de inicialização do firmware.",
+    "behaviourKiosk": "Bloquear Android no dashboard",
+    "behaviourKioskDesc": "Exige root. Traga o dashboard de volta ao abrir outro aplicativo.",
+    "centralCapableOne": "{count} painel pode usar esta opção.",
+    "centralCapableMany": "{count} painéis podem usar esta opção."
   },
   "entityFilter": {
     "liveUnavailable": "As atualizações em tempo real estão indisponíveis. Os dados exibidos podem estar desatualizados. Recarregue para reconectar.",

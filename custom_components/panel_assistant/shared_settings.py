@@ -31,14 +31,14 @@ is sent none and keeps its own.
 
 Each group of central settings (``central_settings``: the built-in renderer
 settings, ``renderer``, the System settings, ``system``, the Bluetooth proxy
-switch, ``bluetooth``, and the Assist sounds, ``assist``) starts unseeded:
-nothing is sent, and every panel keeps its own. A group is seeded once, by
-default from the values most panels that can follow it use, at the first of its
-All panels card's first read and such a panel's hello once ten minutes have
-passed since Home Assistant started. Only a panel sending the group's hello
-field (``renderer_central`` and so on) is sent it; it keeps any value it chose
-itself. Every group rides the one revision, so a refused delivery is sent again
-the same way whichever group changed.
+switch, ``bluetooth``, the Assist sounds, ``assist``, and the behaviour
+settings, ``behaviour``) starts unseeded: nothing is sent, and every panel keeps
+its own. A group is seeded once, by default from the values most panels that can
+follow it use, at the first of its All panels card's first read and such a
+panel's hello once ten minutes have passed since Home Assistant started. Only a
+panel sending the group's hello field (``renderer_central`` and so on) is sent
+it; it keeps any value it chose itself. Every group rides the one revision, so a
+refused delivery is sent again the same way whichever group changed.
 """
 
 from __future__ import annotations

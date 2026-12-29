@@ -545,7 +545,17 @@
     "systemAdbNoteMany": "Se aplica a {count} paneles que pueden controlar ADB. Si activas «ADB por red» en un panel, allí se mantiene desactivada la opción «Mantener ADB desactivado».",
     "systemDiffersNetworkAdb": "{panel}: {value} (ADB por red activado).",
     "systemOwnOne": "{count} panel usa su propio valor para algún ajuste.",
-    "systemOwnMany": "{count} paneles usan su propio valor para algún ajuste."
+    "systemOwnMany": "{count} paneles usan su propio valor para algún ajuste.",
+    "behaviourDark": "Modo oscuro",
+    "behaviourDarkDesc": "Tema oscuro en Panel Assistant y tema predeterminado del panel de control.",
+    "behaviourTouch": "Sonido táctil",
+    "behaviourTouchDesc": "Reproduce el sonido de toque del sistema.",
+    "behaviourChime": "Silenciar tono de inicio",
+    "behaviourChimeDesc": "Silencia el tono de inicio del firmware.",
+    "behaviourKiosk": "Bloquear Android en el panel de control",
+    "behaviourKioskDesc": "Solo con root. Vuelve al panel de control cuando se abre otra app.",
+    "centralCapableOne": "{count} panel puede usar esta opción.",
+    "centralCapableMany": "{count} paneles pueden usar esta opción."
   },
   "entityFilter": {
     "liveUnavailable": "Las actualizaciones en directo no están disponibles. Los datos mostrados pueden estar desactualizados. Recarga para volver a conectar.",

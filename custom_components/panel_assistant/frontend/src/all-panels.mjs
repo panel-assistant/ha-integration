@@ -12,7 +12,7 @@ import { VoiceCard, VOICE_CSS, VOICE_MARKUP, VOICE_TEXT } from './voice-card.mjs
 import { SearchCard, SEARCH_MARKUP, SEARCH_TEXT } from './search-card.mjs';
 import { LogsView, LOGS_CSS, LOGS_MARKUP, LOGS_TEXT } from './logs-view.mjs';
 import { LoggingCard, LOGGING_HELP_MARKUP, LOGGING_MARKUP, LOGGING_TEXT } from './logging-card.mjs';
-import { ASSIST_GROUP, BLUETOOTH_GROUP, CentralCard, RENDERER_GROUP, SYSTEM_GROUP } from './central-card.mjs';
+import { ASSIST_GROUP, BEHAVIOUR_GROUP, BLUETOOTH_GROUP, CentralCard, RENDERER_GROUP, SYSTEM_GROUP } from './central-card.mjs';
 import { PanelUpdatesRow } from './panel-updates-row.mjs';
 import { PROFILE_PARTS_CSS } from './profile-styles.mjs';
 // "All panels" in the sidebar's panel picker: Panel Assistant's own page for what applies to every
@@ -81,6 +81,14 @@ export const ALL_PANELS_MARKUP = `<section id="all" class="all" hidden>
     <section class="card vcard rc" id="system-card" hidden><h2 id="system-card-title"></h2>
       <div class="frow" id="system-row-ui_language"><div class="flabel"><span><label for="system-language" id="label-system-language"></label></span><small id="desc-system-language" class="fsum"></small><small id="system-language-note" class="rc-note"></small><div id="system-differs-ui_language" class="rc-differs"></div></div><div class="fctl"><select id="system-language"></select></div></div>
       <div class="frow frow-compact" id="system-row-auto_update" hidden><div class="flabel"><span><label for="system-updates" id="label-system-updates"></label></span><small id="desc-system-updates" class="fsum"></small><small id="system-updates-result" class="rc-note" role="status" aria-live="polite" hidden></small></div><label class="fctl"><input id="system-updates" type="checkbox"><span class="toggle"></span></label></div>
+      <div id="behaviour-card" hidden>
+        <div class="frow frow-compact" id="behaviour-row-dark_mode"><div class="flabel"><span><label for="behaviour-dark" id="label-behaviour-dark"></label></span><small id="desc-behaviour-dark" class="fsum"></small><small id="behaviour-dark-note" class="rc-note" hidden></small><div id="behaviour-differs-dark_mode" class="rc-differs"></div></div><label class="fctl"><input id="behaviour-dark" type="checkbox"><span class="toggle"></span></label></div>
+        <div class="frow frow-compact" id="behaviour-row-touch_sound"><div class="flabel"><span><label for="behaviour-touch" id="label-behaviour-touch"></label></span><small id="desc-behaviour-touch" class="fsum"></small><small id="behaviour-touch-note" class="rc-note" hidden></small><div id="behaviour-differs-touch_sound" class="rc-differs"></div></div><label class="fctl"><input id="behaviour-touch" type="checkbox"><span class="toggle"></span></label></div>
+        <div class="frow frow-compact adv" id="behaviour-row-silence_boot_chime"><div class="flabel"><span><label for="behaviour-chime"><span><span id="label-behaviour-chime"></span><span class="flabel-tail"><span id="tail-behaviour-chime"></span><span class="adv-mark" id="mark-behaviour-chime" role="img"></span></span></span></label></span><small id="desc-behaviour-chime" class="fsum"></small><small id="behaviour-chime-note" class="rc-note" hidden></small><div id="behaviour-differs-silence_boot_chime" class="rc-differs"></div></div><label class="fctl"><input id="behaviour-chime" type="checkbox"><span class="toggle"></span></label></div>
+        <div class="frow frow-compact adv" id="behaviour-row-kiosk_lock"><div class="flabel"><span><label for="behaviour-kiosk"><span><span id="label-behaviour-kiosk"></span><span class="flabel-tail"><span id="tail-behaviour-kiosk"></span><span class="adv-mark" id="mark-behaviour-kiosk" role="img"></span></span></span></label></span><small id="desc-behaviour-kiosk" class="fsum"></small><small id="behaviour-kiosk-note" class="rc-note" hidden></small><div id="behaviour-differs-kiosk_lock" class="rc-differs"></div></div><label class="fctl"><input id="behaviour-kiosk" type="checkbox"><span class="toggle"></span></label></div>
+        <div id="row-behaviour-result" class="frow" hidden><p id="behaviour-result" class="flabel muted" role="status" aria-live="polite"></p></div>
+        <p id="behaviour-status" class="vw-status" role="status" aria-live="polite" hidden><span id="behaviour-pending"></span><span id="behaviour-older"></span></p>
+      </div>
       <div class="frow frow-compact adv" id="system-row-notifications_enabled"><div class="flabel"><span><label for="system-notifications"><span><span id="label-system-notifications"></span><span class="flabel-tail"><span id="tail-system-notifications"></span><span class="adv-mark" id="mark-system-notifications" role="img"></span></span></span></label></span><small id="desc-system-notifications" class="fsum"></small><div id="system-differs-notifications_enabled" class="rc-differs"></div></div><label class="fctl"><input id="system-notifications" type="checkbox"><span class="toggle"></span></label></div>
       <div class="frow frow-compact adv" id="system-row-dashboard_network_warning"><div class="flabel"><span><label for="system-warning"><span><span id="label-system-warning"></span><span class="flabel-tail"><span id="tail-system-warning"></span><span class="adv-mark" id="mark-system-warning" role="img"></span></span></span></label></span><small id="desc-system-warning" class="fsum"></small><div id="system-differs-dashboard_network_warning" class="rc-differs"></div></div><label class="fctl"><input id="system-warning" type="checkbox"><span class="toggle"></span></label></div>
       <div class="frow frow-compact adv" id="system-row-adb_keep_off"><div class="flabel"><span><label for="system-adb"><span><span id="label-system-adb"></span><span class="flabel-tail"><span id="tail-system-adb"></span><span class="adv-mark" id="mark-system-adb" role="img"></span></span></span></label></span><small id="desc-system-adb" class="fsum"></small><small id="system-adb-note" class="rc-note"></small><div id="system-differs-adb_keep_off" class="rc-differs"></div></div><label class="fctl"><input id="system-adb" type="checkbox"><span class="toggle"></span></label></div>
@@ -129,6 +137,9 @@ const TEXT = {
   'system-language-note': 'systemLanguageNote', 'desc-system-notifications': 'systemNotificationsDesc',
   'desc-system-warning': 'systemWarningDesc', 'desc-system-adb': 'systemAdbDesc',
   'label-system-updates': 'systemUpdates', 'desc-system-updates': 'systemUpdatesDesc',
+  'label-behaviour-dark': 'behaviourDark', 'desc-behaviour-dark': 'behaviourDarkDesc',
+  'label-behaviour-touch': 'behaviourTouch', 'desc-behaviour-touch': 'behaviourTouchDesc',
+  'desc-behaviour-chime': 'behaviourChimeDesc', 'desc-behaviour-kiosk': 'behaviourKioskDesc',
   'bluetooth-card-title': 'bluetoothCard', 'label-bluetooth-proxy': 'bluetoothProxy', 'desc-bluetooth-proxy': 'bluetoothProxyDesc',
 };
 
@@ -141,8 +152,9 @@ export class AllPanels {
   // The Settings cards with a module each, and the panel list that last asked which panels differ from the
   // central settings.
   #gestures; #voice; #search; #logging; #settingsRoster = null;
-  // The central settings cards: System, Built-in renderer and Bluetooth; the Assist sounds are rows of the Voice card.
-  #system; #renderer; #bluetooth; #assist; #updates;
+  // The central settings cards: System, Built-in renderer and Bluetooth; the Assist sounds are rows of the Voice card
+  // and the behaviour settings rows of the System card.
+  #system; #renderer; #bluetooth; #assist; #behaviour; #updates;
   #$ = id => this.#root.querySelector(`#${id}`);
 
   // host: hass(), choose(tab), the sidebar's route change for a tab, and openPanel(entryId), which opens
@@ -173,7 +185,8 @@ export class AllPanels {
     this.#search = new SearchCard(root, central);
     this.#voice = new VoiceCard(root, central);
     this.#gestures = new GesturesCard(root, central);
-    this.#system = new CentralCard(root, central, SYSTEM_GROUP);
+    this.#behaviour = new CentralCard(root, central, BEHAVIOUR_GROUP);
+    this.#system = new CentralCard(root, central, SYSTEM_GROUP, [this.#behaviour]);
     this.#renderer = new CentralCard(root, central, RENDERER_GROUP);
     this.#bluetooth = new CentralCard(root, central, BLUETOOTH_GROUP);
     this.#assist = new CentralCard(root, central, ASSIST_GROUP);
@@ -256,6 +269,7 @@ export class AllPanels {
       this.#renderer.load();
       this.#bluetooth.load();
       this.#assist.load();
+      this.#behaviour.load();
       await this.#search.load();
     }
     await this.#loadPolicy();
@@ -277,7 +291,7 @@ export class AllPanels {
     // The first list only seeds the comparison: opening the tab has just read the backups.
     if (roster !== this.#roster) { const first = this.#roster === null; this.#roster = roster; if (!first && this.#tab === 'backups') this.#backups.load(); }
     if (this.#tab === 'settings' || this.#tab === 'logs') this.#loadPolicy();
-    if (this.#tab === 'settings' && moved) { this.#gestures.load(); this.#voice.load(); this.#system.load(); this.#updates.load(); this.#renderer.load(); this.#bluetooth.load(); this.#assist.load(); }
+    if (this.#tab === 'settings' && moved) { this.#gestures.load(); this.#voice.load(); this.#system.load(); this.#updates.load(); this.#renderer.load(); this.#bluetooth.load(); this.#assist.load(); this.#behaviour.load(); }
   }
 
   // Home Assistant says what one tab shows has changed: `logs` (the fleet log policy), `search`
@@ -291,6 +305,7 @@ export class AllPanels {
     else if (topic === 'renderer' && this.#tab === 'settings') this.#renderer.load();
     else if (topic === 'bluetooth' && this.#tab === 'settings') this.#bluetooth.load();
     else if (topic === 'assist' && this.#tab === 'settings') this.#assist.load();
+    else if (topic === 'behaviour' && this.#tab === 'settings') this.#behaviour.load();
     else if (topic === 'system' && this.#tab === 'settings') { this.#system.load(); this.#updates.load(); }
     else if (topic === 'profiles' && this.#tab === 'profiles') this.#profiles.changed();
     else if (topic === 'backups' && this.#tab === 'backups') this.#backups.load();
@@ -328,6 +343,7 @@ export class AllPanels {
     this.#gestures.render(messages);
     this.#voice.render(messages);
     this.#system.render(messages);
+    this.#behaviour.render(messages);
     this.#updates.render(messages);
     this.#renderer.render(messages);
     this.#bluetooth.render(messages);

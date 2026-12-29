@@ -545,7 +545,17 @@
     "systemAdbNoteMany": "Si applica a {count} pannelli in grado di controllare ADB. Se attivi «ADB di rete» su un pannello, «Mantieni ADB disattivato» rimane disattivato su quel pannello.",
     "systemDiffersNetworkAdb": "{panel}: {value} (ADB di rete attivo).",
     "systemOwnOne": "{count} pannello usa un valore proprio per un’impostazione.",
-    "systemOwnMany": "{count} pannelli usano un valore proprio per un’impostazione."
+    "systemOwnMany": "{count} pannelli usano un valore proprio per un’impostazione.",
+    "behaviourDark": "Modalità scura",
+    "behaviourDarkDesc": "Tema scuro per le schermate di Panel Assistant e predefinito della plancia.",
+    "behaviourTouch": "Suono al tocco",
+    "behaviourTouchDesc": "Riproduce il suono di sistema al tocco.",
+    "behaviourChime": "Silenzia suono di avvio",
+    "behaviourChimeDesc": "Silenzia il suono di avvio del firmware.",
+    "behaviourKiosk": "Blocca Android sulla plancia",
+    "behaviourKioskDesc": "Solo con root. Riporta in primo piano la plancia quando si apre un'altra app.",
+    "centralCapableOne": "{count} pannello può usare questa opzione.",
+    "centralCapableMany": "{count} pannelli possono usare questa opzione."
   },
   "entityFilter": {
     "liveUnavailable": "Gli aggiornamenti in tempo reale non sono disponibili. I dati visualizzati potrebbero essere obsoleti. Ricarica per riconnetterti.",

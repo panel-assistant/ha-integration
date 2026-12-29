@@ -104,6 +104,7 @@ SIDEBAR_TOPICS: Final = frozenset(
         "system",
         "bluetooth",
         "assist",
+        "behaviour",
     }
 )
 
@@ -256,6 +257,9 @@ class PanelSession:
     # Whether this session follows the central Assist sounds (hello field
     # ``assist_central``, only with ``management``).
     assist_central: bool = False
+    # Whether this session follows the central behaviour settings (hello field
+    # ``behaviour_central``, only with ``management``).
+    behaviour_central: bool = False
     # The hello's screen_access offer ({"view", "control"}); None from an older app.
     screen_access: dict[str, bool] | None = None
     # The Bluetooth source granted in the hello result; None without a grant.

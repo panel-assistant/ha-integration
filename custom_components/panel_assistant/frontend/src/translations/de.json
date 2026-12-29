@@ -545,7 +545,17 @@
     "systemAdbNoteMany": "Gilt für {count} Panels, die ADB steuern können. Wenn du auf einem Panel „Netzwerk-ADB“ einschaltest, bleibt „ADB ausgeschaltet lassen“ dort aus.",
     "systemDiffersNetworkAdb": "{panel}: {value} (Netzwerk-ADB ist ein).",
     "systemOwnOne": "{count} Panel verwendet für eine Einstellung einen eigenen Wert.",
-    "systemOwnMany": "{count} Panels verwenden für eine Einstellung einen eigenen Wert."
+    "systemOwnMany": "{count} Panels verwenden für eine Einstellung einen eigenen Wert.",
+    "behaviourDark": "Dunkelmodus",
+    "behaviourDarkDesc": "Dunkles Theme für die Ansichten von Panel Assistant und als Dashboard-Standard.",
+    "behaviourTouch": "Berührungston",
+    "behaviourTouchDesc": "Den Systemton beim Tippen abspielen.",
+    "behaviourChime": "Startton aus",
+    "behaviourChimeDesc": "Den Startton der Firmware stummschalten.",
+    "behaviourKiosk": "Android auf Dashboard sperren",
+    "behaviourKioskDesc": "Nur mit Root. Holt das Dashboard zurück, wenn eine andere App startet.",
+    "centralCapableOne": "{count} Panel kann dies nutzen.",
+    "centralCapableMany": "{count} Panels können dies nutzen."
   },
   "entityFilter": {
     "liveUnavailable": "Live-Aktualisierungen sind nicht verfügbar. Angezeigte Daten können veraltet sein. Zum erneuten Verbinden neu laden.",

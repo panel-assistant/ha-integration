@@ -799,6 +799,11 @@ def _accept_hello(
             and type(msg.get("assist_central")) is int
             and msg["assist_central"] == 1
         ),
+        behaviour_central=(
+            CAPABILITY_MANAGEMENT in capabilities
+            and type(msg.get("behaviour_central")) is int
+            and msg["behaviour_central"] == 1
+        ),
     )
     if (bluetooth := msg.get("bluetooth")) is not None and (
         grant := hello_grant(hass, entry.entry_id, bluetooth, did)

@@ -82,6 +82,12 @@ waiting:[{panel:panels[1].title,status:'permission_needed'},{panel:panels[2].tit
 // The thinking sound in the Voice card, with one panel that keeps its own Off and one too old to follow it.
 const assist={seeded:true,keys:['voice_thinking_sound'],values:{voice_thinking_sound:true},defaults:{voice_thinking_sound:true},
 differs:{voice_thinking_sound:[{entry_id:panels[0].entry_id,panel:panels[0].title,value:false}]},following:2,pending:[],read:2,older:[panels[2].title],panels:3};
+// The behaviour rows in the System card: a panel that differs on a basic and on an advanced setting, two settings only
+// some panels can use, one no panel can, and one panel too old to follow them or the System settings.
+const behaviour={seeded:true,keys:['dark_mode','touch_sound','silence_boot_chime','kiosk_lock'],
+values:{dark_mode:true,touch_sound:true,silence_boot_chime:true,kiosk_lock:false},defaults:{dark_mode:true,touch_sound:true,silence_boot_chime:true,kiosk_lock:false},
+differs:{touch_sound:[{entry_id:panels[0].entry_id,panel:panels[0].title,value:false}],kiosk_lock:[{entry_id:panels[1].entry_id,panel:panels[1].title,value:true}]},
+following:2,pending:[],read:2,older:[panels[2].title],panels:3,capable:{dark_mode:1,touch_sound:2,silence_boot_chime:1,kiosk_lock:1}};
 localStorage.setItem('ha-paneld.configure.view.v1',JSON.stringify({advanced:q.get('view')!=='basic',descriptions:true,revealed:[],filter:''}));
 window.hass={user:{id:'u',is_admin:true},language:'en',themes:{darkMode:q.get('dark')==='1'},states,
 callWS:async m=>{
@@ -97,6 +103,7 @@ if(m.type==='panel_assistant/renderer')return renderer;
 if(m.type==='panel_assistant/system')return system;
 if(m.type==='panel_assistant/bluetooth')return bluetooth;
 if(m.type==='panel_assistant/assist')return assist;
+if(m.type==='panel_assistant/behaviour')return behaviour;
 if(m.type==='persistent_notification/get')return [];
 throw Object.assign(Error('Unexpected command '+m.type),{code:'unknown_command'});},
 connection:{addEventListener(){},removeEventListener(){},subscribeMessage:async(cb,m)=>{
@@ -121,9 +128,9 @@ export const TABS = [
   ['overview', `!!${sr}?.querySelector('#tab-overview[aria-current]')`, false],
   // Settings: the log destination and the gestures card, with an assigned gesture's menu and the Add menu shown.
   // the voice card with its word chips, the renderer card, the System card and the Bluetooth card.
-  ['settings', `${sr}?.querySelector('#log-destination')?.value === 'udp' && !!${sr}.querySelector('#gesture-select-edge_top')?.checkVisibility() && !!${sr}.querySelector('#gesture-add-select')?.checkVisibility() && !!${sr}.querySelector('#renderer-nav')?.closest('.frow')?.checkVisibility() && !!${sr}.querySelector('#system-adb')?.closest('.frow')?.checkVisibility() && !!${sr}.querySelector('#bluetooth-proxy')?.closest('.frow')?.checkVisibility() && ${sr}.querySelectorAll('#voice-chips > *').length === 6`, true],
+  ['settings', `${sr}?.querySelector('#log-destination')?.value === 'udp' && !!${sr}.querySelector('#gesture-select-edge_top')?.checkVisibility() && !!${sr}.querySelector('#gesture-add-select')?.checkVisibility() && !!${sr}.querySelector('#renderer-nav')?.closest('.frow')?.checkVisibility() && !!${sr}.querySelector('#system-adb')?.closest('.frow')?.checkVisibility() && !!${sr}.querySelector('#behaviour-reset-kiosk_lock-two')?.checkVisibility() && !!${sr}.querySelector('#bluetooth-proxy')?.closest('.frow')?.checkVisibility() && ${sr}.querySelectorAll('#voice-chips > *').length === 6`, true],
   // Settings in the Basic view: the renderer card's advanced rows hidden behind its reveal.
-  ['settings', `${sr}?.querySelector('#log-destination')?.value === 'udp' && !!${sr}.querySelector('#renderer-more')?.checkVisibility() && !${sr}.querySelector('#renderer-nav')?.closest('.frow')?.checkVisibility() && !!${sr}.querySelector('#system-more')?.checkVisibility() && !${sr}.querySelector('#system-adb')?.closest('.frow')?.checkVisibility()`, true, '&view=basic'],
+  ['settings', `${sr}?.querySelector('#log-destination')?.value === 'udp' && !!${sr}.querySelector('#renderer-more')?.checkVisibility() && !${sr}.querySelector('#renderer-nav')?.closest('.frow')?.checkVisibility() && !!${sr}.querySelector('#system-more')?.checkVisibility() && !${sr}.querySelector('#system-adb')?.closest('.frow')?.checkVisibility() && !!${sr}.querySelector('#behaviour-reset-touch_sound-one')?.checkVisibility() && !${sr}.querySelector('#behaviour-kiosk')?.closest('.frow')?.checkVisibility()`, true, '&view=basic'],
   ['entities', `${sr}?.querySelectorAll('#ef-entities tr').length >= 6`, true],
   ['profiles', `!!${sr}?.querySelector('#pr-library')?.value && ${sr}.querySelectorAll('#pr-panels .pr-prow').length >= 3`, true],
   ['backups', `${sr}?.querySelectorAll('#pb-panels .frow').length >= 2`, true],

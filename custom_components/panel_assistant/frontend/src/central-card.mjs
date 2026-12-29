@@ -1,7 +1,7 @@
 // An All panels Settings card for one group of central settings (central_settings.py): its values for every
 // panel, the panels that keep their own value with a Reset each, and who uses them. The Built-in renderer and
 // System cards are two declarations of this one card (the approved designs, draft 1 of each); the Bluetooth card is a
-// third, with one switch and nothing behind the reveal.
+// third, with one switch and nothing behind the reveal. The Assist and behaviour settings are rows of another card.
 import { formatFrontendMessage, formatFrontendPlural } from './frontend-localization.mjs';
 import { element, option } from './dom-build.mjs';
 import { keyedRows, setAttr, setHidden, setText } from './dom-update.mjs';
@@ -18,6 +18,9 @@ const names = list => list.filter(name => typeof name === 'string').join(', ');
 // follows).
 export class CentralCard {
   #root; #host; #group;
+  // The central cards whose rows sit in this one: it counts their advanced rows and the panels that differ in them,
+  // and they name no panel it already names as waiting or too old.
+  #inside; #outer = null;
   // The view Panel Assistant sent, values on their way by key, requests waiting their turn (one per setting
   // or reset), and whether the card's own reveal is open.
   #view = null; #asked = 0; #shown = 0; #chosen = new Map(); #queue = new Map();
@@ -25,10 +28,12 @@ export class CentralCard {
   #$ = id => this.#root.querySelector(`#${id}`);
 
   // host: hass(), advanced() (the Configure page's remembered view), active() and render() (the whole page).
-  constructor(root, host, group) {
+  constructor(root, host, group, inside = []) {
     this.#root = root;
     this.#host = host;
     this.#group = group;
+    this.#inside = inside;
+    for (const each of inside) each.#outer = this;
     // A setting applies when it is committed: a menu or switch on change, a number on change.
     for (const key of group.keys) {
       const { id, kind } = group.controls[key];
@@ -119,6 +124,18 @@ export class CentralCard {
     this.#saving = false;
   }
 
+  // The rows are hidden until there is a view, and with no panel.
+  get #hidden() { return !this.#view || this.#view.panels === 0; }
+
+  // Whether to show a setting: not when none of the panels that answered can use it.
+  #offered(key) { return !(this.#view?.read > 0 && this.#view.capable?.[key] === 0); }
+
+  // The panels that keep their own value for a setting.
+  #differs(key) {
+    const rows = this.#view?.differs[key];
+    return (Array.isArray(rows) ? rows : []).filter(row => typeof row?.entry_id === 'string' && typeof row.panel === 'string' && row.value !== undefined);
+  }
+
   // The card follows the Configure page's remembered view, plus its own reveal, as the app's cards do.
   // Panel names reach the page only as text.
   render(messages) {
@@ -126,20 +143,22 @@ export class CentralCard {
     const name = group.name;
     const view = this.#view;
     const card = this.#$(`${name}-card`);
-    setHidden(card, !view || view.panels === 0);
+    setHidden(card, this.#hidden);
     const result = this.#$(`${name}-result`);
     setText(result, this.#result ? messages[this.#result.key] : '');
     setHidden(this.#$(`row-${name}-result`), !this.#result);
     setAttr(result, 'data-kind', this.#result ? this.#result.kind : null);
     if (!view) return;
+    const cards = [this, ...this.#inside.filter(each => !each.#hidden)];
     if (!group.within) {
       const advanced = this.#host.advanced?.() === true;
       const open = advanced || this.#revealed;
       setAttr(card, 'class', open ? 'card vcard rc show-adv' : 'card vcard rc');
       const more = this.#$(`${name}-more`);
-      setHidden(more, advanced || group.advanced.length === 0);
+      const count = cards.reduce((sum, each) => sum + each.#group.advanced.filter(key => each.#offered(key)).length, 0);
+      setHidden(more, advanced || count === 0);
       setAttr(more, 'aria-expanded', String(open));
-      setText(more, open ? messages.rendererHideAdvanced : formatFrontendMessage(messages.rendererShowAdvanced, { count: group.advanced.length }));
+      setText(more, open ? messages.rendererHideAdvanced : formatFrontendMessage(messages.rendererShowAdvanced, { count }));
     }
     // An advanced setting's label keeps its last word and the advanced mark together.
     for (const key of group.advanced) {
@@ -153,6 +172,7 @@ export class CentralCard {
     }
     const language = this.#host.hass()?.language;
     for (const key of group.keys) {
+      setHidden(this.#$(`${name}-row-${key}`), !this.#offered(key));
       const { id, kind } = group.controls[key];
       const control = this.#$(id);
       if (kind === 'menu') {
@@ -170,13 +190,9 @@ export class CentralCard {
       }
     }
     group.notes(view, key => this.#value(key), messages, this.#$);
-    const owners = new Set();
     for (const key of group.keys) {
       const label = messages[group.labels[key]] ?? key;
-      const differs = (Array.isArray(view.differs[key]) ? view.differs[key] : [])
-        .filter(row => typeof row?.entry_id === 'string' && typeof row.panel === 'string' && row.value !== undefined);
-      for (const row of differs) owners.add(row.entry_id);
-      keyedRows(this.#$(`${name}-differs-${key}`), differs, row => row.entry_id, row => JSON.stringify([row, language]), row => {
+      keyedRows(this.#$(`${name}-differs-${key}`), this.#differs(key), row => row.entry_id, row => JSON.stringify([row, language]), row => {
         const line = element('small', { class: 'cfg-row-message' });
         const reset = element('button', {
           class: 'linkbtn', type: 'button', id: `${name}-reset-${key}-${row.entry_id}`,
@@ -190,7 +206,8 @@ export class CentralCard {
         return line;
       });
     }
-    const older = view.older.filter(each => typeof each === 'string');
+    const told = this.#outer?.#view;
+    const older = view.older.filter(each => typeof each === 'string' && !told?.older.includes(each));
     const following = group.within ? 0 : view.following;
     if (!group.within) {
       setText(this.#$(`${name}-following`), following
@@ -199,6 +216,7 @@ export class CentralCard {
     }
     // How many panels keep their own value for some setting, where the card says so.
     if (group.own) {
+      const owners = new Set(cards.flatMap(each => each.#group.keys.flatMap(key => each.#differs(key).map(row => row.entry_id))));
       const ownLine = this.#$(`${name}-own`);
       setText(ownLine, owners.size ? formatFrontendPlural(messages, 'systemOwn', 'systemOwnMany', owners.size, { count: owners.size }) : '');
       setHidden(ownLine, owners.size === 0);
@@ -207,7 +225,7 @@ export class CentralCard {
       ? formatFrontendPlural(messages, 'rendererOlder', 'rendererOlderMany', older.length, { panels: names(older) }) : '');
     setHidden(this.#$(`${name}-older`), older.length === 0);
     // Panels that follow these settings but have not reported applying these values are never counted as using them.
-    const pending = view.pending.filter(each => typeof each === 'string');
+    const pending = view.pending.filter(each => typeof each === 'string' && !told?.pending.includes(each));
     setText(this.#$(`${name}-pending`), pending.length
       ? formatFrontendPlural(messages, 'rendererPending', 'rendererPendingMany', pending.length, { panels: names(pending) }) : '');
     setHidden(this.#$(`${name}-pending`), pending.length === 0);
@@ -352,6 +370,36 @@ export const ASSIST_GROUP = Object.freeze({
   errors: { panel_unavailable: 'rendererErrorPanel', assist_reset_refused: 'rendererErrorRefused' },
   valid: () => true,
   notes() {},
+  differs: (_key, row, messages) => formatFrontendMessage(messages.rendererDiffersLine, { panel: row.panel, value: onOff(row.value, messages) }),
+  own: false,
+  within: true,
+});
+
+// Dark mode, touch sound, boot chime and Android lock (behaviour_settings.py), rows of the System card.
+export const BEHAVIOUR_GROUP = Object.freeze({
+  name: 'behaviour',
+  keys: ['dark_mode', 'touch_sound', 'silence_boot_chime', 'kiosk_lock'],
+  controls: {
+    dark_mode: { id: 'behaviour-dark', kind: 'switch' },
+    touch_sound: { id: 'behaviour-touch', kind: 'switch' },
+    silence_boot_chime: { id: 'behaviour-chime', kind: 'switch' },
+    kiosk_lock: { id: 'behaviour-kiosk', kind: 'switch' },
+  },
+  labels: {
+    dark_mode: 'behaviourDark', touch_sound: 'behaviourTouch', silence_boot_chime: 'behaviourChime', kiosk_lock: 'behaviourKiosk',
+  },
+  advanced: ['silence_boot_chime', 'kiosk_lock'],
+  errors: { panel_unavailable: 'rendererErrorPanel', behaviour_reset_refused: 'rendererErrorRefused' },
+  valid: view => Boolean(view.capable) && typeof view.capable === 'object',
+  // Only worth saying when some panel that answered cannot use the setting.
+  notes(view, _value, messages, $) {
+    for (const [key, { id }] of Object.entries(this.controls)) {
+      const count = view.capable[key];
+      const note = $(`${id}-note`);
+      setHidden(note, !(count < view.read));
+      setText(note, formatFrontendPlural(messages, 'centralCapable', 'centralCapableMany', count, { count }));
+    }
+  },
   differs: (_key, row, messages) => formatFrontendMessage(messages.rendererDiffersLine, { panel: row.panel, value: onOff(row.value, messages) }),
   own: false,
   within: true,

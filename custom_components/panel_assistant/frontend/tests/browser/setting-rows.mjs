@@ -65,7 +65,7 @@ try {
         // Only after checking the real layout, give the negative controls a full column.
         // At 1280 px a card may be too narrow for a label and a menu at its natural width.
         if (tab === 'settings' && !query && view === 'laptop') {
-          const ids = ['gesture-edge_top', 'gesture-add', 'renderer-row-dashboard_theme', 'renderer-row-dashboard_fullscreen', 'voice-stop-row', 'system-row-ui_language', 'system-row-adb_keep_off'];
+          const ids = ['gesture-edge_top', 'gesture-add', 'renderer-row-dashboard_theme', 'renderer-row-dashboard_fullscreen', 'voice-stop-row', 'system-row-ui_language', 'system-row-adb_keep_off', 'behaviour-row-touch_sound', 'behaviour-row-kiosk_lock'];
           await page.evaluate(rowIds => {
             const root = document.querySelector('panel-assistant-sidebar').shadowRoot;
             root.getElementById('all-settings-cards').style.columnCount = '1';

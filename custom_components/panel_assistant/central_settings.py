@@ -8,8 +8,8 @@ All panels value, else the default, as for gestures.
 
 Each group is one declaration (``CentralGroup``): the Built-in renderer
 settings (``renderer_settings``), the System settings (``system_settings``),
-the Bluetooth proxy switch (``bluetooth_settings``) and the Assist sounds
-(``assist_settings``).
+the Bluetooth proxy switch (``bluetooth_settings``), the Assist sounds
+(``assist_settings``) and the behaviour settings (``behaviour_settings``).
 Everything else is shared: the panel's hello field and status block named after
 the group (``<name>_central``), the managed setting that drops a panel's own
 value (``<name>_own_clear``), seeding from what most panels use now, the All
@@ -37,6 +37,7 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 
 from .assist_settings import ASSIST
+from .behaviour_settings import BEHAVIOUR
 from .bluetooth_settings import BLUETOOTH
 from .central_group import CentralGroup, CentralPanel, _by_name
 from .const import DOMAIN
@@ -384,7 +385,7 @@ def commands(group: CentralGroup) -> tuple[Callable[..., Any], ...]:
 
 def groups() -> tuple[CentralGroup, ...]:
     """Every group, in the order panels are sent them."""
-    return (RENDERER, SYSTEM, BLUETOOTH, ASSIST)
+    return (RENDERER, SYSTEM, BLUETOOTH, ASSIST, BEHAVIOUR)
 
 
 def group(name: str) -> CentralGroup:

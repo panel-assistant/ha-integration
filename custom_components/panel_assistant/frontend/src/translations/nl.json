@@ -545,7 +545,17 @@
     "systemAdbNoteMany": "Geldt voor {count} panelen die ADB kunnen beheren. Als je op een paneel ‘Netwerk-ADB’ inschakelt, blijft ‘ADB uitgeschakeld houden’ op dat paneel uitstaan.",
     "systemDiffersNetworkAdb": "{panel}: {value} (Netwerk-ADB staat aan).",
     "systemOwnOne": "{count} paneel gebruikt een eigen waarde voor een instelling.",
-    "systemOwnMany": "{count} panelen gebruiken een eigen waarde voor een instelling."
+    "systemOwnMany": "{count} panelen gebruiken een eigen waarde voor een instelling.",
+    "behaviourDark": "Donkere modus",
+    "behaviourDarkDesc": "Donker thema voor de schermen van Panel Assistant zelf en als dashboardstandaard.",
+    "behaviourTouch": "Aanraakgeluid",
+    "behaviourTouchDesc": "Speel het tikgeluid van het systeem af.",
+    "behaviourChime": "Opstartgeluid dempen",
+    "behaviourChimeDesc": "Zet het opstartgeluid van de firmware op stil.",
+    "behaviourKiosk": "Android vergrendelen op het dashboard",
+    "behaviourKioskDesc": "Alleen voor root. Breng het dashboard terug als er een andere app wordt geopend.",
+    "centralCapableOne": "{count} paneel kan dit gebruiken.",
+    "centralCapableMany": "{count} panelen kunnen dit gebruiken."
   },
   "entityFilter": {
     "liveUnavailable": "Live-updates zijn niet beschikbaar. Getoonde gegevens kunnen verouderd zijn. Herlaad om opnieuw te verbinden.",
