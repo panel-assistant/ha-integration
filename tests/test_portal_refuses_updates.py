@@ -217,19 +217,29 @@ async def test_after_a_refusal_the_update_goes_over_adb_once_it_is_on(
 
 
 @pytest.mark.parametrize(
-    ("verifier", "over_adb"), [("1", True), ("unset", True), ("0", False)]
+    ("codename", "verifier", "over_adb"),
+    [
+        ("omni", "1", True),
+        ("omni", "unset", True),
+        ("omni", "0", False),
+        # Android's verifier is on, or unset, on nearly every other panel.
+        ("px30", "1", False),
+        ("px30", "unset", False),
+    ],
 )
 async def test_the_reported_verifier_decides_before_a_past_refusal(
     portal: SimpleNamespace,
     monkeypatch: pytest.MonkeyPatch,
+    codename: str,
     verifier: str,
     over_adb: bool,
 ) -> None:
-    portal.reports(**OLD_PORTAL)
-    if not over_adb:
+    if codename == "omni" and not over_adb:
+        portal.reports(**OLD_PORTAL)
         await _refused(portal)
         portal.client.async_commit_apk.reset_mock()
-    portal.reports(device_codename="omni", package_verifier_enable=verifier)
+        portal.probe_target.reset_mock()
+    portal.reports(device_codename=codename, package_verifier_enable=verifier)
     portal.probe_target.return_value = portal.probe
     monkeypatch.setattr(portal.entity._delivery, "async_wait_for_build", AsyncMock())
 
