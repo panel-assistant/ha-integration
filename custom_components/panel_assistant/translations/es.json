@@ -889,9 +889,6 @@
     "update": {
       "paneld_update": {
         "name": "Actualización de Panel Assistant"
-      },
-      "update_companion": {
-        "name": "Aplicación Companion"
       }
     },
     "camera": {

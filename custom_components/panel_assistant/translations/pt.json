@@ -1233,9 +1233,6 @@
     "update": {
       "paneld_update": {
         "name": "Atualização do Panel Assistant"
-      },
-      "update_companion": {
-        "name": "Aplicação Companion"
       }
     }
   },

@@ -717,7 +717,10 @@ def _accept_hello(
     unsupported = frozenset(msg["unsupported"]).difference(descriptors)
     # The entry was found by this very identity, so the entities removed are
     # this panel's own.
-    retired_entities = [("image", "camera_snapshot")]
+    retired_entities = [
+        ("image", "camera_snapshot"),
+        ("update", "ha_companion_update"),
+    ]
     if (
         "camera_enabled" in descriptors
         and "camera_enabled" not in unknown

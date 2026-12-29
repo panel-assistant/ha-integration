@@ -240,7 +240,7 @@ def _expected_unique_ids() -> set[str]:
     return {
         f"{DID}_{descriptor['unique_suffix']}"
         for descriptor in DESCRIPTORS
-        if descriptor["channel"] not in ("update_paneld", "volume")
+        if descriptor["channel"] not in ("update_companion", "update_paneld", "volume")
     }
 
 
@@ -274,14 +274,12 @@ async def test_every_type_renders_under_the_native_unique_id(
         "sensor",
         "switch",
         "text",
-        "update",
     }
     by_suffix = {
         unique_id.removeprefix(f"{DID}_"): item for unique_id, item in entries.items()
     }
     assert by_suffix["relay1"].translation_key == "relay"
     assert by_suffix["diag_cpu"].entity_category == "diagnostic"
-    assert by_suffix["ha_companion_update"].translation_key == "update_companion"
     # Every entity sits on the entry's own device, next to the status sensor.
     status = er.async_get(hass).async_get(
         er.async_get(hass).async_get_entity_id(
@@ -356,8 +354,6 @@ async def test_every_type_renders_under_the_native_unique_id(
     )
     assert storage.attributes["quick_check"] == "ok"
     assert state("diag_cpu").state == STATE_UNAVAILABLE
-    companion = state("ha_companion_update")
-    assert companion.attributes["installed_version"] == "2026.1.1"
     assert state("reboot").attributes.get("device_class") == "restart"
     assert state("reboot").state == "unknown"
     assert state("button").state == "unknown"
@@ -415,9 +411,7 @@ async def test_no_second_paneld_update_and_no_mqtt_entry_is_claimed(
         for item in er.async_entries_for_config_entry(registry, native.entry_id)
         if item.domain == "update"
     ]
-    assert sorted(item.unique_id for item in updates) == sorted(
-        [f"{native.entry_id}_update", f"{DID}_ha_companion_update"]
-    )
+    assert [item.unique_id for item in updates] == [f"{native.entry_id}_update"]
 
 
 async def test_availability_follows_the_session_and_the_description(
@@ -471,50 +465,6 @@ async def test_availability_follows_the_session_and_the_description(
     await hass.async_block_till_done()
     touch = _native_entries(hass, native.entry_id)[f"{DID}_touch_sound"].entity_id
     assert hass.states.get(touch).state == STATE_UNAVAILABLE
-
-
-async def test_a_withheld_companion_update_is_never_a_pending_update(
-    hass: HomeAssistant,
-    native: MockConfigEntry,
-    hass_ws_client: WsClientFactory,
-    hass_read_only_access_token: str,
-) -> None:
-    """A panel with no Companion app reports the channel unavailable, and the
-    native entity then renders unavailable rather than a pending update.
-
-    This is the native half of the phantom the panel side withholds: an entity
-    in ``on`` would list under Settings, Updates, count on the badge and be
-    swept up by "Update all" on a panel that deliberately has no Companion app.
-    The panel decides; the integration only renders what it is told, so this
-    holds with no integration code of its own.
-    """
-    client = await hass_ws_client(hass, hass_read_only_access_token)
-    token = await _session(client)
-    await _sync(hass, client, token)
-    companion = _native_entries(hass, native.entry_id)[
-        f"{DID}_ha_companion_update"
-    ].entity_id
-
-    delta = await _send(
-        client,
-        _report(
-            token, "delta", [{"channel": "update_companion", "state": "unavailable"}]
-        ),
-    )
-    assert delta["success"]
-    await hass.async_block_till_done()
-
-    withheld = hass.states.get(companion)
-    assert withheld.state == STATE_UNAVAILABLE
-    assert withheld.attributes.get("installed_version") is None
-    assert withheld.attributes.get("latest_version") is None
-    # An unrelated channel is untouched by the Companion's absence.
-    assert (
-        hass.states.get(
-            _native_entries(hass, native.entry_id)[f"{DID}_touch_sound"].entity_id
-        ).state
-        == "on"
-    )
 
 
 USB_DEBUGGING_DESCRIPTOR = {

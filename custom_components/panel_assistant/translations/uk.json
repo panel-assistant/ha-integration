@@ -889,9 +889,6 @@
     "update": {
       "paneld_update": {
         "name": "Оновлення Panel Assistant"
-      },
-      "update_companion": {
-        "name": "Програма Companion"
       }
     },
     "binary_sensor": {

@@ -15,7 +15,6 @@ from homeassistant.components.update import (
     UpdateEntityFeature,
 )
 from homeassistant.config_entries import ConfigEntryState
-from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import issue_registry as ir
@@ -62,7 +61,6 @@ from .feed_coordinator import (
 )
 from .install_retry import RetrySafetyHold
 from .issue_ids import adb_authorization_issue_id
-from .native import NativeEntity, async_setup_native_platform
 from .panel_names import panel_display_name
 from .panel_operations import (
     claim_panel_operation,
@@ -148,11 +146,6 @@ async def async_setup_entry(
                 release=async_get_stable_release_coordinator(hass),
             )
         ]
-    )
-    # The ha-paneld update keeps its one entity above; native entities add only
-    # other components' updates, read-only until commands travel natively.
-    async_setup_native_platform(
-        hass, entry, Platform.UPDATE, async_add_entities, NativeUpdate
     )
 
 
@@ -1455,31 +1448,3 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
                 "The requested Panel Assistant update is unavailable",
             )
         return build
-
-
-class NativeUpdate(NativeEntity, UpdateEntity):
-    """Another component's update as the panel reports it, such as the Companion app."""
-
-    @property
-    def installed_version(self) -> str | None:
-        """Return the reported installed version."""
-        value = self.reported_value
-        return None if value is None else value["installed_version"]
-
-    @property
-    def latest_version(self) -> str | None:
-        """Return the reported latest version."""
-        value = self.reported_value
-        return None if value is None else value["latest_version"]
-
-    @property
-    def release_url(self) -> str | None:
-        """Return the reported release link."""
-        value = self.reported_value
-        return None if value is None else value["release_url"]
-
-    @property
-    def in_progress(self) -> bool:
-        """Return whether the panel reports an installation in progress."""
-        value = self.reported_value
-        return value is not None and bool(value["in_progress"])

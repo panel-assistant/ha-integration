@@ -1233,9 +1233,6 @@
     "update": {
       "paneld_update": {
         "name": "Panel Assistantin päivitys"
-      },
-      "update_companion": {
-        "name": "Companion-sovellus"
       }
     }
   },

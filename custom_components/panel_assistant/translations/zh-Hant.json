@@ -1233,9 +1233,6 @@
     "update": {
       "paneld_update": {
         "name": "Panel Assistant 更新"
-      },
-      "update_companion": {
-        "name": "Companion 應用程式"
       }
     }
   },
