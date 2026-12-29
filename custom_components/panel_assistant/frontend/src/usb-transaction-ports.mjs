@@ -180,7 +180,7 @@ export function createUsbTransactionPorts({ adb, usbDevice, authenticate,
       await discard(receipt, release);
     }),
     // The staged copy of a job set aside at preview, on this same panel. The
-    // caller holds the device lock and has already let that job's record go.
+    // caller holds the device lock and lets that job's record go afterwards.
     removeSetAside: protect(async (jobId, target, release) => {
       await posture({ target }, release);
       const n = newNonce();

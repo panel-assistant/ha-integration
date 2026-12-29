@@ -1373,7 +1373,7 @@ async def test_busy_backup_retains_target_until_adb_filesync(
     outputs = [
         _preflight_output(NONCES[0], **identity, **installed),
         _installed_package_output(NONCES[1]),
-        _single_output("PATH", NONCES[2], ["absent"], 0),
+        _cleanup_output(NONCES[2]),
         _remote_output(NONCES[3], **remote),
         _preflight_output(NONCES[4], **identity, **installed),
         _installed_package_output(NONCES[5]),
@@ -1384,10 +1384,10 @@ async def test_busy_backup_retains_target_until_adb_filesync(
         _cleanup_output(NONCES[8]),
     ]
 
-    class RetargetOnPathCheck(FakeDevice):
+    class RetargetBeforePush(FakeDevice):
         async def streaming_shell(self, command, **kwargs):
             async for body in super().streaming_shell(command, **kwargs):
-                if f"HAPANELD_PATH_BEGIN:{NONCES[2]}" in command:
+                if f"HAPANELD_CLEANUP_BEGIN:{NONCES[2]}" in command:
                     store = async_get_panel_backups(hass)
                     assert store is not None
                     assert len(store.snapshots(route.entry.entry_id)) == 1
@@ -1402,7 +1402,7 @@ async def test_busy_backup_retains_target_until_adb_filesync(
                         route.client.address_revision += 1
                 yield body
 
-    device = RetargetOnPathCheck(outputs)
+    device = RetargetBeforePush(outputs)
     _install_update_fake(monkeypatch, device)
 
     if retarget:
@@ -1428,6 +1428,39 @@ async def test_busy_backup_retains_target_until_adb_filesync(
         route.client.async_stage_apk.assert_not_awaited()
     assert route.client.async_backup_panel.await_count == 2
     assert device.closed
+
+
+async def test_offering_the_adb_route_clears_what_a_cut_off_update_left(
+    hass: HomeAssistant, route: SimpleNamespace, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The update entity makes this connection by itself, without a new update."""
+    from adb_shell.auth.sign_pythonrsa import PythonRSASigner
+
+    from custom_components.panel_assistant import install_adb
+
+    from .install_adb_fakes import FakePanel
+
+    panel = FakePanel(runs_app=True)
+    panel.install(monkeypatch)
+    panel.files[install_adb._remote_path(install_adb._UPDATE_SLOT_ID)] = b"left"
+    route.credential.signer = object.__new__(PythonRSASigner)
+    route.probe_target.return_value = replace(
+        route.probe, serial="SERIAL-1", model="Test Panel", android_sdk=34
+    )
+    monkeypatch.setattr(
+        update_route, "async_preflight_install", install_adb.async_preflight_install
+    )
+
+    chosen, _target, _credential = await update_route.async_install_route(
+        hass,
+        route.entry.entry_id,
+        route.entity.coordinator,
+        route.entity._offer,
+        lambda: "Test panel",
+    )
+
+    assert chosen == update_route.ROUTE_ADB
+    assert panel.files == {}
 
 
 def _update_files(directory: Path) -> list[Path]:
@@ -1573,7 +1606,7 @@ async def test_adb_transaction_rechecks_policy_until_command_submission(
     outputs = [
         _preflight_output(NONCES[0], **identity, **installed),
         _installed_package_output(NONCES[1]),
-        _single_output("PATH", NONCES[2], ["absent"], 0),
+        _cleanup_output(NONCES[2]),
         _remote_output(NONCES[3], **remote),
         _preflight_output(NONCES[4], **identity, **installed),
         _installed_package_output(NONCES[5]),

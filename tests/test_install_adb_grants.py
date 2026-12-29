@@ -43,6 +43,7 @@ from .install_adb_fakes import (
     _NOTIFICATIONS_GRANTED_LINE,
     NONCES,
     FakeDevice,
+    _cleanup_output,
     _identity_root_output,
     _install_fakes,
     _notifications_output,
@@ -430,6 +431,8 @@ class _RoutingFakeDevice(FakeDevice):
             yield _run_on_stand_in_panel(command, self.state)
         elif prefix == "COMPILE":
             yield _single_output("COMPILE", nonce, ["Success"], 0)
+        elif prefix == "CLEANUP":
+            yield _cleanup_output(nonce)
         else:
             assert prefix == "LAUNCH", command
             yield _single_output("LAUNCH", nonce, ["Status: ok"], 0)

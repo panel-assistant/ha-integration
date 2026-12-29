@@ -127,7 +127,7 @@ function setAsideFixture({phase = 'staged', same = false, lockAvailable = true, 
   let stored = {id: job, revision: 3, phase, target, artifact: old};
   const calls = [], reported = [];
   const release = {kind: 'authenticated-apk-bytes', descriptor: chosen};
-  let lock = lockAvailable, beforeLock = () => {};
+  let lock = lockAvailable, beforeLock = () => {}, cut = null;
   // A fresh controller is a fresh page over the same saved jobs and panel.
   const open = () => createInstallController({
     store: {load: async () => stored,
@@ -144,6 +144,7 @@ function setAsideFixture({phase = 'staged', same = false, lockAvailable = true, 
         calls.push(`remove:${jobId}`);
         assert.deepEqual(where, target);
         assert.equal(bytes, release);
+        if (cut) throw cut;
         return outcome;
       },
       commissionPermissions: async () => ({permissionsVerified: true})},
@@ -153,7 +154,7 @@ function setAsideFixture({phase = 'staged', same = false, lockAvailable = true, 
       calls.push('lock');
       try {return await callback(lock ? {} : null);} finally {calls.push('unlock');}
     }}});
-  return {controller: open(), open, calls, reported, denyLock: () => {lock = false;},
+  return {controller: open(), open, calls, reported, cutRemoval: error => {cut = error;}, denyLock: () => {lock = false;},
     get stored() {return stored;}, replace: value => {stored = value;},
     onLock: value => {beforeLock = value;}};
 }
@@ -171,8 +172,8 @@ test('the preview removes nothing; the Install press removes the set-aside file 
       `${phase}: exactly that job's file, once, then the new job's own copy once it is healthy`);
     const at = f.calls.indexOf(`remove:${job}`);
     const letGo = phase === 'healthy' ? 'retire:3' : 'discard:3';
-    assert.deepEqual(f.calls.slice(at - 2, at + 2), ['lock', letGo, `remove:${job}`, 'unlock'],
-      `${phase}: the record is let go at its revision and the file removed in one lock hold`);
+    assert.deepEqual(f.calls.slice(at - 1, at + 3), ['lock', `remove:${job}`, letGo, 'unlock'],
+      `${phase}: the file is removed and then the record let go at its revision, in one lock hold`);
     assert.ok(at < f.calls.findIndex(call => ['create', 'adopt'].includes(call)),
       `${phase}: before the new job exists`);
     assert.deepEqual(f.reported, [{jobId: job, phase, outcome: 'removed'}],
@@ -197,15 +198,33 @@ test('a preview abandoned before Install leaves the job, and the next Install pr
 });
 
 test('a set-aside file is never removed once another job holds the panel', async () => {
-  const other = {id: 'e'.repeat(32), revision: 0, phase: 'prepared', target,
+  const started = {id: 'e'.repeat(32), revision: 0, phase: 'prepared', target,
     artifact: {apkSha256: 'f'.repeat(64)}};
-  // Another tab starts a job before this Install press, or while it waits for the lock.
-  for (const when of ['before', 'at the lock']) {
+  // Another tab starts a job before this Install press, or while it waits for the lock, or moves the old job on.
+  for (const when of ['before', 'at the lock', 'the same job moved on']) {
     const f = setAsideFixture();
+    const other = when === 'the same job moved on' ? {...f.stored, revision: 4} : started;
     await f.controller.preview(target);
     if (when === 'before') f.replace(other); else f.onLock(() => f.replace(other));
     await assert.rejects(f.controller.install(true), /job_conflict/, when);
     assert.ok(!f.calls.some(call => call.startsWith('remove:') || call.startsWith('discard')), when);
+  }
+});
+
+test('a removal cut short keeps the record, and the next Install press finishes it', async () => {
+  for (const phase of ['staged', 'healthy']) {
+    const f = setAsideFixture({phase});
+    await f.controller.preview(target);
+    f.cutRemoval(new Error('device_disconnected'));
+    await assert.rejects(f.controller.install(true), /device_disconnected/);
+    assert.equal(f.stored?.id, job, `${phase}: the only name of the file is still saved`);
+    assert.ok(!f.calls.some(call => ['create', 'adopt'].includes(call)), `${phase}: no new job over it`);
+    f.cutRemoval(null);
+    const later = f.open();
+    await later.preview(target);
+    assert.equal((await later.install(true)).receipt.phase, 'healthy');
+    assert.equal(f.calls.filter(call => call === `remove:${job}`).length, 2, `${phase}: tried again`);
+    assert.notEqual(f.stored.id, job, `${phase}: the old record is gone once its file is`);
   }
 });
 
