@@ -37,7 +37,12 @@ from .adb_protocol import (
 )
 from .app_identity import reports_package
 from .build_feed import BuildDownloadError, BuildFeedError, async_download_build
-from .client import PANEL_INSTALL_FAILURE_REASONS, PanelHealth, normalize_address
+from .client import (
+    PANEL_INSTALL_FAILURE_REASONS,
+    PORTAL_VERIFIER,
+    PanelHealth,
+    normalize_address,
+)
 from .client_errors import (
     CannotConnectError,
     HaPaneldError,
@@ -437,7 +442,7 @@ class BuildDelivery:
                 and (
                     isinstance(failure, StagedInstallRefusedError)
                     or failure.install_reason
-                    in PANEL_INSTALL_FAILURE_REASONS
+                    in (PANEL_INSTALL_FAILURE_REASONS | {PORTAL_VERIFIER})
                     - {"unknown_reply", "helper_failure"}
                 )
             ):

@@ -352,6 +352,43 @@ async def test_a_status_that_now_asks_for_admin_is_not_ignored(
     )
 
 
+@pytest.mark.parametrize("verifier", ["1", "0", None])
+async def test_a_portal_setup_that_is_not_in_place_stays_with_the_owner(
+    panel: Any,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+    verifier: str | None,
+) -> None:
+    """The app reads it back; one that reports no verifier always says required."""
+    flow = await _ready(panel)
+
+    async def status(client: Any, **kwargs: Any) -> Any:
+        # What counts is the reading after the pass, which switches it off.
+        reading = "1" if verifier == "0" and not panel.state.closes else verifier
+        return PanelStatus(
+            0,
+            0,
+            device_admin_active=True,
+            device_admin_required=True,
+            device_codename="omni",
+            package_verifier_enable=reading,
+            vendor_setup_required=reading != "0",
+        )
+
+    monkeypatch.setattr(HaPaneldClient, "async_get_status", status)
+
+    result = await _submit(flow)
+
+    if verifier == "1":
+        _assert_refused(
+            panel,
+            result,
+            "panel_portal_setup_incomplete",
+            "package_verifier_enable=1",
+        )
+    else:
+        _assert_done(panel, result)
+
+
 @pytest.mark.parametrize("claim", ["declined", "unreadable"])
 async def test_the_vendor_step_runs_when_the_owner_already_chose_the_app(
     panel: Any,  # noqa: F811

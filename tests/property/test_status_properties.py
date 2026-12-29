@@ -288,6 +288,16 @@ def test_device_setup_complete_needs_both_explicit_booleans(
     assert _parse().device_setup_complete is False
 
 
+@given(fact=st.sampled_from(["0", "1", "unset", "", "x" * 5000, "a\nb", None, 1, []]))
+def test_setup_facts_reach_diagnostics_and_a_bad_one_never_fails_the_status(
+    fact: object,
+) -> None:
+    status = _parse(device_setup={"device": fact, "package_verifier_enable": fact})
+    expected = fact if fact in ("0", "1", "unset") else None
+    assert status.as_dict()["device_codename"] == expected
+    assert status.as_dict()["package_verifier_enable"] == expected
+
+
 @given(admin=_SETUP_FLAG, required=_SETUP_FLAG, vendor=_SETUP_FLAG)
 def test_device_setup_complete_respects_admin_required(
     admin: object, required: object, vendor: object

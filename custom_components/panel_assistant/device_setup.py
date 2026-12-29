@@ -1819,6 +1819,20 @@ async def async_attempt(
                 "Android did not confirm the home screen",
                 home=home_answer,
             )
+        # An app that reports the verifier reads the Portal setup back itself, so
+        # a step that failed, or was left out because another app is HOME, shows.
+        if (
+            status is not None
+            and status.meta_portal
+            and status.package_verifier_enable is not None
+            and status.vendor_setup_required
+        ):
+            return blocked(
+                "panel_portal_setup_incomplete",
+                "the Meta Portal setup is not in place (package_verifier_enable="
+                f"{status.package_verifier_enable})",
+                home=home_answer,
+            )
         if home_kept:
             _LOGGER.info(
                 "Device setup on %s finished without the home screen: Android keeps %s",
