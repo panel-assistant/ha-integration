@@ -80,7 +80,8 @@ class DeviceSetupFlow(RepairReportFlow):
                 "tries_kept": (
                     f"the latest {setup.SETUP_ATTEMPTS} since Home Assistant started"
                 ),
-                # Android's own answer to the newest try's device admin claim.
+                # Android's own answer to the newest try's device admin claim;
+                # after a restart, the last pass's last try.
                 "newest_attempt": setup.attempt_details(self.hass, self._entry_id),
             }
         }
@@ -219,6 +220,7 @@ class DeviceSetupFlow(RepairReportFlow):
                         errors.setdefault("base", "panel_setup_failed")
                 finally:
                     del runs[entry_id]
+                    setup.async_keep_last_try(self.hass, entry_id)
                     current = self.hass.config_entries.async_get_entry(entry_id)
                     if (
                         run.generation

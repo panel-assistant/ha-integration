@@ -149,6 +149,10 @@ DEVICE_SETUP_ADOPT = "adopt"
 # update ("update"), and removed when its device setup pass finishes. An entry
 # without it never gets the pass unless the owner confirms its Repair.
 CONF_DEVICE_SETUP_OWED = "device_setup_owed"
+# The last try of the newest pass that did not finish, kept beside the marker
+# above so the Repair's report still has it after a restart: {"at", "trigger",
+# "step", "route", "reason"} and what Android answered. Only ever reported.
+CONF_DEVICE_SETUP_LAST_TRY = "device_setup_last_try"
 # The build of an update whose Repair the owner cleared before Home Assistant
 # confirmed it: {"target_version", "observed_before"}, as its failure report
 # saved them. The pass that update owes waits until the panel runs that build.

@@ -13,7 +13,9 @@ the debt without sending a command.
 An operation records that it owes the pass (``CONF_DEVICE_SETUP_OWED``) before
 it starts it, and the pass removes that record when it finishes. A pass the
 panel cannot finish within its bounded wait, or one a restart or reload
-interrupted, becomes one Repair, which runs it again only when confirmed.
+interrupted, becomes one Repair, which runs it again only when confirmed. The
+pass's last try is saved as it ends (``CONF_DEVICE_SETUP_LAST_TRY``), so that
+Repair can still say after a restart why the setup did not finish.
 
 An update that failed owes the pass as its last step, so the setup Repair
 appears only once that update is confirmed: while its Repair exists, open or
@@ -64,6 +66,7 @@ from .client_errors import CannotConnectError, HaPaneldError
 from .const import (
     CONF_DEVICE_SETUP,
     CONF_DEVICE_SETUP_AWAITS,
+    CONF_DEVICE_SETUP_LAST_TRY,
     CONF_DEVICE_SETUP_OWED,
     CONF_INSTALL_APPS_PENDING,
     CONF_INSTALL_AREA_PENDING,
@@ -184,11 +187,16 @@ def _without_awaited(data: Any) -> dict[str, Any]:
 
 
 def _without_debt(data: Any) -> dict[str, Any]:
-    """Entry data with the owed pass, and the update it waits for, settled."""
+    """Entry data with the owed pass, and all that is kept with it, settled."""
     return {
         key: value
         for key, value in data.items()
-        if key not in (CONF_DEVICE_SETUP_OWED, CONF_DEVICE_SETUP_AWAITS)
+        if key
+        not in (
+            CONF_DEVICE_SETUP_OWED,
+            CONF_DEVICE_SETUP_AWAITS,
+            CONF_DEVICE_SETUP_LAST_TRY,
+        )
     }
 
 
@@ -847,6 +855,7 @@ async def _async_run(
     finally:
         if _runs(hass).get(entry_id) is run:
             del _runs(hass)[entry_id]
+        async_keep_last_try(hass, entry_id)
         if next_pass is not None:
             # At once: a request in between would start a pass that does not
             # wait for the work this one's requests brought.
@@ -914,7 +923,8 @@ def _helper_admin_answer(fields: dict[str, str]) -> dict[str, str]:
 
 
 # Each entry's latest tries, newest last, for the Repair's support report. In
-# memory only: a Home Assistant restart starts the list again.
+# memory only: a restart starts the list again, and only the last try of an
+# ended pass outlives it (``async_keep_last_try``).
 _RECENT_TRIES: dict[str, deque[dict[str, str]]] = {}
 # The try this task is running: who started it and the route it reached. Per
 # task, not per entry: a second try that overlaps one in progress (and is
@@ -1190,8 +1200,30 @@ def _debt_settled(entry_id: str) -> None:
     _LAST_ATTEMPT.pop(entry_id, None)
 
 
+@callback
+def async_keep_last_try(hass: HomeAssistant, entry_id: str) -> None:
+    """Save why a pass that just ended did not finish, once per pass.
+
+    A pass that finished, or never got to a try, has nothing to save.
+    """
+    entry = hass.config_entries.async_get_entry(entry_id)
+    tries = _RECENT_TRIES.get(entry_id)
+    if entry is None or CONF_DEVICE_SETUP_OWED not in entry.data or not tries:
+        return
+    last: dict[str, Any] = dict(tries[-1])
+    kept = _LAST_ATTEMPT.get(entry_id)
+    # A try left waiting for approval leaves the answer of the one before it.
+    if kept is not None and kept[1]["reason"] == last["reason"] and "admin" in kept[1]:
+        last["admin"] = kept[1]["admin"]
+    hass.config_entries.async_update_entry(
+        entry, data={**entry.data, CONF_DEVICE_SETUP_LAST_TRY: last}
+    )
+
+
 def attempt_details(hass: HomeAssistant, entry_id: str) -> dict[str, Any] | None:
-    """The newest try that did not finish since Home Assistant started, if any.
+    """The newest try that did not finish, if any.
+
+    After a restart that is the last try of the last pass that ended before it.
 
     ``reason`` is the logged reason; ``admin`` is Android's answer to the
     device admin claim when the claim ran and the admin was not confirmed.
@@ -1199,10 +1231,13 @@ def attempt_details(hass: HomeAssistant, entry_id: str) -> dict[str, Any] | None
     when that pass finishes, is withdrawn, is stopped or settles natively, and
     a try that returns later keeps nothing.
     """
-    kept = _LAST_ATTEMPT.get(entry_id)
-    if kept is None or hass.config_entries.async_get_entry(entry_id) is None:
+    entry = hass.config_entries.async_get_entry(entry_id)
+    if entry is None:
         return None
-    return dict(kept[1])
+    if (kept := _LAST_ATTEMPT.get(entry_id)) is not None:
+        return dict(kept[1])
+    saved = entry.data.get(CONF_DEVICE_SETUP_LAST_TRY)
+    return dict(saved) if isinstance(saved, dict) else None
 
 
 def _helper_refusal(err: BaseException, claiming: bool) -> dict[str, str] | None:
@@ -1279,6 +1314,7 @@ async def async_attempt(
     current_try = {
         # Only a confirmed Repair waits for approval on the panel.
         "trigger": "repair" if approval else "operation",
+        "step": "before contact",
         "route": "not reached",
     }
     # Every caller runs in its own task (a Repair dialog, an operation's pass),
@@ -1444,6 +1480,7 @@ async def async_attempt(
             manager = await async_get_install_job_manager(hass)
             require_current_attempt()
             kept: list[local_adb.BootstrapRoute] = []
+            current_try["step"] = "opening the route"
             try:
                 # The note says, in the report, why the local route was not used.
                 target = await local_adb.async_target(
@@ -1544,6 +1581,7 @@ async def async_attempt(
             require_current_attempt()
             if device is None:
                 device = await adb._async_connect(target, signer, authorize=False)
+            current_try["step"] = "root check"
             mode = await _async_identity_root(device, target)
             # su that refused the ADB shell this session is not usable root.
             root = mode is adb.AdbRootMode.ROOT_ADBD or (
@@ -1554,6 +1592,7 @@ async def async_attempt(
             if health.home_pending:
                 # Only initial setup's durable pending intent permits a HOME
                 # takeover here. Explicit handback clears it, across reloads.
+                current_try["step"] = "home screen"
                 chooser = await _async_repair_app_permissions(
                     device,
                     target,
@@ -1568,6 +1607,7 @@ async def async_attempt(
                     ),
                 )
                 require_current_attempt()
+            current_try["step"] = "device admin"
             current_snapshot = coordinator.data
             if coordinator.identity_mismatch:
                 raise _SetupAttemptObsolete(
@@ -1635,6 +1675,7 @@ async def async_attempt(
                 # vendor commissioning only while the app still owns HOME;
                 # a deliberate handback is never undone.
                 require_current_attempt()
+                current_try["step"] = "vendor setup"
                 observed = await _async_vendor_setup(device, target)
                 if isinstance(observed, ShellySetup):
                     async_record_shelly_overlay(hass, entry, observed.launcher_overlay)
@@ -1646,6 +1687,7 @@ async def async_attempt(
                 "Android did not confirm device admin",
                 admin=None if claim is None else claim.details,
             )
+        current_try["step"] = "final readback"
         current = _current_entry(hass, entry.entry_id, health.discovery_id, address)
         if current is None:
             return blocked(

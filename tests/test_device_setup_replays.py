@@ -42,7 +42,10 @@ from custom_components.panel_assistant.client import (
     NoAnswerError,
     parse_health_response,
 )
-from custom_components.panel_assistant.const import CONF_DEVICE_SETUP_OWED
+from custom_components.panel_assistant.const import (
+    CONF_DEVICE_SETUP_LAST_TRY,
+    CONF_DEVICE_SETUP_OWED,
+)
 from custom_components.panel_assistant.issue_ids import panel_failure_issue_id
 from custom_components.panel_assistant.panel_operations import (
     claim_panel_operation,
@@ -1120,19 +1123,37 @@ async def test_stop_asking_during_the_first_try_leaves_the_panel_alone(
     _assert_finished(hass, entry)
 
 
+async def _copied_report(flow: Any) -> str:
+    """The Repair's report as the owner copies it."""
+    page = await flow.async_step_support_report()
+    return str(next(iter(page["data_schema"].schema)).default())
+
+
 async def test_a_restart_brings_the_repair_back_and_submit_still_works(
     hass: HomeAssistant,
     panel: Any,  # noqa: F811
     sent: list[str],  # noqa: F811
 ) -> None:
-    """The pass failed, Home Assistant restarted: nothing runs by itself."""
+    """The pass failed, Home Assistant restarted: nothing runs by itself.
+
+    The report still says why, from the one try saved as the pass ended.
+    """
     _prepare(panel, "no_record")
     (panel.directory / "home").write_text(f"{PACKAGE}/.DashboardActivity\n")
     entry = panel.entry
     await _set_up(hass, entry)
+    saves: list[int] = []
+
+    async def updated(_: HomeAssistant, changed: Any) -> None:
+        if CONF_DEVICE_SETUP_LAST_TRY in changed.data:
+            saves.append(len(device_setup.recent_tries(changed.entry_id)))
+
+    entry.add_update_listener(updated)
     panel.state.refused = True
     await _operation(hass, entry)
     _assert_left_to_owner(hass, entry)
+    # Saved once, after the last try.
+    assert saves == [TRIES]
 
     await hass.config_entries.async_unload(entry.entry_id)
     # A restart keeps neither the Repair nor what was held in memory.
@@ -1148,10 +1169,46 @@ async def test_a_restart_brings_the_repair_back_and_submit_still_works(
     _assert_left_to_owner(hass, entry)
 
     flow = await _open_setup_repair(hass, entry)
+    report = await _copied_report(flow)
+    assert "newest_attempt.trigger: operation" in report
+    assert "newest_attempt.step: device admin" in report
+    assert "newest_attempt.route: network" in report
+    assert "newest_attempt.reason: Android did not confirm device admin" in report
+    assert "newest_attempt.admin.readback: " in report
+
     assert (await _submit(flow))["errors"] == {"base": "panel_admin_unconfirmed"}
+    assert entry.data[CONF_DEVICE_SETUP_LAST_TRY]["trigger"] == "repair"
     panel.state.refused = False
     assert (await _submit(flow))["type"] == "create_entry"
     _assert_finished(hass, entry)
+    assert CONF_DEVICE_SETUP_LAST_TRY not in entry.data
+    await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_a_pass_a_restart_interrupts_still_says_why_it_had_not_finished(
+    hass: HomeAssistant,
+    panel: Any,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Home Assistant stopped while the pass waited for its second try."""
+    _prepare(panel, "no_record")
+    (panel.directory / "home").write_text(f"{PACKAGE}/.DashboardActivity\n")
+    entry = panel.entry
+    await _set_up(hass, entry)
+    panel.state.refused = True
+    monkeypatch.setattr(device_setup, "SETUP_RETRY_SECONDS", 60)
+    device_setup.async_request(hass, entry, device_setup.OWED_INSTALL)
+    async with asyncio.timeout(10):
+        while not device_setup.recent_tries(entry.entry_id):  # noqa: ASYNC110
+            await asyncio.sleep(0.01)
+
+    await hass.config_entries.async_unload(entry.entry_id)
+    device_setup._RECENT_TRIES.clear()
+    device_setup._LAST_ATTEMPT.clear()
+    await _set_up(hass, entry)
+    flow = await _open_setup_repair(hass, entry)
+    report = await _copied_report(flow)
+    assert "newest_attempt.reason: Android did not confirm device admin" in report
     await hass.config_entries.async_unload(entry.entry_id)
 
 
