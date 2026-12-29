@@ -506,6 +506,7 @@ async def test_the_finger_on_the_button_is_not_heard_and_the_first_word_is(
     loud = [index for index, sample in enumerate(voice) if abs(sample) > 7_000]
     assert loud[0] < 0.03 * rate
     assert loud[-1] - loud[0] > 0.33 * rate
+    assert max(map(abs, samples[-20:])) < 1_000  # faded out, not cut off
 
 
 @LINGERING
@@ -536,6 +537,7 @@ async def test_a_sender_that_leaves_ends_the_broadcast_in_the_room(
 
 
 @LINGERING
+@pytest.mark.parametrize("ms", [200, 400])
 async def test_a_sender_that_goes_quiet_has_let_go(
     hass: HomeAssistant,
     native: MockConfigEntry,  # noqa: F811
@@ -544,18 +546,27 @@ async def test_a_sender_that_goes_quiet_has_let_go(
     hass_access_token: str,
     wires: list[tuple[Wire, Speaker]],  # noqa: F811
     monkeypatch: pytest.MonkeyPatch,
+    ms: int,
 ) -> None:
     monkeypatch.setattr(voice_stream, "LIVE_IDLE_TIMEOUT", 0.5)
     panel, speaker = await _room(
         hass, hass_ws_client, hass_read_only_access_token, wires
     )
+    played = bytearray()
+    assert speaker.client is not None
+    speaker.client.add_audio_chunk_listener(
+        lambda _ts, data, _fmt, _ahead: played.extend(data)
+    )
     sender = Sender(await hass_ws_client(hass, hass_access_token))
     await sender.press([native.entry_id])
-    await sender.speak(400)
+    await sender.speak(ms)
     await _stream_command(panel)
 
     assert await sender.results() == {native.entry_id: "played"}
     await speaker.ended(1)
+    # The last of it plays, and fades out: nothing is lost or cut off.
+    assert abs(speaker.seconds(0) - _played(ms / 1000)) < 0.01
+    assert max(map(abs, array("h", bytes(played))[-20:])) < 1_000
 
 
 @LINGERING

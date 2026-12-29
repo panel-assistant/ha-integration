@@ -340,15 +340,17 @@ class LiveAudio:
                 self.on_end()
 
     async def __aiter__(self) -> AsyncIterator[bytes]:
-        try:
-            while True:
+        while True:
+            try:
                 async with asyncio.timeout(LIVE_IDLE_TIMEOUT):
                     pcm = await self._pcm.get()
-                if pcm is None:
-                    return
-                yield pcm
-        except TimeoutError:
-            self.feed(None)
+            except TimeoutError:
+                # What ending it still gives is played before its end.
+                self.feed(None)
+                pcm = await self._pcm.get()
+            if pcm is None:
+                return
+            yield pcm
 
     async def aclose(self) -> None:
         self.feed(None)
@@ -1126,6 +1128,8 @@ class VoiceStream:
                 end_us = at + len(part) // 2 * 1_000_000 // rate
                 offset += len(part)
                 await push.sleep_to_limit_buffer(MAX_AHEAD_US)
+            # The server keeps the last few ms until told that no more comes.
+            await push.flush_audio()
             # stream/end makes players clear their buffers, so wait on the
             # server's clock until the last sample has played.
             await asyncio.sleep(max(0, end_us - push.now_us()) / 1e6)

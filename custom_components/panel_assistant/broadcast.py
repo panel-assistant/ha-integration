@@ -155,48 +155,50 @@ def _sound_in(pcm: bytes) -> tuple[int, int]:
     return start - start % 2, end + end % 2
 
 
-class _TrimmedSpeech:
-    """Pass speech on to ``audio`` without the clicks at its two ends.
+class _TrimmedSpeech(LiveAudio):
+    """The chime, then what is said without the clicks at its two ends.
 
     The end is not known until it comes, so the latest sound is held back. That
-    is less than ``MIN_SPEECH``.
+    is less than ``MIN_SPEECH``, and it plays however the speech ends.
     """
 
-    def __init__(self, audio: LiveAudio) -> None:
-        self._audio = audio
+    def __init__(self) -> None:
+        super().__init__(RATE)
         self._held = array("h")
         self._started = False
+        super().feed(CHIME)
 
-    def feed(self, pcm: bytes) -> None:
-        self._held.frombytes(pcm)
+    def feed(self, pcm: bytes | None) -> None:
+        """Add speech, or end it and play what is held but for ``TRIM_END``."""
+        if self.ended_at is not None:
+            return
+        held = self._held
         fade = round(FADE * RATE)
+        if not pcm:
+            if self._started:
+                while held and not held[-1]:
+                    held.pop()
+                del held[max(0, len(held) - round(TRIM_END * RATE)) :]
+                fade = min(len(held), fade)
+                for index in range(fade):
+                    held[-1 - index] = held[-1 - index] * index // fade
+                if held:
+                    super().feed(held.tobytes())
+            super().feed(None)
+            return
+        held.frombytes(pcm)
         if not self._started:
             trim = round(TRIM_START * RATE)
-            if len(self._held) < trim + fade:
+            if len(held) < trim + fade:
                 return
             self._started = True
-            del self._held[:trim]
+            del held[:trim]
             for index in range(fade):
-                self._held[index] = self._held[index] * index // fade
-        held_back = round((TRIM_END + FADE + MAX_FILL) * RATE)
-        if (ready := len(self._held) - held_back) > 0:
-            self._audio.feed(self._held[:ready].tobytes())
-            del self._held[:ready]
-
-    def end(self) -> None:
-        """Play out what is held, but for its last ``TRIM_END``, and end the speech."""
-        if self._started:
-            held = self._held
-            while held and not held[-1]:
-                held.pop()
-            del held[max(0, len(held) - round(TRIM_END * RATE)) :]
-            fade = min(len(held), round(FADE * RATE))
-            for index in range(fade):
-                held[-1 - index] = held[-1 - index] * index // fade
-            if held:
-                self._audio.feed(held.tobytes())
-            self._started = False
-        self._audio.feed(None)
+                held[index] = held[index] * index // fade
+        ready = len(held) - round((TRIM_END + FADE + MAX_FILL) * RATE)
+        if ready > 0:
+            super().feed(held[:ready].tobytes())
+            del held[:ready]
 
 
 def _listen(
@@ -215,15 +217,13 @@ def _listen(
     gives nothing, sends it, and the card fills its last frame with it. What
     comes of it before the first sound is dropped.
     """
-    audio = LiveAudio(RATE)
-    audio.feed(CHIME)
-    trimmed = _TrimmedSpeech(audio)
+    audio = _TrimmedSpeech()
     received = 0
     sound = 0
 
     @callback
     def _end() -> None:
-        trimmed.end()
+        audio.feed(None)
         if not speech.done():
             speech.set_result(None)
 
@@ -247,7 +247,7 @@ def _listen(
             if sound:
                 start = 0
             if pcm := pcm[start:]:
-                trimmed.feed(pcm)
+                audio.feed(pcm)
                 # Silence after a sound counts only once more sound follows it.
                 heard = sound + end - start if end else 0
                 sound += len(pcm)
@@ -261,7 +261,7 @@ def _listen(
     def _stop() -> None:
         limit.cancel()
         unregister()
-        trimmed.end()
+        audio.feed(None)
 
     return handler, _stop
 
