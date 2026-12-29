@@ -188,6 +188,37 @@ async def test_later_tries_leave_the_chooser_to_the_owner(
     assert _inputs(panel) == pressed * 2
 
 
+@pytest.mark.parametrize("first_try", ["withdrawn", "unreadable"])
+async def test_a_first_try_that_ends_after_home_is_not_asked_again(
+    panel: Any,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+    first_try: str,
+) -> None:
+    """Home was pressed although the answer says no claim, or cannot be read."""
+    offered = "Panel Assistant" if first_try == "withdrawn" else "Portal Launcher"
+    await _choosing(panel, offered)
+    unreadable = panel.directory / "unreadable.WRITE_SETTINGS"
+    if first_try == "withdrawn":
+        (panel.directory / "withdraw.once").touch()
+    else:
+        unreadable.write_text("two\nlines\n")
+
+    async def health(client: Any) -> Any:
+        if panel.state.connections:
+            unreadable.unlink(missing_ok=True)
+        return panel.state.health
+
+    monkeypatch.setattr(HaPaneldClient, "async_get_health", health)
+    device_setup.async_request(panel.hass, panel.entry, device_setup.OWED_UPDATE)
+    await panel.hass.async_block_till_done(wait_background_tasks=True)
+
+    assert panel.state.connections == device_setup.SETUP_ATTEMPTS
+    assert not (panel.directory / "withdraw.once").exists()
+    assert not unreadable.exists()
+    assert _inputs(panel) == ["input keyevent 3", "input keyevent 4"]
+    assert _owed(panel.entry)
+
+
 @pytest.mark.parametrize(
     "wizard",
     [

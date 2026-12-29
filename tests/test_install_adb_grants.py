@@ -149,7 +149,11 @@ am() {
         if [ "$1 $2" = "--es home_lock_identity" ]; then identity=$3; break; fi
         shift
       done
-      if [ -f "$STATE/incomplete.setup" ] || [ -f "$STATE/home_ack" ] ||
+      if [ -f "$STATE/chooser.shown" ] && [ -f "$STATE/withdraw.once" ]; then
+        # The request is withdrawn while the chooser shows, this once.
+        rm "$STATE/withdraw.once"
+        echo "Broadcast completed: result=0"
+      elif [ -f "$STATE/incomplete.setup" ] || [ -f "$STATE/home_ack" ] ||
           [ -f "$STATE/native.home" ] ||
           [ -f "$STATE/legacy.lock.receiver" ] ||
           [ -f "$STATE/lock.identity.mismatch" ] ||

@@ -976,6 +976,8 @@ def _setup_builtin_home_claim_command(
                 claim_allowed=shell_allowed,
                 claim_stdin=9,
                 press_home=press_home,
+                # Kept apart from deferred, which here means HOME was not pressed.
+                withdrawn="no_button",
             )
             + f"; am broadcast --include-stopped-packages -n {receiver} "
             "--es operation acknowledge_home >/dev/null 2>&1; fi; fi; "

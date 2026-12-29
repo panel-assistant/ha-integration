@@ -1615,8 +1615,14 @@ async def async_attempt(
                     ),
                 )
                 if run is not None and press_home:
-                    # Any other answer came without a chooser: a later try may ask.
-                    run.home_asked = chooser in ("tapped", "other_app", "no_button")
+                    # A later try may ask only if this one is known to have pressed
+                    # nothing; an unread answer (None) does not say.
+                    run.home_asked = chooser in (
+                        None,
+                        "tapped",
+                        "other_app",
+                        "no_button",
+                    )
                 require_current_attempt()
             current_try["step"] = "device admin"
             current_snapshot = coordinator.data

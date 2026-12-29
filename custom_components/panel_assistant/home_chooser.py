@@ -50,7 +50,7 @@ CHOOSER_OUTCOMES: Final = (
     "set",  # set-home-activity took.
     "tapped",  # the chooser offered this app and Always was pressed.
     "other_app",  # the chooser offered another app; nothing was pressed.
-    "no_button",  # no chooser with an enabled Always button was read, or asked for.
+    "no_button",  # no enabled Always button was read, or none may be pressed.
     "other_home",  # HOME names another launcher outright; no chooser to press.
 )
 
@@ -70,10 +70,12 @@ def home_claim_command(
     claim_allowed: str | None = None,
     claim_stdin: int | None = None,
     press_home: bool = True,
+    withdrawn: str = "deferred",
 ) -> str:
     """Claim HOME and set hp_chooser, rechecking optional automatic authority.
 
     Without ``press_home`` a chooser is left as it is: the owner may be using it.
+    ``withdrawn`` is the outcome when the authority goes after HOME was pressed.
     """
     homes = "|".join(
         f"'{name}'" for name in EQUIVALENT_HOME_COMPONENTS[launch_component]
@@ -109,7 +111,7 @@ def home_claim_command(
     if claim_allowed is not None:
         # Chooser discovery waits on Android. Re-read automatic setup intent
         # immediately before pressing Always, after those waits.
-        tap = f"if {claim_allowed}; then {tap}; else hp_chooser=deferred; fi"
+        tap = f"if {claim_allowed}; then {tap}; else hp_chooser={withdrawn}; fi"
     chooser = "; ".join(
         (
             "hp_chooser=no_button",
