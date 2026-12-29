@@ -1232,6 +1232,7 @@ async def _async_repair_app_permissions(
     launch_component: str,
     *,
     deferred_setup: bool = False,
+    press_home: bool = True,
     report_denials: DenialReporter | None = None,
     before_write: Callable[[], None] | None = None,
     keep_shelly_overlay: bool = False,
@@ -1289,7 +1290,11 @@ async def _async_repair_app_permissions(
         await _async_shell(
             device,
             _permission_grant_command(
-                nonce, package_id, launch_component, deferred_setup=deferred_setup
+                nonce,
+                package_id,
+                launch_component,
+                deferred_setup=deferred_setup,
+                press_home=press_home,
             ),
             # Pressing a HOME chooser's Always waits on the panel's UI dump.
             read_timeout=_INSTALL_READ_TIMEOUT_SECONDS,

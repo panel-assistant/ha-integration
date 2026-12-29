@@ -222,6 +222,9 @@ class _Run:
     # Unfinished work of earlier such requests, which a newer ``after``
     # replaced: that pass waits for it too, but takes no answer from it.
     unfinished: tuple[asyncio.Task[Any], ...] = ()
+    # A try of this pass has pressed Home to answer Android's chooser. The owner
+    # may be using that chooser since, so later tries leave it open.
+    home_asked: bool = False
 
 
 def _runs(hass: HomeAssistant) -> dict[str, _Run]:
@@ -826,6 +829,7 @@ async def _async_run(
             # Another operation asked while this one ran: its pass gets the
             # full wait of its own.
             attempt = 0
+            run.home_asked = False
         entry = hass.config_entries.async_get_entry(entry_id)
         if (
             entry is not None
@@ -1593,12 +1597,16 @@ async def async_attempt(
                 # Only initial setup's durable pending intent permits a HOME
                 # takeover here. Explicit handback clears it, across reloads.
                 current_try["step"] = "home screen"
+                press_home = run is None or not run.home_asked
+                if run is not None:
+                    run.home_asked = True
                 chooser = await _async_repair_app_permissions(
                     device,
                     target,
                     package,
                     LAUNCH_COMPONENTS[package][-1],
                     deferred_setup=True,
+                    press_home=press_home,
                     report_denials=turned_off_reporter(hass, entry.entry_id),
                     before_write=require_current_attempt,
                     keep_shelly_overlay=shelly_overlay_shown(entry),
@@ -1606,6 +1614,9 @@ async def async_attempt(
                         hass, entry, mode
                     ),
                 )
+                if run is not None and press_home:
+                    # Any other answer came without a chooser: a later try may ask.
+                    run.home_asked = chooser in ("tapped", "other_app", "no_button")
                 require_current_attempt()
             current_try["step"] = "device admin"
             current_snapshot = coordinator.data
@@ -1757,6 +1768,16 @@ async def async_attempt(
         # Older apps omit home_pending. ADB can still prove that the app
         # owns HOME if the panel never confirmed the flag during this pass.
         legacy_home_confirmed = not health.home_pending_known and home in own_homes
+        home_answer = {
+            "home_chooser": chooser or "not run",
+            "home_readback": home or "unread",
+        }
+        if fresh.health.home_pending and home.partition("/")[0] in _ANDROID_SETUP:
+            return blocked(
+                "panel_setup_incomplete",
+                "Android's own setup is not finished",
+                home=home_answer,
+            )
         # Android was told to make the panel app HOME and still names
         # another launcher: no request is left for the owner to finish.
         home_kept = (
@@ -1771,10 +1792,7 @@ async def async_attempt(
             return blocked(
                 "panel_home_pending",
                 "Android did not confirm the home screen",
-                home={
-                    "home_chooser": chooser or "not run",
-                    "home_readback": home or "unread",
-                },
+                home=home_answer,
             )
         if home_kept:
             _LOGGER.info(
@@ -1863,6 +1881,12 @@ async def async_attempt(
             await adb._async_close(device)
         finally:
             release_panel_operation(hass, entry.entry_id)
+
+
+#: Android's own first setup, the home screen until somebody finishes it.
+_ANDROID_SETUP: Final = frozenset(
+    {"com.google.android.setupwizard", "com.android.provision"}
+)
 
 
 def _another_launcher(home: str, package: str) -> bool:

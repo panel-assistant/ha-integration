@@ -843,11 +843,12 @@ def _setup_home_claim_command(
     *,
     deferred_setup: bool = False,
     pending_restore: bool = False,
+    press_home: bool = True,
 ) -> str:
     """Ask the configured renderer before claiming or restoring Android HOME."""
     if deferred_setup:
         return _setup_builtin_home_claim_command(
-            package_id, launch_component, deferred_setup=True
+            package_id, launch_component, deferred_setup=True, press_home=press_home
         )
     receiver = (
         f"{package_id}/io.panelassistant.android.platform.PreservePreviousHomeReceiver"
@@ -921,7 +922,11 @@ def _setup_home_claim_command(
 
 
 def _setup_builtin_home_claim_command(
-    package_id: str, launch_component: str, *, deferred_setup: bool = False
+    package_id: str,
+    launch_component: str,
+    *,
+    deferred_setup: bool = False,
+    press_home: bool = True,
 ) -> str:
     """Separate automatic pending setup authority from explicit installer repair."""
     receiver = (
@@ -967,7 +972,10 @@ def _setup_builtin_home_claim_command(
             "if printf '%s\\n' \"$hp_lock_identity\" | "
             "grep -Eq '^[0-9]+:[0-9]+$'; then "
             + home_claim_command(
-                launch_component, claim_allowed=shell_allowed, claim_stdin=9
+                launch_component,
+                claim_allowed=shell_allowed,
+                claim_stdin=9,
+                press_home=press_home,
             )
             + f"; am broadcast --include-stopped-packages -n {receiver} "
             "--es operation acknowledge_home >/dev/null 2>&1; fi; fi; "
@@ -1030,6 +1038,7 @@ def _permission_grant_command(
     launch_component: str,
     *,
     deferred_setup: bool = False,
+    press_home: bool = True,
 ) -> str:
     """Repair only grants Android proves missing before an install or update start.
 
@@ -1056,7 +1065,8 @@ def _permission_grant_command(
     Android forgets a preferred HOME when the set of packages changes, so
     built-in installs, updates and repairs assert it again. Where the
     firmware only preselects it in Android's chooser, the chooser's Always is
-    pressed (``home_chooser``). The custom-support probe is read last, for the
+    pressed (``home_chooser``), unless automatic setup already asked in this pass
+    (``press_home``). The custom-support probe is read last, for the
     vendor setup that follows (``vendor_provisioning``).
     """
     component = ACCESSIBILITY_COMPONENTS[launch_component]
@@ -1142,7 +1152,10 @@ def _permission_grant_command(
             f"settings put secure accessibility_enabled 1 {quiet} ;; esac; fi ;; "
             "esac; fi",
             _setup_home_claim_command(
-                package_id, launch_component, deferred_setup=deferred_setup
+                package_id,
+                launch_component,
+                deferred_setup=deferred_setup,
+                press_home=press_home,
             ),
             _SERVICES_SETTING,
             "settings get secure accessibility_enabled",

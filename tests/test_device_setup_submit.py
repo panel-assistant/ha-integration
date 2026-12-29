@@ -6,6 +6,7 @@ Each case scripts one panel's answers and presses Submit on the Repair.
 from __future__ import annotations
 
 from dataclasses import replace
+from pathlib import Path
 from typing import Any
 from unittest.mock import AsyncMock
 
@@ -37,6 +38,7 @@ from .test_device_setup_trigger import _issue, _owed
 
 OWN_HOME = f"{PACKAGE}/.DashboardActivity"
 VENDOR_HOME = "com.vendor.launcher/.Home"
+CHOOSER_HOME = "android/com.android.internal.app.ResolverActivity"
 
 
 async def _ready(panel: Any, home: str = OWN_HOME, pending: bool = False) -> Any:  # noqa: F811
@@ -100,8 +102,7 @@ async def test_choosing_the_app_ends_setup_beside_another_dashboard(
     panel: Any,  # noqa: F811
 ) -> None:
     """The app shows another dashboard and has no earlier launcher recorded."""
-    chooser = "android/com.android.internal.app.ResolverActivity"
-    flow = await _ready(panel, chooser, pending=True)
+    flow = await _ready(panel, CHOOSER_HOME, pending=True)
     (panel.directory / "incomplete.setup").touch()
     _assert_refused(panel, await _submit(flow), "panel_home_pending", "home screen")
 
@@ -111,6 +112,107 @@ async def test_choosing_the_app_ends_setup_beside_another_dashboard(
     (panel.directory / "home.policy").write_text(
         'Broadcast completed: result=2, data="panel-assistant-home-retained"\n'
     )
+    _assert_done(panel, await _submit(flow))
+    assert _notice(panel) is None
+    assert (panel.directory / "home").read_text().strip() == OWN_HOME
+
+
+async def _choosing(panel: Any, offered: str) -> Any:  # noqa: F811
+    """The open Repair of a panel whose Android asks which home screen to use."""
+    flow = await _ready(panel, CHOOSER_HOME, pending=True)
+    fixture = Path(__file__).parent / "fixtures" / "portal_home_chooser.xml"
+    (panel.directory / "refuse.home").touch()
+    (panel.directory / "chooser.xml").write_text(
+        fixture.read_text().replace(
+            "Use Panel Assistant as Home", f"Use {offered} as Home"
+        )
+    )
+    (panel.directory / "chooser.tap").write_text("817 623\n")
+    (panel.directory / "chooser.home").write_text(f"{OWN_HOME}\n")
+    return flow
+
+
+def _inputs(panel: Any) -> list[str]:  # noqa: F811
+    calls = (panel.directory / "calls").read_text().splitlines()
+    return [line for line in calls if line.startswith("input ")]
+
+
+async def test_a_chooser_that_shows_the_dashboards_own_name_is_answered(
+    panel: Any,  # noqa: F811
+) -> None:
+    """Android 8.1 names the activity in the title, not the app."""
+    flow = await _choosing(panel, "Home Assistant Dashboard")
+
+    _assert_done(panel, await _submit(flow))
+
+    assert _inputs(panel) == ["input keyevent 3", "input tap 817 623"]
+    assert (panel.directory / "home").read_text().strip() == OWN_HOME
+
+
+@pytest.mark.parametrize("app", ["ready", "declines-the-first-try"])
+async def test_later_tries_leave_the_chooser_to_the_owner(
+    panel: Any,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+    app: str,
+) -> None:
+    """Submit and a pass each press Home once; the owner then chooses the app."""
+    flow = await _choosing(panel, "Portal Launcher")
+    pressed = ["input keyevent 3", "input keyevent 4"]
+    _assert_refused(panel, await _submit(flow), "panel_home_pending", "home screen")
+    assert _inputs(panel) == pressed
+
+    declined = panel.directory / "incomplete.setup"
+    if app == "declines-the-first-try":
+        declined.touch()
+    before = panel.state.connections
+
+    async def health(client: Any) -> Any:
+        if panel.state.connections > before:
+            declined.unlink(missing_ok=True)
+        if (panel.directory / "home_ack").exists():
+            return replace(panel.state.health, home_pending=False)
+        return panel.state.health
+
+    monkeypatch.setattr(HaPaneldClient, "async_get_health", health)
+    device_setup.async_request(panel.hass, panel.entry, device_setup.OWED_UPDATE)
+    await panel.hass.async_block_till_done(wait_background_tasks=True)
+
+    assert panel.state.connections - before == device_setup.SETUP_ATTEMPTS
+    assert _inputs(panel) == pressed * 2
+    assert _owed(panel.entry)
+
+    (panel.directory / "home").write_text(f"{OWN_HOME}\n")
+    _assert_done(
+        panel, await _submit(await _open_setup_repair(panel.hass, panel.entry))
+    )
+    assert _inputs(panel) == pressed * 2
+
+
+@pytest.mark.parametrize(
+    "wizard",
+    [
+        "com.google.android.setupwizard/.SetupWizardActivity",
+        "com.android.provision/.DefaultActivity",
+    ],
+)
+@pytest.mark.parametrize("claim", ["refused", "app-says-refused"])
+async def test_androids_own_setup_is_not_a_home_screen_it_keeps(
+    panel: Any,  # noqa: F811
+    wizard: str,
+    claim: str,
+) -> None:
+    flow = await _ready(panel, wizard, pending=True)
+    refusal = panel.directory / (
+        "refuse.home" if claim == "refused" else "native.refused"
+    )
+    refusal.touch()
+    _assert_refused(
+        panel, await _submit(flow), "panel_setup_incomplete", "Android's own setup"
+    )
+    assert _notice(panel) is None
+
+    # Somebody finishes it, and Android accepts the claim.
+    refusal.unlink()
     _assert_done(panel, await _submit(flow))
     assert _notice(panel) is None
     assert (panel.directory / "home").read_text().strip() == OWN_HOME
