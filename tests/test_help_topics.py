@@ -139,6 +139,16 @@ def test_an_uppercase_host_is_still_checked() -> None:
     assert check_help_topics.topics_in_text(text) == {"panel-access"}
 
 
+def test_an_escaped_quote_ends_a_link_and_other_escapes_do_not() -> None:
+    """The bundler may write a template's markup inside a double-quoted string."""
+    link = r"<a href=\"https://panel-assistant.io/go/discord\">"
+    assert check_help_topics.topics_in_text(link) == {"discord"}
+    with pytest.raises(check_help_topics.TopicError):
+        check_help_topics.topics_in_text(
+            r"https://panel-assistant.io/go/panel\u002daccess"
+        )
+
+
 def test_go_links_in_documents_are_extracted() -> None:
     text = (
         "[a](https://panel-assistant.io/go/discord) and "
