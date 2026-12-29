@@ -27,14 +27,13 @@ async def test_install_progress_tells_owner_to_answer_security_check(
     gate = asyncio.Event()
     worker = hass.async_create_task(gate.wait())
 
-    async def _wait(_job_id: str, *, until_webview: bool = False) -> Any:
+    async def _wait(_job_id: str, *, while_step: str | None = None) -> Any:
         await asyncio.shield(worker)
         return receipt
 
     executor = _executor_for()
     executor.async_ensure_job.return_value = worker
     executor.async_wait.side_effect = _wait
-    executor.is_updating_webview.return_value = False
     flow = HaPaneldConfigFlow()
     flow.hass = hass
     flow.flow_id = "flow-security-check"

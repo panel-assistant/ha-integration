@@ -54,7 +54,7 @@ from .identity import ISSUE_IDENTITY, can_confirm_identity, confirm_identity
 from .identity_records import has_local_account_custody, is_installation
 from .install_executor import async_get_install_executor
 from .install_jobs import async_get_install_job_manager
-from .install_receipt import InstallPhase
+from .install_receipt import PANEL_INSTALL_ENDINGS, InstallPhase
 from .install_retry import (
     RetrySafetyHold,
     async_record_retry_hold,
@@ -612,6 +612,16 @@ class InstallerFailureFlow(RepairsFlow):
                 f"{error_prefix}.{latest.get('reason')}",
                 errors[f"{error_prefix}.retry_failed"],
             )
+        install_guidance = ""
+        receipt = latest.get("receipt")
+        subcode = receipt.get("result_subcode") if isinstance(receipt, dict) else None
+        if ending := PANEL_INSTALL_ENDINGS.get(subcode or ""):
+            endings = await async_get_translations(
+                self.hass, self.hass.config.language, "config", [DOMAIN]
+            )
+            install_guidance = (
+                f"\n\n{endings[f'component.{DOMAIN}.config.abort.{ending}']}"
+            )
         stopped_guidance = ""
         if entry_id is not None:
             updates = async_get_panel_updates(self.hass)
@@ -626,6 +636,7 @@ class InstallerFailureFlow(RepairsFlow):
             "webview_guidance": webview_guidance,
             "webview_guide_url": webview_guide_url,
             "panel_install_guidance": panel_install_guidance,
+            "install_guidance": install_guidance,
             "retry_guidance": (
                 (f"\n\n{retry_guidance}" if retry_guidance else "") + stopped_guidance
             ),

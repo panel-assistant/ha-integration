@@ -303,6 +303,7 @@ connect.addEventListener('click', async () => {
         },
         // The step reports its own cause next; until then say nothing more specific.
         quarantine: () => quarantine('installErrorGeneric'),
+        onInstallOnPanel() { progress('stepInstallOnPanel', 60); },
         onUploadProgress(sent, total) {
           if (sent >= total) {
             progress('stepFinishingCopy', 50);

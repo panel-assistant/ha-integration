@@ -140,6 +140,15 @@ class InstallResultCode(StrEnum):
 # The dialog and the Repair say so rather than asking for a verification
 # nothing can do.
 HEALTH_UNREACHABLE_SUBCODE = "health:cannot_connect"
+# The firmware refuses installs over ADB: its Files app could not be opened to
+# take over, or it was and nobody tapped the app there in time.
+ADB_INSTALL_BLOCKED_SUBCODE = "install:adb_blocked"
+PANEL_TAP_MISSING_SUBCODE = "install:panel_tap_missing"
+# What the owner reads for each, under ``config.abort``.
+PANEL_INSTALL_ENDINGS = {
+    ADB_INSTALL_BLOCKED_SUBCODE: "install_adb_blocked",
+    PANEL_TAP_MISSING_SUBCODE: "install_panel_tap_missing",
+}
 
 
 class InstallEndReason(StrEnum):

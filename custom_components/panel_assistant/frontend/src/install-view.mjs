@@ -44,6 +44,8 @@ const ERRORS = Object.freeze({
   target_incompatible: 'installErrorIncompatible',
   shell_timeout: 'installErrorConnection',
   shell_cleanup_failed: 'installErrorConnection',
+  adb_install_blocked: 'installErrorAdbBlocked',
+  panel_tap_missing: 'installErrorPanelTap',
   launch_refused: 'installErrorHealth',
   health_unavailable: 'installErrorHealth',
   install_incomplete: 'installErrorHealth',

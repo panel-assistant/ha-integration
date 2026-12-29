@@ -22,6 +22,10 @@ from adb_shell.exceptions import AdbConnectionError, AdbTimeoutError
 from custom_components.panel_assistant import adb_protocol, app_identity, install_adb
 from custom_components.panel_assistant.adb_protocol import AdbInstallTarget
 from custom_components.panel_assistant.client import PanelAddress
+from custom_components.panel_assistant.files_install import (
+    FILES_APK,
+    clear_files_install,
+)
 from custom_components.panel_assistant.install_adb import (
     StagedApk,
 )
@@ -32,6 +36,16 @@ JOB_ID = "a" * 32
 REMOTE_PATH = f"/data/local/tmp/ha-paneld-install-{JOB_ID}.apk"
 APK_BYTES = b"signed apk fixture"
 APK_SHA256 = hashlib.sha256(APK_BYTES).hexdigest()
+#: What ``pm install`` prints on that firmware: the exception line an owner
+#: reported, in the frame Android 11 prints around any exception.
+SHELL_NOT_ALLOWED = (
+    (
+        Path(__file__).parents[1] / "custom_components/panel_assistant/frontend/tests"
+        "/fixtures/shell-not-allowed.txt"
+    )
+    .read_text(encoding="utf-8")
+    .splitlines()
+)
 
 
 @pytest.fixture
@@ -283,10 +297,12 @@ def _remote_output(
     sha256: str = APK_SHA256,
     mode: str = "81a4",
     path: str = REMOTE_PATH,
+    prepared: bool = True,
 ) -> bytes:
     prefix = "ARTIFACT"
     lines = [f"HAPANELD_{prefix}_BEGIN:{nonce}"]
-    lines.extend(_section(prefix, "CHMOD", nonce, [], 0))
+    if prepared:
+        lines.extend(_section(prefix, "CHMOD", nonce, [], 0))
     lines.extend(_section(prefix, "MODE", nonce, [mode], 0))
     lines.extend(_section(prefix, "SIZE", nonce, [str(size)], 0))
     lines.extend(_section(prefix, "SHA", nonce, [f"{sha256}  {path}"], 0))
@@ -418,7 +434,9 @@ class FakePanel:
     what a later job finds in the staging slot is what an earlier job left
     there. ``stall_next_push`` stops the next copy part-way, as a slow link
     does, and, unless ``drop_link_on_stall`` is cleared, leaves the panel unreachable
-    until ``reachable`` is set again.
+    until ``reachable`` is set again. With ``shell_refused`` the firmware lets no
+    ADB shell install anything, as a TPA10 on 3.6.023 answers; ``opens_files``
+    says whether its Files app can take over.
     """
 
     def __init__(self) -> None:
@@ -427,6 +445,8 @@ class FakePanel:
         self.reachable = True
         self.stall_next_push = False
         self.drop_link_on_stall = True
+        self.shell_refused = False
+        self.opens_files = True
         self.commands: list[str] = []
 
     def install(self, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -450,8 +470,24 @@ class FakePanel:
             return _single_output("PATH", nonce, [state], 0)
         if prefix == "CLEANUP":
             self.files.pop(path, None)
+            if clear_files_install() in command:
+                self.files.pop(FILES_APK, None)
             return _cleanup_output(nonce)
+        if prefix == "PACKAGE":
+            if self.installed is None:
+                return _single_output("PACKAGE", nonce, [], 1)
+            return _installed_package_output(nonce)
         if prefix == "ARTIFACT":
+            if not path:
+                path = "/data/app/ha-paneld/base.apk"
+                assert self.installed is not None
+                return _remote_output(
+                    nonce,
+                    size=len(self.installed),
+                    sha256=hashlib.sha256(self.installed).hexdigest(),
+                    path=path,
+                    prepared=False,
+                )
             body = self.files[path]
             return _remote_output(
                 nonce,
@@ -459,6 +495,13 @@ class FakePanel:
                 sha256=hashlib.sha256(body).hexdigest(),
                 path=path,
             )
+        if prefix == "INSTALL" and self.shell_refused:
+            return _single_output("INSTALL", nonce, SHELL_NOT_ALLOWED, 255)
+        if prefix == "FILES":
+            self.files[FILES_APK] = self.files[path]
+            if not self.opens_files:
+                return _single_output("FILES", nonce, ["Error type 3"], 1)
+            return _single_output("FILES", nonce, ["Starting: Intent { }"], 0)
         if prefix == "INSTALL":
             self.installed = self.files[path]
             return _single_output("INSTALL", nonce, ["Success"], 0)

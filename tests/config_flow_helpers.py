@@ -136,7 +136,7 @@ def _executor_for() -> SimpleNamespace:
         async_ensure_job=AsyncMock(return_value=None),
         async_end_stalled_jobs=AsyncMock(return_value=()),
         async_wait=AsyncMock(),
-        is_updating_webview=MagicMock(return_value=False),
+        dialog_step=MagicMock(return_value="installing"),
         async_look_soon=MagicMock(),
     )
 

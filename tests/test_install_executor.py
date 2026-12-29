@@ -2721,10 +2721,10 @@ async def test_a_dialog_waiting_for_the_webview_step_is_woken_while_it_runs(
     )
     executor = InstallExecutor(hass, manager)
 
-    await executor.async_wait(receipt.job_id, until_webview=True)
-    assert executor.is_updating_webview(receipt.job_id)
+    await executor.async_wait(receipt.job_id, while_step="installing")
+    assert executor.dialog_step(receipt.job_id) == "updating_webview"
     release.set()
     completed = await executor.async_wait(receipt.job_id)
 
     assert completed.phase is InstallPhase.HEALTHY_UNCLAIMED
-    assert not executor.is_updating_webview(receipt.job_id)
+    assert executor.dialog_step(receipt.job_id) is None

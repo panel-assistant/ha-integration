@@ -1442,15 +1442,15 @@ async def test_install_progress_says_when_it_updates_the_browser_engine(
     gate = asyncio.Event()
     worker = hass.async_create_task(gate.wait())
 
-    async def _wait(_job_id: str, *, until_webview: bool = False) -> Any:
-        if not until_webview:
+    async def _wait(_job_id: str, *, while_step: str | None = None) -> Any:
+        if while_step != "installing":
             await asyncio.shield(worker)
         return receipt
 
     executor = _executor_for()
     executor.async_ensure_job.return_value = worker
     executor.async_wait.side_effect = _wait
-    executor.is_updating_webview.return_value = True
+    executor.dialog_step.return_value = "updating_webview"
     flow = HaPaneldConfigFlow()
     flow.hass = hass
     flow.flow_id = "flow-webview"

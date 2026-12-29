@@ -70,6 +70,7 @@ from .adb_protocol import (
     _cleanup_command,
     _compile_app_command,
     _decode_lines,
+    _files_install_command,
     _identity_root_command,
     _install_command,
     _launch_command,
@@ -80,6 +81,7 @@ from .adb_protocol import (
     _parse_boot_port,
     _parse_cleanup,
     _parse_compile_app,
+    _parse_files_install,
     _parse_identity_root,
     _parse_install_outcome,
     _parse_installed_apk_path,
@@ -1079,6 +1081,54 @@ async def async_install_staged_apk(
         await _async_close(device)
 
 
+async def async_open_files_install(
+    target: AdbInstallTarget,
+    signer: PythonRSASigner,
+    descriptor: InstallDescriptor,
+    job_id: str,
+    *,
+    expected_root_mode: AdbRootMode,
+) -> bool:
+    """Open the panel's Files app beside a copy of the staged APK.
+
+    False when the panel could not get that far, so its owner has nothing to
+    tap. Nothing is installed here: only the owner's tap on the panel does it.
+    """
+    _validate_request(target, descriptor)
+    _validate_expected_root_mode(expected_root_mode)
+    remote_path = _remote_path(job_id)
+    device: AdbDeviceAsync | None = None
+    try:
+        async with asyncio.timeout(_INSTALL_TIMEOUT_SECONDS):
+            device = await _async_connect(target, signer)
+            await _async_require_identity_root(device, target, expected_root_mode)
+            nonce = token_hex(16)
+            opened, lines = _parse_files_install(
+                await _async_shell(
+                    device,
+                    _files_install_command(nonce, remote_path, descriptor.apk_sha256),
+                    read_timeout=_INSTALL_TIMEOUT_SECONDS,
+                    transport_timeout=_INSTALL_TIMEOUT_SECONDS,
+                ),
+                nonce,
+            )
+    except (
+        TimeoutError,
+        _MalformedAdbResponse,
+        _UnsafeAdbPacket,
+        *_ADB_EXCEPTIONS,
+    ) as err:
+        raise InstallAdbError(InstallAdbErrorCode.TARGET_UNREACHABLE) from err
+    finally:
+        await _async_close(device)
+    if not opened:
+        _LOGGER.warning(
+            "The panel's Files app could not take over the install: %s",
+            " / ".join(lines)[:500],
+        )
+    return opened
+
+
 async def async_update_installed_apk(
     target: AdbInstallTarget,
     signer: PythonRSASigner,
@@ -1179,6 +1229,10 @@ async def async_update_installed_apk(
                 ),
                 nonce,
             )
+            if outcome is InstallOutcome.SHELL_NOT_ALLOWED:
+                # Nothing was installed. The app's own update route is the one
+                # that works on such a panel, so an update hands nothing over.
+                outcome = InstallOutcome.REFUSED
             nonce = token_hex(16)
             _parse_cleanup(
                 await _async_shell(

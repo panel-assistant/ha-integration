@@ -75,6 +75,7 @@ from .install_adb import (
     async_cleanup_staged_apk,
     async_install_staged_apk,
     async_installed_artifact_size,
+    async_open_files_install,
     async_preflight_install,
     async_settle_vendor_display,
     async_stage_apk,
@@ -104,7 +105,9 @@ from .install_network import (
 from .install_receipt import (
     _CANCELLABLE_PHASES,
     _RESTART_INTERRUPTED_PHASES,
+    ADB_INSTALL_BLOCKED_SUBCODE,
     HEALTH_UNREACHABLE_SUBCODE,
+    PANEL_TAP_MISSING_SUBCODE,
     InstallArtifact,
     InstallEndReason,
     InstallJobCleanupRequiredError,
@@ -171,6 +174,10 @@ _STALLED_AFTER = timedelta(minutes=15)
 # can mean a walk to the panel. A day later nobody is coming back to that
 # dialog: the receipt is let go, and the installed app is added like any other.
 _UNCLAIMED_AFTER = timedelta(hours=24)
+# How long the owner has to tap the app on a panel whose firmware refuses
+# installs over ADB. They may have to walk there; a missed tap is only a retry.
+_PANEL_TAP_SECONDS = 15 * 60.0
+_PANEL_TAP_POLL_SECONDS = 3.0
 # How long a cancel waits for a live worker to notice it and stop.
 _CANCEL_WAIT_SECONDS = 30.0
 
@@ -340,9 +347,10 @@ class InstallExecutor:
         self._lock = asyncio.Lock()
         self._resume_lock = asyncio.Lock()
         self._tasks: dict[str, asyncio.Task[None]] = {}
-        # Jobs whose worker has reached the browser-engine step, so a waiting
-        # dialog can say so while that step runs.
-        self._webview_steps: dict[str, asyncio.Event] = {}
+        # What a waiting dialog says while a job's worker runs, when that is
+        # not plain installing, and the event that wakes it at each change.
+        self._dialog_steps: dict[str, str] = {}
+        self._dialog_changes: dict[str, asyncio.Event] = {}
         self._finalizers: dict[str, _FinalizerLease] = {}
         # A cancelled worker may have been interrupted inside a mutation phase.
         # Never restart it in the same process, whose manager still owns the old
@@ -382,37 +390,40 @@ class InstallExecutor:
             return task
 
     async def async_wait(
-        self, job_id: str, *, until_webview: bool = False
+        self, job_id: str, *, while_step: str | None = None
     ) -> InstallJobReceipt:
         """Wait for current progress without giving the caller worker ownership.
 
-        With ``until_webview`` the wait also ends when the worker starts
-        updating the panel's browser engine, so the dialog can say so.
+        With ``while_step`` the wait also ends when the worker is no longer in
+        that ``dialog_step``, so the dialog can say what happens now.
         """
         task = await self.async_ensure_job(job_id)
         if task is not None:
-            if until_webview:
-                step = self._webview_step(job_id)
-                reached = asyncio.ensure_future(step.wait())
-                try:
-                    await asyncio.wait(
-                        {task, reached}, return_when=asyncio.FIRST_COMPLETED
-                    )
-                finally:
-                    reached.cancel()
+            if while_step is not None:
+                if self.dialog_step(job_id) == while_step:
+                    change = self._dialog_changes.setdefault(job_id, asyncio.Event())
+                    changed = asyncio.ensure_future(change.wait())
+                    try:
+                        await asyncio.wait(
+                            {task, changed}, return_when=asyncio.FIRST_COMPLETED
+                        )
+                    finally:
+                        changed.cancel()
             else:
                 await asyncio.shield(task)
         return await self._manager.async_get(job_id)
 
-    def _webview_step(self, job_id: str) -> asyncio.Event:
-        return self._webview_steps.setdefault(job_id, asyncio.Event())
+    def _enter_dialog_step(self, job_id: str, step: str) -> None:
+        self._dialog_steps[job_id] = step
+        if (change := self._dialog_changes.pop(job_id, None)) is not None:
+            change.set()
 
-    def is_updating_webview(self, job_id: str) -> bool:
-        """Whether the job's live worker is in its browser-engine step."""
+    def dialog_step(self, job_id: str) -> str | None:
+        """The progress text for the job's live worker; None without one."""
         task = self._tasks.get(job_id)
-        return (
-            task is not None and not task.done() and self._webview_step(job_id).is_set()
-        )
+        if task is None or task.done():
+            return None
+        return self._dialog_steps.get(job_id, "installing")
 
     async def async_resume_loaded_jobs(self) -> tuple[str, ...]:
         """Resume durable jobs when the domain starts, with or without an entry.
@@ -756,6 +767,8 @@ class InstallExecutor:
     def _worker_done(self, job_id: str, task: asyncio.Task[None]) -> None:
         if self._tasks.get(job_id) is task:
             self._tasks.pop(job_id, None)
+            self._dialog_steps.pop(job_id, None)
+            self._dialog_changes.pop(job_id, None)
         if task.cancelled() or task.exception() is not None:
             self._nonrestartable_workers.add(job_id)
         # A worker that left its job unfinished is nobody's now: end it when
@@ -1243,6 +1256,11 @@ class InstallExecutor:
                             expected_root_mode=_root_mode(receipt),
                             before_install=admit_install,
                         )
+                        refusal = "install:refused"
+                        if outcome is InstallOutcome.SHELL_NOT_ALLOWED:
+                            outcome, refusal = await self._async_install_on_panel(
+                                receipt, execution, credential
+                            )
                     except ArtifactCustodyError:
                         # Admission refused before the package manager ran;
                         # the staged file has the same safe cleanup as refusal.
@@ -1271,7 +1289,7 @@ class InstallExecutor:
                     else:
                         if outcome is InstallOutcome.REFUSED:
                             receipt = await self._async_install_refused(
-                                receipt, execution, staged
+                                receipt, execution, staged, refusal
                             )
                         elif outcome is InstallOutcome.INSTALLED:
                             receipt = await self._async_transition(
@@ -1280,7 +1298,7 @@ class InstallExecutor:
                         else:
                             # Retain a fail-closed runtime fallback if the dependency
                             # ever violates this currently exhaustive enum contract.
-                            receipt = await self._async_recovery(  # type: ignore[unreachable]
+                            receipt = await self._async_recovery(
                                 receipt,
                                 InstallResultCode.AMBIGUOUS_MUTATION,
                                 "installing:unexpected_outcome",
@@ -1337,7 +1355,7 @@ class InstallExecutor:
                         # install that worked must not be failed by a
                         # convenience that did not.
 
-                        self._webview_step(receipt.job_id).set()
+                        self._enter_dialog_step(receipt.job_id, "updating_webview")
                         webview = await async_provision_webview(
                             panel,
                             f"pa-install-{receipt.job_id}",
@@ -1776,11 +1794,65 @@ class InstallExecutor:
             raise _PauseJob from None
         return await self._async_fail(receipt, result, subcode)
 
+    async def _async_install_on_panel(
+        self,
+        receipt: InstallJobReceipt,
+        execution: _FrozenExecution,
+        credential: AdbCredential,
+    ) -> tuple[InstallOutcome, str]:
+        """Have the owner install the staged APK from the panel's Files app.
+
+        For firmware that refuses every install over ADB. Only the installed
+        app's own bytes, equal to the signed release's, end the wait as
+        installed. The copy is removed with the staged APK, whichever way the
+        job goes on.
+        """
+        root_mode = _root_mode(receipt)
+        if not await async_open_files_install(
+            execution.adb_target,
+            credential.signer,
+            execution.descriptor,
+            _REMOTE_STAGING_SLOT_ID,
+            expected_root_mode=root_mode,
+        ):
+            return InstallOutcome.REFUSED, ADB_INSTALL_BLOCKED_SUBCODE
+        self._enter_dialog_step(receipt.job_id, "install_on_panel")
+        loop = asyncio.get_running_loop()
+        deadline = loop.time() + _PANEL_TAP_SECONDS
+        try:
+            while True:
+                # Read before the look, so a tap in the last pause still counts.
+                last = loop.time() >= deadline
+                try:
+                    if (
+                        await async_installed_artifact_size(
+                            execution.adb_target,
+                            credential.signer,
+                            execution.descriptor,
+                            expected_root_mode=root_mode,
+                        )
+                        is not None
+                    ):
+                        return InstallOutcome.INSTALLED, ""
+                except InstallAdbError as err:
+                    # A dropped link mends itself while the owner walks over.
+                    if err.code not in {
+                        InstallAdbErrorCode.TARGET_UNREACHABLE,
+                        InstallAdbErrorCode.TARGET_RESPONSE_INVALID,
+                    }:
+                        raise
+                if last:
+                    return InstallOutcome.REFUSED, PANEL_TAP_MISSING_SUBCODE
+                await asyncio.sleep(_PANEL_TAP_POLL_SECONDS)
+        finally:
+            self._enter_dialog_step(receipt.job_id, "installing")
+
     async def _async_install_refused(
         self,
         receipt: InstallJobReceipt,
         execution: _FrozenExecution,
         staged: StagedApk,
+        subcode: str = "install:refused",
     ) -> InstallJobReceipt:
         try:
             credential, receipt = await self._async_cleanup_authority(
@@ -1809,7 +1881,7 @@ class InstallExecutor:
                 receipt, _cleanup_result(err), _result_subcode(err)
             )
         return await self._async_fail(
-            receipt, InstallResultCode.INSTALL_FAILED, "install:refused"
+            receipt, InstallResultCode.INSTALL_FAILED, subcode
         )
 
     async def _async_cleanup_and_launch(
