@@ -28,6 +28,7 @@ from custom_components.panel_assistant.provisioning import (
 )
 from custom_components.panel_assistant.release import _RELEASE_SIGNER_CERTIFICATE_SHA256
 from custom_components.panel_assistant.status import PanelDevice
+from custom_components.panel_assistant.update_errors import PanelNoSpaceError
 from tests.test_failure_repair_flow import repairs_ready  # noqa: F401
 from tests.test_update_adb_route import route  # noqa: F401
 
@@ -214,6 +215,28 @@ async def test_after_a_refusal_the_update_goes_over_adb_once_it_is_on(
     portal.launch.assert_awaited_once()
     portal.client.async_commit_apk.assert_awaited_once()
     assert await _listed(hass, hass_ws_client) is None
+
+
+@pytest.mark.parametrize("status", [OLD_PORTAL, {"package_verifier_enable": "1"}])
+async def test_another_failure_after_the_refusal_keeps_the_update_on_adb(
+    portal: SimpleNamespace,
+    monkeypatch: pytest.MonkeyPatch,
+    status: dict[str, Any],
+) -> None:
+    portal.reports(device_codename="omni", **status)
+    await _refused(portal)
+    portal.client.async_commit_apk.reset_mock()
+    portal.probe_target.return_value = portal.probe
+    monkeypatch.setattr(portal.entity._delivery, "async_wait_for_build", AsyncMock())
+    install = portal.adb_install.side_effect
+    portal.adb_install.side_effect = PanelNoSpaceError("Portal")
+    assert (await _refused(portal)).translation_key == "update_no_space"
+
+    portal.adb_install.side_effect = install
+    await portal.entity.async_install(None, False)
+
+    assert portal.adb_install.await_count == 2
+    portal.client.async_commit_apk.assert_not_awaited()
 
 
 @pytest.mark.parametrize(

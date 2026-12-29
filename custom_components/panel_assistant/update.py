@@ -94,7 +94,7 @@ from .runtime import (
     async_get_feed_coordinator,
     async_get_panel_updates,
 )
-from .saved_updates import saved_panel_install_reason, saved_typed_update
+from .saved_updates import saved_panel_install_reason
 from .status import PanelCachedUpdate
 from .transport_sessions import async_get_sessions, session_manages
 from .update_coordinator import PanelUpdateCoordinator
@@ -606,22 +606,21 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
         )
 
     async def _async_portal_refused_update(self) -> bool:
-        """Whether a Meta Portal's package verifier refused the last update.
+        """Whether a Meta Portal's package verifier refused the unfinished update.
 
-        Its Repair has then told the owner that the Portal setup runs again. A
-        verifier that the app has since reported off no longer refuses anything.
+        Its Repair has then told the owner that the Portal setup runs again, and a
+        later failure for another reason changes nothing. A verifier that the app
+        has since reported off no longer refuses anything.
         """
         snapshot = self.coordinator.data
         status = snapshot.status if snapshot is not None else None
         if status is not None and status.package_verifier_enable == "0":
             return False
-        failed = saved_typed_update(
-            await async_failure_events(
-                self.hass, panel_failure_issue_id(f"update:{self._entry_id}")
-            )
+        events = await async_failure_events(
+            self.hass, panel_failure_issue_id(f"update:{self._entry_id}")
         )
-        return failed is not None and (
-            saved_panel_install_reason(failed) == PORTAL_VERIFIER
+        return any(
+            saved_panel_install_reason(event) == PORTAL_VERIFIER for event in events
         )
 
     def _refresh_installed_code(self) -> None:
