@@ -1372,6 +1372,7 @@ async def test_a_broadcast_panel_assistant_ends_closes_the_panels_microphone(
     monkeypatch.setattr(voice_stream, "LIVE_IDLE_TIMEOUT", 60)
     if stop is _limit:
         monkeypatch.setattr(broadcast, "MAX_SECONDS", 1)
+    played = _listen_to(home.kitchen_speaker)
     microphone = Microphone(home.panel)
     await home.card.start([home.kitchen], home.source)
     await home.card.client.receive_json()
@@ -1385,7 +1386,8 @@ async def test_a_broadcast_panel_assistant_ends_closes_the_panels_microphone(
     assert home.kitchen_speaker.ends == 0
     assert await home.card.results() == {home.kitchen: "played"}
     await home.kitchen_speaker.ended(1)
-    assert abs(home.kitchen_speaker.seconds(0) - _played(0.2)) < 0.05
+    heard = len(_until_silent(played)) / home.kitchen_speaker.rate
+    assert abs(heard - _played(0.2)) < 0.005
     # Told once, however many ways it ended.
     await home.panel.nothing_sent()
 
