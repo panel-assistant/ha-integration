@@ -605,18 +605,16 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
             self.hass, self._entry_id, self.coordinator, self._offer, self._panel_name
         )
 
-    async def _async_portal_refuses_updates(self) -> bool:
-        """Whether a Meta Portal's package verifier refuses the app's own installs.
+    async def _async_portal_refused_update(self) -> bool:
+        """Whether a Meta Portal's package verifier refused the last update.
 
-        The app reports the setting. One too old to report it is the very app a
-        refusing Portal stays on, so its last refusal answers instead.
+        Its Repair has then told the owner that the Portal setup runs again. A
+        verifier that the app has since reported off no longer refuses anything.
         """
         snapshot = self.coordinator.data
         status = snapshot.status if snapshot is not None else None
-        if status is None or not status.meta_portal:
+        if status is not None and status.package_verifier_enable == "0":
             return False
-        if status.package_verifier_enable is not None:
-            return status.package_verifier_enable != "0"
         failed = saved_typed_update(
             await async_failure_events(
                 self.hass, panel_failure_issue_id(f"update:{self._entry_id}")
@@ -1067,13 +1065,13 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
             await self._async_install_webview_only()
             return
         try:
-            refuses = await self._async_portal_refuses_updates()
-            if self.coordinator.connected and (refuses or not self._session_route()):
+            refused = await self._async_portal_refused_update()
+            if self.coordinator.connected and (refused or not self._session_route()):
                 # The periodic session snapshot says nothing about the stored
                 # address. Prove it now, before admitting this update's route.
                 await self.coordinator.async_verify_address()
             route, adb_target, adb_credential = await self._async_install_route()
-            if refuses and route not in (None, ROUTE_ADB):
+            if refused and route not in (None, ROUTE_ADB):
                 # Meta's verifier does not check an ADB install, and the grant
                 # step after one runs the Portal setup again. Without ADB the
                 # panel gets the update as usual, and its refusal says what to do.
