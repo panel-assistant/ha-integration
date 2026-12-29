@@ -15,7 +15,7 @@ import re
 from collections.abc import Collection
 from dataclasses import asdict, dataclass
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Final
 
 import yaml  # type: ignore[import-untyped]
 
@@ -40,10 +40,15 @@ if TYPE_CHECKING:
     from .client import HaPaneldClient
 
 _LOGGER = logging.getLogger(__name__)
+#: The supplied device profiles by id, in order. Read with the module, which Home
+#: Assistant imports off its event loop: entities ask for one on every state write.
+SUPPLIED_PROFILES: Final = {
+    path.stem: path.read_bytes().decode("utf-8")
+    for path in sorted(Path(__file__).with_name("device_profiles").glob("*.yaml"))
+}
 #: How long an install waits for its browser-engine step.
 WEBVIEW_STEP_SECONDS = 120
 _SHA256 = re.compile(r"[0-9a-f]{64}")
-_PROFILE_ID = re.compile(r"[a-z0-9](?:[a-z0-9.-]{0,126}[a-z0-9])?")
 _KNOWN_ABIS = frozenset(field_values("provisioning.software.webview.abis"))
 _PACKAGE = field_pattern("provisioning.software.webview.providers")
 _MAX_MAJOR = FIELDS["provisioning.software.webview.max_major"]["maximum"]
@@ -145,16 +150,9 @@ def parse_profile_webview_policy(document: str) -> WebViewPolicy:
     return WebViewPolicy(abis=abis, providers=providers, max_major=max_major)
 
 
-@functools.lru_cache(maxsize=64)
 def supplied_profile_yaml(profile_id: str | None) -> str | None:
-    """Read Panel Assistant's supplied device profile with this id, if it has one."""
-    if not profile_id or _PROFILE_ID.fullmatch(profile_id) is None:
-        return None
-    path = Path(__file__).with_name("device_profiles") / f"{profile_id}.yaml"
-    try:
-        return path.read_bytes().decode("utf-8")
-    except OSError, UnicodeDecodeError:
-        return None
+    """Return Panel Assistant's supplied device profile with this id, if it has one."""
+    return None if profile_id is None else SUPPLIED_PROFILES.get(profile_id)
 
 
 def supplied_webview_policy(profile_id: str | None) -> WebViewPolicy:

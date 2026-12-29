@@ -16,6 +16,7 @@ from types import SimpleNamespace
 from typing import Any
 
 import pytest
+from homeassistant import block_async_io
 from homeassistant.const import CONF_ADDRESS
 from homeassistant.core import HomeAssistant
 from homeassistant.setup import async_setup_component
@@ -107,7 +108,7 @@ def _storage(free: int) -> StorageUsage:
 class Panels:
     """Two loaded panels on build 771, and what they and the feed answer next."""
 
-    def __init__(self, hass: HomeAssistant) -> None:
+    def __init__(self, hass: HomeAssistant, profile_id: str) -> None:
         self.hass = hass
         self.health = {
             host: replace(
@@ -125,7 +126,7 @@ class Panels:
                 install_capability="api",
                 storage_usage=_storage(1000),
                 webview=replace(
-                    _webview(profile_id="tpa10"),
+                    _webview(profile_id=profile_id),
                     android_sdk=30,
                     supported_abis=("armeabi-v7a",),
                 ),
@@ -204,10 +205,24 @@ class Panels:
 
 
 @pytest.fixture
+def core_watches_the_event_loop(
+    monkeypatch: pytest.MonkeyPatch, disable_block_async_io: None
+) -> None:
+    """Home Assistant's own check for file reads on its loop, off in tests.
+
+    conftest.py fails a test in which it blames Panel Assistant.
+    """
+    monkeypatch.setattr(block_async_io, "_IN_TESTS", False)
+    block_async_io.enable()
+
+
+@pytest.fixture
 async def panels(
-    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+    hass: HomeAssistant,
+    monkeypatch: pytest.MonkeyPatch,
+    request: pytest.FixtureRequest,
 ) -> AsyncGenerator[Panels]:
-    fleet = Panels(hass)
+    fleet = Panels(hass, getattr(request, "param", "tpa10"))
 
     async def health(client: HaPaneldClient) -> Any:
         return fleet.health[client.address.host]
@@ -448,3 +463,18 @@ async def test_the_offer_follows_a_profile_recorded_in_the_background(
     await panels.panel_reports()
     assert panels.offered() == NEWER_GECKO
     assert panels.offered(B) == NEWER
+
+
+@pytest.mark.parametrize("panels", ["owner.not-in-any-release", "tpa10"], indirect=True)
+async def test_a_panels_profile_is_never_read_on_the_event_loop(
+    core_watches_the_event_loop: None, panels: Panels
+) -> None:
+    """An owner's own profile, or one of ours, from the start to a state write.
+
+    Home Assistant told owners to report each such read as a fault.
+    """
+    entity = panels.entity()
+    entity.async_write_ha_state()
+    state = panels.hass.states.get(entity.entity_id)
+    assert state is not None
+    assert state.attributes["latest_version"] == NEWER[0]

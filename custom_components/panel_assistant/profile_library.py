@@ -39,6 +39,7 @@ from .transport_sessions import (
     async_sidebar_changed,
     live_ui_session,
 )
+from .webview import SUPPLIED_PROFILES
 
 _LOGGER = logging.getLogger(__name__)
 MAX_DOCUMENT_BYTES = 128 * 1024
@@ -122,10 +123,8 @@ def _profile(
 def _stock() -> list[dict[str, Any]]:
     # Only accelerate packaged files. Restored stock revisions also use "stock".
     loader = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
-    return [
-        _profile(path.read_bytes().decode("utf-8"), "stock", loader=loader)
-        for path in sorted(Path(__file__).with_name("device_profiles").glob("*.yaml"))
-    ]
+    documents = SUPPLIED_PROFILES.values()
+    return [_profile(document, "stock", loader=loader) for document in documents]
 
 
 @dataclass(frozen=True)
