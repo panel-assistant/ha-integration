@@ -209,6 +209,8 @@ async def test_a_first_try_that_ends_after_home_is_not_asked_again(
         return panel.state.health
 
     monkeypatch.setattr(HaPaneldClient, "async_get_health", health)
+    # The poll has told Home Assistant about the request before the pass starts.
+    await panel.coordinator.async_refresh()
     device_setup.async_request(panel.hass, panel.entry, device_setup.OWED_UPDATE)
     await panel.hass.async_block_till_done(wait_background_tasks=True)
 
