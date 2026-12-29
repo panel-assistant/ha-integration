@@ -8,13 +8,22 @@ from typing import Any
 
 import pytest
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.panel_assistant.const import DOMAIN
 from custom_components.panel_assistant.runtime import async_get_shared_settings
+from custom_components.panel_assistant.transport_sessions import SIGNAL_SIDEBAR
 from tests.test_renderer_settings import _rename
-from tests.test_system_settings import _RUNNING, APPLY, Panel, _admin, _connect
-from tests.test_transport import DID, OTHER_DID, WsClientFactory
+from tests.test_system_settings import (
+    _RUNNING,
+    APPLY,
+    Panel,
+    _admin,
+    _connect,
+    _settle,
+)
+from tests.test_transport import DID, OTHER_DID, SWITCH, WsClientFactory
 from tests.test_transport import entry as entry
 from tests.test_voice_stream import _second_entry
 
@@ -45,6 +54,7 @@ async def _join(
     did: str = DID,
     unavailable: list[str] | None = None,
     fields: tuple[str, ...] = ("system_central", "behaviour_central"),
+    channels: tuple[str, ...] = (),
     **values: bool,
 ) -> Panel:
     return await _connect(
@@ -56,6 +66,10 @@ async def _join(
         unavailable=unavailable,
         fields=fields,
         group="behaviour",
+        channels=[
+            {**SWITCH, "channel": key, "translation_key": key, "unique_suffix": key}
+            for key in channels
+        ],
     )
 
 
@@ -176,3 +190,32 @@ async def test_anything_but_on_or_off_for_a_known_setting_is_refused(
     refused = await _admin(hass, hass_ws_client, change)
     assert refused["error"]["code"] == "invalid_format"
     assert async_get_shared_settings(hass).central("behaviour") is None
+
+
+@pytest.mark.parametrize("key", ["kiosk_lock", "touch_sound", "silence_boot_chime"])
+async def test_an_open_card_is_told_when_a_panel_changes_a_setting_itself(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    key: str,
+) -> None:
+    """Unlocked at the panel: the card names it, with a Reset, without a reload."""
+    panel = await _join(
+        hass, hass_ws_client, hass_read_only_access_token, channels=(key,)
+    )
+    topics: list[str | None] = []
+    async_dispatcher_connect(
+        hass, SIGNAL_SIDEBAR, lambda _e, topic: topics.append(topic)
+    )
+    reported = await panel.request(
+        {
+            "type": "panel_assistant/report_state",
+            "session": panel.token,
+            "sync": "delta",
+            "observations": [{"channel": key, "state": "known", "value": False}],
+        }
+    )
+    assert reported["result"] == {"rejected": []}
+    await _settle(hass)
+    assert "behaviour" in topics

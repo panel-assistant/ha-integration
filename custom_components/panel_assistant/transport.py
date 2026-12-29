@@ -52,6 +52,7 @@ from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.util import dt as dt_util
 
+from .behaviour_settings import BEHAVIOUR
 from .bluetooth_proxy import (
     PanelConnections,
     async_get_bluetooth_proxies,
@@ -1148,6 +1149,9 @@ def ws_report_state(
             async_get_bluetooth_proxies(hass).remove(session.entry_id)
         # The All panels card names the panels that are on but not listening.
         async_sidebar_changed(hass, "bluetooth")
+    if not accepted.isdisjoint(BEHAVIOUR.keys):
+        # A setting changed on the panel is its own: the All panels card names it.
+        async_sidebar_changed(hass, BEHAVIOUR.name)
     if "home_dashboard" in accepted:
         async_panel_scope_changed(hass, session)
     session.rejected_observations += len(rejected)
