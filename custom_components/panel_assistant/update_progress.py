@@ -325,11 +325,10 @@ class UpdateProgress:
         legacy_reason = _LEGACY_HELPER_REASONS.get(operation.message)
         if legacy_reason is not None and not operation.unrecognized_install_reason:
             raise PanelInstallFailureError(panel, legacy_reason, operation.message)
-        snapshot = self._coordinator.data
         if (
             terminal_refusal
             and VERIFIER_REFUSAL in operation.message
-            and snapshot is not None
+            and (snapshot := self._coordinator.data) is not None
             and snapshot.status is not None
             and snapshot.status.meta_portal
         ):
