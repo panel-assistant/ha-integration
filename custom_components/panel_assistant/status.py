@@ -26,6 +26,7 @@ from .const import (
 from .panel_storage import StorageUsage, parse_storage_usage
 from .release import strict_json_hooks
 from .transport_protocol import _CODE_PATTERN, MAX_FEATURES
+from .vendor_provisioning import META_PORTAL_DEVICES
 from .webview import WebViewStatus, parse_webview
 
 type StatusValue = str | bool | int | float | list[str] | None
@@ -77,9 +78,22 @@ class PanelStatus:
     device_admin_active: bool | None = None
     device_admin_required: bool | None = None
     device_setup_complete: bool = False
+    vendor_setup_required: bool | None = None
+    #: Android's device codename (``Build.DEVICE``) and package verifier setting
+    #: ("unset" when the panel has none); None when the app does not report them.
+    device_codename: str | None = None
+    package_verifier_enable: str | None = None
     #: Why the panel's ADB recovery is unavailable: the helper's fixed code (app
     #: 1.0.9 on); None when it is ready or the app does not say.
     adb_recovery_unavailable: str | None = None
+
+    @property
+    def meta_portal(self) -> bool:
+        """Whether this is a Meta Portal, for older apps by its maker's name."""
+        return self.device_codename in META_PORTAL_DEVICES or (
+            self.panel_assistant_device is not None
+            and self.panel_assistant_device.manufacturer == "Meta"
+        )
 
     @property
     def certificate_untrusted(self) -> bool:
@@ -103,6 +117,9 @@ class PanelStatus:
                 "active": self.device_admin_active,
                 "required": self.device_admin_required,
             },
+            "vendor_setup_required": self.vendor_setup_required,
+            "device_codename": self.device_codename,
+            "package_verifier_enable": self.package_verifier_enable,
             "adb_recovery_unavailable": self.adb_recovery_unavailable,
             "zigbee_gateway": _copy_component(self.zigbee_gateway),
             "storage_health": _copy_component(self.storage_health),
@@ -682,6 +699,25 @@ def _parse_device_setup(value: object) -> tuple[bool | None, bool | None, bool]:
     )
 
 
+def _setup_facts(value: object) -> dict[str, Any]:
+    """The other ``device_setup`` facts; one that is not usable is unknown."""
+    if not isinstance(value, dict):
+        return {}
+
+    def text(key: str) -> str | None:
+        try:
+            return _short_text(value.get(key))
+        except InvalidResponseError:
+            return None
+
+    required = value.get("vendor_setup_required")
+    return {
+        "vendor_setup_required": required if isinstance(required, bool) else None,
+        "device_codename": text("device"),
+        "package_verifier_enable": text("package_verifier_enable"),
+    }
+
+
 def parse_status_response(body: str) -> PanelStatus:
     """Parse status JSON and retain only bounded, privacy-safe known fields."""
     try:
@@ -721,6 +757,7 @@ def parse_status_response(body: str) -> PanelStatus:
         device_admin_active=admin_active,
         device_admin_required=admin_required,
         device_setup_complete=setup_complete,
+        **_setup_facts(parsed.get("device_setup")),
         zigbee_gateway=_sanitize_component(
             parsed,
             "zigbee_gateway",

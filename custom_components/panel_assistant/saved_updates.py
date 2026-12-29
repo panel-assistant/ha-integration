@@ -14,6 +14,7 @@ from .build_feed import parse_build_request
 from .client import (
     LEGACY_HELPER_FAILURE,
     PANEL_INSTALL_FAILURE_REASONS,
+    PORTAL_VERIFIER,
     is_newer_stable_version,
     is_version_at_least,
 )
@@ -49,7 +50,8 @@ def saved_panel_install_reason(event: dict[str, Any]) -> str | None:
     """Read a fixed panel cause, including old reports with only a result line."""
     reason = event.get("install_reason")
     if isinstance(reason, str) and (
-        reason in PANEL_INSTALL_FAILURE_REASONS or reason == "helper_failure"
+        reason in PANEL_INSTALL_FAILURE_REASONS
+        or reason in ("helper_failure", PORTAL_VERIFIER)
     ):
         return reason
     message = event.get("reason")

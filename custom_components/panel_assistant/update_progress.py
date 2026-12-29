@@ -21,6 +21,8 @@ from homeassistant.helpers.event import async_track_time_interval
 from .app_identity import PACKAGE_ID, reports_package
 from .client import (
     LEGACY_HELPER_FAILURE,
+    PORTAL_VERIFIER,
+    VERIFIER_REFUSAL,
     PanelHealth,
     PanelInstallStatus,
     _version_key,
@@ -323,6 +325,19 @@ class UpdateProgress:
         legacy_reason = _LEGACY_HELPER_REASONS.get(operation.message)
         if legacy_reason is not None and not operation.unrecognized_install_reason:
             raise PanelInstallFailureError(panel, legacy_reason, operation.message)
+        snapshot = self._coordinator.data
+        if (
+            terminal_refusal
+            and VERIFIER_REFUSAL in operation.message
+            and snapshot is not None
+            and snapshot.status is not None
+            and snapshot.status.meta_portal
+        ):
+            raise PanelInstallFailureError(
+                panel,
+                PORTAL_VERIFIER,
+                f"Android's package verifier refused the update ({VERIFIER_REFUSAL}).",
+            )
         if terminal_refusal:
             raise StagedInstallRefusedError(panel, operation.message)
         # Other free-text failures may still leave the package install in flight.

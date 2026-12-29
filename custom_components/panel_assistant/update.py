@@ -34,7 +34,7 @@ from .build_feed import (
     feed_release_artifact,
     parse_build_request,
 )
-from .client import _version_key
+from .client import PORTAL_VERIFIER, _version_key
 from .client_errors import UpdateRejectedError
 from .const import (
     CONF_DEVICE_SETUP_OWED,
@@ -61,7 +61,7 @@ from .feed_coordinator import (
     async_get_stable_release_coordinator,
 )
 from .install_retry import RetrySafetyHold
-from .issue_ids import adb_authorization_issue_id
+from .issue_ids import adb_authorization_issue_id, panel_failure_issue_id
 from .native import NativeEntity, async_setup_native_platform
 from .panel_names import panel_display_name
 from .panel_operations import (
@@ -75,6 +75,7 @@ from .release_summaries import discussion_link
 from .renderer_order import RendererChoice
 from .repairs_failure import (
     async_clear_update_failure_if_installed,
+    async_failure_events,
     async_record_update_bundle,
     async_record_update_failure,
     async_refresh_update_failure_name,
@@ -93,6 +94,7 @@ from .runtime import (
     async_get_feed_coordinator,
     async_get_panel_updates,
 )
+from .saved_updates import saved_panel_install_reason, saved_typed_update
 from .status import PanelCachedUpdate
 from .transport_sessions import async_get_sessions, session_manages
 from .update_coordinator import PanelUpdateCoordinator
@@ -114,6 +116,7 @@ from .update_route import (
     ROUTE_ADB,
     ROUTE_ATTRIBUTE,
     ROUTE_UNAVAILABLE_ATTRIBUTE,
+    async_adb_route,
     async_admit_adb_target,
     async_install_route,
     async_observe_update_route,
@@ -602,6 +605,27 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
             self.hass, self._entry_id, self.coordinator, self._offer, self._panel_name
         )
 
+    async def _async_portal_refuses_updates(self) -> bool:
+        """Whether a Meta Portal's package verifier refuses the app's own installs.
+
+        The app reports the setting. One too old to report it is the very app a
+        refusing Portal stays on, so its last refusal answers instead.
+        """
+        snapshot = self.coordinator.data
+        status = snapshot.status if snapshot is not None else None
+        if status is None or not status.meta_portal:
+            return False
+        if status.package_verifier_enable is not None:
+            return status.package_verifier_enable != "0"
+        failed = saved_typed_update(
+            await async_failure_events(
+                self.hass, panel_failure_issue_id(f"update:{self._entry_id}")
+            )
+        )
+        return failed is not None and (
+            saved_panel_install_reason(failed) == PORTAL_VERIFIER
+        )
+
     def _refresh_installed_code(self) -> None:
         """Use the build number carried by the current health observation."""
         # The panel can answer before any snapshot has been read.
@@ -1043,11 +1067,25 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
             await self._async_install_webview_only()
             return
         try:
-            if self.coordinator.connected and not self._session_route():
+            refuses = await self._async_portal_refuses_updates()
+            if self.coordinator.connected and (refuses or not self._session_route()):
                 # The periodic session snapshot says nothing about the stored
                 # address. Prove it now, before admitting this update's route.
                 await self.coordinator.async_verify_address()
             route, adb_target, adb_credential = await self._async_install_route()
+            if refuses and route not in (None, ROUTE_ADB):
+                # Meta's verifier does not check an ADB install, and the grant
+                # step after one runs the Portal setup again. Without ADB the
+                # panel gets the update as usual, and its refusal says what to do.
+                adb = await async_adb_route(
+                    self.hass,
+                    self._entry_id,
+                    self.coordinator,
+                    self._offer,
+                    self._panel_name,
+                )
+                if adb is not None:
+                    route, (adb_target, adb_credential) = ROUTE_ADB, adb
         except HomeAssistantError as route_error:
             if route_error.translation_key == "adb_authorization_required":
                 artifact = self._offer.adb_artifact()

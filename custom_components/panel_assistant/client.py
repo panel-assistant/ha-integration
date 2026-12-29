@@ -508,6 +508,10 @@ def is_version_at_least(version: str, minimum: str) -> bool | None:
 _MAX_INSTALL_MESSAGE_LENGTH = 512
 _INSTALL_ATTEMPT_ID = re.compile(r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}")
 LEGACY_HELPER_FAILURE = "install failed: daemon install failed"
+# Android's own code for an update its package verifier refused, in every app's
+# failure message, and the cause Panel Assistant saves for it on a Meta Portal.
+VERIFIER_REFUSAL = "INSTALL_FAILED_VERIFICATION_FAILURE"
+PORTAL_VERIFIER = "portal_verifier"
 PANEL_INSTALL_FAILURE_REASONS = frozenset(
     {
         "daemon_busy",
