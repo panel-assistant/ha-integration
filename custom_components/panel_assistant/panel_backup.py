@@ -334,6 +334,10 @@ class PanelBackupStore:
         self.on_backup: Callable[[str], None] | None = None
         # Set while Home Assistant's backup copies the store (async_hold).
         self._hold_cancel: CALLBACK_TYPE | None = None
+        #: Whether Home Assistant's backup manager runs the backup that has the
+        #: hold, and whether its reports are followed (``backup.py``).
+        self.hold_by_manager = False
+        self.follows_manager = False
 
     # --- reading ------------------------------------------------------------
 
@@ -992,13 +996,15 @@ class PanelBackupStore:
         """Stop changes to the snapshot store until ``release`` or ``limit`` seconds.
 
         Waits at most ``wait`` seconds for a change in progress; False if it
-        did not finish in time, in which case nothing is held.
+        did not finish in time, in which case nothing is held. A hold still in
+        force has the store already, so its time only starts again.
         """
-        try:
-            async with asyncio.timeout(wait):
-                await self._lock.acquire()
-        except TimeoutError:
-            return False
+        if self._hold_cancel is None:
+            try:
+                async with asyncio.timeout(wait):
+                    await self._lock.acquire()
+            except TimeoutError:
+                return False
         self._release_hold()
 
         @callback

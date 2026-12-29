@@ -18,11 +18,17 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 from freezegun.api import FrozenDateTimeFactory
+from homeassistant.components.backup import (
+    CreateBackupEvent,
+    CreateBackupStage,
+    CreateBackupState,
+)
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.setup import async_setup_component
+from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import (
     MockConfigEntry,
     async_fire_time_changed,
@@ -50,7 +56,12 @@ from custom_components.panel_assistant.panel_backup_sweep import (
     async_sweep_panel_backups,
     next_sweep_time,
 )
-from tests.backup_helpers import archive_entries
+from tests.backup_helpers import (
+    archive_entries,
+    backup_manager,
+    report_backup,
+    report_backup_failed,
+)
 
 from .patch_bindings import set_everywhere
 from .test_panel_backup_reclaim import _archive as _reclaim_archive
@@ -433,8 +444,6 @@ async def test_the_store_holds_still_from_pre_backup_to_post_backup(
 
 async def test_a_hold_with_no_post_backup_ends_on_its_own(hass: HomeAssistant) -> None:
     """A Home Assistant backup that never reports its end cannot stop backups."""
-    from homeassistant.util import dt as dt_util
-
     store = await async_setup_panel_backups(hass)
     await backup_platform.async_pre_backup(hass)
     addition = hass.async_create_task(
@@ -453,3 +462,117 @@ async def test_a_hold_with_no_post_backup_ends_on_its_own(hass: HomeAssistant) -
     await addition
     assert ended
     assert len(store.snapshots("panel")) == 1
+
+
+async def _goes_ahead(hass: HomeAssistant, store: PanelBackupStore) -> bool:
+    """Whether a panel backup is stored without anything more being released."""
+    addition = hass.async_create_task(
+        store.async_add("panel", _archive("1"), trigger=TRIGGER_SCHEDULED)
+    )
+    done, _ = await asyncio.wait({addition}, timeout=5)
+    store.release()  # whatever the outcome, leave nothing waiting behind
+    await addition
+    return bool(done)
+
+
+async def test_a_failed_home_assistant_backup_lets_panel_backups_go_on(
+    hass: HomeAssistant,
+) -> None:
+    """Home Assistant makes no post-backup call when its pre-backup step fails."""
+    manager = await backup_manager(hass)
+    store = await async_setup_panel_backups(hass)
+
+    for _ in range(2):  # the first failure and the next both end their hold
+        report_backup(manager, CreateBackupStage.HOME_ASSISTANT)
+        await backup_platform.async_pre_backup(hass)
+        assert store._lock.locked()
+        report_backup_failed(manager)
+        assert await _goes_ahead(hass, store)
+
+
+async def test_a_running_backup_keeps_its_hold_through_its_own_progress(
+    hass: HomeAssistant,
+) -> None:
+    manager = await backup_manager(hass)
+    store = await async_setup_panel_backups(hass)
+    report_backup(manager, CreateBackupStage.HOME_ASSISTANT)
+    await backup_platform.async_pre_backup(hass)
+
+    report_backup(manager, CreateBackupStage.FOLDERS)
+    report_backup(manager, CreateBackupStage.FINISHING_FILE)
+    assert store._lock.locked()
+
+    await backup_platform.async_post_backup(hass)
+    assert await _goes_ahead(hass, store)
+
+
+@pytest.mark.parametrize("other", [None, CreateBackupStage.UPLOAD_TO_AGENTS])
+async def test_another_backups_failure_does_not_end_a_running_ones_hold(
+    hass: HomeAssistant, other: CreateBackupStage | None
+) -> None:
+    """The Supervisor runs a backup of its own, which the manager does not report.
+
+    One the manager was still uploading, or is asked for meanwhile, then fails.
+    """
+    manager = await backup_manager(hass)
+    store = await async_setup_panel_backups(hass)
+    if other is not None:
+        # The manager's own copy was made, and its hold ended.
+        report_backup(manager, CreateBackupStage.HOME_ASSISTANT)
+        await backup_platform.async_pre_backup(hass)
+        await backup_platform.async_post_backup(hass)
+        report_backup(manager, other)
+
+    await backup_platform.async_pre_backup(hass)
+    if other is None:
+        report_backup(manager, CreateBackupStage.HOME_ASSISTANT)
+    report_backup_failed(manager)
+    assert store._lock.locked()
+
+    await backup_platform.async_post_backup(hass)
+    assert await _goes_ahead(hass, store)
+
+
+async def test_a_backup_asked_for_during_the_wait_does_not_own_the_hold(
+    hass: HomeAssistant,
+) -> None:
+    """The Supervisor's backup waits for a store write; the manager starts another."""
+    manager = await backup_manager(hass)
+    store = await async_setup_panel_backups(hass)
+    await store._lock.acquire()  # a write in progress
+    supervisor = hass.async_create_task(backup_platform.async_pre_backup(hass))
+    await asyncio.sleep(0)
+    manager.async_on_backup_event(
+        CreateBackupEvent(reason=None, stage=None, state=CreateBackupState.IN_PROGRESS)
+    )
+    store._lock.release()
+    await supervisor
+
+    report_backup_failed(manager)
+    held = store._lock.locked()
+
+    await backup_platform.async_post_backup(hass)
+    assert await _goes_ahead(hass, store)
+    assert held
+
+
+async def test_the_next_backup_takes_over_a_hold_left_behind(
+    hass: HomeAssistant,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """It neither waits for our own hold nor ends at the old one's limit."""
+    monkeypatch.setattr(backup_platform, "HOOK_WAIT_SECONDS", 0.05)
+    store = await async_setup_panel_backups(hass)
+    with monkeypatch.context() as first:
+        first.setattr(backup_platform, "HOLD_LIMIT", timedelta(minutes=1))
+        await backup_platform.async_pre_backup(hass)
+
+    await backup_platform.async_pre_backup(hass)
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(minutes=2))
+    held = store._lock.locked()
+
+    await backup_platform.async_post_backup(hass)
+    assert await _goes_ahead(hass, store)
+    assert held
+    assert "still being written" not in caplog.text

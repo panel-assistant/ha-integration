@@ -29,6 +29,7 @@ from aiohttp import ClientConnectorError
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import padding, rsa
 from homeassistant import config_entries
+from homeassistant.components.backup import CreateBackupStage
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import CONF_ADDRESS
 from homeassistant.core import Event, HomeAssistant, callback
@@ -44,6 +45,7 @@ from pytest_homeassistant_custom_component.common import (
 )
 from yarl import URL
 
+from custom_components.panel_assistant import backup as backup_platform
 from custom_components.panel_assistant import (
     device_setup,
     feed_coordinator,
@@ -90,6 +92,7 @@ from custom_components.panel_assistant.coordinator import HaPaneldDataUpdateCoor
 from custom_components.panel_assistant.feed_coordinator import StableReleaseCoordinator
 from custom_components.panel_assistant.install_network import PinnedPanelTarget
 from custom_components.panel_assistant.issue_ids import panel_failure_issue_id
+from custom_components.panel_assistant.panel_backup import async_setup_panel_backups
 from custom_components.panel_assistant.panel_operations import (
     claim_panel_operation,
     release_panel_operation,
@@ -110,6 +113,12 @@ from custom_components.panel_assistant.update_coordinator import (
     PanelUpdateSnapshot,
 )
 
+from .backup_helpers import (
+    backup_manager,
+    kept_backups,
+    report_backup,
+    report_backup_failed,
+)
 from .http_fakes import FakeResponse, FakeSession
 from .install_adb_fakes import _install_fakes, _preflight_output, _section
 from .patch_bindings import set_everywhere
@@ -451,6 +460,27 @@ async def test_adb_only_panel_offers_the_host_release(
 
     delivered.assert_awaited_once()
     assert delivered.await_args.args[1].tag == TAG
+
+
+async def test_an_update_goes_ahead_after_a_failed_home_assistant_backup(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch, trust: None, key: Any
+) -> None:
+    """The backup an update needs does not wait on one that never reported its end."""
+    manager = await backup_manager(hass)
+    store = await async_setup_panel_backups(hass)
+    entity, client = await _entity(hass, monkeypatch, _GitHub(key))
+    report_backup(manager, CreateBackupStage.HOME_ASSISTANT)
+    await backup_platform.async_pre_backup(hass)
+    report_backup_failed(manager)
+
+    install = hass.async_create_task(entity.async_install(None, backup=False))
+    done, _ = await asyncio.wait({install}, timeout=5)
+    store.release()  # whatever the outcome, leave nothing waiting behind
+    await install
+
+    assert done
+    client.async_commit_apk.assert_awaited_once_with("tok-1")
+    assert len(await kept_backups(hass, "entry-id")) == 1
 
 
 async def test_a_stable_update_is_staged_by_home_assistant_not_fetched_by_the_panel(
