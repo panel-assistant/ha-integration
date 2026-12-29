@@ -28,7 +28,7 @@
     <source media="(max-width: 640px) and (prefers-color-scheme: dark)" srcset="https://panel-assistant.io/hero/readme-a-phone-dark.webp">
     <source media="(max-width: 640px)" srcset="https://panel-assistant.io/hero/readme-a-phone-light.webp">
     <source media="(prefers-color-scheme: dark)" srcset="https://panel-assistant.io/hero/readme-a-desktop-dark.webp">
-    <img src="https://panel-assistant.io/hero/readme-a-desktop-light.webp" alt="An animated tour: a wall panel changes dashboard page, answers a spoken command, shows a notification and dims, and Home Assistant updates and backs it up.">
+    <img src="https://panel-assistant.io/hero/readme-a-desktop-light.webp" alt="An animated tour: a wall panel answers a voice request, shows who is at the door and dims. Live video then shares one dashboard page with lights, heating, graphs and music, and Home Assistant updates the panel and backs it up.">
   </picture></a>
 </p>
 
