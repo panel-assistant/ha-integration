@@ -43,7 +43,7 @@ CHIME_SECONDS = len(broadcast.CHIME) / 2 / broadcast.RATE
 
 def _played(spoken: float) -> float:
     """Seconds a room plays of ``spoken`` seconds: the chime, and no click."""
-    return CHIME_SECONDS + spoken - 2 * broadcast.TRIM
+    return CHIME_SECONDS + spoken - broadcast.TRIM_START - broadcast.TRIM_END
 
 
 def _speech(ms: int) -> bytes:
@@ -479,10 +479,10 @@ async def test_the_finger_on_the_button_is_not_heard_and_the_first_word_is(
 
     assert home.kitchen_speaker.client is not None
     home.kitchen_speaker.client.add_audio_chunk_listener(_hear)
-    # Someone who speaks from the first moment to the last, over a loud click
-    # in the first and the last 50 ms.
+    # Someone who speaks from the first moment to the last, over the panel's
+    # touch sound in the first 100 ms and a finger lifting in the last 50 ms.
     click = array("h", [32_000, -32_000] * (broadcast.RATE // 40)).tobytes()
-    said = click + _speech(400) + click
+    said = click * 2 + _speech(400) + click
     sender: Sender | Microphone = home.card
     if from_panel:
         await home.press()
@@ -500,12 +500,12 @@ async def test_the_finger_on_the_button_is_not_heard_and_the_first_word_is(
     (rate,) = formats
     chime = round(CHIME_SECONDS * rate)
     assert max(map(abs, samples)) < 10_000
-    # The speech is at its full level within 30 ms of the click's end, and until
+    # The speech is at its full level within 40 ms of the click's end, and until
     # 30 ms before the other's; all of it plays but for that.
     voice = samples[chime:]
     loud = [index for index, sample in enumerate(voice) if abs(sample) > 7_000]
     assert loud[0] < 0.03 * rate
-    assert loud[-1] - loud[0] > 0.34 * rate
+    assert loud[-1] - loud[0] > 0.33 * rate
 
 
 @LINGERING

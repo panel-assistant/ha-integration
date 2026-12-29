@@ -75,10 +75,12 @@ MAX_SECONDS: Final = 60
 CLAIM_TIMEOUT: Final = 5.0
 # Less sound than this holds no word: the button was let go too soon.
 MIN_SPEECH: Final = 0.2
-# The finger landing and lifting beside the microphone, and a microphone that is
-# just starting, click: this much goes from each end of what was said, and the
-# new ends are faded over FADE.
-TRIM: Final = 0.06
+# A panel's own touch sound, a microphone that is just starting, and a finger
+# lifting beside it all click. This much goes from the start and the end of what
+# was said, and the new ends are faded over FADE. The touch sound is the latest:
+# it is over about 80 ms after a panel starts to listen.
+TRIM_START: Final = 0.12
+TRIM_END: Final = 0.06
 FADE: Final = 0.01
 # The card fills its last frame, at most this long, with silence.
 MAX_FILL: Final = 0.04
@@ -154,10 +156,10 @@ def _sound_in(pcm: bytes) -> tuple[int, int]:
 
 
 class _TrimmedSpeech:
-    """Pass speech on to ``audio`` without its first and last ``TRIM``.
+    """Pass speech on to ``audio`` without the clicks at its two ends.
 
     The end is not known until it comes, so the latest sound is held back. That
-    is less than ``MIN_SPEECH``, which the rooms wait for in any case.
+    is less than ``MIN_SPEECH``.
     """
 
     def __init__(self, audio: LiveAudio) -> None:
@@ -167,25 +169,27 @@ class _TrimmedSpeech:
 
     def feed(self, pcm: bytes) -> None:
         self._held.frombytes(pcm)
-        trim, fade = round(TRIM * RATE), round(FADE * RATE)
+        fade = round(FADE * RATE)
         if not self._started:
+            trim = round(TRIM_START * RATE)
             if len(self._held) < trim + fade:
                 return
             self._started = True
             del self._held[:trim]
             for index in range(fade):
                 self._held[index] = self._held[index] * index // fade
-        if (ready := len(self._held) - trim - fade - round(MAX_FILL * RATE)) > 0:
+        held_back = round((TRIM_END + FADE + MAX_FILL) * RATE)
+        if (ready := len(self._held) - held_back) > 0:
             self._audio.feed(self._held[:ready].tobytes())
             del self._held[:ready]
 
     def end(self) -> None:
-        """Play out what is held, but for its last ``TRIM``, and end the speech."""
+        """Play out what is held, but for its last ``TRIM_END``, and end the speech."""
         if self._started:
             held = self._held
             while held and not held[-1]:
                 held.pop()
-            del held[max(0, len(held) - round(TRIM * RATE)) :]
+            del held[max(0, len(held) - round(TRIM_END * RATE)) :]
             fade = min(len(held), round(FADE * RATE))
             for index in range(fade):
                 held[-1 - index] = held[-1 - index] * index // fade
