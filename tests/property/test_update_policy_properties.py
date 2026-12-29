@@ -166,14 +166,15 @@ pre_1_0 = st.one_of(
 
 
 @given(a=names, b=pre_1_0, ca=code, cb=code, feed=st.booleans())
-def test_pre_1_0_installed_allows_any_parseable_build(
+def test_pre_1_0_installed_allows_any_build_before_1_1(
     a: str, b: str, ca: int, cb: int, feed: bool
 ) -> None:
-    """Below 1.0 any parseable build is allowed regardless of order.
+    """Below 1.0 any parseable build before 1.1 is allowed regardless of order.
 
-    Promised by ``version_allowed`` (installed core below 1.0.0 returns True).
+    Promised by ``version_allowed`` ("goes to 1.0.x first").
     """
-    assert up.version_allowed(a, ca, b, cb, feed=feed) is True
+    before_1_1 = tuple(int(part) for part in a.split(".")[:2]) < (1, 1)
+    assert up.version_allowed(a, ca, b, cb, feed=feed) is before_1_1
 
 
 @given(a=names, b=big_releases, ca=code, cb=code)

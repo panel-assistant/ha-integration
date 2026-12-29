@@ -288,6 +288,47 @@ async def test_public_release_offers_newest_eligible_build(
     assert entity.state == "on"
 
 
+@pytest.mark.parametrize("source", ["public", "feed"])
+@pytest.mark.parametrize(
+    ("installed", "versions", "expected"),
+    [
+        ("0.9.11", ["1.1.0", "1.0.11", "1.0.5"], "1.0.11"),
+        ("0.9.11", ["1.1.0-rc1", "1.0.11"], "1.0.11"),
+        ("0.9.11", ["1.1.0"], None),
+        ("0.9.11", ["1.1.0-rc1"], None),
+        ("1.0.0", ["1.1.0", "1.0.11"], "1.1.0"),
+    ],
+)
+async def test_a_pre_1_0_panel_is_offered_only_1_0_builds(
+    hass: HomeAssistant,
+    monkeypatch: pytest.MonkeyPatch,
+    trust: None,
+    key: Any,
+    source: str,
+    installed: str,
+    versions: list[str],
+    expected: str | None,
+) -> None:
+    """A newer line is neither offered nor admitted until the panel runs 1.0."""
+    candidates = [
+        (version, 2000 - index, (5, 5)) for index, version in enumerate(versions)
+    ]
+    github, _ = _public_pool(key, monkeypatch, candidates if source == "public" else [])
+    _add_feed(github, key, candidates if source == "feed" else [])
+    entity, client = await _panel(
+        hass, monkeypatch, github, installed=(installed, 1202), prerelease=True
+    )
+    offered = entity._offer.host_release()
+    assert (offered.version if offered else None) == expected
+    if expected is None:
+        assert entity.state == "off"
+        for version in (None, "2000"):
+            with pytest.raises(HomeAssistantError):
+                await entity.async_install(version, False)
+        client.async_stage_apk.assert_not_awaited()
+    entity._cancel_route_refresh()
+
+
 # The 0.9.11 line was briefly numbered 1.0.0-rc1 (builds 1117 to 1176), then
 # renumbered. Some panels still run those builds.
 RENUMBERED = ("1.0.0-rc1", 1168)
