@@ -360,18 +360,21 @@ async def test_a_portal_setup_that_is_not_in_place_stays_with_the_owner(
 ) -> None:
     """The app reads it back; one that reports no verifier always says required."""
     flow = await _ready(panel)
-    status = PanelStatus(
-        0,
-        0,
-        device_admin_active=True,
-        device_admin_required=True,
-        device_codename="omni",
-        package_verifier_enable=verifier,
-        vendor_setup_required=verifier != "0",
-    )
-    monkeypatch.setattr(
-        HaPaneldClient, "async_get_status", AsyncMock(return_value=status)
-    )
+
+    async def status(client: Any, **kwargs: Any) -> Any:
+        # What counts is the reading after the pass, which switches it off.
+        reading = "1" if verifier == "0" and not panel.state.closes else verifier
+        return PanelStatus(
+            0,
+            0,
+            device_admin_active=True,
+            device_admin_required=True,
+            device_codename="omni",
+            package_verifier_enable=reading,
+            vendor_setup_required=reading != "0",
+        )
+
+    monkeypatch.setattr(HaPaneldClient, "async_get_status", status)
 
     result = await _submit(flow)
 
