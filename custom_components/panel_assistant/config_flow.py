@@ -2594,7 +2594,7 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
     async def _async_new_panel_setup_complete(
         self, address: PanelAddress, health: PanelHealth | None = None
     ) -> bool:
-        """Require the panel's own durable completion before adding its device."""
+        """Require that the panel's setup has no question left before adding it."""
         try:
             state = await HaPaneldClient(
                 async_get_clientsession(self.hass), address

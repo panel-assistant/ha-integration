@@ -19,7 +19,6 @@ from .const import CONF_DEVICE_SETUP, CONF_DEVICE_SETUP_OWED, DOMAIN
 from .panel_names import panel_display_name
 from .panel_operations import idle_panel_operation_revision
 from .repairs_send import RepairReportFlow, async_report_choice
-from .status import web_viewer_too_old
 from .support_page import SUPPORT_STEP, chose_manual
 
 
@@ -100,15 +99,12 @@ class DeviceSetupFlow(RepairReportFlow):
             "panel": panel_display_name(self.hass, entry),
             "learn_more_url": setup._learn_more_url(),
         }
-        snapshot = getattr(setup._coordinator(entry), "data", None)
+        coordinator = setup._coordinator(entry)
         step = "init"
-        if (
-            snapshot is not None
-            and not snapshot.health.setup_complete
-            and web_viewer_too_old(snapshot.status)
-        ):
+        if await setup.async_awaits_web_viewer(coordinator):
             step = "browser_engine"
-            webview = snapshot.status.webview
+            status = coordinator.data.status
+            webview = status and status.webview
             version = webview and (
                 webview.provider_engine_version or webview.provider_version
             )
