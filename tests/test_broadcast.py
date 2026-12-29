@@ -63,6 +63,39 @@ def _silence(ms: int) -> bytes:
     return bytes(broadcast.RATE * ms // 1000 * 2)
 
 
+def _listen_to(speaker: Speaker) -> list[tuple[int, array[int]]]:
+    """What a room is given to play from now on: when, and which samples."""
+    played: list[tuple[int, array[int]]] = []
+    assert speaker.client is not None
+    speaker.client.add_audio_chunk_listener(
+        lambda ts, data, _fmt, _ahead: played.append((ts, array("h", bytes(data))))
+    )
+    return played
+
+
+def _without_silence(samples: array[int]) -> array[int]:
+    """``samples`` up to the last that can be heard."""
+    last = max(index for index, sample in enumerate(samples) if abs(sample) > 50)
+    return samples[: last + 1]
+
+
+def _until_silent(played: list[tuple[int, array[int]]]) -> array[int]:
+    """What plays before the first break or 60 ms of silence after the speech."""
+    samples = array("h")
+    quiet = 0
+    due = played[0][0]
+    for ts, pcm in played:
+        rate = len(pcm) * 40  # 25 ms to a chunk
+        if abs(ts - due) > 2_000:
+            break
+        due = ts + 25_000
+        samples.extend(pcm)
+        quiet = 0 if max(map(abs, pcm)) > 50 else quiet + 1
+        if quiet > 2 and len(samples) > (CHIME_SECONDS + 0.1) * rate:
+            break
+    return _without_silence(samples)
+
+
 def _frames(pcm: bytes) -> list[bytes]:
     """Sound as the card cuts it, 40 ms to a frame."""
     size = broadcast.RATE * 40 // 1000 * 2
@@ -506,7 +539,8 @@ async def test_the_finger_on_the_button_is_not_heard_and_the_first_word_is(
     loud = [index for index, sample in enumerate(voice) if abs(sample) > 7_000]
     assert loud[0] < 0.03 * rate
     assert loud[-1] - loud[0] > 0.33 * rate
-    assert max(map(abs, samples[-20:])) < 1_000  # faded out, not cut off
+    # Faded out, not cut off, before the silence that fills the last frame.
+    assert max(map(abs, _without_silence(samples)[-rate // 1000 :])) < 2_000
 
 
 @LINGERING
@@ -545,18 +579,12 @@ async def test_a_sender_that_goes_quiet_has_let_go(
     hass_read_only_access_token: str,
     hass_access_token: str,
     wires: list[tuple[Wire, Speaker]],  # noqa: F811
-    monkeypatch: pytest.MonkeyPatch,
     ms: int,
 ) -> None:
-    monkeypatch.setattr(voice_stream, "LIVE_IDLE_TIMEOUT", 0.5)
     panel, speaker = await _room(
         hass, hass_ws_client, hass_read_only_access_token, wires
     )
-    played = bytearray()
-    assert speaker.client is not None
-    speaker.client.add_audio_chunk_listener(
-        lambda _ts, data, _fmt, _ahead: played.extend(data)
-    )
+    played = _listen_to(speaker)
     sender = Sender(await hass_ws_client(hass, hass_access_token))
     await sender.press([native.entry_id])
     await sender.speak(ms)
@@ -564,9 +592,44 @@ async def test_a_sender_that_goes_quiet_has_let_go(
 
     assert await sender.results() == {native.entry_id: "played"}
     await speaker.ended(1)
-    # The last of it plays, and fades out: nothing is lost or cut off.
-    assert abs(speaker.seconds(0) - _played(ms / 1000)) < 0.01
-    assert max(map(abs, array("h", bytes(played))[-20:])) < 1_000
+    # All of it plays without a break, and fades out.
+    voice = _until_silent(played)
+    assert abs(len(voice) / speaker.rate - _played(ms / 1000)) < 0.005
+    assert max(map(abs, voice[-speaker.rate // 1000 :])) < 2_000
+
+
+@LINGERING
+async def test_a_sender_that_stalls_goes_on_where_it_stopped(
+    hass: HomeAssistant,
+    native: MockConfigEntry,  # noqa: F811
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    hass_access_token: str,
+    wires: list[tuple[Wire, Speaker]],  # noqa: F811
+) -> None:
+    panel, speaker = await _room(
+        hass, hass_ws_client, hass_read_only_access_token, wires
+    )
+    played = _listen_to(speaker)
+    sender = Sender(await hass_ws_client(hass, hass_access_token))
+    await sender.press([native.entry_id])
+    await sender.speak(400)
+    await _stream_command(panel)
+    await asyncio.sleep(broadcast.STALL + 0.2)
+    await sender.speak(400)
+    await sender.let_go()
+
+    assert await sender.results() == {native.entry_id: "played"}
+    await speaker.ended(1)
+    first = _until_silent(played)
+    assert abs(len(first) / speaker.rate - _played(0.4)) < 0.005
+    # What follows the stall is whole but for its own end.
+    rest = array("h", (sample for _, pcm in played for sample in pcm))[len(first) :]
+    start = next(index for index, sample in enumerate(rest) if abs(sample) > 50)
+    second = _without_silence(rest[start:])
+    assert abs(len(second) / speaker.rate - (0.4 - broadcast.TRIM_END)) < 0.005
+    for end in (first, second):
+        assert max(map(abs, end[-speaker.rate // 1000 :])) < 2_000
 
 
 @LINGERING

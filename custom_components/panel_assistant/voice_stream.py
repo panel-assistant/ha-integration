@@ -342,17 +342,15 @@ class LiveAudio:
                 self.on_end()
 
     async def __aiter__(self) -> AsyncIterator[bytes]:
-        while True:
-            try:
+        try:
+            while True:
                 async with asyncio.timeout(LIVE_IDLE_TIMEOUT):
                     pcm = await self._pcm.get()
-            except TimeoutError:
-                # What ending it still gives is played before its end.
-                self.feed(None)
-                pcm = await self._pcm.get()
-            if pcm is None:
-                return
-            yield pcm
+                if pcm is None:
+                    return
+                yield pcm
+        except TimeoutError:
+            self.feed(None)
 
     async def aclose(self) -> None:
         self.feed(None)
