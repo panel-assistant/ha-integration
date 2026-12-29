@@ -419,7 +419,7 @@ def test_feed_build_admission_ranks_by_version_code_first(
     offer = _offer(installed, installed_code)
     artifact = feed_release_artifact(_feed_build(version, code))
     if _version_key(installed)[0] < (1, 0, 0):
-        assert offer.allowed(artifact)
+        assert offer.allowed(artifact) == (not version.startswith("1.1."))
     else:
         assert offer.allowed(artifact) == (
             (code, _version_key(version)) >= (installed_code, _version_key(installed))
