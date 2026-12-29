@@ -63,8 +63,9 @@ NATIVE_ONLY_PLATFORMS: Final = (
 )
 
 # Channels no native entity renders. The ha-paneld update already has its one
-# entity, keyed by config entry, so its channel adds no second one.
-NOT_RENDERED: Final = frozenset({"update_paneld"})
+# entity, keyed by config entry, so its channel adds no second one. Older panels
+# also describe a Companion app update, which Home Assistant cannot install.
+NOT_RENDERED: Final = frozenset({"update_companion", "update_paneld"})
 
 # A channel whose own entity is redundant while the channel named for it is
 # described: the media player shows and sets the volume through the volume

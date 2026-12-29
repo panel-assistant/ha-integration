@@ -87,7 +87,6 @@ TRANSLATED_LANGUAGES = (
 NATIVE_PRODUCT_LITERALS = {
     ("entity", "select", "companion_update_channel", "name"): "Companion",
     ("entity", "switch", "companion_auto_update", "name"): "Companion",
-    ("entity", "update", "update_companion", "name"): "Companion",
 }
 
 

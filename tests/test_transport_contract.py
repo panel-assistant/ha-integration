@@ -52,7 +52,7 @@ VOICE_SCHEMAS = {
 }
 
 _HA_VECTOR_REVISION = "c95e969c8baede53fa2202d64880910d323902df"
-_ANDROID_PRODUCER_REVISION = "0ea497914db2131e6998474c9154d1dbd19b7b3e"
+_ANDROID_PRODUCER_REVISION = "8dc1f32195adad04e6cd4c0c8c25133c49fad35c"
 
 
 def test_shared_vectors_name_the_ha_source_revision_vendored_by_android() -> None:
@@ -82,7 +82,7 @@ def test_android_producer_fixture_names_its_exact_source_revision() -> None:
                 Path(__file__).parent / "fixtures" / "android_producer_v1.json"
             ).read_bytes()
         ).hexdigest()
-        == "09f6c1088a315571f87bc2ead89f31cecc768001d0fb46e6698ab2ca0491e219"
+        == "a4ad964314a0363a1effc88ec9b9c91e5530f3050179bdfa020096c2fde9fd5f"
     )
 
 
@@ -154,6 +154,12 @@ OLD_PANEL_DESCRIPTORS = [
     *(
         _old_panel(channel, "switch", entity_category="config", enabled_default=False)
         for channel in ("self_update", "companion_auto_update", "webview_auto_update")
+    ),
+    _old_panel(
+        "update_companion",
+        "update",
+        entity_category="config",
+        unique_suffix="ha_companion_update",
     ),
 ]
 # Every channel descriptor a panel sends, validated as the hello handler does.
@@ -244,6 +250,7 @@ def test_the_catalogue_preserves_old_panel_channels_absent_from_current_android(
         "update_channel",
         "companion_auto_update",
         "companion_update_channel",
+        "update_companion",
         "webview_auto_update",
     }
 
