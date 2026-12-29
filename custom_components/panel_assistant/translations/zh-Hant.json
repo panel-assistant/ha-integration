@@ -22,7 +22,7 @@
     "panel_install_recovery_pm_failed": "Android 無法安裝這次更新。請確認面板仍有可用的內部儲存空間，然後選取「再試一次」。如果持續失敗，請選取「詢問開發者」。",
     "panel_install_recovery_unknown_reply": "面板無法回報是否已安裝這次更新。請讓面板保持連線，然後選取「再試一次」。Home Assistant 會先檢查已安裝的版本，再嘗試更新。如果持續失敗，請選取「詢問開發者」。",
     "panel_install_recovery_helper_failure": "面板的安裝程式回報安裝失敗，但未提供原因。請檢查面板還有多少可用的內部儲存空間，然後選取「再試一次」。如果持續失敗，請選取「詢問開發者」。",
-    "panel_install_recovery_portal_verifier": "The Meta Portal's app check (Android's package verifier) refused the update. Panel Assistant's Meta Portal setup turns that check off, but it is on. To run the Portal setup again, open Settings > Debug on the Portal and tap ADB Enabled, then plug the Portal into the computer you are browsing on. In Home Assistant, go to Settings > Devices & services > Add integration, choose Panel Assistant, then Install using USB on this computer. When the installer says that Panel Assistant can reach this panel again, return here and select Try again: Home Assistant then installs the update itself and runs the Portal setup again. If it keeps failing, select Ask the developer.",
+    "panel_install_recovery_portal_verifier": "Meta Portal 的應用程式檢查機制（Android 的套件驗證器）拒絕了這次更新。Panel Assistant 在設定 Meta Portal 時會關閉套件驗證器，但目前仍處於啟用狀態。若要重新設定 Portal，請在 Portal 上開啟「設定 > 偵錯」（Settings > Debug），點選「已啟用 ADB」（ADB Enabled），再將 Portal 連接到您正在瀏覽此頁面的電腦。在 Home Assistant 中，前往「設定 > 裝置與服務 > 新增整合」，選擇 Panel Assistant，再選擇「在這部電腦上透過 USB 安裝」。當安裝程式顯示 Panel Assistant 已能重新連線至此面板時，請回到這裡選取「重試」。Home Assistant 會自動安裝更新並重新設定 Portal。若仍然失敗，請選取「詢問開發者」。",
     "install_portal_verifier": "在 Meta Portal 上，Panel Assistant 會關閉 Android 的套件驗證器，讓自己的應用程式能自行更新。此後，Portal 在安裝新應用程式前將不再檢查該應用程式是否由 Meta 簽署。在 Panel Assistant 中開啟該面板的選項，選取「從此面板移除」，即可重新啟用驗證器。",
     "panel_updates_held": "其他面板已暫停自動更新至此版本。請選擇「重試」以驗證此面板，或選擇「清除錯誤」以恢復自動更新。",
     "replace_none": "否，這是新增的面板",
@@ -164,7 +164,7 @@
     "progress": {
       "authorize_adb": "請查看位址為 {address} 的面板畫面，勾選「**一律允許這部電腦**」，再點選「**允許**」。Android 可能會將 Home Assistant 顯示為一部電腦。如果你有多個面板，請找出顯示這項要求的面板。\n\n授權後，Home Assistant 就能安裝和更新面板上的應用程式，面板也會記住這項授權。日後若要撤銷授權，在大多數面板上都可以開啟「**開發人員選項**」，選取「**撤銷 USB 偵錯授權**」。\n\n面板一允許，Home Assistant 就會自動繼續。",
       "installing": "正在 {address} 上安裝 Panel Assistant。安裝會自動繼續，即使關閉此對話方塊也會持續執行。再次新增相同位址即可完成安裝。\n\n如果面板詢問「要傳送應用程式以進行安全檢查嗎？」，請在面板上輕觸其中一個按鈕。安裝程序會等到您選取後才繼續。",
-      "install_on_panel": "On the panel at {address}, tap **☰**, the panel's name (such as **TPA10**), **Download**, **panel-assistant-setup.apk**, then **Install**.\n\nDo not use the **Downloads** shortcut in the same menu: it does nothing. If the panel's name is missing there, tap **⋮**, then **Show internal storage**.\n\nThis panel only installs apps that you confirm on its own screen. Home Assistant carries on by itself once you have.",
+      "install_on_panel": "在位址為 {address} 的面板上，依序輕觸 **☰**、面板名稱（例如 **TPA10**）、**Download**、**panel-assistant-setup.apk**，最後輕觸 **安裝**。\n\n請勿使用同一選單中的 **下載項目** 捷徑，輕觸後不會有任何反應。如果選單中沒有面板名稱，請輕觸 **⋮**，再輕觸 **顯示內部儲存空間**。\n\n此面板只會安裝您在面板螢幕上確認安裝的應用程式。確認後，Home Assistant 會自動繼續。",
       "updating_webview": "正在更新位址為 {address} 的面板上的瀏覽器引擎。此程序會自動繼續，可能需要幾分鐘。",
       "panel_setup": "接著請完成面板設定。設定頁面會顯示在面板本身的畫面上。你也可以從與面板位於同一網路的裝置，開啟這裡的[設定頁面]({setup_url})。\n\n面板設定一完成，這項作業就會自動繼續。"
     },
@@ -226,8 +226,8 @@
       "install_artifact_rejected": "Home Assistant 無法下載 Panel Assistant 應用程式或完成安裝前的準備工作，因此未安裝該應用程式。請確認 Home Assistant 可連上網際網路且有可用的儲存空間，然後使用相同的位址重新新增面板。如果問題再次發生，請依照「設定 → 系統 → 修復」中此面板的訊息操作。",
       "install_transport_failed": "安裝作業已停止，尚未在面板上安裝任何程式。請確認面板已開機並連上您的網路，且 Home Assistant 可連上網際網路。如果面板詢問是否允許連線，請選擇允許。接著，請使用相同的位址重新新增面板。如果問題再次發生，請依照「設定 → 系統 → 修復」中此面板的訊息操作。",
       "install_package_failed": "Panel Assistant 的安裝要求遭拒，因此未安裝該應用程式。請查看面板螢幕上是否有安裝訊息，並在面板的 Android 儲存空間設定中確認是否有可用空間，然後使用相同的位址重新新增面板。如果安裝要求再次遭拒，請依照「設定 → 系統 → 修復」中此面板的訊息操作。",
-      "install_adb_blocked": "This panel's firmware does not allow apps to be installed over ADB, and Home Assistant could not open the panel's Files app to install it from there, so Panel Assistant was not installed. Look up this panel's page on panel-assistant.io: if the app can be installed by hand, the steps are there.",
-      "install_panel_tap_missing": "Home Assistant could not confirm within 15 minutes that this version of Panel Assistant was installed on the panel, so it stopped waiting. When you can be at the panel, add it again with the same address, then follow the steps to install the app on its screen.",
+      "install_adb_blocked": "此面板的韌體不允許透過 ADB 安裝應用程式，Home Assistant 也無法開啟面板上的「檔案」應用程式來安裝，因此未安裝 Panel Assistant。請前往 panel-assistant.io 查看此面板的專屬頁面。如果可以手動安裝，該頁面會列出安裝步驟。",
+      "install_panel_tap_missing": "Home Assistant 未能在 15 分鐘內確認面板是否已安裝此版本的 Panel Assistant，因此已停止等候。等您能到面板前操作時，請使用相同的位址重新新增面板，再依照步驟在面板螢幕上安裝應用程式。",
       "install_launch_failed": "面板已安裝 Panel Assistant，但 Home Assistant 無法啟動它。如果面板有應用程式清單，請從清單開啟 Panel Assistant。如果能開啟，請使用相同的位址重新新增面板以建立連線。如果無法開啟，請依照 [{recovery_address}]({recovery_url}) 的步驟操作。",
       "install_ambiguous_mutation": "安裝作業中途停止，Home Assistant 無法判斷安裝進度。請勿解除安裝或重設面板上的任何項目。如果面板上顯示 Panel Assistant，或您能從應用程式清單開啟它，請使用相同的位址重新新增面板以建立連線。否則，請依照 [{recovery_address}]({recovery_url}) 的步驟操作。",
       "install_verification_required": "Home Assistant 無法確認安裝是否完成。請勿解除安裝或重設面板上的任何項目。請確認面板已開機並連上您的網路，然後在面板上開啟 Panel Assistant，並完成畫面上顯示的所有設定。如果能開啟，請使用相同的位址重新新增面板以建立連線。否則，請依照 [{recovery_address}]({recovery_url}) 的步驟操作。",
@@ -2136,7 +2136,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant 正在面板 {panel} 上重試先前儲存的作業。重試結束後，結果會顯示在這裡。\n\n如果面板 {panel} 上出現 Google Play Protect 的「要傳送應用程式以進行安全性檢查嗎？」提示，請在面板上點選其中一個按鈕。重試會等你選擇後才繼續。\n\nIf {panel} opens its Files app, tap **☰**, the panel's name (such as **TPA10**), **Download**, **panel-assistant-setup.apk**, then **Install**. If the panel's name is missing there, tap **⋮**, then **Show internal storage**.\n\n請讓這個對話框保持開啟，直到重試結束。關閉後，Home Assistant 可能會停止追蹤本次重試，而面板 {panel} 上的操作可能會在背景繼續。再次嘗試前，請先查看「修復」。\n\n[重試說明]({repair_url}) · [瞭解詳情]({learn_more_url})"
+          "retrying": "Home Assistant 正在面板 {panel} 上重試先前儲存的作業。重試結束後，結果會顯示在這裡。\n\n如果面板 {panel} 上出現 Google Play Protect 的「要傳送應用程式以進行安全性檢查嗎？」提示，請在面板上點選其中一個按鈕。重試會等你選擇後才繼續。\n\n如果 {panel} 開啟「檔案」應用程式，請依序輕觸 **☰**、面板名稱（例如 **TPA10**）、**Download**、**panel-assistant-setup.apk**，最後輕觸 **安裝**。如果選單中沒有面板名稱，請輕觸 **⋮**，再輕觸 **顯示內部儲存空間**。\n\n請讓這個對話框保持開啟，直到重試結束。關閉後，Home Assistant 可能會停止追蹤本次重試，而面板 {panel} 上的操作可能會在背景繼續。再次嘗試前，請先查看「修復」。\n\n[重試說明]({repair_url}) · [瞭解詳情]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Home Assistant 無法確認這是否為上次嘗試安裝時的那台面板，因此已停止重試。請確認面板已開機並連上你的網路，然後再試一次。如果再次出現這則訊息，請前往「設定」→「裝置與服務」，使用面板目前的網路位址重新新增面板。",
@@ -3610,7 +3610,7 @@
           "panel_approval": "{panel} 仍需要你的授權。請在面板旁再次選取「傳送」，並在面板畫面出現提示時核准 Home Assistant。",
           "panel_admin_unconfirmed": "Home Assistant 無法確認 Panel Assistant 是否為 {panel} 的裝置管理員。鎖定螢幕需要此權限。面板上沒有需要您核准的項目。請再次選取「傳送」。若仍失敗，請選取下方的「詢問開發者」。",
           "panel_home_pending": "{panel} 尚未確認使用哪個主畫面。如果 Android 顯示主畫面選擇器，請選取 Panel Assistant。等面板回到主畫面後，如果這項修復事項仍未關閉，再次選取「傳送」。",
-          "panel_portal_setup_incomplete": "Panel Assistant's Meta Portal setup is not in place on {panel}, so the Portal may refuse app updates or show Meta's screensaver over your dashboard. Make sure that Panel Assistant is the Portal's home screen, then select Submit again. If it still fails, choose Ask the developer below.",
+          "panel_portal_setup_incomplete": "{panel} 尚未完成 Panel Assistant 的 Meta Portal 設定，因此 Portal 可能會拒絕應用程式更新，或顯示 Meta 的螢幕保護程式，遮住您的儀表板。請確認 Panel Assistant 已設為 Portal 的主畫面，再次選取「送出」。若仍然失敗，請選取下方的「詢問開發者」。",
           "panel_setup_timeout": "Home Assistant 等待 {panel} 完成作業時已逾時。請查看面板是否還有設定或授權提示，再次選取「傳送」。",
           "panel_setup_failed": "Home Assistant 無法在 {panel} 上完成設定。請查看面板螢幕上是否有訊息，然後再次選取「傳送」。若仍失敗，請選取下方的「詢問開發者」。",
           "cannot_connect": "Home Assistant 未收到面板上 Panel Assistant 的回應。請確認面板已開機、Panel Assistant 正在面板上執行，而且防火牆沒有阻擋 Home Assistant 連線至該應用程式（通常使用連接埠 8888），然後再試一次。",
