@@ -52,6 +52,15 @@ const overview = async (page, cards = CARDS) => {
   await page.evaluate(panels => push('panel_assistant/overview', { panels }), cards);
 };
 
+// The panel answers a screenshot with a plain picture, 400 by 300.
+const screenshot = page => page.evaluate(() => {
+  const canvas = Object.assign(document.createElement('canvas'), { width: 400, height: 300 });
+  canvas.getContext('2d').fillRect(0, 0, 400, 300);
+  const data = canvas.toDataURL('image/png').split(',')[1];
+  answer = message => (message.type === 'panel_assistant/overview/screen' ? later({ type: 'image/png', data }) : undefined);
+});
+const pictured = page => page.waitForFunction(() => root().querySelector('#ov-shot-img').naturalWidth === 400);
+
 // The USB installer's own page and script, with Home Assistant's handoff already done and a panel that never answers.
 async function installerPage() {
   const source = path => fileURLToPath(new URL(`../../${path}`, import.meta.url));
@@ -124,29 +133,48 @@ const CHECKS = [
   ['a failed refresh stays said when the keyboard reaches the old screenshot', 'overview', async ({ page, tabTo, press, settled }) => {
     await overview(page);
     const said = () => page.evaluate(() => root().querySelector('#ov-shot-status').textContent);
+    await screenshot(page);
     await tabTo('[data-entry="one"] [data-control=view]');
     await press('Enter');
+    await pictured(page);
     await settled();
+    const hint = await said();
     await page.evaluate(() => { answer = message => (message.type === 'panel_assistant/overview/screen' ? later(Error('no answer')) : undefined); });
     await tabTo('#ov-refresh');
     await press('Enter');
     await settled();
     const failure = await said();
+    assert.notEqual(failure, hint);
     await tabTo('#ov-shot');
     assert.equal(await said(), failure);
     assert.doesNotMatch(failure, /arrow keys|^Click/);
+    await pictured(page);
+  }],
+  ['Tab and Shift+Tab stay in the screenshot dialog while a refresh is under way', 'overview', async ({ page, tabTo, press, tab, back, settled }) => {
+    await overview(page);
+    await screenshot(page);
+    await tabTo('[data-entry="one"] [data-control=view]');
+    await press('Enter');
+    await pictured(page);
+    await settled();
+    await page.evaluate(() => { answer = message => (message.type === 'panel_assistant/overview/screen' ? new Promise(resolve => { window.answerShot = resolve; }) : undefined); });
+    // Refresh is the dialog's first control: back goes round to its last, and on goes to Close.
+    for (const [key, to] of [[back, 'ov-screen'], [tab, 'ov-close']]) {
+      await tabTo('#ov-refresh');
+      await press('Enter');
+      assert.equal(await page.evaluate(() => root().querySelector('#ov-refresh').disabled), true, 'the refresh is under way');
+      await press(key);
+      assert.equal(await page.evaluate(() => root().activeElement?.id), to, key);
+      await page.evaluate(() => window.answerShot(Promise.reject(Error('no answer'))));
+      await settled();
+    }
   }],
   ['the screenshot is tapped where the arrow keys put the cross', 'overview', async ({ page, tabTo, press, settled }) => {
     await overview(page);
-    await page.evaluate(() => {
-      const canvas = Object.assign(document.createElement('canvas'), { width: 400, height: 300 });
-      canvas.getContext('2d').fillRect(0, 0, 400, 300);
-      const data = canvas.toDataURL('image/png').split(',')[1];
-      answer = message => (message.type === 'panel_assistant/overview/screen' ? later({ type: 'image/png', data }) : undefined);
-    });
+    await screenshot(page);
     await tabTo('[data-entry="one"] [data-control=view]');
     await press('Enter');
-    await page.waitForFunction(() => root().querySelector('#ov-shot-img').naturalWidth === 400);
+    await pictured(page);
     await tabTo('#ov-shot');
     await page.getByText('Move the cross with the arrow keys').waitFor();
     assert.equal(await page.locator('#ov-cross').isVisible(), true);
@@ -280,6 +308,19 @@ const CHECKS = [
     await press(tab);
     for (let i = 0; i < 2; i++) { await press('Enter'); await settled(); }
     assert.equal((await sent(page, 'panel_assistant/profiles', { action: 'validate' })).length, 4);
+  }],
+  ['a redraw leaves focus in the full window after its heading was clicked', 'profiles', async ({ page, tabTo, press, settled }) => {
+    await page.locator('#pr-library').selectOption('custom:wall');
+    await page.locator('#pr-editor .cm-content').waitFor();
+    await tabTo('#pr-expand');
+    await press('Enter');
+    await settled();
+    await page.locator('#pr-full-title').click();
+    await page.evaluate(() => { root().host.hass = { ...hass }; push('panel_assistant/sidebar_updates', { kind: 'changed', topic: 'profiles' }); });
+    await settled();
+    assert.equal(await page.evaluate(() => root().activeElement?.closest('#pr-full')?.id), 'pr-full', 'still in the full window');
+    await press('Escape');
+    assert.equal(await page.locator('#pr-full').isVisible(), false, 'Escape still closes it');
   }],
   ['a tab chosen from the menu hands back to the menu button', 'overview', async ({ page, tabTo, press }) => {
     const open = () => page.locator('#all-topbar.nav-open').count();

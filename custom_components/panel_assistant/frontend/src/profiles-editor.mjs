@@ -111,7 +111,7 @@ export class ProfilesEditor {
     if(full.hidden)return;
     const active=this.#root.activeElement;
     if(active===full){if(this.#waiting&&!this.#waiting.disabled){this.#waiting.focus?.();this.#waiting=null;}}
-    else if(!active||active.disabled||!full.contains(active)){this.#waiting=active;full.focus?.();}
+    else if(!active||active.disabled||!full.contains(active)){this.#waiting=active&&full.contains(active)?active:null;full.focus?.();}
   }
 
   // The editor over the whole window: the same editor moves there and back, so nothing is copied or lost.

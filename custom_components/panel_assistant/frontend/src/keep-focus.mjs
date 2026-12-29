@@ -1,4 +1,4 @@
-// Synced by sync-widgets.mjs from panel-assistant/android at 8c32f2a911176d901bdbb4321a8e0468aed933fe. Do not edit.
+// Synced by sync-widgets.mjs from panel-assistant/android at 22075291808476d4aa79802e847dff56d47954d3. Do not edit.
 // Keeps a keyboard or screen-reader user's place when a page redraws. A control that is rebuilt, removed, hidden
 // or disabled while it has focus drops focus to the top of the page. This puts it back on the same control, on
 // its rebuilt twin, or on the nearest control left in the same row, then card. A control that is only busy is
@@ -52,12 +52,13 @@ var KeepFocus = (function (global, panel) {
         || (place && place.tagName === step.tag ? place : null);
     }
 
-    // The first usable control at or after mark inside box, else the last one before it.
+    // The first usable control at or after mark inside box, else the last one before it. For a Tab press, back says
+    // which way it goes, and it goes round at either end.
     function near(box, mark, back) {
       const all = Array.from(box.querySelectorAll(CONTROLS)).filter(node => node.tabIndex >= 0 && usable(node));
       const after = all.filter(node => mark && (node === mark || mark.compareDocumentPosition(node) & 4));
       const before = all.filter(node => after.indexOf(node) < 0);
-      return back ? before.pop() || after[0] : after[0] || before.pop();
+      return back ? before.pop() || after.pop() : after[0] || (back === false ? before[0] : before.pop());
     }
 
     function focus(node, options) {
@@ -136,7 +137,9 @@ var KeepFocus = (function (global, panel) {
       if (event.repeat && again) { event.preventDefault(); event.stopPropagation(); return; }
       if (event.key !== 'Tab' || event.defaultPrevented || !held || !held.lost || focused()) return;
       // Still waiting for a busy control: carry on from its place, not from the top.
-      const found = resolve(), node = near(root, found[found.length - 1], event.shiftKey);
+      // What is behind a modal dialog cannot take focus.
+      const modal = held.layer && held.layer.matches('dialog,[aria-modal=true]') ? held.layer : root;
+      const found = resolve(), node = near(modal, found[found.length - 1], event.shiftKey);
       if (node) { event.preventDefault(); focus(node); }
     }, first);
     const redraws = new global.MutationObserver(settle);

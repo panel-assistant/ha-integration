@@ -10600,7 +10600,7 @@ var Re = class {
 		let e = this.#g("full");
 		if (e.hidden) return;
 		let t = this.#e.activeElement;
-		t === e ? this.#c && !this.#c.disabled && (this.#c.focus?.(), this.#c = null) : t && !t.disabled && e.contains(t) || (this.#c = t, e.focus?.());
+		t === e ? this.#c && !this.#c.disabled && (this.#c.focus?.(), this.#c = null) : t && !t.disabled && e.contains(t) || (this.#c = t && e.contains(t) ? t : null, e.focus?.());
 	}
 	#b(e) {
 		let t = this.#g("editor-frame");
@@ -15775,7 +15775,7 @@ var gi = class {
 		}
 		function p(e, t, n) {
 			let r = Array.from(e.querySelectorAll("a[href],button,input,select,textarea,summary,[tabindex]")).filter((e) => e.tabIndex >= 0 && c(e)), i = r.filter((e) => t && (e === t || t.compareDocumentPosition(e) & 4)), a = r.filter((e) => i.indexOf(e) < 0);
-			return n ? a.pop() || i[0] : i[0] || a.pop();
+			return n ? a.pop() || i.pop() : i[0] || (n === !1 ? a[0] : a.pop());
 		}
 		function m(e, n) {
 			let i = r.el, o = null;
@@ -15849,8 +15849,8 @@ var gi = class {
 				return;
 			}
 			if (e.key !== "Tab" || e.defaultPrevented || !r || !r.lost || o()) return;
-			let s = h(), c = p(t, s[s.length - 1], e.shiftKey);
-			c && (e.preventDefault(), m(c));
+			let s = r.layer && r.layer.matches("dialog,[aria-modal=true]") ? r.layer : t, c = h(), l = p(s, c[c.length - 1], e.shiftKey);
+			l && (e.preventDefault(), m(l));
 		}, y);
 		let b = new e.MutationObserver(g);
 		return b.observe(t, {
