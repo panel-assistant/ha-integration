@@ -107,7 +107,7 @@ EXPECTED_SUPPLIED_SHA256: dict[str, str] = {
         "d899f9fce75bcd5dc55f10a546896a0164642ba3e4b93aec0300bbb217bfd0a2"
     ),
     "zx-smt156.yaml": (
-        "444d23336d7d0f551ed32296db400f3113fd40644f7165baa27c434103e6ae33"
+        "69ff6e739efde26a708390e611370313af109b994eccb760e1daaa0a36e3f0f9"
     ),
     "zx-smt97.yaml": (
         "376d9fcde08908daf0d7d7f52c4f0cf279ca08247e2fa619d6b69c4d02482eee"

@@ -1103,6 +1103,9 @@
       "relay": {
         "name": "Relé {index}"
       },
+      "output": {
+        "name": "Salida {index}"
+      },
       "self_update": {
         "name": "Actualización automática de Panel Assistant"
       },
