@@ -30,7 +30,8 @@ export function parsePrefixCleanup(body, nonce) {
 // staged copy cannot be matched to content. It is removed on the file's own
 // shape instead: no mode or content check, because a copy interrupted before
 // preparation may still carry the 0666 some adbd builds give pushed files.
-// Each answer is reported, never thrown: the orphan collides with nothing.
+// Each answer is reported, never thrown: a file the panel will not remove
+// must not refuse every later install.
 const SET_ASIDE_RESULTS = ['removed', 'absent', 'symlink', 'not_removable', 'failed'];
 export function buildSetAsideRemoval(nonce, jobId) {
   if (!valid(nonce)) throw new StagingError('invalid_request');

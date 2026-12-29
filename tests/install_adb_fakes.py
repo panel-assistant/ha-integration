@@ -11,6 +11,7 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import re
+from collections import defaultdict
 from collections.abc import AsyncIterator, Iterator
 from pathlib import Path
 from typing import Any
@@ -31,7 +32,7 @@ from custom_components.panel_assistant.install_adb import (
 )
 from custom_components.panel_assistant.release import InstallDescriptor
 
-NONCES = tuple(f"{number:032x}" for number in range(1, 20))
+NONCES = tuple(f"{number:032x}" for number in range(1, 40))
 JOB_ID = "a" * 32
 REMOTE_PATH = f"/data/local/tmp/ha-paneld-install-{JOB_ID}.apk"
 APK_BYTES = b"signed apk fixture"
@@ -419,8 +420,7 @@ def _install_fakes(
 
 def _install_update_fake(monkeypatch: pytest.MonkeyPatch, fake: FakeDevice) -> None:
     _install_fakes(monkeypatch, [fake])
-    nonces = iter((JOB_ID, *NONCES))
-    monkeypatch.setattr(install_adb, "token_hex", lambda _length: next(nonces))
+    monkeypatch.setattr(install_adb, "_UPDATE_SLOT_ID", JOB_ID)
 
 
 _COMMAND_FRAME = re.compile(r"HAPANELD_([A-Z]+)_BEGIN:([0-9a-f]{32})")
@@ -434,14 +434,23 @@ class FakePanel:
     what a later job finds in the staging slot is what an earlier job left
     there. ``stall_next_push`` stops the next copy part-way, as a slow link
     does, and, unless ``drop_link_on_stall`` is cleared, leaves the panel unreachable
-    until ``reachable`` is set again. With ``shell_refused`` the firmware lets no
-    ADB shell install anything, as a TPA10 on 3.6.023 answers; ``opens_files``
-    says whether its Files app can take over.
+    until ``reachable`` is set again. ``drop_link_in_install`` loses the link the
+    same way once the package manager has the file, and ``drop_link_in_removal``
+    once the app is uninstalled. ``hold_next_cleanup`` keeps the answer to the next
+    clean-up until that event is set, and ``cleanup_held`` says it is waiting.
+    ``runs_app`` is a panel that already has the app, as an update needs. With
+    ``shell_refused`` the firmware lets no ADB shell install anything, as a TPA10
+    on 3.6.023 answers; ``opens_files`` says whether its Files app can take over.
     """
 
-    def __init__(self) -> None:
+    def __init__(self, *, runs_app: bool = False) -> None:
         self.files: dict[str, bytes] = {}
         self.installed: bytes | None = None
+        self.runs_app = runs_app
+        self.drop_link_in_install = False
+        self.drop_link_in_removal = False
+        self.hold_next_cleanup: asyncio.Event | None = None
+        self.cleanup_held = asyncio.Event()
         self.reachable = True
         self.stall_next_push = False
         self.drop_link_on_stall = True
@@ -453,6 +462,8 @@ class FakePanel:
         monkeypatch.setattr(
             adb_protocol, "AdbDeviceAsync", lambda *_args, **_kwargs: _Link(self)
         )
+        # A lock waited on in one test's event loop is no use in the next one's.
+        monkeypatch.setattr(install_adb, "_UPDATE_SLOTS", defaultdict(asyncio.Lock))
 
     def answer(self, command: str) -> bytes:
         self.commands.append(command)
@@ -462,7 +473,8 @@ class FakePanel:
         path_match = _STAGE_PATH.search(command)
         path = path_match.group(0) if path_match else ""
         if prefix == "PREFLIGHT":
-            return _preflight_output(nonce)
+            retained = [f"package:{app_identity.PACKAGE_ID}"] if self.runs_app else None
+            return _preflight_output(nonce, successor_retained_lines=retained)
         if prefix == "POSTURE":
             return _identity_root_output(nonce)
         if prefix == "PATH":
@@ -474,7 +486,7 @@ class FakePanel:
                 self.files.pop(FILES_APK, None)
             return _cleanup_output(nonce)
         if prefix == "PACKAGE":
-            if self.installed is None:
+            if not self.runs_app and self.installed is None:
                 return _single_output("PACKAGE", nonce, [], 1)
             return _installed_package_output(nonce)
         if prefix == "ARTIFACT":
@@ -504,7 +516,18 @@ class FakePanel:
             return _single_output("FILES", nonce, ["Starting: Intent { }"], 0)
         if prefix == "INSTALL":
             self.installed = self.files[path]
+            if self.drop_link_in_install:
+                self.drop_link_in_install = self.reachable = False
+                raise AdbConnectionError("connection lost")
             return _single_output("INSTALL", nonce, ["Success"], 0)
+        if prefix == "MOVE":
+            if "pm uninstall" in command:
+                self.runs_app = False
+            if self.drop_link_in_removal:
+                self.drop_link_in_removal = self.reachable = False
+                raise AdbConnectionError("connection lost")
+            app = [f"installed:{app_identity.PACKAGE_ID}"] if self.runs_app else []
+            return _single_output("MOVE", nonce, [*app, "home:com.vendor/.Home"], 0)
         raise AssertionError(f"unexpected command {command}")
 
 
@@ -531,6 +554,11 @@ class _Link:
     ) -> AsyncIterator[bytes]:
         if not self._panel.reachable:
             raise AdbConnectionError("connection lost")
+        held = self._panel.hold_next_cleanup
+        if held is not None and "HAPANELD_CLEANUP_BEGIN" in command:
+            self._panel.hold_next_cleanup = None
+            self._panel.cleanup_held.set()
+            await held.wait()
         yield self._panel.answer(command)
 
     async def push(self, local_path: str, device_path: str, **_kwargs: Any) -> None:

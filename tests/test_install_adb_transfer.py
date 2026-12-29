@@ -82,7 +82,7 @@ class StreamingDevice(FakeDevice):
         outputs = [
             _preflight_output(NONCES[0], **installed),
             _installed_package_output(NONCES[1]),
-            _single_output("PATH", NONCES[2], ["absent"], 0),
+            _cleanup_output(NONCES[2]),
         ]
         if failure is None:
             remote = {"size": descriptor.apk_size, "sha256": descriptor.apk_sha256}

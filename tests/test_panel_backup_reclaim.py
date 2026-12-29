@@ -1509,25 +1509,45 @@ async def test_panel_without_backup_store_is_skipped_at_once(
 
 
 @pytest.mark.parametrize(
-    ("result", "noted"),
+    ("outcome", "result", "noted", "ends"),
     [
-        ({"code": "busy"}, "busy"),
-        ({"code": "local-recovery-required"}, "local-recovery-required"),
-        ({"code": "changed"}, "changed"),
-        ({"code": "blob-unavailable"}, "ambiguous"),
-        (None, "ambiguous"),
+        ("refused", {"code": "busy"}, "busy", "retained"),
+        (
+            "refused",
+            {"code": "local-recovery-required"},
+            "local-recovery-required",
+            "retained",
+        ),
+        ("refused", {"code": "changed"}, "changed", "retained"),
+        ("refused", {"code": "blob-unavailable"}, "ambiguous", "retained"),
+        ("refused", None, "ambiguous", "retained"),
+        # A later rollback replaced the copy: this one is over, and the next
+        # backup asks the panel for the new one.
+        (
+            "applied",
+            {"status": "retained", "bytes": 0, "reason": "changed"},
+            "changed",
+            "settled",
+        ),
     ],
 )
-async def test_refused_commit_is_retained_with_the_panels_reason(
-    monkeypatch: pytest.MonkeyPatch, result: dict[str, Any] | None, noted: str
+async def test_a_commit_that_reclaims_nothing_keeps_the_panels_reason(
+    monkeypatch: pytest.MonkeyPatch,
+    outcome: str,
+    result: dict[str, Any] | None,
+    noted: str,
+    ends: str,
 ) -> None:
     notes: list[tuple[str, str]] = []
 
     async def note(entry_id: str, status: str, reason: str, **_: Any) -> None:
         notes.append((status, reason))
 
+    async def finish(entry_id: str, _: Any, status: str, *, reason: str) -> None:
+        notes.append((status, reason))
+
     async def ask(*_: Any, **__: Any) -> transport_sessions.CommandOutcome:
-        return transport_sessions.CommandOutcome("refused", "failed", result)
+        return transport_sessions.CommandOutcome(outcome, "failed", result)
 
     async def nothing(*_: Any) -> None:
         return None
@@ -1542,6 +1562,7 @@ async def test_refused_commit_is_retained_with_the_panels_reason(
     store = SimpleNamespace(
         async_begin_reclaim_commit=begin_commit,
         async_note_reclaim=note,
+        async_finish_reclaim=finish,
         async_verify_reclaim=nothing,
         reclaim_intents=lambda _: [intent],
     )
@@ -1557,7 +1578,7 @@ async def test_refused_commit_is_retained_with_the_panels_reason(
     monkeypatch.setattr(reclaim, "_preview", nothing)
     monkeypatch.setattr(panel_backup_reclaim, "async_manage_outcome", ask)
 
-    assert await reclaim._try_commit(intent) == "retained"
+    assert await reclaim._try_commit(intent) == ends
     assert notes == [("retained", noted)]
 
 

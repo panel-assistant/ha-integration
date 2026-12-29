@@ -15,6 +15,7 @@ import logging
 import os
 import re
 import stat
+from collections import defaultdict
 from collections.abc import Awaitable, Callable
 from contextlib import suppress
 from dataclasses import dataclass
@@ -152,6 +153,14 @@ _LOGGER = logging.getLogger(__name__)
 
 
 _REMOTE_PREFIX = "/data/local/tmp/ha-paneld-install-"
+# One fixed name for every update of an installed app, so a lost connection can
+# leave at most one APK behind. Clean installs have a slot of their own.
+_UPDATE_SLOT_ID = hashlib.sha256(
+    b"ha-paneld-device-local-update-slot-v1\0"
+).hexdigest()[:32]
+# Each host's slot has one owner at a time: an update, or the clean-up of what an
+# interrupted one left.
+_UPDATE_SLOTS: defaultdict[str, asyncio.Lock] = defaultdict(asyncio.Lock)
 
 
 _INSTALL_READ_TIMEOUT_SECONDS = 30.0
@@ -181,6 +190,12 @@ _LAUNCH_TIMEOUT_SECONDS = 30.0
 
 
 _CLEANUP_TIMEOUT_SECONDS = 30.0
+
+
+# The longest a clean-up may own the update slot. An update waits a little longer,
+# so one still waiting then is behind another update.
+_SLOT_CLEANUP_TIMEOUT_SECONDS = 10.0
+_SLOT_WAIT_TIMEOUT_SECONDS = 15.0
 
 
 _UPDATE_TIMEOUT_SECONDS = (
@@ -714,23 +729,28 @@ async def async_preflight_install(
     admit_installed_target: bool = False,
     authorize: bool = True,
 ) -> AdbPreflight:
-    """Re-prove clean admission without mutating the panel.
+    """Re-prove clean admission, changing nothing the owner has on the panel.
 
     `admit_installed_target` reports a panel already holding exactly this
     package as `target_installed` instead of refusing it. The caller then owns
-    what happens next, and may not stage or install on that panel.
+    what happens next, and may not stage or install on that panel. The APK an
+    interrupted update left on such a panel is removed here.
     """
     _validate_request(target, descriptor)
     device: AdbDeviceAsync | None = None
     try:
         async with asyncio.timeout(_PREFLIGHT_TIMEOUT_SECONDS):
             device = await _async_connect(target, signer, authorize=authorize)
-            return await _async_preflight_on_device(
+            preflight = await _async_preflight_on_device(
                 device,
                 target,
                 descriptor,
                 admit_installed_target=admit_installed_target,
             )
+        # Outside that limit, so a slow clean-up cannot undo a good answer.
+        if preflight.target_installed:
+            await _async_clear_update_slot(device, target)
+        return preflight
     except InstallAdbError:
         raise
     except (
@@ -900,15 +920,7 @@ async def _async_clear_interrupted_stage(
             if connection is None:
                 connection = await _async_connect(target, signer)
             await _async_require_identity_root(connection, target, root_mode)
-            nonce = token_hex(16)
-            _parse_cleanup(
-                await _async_shell(
-                    connection,
-                    _cleanup_command(nonce, remote_path),
-                    read_timeout=_READ_TIMEOUT_SECONDS,
-                ),
-                nonce,
-            )
+            await _async_empty_slot(connection, remote_path)
     except (
         InstallAdbError,
         TimeoutError,
@@ -920,6 +932,42 @@ async def _async_clear_interrupted_stage(
     finally:
         if device is None:
             await _async_close(connection)
+
+
+async def _async_clear_update_slot(
+    device: AdbDeviceAsync, target: AdbInstallTarget
+) -> None:
+    """Remove the APK an update left when its connection was lost.
+
+    The caller has proved the panel on this connection. Best effort: the next
+    connection tries again, and the next update clears the slot itself.
+    """
+    slot = _UPDATE_SLOTS[target.address.host]
+    if target.local_shell is not None or slot.locked():
+        return
+    try:
+        async with asyncio.timeout(_SLOT_CLEANUP_TIMEOUT_SECONDS), slot:
+            await _async_empty_slot(device, _remote_path(_UPDATE_SLOT_ID))
+    except (
+        TimeoutError,
+        _MalformedAdbResponse,
+        _UnsafeAdbPacket,
+        *_ADB_EXCEPTIONS,
+    ):
+        _LOGGER.debug("Could not clear the update slot on %s", target.address.host)
+
+
+async def _async_empty_slot(device: AdbDeviceAsync, remote_path: str) -> None:
+    """Remove a staged APK. A package manager that has it open still reads it all."""
+    nonce = token_hex(16)
+    _parse_cleanup(
+        await _async_shell(
+            device,
+            _cleanup_command(nonce, remote_path),
+            read_timeout=_READ_TIMEOUT_SECONDS,
+        ),
+        nonce,
+    )
 
 
 async def async_stage_apk(
@@ -966,16 +1014,8 @@ async def async_stage_apk(
                     "Removing a staged APK an earlier install left on %s",
                     target.address.host,
                 )
-                nonce = token_hex(16)
                 try:
-                    _parse_cleanup(
-                        await _async_shell(
-                            device,
-                            _cleanup_command(nonce, remote_path),
-                            read_timeout=_READ_TIMEOUT_SECONDS,
-                        ),
-                        nonce,
-                    )
+                    await _async_empty_slot(device, remote_path)
                 except _MalformedAdbResponse:
                     raise InstallAdbError(
                         InstallAdbErrorCode.STAGING_PATH_OCCUPIED
@@ -1141,7 +1181,7 @@ async def async_update_installed_apk(
     """Replace one already installed app using a fresh, pinned ADB target.
 
     This is deliberately separate from clean installation. A verified APK is
-    pushed to a random owned path, then both panel identity and exclusive
+    pushed to the one update slot, then both panel identity and exclusive
     ownership of the target package are re-proved before package mutation.
     Android's package manager enforces signer and version checks for ``-r``;
     this integration never supplies its downgrade override. The admission
@@ -1151,7 +1191,9 @@ async def async_update_installed_apk(
     if not isinstance(local_apk, Path):
         raise InstallAdbError(InstallAdbErrorCode.INVALID_REQUEST)
     file_descriptor = await _async_open_verified_apk(local_apk, descriptor)
-    remote_path = _remote_path(token_hex(16))
+    slot = _UPDATE_SLOTS[target.address.host]
+    slot_owned = False
+    remote_path = _remote_path(_UPDATE_SLOT_ID)
     device: AdbDeviceAsync | None = None
     stage_started = False
     install_started = False
@@ -1159,6 +1201,11 @@ async def async_update_installed_apk(
     on_refusal: Callable[[], Awaitable[None]] | None = None
     admitted_root_mode: AdbRootMode | None = None
     try:
+        try:
+            async with asyncio.timeout(_SLOT_WAIT_TIMEOUT_SECONDS):
+                slot_owned = await slot.acquire()
+        except TimeoutError:
+            raise InstallAdbError(InstallAdbErrorCode.STAGING_PATH_OCCUPIED) from None
         async with asyncio.timeout(
             _UPDATE_TIMEOUT_SECONDS
             - _STAGE_TIMEOUT_SECONDS
@@ -1178,17 +1225,12 @@ async def async_update_installed_apk(
                 ),
                 nonce,
             )
-            nonce = token_hex(16)
-            occupied = _parse_path_state(
-                await _async_shell(
-                    device,
-                    _path_state_command(nonce, remote_path),
-                    read_timeout=_READ_TIMEOUT_SECONDS,
-                ),
-                nonce,
-            )
-            if occupied:
-                raise InstallAdbError(InstallAdbErrorCode.STAGING_PATH_OCCUPIED)
+            try:
+                await _async_empty_slot(device, remote_path)
+            except _MalformedAdbResponse:
+                raise InstallAdbError(
+                    InstallAdbErrorCode.STAGING_PATH_OCCUPIED
+                ) from None
             _validate_filesync_maxdata(device)
             if before_stage is not None:
                 before_stage()
@@ -1233,15 +1275,7 @@ async def async_update_installed_apk(
                 # Nothing was installed. The app's own update route is the one
                 # that works on such a panel, so an update hands nothing over.
                 outcome = InstallOutcome.REFUSED
-            nonce = token_hex(16)
-            _parse_cleanup(
-                await _async_shell(
-                    device,
-                    _cleanup_command(nonce, remote_path),
-                    read_timeout=_READ_TIMEOUT_SECONDS,
-                ),
-                nonce,
-            )
+            await _async_empty_slot(device, remote_path)
             return outcome
     except InstallAdbError:
         raise
@@ -1264,8 +1298,8 @@ async def async_update_installed_apk(
         raise InstallAdbError(code) from err
     finally:
         try:
-            # Before package mutation, the random path is ours to remove. Once
-            # pm install starts, an unknown outcome may still be reading it.
+            # Once pm install starts, an unknown outcome may still be reading
+            # the slot; the next connection to this panel clears it.
             if stage_started and not install_started and device is not None:
                 assert admitted_root_mode is not None
                 await _async_clear_interrupted_stage(
@@ -1273,6 +1307,8 @@ async def async_update_installed_apk(
                 )
             await _async_close(device)
         finally:
+            if slot_owned:
+                slot.release()
             os.close(file_descriptor)
             # A staging cleanup failure does not undo a proved refusal.
             if outcome is InstallOutcome.REFUSED and on_refusal is not None:
@@ -2192,7 +2228,7 @@ async def async_move_step(
             )
             mutation_started = step is not MoveStep.OBSERVE
             nonce = token_hex(16)
-            return _parse_move(
+            observed = _parse_move(
                 await _async_shell(
                     device,
                     _move_command(nonce, step, home_target),
@@ -2201,6 +2237,11 @@ async def async_move_step(
                 ),
                 nonce,
             )
+        if not (observed.legacy_installed or observed.successor_installed):
+            # Often the last connection this panel gets, whether it removed the
+            # app or, after a lost answer, found it already gone.
+            await _async_clear_update_slot(device, target)
+        return observed
     except InstallAdbError:
         raise
     except (

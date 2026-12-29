@@ -2272,7 +2272,8 @@ async def test_a_panel_holding_the_target_is_reported_only_when_asked(
         await async_preflight_install(target, signer, descriptor)
     assert caught.value.code is InstallAdbErrorCode.TARGET_NOT_CLEAN
 
-    _install_fakes(monkeypatch, [FakeDevice([response])])
+    fake = FakeDevice([response, _cleanup_output(NONCES[1])])
+    _install_fakes(monkeypatch, [fake])
     observed = await async_preflight_install(
         target, signer, descriptor, admit_installed_target=True
     )
