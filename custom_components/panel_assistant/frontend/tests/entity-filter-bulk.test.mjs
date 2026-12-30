@@ -156,6 +156,23 @@ test('the heading tick then Pin pins every entity on the page and leaves out a r
   assert.equal(sent(hass, 'set_modes').length, 1);
 });
 
+test('the count of rows left out stays on screen after the refresh the stored edit itself causes', async () => {
+  const { hass } = server({ present: ['light.kitchen', 'sensor.indoor'] });
+  const { $ } = await mount(hass);
+  const stored = hass.handlers[DOCUMENT + 'set_modes'];
+  // Home Assistant tells every open page about a stored edit, the page that made it included.
+  hass.handlers[DOCUMENT + 'set_modes'] = message => {
+    const reply = stored(message);
+    hass.connection.subscriptions.find(sub => sub.message.type === DOCUMENT + 'subscribe').callback({ type: 'invalidate' });
+    return reply;
+  };
+  const before = sent(hass, 'get').length;
+  const all = $('#ef-select-page'); all.checked = true; all.fire('change', { target: all });
+  click($('#ef-bulk-pinned')); await settle(); await settle();
+  assert.equal(sent(hass, 'get').length - before, 2, 'the readback, then the refresh');
+  assert.equal($('#ef-status').textContent, formatFrontendMessage(M.bulkSavedSkippedOne, { changed: 2, requested: 3, skipped: 1 }));
+});
+
 test('a reply without a left-out count, from a server not yet restarted, is still a stored edit', async () => {
   const { hass } = server();
   const stored = hass.handlers[DOCUMENT + 'set_modes'];

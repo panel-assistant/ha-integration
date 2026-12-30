@@ -7,7 +7,7 @@ export class FrameRelay {
   // Relayed subscriptions by the page's command ID; a new generation drops late answers.
   #relays = new Map(); #generation = 0;
   // Set when the panel's session closed the relayed subscriptions: the page reopens them
-  // once the list shows the panel reachable again.
+  // once the list shows that session back.
   #closed = false;
 
   // host: hass() and entry(), the panel whose session is open, or null.
@@ -26,10 +26,11 @@ export class FrameRelay {
   opened() { this.post({ type: RELAY_TYPE, open: true }); }
   closed() { this.post({ type: RELAY_TYPE, closed: true }); }
 
-  // A new panel list: a page whose subscriptions the panel's session closed opens them once its panel is reachable.
+  // A new panel list: a page whose subscriptions the panel's session closed opens them once a session is back. A
+  // panel answering polls is reachable without one; a row leaves `connection` out while its session serves the sidebar.
   listed(panels) {
     const entryId = this.#host.entry();
-    if (!this.#closed || !entryId || !panels.some(panel => panel.entry_id === entryId && panel.state === 'reachable')) return;
+    if (!this.#closed || !entryId || !panels.some(panel => panel.entry_id === entryId && panel.state === 'reachable' && panel.connection?.live_session !== false)) return;
     this.#closed = false;
     this.opened();
   }

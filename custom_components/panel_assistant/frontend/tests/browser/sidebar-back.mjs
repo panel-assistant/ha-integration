@@ -25,7 +25,10 @@ import json, sys
 sys.path.insert(0, ${JSON.stringify(repo)})
 from custom_components.panel_assistant import embed
 nav = '<div class="nav">' + ''.join(f'<a href="{p}">{p or "Dashboard"}</a>' for p in embed.PAGES) + '</div>'
-pages = {p: embed._page_body(f'<!doctype html><html><head><base href="/"><meta charset="utf-8"></head><body>{nav}<h1>{p or "dashboard"}</h1><a id="card" href="configure#cfg-card">card</a></body></html>'.encode(), ${JSON.stringify(PLACEHOLDER)}, p).decode() for p in embed.PAGES}
+def body(p):
+    page = f'<!doctype html><html><head><base href="/"><meta charset="utf-8"></head><body>{nav}<h1>{p or "dashboard"}</h1><a id="card" href="configure#cfg-card">card</a></body></html>'.encode()
+    return embed._page_body(page, embed._read_shell(page), {}, ${JSON.stringify(PLACEHOLDER)}, p).decode()
+pages = {p: body(p) for p in embed.PAGES}
 print(json.dumps({"pages": pages, "headers": embed.SECURITY_HEADERS}))
 `], { encoding: 'utf8' }));
 
@@ -179,6 +182,8 @@ try {
           await sidebar(fresh).locator('#update-button').click();
           await fresh.mouse.move(width / 2, 750);
           assert.equal(await card.isVisible(), true, `${label}: a clicked card stays open when the pointer leaves it`);
+          // Chromium routes a press by the last drawn frame, so one within milliseconds of opening still goes to the page.
+          await fresh.waitForTimeout(400);
           await fresh.mouse.click(width / 2, 750);
           await fresh.waitForTimeout(100);
           assert.equal(await card.isVisible(), false, label);

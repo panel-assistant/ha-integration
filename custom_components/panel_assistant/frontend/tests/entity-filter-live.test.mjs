@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { tick, mount as mountSidebar, UPDATES_TYPE } from './fixtures/sidebar-harness.mjs';
 import { DOCUMENT, PROOF, fail, entity, document, server, openSets } from './fixtures/entity-filter-document.mjs';
 import { EntityFilter, ENTITY_FILTER_MARKUP } from '../src/entity-filter.mjs';
+import { frontendMessages } from '../src/frontend-localization.mjs';
 
 const SUBSCRIBE = DOCUMENT + 'subscribe';
 const settle = async () => { for (let n = 0; n < 4; n++) await tick(); };
@@ -159,8 +160,57 @@ test('hints during an edit wait for settled storage and authoritative readback w
   assert.ok(calls(current, 'get').length > before);
   assert.equal(mode($, 'sensor.future').value, 'pinned');
   assert.equal($('#ef-status').getAttribute('data-kind'), 'ok');
-  assert.match($('#ef-status').textContent, /stored|saved/i);
-  assert.doesNotMatch($('#ef-status').textContent, /applied|serving/i);
+  assert.equal($('#ef-status').textContent, frontendMessages('entityFilter', 'en').saved);
+});
+
+test('a choice made while the page refreshes itself is saved, and the older facts of that refresh cannot undo it', async () => {
+  const current = live(); const { $ } = current; current.view.show(); await settle();
+  current.hass.handlers[DOCUMENT + 'set_mode'] = message => { const reply = current.write(message); current.feeds[0].hint(); return reply; };
+  // A refresh names no incarnation, an edit's readback does. Each refresh is held with the facts of its request.
+  const refreshes = [];
+  current.hass.handlers[DOCUMENT + 'get'] = message => {
+    const reply = current.read(message);
+    if (message.incarnation !== undefined) return reply;
+    const gate = deferred(); refreshes.push(gate);
+    return gate.promise.then(() => reply);
+  };
+  changeMode($, 'sensor.future', 'pinned'); await settle();
+  assert.equal(refreshes.length, 1, 'the refresh after the first edit is still reading');
+  changeMode($, 'sensor.indoor', 'pinned'); await settle();
+  refreshes[0].resolve(); await settle();
+  assert.deepEqual({ sent: calls(current, 'set_mode').map(message => message.entity_id), shown: mode($, 'sensor.indoor').value, status: $('#ef-status').textContent },
+    { sent: ['sensor.future', 'sensor.indoor'], shown: 'pinned', status: frontendMessages('entityFilter', 'en').saved });
+});
+
+test('a refresh that finds the analysis gone says so instead of keeping the last saved choice', async () => {
+  const current = live(); const { $ } = current; const doc = current.get('lovelace'); doc.add_only = false;
+  current.hass.handlers[DOCUMENT + 'set_add_only'] = ({ add_only }) => {
+    Object.assign(doc, { add_only, edit_revision: doc.edit_revision + 1, revision: doc.revision + 1 });
+    return { dashboard: doc.dashboard, incarnation: doc.incarnation, edit_revision: doc.edit_revision, revision: doc.revision, add_only, changed: true, stored: true, serving: false };
+  };
+  current.view.show(); await settle();
+  $('#ef-add-only').checked = true; $('#ef-add-only').fire('change', { target: $('#ef-add-only') }); await settle();
+  const messages = frontendMessages('entityFilter', 'en');
+  assert.equal($('#ef-status').textContent, messages.addOnlySaved);
+  doc.analysis_available = false; current.feeds[0].hint(); await settle();
+  assert.equal($('#ef-status').textContent, messages.unavailable);
+});
+
+test('a choice made while someone else\'s change is being read is refused without emptying the page', async () => {
+  const current = live(); const { $ } = current; current.view.show(); await settle();
+  const gate = deferred(); let held = 0;
+  current.hass.handlers[DOCUMENT + 'get'] = message => {
+    if (message.incarnation === undefined && !held++) return gate.promise.then(() => current.read(message));
+    return current.read(message);
+  };
+  const theirs = current.get('lovelace'); theirs.edit_revision++; theirs.revision++;
+  current.feeds[0].hint(); await settle();
+  changeMode($, 'sensor.future', 'pinned'); await settle();
+  assert.equal($('#ef-status').textContent, frontendMessages('entityFilter', 'en').conflict);
+  changeMode($, 'sensor.future', 'pinned'); await settle();
+  gate.resolve(); await settle();
+  assert.equal(mode($, 'sensor.future').value, 'pinned', 'the page was read again, so the second try is stored');
+  assert.equal($('#ef-status').textContent, frontendMessages('entityFilter', 'en').saved);
 });
 
 for (const error of ['conflict', 'exclusion_confirmation_required']) {

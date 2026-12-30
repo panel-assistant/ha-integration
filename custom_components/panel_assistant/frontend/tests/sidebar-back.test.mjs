@@ -203,7 +203,7 @@ test('after a reconnect Back still knows the card and the entries of the page th
   assert.deepEqual(entries(before), ['/panel-assistant/one/entities', '/config/devices/device/one-device']);
 
   // A fresh frame has no entries of its own, whether Back or a session at a new address opens it.
-  for (const [open, page] of [[async () => { panel.route = { path: '/one/configure' }; await tick(); }, 'configure'], [() => reconnect(TOKEN2), '']]) {
+  for (const [open, page] of [[async () => { panel.route = { path: '/one/configure' }; await tick(); }, 'configure'], [() => reconnect(TOKEN2), 'entities']]) {
     served($('#frame'), 'entities');
     await open();
     served($('#frame'), page);

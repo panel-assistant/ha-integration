@@ -418,6 +418,8 @@ export class PanelAssistantSidebar extends HTMLElement {
       this.#render();
       return;
     }
+    // The route decides the page now, also when it names none.
+    if (target.entryId === this.#selected && session) session.page = undefined;
     if (target.entryId === this.#selected && session?.state === 'opening') {
       // The open under way takes the route's page (a move this sidebar made already set it).
       this.#deepLink = target.suffix ? target : null;
@@ -694,8 +696,8 @@ export class PanelAssistantSidebar extends HTMLElement {
       const frame = this.shadowRoot.querySelector('#frame');
       // A new URL reloads the page; the same one keeps it, so it is told to reopen what closed.
       if (this.#frameUrl !== event.url) {
-        // A deep link for this panel opens its page once; later sessions open the panel's first page.
-        const suffix = this.#deepLink?.entryId === session.entryId ? this.#deepLink.suffix : '';
+        // A deep link for this panel opens its page once; a session resumed under a new URL keeps its page.
+        const suffix = this.#deepLink?.entryId === session.entryId ? this.#deepLink.suffix : session.page ?? '';
         if (suffix) this.#deepLink = null;
         // A frame already holding a page (a session resumed under a new URL) would add a history entry for the
         // new one: a fresh frame does not.
@@ -743,6 +745,8 @@ export class PanelAssistantSidebar extends HTMLElement {
     const session = this.#session;
     this.#session = null;
     if (!session) return;
+    // The panel still chosen opens its next session at the page it showed, without the card a link named.
+    if (session.page && session.entryId === this.#selected) this.#deepLink ??= { entryId: session.entryId, suffix: session.page };
     session.state = 'ended';
     // A failed subscription has nothing to end, and the server has already ended a closed one.
     session.unsubscribe?.then(unsubscribe => unsubscribe()).catch(() => {});
@@ -770,6 +774,8 @@ export class PanelAssistantSidebar extends HTMLElement {
     setTimeout(() => {
       if (this.#session !== session || this.shadowRoot.querySelector('#frame') !== frame || spoke()) return;
       session.state = 'failed';
+      // A page that never answered is not tried again: the retry opens the first page.
+      session.page = undefined;
       session.code = null;
       this.#clearFrame();
       this.#render();
