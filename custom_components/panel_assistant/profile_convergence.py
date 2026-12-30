@@ -123,34 +123,15 @@ def _healthy_ref(data: dict[str, Any]) -> dict[str, Any] | None:
     return None
 
 
-def _profile_min_core_version(document: str | None) -> str | None:
-    """Return ``requires.min_core_version`` from a profile YAML, if declared."""
+def _profile_fields(document: str | None) -> dict[str, Any]:
+    """Read the profile fields used to check receiver support."""
     if not document:
-        return None
+        return {}
     try:
         parsed = yaml.safe_load(document)
     except yaml.YAMLError:
-        return None
-    if not isinstance(parsed, dict):
-        return None
-    requires = parsed.get("requires")
-    min_core = requires.get("min_core_version") if isinstance(requires, dict) else None
-    return min_core if isinstance(min_core, str) and min_core.strip() else None
-
-
-def _profile_has_binary_proximity_calibration(document: str | None) -> bool:
-    """Return whether a profile YAML declares a binary proximity calibration."""
-    if not document:
-        return False
-    try:
-        parsed = yaml.safe_load(document)
-    except yaml.YAMLError:
-        return False
-    if not isinstance(parsed, dict):
-        return False
-    sensors = parsed.get("sensors")
-    cal = sensors.get("proximity_calibration") if isinstance(sensors, dict) else None
-    return isinstance(cal, dict) and cal.get("mode") == "binary"
+        return {}
+    return parsed if isinstance(parsed, dict) else {}
 
 
 def follow_target_supported(
@@ -171,9 +152,22 @@ def follow_target_supported(
     )
     if source == "supplied" and ref["id"] == "generic" and not has_bundled_ref:
         return False
+    fields = _profile_fields(intent_yaml)
+    hardware = fields.get("hardware")
+    # Older apps reject the field. Newer ones allow output mappings only
+    # in the exact reviewed profile they ship, never in imported YAML.
+    if (
+        not has_bundled_ref
+        and isinstance(hardware, dict)
+        and "output_gpio_control" in hardware
+    ):
+        return False
+    sensors = fields.get("sensors")
+    cal = sensors.get("proximity_calibration") if isinstance(sensors, dict) else None
     if (
         ref["id"] == "nspanel-pro-gen2"
-        and _profile_has_binary_proximity_calibration(intent_yaml)
+        and isinstance(cal, dict)
+        and cal.get("mode") == "binary"
         and not has_bundled_ref
         and (
             app_version is None
@@ -191,9 +185,11 @@ def follow_target_supported(
         and (app_version_code is None or app_version_code < 93280)
     ):
         return False
-    min_core = _profile_min_core_version(intent_yaml)
+    requires = fields.get("requires")
+    min_core = requires.get("min_core_version") if isinstance(requires, dict) else None
     return not (
-        min_core is not None
+        isinstance(min_core, str)
+        and min_core.strip()
         and app_version is not None
         and is_version_at_least(app_version, min_core) is False
     )
