@@ -19,7 +19,7 @@ from homeassistant.helpers import issue_registry as ir
 from .const import CONF_TRANSPORT_USER_ID, DOMAIN, help_url
 from .entity_filter_delivery import FilterApplyAttempt, FilterApplyOutcome
 from .entity_filter_handover import PanelHandoverPreparation
-from .panel_names import panel_display_name, sidebar_url
+from .panel_names import panel_display_name
 from .transport_sessions import DATA_TRANSPORT, session_manages
 
 ISSUE_ENTITY_FILTER_NOT_CONVERGED = "entity_filter_not_converged"
@@ -254,7 +254,6 @@ class EntityFilterConvergenceRepair:
                 ),
                 translation_placeholders={
                     "panel": panel_display_name(self._hass, self._entry),
-                    "entities_url": sidebar_url(self._entry.entry_id, "entities"),
                 },
                 data={"entry_id": self._entry.entry_id},
             )

@@ -111,15 +111,13 @@ async def test_a_configured_old_app_panel_gets_manual_recovery_guidance(
     ].format(**placeholders)
     assert f"]({destination})" in guidance
     steps = (
-        "export settings",
+        "Note any settings",
         "Remove from this panel",
         "uninstalls the old app",
         "Add the panel",
         "Finish the panel's setup page",
         "submit the form in Home Assistant",
-        "Import settings",
-        "sign in to Home Assistant again",
-        "reconnect the browser",
+        "cannot read settings exported from the old app",
     )
     offsets = [guidance.index(step) for step in steps]
     assert offsets == sorted(offsets)
@@ -157,11 +155,8 @@ async def test_updating_an_old_app_panel_installs_nothing(
     assert raised.value.translation_key == "old_app_needs_090"
     guidance = str(raised.value)
     steps = (
-        "export settings",
         "uninstall the old app",
         "add the panel again",
-        "import settings",
-        "sign in again",
     )
     offsets = [guidance.index(step) for step in steps]
     assert offsets == sorted(offsets)

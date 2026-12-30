@@ -36,7 +36,8 @@ class _UpdateRefusalError(ServiceValidationError, HTTPBadRequest):
         else:
             message = (
                 f"{panel} refused the update request. "
-                "Check its Install tab, then try again."
+                "Try again. If it happens again, choose Ask the developer in "
+                "the Repair for this panel."
             )
             key, placeholders = "update_rejected", {"panel": panel}
         HTTPBadRequest.__init__(self, text=message)

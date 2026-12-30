@@ -33,7 +33,7 @@ from .const import (
 from .identity_records import has_local_account_custody
 from .issue_ids import async_clear_foreign_ha_issue, managed_user_deleted_issue_id
 from .local_account_transport import async_release_local_account
-from .panel_names import panel_display_name, sidebar_url
+from .panel_names import panel_display_name
 from .runtime import get_local_accounts
 from .transport_protocol import (
     ERR_PANEL_USER_MISMATCH,
@@ -197,7 +197,6 @@ def async_raise_binding_issue(
         learn_more_url=help_url("repair", issue=ISSUE_PANEL_USER_MISMATCH),
         translation_placeholders={
             "panel": panel_display_name(hass, entry),
-            "configure_url": sidebar_url(entry.entry_id, "configure", "cfg-ha-oauth"),
             "learn_more_url": help_url("repair", issue=ISSUE_PANEL_USER_MISMATCH),
         },
     )
