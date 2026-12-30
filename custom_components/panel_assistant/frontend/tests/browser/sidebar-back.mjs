@@ -4,9 +4,11 @@
 // documents (embed.py: base rewrite, ready and move scripts, sandbox header) around a stand-in panel page;
 // Home Assistant's router is stood in for: the panel's route follows the address on each navigation and on
 // Back, and leaving the panel's pages unmounts it, so a return mounts a fresh sidebar and frame.
-// It also checks that a press on the panel's page closes the update card that lies over it.
+// It also checks that a press on the panel's page closes the update card that lies over it, and that a jump to
+// a card on the page already shown leaves that page open, while a page that fails after one is still noticed.
 // PYTHON names a Python that imports Home Assistant (the integration's test environment);
-// PLAYWRIGHT_MODULE may name an externally installed playwright-core module; HA_PANEL_BUNDLE another bundle.
+// PLAYWRIGHT_MODULE may name an externally installed playwright-core module; HA_PANEL_BUNDLE another bundle;
+// ENGINE one of the two engines, so that both can run at the same time.
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import { createRequire } from 'node:module';
@@ -25,8 +27,12 @@ import json, sys
 sys.path.insert(0, ${JSON.stringify(repo)})
 from custom_components.panel_assistant import embed
 nav = '<div class="nav">' + ''.join(f'<a href="{p}">{p or "Dashboard"}</a>' for p in embed.PAGES) + '</div>'
+# The app's own two: configure-auto-sleep.js cancels the link and sets the hash, install.js reloads right after.
+jumps = '<a id="jump" href="#cfg-card">jump</a><a id="reload" href="#cfg-card">reload</a><script>' + ''.join(
+    f'document.getElementById("{i}").addEventListener("click",function(e){{e.preventDefault();location.hash="cfg-card";{then}}});'
+    for i, then in (("jump", ""), ("reload", "location.reload()"))) + '</script>'
 def body(p):
-    page = f'<!doctype html><html><head><base href="/"><meta charset="utf-8"></head><body>{nav}<h1>{p or "dashboard"}</h1><a id="card" href="configure#cfg-card">card</a></body></html>'.encode()
+    page = f'<!doctype html><html><head><base href="/"><meta charset="utf-8"></head><body>{nav}<h1>{p or "dashboard"}</h1><a id="card" href="configure#cfg-card">card</a>{jumps}<h2 id="cfg-card">Card</h2></body></html>'.encode()
     return embed._page_body(page, embed._read_shell(page), {}, ${JSON.stringify(PLACEHOLDER)}, p).decode()
 pages = {p: body(p) for p in embed.PAGES}
 print(json.dumps({"pages": pages, "headers": embed.SECURITY_HEADERS}))
@@ -58,11 +64,17 @@ addEventListener('popstate', sync);
 sync();
 </script>`;
 
+// The panel pages asked for, and what the next ones get instead of an immediate page: a delay in ms, or a bare 502.
+const asked = [], answers = [];
 const server = http.createServer(async (req, res) => {
   try {
     const embedded = req.url.match(/^\/api\/panel_assistant\/embed\/([A-Za-z0-9]{43})\/([a-z]*)$/);
     if (req.url === '/ha-panel.js') { res.writeHead(200, { 'Content-Type': 'text/javascript' }); res.end(await readFile(bundle)); }
     else if (embedded && embedded[2] in docs.pages) {
+      asked.push(embedded[2]);
+      const answer = answers.shift();
+      if (answer === 502) { res.writeHead(502, docs.headers); res.end(); return; }
+      if (answer) await new Promise(resolve => setTimeout(resolve, answer));
       res.writeHead(200, { ...docs.headers, 'Content-Type': 'text/html' });
       res.end(docs.pages[embedded[2]].replaceAll(PLACEHOLDER, `/api/panel_assistant/embed/${encodeURIComponent(embedded[1])}`));
     } else if (req.url.startsWith('/api/') || req.url.includes('codemirror')) { res.writeHead(404); res.end(); }
@@ -117,7 +129,7 @@ const MOVES = [
 
 let failures = 0;
 try {
-  for (const [engine, type] of [['chromium', chromium], ['webkit', webkit]]) {
+  for (const [engine, type] of [['chromium', chromium], ['webkit', webkit]].filter(([name]) => !process.env.ENGINE || name === process.env.ENGINE)) {
     const browser = await type.launch(engine === 'chromium' ? { executablePath: process.env.CHROME || '/usr/bin/chromium', args: ['--no-sandbox'] } : {});
     try {
       const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
@@ -166,6 +178,47 @@ try {
           await fresh.close();
         } catch (error) { failures++; console.log(`not ok - ${error.message.split('\n')[0]}`); }
       }
+      // A jump to a card on the page already shown: WebKit fires the frame's load for it, Chromium does not.
+      const onConfigure = async run => {
+        const fresh = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+        try {
+          asked.length = answers.length = 0;
+          await fresh.goto(`${origin}/panel-assistant/one/configure`);
+          await settled(fresh, { url: '/panel-assistant/one/configure', view: 'frame:configure' });
+          await fresh.waitForTimeout(300);
+          await run(fresh, async () => ({ ...await shown(fresh), failure: await sidebar(fresh).locator('#failure').isVisible(), asked: [...asked], opens: await fresh.evaluate(() => window.opens()) }));
+        } catch (error) { failures++; console.log(`not ok - ${error.message.split('\n')[0]}`); }
+        finally { await fresh.close(); }
+      };
+      for (const [label, link, delay, pages] of [
+        ['a cancelled link that sets the hash', '#jump', 0, 1],
+        ['a plain link to a card on the page', '#card', 0, 1],
+        ['a jump and a reload at once', '#reload', 0, 2],
+        ['a jump and a reload at once, answered after 3 s', '#reload', 3000, 2],
+      ]) await onConfigure(async (fresh, state) => {
+        if (delay) answers.push(delay);
+        await frame(fresh).locator(link).click();
+        await fresh.waitForTimeout(delay + 3000);
+        const now = await state();
+        assert.deepEqual(now, { url: '/panel-assistant/one/configure', view: 'frame:configure#cfg-card', failure: false, asked: Array(pages).fill('configure'), opens: 1 },
+          `${engine}: ${label} keeps Configure open, but shows ${JSON.stringify(now)}`);
+        console.log(`ok - ${engine}: ${label} keeps Configure open`);
+      });
+      for (const pause of [0, 500]) await onConfigure(async (fresh, state) => {
+        const label = `${engine}: a page that fails ${pause} ms after a jump`;
+        await frame(fresh).locator('#jump').click();
+        await fresh.waitForTimeout(pause);
+        answers.push(502);
+        await frame(fresh).locator('.nav a[href="entities"]').click();
+        await fresh.waitForTimeout(3000);
+        const failed = await state();
+        assert.deepEqual([failed.failure, failed.asked, failed.opens], [true, ['configure', 'entities'], 1], `${label} shows the failure card, but shows ${JSON.stringify(failed)}`);
+        await settled(fresh, { url: '/panel-assistant/one', view: 'frame:' });
+        await fresh.waitForTimeout(2000);
+        const retried = await settled(fresh, { url: '/panel-assistant/one', view: 'frame:' });
+        assert.deepEqual([retried.view, (await state()).failure, (await state()).opens], ['frame:', false, 2], `${label} is retried, but shows ${JSON.stringify(retried)}`);
+        console.log(`ok - ${label} shows the failure card and is retried`);
+      });
       // The update card lies over the panel's page: a press on that page closes it, and the page then works as before.
       for (const width of [1280, 390]) {
         const label = `${engine} at ${width}: a press on the panel's page closes the update card`;
