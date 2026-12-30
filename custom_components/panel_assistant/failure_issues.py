@@ -142,8 +142,7 @@ def _issue(
         },
         data={
             "key": issue_id,
-            # A retry hold needs the update severity without offering ADB approval.
-            **({"entry_id": entry_id} if entry_id and kind != "retry_hold" else {}),
+            **({"entry_id": entry_id} if entry_id else {}),
             **(
                 {"install_reason": install_reason} if install_reason is not None else {}
             ),

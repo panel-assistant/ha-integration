@@ -291,6 +291,7 @@ class BuildDelivery:
         hass: HomeAssistant,
         artifact: ReleaseArtifact,
         *,
+        before_commit: Callable[[], Awaitable[None]] | None = None,
         apk: bytes | None = None,
     ) -> None:
         """Deliver one signed build and wait for the panel's approval if required."""
@@ -486,6 +487,8 @@ class BuildDelivery:
                     raise
                 refuse_submission = submission.refuse
 
+            if before_commit is not None:
+                await before_commit()
             await _retry_unstarted_install(commit)
         except PanelSessionRequiredError as err:
             raise panel_session_error() from err

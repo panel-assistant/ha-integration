@@ -9,7 +9,6 @@ from collections.abc import Awaitable, Callable
 from dataclasses import asdict, dataclass
 from datetime import UTC, datetime
 from enum import Enum
-from functools import partial
 from typing import TYPE_CHECKING, Any, Final
 
 from homeassistant.const import CONF_ADDRESS
@@ -76,14 +75,15 @@ async def async_record_update_bundle(
     artifact: dict[str, Any] | None,
     *,
     app_verified: bool = False,
-) -> Callable[[], Awaitable[None]] | None:
+) -> None:
     """Retain the bundle intent, or hand an already verified app to WebView."""
     entry = hass.config_entries.async_get_entry(entry_id)
     paired = bool(entry and entry.data.get(CONF_TRANSPORT_USER_ID))
     if app_verified and not paired and artifact is None:
-        return None
-    issue_id = panel_failure_issue_id(f"update:{entry_id}")
-    events = await async_failure_events(hass, issue_id)
+        return
+    events = await async_failure_events(
+        hass, panel_failure_issue_id(f"update:{entry_id}")
+    )
     previous = next(
         (event for event in reversed(events) if event.get("kind") == "update"), None
     )
@@ -94,8 +94,8 @@ async def async_record_update_bundle(
         if (old_code is not None and new_code is not None and old_code > new_code) or (
             old_code is None and is_newer_stable_version(saved, target_version)
         ):
-            return None
-    event = await async_record_update_failure(
+            return
+    await async_record_update_failure(
         hass,
         entry_id,
         "",
@@ -108,9 +108,6 @@ async def async_record_update_bundle(
         # record left behind turns it into the Repair.
         raise_issue=False,
     )
-    if event is None or app_verified:
-        return None
-    return partial(_failure_store(hass).replace_event, issue_id, event, None)
 
 
 async def _async_finish_repair_write(task: asyncio.Task[None]) -> None:
@@ -226,12 +223,12 @@ async def async_record_update_failure(
     raise_issue: bool = True,
     app_verified: bool = False,
     apk_attempt_scoped: bool = False,
-) -> dict[str, Any] | None:
+) -> None:
     """Retain the cause that Home Assistant's update toast otherwise loses."""
     entry = hass.config_entries.async_get_entry(entry_id)
     address = entry.data.get(CONF_ADDRESS) if entry else None
     if entry is None or not isinstance(address, str):
-        return None
+        return
     issue_id = panel_failure_issue_id(f"update:{entry_id}")
     panel = panel_display_name(hass, entry)
     reason = str(error)
@@ -321,14 +318,10 @@ async def async_record_update_failure(
         reopen_report=raise_issue,
         # A later record for the same build replaces the intent an update saved
         # before the app was delivered: a refused app has no WebView half.
-        # An intent that can still be withdrawn must leave older ones intact.
-        supersedes=(lambda saved: _is_unverified_bundle(saved, target_version))
-        if raise_issue or app_verified
-        else None,
+        supersedes=lambda saved: _is_unverified_bundle(saved, target_version),
     )
     if raise_issue:
         async_update_failed(hass, entry_id)
-    return event
 
 
 def async_refresh_update_failure_name(hass: HomeAssistant, entry_id: str) -> None:

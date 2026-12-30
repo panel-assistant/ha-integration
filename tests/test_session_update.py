@@ -21,12 +21,13 @@ import pytest
 from homeassistant.components import persistent_notification
 from homeassistant.components.repairs import repairs_flow_manager
 from homeassistant.config_entries import ConfigEntryState
-from homeassistant.const import CONF_ADDRESS
+from homeassistant.const import CONF_ADDRESS, EVENT_HOMEASSISTANT_STOP
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.translation import async_get_translations
 from homeassistant.setup import async_setup_component
+from pytest_homeassistant_custom_component.common import async_test_home_assistant
 
 from custom_components.panel_assistant import (
     blob,
@@ -51,7 +52,11 @@ from custom_components.panel_assistant.client_errors import (
     InvalidResponseError,
     UpdateBusyError,
 )
-from custom_components.panel_assistant.const import BACKUP_PATH, DOMAIN
+from custom_components.panel_assistant.const import (
+    BACKUP_PATH,
+    CONF_DEVICE_SETUP_OWED,
+    DOMAIN,
+)
 from custom_components.panel_assistant.coordinator import HaPaneldDataUpdateCoordinator
 from custom_components.panel_assistant.failure_issues import raise_install_issue
 from custom_components.panel_assistant.failure_reports import async_support_report
@@ -1552,6 +1557,50 @@ async def test_long_drop_leaves_automatic_updates_free_to_install(
     assert panel.ops.count("install.apk") == 2
     assert panel.ops.count("install.apk.commit") == 1
     assert panel.build == NEW
+
+
+@pytest.mark.parametrize("op", ["backup", "install.apk", "install.apk.commit"])
+async def test_core_restart_during_a_paired_update(
+    hass: HomeAssistant, paired: Any, monkeypatch: pytest.MonkeyPatch, op: str
+) -> None:
+    """Only a request that could have installed the app should hold up a new pass."""
+    entity, panel = paired
+    entry_id = entity._entry_id
+    issue_id = panel_failure_issue_id(f"update:{entry_id}")
+    reached, _ = panel.pause(op)
+    updates = async_get_panel_updates(hass)
+    assert updates is not None
+    monkeypatch.setattr(update_policy, "PAIRED_APP", (VERSION, NEW[2]))
+    await updates.async_set_enabled(True)
+    await asyncio.wait_for(reached.wait(), 5)
+
+    async def disconnect(_event: Any) -> None:
+        await panel.close()
+
+    hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STOP, disconnect)
+    await asyncio.wait_for(hass.async_stop(force=True), 5)
+
+    async with async_test_home_assistant(
+        config_dir=hass.config.config_dir
+    ) as restarted:
+        await ir.async_load(restarted)
+        await restarted.config_entries.async_initialize()
+        entry = restarted.config_entries.async_get_entry(entry_id)
+        assert entry is not None
+        await async_restore_update_failure(restarted, entry_id)
+        repair = ir.async_get(restarted).async_get_issue(DOMAIN, issue_id)
+        events = await async_failure_events(restarted, issue_id)
+        await restarted.async_stop(force=True)
+        if op == "install.apk.commit":
+            assert repair is not None
+            assert CONF_DEVICE_SETUP_OWED in entry.data
+            assert any(event.get("apk_submission") for event in events)
+            assert panel.ops.count("install.apk.commit") == 1
+        else:
+            assert repair is None
+            assert CONF_DEVICE_SETUP_OWED not in entry.data
+            assert events == []
+            assert "install.apk.commit" not in panel.ops
 
 
 async def test_backup_and_upload_share_one_reconnect(
