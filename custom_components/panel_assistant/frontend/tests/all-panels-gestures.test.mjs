@@ -340,3 +340,20 @@ test('a refused gesture Reset is not still shown on the next visit', async () =>
   await leaveSettings($);
   assert.equal($('#row-gesture-result').hidden, true);
 });
+
+test('when no shared actions are available the card names the panels that need an update', async () => {
+  const view = gestures();
+  for (const group of view.menu) group.options = [];
+  const hass = settingsHass({ ...view, older: [PANEL, 'Porch'] });
+  const { $ } = await mount(hass, false, '/all/settings');
+  await tick();
+  addGesture($, 'two_up');
+  const menu = control(rowOf($, 'two_up'));
+  assert.deepEqual(menu.children.filter(option => !option.disabled).map(option => option.textContent), [M.gestureNothing]);
+  assert.equal($('#gesture-older').textContent, `${PANEL}, Porch need an app update to follow these settings.`);
+  assert.equal($('#gesture-older').hidden, false);
+
+  hass.state = gestures();
+  await leaveSettings($);
+  assert.equal($('#gesture-older').hidden, true);
+});

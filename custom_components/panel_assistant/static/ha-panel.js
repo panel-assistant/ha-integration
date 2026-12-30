@@ -14244,7 +14244,7 @@ var $n = (function() {
 	panel_unavailable: "gestureErrorPanel",
 	gesture_reset_refused: "gestureErrorRefused",
 	gesture_unavailable: "gestureErrorOldApp"
-}, tr = 20, nr = "/* Gestures: one menu per row, cut short with an ellipsis like the app's .pkgsel; a long choice is shown\n     in full under the label; a panel that differs says so in a status line with the shared pill. */\n  .all .frow select.pkgsel{min-width:0;max-width:100%;text-overflow:ellipsis}\n  .all #gesture-rows select.pkgsel{width:170px;flex:0 1 auto}\n  .all #gesture-rows>.frow:first-child{border-top:0}\n  .all .gesture-full{color:var(--text-soft)}\n  /* The panels that differ run under the row at the card's full width, each with its Reset. */\n  .all .gesture-exceptions{flex:1 0 100%;margin:-4px 0 0;padding:0;list-style:none;font-size:.8em;color:var(--text-soft)}\n  .all .gesture-exceptions>li{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 6px;padding:3px 0}\n  .all .gesture-exceptions>li>span:nth-child(2){flex:1 1 auto}", rr = "<section class=\"card\" id=\"gesture-card\" hidden><h2 id=\"gesture-card-title\"></h2>\n      <div id=\"gesture-rows\"></div>\n      <div id=\"row-gesture-result\" class=\"frow\" hidden><p id=\"gesture-result\" class=\"flabel muted\" role=\"status\" aria-live=\"polite\"></p></div>\n    </section>", ir = "<div class=\"cfg-help\" id=\"gesture-help\" role=\"dialog\" aria-labelledby=\"gesture-help-title\"><div class=\"cfg-help-head\"><b id=\"gesture-help-title\"></b><button class=\"cfg-help-close\" id=\"gesture-help-close\" type=\"button\"></button></div><div class=\"cfg-help-body\"><div id=\"gesture-help-drawing\"></div><p id=\"gesture-help-text\"></p><p id=\"gesture-help-ha\"></p></div></div>", ar = {
+}, tr = 20, nr = "/* Gestures: one menu per row, cut short with an ellipsis like the app's .pkgsel; a long choice is shown\n     in full under the label; a panel that differs says so in a status line with the shared pill. */\n  .all .frow select.pkgsel{min-width:0;max-width:100%;text-overflow:ellipsis}\n  .all #gesture-rows select.pkgsel{width:170px;flex:0 1 auto}\n  .all #gesture-rows>.frow:first-child{border-top:0}\n  .all .gesture-full{color:var(--text-soft)}\n  /* The panels that differ run under the row at the card's full width, each with its Reset. */\n  .all .gesture-exceptions{flex:1 0 100%;margin:-4px 0 0;padding:0;list-style:none;font-size:.8em;color:var(--text-soft)}\n  .all .gesture-exceptions>li{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 6px;padding:3px 0}\n  .all .gesture-exceptions>li>span:nth-child(2){flex:1 1 auto}", rr = "<section class=\"card\" id=\"gesture-card\" hidden><h2 id=\"gesture-card-title\"></h2>\n      <p id=\"gesture-older\" class=\"vw-status\" role=\"status\" hidden></p>\n      <div id=\"gesture-rows\"></div>\n      <div id=\"row-gesture-result\" class=\"frow\" hidden><p id=\"gesture-result\" class=\"flabel muted\" role=\"status\" aria-live=\"polite\"></p></div>\n    </section>", ir = "<div class=\"cfg-help\" id=\"gesture-help\" role=\"dialog\" aria-labelledby=\"gesture-help-title\"><div class=\"cfg-help-head\"><b id=\"gesture-help-title\"></b><button class=\"cfg-help-close\" id=\"gesture-help-close\" type=\"button\"></button></div><div class=\"cfg-help-body\"><div id=\"gesture-help-drawing\"></div><p id=\"gesture-help-text\"></p><p id=\"gesture-help-ha\"></p></div></div>", ar = {
 	"gesture-card-title": "gesturesCard",
 	"gesture-help-ha": "gestureHelpHa"
 };
@@ -14347,31 +14347,33 @@ var sr = class {
 		F(this.#p("gesture-card"), !t);
 		let n = this.#p("gesture-result");
 		if (N(n, this.#l ? e[this.#l.key] : ""), F(this.#p("row-gesture-result"), !this.#l), P(n, "data-kind", this.#l ? this.#l.kind : null), P(this.#p("gesture-help-close"), "aria-label", e.close), N(this.#p("gesture-help-close"), "×"), !t) return;
-		let r = /* @__PURE__ */ new Map([["none", e.gestureOff], ["ignore", e.gestureNothing]]), i = /* @__PURE__ */ new Set(), a = [];
-		for (let { group: n, options: o } of t.menu) {
-			let t = (Array.isArray(o) ? o : []).filter((e) => typeof e?.action == "string").map((t) => {
-				let a = typeof t.name == "string" ? f(e[Y("Target", n)] ?? "{name}", { name: t.name }) : e[Y("Action", t.action)] ?? t.action;
-				return r.set(t.action, a), t.ha === !0 && i.add(t.action), [t.action, a];
+		let r = t.older ?? [];
+		N(this.#p("gesture-older"), r.length ? d(e, "rendererOlder", "rendererOlderMany", r.length, { panels: r.join(", ") }) : ""), F(this.#p("gesture-older"), r.length === 0);
+		let i = /* @__PURE__ */ new Map([["none", e.gestureOff], ["ignore", e.gestureNothing]]), a = /* @__PURE__ */ new Set(), o = [];
+		for (let { group: n, options: r } of t.menu) {
+			let t = (Array.isArray(r) ? r : []).filter((e) => typeof e?.action == "string").map((t) => {
+				let r = typeof t.name == "string" ? f(e[Y("Target", n)] ?? "{name}", { name: t.name }) : e[Y("Action", t.action)] ?? t.action;
+				return i.set(t.action, r), t.ha === !0 && a.add(t.action), [t.action, r];
 			});
-			t.length && a.push([e[Y("Group", n)] ?? String(n), t]);
+			t.length && o.push([e[Y("Group", n)] ?? String(n), t]);
 		}
-		let o = (e) => this.#o.get(e) ?? t.bindings[e] ?? "none", s = (e) => (Array.isArray(t.differs[e]) ? t.differs[e] : []).filter((e) => typeof e?.entry_id == "string" && typeof e.panel == "string" && typeof e.action == "string"), c = t.triggers.filter((e) => o(e) !== "none" || s(e).length || this.#a.has(e)), l = t.triggers.filter((e) => !c.includes(e)), u = JSON.stringify([a, this.#t.hass()?.language]), d = /* @__PURE__ */ new Map();
-		l.includes(this.#f) || (this.#f = null);
-		let p = [...c.map((e) => ({
+		let s = (e) => this.#o.get(e) ?? t.bindings[e] ?? "none", c = (e) => (Array.isArray(t.differs[e]) ? t.differs[e] : []).filter((e) => typeof e?.entry_id == "string" && typeof e.panel == "string" && typeof e.action == "string"), l = t.triggers.filter((e) => s(e) !== "none" || c(e).length || this.#a.has(e)), u = t.triggers.filter((e) => !l.includes(e)), p = JSON.stringify([o, this.#t.hass()?.language]), m = /* @__PURE__ */ new Map();
+		u.includes(this.#f) || (this.#f = null);
+		let h = [...l.map((e) => ({
 			trigger: e,
-			current: o(e),
-			differs: s(e)
+			current: s(e),
+			differs: c(e)
 		})), {
 			trigger: null,
-			free: l,
+			free: u,
 			adding: this.#f
-		}], m = L(this.#p("gesture-rows"), p, (e) => e.trigger ?? "add", (e) => JSON.stringify([
+		}], g = L(this.#p("gesture-rows"), h, (e) => e.trigger ?? "add", (e) => JSON.stringify([
 			e,
-			u,
+			p,
 			e.trigger !== null && this.#u === e.trigger
-		]), (t) => t.trigger === null ? this.#x(t, e) : this.#b(t, e, a, r, i));
-		for (let e of m) d.set(e.rowKey, e.gestureSelect);
-		this.#d !== null && (d.get(this.#d)?.focus?.(), this.#d = null);
+		]), (t) => t.trigger === null ? this.#x(t, e) : this.#b(t, e, o, i, a));
+		for (let e of g) m.set(e.rowKey, e.gestureSelect);
+		this.#d !== null && (m.get(this.#d)?.focus?.(), this.#d = null);
 	}
 	#b({ trigger: e, current: t, differs: n }, r, i, a, o) {
 		let s = r[Y("Trigger", e)] ?? e, c = s.split(" "), l = c.pop(), u = G("span");
