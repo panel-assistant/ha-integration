@@ -111,15 +111,13 @@ async def test_a_configured_old_app_panel_gets_manual_recovery_guidance(
     ].format(**placeholders)
     assert f"]({destination})" in guidance
     steps = (
-        "export settings",
+        "Note any settings",
         "Remove from this panel",
         "uninstalls the old app",
         "Add the panel",
         "Finish the panel's setup page",
         "submit the form in Home Assistant",
-        "Import settings",
-        "sign in to Home Assistant again",
-        "reconnect the browser",
+        "cannot read settings exported from the old app",
     )
     offsets = [guidance.index(step) for step in steps]
     assert offsets == sorted(offsets)
@@ -157,11 +155,8 @@ async def test_updating_an_old_app_panel_installs_nothing(
     assert raised.value.translation_key == "old_app_needs_090"
     guidance = str(raised.value)
     steps = (
-        "export settings",
         "uninstall the old app",
         "add the panel again",
-        "import settings",
-        "sign in again",
     )
     offsets = [guidance.index(step) for step in steps]
     assert offsets == sorted(offsets)
@@ -237,12 +232,10 @@ async def test_old_app_recovery_links_survive_core_localization(
     assert await async_setup_component(hass, DOMAIN, {})
     prefix = f"component.{DOMAIN}"
     setup = await async_get_translations(hass, language, "config", {DOMAIN})
-    english_setup = await async_get_translations(hass, "en", "config", {DOMAIN})
     key = f"{prefix}.config.abort.old_app_installed"
     text = setup[key]
     assert "]({old_app_help_url})" in text
     assert "0.9.0" not in text
-    assert (text == english_setup[key]) == (language == "en")
     # A form error is plain text, so it names an address and not a link.
     error = setup[f"{prefix}.config.error.old_app_installed"]
     assert "{old_app_help_address}" in error

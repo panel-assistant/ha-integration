@@ -1046,9 +1046,8 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
         ):
             raise _update_error(
                 "old_app_needs_090",
-                "This panel still runs the old app: follow its Repair to export "
-                "settings, uninstall the old app, add the panel again, import "
-                "settings and sign in again",
+                "This panel still runs the old app: follow its Repair to uninstall "
+                "the old app and add the panel again",
             )
         if paired_session_required(entry) and not session_manages(
             async_get_sessions(self.hass).get(self._entry_id)

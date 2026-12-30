@@ -19,7 +19,7 @@ from .const import DOMAIN, help_url
 from .ha_url import DATA_INSTANCE_ID, _connection_origin
 from .identity_records import _panel_did
 from .issue_ids import async_clear_foreign_ha_issue, foreign_ha_issue_id
-from .panel_names import panel_display_name, sidebar_url
+from .panel_names import panel_display_name
 from .release import strict_json_hooks
 from .transport_binding import async_binding_request
 
@@ -119,8 +119,8 @@ def async_raise_foreign_ha_issue(
         translation_key="another_home_assistant",
         learn_more_url=help_url("repair", issue="another_home_assistant"),
         translation_placeholders={
+            "learn_more_url": help_url("repair", issue="another_home_assistant"),
             "panel": panel_display_name(hass, entry),
-            "configure_url": sidebar_url(entry.entry_id, "configure", "cfg-ha_url"),
         },
         data={"entry_id": entry.entry_id, _ISSUE_DATA_ADDRESS: address},
     )

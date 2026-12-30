@@ -793,11 +793,7 @@ async def test_android_8_panel_on_tls_1_3_only_ha_gets_app_update_repair(
     )
     assert "alpha needs an app update to connect to Home Assistant" in text
     assert "TLS 1.3" in text
-    install_url = f"{entry.runtime_data.coordinator.client.address.base_url}/install"
-    assert install_url in text
-    assert "https://panel-assistant.io/go/release-notes?" in text
-    assert "root or the root helper" in text
-    assert "adb install -r" in text
+    assert "Ask the developer" in text
     assert "usb or network adb installer" not in text.lower()
     assert "ssl_profile" not in text.lower()
     assert "intermediate" not in text.lower()
