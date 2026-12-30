@@ -763,6 +763,10 @@ def _hold(session: EmbedSession, status: int | None) -> web.Response:
 # The sidebar takes it only from its own frame's window, so the tab follows the
 # frame's own navigation and a load of the link from anywhere else moves
 # nothing in the administrator's sidebar.
+#
+# The page also answers when its sidebar asks, at a load of the frame, whether a
+# page is there: WebKit fires that load for a jump to a card on the same page,
+# which loads no document to say so. The answer carries the question's number.
 def _ready_script(page: str | None) -> bytes:
     message: dict[str, str] = {"type": "panel-assistant-ready"}
     if page is not None:
@@ -770,7 +774,9 @@ def _ready_script(page: str | None) -> bytes:
     return (
         b'<script>addEventListener("load",function(){parent.postMessage('
         + json.dumps(message, separators=(",", ":")).encode()
-        + b',"*")})</script>'
+        + b',"*")});addEventListener("message",function(e){'
+        b'if(e.source===parent&&parent!==window&&e.data&&e.data.type==="panel-assistant-here")'
+        b'parent.postMessage({type:"panel-assistant-here",load:e.data.load},"*")})</script>'
     )
 
 

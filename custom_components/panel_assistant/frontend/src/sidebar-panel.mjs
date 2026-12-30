@@ -38,6 +38,9 @@ const MOVE_TYPE = 'panel-assistant-move';
 const MOVES_TYPE = 'panel-assistant-moves';
 // A served page's link to a tab of All panels, such as Configure's "Change in All panels".
 const OPEN_ALL_TYPE = 'panel-assistant-open-all';
+// The sidebar asks at each load of the frame, by the load's number, and the page there answers with that number:
+// WebKit fires the frame's load for a jump to a card on the page already shown, which says no word of its own.
+const HERE_TYPE = 'panel-assistant-here';
 // A frame document that has loaded and said neither (an error status, a network error page) is a
 // failed open, not a slow one. Its word can follow its load (WebKit); this long it may lag.
 const SILENT_MS = 2000;
@@ -95,11 +98,13 @@ export class PanelAssistantSidebar extends HTMLElement {
     const frame = this.shadowRoot.querySelector('#frame');
     if (event.currentTarget !== frame || !frame.getAttribute('src')) return;
     const load = ++this.#frameLoads;
+    this.#relay.post({ type: HERE_TYPE, load });
     this.#failUnless(() => this.#frameWords >= load, SILENT_MS);
   };
   #configView = new ConfigView();
-  // Each document the frame loads posts one word (ready or wait); loads that outnumber words
-  // mean a document said nothing. Both count from the frame's last clear.
+  // Each document the frame loads posts one word (ready or wait), and a page's answer makes up for a load
+  // that brought no document; loads that still outnumber words mean a document said nothing. Both count
+  // from the frame's last clear.
   #frameLoads = 0; #frameWords = 0;
   #onMessage = event => {
     const frame = this.shadowRoot.querySelector('#frame');
@@ -121,6 +126,10 @@ export class PanelAssistantSidebar extends HTMLElement {
       session.page = this.#servedPage = page;
       session.anchor = anchor;
       navigate(panelRoute(session.entryId, page, anchor));
+    } else if (kind === HERE_TYPE && event.source && event.source === frame.contentWindow) {
+      // Never one word more: a surplus would hide the next page that says nothing.
+      const { load } = event.data;
+      if (load <= this.#frameLoads) this.#frameWords = Math.max(this.#frameWords, load);
     } else if (kind === OPEN_ALL_TYPE && event.source && event.source === frame.contentWindow && ALL_TABS.includes(event.data.tab)) {
       navigate(allTabPath(event.data.tab));
     } else if ((kind === WAIT_TYPE || kind === READY_TYPE) && event.source && event.source === frame.contentWindow) {

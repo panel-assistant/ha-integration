@@ -91,6 +91,47 @@ test('switching to a panel whose page says nothing shows the retrying failure, a
   assert.equal($('#loading').hidden, true);
 });
 
+// WebKit fires the frame's load for a jump to a card on the page already shown, and that page says no second word.
+const asked = frame => frame.contentWindow.posted.map(([message]) => message).filter(message => message.type === 'panel-assistant-here');
+async function shownPage(t) {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { $, subs } = await mount(fakeHass());
+  const frame = $('#frame');
+  frame.contentWindow = frameWindow();
+  subs[0].callback({ kind: 'opened', url: url(TOKEN) });
+  frame.fire('load');
+  fromWindow(frame.contentWindow, { type: 'panel-assistant-ready' });
+  assert.deepEqual(asked(frame), [{ type: 'panel-assistant-here', load: 1 }]);
+  fromWindow(frame.contentWindow, asked(frame)[0]);
+  return { $, frame };
+}
+
+test('a load that brings no new document keeps the page that answers', async t => {
+  const { $, frame } = await shownPage(t);
+  for (let jump = 0; jump < 2; jump++) {
+    frame.fire('load');
+    fromWindow(frame.contentWindow, asked(frame).at(-1));
+    t.mock.timers.tick(150_000);
+    assert.equal(frame.hidden, false);
+    assert.equal($('#failure').hidden, true);
+  }
+});
+
+for (const [name, answer] of [
+  ['no answer', () => {}],
+  ['an answer from another window', () => fromWindow(frameWindow(), { type: 'panel-assistant-here', load: 2 })],
+  ['a late answer from the page before', frame => fromWindow(frame.contentWindow, { type: 'panel-assistant-here', load: 1 })],
+  ['an answer without a number', frame => fromWindow(frame.contentWindow, { type: 'panel-assistant-here' })],
+  ['an answer to a question not asked', frame => fromWindow(frame.contentWindow, { type: 'panel-assistant-here', load: 9 })],
+]) test(`a page that fails after one that answered shows the failure: ${name}`, async t => {
+  const { $, frame } = await shownPage(t);
+  frame.fire('load');
+  answer(frame);
+  t.mock.timers.tick(2000);
+  assert.equal(frame.getAttribute('src'), null);
+  assert.equal($('#failure').hidden, false);
+});
+
 test('a panel left before its silent page fails opens the next panel undisturbed', async t => {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const { $, subs } = await mount(fakeHass({ panels: [row('left'), row('next')] }));

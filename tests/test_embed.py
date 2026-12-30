@@ -1076,7 +1076,12 @@ async def test_a_page_comes_over_the_session_with_its_base_rewritten(
             # The failure page's own style, which this bundle does not have.
             "<style></style>"
             '<script>addEventListener("load",function(){'
-            'parent.postMessage({"type":"panel-assistant-ready","page":""},"*")})</script>'
+            'parent.postMessage({"type":"panel-assistant-ready","page":""},"*")});'
+            # Its own sidebar asks at each load of the frame; the page there answers.
+            'addEventListener("message",function(e){'
+            "if(e.source===parent&&parent!==window&&e.data"
+            '&&e.data.type==="panel-assistant-here")'
+            'parent.postMessage({type:"panel-assistant-here",load:e.data.load},"*")})</script>'
         )
         + embed._move_script(url.rstrip("/")).decode()
     )
