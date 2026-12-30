@@ -225,11 +225,16 @@ async def _async_move(
     ):
         raise ReplaceRefusedError(REASON_BUSY)
     refuse = {*place.data.get(CONF_REPLACED, {}).get("refuse", ()), former} - {did}
+    replaced: dict[str, Any] = {"refuse": sorted(refuse), "undo": undo}
+    # The inherited name belongs to the entry until the panel accepts it.
+    # Never write an owner alias into a separately saved device registry.
+    if pending := move.pop("name", data.get(CONF_REPLACED, {}).get("name")):
+        replaced["name"] = pending
     moved = {
         **{key: place.data[key] for key in (CONF_NOTIFY_SLUG,) if key in place.data},
         **data,
         CONF_PREVIOUS_IDENTITY: former,
-        CONF_REPLACED: {"refuse": sorted(refuse), "undo": undo},
+        CONF_REPLACED: replaced,
         CONF_MOVE: {**move, "sign_in": place.data.get(CONF_LOCAL_ACCOUNT_REFRESH_ID)},
     }
 
@@ -315,8 +320,11 @@ async def async_finish_identity(hass: HomeAssistant, entry: ConfigEntry) -> bool
     # The former panel's radio and hand-chosen hardware profile are its own.
     async_get_bluetooth_proxies(hass).remove(entry.entry_id)
     await _async_leave_profile(hass, entry, did)
-    if "name" in move:
-        _keep_name(hass, entry, move["name"])
+    if "undone" not in move:
+        # Restore the device before bringing back any deleted entities.
+        dr.async_get(hass).async_get_or_create(
+            config_entry_id=entry.entry_id, identifiers={(DOMAIN, entry.entry_id)}
+        )
     _move_deleted_rows(hass, entry, did, move)
     if not reconcile_identity(hass, entry):
         return False
@@ -379,21 +387,6 @@ def _note(hass: HomeAssistant, entry: ConfigEntry, **done: Any) -> None:
     """Add to what the entry says of its unfinished move."""
     move = {**entry.data[CONF_MOVE], **done}
     hass.config_entries.async_update_entry(entry, data={**entry.data, CONF_MOVE: move})
-
-
-@callback
-def _keep_name(hass: HomeAssistant, entry: ConfigEntry, name: str) -> None:
-    """Have the new panel go by the name the owner knew the former one by.
-
-    A device goes by what its panel calls itself until it is renamed in Home
-    Assistant, and a new panel calls itself something else.
-    """
-    devices = dr.async_get(hass)
-    device = devices.async_get_or_create(
-        config_entry_id=entry.entry_id, identifiers={(DOMAIN, entry.entry_id)}
-    )
-    if device.name_by_user is None:
-        devices.async_update_device(device.id, name_by_user=name)
 
 
 @callback
