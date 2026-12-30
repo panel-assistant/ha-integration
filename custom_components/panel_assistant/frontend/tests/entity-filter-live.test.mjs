@@ -196,6 +196,19 @@ test('a refresh that finds the analysis gone says so instead of keeping the last
   assert.equal($('#ef-status').textContent, messages.unavailable);
 });
 
+test('a refresh that brings someone else\'s change no longer says the last choice was saved', async () => {
+  const current = live(); const { $ } = current; current.view.show(); await settle();
+  const messages = frontendMessages('entityFilter', 'en');
+  changeMode($, 'sensor.future', 'pinned'); await settle();
+  current.feeds[0].hint(); await settle();
+  assert.equal($('#ef-status').textContent, messages.saved, 'the refresh the save itself causes keeps it');
+  const doc = current.get('lovelace'); const row = doc.entities.find(entity => entity.entity_id === 'sensor.future');
+  Object.assign(row, { pinned: false, manual: null }); doc.edit_revision++; doc.revision++;
+  current.feeds[0].hint(); await settle();
+  assert.equal(mode($, 'sensor.future').value, 'automatic');
+  assert.equal($('#ef-status').textContent, messages.refreshed);
+});
+
 test('a choice made while someone else\'s change is being read is refused without emptying the page', async () => {
   const current = live(); const { $ } = current; current.view.show(); await settle();
   const gate = deferred(); let held = 0;

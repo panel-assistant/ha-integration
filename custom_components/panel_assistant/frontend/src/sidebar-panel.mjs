@@ -407,9 +407,11 @@ export class PanelAssistantSidebar extends HTMLElement {
     // the same session. The browser's own traversal may also restore the old frame's earlier document (Chromium
     // does); a fresh, newly named frame is one load that no history entry can reach.
     const session = this.#session;
+    const [page, anchor = ''] = target.suffix.split('#');
+    // The route of a move this sidebar made itself has nothing left to do.
+    if (target.entryId === this.#selected && ['open', 'opening'].includes(session?.state)
+      && page === session.page && anchor === (session.anchor ?? '')) return;
     if (target.entryId === this.#selected && session?.state === 'open') {
-      const [page, anchor = ''] = target.suffix.split('#');
-      if (page === session.page && anchor === (session.anchor ?? '')) return;
       this.#relay.end(true);
       this.#clearFrame();
       this.#load(session, target.suffix);
@@ -421,8 +423,10 @@ export class PanelAssistantSidebar extends HTMLElement {
     // The route decides the page now, also when it names none.
     if (target.entryId === this.#selected && session) session.page = undefined;
     if (target.entryId === this.#selected && session?.state === 'opening') {
-      // The open under way takes the route's page (a move this sidebar made already set it).
+      // The open under way takes the route's page. A resumed session may come back at the same address, which
+      // would keep the page its frame still shows.
       this.#deepLink = target.suffix ? target : null;
+      if (this.#frameUrl) this.#clearFrame();
       return;
     }
     this.#deepLink = target.suffix ? target : null;

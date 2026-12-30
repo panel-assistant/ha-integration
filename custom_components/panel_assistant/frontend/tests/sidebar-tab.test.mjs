@@ -138,7 +138,7 @@ test('Back to the first page while the panel restarts wins over the page that wa
   assert.equal($('#frame').getAttribute('src'), url(TOKEN2));
 });
 
-for (const state of ['refused', 'given a new address']) {
+for (const state of ['refused', 'given a new address', 'given the same address']) {
   test(`Back to the first page wins over the open page while a reconnect is ${state}`, async t => {
     store.clear();
     const hass = fakeHass();
@@ -155,7 +155,8 @@ for (const state of ['refused', 'given a new address']) {
     hass.connection.subscribeMessage = subscribe;
     panel.route = { path: '/one' }; await tick();
     if (state === 'refused') await retry();
-    subs.at(-1).callback({ kind: 'opened', url: url(TOKEN2) });
-    assert.equal($('#frame').getAttribute('src'), url(TOKEN2));
+    const token = state === 'given the same address' ? TOKEN : TOKEN2;
+    subs.at(-1).callback({ kind: 'opened', url: url(token) });
+    assert.equal($('#frame').getAttribute('src'), url(token));
   });
 }

@@ -379,14 +379,20 @@ export class EntityFilter {
         listOffset = reply.documents.next_offset;
       } while (listOffset !== null);
       this.#dashboards = dashboards;
-      const shown = this.#dashboard;
+      const chosen = this.#dashboard;
       this.#dashboard = dashboards.some(row => row.dashboard === this.#dashboard) ? this.#dashboard : dashboards[0]?.dashboard ?? '';
-      if (this.#dashboard !== shown) { this.#selected.clear(); this.#doc = null; }
+      if (this.#dashboard !== chosen) { this.#selected.clear(); this.#doc = null; }
       if (this.#dashboard) {
-        // A refresh of the dashboard already shown leaves the last action's result alone, unless its analysis came or went.
-        const analyzed = this.#doc?.document.analysis_available;
+        // A refresh of the dashboard already shown leaves the last action's result alone, unless its analysis came or
+        // went, or a later change was stored, which can undo what a success promised.
+        const shown = this.#doc?.document;
         await this.#read(generation, this.#dashboard, offset, findingsOffset, {}, true);
-        if (this.#current(generation)) { fresh = true; if (this.#doc.document.analysis_available !== analyzed) this.#result = { kind: 'ok', key: 'refreshed' }; }
+        if (this.#current(generation)) {
+          fresh = true;
+          const read = this.#doc.document;
+          const same = shown?.incarnation === read.incarnation && shown.edit_revision === read.edit_revision;
+          if (shown?.analysis_available !== read.analysis_available || (!same && this.#result?.kind !== 'error')) this.#result = { kind: 'ok', key: 'refreshed' };
+        }
       } else this.#result = { kind: 'error', key: unavailable ? 'unavailable' : 'noDashboards' };
     } catch (error) { if (this.#current(generation)) this.#readFailure(error); }
     finally {

@@ -12672,11 +12672,15 @@ var nn = 50, rn = "/* Findings: a set's explanation reads like the card's own no
 			this.#r = e;
 			let s = this.#i;
 			if (this.#i = e.some((e) => e.dashboard === this.#i) ? this.#i : e[0]?.dashboard ?? "", this.#i !== s && (this.#y.clear(), this.#a = null), this.#i) {
-				let e = this.#a?.document.analysis_available;
-				await this.#G(t, this.#i, n, r, {}, !0), this.#P(t) && (i = !0, this.#a.document.analysis_available !== e && (this.#l = {
-					kind: "ok",
-					key: "refreshed"
-				}));
+				let e = this.#a?.document;
+				if (await this.#G(t, this.#i, n, r, {}, !0), this.#P(t)) {
+					i = !0;
+					let t = this.#a.document, n = e?.incarnation === t.incarnation && e.edit_revision === t.edit_revision;
+					(e?.analysis_available !== t.analysis_available || !n && this.#l?.kind !== "error") && (this.#l = {
+						kind: "ok",
+						key: "refreshed"
+					});
+				}
 			} else this.#l = {
 				kind: "error",
 				key: o ? "unavailable" : "noDashboards"
@@ -16699,12 +16703,8 @@ var ea = 0, ta = () => `panel-assistant-${++ea}`, na = class extends HTMLElement
 			this.#u !== "all" || e !== this.#C ? this.#G(e, t) : t && history.replaceState(history.state, "", ai(e));
 			return;
 		}
-		let r = this.#p;
-		if (n.entryId === this.#u && r?.state === "open") {
-			let [e, t = ""] = n.suffix.split("#");
-			if (e === r.page && t === (r.anchor ?? "")) return;
-			this.#v.end(!0), this.#ne(), this.#te(r, n.suffix), this.#S = e, r.anchor = t, this.#ae();
-		} else n.entryId === this.#u && r && (r.page = void 0), n.entryId === this.#u && r?.state === "opening" ? this.#d = n.suffix ? n : null : (this.#d = n.suffix ? n : null, this.#W(n.entryId));
+		let r = this.#p, [i, a = ""] = n.suffix.split("#");
+		n.entryId === this.#u && ["open", "opening"].includes(r?.state) && i === r.page && a === (r.anchor ?? "") || (n.entryId === this.#u && r?.state === "open" ? (this.#v.end(!0), this.#ne(), this.#te(r, n.suffix), this.#S = i, r.anchor = a, this.#ae()) : (n.entryId === this.#u && r && (r.page = void 0), n.entryId === this.#u && r?.state === "opening" ? (this.#d = n.suffix ? n : null, this.#f && this.#ne()) : (this.#d = n.suffix ? n : null, this.#W(n.entryId))));
 	}
 	get narrow() {
 		return this.#i;
