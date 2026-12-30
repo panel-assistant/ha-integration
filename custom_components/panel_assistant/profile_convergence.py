@@ -12,7 +12,7 @@ import json
 import logging
 from collections.abc import Awaitable, Callable
 from copy import deepcopy
-from typing import Any, Final, Protocol
+from typing import Any, Final, Literal, Protocol
 
 import yaml  # type: ignore[import-untyped]
 from homeassistant.core import HomeAssistant, callback
@@ -73,8 +73,8 @@ class ProfileIntentLibrary(Protocol):
 
     async def async_follow_recover(
         self, entry_id: str, catalog: dict[str, Any], receipt: dict[str, Any] | None
-    ) -> bool | None:
-        """Recover a settled native selection or signal a pending cleared intent."""
+    ) -> bool | Literal["await_library"] | None:
+        """True retries native work. An unknown bundled pin waits for the library."""
 
     async def async_follow_sequence(
         self, entry_id: str, intent_id: str, minimum: int
@@ -531,6 +531,8 @@ class ProfileConvergence:
                 waiting = await self._library.async_follow_recover(
                     entry_id, catalog, _receipt(data.get("receipt"))
                 )
+                if waiting == "await_library":
+                    return
                 if waiting:
                     self._retry(entry_id)
                     return

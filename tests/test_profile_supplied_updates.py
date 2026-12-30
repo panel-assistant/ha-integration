@@ -14,7 +14,10 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.panel_assistant import profile_library, runtime
 from custom_components.panel_assistant.const import DOMAIN
-from custom_components.panel_assistant.device_profiles import async_get_profile_library
+from custom_components.panel_assistant.device_profiles import (
+    DATA_PROFILES,
+    async_get_profile_library,
+)
 from custom_components.panel_assistant.profile_convergence import (
     ProfileConvergence,
     async_get_profile_convergence,
@@ -1303,4 +1306,269 @@ async def test_native_pin_committed_before_ha_receipt_requires_exact_ownership(
             entry.entry_id
         )
     finally:
+        await worker.async_stop()
+
+
+@pytest.mark.parametrize(
+    "scenario",
+    [
+        "same-profile-file",
+        "changed-profile-file",
+        "app-updated-first",
+        "real-rollback",
+        "new-type",
+    ],
+)
+@pytest.mark.parametrize("scope", ["panel", "type"])
+async def test_chosen_builtin_profile_stays_up_to_date_after_an_app_update(
+    hass: HomeAssistant,
+    admin: Any,
+    entry: MockConfigEntry,
+    live: SessionPanel,
+    native: NativeProfiles,
+    monkeypatch: pytest.MonkeyPatch,
+    hass_ws_client: WsClientFactory,
+    hass_client: Any,
+    hass_read_only_user: Any,
+    hass_read_only_access_token: str,
+    session_panels: list[SessionPanel],
+    scope: str,
+    scenario: str,
+) -> None:
+    """The app moves a pinned built-in to its new revision; nothing was rolled back."""
+    await stop_setup_worker(hass)
+    profiles = await async_get_profile_library(hass)
+    stock = supplied(profiles)
+    generic = supplied(profiles, "generic")
+    profile_changed = scenario != "same-profile-file"
+    available = scenario not in {"app-updated-first", "new-type"}
+    target = entry.entry_id if scope == "panel" else stock["ref"]["id"]
+    native.status = catalog(stock)
+    native.status["activation"]["generation"] = 1
+    shipped = (
+        _profile(stock["yaml"] + "\n# Next app release\n", "stock")
+        if profile_changed
+        else stock
+    )
+    receipt_generation = 0
+
+    async def apply(event: dict[str, Any]) -> dict[str, Any]:
+        """Pin bundled bytes as the app does; a new selection waits for a restart."""
+        nonlocal receipt_generation
+        args = deepcopy(event["args"])
+        native.applies.append(args)
+        ref = next(
+            p["ref"] for p in (stock, shipped, generic) if p["yaml"] == args["body"]
+        )
+        selection = {"mode": "pinned", "ref": ref}
+        restart = native.status["selection"] != selection
+        if restart:
+            native.status["selection"] = selection
+            native.status["activation"]["generation"] += 1
+            native.status["activation"]["state"] = "pending"
+            native.status["catalog_revision"] += 1
+        receipt_generation = native.status["activation"]["generation"]
+        native.receipt = {
+            **{k: args[k] for k in ("assignment_id", "intent_id", "sequence")},
+            "ref": ref,
+            "state": "pending" if restart else "applied",
+        }
+        return native.result()
+
+    async def managed_status(event: dict[str, Any]) -> dict[str, Any]:
+        """Settle the receipt against what runs, as the app does on every read."""
+        receipt = native.receipt
+        if receipt is not None and receipt["state"] in {"pending", "applied"}:
+            activation = native.status["activation"]
+            if activation["generation"] != receipt_generation:
+                receipt.update(state="rolled_back", error="activation-superseded")
+            elif activation["state"] == "active":
+                receipt["state"] = "applied"
+        return await native.read(event)
+
+    def serve(panel: SessionPanel) -> None:
+        native.serve(panel)
+        panel.answers["profiles.managed_apply"] = apply
+        panel.answers["profiles.managed_status"] = managed_status
+
+    async def reconnect(version: str, version_code: int) -> SessionPanel:
+        connected = await _connect_panel(
+            hass,
+            hass_ws_client,
+            hass_client,
+            session_panels,
+            entry,
+            hass_read_only_user.id,
+            hass_read_only_access_token,
+            {
+                **HELLO,
+                "app": {
+                    **HELLO["app"],
+                    "version": version,
+                    "version_code": version_code,
+                },
+                "managed_profiles": {"version": 1},
+            },
+        )
+        serve(connected)
+        await hass.async_block_till_done(wait_background_tasks=True)
+        return connected
+
+    async def row() -> dict[str, Any]:
+        """What the Profiles page is told about this panel."""
+        panels = (await _ok(admin, "list"))["panels"]
+        status = next(
+            p["convergence"] for p in panels if p["entry_id"] == entry.entry_id
+        )
+        return {
+            "state": status["state"],
+            "error": status.get("error"),
+            "source": status["source"],
+            "wanted": status["desired_ref"]["revision"][:8],
+            "runs": status["applied_ref"]["revision"][:8],
+        }
+
+    def up_to_date(revision: str) -> dict[str, Any]:
+        return {
+            "state": "applied",
+            "error": None,
+            "source": scope,
+            "wanted": revision[:8],
+            "runs": revision[:8],
+        }
+
+    serve(live)
+    worker = ProfileConvergence(hass, profiles)
+    unsubscribe = profiles.async_listen(worker.changed)
+
+    async def reload_library(panel: SessionPanel, updated: bool) -> None:
+        nonlocal worker, unsubscribe
+        await panel.ws.close()
+        await hass.async_block_till_done(wait_background_tasks=True)
+        unsubscribe()
+        await worker.async_stop()
+        library_files = [
+            shipped if updated and p["key"] == stock["key"] else p
+            for p in profile_library._stock()
+        ]
+        monkeypatch.setattr(profile_library, "_stock", lambda: library_files)
+        profiles = ProfileLibrary(hass)
+        await profiles.async_load()
+        hass.data[DOMAIN][DATA_PROFILES] = profiles
+        worker = ProfileConvergence(hass, profiles)
+        unsubscribe = profiles.async_listen(worker.changed)
+        await worker.async_start()
+
+    try:
+        await worker.async_start()
+        await hass.async_block_till_done(wait_background_tasks=True)
+
+        # The owner chooses the built-in profile by name; the panel restarts on it.
+        await _ok(
+            admin,
+            "assign",
+            scope=scope,
+            target=target,
+            key=stock["key"],
+            expected_generation=(await _ok(admin, "list"))["generation"],
+        )
+        await hass.async_block_till_done(wait_background_tasks=True)
+        await live.ws.close()
+        await hass.async_block_till_done(wait_background_tasks=True)
+        native.status["activation"]["state"] = "active"
+        native.status["catalog_revision"] += 1
+        panel = await reconnect("1.1.0-rc1", 93280)
+        assert await row() == up_to_date(stock["ref"]["revision"])
+
+        # Home Assistant may get the new file before the app update.
+        await reload_library(panel, available)
+        panel = await reconnect("1.1.0-rc1", 93280)
+        assert await row() == up_to_date(stock["ref"]["revision"])
+
+        # The app update. If the pinned built-in's file changed, the app pins and
+        # runs the new revision as a new activation, and keeps the old one listed
+        # for rollback. It does not touch the managed receipt.
+        await panel.ws.close()
+        await hass.async_block_till_done(wait_background_tasks=True)
+        if profile_changed:
+            summary = {**native.status["active"], "ref": shipped["ref"]}
+            native.status["profiles"].append(deepcopy(summary))
+            native.status["selection"] = {"mode": "pinned", "ref": shipped["ref"]}
+            native.status["active"] = summary
+            native.status["activation"]["generation"] += 1
+            native.status["catalog_revision"] += 2
+        if scenario == "new-type":
+            # The new app also changes which type matches this panel.
+            await _ok(
+                admin,
+                "assign",
+                scope="type",
+                target="generic",
+                key=generic["key"],
+                expected_generation=(await _ok(admin, "list"))["generation"],
+            )
+            for item in native.status["profiles"]:
+                item["matches_this_device"] = False
+            native.status["active"]["matches_this_device"] = False
+            native.status["profiles"].extend(catalog(generic)["profiles"])
+        if scenario == "real-rollback":
+            # A real rollback restores the old pin. The same generation change
+            # supersedes its receipt, but the activation reports the rollback.
+            native.status["selection"]["ref"] = stock["ref"]
+            native.status["active"]["ref"] = stock["ref"]
+            native.status["activation"]["state"] = "rolled_back"
+            await reconnect("1.1.0-rc2", 93281)
+            failed = await row()
+            assert failed["state"] == "rolled_back"
+            assert failed["error"] == "activation-superseded"
+            return
+        panel = await reconnect("1.1.0-rc2", 93281)
+        if scenario == "new-type" and scope == "type":
+            # The obsolete type must not delay the new choice until another poll.
+            assert (await row())["wanted"] == generic["ref"]["revision"][:8]
+            assert native.applies[-1]["body"] == generic["yaml"]
+            return
+        assert native.status["active"]["ref"] == shipped["ref"]
+        if not available:
+            assert await row() == {
+                **up_to_date(stock["ref"]["revision"]),
+                "state": "pending",
+                "runs": shipped["ref"]["revision"][:8],
+            }
+            assert native.status["selection"]["ref"] == shipped["ref"]
+
+            # The next Home Assistant start brings the same file as the app.
+            await reload_library(panel, True)
+            panel = await reconnect("1.1.0-rc2", 93281)
+        assert await row() == up_to_date(shipped["ref"]["revision"])
+        # The next start keeps this panel on the revision it accepted.
+        await reload_library(panel, True)
+        await reconnect("1.1.0-rc2", 93281)
+        assert await row() == up_to_date(shipped["ref"]["revision"])
+        # A panel may move ahead of others that use the same type choice.
+        assignments = (await _ok(admin, "list"))["assignments"]
+        assert [
+            (a["scope"], a["target"], a["key"])
+            for a in assignments
+            if a["target"] != "generic"
+        ] == [(scope, target, shipped["key"] if scope == "panel" else stock["key"])]
+        if scope == "type" and profile_changed:
+            library_now = await async_get_profile_library(hass)
+            peer = library_now.desired("other", catalog(stock))
+            assert peer["profile"]["key"] == stock["key"]
+
+            # The owner can still change the whole type and change it back.
+            await worker.async_stop()
+            for revision in (shipped, stock):
+                await _ok(
+                    admin,
+                    "assign",
+                    scope="type",
+                    target=target,
+                    key=revision["key"],
+                    expected_generation=(await _ok(admin, "list"))["generation"],
+                )
+                assert (await row())["wanted"] == revision["ref"]["revision"][:8]
+    finally:
+        unsubscribe()
         await worker.async_stop()

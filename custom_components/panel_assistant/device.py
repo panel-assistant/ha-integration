@@ -9,6 +9,7 @@ from __future__ import annotations
 import asyncio
 import logging
 from collections.abc import Callable
+from functools import partial
 from typing import TYPE_CHECKING, Any, cast
 
 from homeassistant.config_entries import ConfigEntry
@@ -20,13 +21,15 @@ from homeassistant.helpers.device_registry import DeviceInfo
 
 from .client import PanelHealth
 from .const import CONF_INSTALL_AREA_PENDING, DOMAIN
+from .identity_records import CONF_REPLACED
 from .panel_names import sidebar_url
 from .runtime import PanelSnapshot
-from .transport_protocol import MANAGE_SETTINGS
+from .transport_protocol import MANAGE_SETTINGS, OUTCOME_APPLIED
 from .transport_sessions import async_get_sessions, async_manage, session_manages
 
 if TYPE_CHECKING:
     from .coordinator import HaPaneldDataUpdateCoordinator
+    from .transport_sessions import CommandOutcome
 
 
 _LOGGER = logging.getLogger(__name__)
@@ -193,11 +196,28 @@ def async_refresh_panel_device(
             _settle_install_area(hass, entry)
     if reported_name:
         updates["name"] = reported_name
+    if entry is not None and (pending := entry.data.get(CONF_REPLACED, {}).get("name")):
+        if reported_name == pending or device.name_by_user is not None:
+            _settle_replacement_name(hass, entry)
+        else:
+            # The replacement may not yet have a session to receive its name.
+            updates["name"] = pending
     # Replace, rather than merge, only a stated and changed connection set.
     # Core announces even an unchanged replacement to every dashboard.
     if "connections" in fields and fields["connections"] != device.connections:
         updates["new_connections"] = fields["connections"]
     registry.async_update_device(device.id, **updates)
+
+
+@callback
+def _settle_replacement_name(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """The panel adopted the name or the owner edited it in Home Assistant."""
+    replaced = entry.data.get(CONF_REPLACED, {})
+    if "name" in replaced:
+        kept = {key: value for key, value in replaced.items() if key != "name"}
+        hass.config_entries.async_update_entry(
+            entry, data={**entry.data, CONF_REPLACED: kept}
+        )
 
 
 @callback
@@ -267,11 +287,10 @@ def async_settle_install_area_on_edit(
 def async_follow_panel_name(
     hass: HomeAssistant, entry: ConfigEntry, coordinator: HaPaneldDataUpdateCoordinator
 ) -> Callable[[], None]:
-    """Deliver explicit HA renames, including intent saved while disconnected.
+    """Deliver an owner rename or the name a replacement still needs to adopt.
 
-    The registry alias is the durable intent. Removing it withdraws pending
-    delivery; it never renames the panel to an invented fallback. A successful
-    setting response acknowledges app settings only, not a vendor UI rename.
+    An owner edit ends the inherited name. Clearing the alias then withdraws
+    delivery. A setting response does not confirm a vendor UI rename.
     """
     registry = dr.async_get(hass)
     task: asyncio.Task[None] | None = None
@@ -282,8 +301,23 @@ def async_follow_panel_name(
         device = registry.async_get_device_by_identifier(
             (DOMAIN, entry.entry_id), entry.entry_id
         )
-        name = device.name_by_user if device is not None else None
+        if device is None:
+            return None
+        name = device.name_by_user or entry.data.get(CONF_REPLACED, {}).get("name")
         return name if name and name.strip() else None
+
+    @callback
+    def answered(did: str, name: str, reply: CommandOutcome) -> None:
+        # The owner can rename the panel before the next poll. A late reply
+        # on the same session still confirms that the panel took this name.
+        if (
+            not closed
+            and reply.outcome == OUTCOME_APPLIED
+            and isinstance(reply.result, dict | None)
+            and entry.unique_id == did
+            and entry.data.get(CONF_REPLACED, {}).get("name") == name
+        ):
+            _settle_replacement_name(hass, entry)
 
     async def deliver() -> None:
         nonlocal attempted, task
@@ -306,7 +340,11 @@ def async_follow_panel_name(
                 attempted = key
                 try:
                     await async_manage(
-                        hass, session, MANAGE_SETTINGS, settings={"friendly_name": name}
+                        hass,
+                        session,
+                        MANAGE_SETTINGS,
+                        on_outcome=partial(answered, session.did, name),
+                        settings={"friendly_name": name},
                     )
                 except HomeAssistantError as err:
                     _LOGGER.warning(
@@ -347,6 +385,7 @@ def async_follow_panel_name(
             and device.config_entry_id == entry.entry_id
             and (DOMAIN, entry.entry_id) in device.identifiers
         ):
+            _settle_replacement_name(hass, entry)
             changed()
 
     unsubscribe_registry = hass.bus.async_listen(

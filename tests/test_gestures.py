@@ -748,6 +748,7 @@ async def test_before_the_first_hello_after_restart(
     chosen = "script:script.goodnight"
     view = (await _admin(hass, hass_ws_client, {"type": GET}))["result"]
     choices = {o["action"] for group in view["menu"] for o in group["options"]}
+    assert view["older"] == ([] if offered else [panel_display_name(hass, entry)])
     assert (chosen in choices) is offered
     reply = await _admin(
         hass, hass_ws_client, {"type": SET, "trigger": "two_up", "action": chosen}
@@ -786,6 +787,7 @@ async def test_card_with_a_pre_gesture_panel(
 
     async def check_card() -> None:
         view = (await _admin(hass, hass_ws_client, {"type": GET}))["result"]
+        assert view["older"] == [panel_display_name(hass, entry)]
         assert not any(group["options"] for group in view["menu"])
         # A card opened before this panel connected can still submit a choice.
         reply = await _admin(

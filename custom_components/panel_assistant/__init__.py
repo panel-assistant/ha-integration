@@ -73,7 +73,7 @@ from .gesture_actions import async_follow_gestures, async_setup_gestures
 from .ha_certificate import async_get_ha_certificates
 from .ha_facts import async_get_ha_facts
 from .ha_url import async_setup_connection_info
-from .identity_records import _panel_did
+from .identity_records import CONF_MOVE, _panel_did
 from .install_artifacts import register_feed_download_host
 from .install_executor import (
     async_get_install_executor,
@@ -638,7 +638,13 @@ async def _async_setup_entry(hass: HomeAssistant, entry: HaPaneldConfigEntry) ->
         # Core before 2026.11 uses a TypedDict and has no from_info method.
         registry.async_get_or_create(config_entry_id=entry.entry_id, **card())
 
+    loaded_id = entry.unique_id
+
     def refresh_card() -> None:
+        # A replacement changes the entry before unloading its old coordinator.
+        # Its last snapshot cannot confirm the new panel's name.
+        if entry.unique_id != loaded_id and CONF_MOVE in entry.data:
+            return
         async_refresh_panel_device(
             hass, entry.entry_id, card(), panel_reported_name(coordinator.data)
         )

@@ -503,7 +503,27 @@ async def test_a_panel_first_registered_while_silent_is_named_after_its_entry(
     assert device is not None
     assert device.name == "alpha"
 
-    assert (await _reload(hass, entry, status=_status_body(None))).name == "Alpha panel"
+    # The first live poll can also teach an address-only entry its identity.
+    assert entry.unique_id is None
+    health = replace(HEALTH, discovery_id="f" * 64)
+    with (
+        patch(
+            "custom_components.panel_assistant.client.HaPaneldClient.async_get_health",
+            AsyncMock(return_value=health),
+        ),
+        patch(
+            "custom_components.panel_assistant.client.HaPaneldClient.async_get_status",
+            AsyncMock(return_value=_status_body(None)),
+        ),
+    ):
+        await entry.runtime_data.coordinator.async_refresh()
+        await hass.async_block_till_done()
+    assert entry.unique_id == health.discovery_id
+    assert dr.async_get(hass).async_get(device.id).name == "Alpha panel"
+
+    assert (
+        await _reload(hass, entry, health=health, status=_status_body(None))
+    ).name == "Alpha panel"
 
 
 async def test_a_panel_without_hardware_facts_keeps_the_card_it_had(

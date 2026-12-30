@@ -3,7 +3,7 @@
 import PaneldGestureAnimation from './gesture-animation.mjs';
 import { element, option, showHelp } from './dom-build.mjs';
 import { keyedRows, setAttr, setHidden, setText } from './dom-update.mjs';
-import { formatFrontendMessage, frontendMessages } from './frontend-localization.mjs';
+import { formatFrontendMessage, formatFrontendPlural, frontendMessages } from './frontend-localization.mjs';
 
 const ERRORS = { panel_unavailable: 'gestureErrorPanel', gesture_reset_refused: 'gestureErrorRefused', gesture_unavailable: 'gestureErrorOldApp' };
 // A chosen action whose text is longer than this is also shown in full under the label, since the menu
@@ -22,6 +22,7 @@ export const GESTURES_CSS = `/* Gestures: one menu per row, cut short with an el
   .all .gesture-exceptions>li>span:nth-child(2){flex:1 1 auto}`;
 
 export const GESTURES_MARKUP = `<section class="card" id="gesture-card" hidden><h2 id="gesture-card-title"></h2>
+      <p id="gesture-older" class="vw-status" role="status" hidden></p>
       <div id="gesture-rows"></div>
       <div id="row-gesture-result" class="frow" hidden><p id="gesture-result" class="flabel muted" role="status" aria-live="polite"></p></div>
     </section>`;
@@ -159,6 +160,10 @@ export class GesturesCard {
     setAttr(this.#$('gesture-help-close'), 'aria-label', messages.close);
     setText(this.#$('gesture-help-close'), '×');
     if (!view) return;
+    const older = view.older ?? [];
+    setText(this.#$('gesture-older'), older.length
+      ? formatFrontendPlural(messages, 'rendererOlder', 'rendererOlderMany', older.length, { panels: older.join(', ') }) : '');
+    setHidden(this.#$('gesture-older'), older.length === 0);
     // Off: left to the dashboard (a panel that differs may say so). Nothing: caught and ignored.
     const texts = new Map([['none', messages.gestureOff], ['ignore', messages.gestureNothing]]);
     const ha = new Set();

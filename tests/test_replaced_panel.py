@@ -369,6 +369,30 @@ async def _choose_a_profile(home: Home, entry_id: str) -> ProfileLibrary:
     return library
 
 
+async def test_undo_keeps_the_name_a_replacement_has_yet_to_take(
+    home: Home, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    async def status(client: HaPaneldClient, **_: Any) -> PanelStatus:
+        name = "Kitchen wall" if client.address.host == BROKEN.address else "Factory"
+        return PanelStatus(0, 0, panel_assistant_device=PanelDevice(name=name))
+
+    monkeypatch.setattr(HaPaneldClient, "async_get_status", status)
+    entry_id, _ = await home.add(BROKEN)
+    home.switch_off(BROKEN)
+    await home.give(entry_id, FRESH)
+    await home.sign_in(FRESH, managed=False)
+    await home.saved(entry_id)
+    assert panel_display_name(home.hass, home.entry(entry_id)) == "Kitchen wall"
+    home.switch_off(FRESH)
+    await home.give(entry_id, THIRD)
+    await home.sign_in(THIRD, managed=False)
+    await home.saved(entry_id)
+    home.switch_on(FRESH)
+    await home.undo(entry_id)
+    await home.poll(entry_id)
+    assert panel_display_name(home.hass, home.entry(entry_id)) == "Kitchen wall"
+
+
 @LISTED_OR_DELETED
 async def test_a_panel_nobody_renamed_is_still_called_the_same(
     home: Home, deleted: bool, monkeypatch: pytest.MonkeyPatch
