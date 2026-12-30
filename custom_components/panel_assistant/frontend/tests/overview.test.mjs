@@ -629,6 +629,30 @@ for (const retry of [false, true]) {
   });
 }
 
+// The Shelly part of a card whose owner chose nothing, and what pressing its button sends.
+async function hidesShellyButtons(showing) {
+  const { $, hass, sub } = await open();
+  sub.callback({ panels: [card('shelly', { shelly_overlay: { preference: 'hidden', showing } })] });
+  const shelly = all(cardFor($, 'shelly')).find(node => node.children?.some(
+    child => child.tagName === 'select' && child.getAttribute('aria-label') === M.shellyButtons));
+  assert.equal(text(shelly).includes(M.shellyStillShowing), showing === true);
+  assert.equal(shelly.hidden, false);
+  // The menu already stands on Hidden, and a browser reports no change when the same option is chosen again.
+  assert.equal(shelly.children.find(node => node.tagName === 'select').value, 'hidden');
+  const action = shelly.children.find(node => node.tagName === 'button');
+  assert.equal(action.hidden, false, 'the card offers a way to hide the buttons');
+  action.fire('click');
+  await tick();
+  assert.deepEqual(hass.commands, [
+    { type: 'panel_assistant/overview/command', entry_id: 'shelly', channel: 'shelly_overlay', value: 'hidden' },
+  ]);
+}
+
+test('a card can hide Shelly\'s buttons when they are known to be showing', () => hidesShellyButtons(true));
+
+// A panel that never approved Home Assistant over ADB gives the quiet check no answer.
+test('a card can hide Shelly\'s buttons when Home Assistant could not check them', () => hidesShellyButtons(null));
+
 test('Shelly buttons control appears only on Shelly panels and asks for ADB approval only when needed', async () => {
   const { $, hass, sub } = await open();
   sub.callback({

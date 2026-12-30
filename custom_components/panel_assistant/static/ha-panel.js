@@ -13751,7 +13751,7 @@ var Jn = class {
 		this.#c !== c && (i.replaceChildren(...[["hidden", t.shellyHidden], ["shown", t.shellyShown]].map(([e, t]) => {
 			let n = J("option", null, t);
 			return n.value = e, n;
-		})), this.#c = c), !s && i.value !== e.preference && (i.value = e.preference), s && this.#u ? (F(a, !0), N(o, t.shellyAuthorizeWaiting)) : this.#l ? (F(a, !1), N(a, t.shellyAllowOnPanel), N(o, t.shellyAuthorizeNeeded)) : e.showing === !0 && e.preference !== "shown" ? (F(a, !1), N(a, t.shellyHideNow), N(o, this.#d ? t[this.#d] : t.shellyStillShowing)) : (F(a, !0), N(o, this.#d ? t[this.#d] : "")), F(o, !o.textContent);
+		})), this.#c = c), !s && i.value !== e.preference && (i.value = e.preference), s && this.#u ? (F(a, !0), N(o, t.shellyAuthorizeWaiting)) : this.#l ? (F(a, !1), N(a, t.shellyAllowOnPanel), N(o, t.shellyAuthorizeNeeded)) : e.showing !== !1 && e.preference !== "shown" ? (F(a, !1), N(a, t.shellyHideNow), N(o, this.#d ? t[this.#d] : e.showing ? t.shellyStillShowing : "")) : (F(a, !0), N(o, this.#d ? t[this.#d] : "")), F(o, !o.textContent);
 	}
 	update(e, t, n) {
 		this.#n = e, this.#v = t;

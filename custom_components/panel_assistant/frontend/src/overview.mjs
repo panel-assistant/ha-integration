@@ -779,10 +779,10 @@ class CardView {
       setHidden(shellyAction, false);
       setText(shellyAction, messages.shellyAllowOnPanel);
       setText(shellyDetail, messages.shellyAuthorizeNeeded);
-    } else if (view.showing === true && view.preference !== 'shown') {
+    } else if (view.showing !== false && view.preference !== 'shown') {
       setHidden(shellyAction, false);
       setText(shellyAction, messages.shellyHideNow);
-      setText(shellyDetail, this.#shellyError ? messages[this.#shellyError] : messages.shellyStillShowing);
+      setText(shellyDetail, this.#shellyError ? messages[this.#shellyError] : view.showing ? messages.shellyStillShowing : '');
     } else {
       setHidden(shellyAction, true);
       setText(shellyDetail, this.#shellyError ? messages[this.#shellyError] : '');
