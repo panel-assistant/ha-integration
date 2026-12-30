@@ -918,8 +918,9 @@ class PresenceSources:
 
             @callback
             def sensor_added(event: Event[EventStateChangedData]) -> None:
-                # An enabled sensor's first state comes when its integration
-                # reloads, long after the registry's quiet period.
+                # On older Cores (2026.9 and before) an enabled sensor's first
+                # state comes when its integration reloads, long after the
+                # registry's quiet period.
                 state = event.data["new_state"]
                 if state is not None and _device_class(state) in PRESENCE_CLASSES:
                     self.schedule_reproject()

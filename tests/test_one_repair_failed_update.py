@@ -2188,6 +2188,10 @@ async def test_finish_setting_up_works_once_an_older_build_replaced_the_wait(
     assert panel.visible() == set()
     assert not panel.owed()
 
+    # A later update that never reached the panel does not bring 1.0.9 back.
+    await panel.fails_before_delivery()
+    assert not await async_setup_update_pending(hass, entry_id, panel.health)
+
 
 @pytest.mark.parametrize(
     ("offered", "sent", "installs"),

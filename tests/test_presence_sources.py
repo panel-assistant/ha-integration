@@ -964,7 +964,11 @@ async def test_an_enabled_sensor_whose_first_state_comes_late_is_sent(
     _, kitchen = await _kitchen(hass, freezer, hass_admin_user.id)
     _sensor(hass, DOOR_MOTION, "zha", _motion_device(hass, kitchen.id, "door"))
     entities = er.async_get(hass)
-    entities.async_update_entity(DOOR_MOTION, disabled_by=er.RegistryEntryDisabler.USER)
+    entities.async_update_entity(
+        DOOR_MOTION,
+        disabled_by=er.RegistryEntryDisabler.USER,
+        original_device_class="motion",
+    )
     panel = await _connect(
         hass, hass_ws_client, hass_access_token, MANAGED, presence={"version": 1}
     )
@@ -972,7 +976,8 @@ async def test_an_enabled_sensor_whose_first_state_comes_late_is_sent(
     assert [source["entity_id"] for source in first["sources"]] == [MOTION]
 
     # Enabled: Home Assistant reloads its integration only 30 s later, so the
-    # registry's quiet period passes before the sensor has any state.
+    # registry's quiet period passes before the sensor has any state. A newer
+    # Core writes it as unavailable at once, which is sent first.
     entities.async_update_entity(DOOR_MOTION, disabled_by=None)
     freezer.tick(timedelta(seconds=3))
     async_fire_time_changed(hass)
@@ -984,12 +989,10 @@ async def test_an_enabled_sensor_whose_first_state_comes_late_is_sent(
     freezer.tick(timedelta(seconds=3))
     async_fire_time_changed(hass)
     await _settled(hass, lambda: False)
+    sent: list[list[tuple[str, bool]]] = []
     # This read is always answered, so a push that never came cannot hang here.
-    await _read(panel, kind="time")
-    assert _queued(panel), "the panel was not told"
-    enabled = await _push(hass, panel)
+    while (await _read(panel, kind="time")) and _queued(panel):
+        update = await _push(hass, panel)
+        sent.append([(s["entity_id"], s["available"]) for s in update["sources"]])
 
-    assert [(s["entity_id"], s["available"]) for s in enabled["sources"]] == [
-        (DOOR_MOTION, True),
-        (MOTION, True),
-    ]
+    assert sent[-1:] == [[(DOOR_MOTION, True), (MOTION, True)]]
