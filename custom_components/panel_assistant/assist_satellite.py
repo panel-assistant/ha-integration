@@ -595,6 +595,9 @@ class PanelAssistSatellite(AssistSatelliteEntity):
             run.ring = self._ring_stopped
         elif self._ring_stopped is not None:
             self._ring_stopped.set()
+        if self._run is not None:
+            # The turn this one cuts short leaves the room to it.
+            self._duck.end(follow_up=False)
         self._run = run
         self._reply_run = run
         self._reply_session = None
@@ -631,12 +634,16 @@ class PanelAssistSatellite(AssistSatelliteEntity):
                 if cancelled or left:
                     # A turn the panel left plays nothing more of its reply,
                     # even audio Home Assistant has not finished speaking.
-                    self._reply_run = None
+                    if self._reply_run is run:
+                        self._reply_run = None
                     reply.cancel()
                     await asyncio.wait({reply})
             run.send(self._end_event())
-            # A turn that speaks ends when its reply has played.
-            if cancelled or left or self.state != AssistSatelliteState.RESPONDING:
+            # A turn that speaks ends when its reply has played, and one that was
+            # cut short may end after the next has turned the room down.
+            if self._reply_run in (None, run) and (
+                cancelled or left or self.state != AssistSatelliteState.RESPONDING
+            ):
                 self._duck.end(
                     follow_up=self._continue_conversation and not (cancelled or left)
                 )

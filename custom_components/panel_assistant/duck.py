@@ -291,6 +291,8 @@ class RoomDuck:
                     return
                 if held.level is not None and not self._untouched(entity_id, held):
                     return
+                # As a turn begun since may have found it.
+                level = held.level
             data: dict[str, Any] = {ATTR_ENTITY_ID: entity_id}
             if level is None:
                 service, data[ATTR_MEDIA_VOLUME_MUTED] = SERVICE_VOLUME_MUTE, mute
