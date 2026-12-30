@@ -1,4 +1,4 @@
-"""A panel's camera, its screen, and the voice of a panel without a camera."""
+"""A panel's camera, its screen, and its voice for a call."""
 
 from __future__ import annotations
 
@@ -40,14 +40,14 @@ _LOGGER = logging.getLogger(__name__)
 SCREENSHOT_INTERVAL = 10.0
 
 
-def _rtsp_url(entry: HaPaneldConfigEntry) -> str:
-    """Return the stream of the panel at its current address."""
+def _rtsp_url(entry: HaPaneldConfigEntry, path: str) -> str:
+    """Return a stream of the panel at its current address."""
     return str(
         URL.build(
             scheme="rtsp",
             host=entry.runtime_data.client.address.host,
             port=8554,
-            path="/live",
+            path=path,
         )
     )
 
@@ -134,10 +134,10 @@ class ScreenshotCamera(NativeEntity, Camera):
 
 
 class IntercomCamera(NativeEntity, Camera):
-    """The voice of a panel without a camera.
+    """A panel's voice, which a call names whatever the panel's camera does.
 
-    Home Assistant can only talk through a camera entity, so such a panel has one
-    for a call to name. It has no picture, so it is hidden and offers none.
+    Home Assistant can only talk through a camera entity, so this is one. It has
+    no picture, so it is hidden and offers none.
     """
 
     _attr_entity_registry_visible_default = False
@@ -164,7 +164,7 @@ class IntercomCamera(NativeEntity, Camera):
 
     async def stream_source(self) -> str | None:
         """Resolve the panel's current address."""
-        return _rtsp_url(self._entry) if self.available else None
+        return _rtsp_url(self._entry, "/intercom") if self.available else None
 
     async def async_create_stream(self) -> Stream | None:
         """Open no video stream: it would wait for a picture and then give up."""
@@ -276,7 +276,7 @@ class NativeCamera(NativeEntity, Camera):
         """Resolve only the integration's current panel, never a reported URL."""
         if not self.available or not self.is_on:
             return None
-        return _rtsp_url(self._entry)
+        return _rtsp_url(self._entry, "/live")
 
     async def async_create_stream(self) -> Stream | None:
         """Do not reuse an old stream or complete creation across a privacy stop."""

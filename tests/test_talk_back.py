@@ -67,6 +67,7 @@ async def _panel(
     entry: MockConfigEntry,
     channels: list[dict[str, Any]],
     features: list[str],
+    camera_on: bool = True,
 ) -> str:
     """Connect a panel; return the entity ID of its first channel."""
     response = await _send(client, _hello(channels) | {"features": features})
@@ -74,8 +75,8 @@ async def _panel(
     token = response["result"]["session"]
     await _sync(hass, client, token, channels)
     if CAMERA in channels:
-        switched_on = {"channel": "camera_enabled", "state": "known", "value": True}
-        assert (await _send(client, _report(token, "delta", [switched_on])))["success"]
+        switch = {"channel": "camera_enabled", "state": "known", "value": camera_on}
+        assert (await _send(client, _report(token, "delta", [switch])))["success"]
         await hass.async_block_till_done()
     suffix = channels[0]["unique_suffix"]
     return _native_entries(hass, entry.entry_id)[f"{DID}_{suffix}"].entity_id
@@ -115,15 +116,19 @@ async def test_the_frontend_offers_to_talk_only_where_somebody_would_be_heard(
     assert await _can_talk(client, entity_id) is expected
 
 
-async def test_a_panel_without_a_camera_gets_a_hidden_one_without_a_picture(
+@pytest.mark.parametrize("others", [[], [CAMERA, MEDIA]], ids=["alone", "camera-off"])
+async def test_a_call_names_a_hidden_camera_without_a_picture(
     hass: HomeAssistant,
     webrtc: None,
     native: MockConfigEntry,
     hass_ws_client: WsClientFactory,
     hass_read_only_access_token: str,
+    others: list[dict[str, Any]],
 ) -> None:
     client = await hass_ws_client(hass, hass_read_only_access_token)
-    entity_id = await _panel(hass, client, native, [INTERCOM], TALKS)
+    entity_id = await _panel(
+        hass, client, native, [INTERCOM, *others], TALKS, camera_on=False
+    )
     entry = er.async_get(hass).async_get(entity_id)
     assert entry is not None
     assert entry.hidden_by is er.RegistryEntryHider.INTEGRATION
@@ -132,7 +137,7 @@ async def test_a_panel_without_a_camera_gets_a_hidden_one_without_a_picture(
     source = await camera.async_get_stream_source(hass, entity_id)
     assert source is not None
     assert source.startswith("rtsp://")
-    assert source.endswith(":8554/live")
+    assert source.endswith(":8554/intercom")
     # No picture: refused at once, and no Repair about video that will never come.
     with pytest.raises(HomeAssistantError):
         await camera.async_get_image(hass, entity_id)
