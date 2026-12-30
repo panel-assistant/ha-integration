@@ -288,9 +288,11 @@ class UpdateProgress:
             "install outcome unknown:"
         ):
             return  # This result can resolve through the build and HOME checks.
-        terminal_refusal = (
-            component == "APK"
-            and legacy_staged_install_refusal_label(operation.message) is not None
+        terminal_refusal = component == "APK" and (
+            legacy_staged_install_refusal_label(operation.message) is not None
+            # The app says this once Android has dropped the unanswered install.
+            # Apps before 1.1 did not wait for that, but send no attempt to settle.
+            or operation.message.startswith("update not confirmed")
         )
         if (
             operation.install_reason is None
