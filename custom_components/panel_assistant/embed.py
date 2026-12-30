@@ -61,7 +61,7 @@ from homeassistant.helpers.http import HomeAssistantView
 from .blob import async_get_blobs, receive, send
 from .const import DOMAIN
 from .owner_report import setup_feedback
-from .panel_names import panel_display_name
+from .panel_names import attached_panels, panel_display_name
 from .repairs_restart import SIGNAL_RESTART_PENDING, restart_pending
 from .repairs_upgrade import app_mismatch
 from .store_prerelease import STORE_DOMAINS, store_prerelease
@@ -426,7 +426,7 @@ def panel_rows(hass: HomeAssistant) -> list[dict[str, Any]]:
     """The panels attached to Home Assistant, by display name, for the sidebar."""
     sessions = async_get_sessions(hass)
     entries = sorted(
-        hass.config_entries.async_entries(DOMAIN),
+        attached_panels(hass),
         key=lambda entry: (panel_display_name(hass, entry).casefold(), entry.entry_id),
     )
     entries = entries[:MAX_PANELS]

@@ -41,7 +41,7 @@ from .behaviour_settings import BEHAVIOUR
 from .bluetooth_settings import BLUETOOTH
 from .central_group import CentralGroup, CentralPanel, _by_name
 from .const import DOMAIN
-from .panel_names import panel_display_name
+from .panel_names import attached_panels, panel_display_name
 from .renderer_settings import RENDERER
 from .runtime import async_get_shared_settings
 from .system_settings import SYSTEM
@@ -280,7 +280,7 @@ async def async_view(hass: HomeAssistant, group: CentralGroup) -> dict[str, Any]
         # The panels that answered: what the card's counts are among.
         "read": len(panels),
         "older": _older(hass, group),
-        "panels": len(hass.config_entries.async_entries(DOMAIN)),
+        "panels": len(attached_panels(hass)),
     }
     if group.reported_options:
         view["options"] = {}

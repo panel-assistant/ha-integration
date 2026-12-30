@@ -26,7 +26,7 @@ from homeassistant.util.file import WriteError
 from . import profile_messages as messages
 from .const import CONF_TRANSPORT_USER_ID, DOMAIN
 from .identity_records import _panel_did
-from .panel_names import panel_display_name
+from .panel_names import attached_panels, panel_display_name
 from .profile_catalog import ProfileConflict
 from .profile_catalog import _catalog as _migration_catalog
 from .profile_catalog import _ref as _migration_ref
@@ -1423,7 +1423,7 @@ class ProfileLibrary:
                     "convergence": self.convergence(entry.entry_id),
                     "default": self._default(entry.entry_id),
                 }
-                for entry in self.hass.config_entries.async_entries(DOMAIN)
+                for entry in attached_panels(self.hass)
             ],
         }
 
@@ -2489,7 +2489,7 @@ class ProfileLibrary:
     async def async_drop_removed_panels(self) -> None:
         """Discard the choices of panels removed before removal dropped them."""
         kept = {a["target"] for a in self._assignments if a["scope"] == "panel"}
-        current = {e.entry_id for e in self.hass.config_entries.async_entries(DOMAIN)}
+        current = {entry.entry_id for entry in attached_panels(self.hass)}
         for entry_id in (kept | self._intents.keys()) - current:
             try:
                 await self.async_remove_panel(entry_id)

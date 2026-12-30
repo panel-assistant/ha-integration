@@ -7,6 +7,7 @@ from unittest.mock import AsyncMock
 
 import pytest
 from freezegun.api import FrozenDateTimeFactory
+from homeassistant.config_entries import SOURCE_IGNORE
 from homeassistant.core import HomeAssistant
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
@@ -180,6 +181,21 @@ async def test_a_choice_left_by_a_panel_removed_earlier_goes_at_the_next_start(
     deletable = {p["key"]: p["can_delete"] for p in view["profiles"]}
     assert (deletable[removed], deletable[kept]) == (True, False)
     await _ok(admin, "delete", key=removed, expected_generation=view["generation"])
+
+
+async def test_a_choice_made_for_an_ignored_device_goes_at_the_next_start(
+    hass: HomeAssistant, admin: Any
+) -> None:
+    """Profiles listed ignored devices before, and no longer does."""
+    ignored = MockConfigEntry(domain=DOMAIN, source=SOURCE_IGNORE)
+    ignored.add_to_hass(hass)
+    key = (await _save(admin))["profile"]["key"]
+    await _assign(admin, "panel", ignored.entry_id, key)
+    await _restart(hass)
+
+    view = await _ok(admin, "list")
+    assert view["assignments"] == []
+    await _ok(admin, "delete", key=key, expected_generation=view["generation"])
 
 
 async def test_a_choice_left_earlier_keeps_the_profile_its_panels_backup_needs(

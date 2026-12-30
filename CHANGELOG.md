@@ -86,6 +86,7 @@ Each section is what Home Assistant shows in its update dialog: a short, friendl
 - **Live cards return with the panel.** After a panel lost its connection for a moment, the live cards on its page could wait up to half a minute before they came back.
 - **One unanswered prompt no longer holds up your other panels.** With automatic updates on, a panel that asked for a press of Install and got none stopped the update of every panel after it. Now only that panel gets a Repair, once it runs a 1.1 app.
 - **A new panel takes your wake words.** On a home that came from 1.0, adding a panel could make every panel answer to Okay Nabu and turn the stop word back on. Once your panels share their wake words, a panel you add takes them and changes no other panel.
+- **A device you ignored is not one of your panels.** When you pressed Ignore on a device under Discovered, Panel Assistant still showed it as a panel that was offline, on All panels and in its menus. It now leaves it out.
 
 ## 1.1.0-rc1
 

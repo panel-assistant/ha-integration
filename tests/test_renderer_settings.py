@@ -10,6 +10,7 @@ from typing import Any
 
 import pytest
 import voluptuous as vol
+from homeassistant.config_entries import SOURCE_IGNORE
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
@@ -406,6 +407,8 @@ async def test_a_card_read_with_no_following_panel_stays_unseeded(
     hass_ws_client: WsClientFactory,
     hass_storage: dict[str, Any],
 ) -> None:
+    # A device the owner ignored is not a panel, so the card does not count it.
+    MockConfigEntry(domain=DOMAIN, source=SOURCE_IGNORE).add_to_hass(hass)
     reply = await _admin(hass, hass_ws_client, {"type": GET})
     assert reply["result"]["seeded"] is False
     assert reply["result"]["values"] == DEFAULTS

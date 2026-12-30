@@ -364,9 +364,11 @@ def ws_rooms(
         area = areas.async_get_area(area_id) if area_id else None
         return {"id": area.id, "name": area.name} if area else None
 
-    # A panel the owner has disabled is not a room to choose.
+    # A panel the owner has disabled or ignored is not a room to choose.
     entries = sorted(
-        hass.config_entries.async_entries(DOMAIN, include_disabled=False),
+        hass.config_entries.async_entries(
+            DOMAIN, include_ignore=False, include_disabled=False
+        ),
         key=lambda entry: (panel_display_name(hass, entry).casefold(), entry.entry_id),
     )
     connection.send_result(

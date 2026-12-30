@@ -13,6 +13,7 @@ from homeassistant.const import CONF_ADDRESS
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import issue_registry as ir
+from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import (
     MockConfigEntry,
@@ -51,6 +52,8 @@ from .test_embed import (  # noqa: F401 (shared native session fixtures)
     panel,
     session_panels,
 )
+from .test_migration_targets import _adb_advertised, _cards
+from .test_migration_targets import adb_open as adb_open
 from .test_native import DESCRIPTORS, _report
 
 
@@ -987,3 +990,70 @@ async def test_an_offline_card_is_sent_again_at_each_failed_poll(
         assert panels[0]["last_seen"] is not None
         await coordinator.async_refresh()
         assert (await _event(admin))["panels"] == panels
+
+
+async def _listed_panels(client: Any, page: str) -> list[dict[str, Any]]:
+    """The panels Panel Assistant sends one of its pages, as the page asks for them."""
+    if page == "overview":
+        return await _subscribe(client)
+    extra = {"action": "list"} if page == "profiles" else {}
+    await client.send_json_auto_id({"type": f"{DOMAIN}/{page}", **extra})
+    reply = await client.receive_json()
+    assert reply["success"], reply
+    result = reply["result"]
+    panels: list[dict[str, Any]] = (
+        result if page == "broadcast/rooms" else result["panels"]
+    )
+    return panels
+
+
+@pytest.mark.parametrize("ignored", [False, True], ids=["left-alone", "ignored"])
+@pytest.mark.parametrize(
+    "page",
+    [
+        "overview",
+        "embed_panels",
+        "broadcast/rooms",
+        "profiles",
+        "fleet_log_policy",
+        "panel_backups",
+    ],
+)
+async def test_a_device_ignored_under_discovered_is_not_listed_as_a_panel(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    entry: MockConfigEntry,
+    adb_open: Any,
+    page: str,
+    ignored: bool,
+) -> None:
+    """Ignore says a device is not one of the owner's panels, so no page lists it."""
+    assert await async_setup_component(hass, "config", {})
+    adb_open.open.add("192.168.1.50")
+    await _adb_advertised(hass, "192.168.1.50")
+    [(name, card)] = _cards(hass).items()
+    admin = await hass_ws_client(hass)
+    if ignored:
+        # What the Ignore button on the Discovered card sends.
+        await admin.send_json_auto_id(
+            {
+                "type": "config_entries/ignore_flow",
+                "flow_id": card["flow_id"],
+                "title": name,
+            }
+        )
+        reply = await admin.receive_json()
+        assert reply["success"], reply
+        await hass.async_block_till_done()
+        assert _cards(hass) == {}
+
+    listed = {
+        panel.get("entry_id", panel.get("id")): (
+            panel.get("title", panel.get("name")),
+            panel.get("state"),
+        )
+        for panel in await _listed_panels(admin, page)
+    }
+    assert entry.entry_id in listed, "the real panel is still listed"
+    del listed[entry.entry_id]
+    assert list(listed.values()) == []

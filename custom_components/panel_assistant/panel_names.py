@@ -18,6 +18,14 @@ def sidebar_url(entry_id: str, page: str = "", anchor: str = "") -> str:
     return "/".join(("/panel-assistant", entry_id, page, anchor)).rstrip("/")
 
 
+def attached_panels(hass: HomeAssistant) -> list[ConfigEntry]:
+    """The panels Home Assistant has, disabled ones too.
+
+    A device the owner ignored under Discovered is an entry as well, but no panel.
+    """
+    return hass.config_entries.async_entries(DOMAIN, include_ignore=False)
+
+
 def panel_display_name(hass: HomeAssistant, entry: ConfigEntry) -> str:
     """Name a panel as Home Assistant does, including the user's device rename."""
     device = dr.async_get(hass).async_get_device_by_identifier(

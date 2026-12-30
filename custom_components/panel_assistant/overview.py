@@ -45,7 +45,7 @@ from homeassistant.helpers.event import (
 from .const import DOMAIN, update_unique_id
 from .hero_images import CHECK_S, SIGNAL_HERO_IMAGES, HeroImages, hero_images
 from .issue_ids import panel_failure_issue_id
-from .panel_names import panel_display_name
+from .panel_names import attached_panels, panel_display_name
 from .panel_status import panel_status
 from .renderer_order import resolve_renderers
 from .renderer_preference import AUTOMATIC, renderer_preference, set_renderer_preference
@@ -326,7 +326,7 @@ def _card(
 def overview_cards(hass: HomeAssistant) -> list[dict[str, Any]]:
     """Every attached panel's card, in the sidebar's order (by display name)."""
     entries = sorted(
-        hass.config_entries.async_entries(DOMAIN),
+        attached_panels(hass),
         key=lambda entry: (panel_display_name(hass, entry).casefold(), entry.entry_id),
     )[:MAX_PANELS]
     issues = [

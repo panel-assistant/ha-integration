@@ -25,14 +25,13 @@ from homeassistant.core import HomeAssistant, callback
 
 from .client import INSUFFICIENT_STORAGE
 from .client_errors import PanelSessionRequiredError, UpdateBusyError
-from .const import DOMAIN
 from .panel_backup import TRIGGER_BEFORE_RESTORE, TRIGGER_MANUAL, PanelBackupStore
 from .panel_backup_archive import (
     PanelBackupInvalidError,
     PanelBackupNotFoundError,
     PanelBackupPinnedError,
 )
-from .panel_names import panel_display_name
+from .panel_names import attached_panels, panel_display_name
 from .runtime import async_get_panel_backups
 from .session_carrier import (
     PanelRestoreRefusedError,
@@ -53,7 +52,7 @@ _Restore = Callable[..., Awaitable[dict[str, Any]]]
 def _panel_names(hass: HomeAssistant) -> dict[str, str]:
     return {
         entry.entry_id: panel_display_name(hass, entry)
-        for entry in hass.config_entries.async_entries(DOMAIN)
+        for entry in attached_panels(hass)
     }
 
 

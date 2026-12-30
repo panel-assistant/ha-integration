@@ -33,7 +33,7 @@ from homeassistant.util import dt as dt_util
 from .const import DOMAIN
 from .identity_records import _panel_did
 from .log_policy import _LEVELS, _http_url
-from .panel_names import panel_display_name
+from .panel_names import attached_panels, panel_display_name
 from .runtime import DATA_PANEL_LOGS, async_get_log_router, async_get_shared_settings
 from .shared_settings import async_setup_shared_settings
 from .subscription_end import send_ended
@@ -789,7 +789,7 @@ def _policy_view(hass: HomeAssistant, router: PanelLogRouter) -> dict[str, Any]:
     destination = policy["destination"] or {}
     sources = policy["sources"]
     entries = sorted(
-        hass.config_entries.async_entries(DOMAIN),
+        attached_panels(hass),
         key=lambda entry: (panel_display_name(hass, entry).casefold(), entry.entry_id),
     )
     sessions_by_did = {
