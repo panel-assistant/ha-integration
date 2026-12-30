@@ -100,7 +100,7 @@ EXPECTED_SUPPLIED_SHA256: dict[str, str] = {
         "b62f1f7f91099cc6b569b57f2a675e8663237e721b2753d01e62158ea5b5f52d"
     ),
     "sznaner-q10-pro.yaml": (
-        "546320a7b8965e51adbb2c59d7f6c5155d45460b2a506184318f30e1eea1af40"
+        "7580cb4da067e40717810eb3f42ce58db25e770fe68ae54e4cc8f8c000199500"
     ),
     "tpa10.yaml": ("f0837229508e73e8fc98a14cb8f42ec7d15ed34b112eaf48b2da77143d386d18"),
     "wf1589t.yaml": (
