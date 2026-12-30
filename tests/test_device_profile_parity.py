@@ -54,7 +54,7 @@ EXPECTED_SUPPLIED_SHA256: dict[str, str] = {
         "2ea15bb298b4533cafa1cf96c9a58c26112499d88d77bb1117348a3cc5d3e411"
     ),
     "nspanel-pro-gen2.yaml": (
-        "ce93d84541a3b9d62a0d4bac6a247123c248666b6e83d0d608b32315c600921d"
+        "4c46439a226e8123b2eaa827208ae59db178683ba8863fbb4f0ba1d34332ce16"
     ),
     "nspanel-pro.yaml": (
         "229515a941c6c7531daa0a69b24c27cf206a41b510523e2237d0f830f6335843"
@@ -70,13 +70,13 @@ EXPECTED_SUPPLIED_SHA256: dict[str, str] = {
         "68520dc16295d169039c61f02df9aa38a39c28f47da6cefe7cb01b9d3caa117b"
     ),
     "shelly-wall-display-x1.yaml": (
-        "15859d49a5655923258ba3ddd0964dab605b946e7a4f6e4a581307cb56e9a97b"
+        "d5e81ffe2c180bceca2eb354852a323e849ca9c5fe0f78c05357c12bd38b785b"
     ),
     "shelly-wall-display-x1i.yaml": (
         "7b48d01a568636f91a7108424f4a7d33e612b44830106fb32bcadb8b795893f7"
     ),
     "shelly-wall-display-x2.yaml": (
-        "bc2dc72cd1f68e4babdab69277d1e02330b17e95b93184d333c152defc7807ba"
+        "66445cfe143a0731b9fbbfa7b4585f40ea104e13ba713e82ccf9e79f87d55329"
     ),
     "shelly-wall-display-x2i.yaml": (
         "67a8be95c836b7b9a532f67d7dcd36a140d1d3ae797ce2cc406a8d74b293fb92"
@@ -88,19 +88,19 @@ EXPECTED_SUPPLIED_SHA256: dict[str, str] = {
         "8e9b5db87620de5756888198c7232d16b33f1fe345c57dff7d830e4f0680c4f7"
     ),
     "smatek-t6e-s6e.yaml": (
-        "4d0d5946f6af74a40a397a31d42c187a49ab20fbb1acb8ed252f0846af9963c3"
+        "f48b59bc2e1fb1af86a4f4a73599763d6fef0dbdaaaf17e2a57ef7752bc5425d"
     ),
     "smt1019.yaml": (
-        "59f2694919a30ebdeb60b0a5321a09416b5f5ba09967647877497ebcf882a76b"
+        "496e23be4f9efb02797a2d8b1edac91903a0c352642245acfc668acd49011f62"
     ),
     "sunworld-p76s01.yaml": (
         "7eca6a4e1e280ea6c1d3860e0de2740d256dc25704ff6469f640032d22234ef1"
     ),
     "sznaner-px30.yaml": (
-        "b62f1f7f91099cc6b569b57f2a675e8663237e721b2753d01e62158ea5b5f52d"
+        "7fb8999d72dc613cc27ddb7c6caaf6899246780a4c0803492414feb1cf0f8939"
     ),
     "sznaner-q10-pro.yaml": (
-        "546320a7b8965e51adbb2c59d7f6c5155d45460b2a506184318f30e1eea1af40"
+        "7580cb4da067e40717810eb3f42ce58db25e770fe68ae54e4cc8f8c000199500"
     ),
     "tpa10.yaml": ("f0837229508e73e8fc98a14cb8f42ec7d15ed34b112eaf48b2da77143d386d18"),
     "wf1589t.yaml": (
