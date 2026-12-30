@@ -534,6 +534,10 @@ async def _async_restore_android_settings(
         for channel in ("prevent_idle_dim", "silence_boot_chime")
         if (reported := session.observations.get(channel)) and reported.value is True
     ]
+    # Always on reserves a screen edge that survives removal.
+    navbar = session.observations.get("navbar")
+    if navbar and navbar.value == "always_on":
+        commands.append(("navbar", "off"))
     # Always asked: the app does nothing for a screen that is already on.
     commands.append(("screen", {"on": True}))
     for channel, value in commands:
@@ -542,7 +546,7 @@ async def _async_restore_android_settings(
         except HomeAssistantError as err:
             _LOGGER.warning(
                 "Could not set %s before removing the app (%s); the panel may "
-                "keep the screen timeout or volume the app set",
+                "keep the Android setting the app changed",
                 channel,
                 err,
             )

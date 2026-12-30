@@ -131,6 +131,9 @@ case "${0##*/} $1 $2" in
     else
         echo "$2" > "$s/density"; echo "wm density $2" >> "$s/events"
     fi ;;
+# Android 8.1 keeps a reserved screen edge itself, so an uninstall leaves it.
+"wm overscan "*)
+    if [ "$2" = reset ]; then rm -f "$s/overscan"; else echo "$2" > "$s/overscan"; fi ;;
 "am force-stop"*) touch "$s/stopped/$2" ;;
 "am broadcast"*)
     stopped=
