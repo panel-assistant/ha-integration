@@ -272,7 +272,8 @@ def test_an_owner_who_updates_loses_nothing(home: StartsOn, version: str) -> Non
         assert not world.unknown
 
 
-@pytest.mark.parametrize("version", RELEASED)
+# 1.0.10 and 1.0.12 leave the same set of files as 1.0.5.
+@pytest.mark.parametrize("version", ["1.0.5", "1.1.0-rc1"])
 def test_a_power_cut_during_the_first_start_loses_nothing(
     home: StartsOn, version: str
 ) -> None:
