@@ -1124,6 +1124,77 @@ test('a failed send keeps the message, where Submit tries again and Manual still
   assert.equal($('#report-message').value, 'My draft', 'closing does not lose what was not sent');
 });
 
+test('a message only cancelled is still there when the dialog opens again on the same page', async () => {
+  const { $ } = await mount(fakeHass());
+  $('#ask').fire('click');
+  write($, 'My draft');
+  $('#close-report').fire('click');
+  $('#ask').fire('click');
+  assert.equal($('#report-dialog').open, true);
+  assert.equal($('#report-message').value, 'My draft');
+});
+
+// Home Assistant takes this page out when another of its pages opens or its browser tab has been hidden for five
+// minutes, and on return builds a new one for the same person on the same connection.
+test('a message not sent yet is still there after going to another page or browser tab and back', async () => {
+  const found = {};
+  for (const [way, leave] of Object.entries({
+    'cancelled, then another Home Assistant page': $ => $('#close-report').fire('click'),
+    'left open in a hidden browser tab': () => {},
+  })) {
+    const hass = fakeHass();
+    const first = await mount(hass);
+    first.$('#ask').fire('click');
+    write(first.$, 'My draft');
+    leave(first.$);
+    first.panel.isConnected = false;
+    first.panel.disconnectedCallback();
+    const { $ } = await mount(hass);
+    $('#ask').fire('click');
+    assert.equal($('#report-dialog').open, true);
+    found[way] = $('#report-message').value;
+  }
+  assert.deepEqual(found, {
+    'cancelled, then another Home Assistant page': 'My draft',
+    'left open in a hidden browser tab': 'My draft',
+  });
+});
+
+test('a draft belongs to the signed-in user and connection', async () => {
+  const hass = fakeHass();
+  const first = await mount(hass);
+  first.$('#ask').fire('click');
+  write(first.$, 'Private');
+  for (const other of [fakeHass(), { ...hass, user: { ...hass.user, id: 'other' } }]) {
+    const { $ } = await mount(other);
+    $('#ask').fire('click');
+    assert.equal($('#report-message').value, '');
+  }
+});
+
+test('a send completed after leaving clears only the submitted draft', async () => {
+  for (const edit of ['', 'New draft']) {
+    const hass = fakeHass();
+    let complete;
+    hass.handlers[SEND] = () => new Promise(resolve => { complete = resolve; });
+    const { $, panel } = await mount(hass);
+    $('#ask').fire('click');
+    write($, 'First draft');
+    $('#send-report').fire('click');
+    panel.isConnected = false;
+    panel.disconnectedCallback();
+    const second = await mount(hass);
+    second.$('#ask').fire('click');
+    if (edit) write(second.$, edit);
+    complete({ reference: 'PA-123456', issue_url: ISSUE }); await tick();
+    assert.equal(second.$('#report-message').value, edit, 'the already reopened dialog');
+    second.$('#close-report').fire('click');
+    const last = await mount(hass);
+    last.$('#ask').fire('click');
+    assert.equal(last.$('#report-message').value, edit);
+  }
+});
+
 test('Escape waits for a message being sent, and a panel that leaves takes its report with it', async () => {
   const hass = fakeHass();
   let complete;
@@ -1141,6 +1212,7 @@ test('Escape waits for a message being sent, and a panel that leaves takes its r
   assert.equal($('#report-dialog').open, false);
   $('#ask').fire('click');
   complete({ reference: 'PA-123456', issue_url: ISSUE }); await tick();
+  assert.equal($('#report-message').value, '', 'the message has been sent');
   assert.equal($('#report-result').hidden, true, "the first panel's reference stays off the second panel's report");
   assert.equal($('#send-report').hidden, false);
   escape();

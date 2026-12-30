@@ -516,7 +516,6 @@ export class PanelAssistantSidebar extends HTMLElement {
   }
   #restart() {
     this.#report.close();
-    this.#report.forget();
     this.#detach();
     this.#endSession();
     this.#endList(true);
