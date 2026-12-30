@@ -255,6 +255,9 @@
       "camera": {
         "name": "Cameră"
       },
+      "intercom": {
+        "name": "Intercom"
+      },
       "screenshot": {
         "name": "Captură de ecran"
       }
