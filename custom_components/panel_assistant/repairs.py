@@ -659,10 +659,8 @@ class InstallerFailureFlow(RepairsFlow):
 
     def _adb_entry(self) -> ConfigEntry | None:
         issue = ir.async_get(self.hass).async_get_issue(DOMAIN, self.issue_id)
-        if (
-            issue is None
-            or issue.translation_key != "installer_failure_adb_authorization"
-        ):
+        # A held retry identifies the panel without asking for ADB approval.
+        if issue is None or issue.translation_key == "installer_failure_retry_hold":
             return None
         data = issue.data
         entry_id = data.get("entry_id") if isinstance(data, dict) else None
