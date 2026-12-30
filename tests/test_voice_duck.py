@@ -33,6 +33,7 @@ from pytest_homeassistant_custom_component.common import (
 )
 
 from custom_components.panel_assistant import voice_stream as voice_stream_module
+from custom_components.panel_assistant.duck import RoomDuck
 from custom_components.panel_assistant.voice_stream import async_get_voice_stream
 
 from .test_native import DESCRIPTORS, _report, panel_patches
@@ -638,6 +639,39 @@ async def test_a_level_set_before_a_turn_is_begun_again_is_kept(
     assert not tv.is_volume_muted
 
 
+async def test_a_level_set_before_two_quick_wake_words_is_kept(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    entry: MockConfigEntry,  # noqa: F811
+) -> None:
+    """Each turn takes the room before the last one has given it back."""
+    _, satellite = await _ready(
+        hass, hass_ws_client, hass_read_only_access_token, entry
+    )
+    speaker = Player("speaker")
+    await _room(hass, satellite, speaker)
+    room = RoomDuck(hass, entry.entry_id)
+    room.duck(satellite)
+    await hass.async_block_till_done()
+    await hass.services.async_call(
+        "media_player",
+        "volume_set",
+        {"entity_id": speaker.entity_id, "volume_level": 0.4},
+        blocking=True,
+        context=Context(),
+    )
+
+    for _ in range(2):
+        room.end(follow_up=False)
+        room.duck(satellite)
+    room.end(follow_up=False)
+    await hass.async_block_till_done()
+
+    assert LEVEL not in speaker.changes
+    assert speaker.level == 0.4
+
+
 async def test_a_turn_as_a_gone_player_returns_keeps_its_old_level(
     hass: HomeAssistant,
     hass_ws_client: WsClientFactory,
@@ -1148,8 +1182,7 @@ async def test_session_loss_settles_streamed_reply_and_restores_room(
     if loss == "disconnect":
         await panel.client.close()
         await wire.socket.close()
-        await hass.async_block_till_done()
-        assert speaker.level == LEVEL
+        await _until(lambda: speaker.level == LEVEL)
 
     # The panel comes back, without its player yet, and answers by URL.
     replacement, _, _ = await _voice_panel(
@@ -1172,6 +1205,60 @@ async def test_session_loss_settles_streamed_reply_and_restores_room(
     await _played(hass, replacement)
     assert hass.states.get(satellite).state == "idle"
     assert speaker.level == LEVEL
+
+
+@LINGERING
+async def test_the_room_stays_low_when_the_wake_word_cuts_a_coming_reply_short(
+    hass,
+    hass_ws_client,
+    hass_read_only_access_token,
+    entry,  # noqa: F811
+    pipeline,  # noqa: F811
+    base,  # noqa: F811
+    wires,  # noqa: F811
+):
+    """The turn that was cut short ends after the next one has begun."""
+    panel, _, _ = await _voice_panel(
+        hass, hass_ws_client, hass_read_only_access_token, wires
+    )
+    satellite = _satellite(hass, entry)
+    speaker = Player("speaker")
+    await _room(hass, satellite, speaker)
+    _reply(pipeline, follow_up=False)
+    pipeline.events[-2] = PipelineEvent(
+        PipelineEventType.TTS_END,
+        {"tts_output": {"url": f"{base}/test_voice_stream/long"}},
+    )
+    view: _ClipView = hass.data[_ClipView.name]
+    view.held["long"] = release = asyncio.Event()
+    run_id, handler = await _run(panel, "hey_jarvis")
+    await panel.client.send_bytes(bytes([handler]))
+    await _until(lambda: "long" in _fetched(hass))
+    assert speaker.level < LEVEL
+
+    # The app stops the answer, hangs up and starts the new turn, all at once.
+    await panel.client.send_json_auto_id(
+        {"type": "panel_assistant/voice_played", "session": panel.token}
+    )
+    await panel.client.send_json_auto_id(
+        {"type": "unsubscribe_events", "subscription": run_id}
+    )
+    await panel.client.send_json_auto_id(
+        {
+            "type": "panel_assistant/voice_run",
+            "session": panel.token,
+            "wake_word_id": "hey_jarvis",
+        }
+    )
+    await _until(lambda: hass.states.get(satellite).state == "listening")
+    release.set()
+    await hass.async_block_till_done()
+    assert speaker.level < LEVEL
+
+    await panel.client.send_json_auto_id(
+        {"type": "unsubscribe_events", "subscription": run_id + 3}
+    )
+    await _until(lambda: speaker.level == LEVEL)
 
 
 @LINGERING
