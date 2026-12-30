@@ -5,7 +5,7 @@ import contextlib
 from datetime import timedelta
 from types import SimpleNamespace
 from typing import Any
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import pytest
 from homeassistant.components.assist_pipeline import PipelineEvent, PipelineEventType
@@ -21,6 +21,9 @@ from pytest_homeassistant_custom_component.common import (
     MockConfigEntry,
     async_fire_time_changed,
 )
+
+from custom_components.panel_assistant.calls import DATA_CALLS, Call
+from custom_components.panel_assistant.const import DOMAIN
 
 from .test_transport import WsClientFactory, _receive
 from .test_voice import (  # noqa: F401  (fixtures)
@@ -312,6 +315,58 @@ async def test_a_ring_stops_after_its_time_is_up(
     with patch.object(hass.loop, "time", lambda: clock() + 121):
         await _played(panel, second)
         await asyncio.sleep(0.3)
+    await _nothing_announced(panel)
+
+
+@contextlib.contextmanager
+def _in_a_call(hass: HomeAssistant, entry_id: str) -> Any:
+    """Somebody at this panel talks to another."""
+    call = Call(hass, Mock(), 1, entry_id, "Hall", answered="another panel")
+    calls = hass.data[DOMAIN].setdefault(DATA_CALLS, set())
+    calls.add(call)
+    yield
+    calls.discard(call)
+
+
+async def test_a_timer_that_finishes_in_a_call_rings_once_and_goes_on_after_it(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    entry: MockConfigEntry,  # noqa: F811
+) -> None:
+    panel, entity_id = await _ready(
+        hass, hass_ws_client, hass_read_only_access_token, entry
+    )
+    # Six rings' worth, which the call outlasts.
+    hass.config_entries.async_update_entry(
+        entry, options={**entry.options, "timer_ring_minutes": 0.01}
+    )
+    with _in_a_call(hass, entry.entry_id):
+        await _timer(hass, _device(hass, entity_id))
+        await _played(panel, await _announcement(panel))
+        await asyncio.sleep(1)
+        await _nothing_announced(panel)
+    await _played(panel, await _announcement(panel))
+    await _played(panel, await _announcement(panel), outcome="stopped")
+    await asyncio.sleep(0.3)
+    await _nothing_announced(panel)
+
+
+async def test_taking_a_call_at_the_panel_answers_a_ringing_timer(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    entry: MockConfigEntry,  # noqa: F811
+) -> None:
+    panel, entity_id = await _ready(
+        hass, hass_ws_client, hass_read_only_access_token, entry
+    )
+    await _timer(hass, _device(hass, entity_id))
+    ringing = await _announcement(panel)
+    with _in_a_call(hass, entry.entry_id):
+        await _played(panel, ringing)
+        await asyncio.sleep(0.3)
+    await asyncio.sleep(0.3)
     await _nothing_announced(panel)
 
 

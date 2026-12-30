@@ -170,6 +170,15 @@ def async_busy(hass: HomeAssistant, entry_id: str) -> bool:
     )
 
 
+@callback
+def async_talking(hass: HomeAssistant, entry_id: str) -> bool:
+    """Return whether somebody is talking at a panel in a call that was answered."""
+    return any(
+        call.answered is not None and entry_id in (call.source, call.answered)
+        for call in _calls(hass)
+    )
+
+
 async def _async_ring(call: Call, room: str, session: PanelSession) -> None:
     """Ring one panel: a notification card that names the call it belongs to."""
     hass = call.hass

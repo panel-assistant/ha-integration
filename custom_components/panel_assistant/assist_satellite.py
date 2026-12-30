@@ -43,6 +43,7 @@ from yarl import URL
 
 from .assist_pipelines import async_get_pipelines
 from .browser_panel import STATIC_URL
+from .calls import async_talking
 from .client_errors import HaPaneldError, PanelSessionRequiredError
 from .const import (
     CONF_FOLLOW_UP,
@@ -434,12 +435,21 @@ class PanelAssistSatellite(AssistSatelliteEntity):
         minutes = (entry.options if entry else {}).get(
             CONF_TIMER_RING_MINUTES, DEFAULT_TIMER_RING_MINUTES
         )
+        rung = False
+        in_call = async_talking(self.hass, self._entry_id)
         try:
-            async with asyncio.timeout(minutes * 60.0):
+            async with asyncio.timeout(minutes * 60.0) as limit:
                 while not stopped.is_set():
+                    was_in_call = in_call
+                    in_call = async_talking(self.hass, self._entry_id)
+                    if in_call and not was_in_call:
+                        break  # whoever took the call at the panel heard it ring
                     try:
                         if self._run is not None and self._run.ring is stopped:
                             pass  # a ring would cancel the wake word's check
+                        elif in_call and rung:
+                            # Told once; the ringing waits until they hang up.
+                            limit.reschedule(self.hass.loop.time() + minutes * 60.0)
                         elif timer.name:
                             await self.async_internal_announce(
                                 message=timer.name,
@@ -449,6 +459,7 @@ class PanelAssistSatellite(AssistSatelliteEntity):
                             await self.async_internal_announce(
                                 media_id=TIMER_FINISHED_URL, preannounce=False
                             )
+                        rung = True
                     except SatelliteBusyError:
                         pass  # another announcement plays; ring after it
                     # The panel reports a stop as it ends the sound, so wait for it.
