@@ -3757,7 +3757,7 @@
     },
     "tls_1_3_app_update_required": {
       "title": "Per connettersi a Home Assistant, {panel} richiede un aggiornamento dell'app",
-      "description": "The controls and sidebar page for {panel} are unavailable in Home Assistant until the panel app is updated.\n\n{panel} runs Android 8 or 9 and cannot connect to {home_assistant}, which requires TLS 1.3.\n\n1. If Home Assistant offers an update for {panel}, try to install it. If that does not work, open this panel’s **Configure** menu in Home Assistant and choose **Ask the developer**.\n2. Wait for the updated panel to reconnect. This Repair then goes away.\n\n[Learn more]({learn_more_url})"
+      "description": "The controls and sidebar page for {panel} are unavailable in Home Assistant until the panel app is updated.\n\n{panel} runs Android 8 or 9 and cannot connect to {home_assistant}, which requires TLS 1.3.\n\n1. Open this panel’s **Configure** menu in Home Assistant and choose **Ask the developer** for help with this update.\n2. Wait for the updated panel to reconnect. This Repair then goes away.\n\n[Learn more]({learn_more_url})"
     },
     "ha_certificate_untrusted": {
       "title": "{panel} non considera attendibile il certificato di Home Assistant",
@@ -3765,7 +3765,7 @@
     },
     "ha_certificate_untrusted_owner": {
       "title": "{panel} non considera attendibile il certificato di Home Assistant",
-      "description": "Until this is fixed, the controls and sidebar page for {panel} are unavailable in Home Assistant, and its dashboard may not load.\n\nThe panel is signed in, but it cannot verify Home Assistant’s secure connection certificate. Panel Assistant could not fix this automatically.\n\n1. Check that the panel’s date and time are right, that its app is up to date, that the Home Assistant address under **Configure** on the panel’s own screen is correct, and that the certificate has not expired.\n2. If the certificate comes from your own certificate authority, install that authority’s certificate in the panel’s Android settings. If a reverse proxy serves the certificate, you can instead give it one the panel already trusts.\n3. This Repair clears when the panel reconnects. If it does not, choose **Ask the developer** in this panel’s **Configure** menu.\n\n[Learn more]({learn_more_url})"
+      "description": "Until this is fixed, the controls and sidebar page for {panel} are unavailable in Home Assistant, and its dashboard may not load.\n\nThe panel is signed in, but it cannot verify Home Assistant’s secure connection certificate. Panel Assistant could not fix this automatically.\n\n1. Check that the panel’s date and time are right, that its app is up to date, that the Home Assistant address under **Configure** on the panel’s own screen is correct, and that the certificate has not expired.\n2. If a reverse proxy serves the certificate, give it one the panel already trusts.\n3. This Repair clears when the panel reconnects. If it does not, choose **Ask the developer** in this panel’s **Configure** menu.\n\n[Learn more]({learn_more_url})"
     },
     "remove_previous_apps": {
       "title": "Rimuovi le app della configurazione precedente di {panel}",
