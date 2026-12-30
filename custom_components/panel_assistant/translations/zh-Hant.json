@@ -1905,7 +1905,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant 正在面板 {panel} 上重試先前儲存的作業。重試結束後，結果會顯示在這裡。\n\n如果面板 {panel} 上出現 Google Play Protect 的「要傳送應用程式以進行安全性檢查嗎？」提示，請在面板上點選其中一個按鈕。重試會等你選擇後才繼續。\n\n請讓這個對話框保持開啟，直到重試結束。關閉後，Home Assistant 可能會停止追蹤本次重試，而面板 {panel} 上的操作可能會在背景繼續。再次嘗試前，請先查看「修復」。\n\n[重試說明]({repair_url}) · [瞭解詳情]({learn_more_url})"
+          "retrying": "Home Assistant 正在面板 {panel} 上重試先前儲存的作業。重試結束後，結果會顯示在這裡。\n\n如果面板 {panel} 上出現 Google Play Protect 的「要傳送應用程式以進行安全性檢查嗎？」提示，請在面板上點選其中一個按鈕。重試會等你選擇後才繼續。\n\n如果 {panel} 開啟「檔案」應用程式，請依序輕觸 **☰**、面板名稱（例如 **TPA10**）、**Download**、**panel-assistant-setup.apk**，最後輕觸 **安裝**。如果選單中沒有面板名稱，請輕觸 **⋮**，再輕觸 **顯示內部儲存空間**。\n\n請讓這個對話框保持開啟，直到重試結束。關閉後，Home Assistant 可能會停止追蹤本次重試，而面板 {panel} 上的操作可能會在背景繼續。再次嘗試前，請先查看「修復」。\n\n[重試說明]({repair_url}) · [瞭解詳情]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Home Assistant 無法確認這是否為上次嘗試安裝時的那台面板，因此已停止重試。請確認面板已開機並連上你的網路，然後再試一次。如果再次出現這則訊息，請前往「設定」→「裝置與服務」，使用面板目前的網路位址重新新增面板。",
@@ -1966,7 +1966,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant 正在面板 {panel} 上重試先前儲存的作業。重試結束後，結果會顯示在這裡。\n\n如果面板 {panel} 上出現 Google Play Protect 的「要傳送應用程式以進行安全性檢查嗎？」提示，請在面板上點選其中一個按鈕。重試會等你選擇後才繼續。\n\n請讓這個對話框保持開啟，直到重試結束。關閉後，Home Assistant 可能會停止追蹤本次重試，而面板 {panel} 上的操作可能會在背景繼續。再次嘗試前，請先查看「修復」。\n\n[重試說明]({repair_url}) · [瞭解詳情]({learn_more_url})"
+          "retrying": "Home Assistant 正在面板 {panel} 上重試先前儲存的作業。重試結束後，結果會顯示在這裡。\n\n如果面板 {panel} 上出現 Google Play Protect 的「要傳送應用程式以進行安全性檢查嗎？」提示，請在面板上點選其中一個按鈕。重試會等你選擇後才繼續。\n\n如果 {panel} 開啟「檔案」應用程式，請依序輕觸 **☰**、面板名稱（例如 **TPA10**）、**Download**、**panel-assistant-setup.apk**，最後輕觸 **安裝**。如果選單中沒有面板名稱，請輕觸 **⋮**，再輕觸 **顯示內部儲存空間**。\n\n請讓這個對話框保持開啟，直到重試結束。關閉後，Home Assistant 可能會停止追蹤本次重試，而面板 {panel} 上的操作可能會在背景繼續。再次嘗試前，請先查看「修復」。\n\n[重試說明]({repair_url}) · [瞭解詳情]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Home Assistant 無法確認這是否為上次嘗試安裝時的那台面板，因此已停止重試。請確認面板已開機並連上你的網路，然後再試一次。如果再次出現這則訊息，請前往「設定」→「裝置與服務」，使用面板目前的網路位址重新新增面板。",
@@ -2027,7 +2027,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant 正在面板 {panel} 上重試先前儲存的作業。重試結束後，結果會顯示在這裡。\n\n如果面板 {panel} 上出現 Google Play Protect 的「要傳送應用程式以進行安全性檢查嗎？」提示，請在面板上點選其中一個按鈕。重試會等你選擇後才繼續。\n\n請讓這個對話框保持開啟，直到重試結束。關閉後，Home Assistant 可能會停止追蹤本次重試，而面板 {panel} 上的操作可能會在背景繼續。再次嘗試前，請先查看「修復」。\n\n[重試說明]({repair_url}) · [瞭解詳情]({learn_more_url})"
+          "retrying": "Home Assistant 正在面板 {panel} 上重試先前儲存的作業。重試結束後，結果會顯示在這裡。\n\n如果面板 {panel} 上出現 Google Play Protect 的「要傳送應用程式以進行安全性檢查嗎？」提示，請在面板上點選其中一個按鈕。重試會等你選擇後才繼續。\n\n如果 {panel} 開啟「檔案」應用程式，請依序輕觸 **☰**、面板名稱（例如 **TPA10**）、**Download**、**panel-assistant-setup.apk**，最後輕觸 **安裝**。如果選單中沒有面板名稱，請輕觸 **⋮**，再輕觸 **顯示內部儲存空間**。\n\n請讓這個對話框保持開啟，直到重試結束。關閉後，Home Assistant 可能會停止追蹤本次重試，而面板 {panel} 上的操作可能會在背景繼續。再次嘗試前，請先查看「修復」。\n\n[重試說明]({repair_url}) · [瞭解詳情]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Home Assistant 無法確認這是否為上次嘗試安裝時的那台面板，因此已停止重試。請確認面板已開機並連上你的網路，然後再試一次。如果再次出現這則訊息，請前往「設定」→「裝置與服務」，使用面板目前的網路位址重新新增面板。",
@@ -2088,7 +2088,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant 正在面板 {panel} 上重試先前儲存的作業。重試結束後，結果會顯示在這裡。\n\n如果面板 {panel} 上出現 Google Play Protect 的「要傳送應用程式以進行安全性檢查嗎？」提示，請在面板上點選其中一個按鈕。重試會等你選擇後才繼續。\n\n請讓這個對話框保持開啟，直到重試結束。關閉後，Home Assistant 可能會停止追蹤本次重試，而面板 {panel} 上的操作可能會在背景繼續。再次嘗試前，請先查看「修復」。\n\n[重試說明]({repair_url}) · [瞭解詳情]({learn_more_url})"
+          "retrying": "Home Assistant 正在面板 {panel} 上重試先前儲存的作業。重試結束後，結果會顯示在這裡。\n\n如果面板 {panel} 上出現 Google Play Protect 的「要傳送應用程式以進行安全性檢查嗎？」提示，請在面板上點選其中一個按鈕。重試會等你選擇後才繼續。\n\n如果 {panel} 開啟「檔案」應用程式，請依序輕觸 **☰**、面板名稱（例如 **TPA10**）、**Download**、**panel-assistant-setup.apk**，最後輕觸 **安裝**。如果選單中沒有面板名稱，請輕觸 **⋮**，再輕觸 **顯示內部儲存空間**。\n\n請讓這個對話框保持開啟，直到重試結束。關閉後，Home Assistant 可能會停止追蹤本次重試，而面板 {panel} 上的操作可能會在背景繼續。再次嘗試前，請先查看「修復」。\n\n[重試說明]({repair_url}) · [瞭解詳情]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Home Assistant 無法確認這是否為上次嘗試安裝時的那台面板，因此已停止重試。請確認面板已開機並連上你的網路，然後再試一次。如果再次出現這則訊息，請前往「設定」→「裝置與服務」，使用面板目前的網路位址重新新增面板。",
@@ -2210,7 +2210,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant 正在面板 {panel} 上重試先前儲存的作業。重試結束後，結果會顯示在這裡。\n\n如果面板 {panel} 上出現 Google Play Protect 的「要傳送應用程式以進行安全性檢查嗎？」提示，請在面板上點選其中一個按鈕。重試會等你選擇後才繼續。\n\n請讓這個對話框保持開啟，直到重試結束。關閉後，Home Assistant 可能會停止追蹤本次重試，而面板 {panel} 上的操作可能會在背景繼續。再次嘗試前，請先查看「修復」。\n\n[重試說明]({repair_url}) · [瞭解詳情]({learn_more_url})"
+          "retrying": "Home Assistant 正在面板 {panel} 上重試先前儲存的作業。重試結束後，結果會顯示在這裡。\n\n如果面板 {panel} 上出現 Google Play Protect 的「要傳送應用程式以進行安全性檢查嗎？」提示，請在面板上點選其中一個按鈕。重試會等你選擇後才繼續。\n\n如果 {panel} 開啟「檔案」應用程式，請依序輕觸 **☰**、面板名稱（例如 **TPA10**）、**Download**、**panel-assistant-setup.apk**，最後輕觸 **安裝**。如果選單中沒有面板名稱，請輕觸 **⋮**，再輕觸 **顯示內部儲存空間**。\n\n請讓這個對話框保持開啟，直到重試結束。關閉後，Home Assistant 可能會停止追蹤本次重試，而面板 {panel} 上的操作可能會在背景繼續。再次嘗試前，請先查看「修復」。\n\n[重試說明]({repair_url}) · [瞭解詳情]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Home Assistant 無法確認這是否為上次嘗試安裝時的那台面板，因此已停止重試。請確認面板已開機並連上你的網路，然後再試一次。如果再次出現這則訊息，請前往「設定」→「裝置與服務」，使用面板目前的網路位址重新新增面板。",
@@ -2271,7 +2271,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant 正在面板 {panel} 上重試先前儲存的作業。重試結束後，結果會顯示在這裡。\n\n如果面板 {panel} 上出現 Google Play Protect 的「要傳送應用程式以進行安全性檢查嗎？」提示，請在面板上點選其中一個按鈕。重試會等你選擇後才繼續。\n\n請讓這個對話框保持開啟，直到重試結束。關閉後，Home Assistant 可能會停止追蹤本次重試，而面板 {panel} 上的操作可能會在背景繼續。再次嘗試前，請先查看「修復」。\n\n[重試說明]({repair_url}) · [瞭解詳情]({learn_more_url})"
+          "retrying": "Home Assistant 正在面板 {panel} 上重試先前儲存的作業。重試結束後，結果會顯示在這裡。\n\n如果面板 {panel} 上出現 Google Play Protect 的「要傳送應用程式以進行安全性檢查嗎？」提示，請在面板上點選其中一個按鈕。重試會等你選擇後才繼續。\n\n如果 {panel} 開啟「檔案」應用程式，請依序輕觸 **☰**、面板名稱（例如 **TPA10**）、**Download**、**panel-assistant-setup.apk**，最後輕觸 **安裝**。如果選單中沒有面板名稱，請輕觸 **⋮**，再輕觸 **顯示內部儲存空間**。\n\n請讓這個對話框保持開啟，直到重試結束。關閉後，Home Assistant 可能會停止追蹤本次重試，而面板 {panel} 上的操作可能會在背景繼續。再次嘗試前，請先查看「修復」。\n\n[重試說明]({repair_url}) · [瞭解詳情]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Home Assistant 無法確認這是否為上次嘗試安裝時的那台面板，因此已停止重試。請確認面板已開機並連上你的網路，然後再試一次。如果再次出現這則訊息，請前往「設定」→「裝置與服務」，使用面板目前的網路位址重新新增面板。",
@@ -2332,7 +2332,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant 正在面板 {panel} 上重試先前儲存的作業。重試結束後，結果會顯示在這裡。\n\n如果面板 {panel} 上出現 Google Play Protect 的「要傳送應用程式以進行安全性檢查嗎？」提示，請在面板上點選其中一個按鈕。重試會等你選擇後才繼續。\n\n請讓這個對話框保持開啟，直到重試結束。關閉後，Home Assistant 可能會停止追蹤本次重試，而面板 {panel} 上的操作可能會在背景繼續。再次嘗試前，請先查看「修復」。\n\n[重試說明]({repair_url}) · [瞭解詳情]({learn_more_url})"
+          "retrying": "Home Assistant 正在面板 {panel} 上重試先前儲存的作業。重試結束後，結果會顯示在這裡。\n\n如果面板 {panel} 上出現 Google Play Protect 的「要傳送應用程式以進行安全性檢查嗎？」提示，請在面板上點選其中一個按鈕。重試會等你選擇後才繼續。\n\n如果 {panel} 開啟「檔案」應用程式，請依序輕觸 **☰**、面板名稱（例如 **TPA10**）、**Download**、**panel-assistant-setup.apk**，最後輕觸 **安裝**。如果選單中沒有面板名稱，請輕觸 **⋮**，再輕觸 **顯示內部儲存空間**。\n\n請讓這個對話框保持開啟，直到重試結束。關閉後，Home Assistant 可能會停止追蹤本次重試，而面板 {panel} 上的操作可能會在背景繼續。再次嘗試前，請先查看「修復」。\n\n[重試說明]({repair_url}) · [瞭解詳情]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Home Assistant 無法確認這是否為上次嘗試安裝時的那台面板，因此已停止重試。請確認面板已開機並連上你的網路，然後再試一次。如果再次出現這則訊息，請前往「設定」→「裝置與服務」，使用面板目前的網路位址重新新增面板。",
@@ -2393,7 +2393,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant 正在面板 {panel} 上重試先前儲存的作業。重試結束後，結果會顯示在這裡。\n\n如果面板 {panel} 上出現 Google Play Protect 的「要傳送應用程式以進行安全性檢查嗎？」提示，請在面板上點選其中一個按鈕。重試會等你選擇後才繼續。\n\n請讓這個對話框保持開啟，直到重試結束。關閉後，Home Assistant 可能會停止追蹤本次重試，而面板 {panel} 上的操作可能會在背景繼續。再次嘗試前，請先查看「修復」。\n\n[重試說明]({repair_url}) · [瞭解詳情]({learn_more_url})"
+          "retrying": "Home Assistant 正在面板 {panel} 上重試先前儲存的作業。重試結束後，結果會顯示在這裡。\n\n如果面板 {panel} 上出現 Google Play Protect 的「要傳送應用程式以進行安全性檢查嗎？」提示，請在面板上點選其中一個按鈕。重試會等你選擇後才繼續。\n\n如果 {panel} 開啟「檔案」應用程式，請依序輕觸 **☰**、面板名稱（例如 **TPA10**）、**Download**、**panel-assistant-setup.apk**，最後輕觸 **安裝**。如果選單中沒有面板名稱，請輕觸 **⋮**，再輕觸 **顯示內部儲存空間**。\n\n請讓這個對話框保持開啟，直到重試結束。關閉後，Home Assistant 可能會停止追蹤本次重試，而面板 {panel} 上的操作可能會在背景繼續。再次嘗試前，請先查看「修復」。\n\n[重試說明]({repair_url}) · [瞭解詳情]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Home Assistant 無法確認這是否為上次嘗試安裝時的那台面板，因此已停止重試。請確認面板已開機並連上你的網路，然後再試一次。如果再次出現這則訊息，請前往「設定」→「裝置與服務」，使用面板目前的網路位址重新新增面板。",
@@ -2872,7 +2872,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant 正在面板 {panel} 上重試先前儲存的作業。重試結束後，結果會顯示在這裡。\n\n如果面板 {panel} 上出現 Google Play Protect 的「要傳送應用程式以進行安全性檢查嗎？」提示，請在面板上點選其中一個按鈕。重試會等你選擇後才繼續。\n\n請讓這個對話框保持開啟，直到重試結束。關閉後，Home Assistant 可能會停止追蹤本次重試，而面板 {panel} 上的操作可能會在背景繼續。再次嘗試前，請先查看「修復」。\n\n[重試說明]({repair_url}) · [瞭解詳情]({learn_more_url})"
+          "retrying": "Home Assistant 正在面板 {panel} 上重試先前儲存的作業。重試結束後，結果會顯示在這裡。\n\n如果面板 {panel} 上出現 Google Play Protect 的「要傳送應用程式以進行安全性檢查嗎？」提示，請在面板上點選其中一個按鈕。重試會等你選擇後才繼續。\n\n如果 {panel} 開啟「檔案」應用程式，請依序輕觸 **☰**、面板名稱（例如 **TPA10**）、**Download**、**panel-assistant-setup.apk**，最後輕觸 **安裝**。如果選單中沒有面板名稱，請輕觸 **⋮**，再輕觸 **顯示內部儲存空間**。\n\n請讓這個對話框保持開啟，直到重試結束。關閉後，Home Assistant 可能會停止追蹤本次重試，而面板 {panel} 上的操作可能會在背景繼續。再次嘗試前，請先查看「修復」。\n\n[重試說明]({repair_url}) · [瞭解詳情]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Home Assistant 無法確認這是否為上次嘗試安裝時的那台面板，因此已停止重試。請確認面板已開機並連上你的網路，然後再試一次。如果再次出現這則訊息，請前往「設定」→「裝置與服務」，使用面板目前的網路位址重新新增面板。",
