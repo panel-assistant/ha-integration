@@ -61,6 +61,9 @@ export const REPORT_MARKUP = `<dialog id="report-dialog" aria-labelledby="report
 
 const TITLES = { support: 'reportOpen', manual: 'reportCopyTitle', sent: 'reportSentTitle' };
 
+// Home Assistant can rebuild this page after navigation or a hidden tab.
+const drafts = new WeakMap();
+
 export class ReportDialog {
   // The open report (entryId, step, status, error, text, reference, issue), or null while the dialog is closed.
   #root; #host; #report = null;
@@ -79,7 +82,14 @@ export class ReportDialog {
       const at = sentence.data.indexOf(this.#report.reference);
       getSelection().setBaseAndExtent(sentence, at, sentence, at + this.#report.reference.length);
     }));
-    get('#report-message').addEventListener('input', () => this.render());
+    const message = get('#report-message');
+    message.addEventListener('input', () => {
+      const report = this.#report;
+      if (!report) return;
+      report.draft = { user: this.#host.hass().user.id, text: message.value, dialog: this };
+      drafts.set(report.connectionKey, report.draft);
+      this.render();
+    });
     get('#report-dialog').addEventListener('cancel', event => {
       event.preventDefault();
       if (!this.#busy()) this.close();
@@ -89,7 +99,12 @@ export class ReportDialog {
   open() {
     if (this.#report) return;
     const root = this.#root;
-    this.#report = { entryId: this.#host.entry(), step: 'support' };
+    const { connection, user } = this.#host.hass();
+    const saved = drafts.get(connection);
+    const draft = saved?.user === user.id ? saved : null;
+    this.#report = { entryId: this.#host.entry(), step: 'support', connectionKey: connection, draft };
+    if (draft) draft.dialog = this;
+    root.querySelector('#report-message').value = draft?.text ?? '';
     root.querySelector('#report-automatic').checked = true;
     root.querySelector('#report-manual').checked = false;
     this.render();
@@ -117,7 +132,6 @@ export class ReportDialog {
     this.render();
     try {
       const reply = await this.#host.hass().callWS(request);
-      if (this.#report !== report) return;
       if (manual) {
         if (typeof reply?.report !== 'string' || !reply.report) throw new Error('Invalid report');
         report.text = reply.report;
@@ -127,8 +141,9 @@ export class ReportDialog {
         }
         report.reference = reply.reference;
         report.issue = reply.issue_url;
-        this.forget();
+        this.#forget(report);
       }
+      if (this.#report !== report) return;
       report.step = manual ? 'manual' : 'sent';
     } catch {
       if (this.#report !== report) return;
@@ -149,9 +164,9 @@ export class ReportDialog {
     if (!text) return;
     try {
       await navigator.clipboard.writeText(text);
+      this.#forget(report);
       if (this.#report !== report) return;
       report.status = 'reportCopied';
-      this.forget();
     } catch {
       if (this.#report !== report) return;
       select();
@@ -163,13 +178,26 @@ export class ReportDialog {
   // Also when the page moves on. A message not sent or copied yet stays for the next time.
   close() {
     if (!this.#report) return;
+    const { draft } = this.#report;
+    if (draft?.dialog === this) draft.dialog = null;
     this.#report = null;
     this.#root.querySelector('#report-dialog').close();
     for (const id of ['#report-receipt', '#report-quote']) this.#root.querySelector(id).textContent = '';
     this.#root.querySelector('#report-text').value = '';
+    this.#root.querySelector('#report-message').value = '';
   }
 
-  forget() { this.#root.querySelector('#report-message').value = ''; }
+  // A late success still retires the submitted draft, but leaves any newer edit alone.
+  #forget(report) {
+    const { draft, connectionKey } = report;
+    if (!draft || drafts.get(connectionKey) !== draft) return;
+    drafts.delete(connectionKey);
+    const dialog = draft.dialog;
+    if (dialog) {
+      dialog.#root.querySelector('#report-message').value = '';
+      dialog.render();
+    }
+  }
 
   render() {
     const report = this.#report;

@@ -1,4 +1,4 @@
-// The dot on a narrow screen's menu button while Home Assistant holds a notification, as its own sidebar shows.
+// The dot on the menu button while Home Assistant holds a notification, as its own sidebar shows.
 // The panel list's subscription says when they change: it is kept live, where one of the dot's own could be ended by
 // its number without a word (see subscription_end.py).
 export class NotificationDot {
