@@ -550,7 +550,7 @@ test('a connection change moves the ready listener and reloads the list', async 
   assert.equal(next.calls, 1);
 });
 
-test('menu toggles only when narrow and links navigate inside Home Assistant', async () => {
+test('with the ordinary sidebar the menu button follows width and links navigate inside Home Assistant', async () => {
   const { panel, $ } = await mount(fakeHass(), true);
   assert.equal($('#menu').hidden, false);
   assert.equal($('#overflow').hidden, false);
@@ -558,6 +558,8 @@ test('menu toggles only when narrow and links navigate inside Home Assistant', a
   assert.equal($('#version').hidden, true);
   assert.equal($('#more').getAttribute('role'), 'menu');
   for (const id of ['#device', '#github', '#add', '#settings']) assert.equal($(id).getAttribute('role'), 'menuitem', id);
+  $('#menu').fire('click');
+  assert.deepEqual([panel.events[0].type, panel.events[0].bubbles, panel.events[0].composed], ['hass-toggle-menu', true, true]);
   panel.narrow = false;
   assert.equal($('#menu').hidden, true);
   assert.equal($('#overflow').hidden, true);
@@ -565,8 +567,6 @@ test('menu toggles only when narrow and links navigate inside Home Assistant', a
   assert.equal($('#version').hidden, false);
   assert.equal($('#more').getAttribute('role'), null, 'wide, the links are inline, not a menu');
   for (const id of ['#device', '#github', '#add', '#settings']) assert.equal($(id).getAttribute('role'), null, id);
-  $('#menu').fire('click');
-  assert.deepEqual([panel.events[0].type, panel.events[0].bubbles, panel.events[0].composed], ['hass-toggle-menu', true, true]);
   let changed;
   window.addEventListener('location-changed', event => { changed = event.detail; }, { once: true });
   let prevented = 0;
@@ -701,7 +701,7 @@ test('on a phone the menu button carries Home Assistant\'s notification dot', as
 
   await hass.notice('notifications');
   panel.narrow = false; await tick();
-  assert.equal($('#dot').hidden, true, 'a wide screen shows Home Assistant\'s own sidebar, so no dot');
+  assert.equal($('#dot').hidden, true, 'a wide screen normally shows Home Assistant\'s own sidebar, so no dot');
   answers[3].resolve([{ notification_id: 'c' }]); await tick();
   assert.equal($('#dot').hidden, true);
   await hass.notice('notifications');
@@ -718,6 +718,50 @@ test('on a phone the menu button carries Home Assistant\'s notification dot', as
   assert.equal($('#dot').hidden, false);
   panel.isConnected = false; panel.disconnectedCallback(); await tick();
   assert.equal($('#dot').hidden, true);
+});
+
+// The header's way to Home Assistant's sidebar, with one notification waiting, on All panels and on a panel.
+async function sidebarButton(dockedSidebar, narrow) {
+  const shown = {};
+  for (const [page, path] of [['all panels', ''], ['a panel', '/one']]) {
+    const hass = { ...fakeHass(), dockedSidebar };
+    hass.handlers['persistent_notification/get'] = async () => [{ notification_id: 'a' }];
+    const { $ } = await mount(hass, narrow, path);
+    shown[page] = { menu: !$('#menu').hidden, dot: !$('#dot').hidden };
+  }
+  return shown;
+}
+const BOTH = { 'all panels': { menu: true, dot: true }, 'a panel': { menu: true, dot: true } };
+const NEITHER = { 'all panels': { menu: false, dot: false }, 'a panel': { menu: false, dot: false } };
+
+test('a wide screen beside Home Assistant\'s own sidebar has no menu button, and a phone always has one', async () => {
+  for (const shown of ['docked', 'auto']) assert.deepEqual(await sidebarButton(shown, false), NEITHER, shown);
+  for (const any of ['docked', 'auto', 'always_hidden']) assert.deepEqual(await sidebarButton(any, true), BOTH, any);
+});
+
+// "Always hide the sidebar" in the Home Assistant profile keeps the sidebar closed at any width, and Home
+// Assistant's own pages then show their menu button and its dot at any width.
+test('a wide screen with the sidebar always hidden has the menu button and its notification dot', async () => {
+  assert.deepEqual(await sidebarButton('always_hidden', false), BOTH);
+});
+
+test('changing the sidebar preference updates the button and dot without switching to phone layout', async () => {
+  const hass = fakeHass();
+  hass.handlers['persistent_notification/get'] = async () => [{ notification_id: 'a' }];
+  const { panel, $ } = await mount(hass);
+  for (const dockedSidebar of ['always_hidden', 'auto']) {
+    panel.hass = { ...hass, dockedSidebar }; await tick();
+    assert.equal($('#menu').hidden, dockedSidebar === 'auto');
+    assert.equal($('#dot').hidden, dockedSidebar === 'auto');
+    if (dockedSidebar === 'always_hidden') {
+      $('#menu').fire('click');
+      assert.equal(panel.events.at(-1).type, 'hass-toggle-menu');
+    }
+    assert.equal($('#overflow').hidden, true);
+    assert.equal($('#title').hidden, false);
+    assert.equal($('#version').hidden, false);
+    assert.equal($('#more').getAttribute('role'), null);
+  }
 });
 
 test('a lost connection keeps the list and session; the reconnect subscribes again and resumes', async () => {

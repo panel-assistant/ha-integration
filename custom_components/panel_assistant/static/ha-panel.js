@@ -16702,7 +16702,7 @@ var na = 0, ra = () => `panel-assistant-${++na}`, ia = class extends HTMLElement
 		let t = this.#t;
 		this.#t = e;
 		let n = e?.themes?.darkMode;
-		typeof n == "boolean" && this.setAttribute?.("theme", n ? "dark" : "light"), this.isConnected && (this.#E.refresh(), (t?.localize !== e?.localize || !!t?.themes?.darkMode != !!n) && this.#w.localized(), t?.connection !== e?.connection || t?.user?.id !== e?.user?.id || t?.user?.is_admin !== e?.user?.is_admin ? this.#z() : (t?.language !== e?.language || !!t?.themes?.darkMode != !!e?.themes?.darkMode) && (this.#Z(), this.#K()));
+		typeof n == "boolean" && this.setAttribute?.("theme", n ? "dark" : "light"), this.isConnected && (this.#E.refresh(), t?.dockedSidebar !== e?.dockedSidebar && this.#I(), (t?.localize !== e?.localize || !!t?.themes?.darkMode != !!n) && this.#w.localized(), t?.connection !== e?.connection || t?.user?.id !== e?.user?.id || t?.user?.is_admin !== e?.user?.is_admin ? this.#z() : (t?.language !== e?.language || !!t?.themes?.darkMode != !!e?.themes?.darkMode) && (this.#Z(), this.#K()));
 	}
 	get panel() {
 		return this.#n;
@@ -16733,7 +16733,7 @@ var na = 0, ra = () => `panel-assistant-${++na}`, ia = class extends HTMLElement
 	set narrow(e) {
 		this.#i !== (e === !0) && this.#P(), this.#i = e === !0;
 		let t = this.shadowRoot, n = t.querySelector("#root");
-		this.#i ? n.setAttribute("data-narrow", "") : n.removeAttribute("data-narrow"), t.querySelector("#menu").hidden = !this.#i, t.querySelector("#overflow").hidden = !this.#i, t.querySelector("#title").hidden = this.#i, t.querySelector("#version").hidden = this.#i;
+		this.#i ? n.setAttribute("data-narrow", "") : n.removeAttribute("data-narrow"), t.querySelector("#overflow").hidden = !this.#i, t.querySelector("#title").hidden = this.#i, t.querySelector("#version").hidden = this.#i;
 		let r = t.querySelector("#more");
 		this.#i ? r.setAttribute("role", "menu") : r.removeAttribute("role");
 		for (let e of [
@@ -16764,7 +16764,8 @@ var na = 0, ra = () => `panel-assistant-${++na}`, ia = class extends HTMLElement
 		e.querySelector("#menu").setAttribute("aria-label", [this.#e.menu, t].filter(Boolean).join(", "));
 	}
 	#I() {
-		this.#_.read(this.isConnected && this.#i ? this.#t : null);
+		let e = this.#i || this.#t?.dockedSidebar === "always_hidden";
+		this.shadowRoot.querySelector("#menu").hidden = !e, this.#_.read(this.isConnected && e ? this.#t : null);
 	}
 	connectedCallback() {
 		window.addEventListener("message", this.#M), this.#T ??= yi(this.shadowRoot), this.#z();

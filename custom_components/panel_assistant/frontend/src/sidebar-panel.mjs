@@ -378,6 +378,7 @@ export class PanelAssistantSidebar extends HTMLElement {
     if (typeof dark === 'boolean') this.setAttribute?.('theme', dark ? 'dark' : 'light');
     if (!this.isConnected) return;
     this.#update.refresh();
+    if (previous?.dockedSidebar !== value?.dockedSidebar) this.#syncAlerts();
     // Home Assistant's translations arrive in a later hass; the Overview reads Repairs titles from them,
     // and picks each card's picture for the light or dark theme.
     if (previous?.localize !== value?.localize || Boolean(previous?.themes?.darkMode) !== Boolean(dark)) this.#allPanels.localized();
@@ -448,7 +449,6 @@ export class PanelAssistantSidebar extends HTMLElement {
     const root = this.shadowRoot;
     const box = root.querySelector('#root');
     if (this.#narrow) box.setAttribute('data-narrow', ''); else box.removeAttribute('data-narrow');
-    root.querySelector('#menu').hidden = !this.#narrow;
     root.querySelector('#overflow').hidden = !this.#narrow;
     root.querySelector('#title').hidden = this.#narrow;
     root.querySelector('#version').hidden = this.#narrow;
@@ -483,9 +483,12 @@ export class PanelAssistantSidebar extends HTMLElement {
     root.querySelector('#menu').setAttribute('aria-label', [this.#messages.menu, waiting].filter(Boolean).join(', '));
   }
 
-  // Home Assistant's menu button shows a dot while persistent notifications exist; on a phone this
-  // header replaces it, so it keeps the dot.
-  #syncAlerts() { this.#dot.read(this.isConnected && this.#narrow ? this.#hass : null); }
+  // When Home Assistant hides its sidebar, this header supplies the menu button and its notification dot.
+  #syncAlerts() {
+    const show = this.#narrow || this.#hass?.dockedSidebar === 'always_hidden';
+    this.shadowRoot.querySelector('#menu').hidden = !show;
+    this.#dot.read(this.isConnected && show ? this.#hass : null);
+  }
 
   connectedCallback() {
     window.addEventListener('message', this.#onMessage);
