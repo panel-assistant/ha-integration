@@ -1,6 +1,8 @@
 {
   "title": "Panel Assistant",
   "common": {
+    "call_ring_title": "{caller} is calling",
+    "call_ring_message": "Answer to talk.",
     "remove_from_panel_notification_title": "Видалити Panel Assistant з {panel}",
     "remove_from_panel_notification_message": "Щоб видалити Panel Assistant з {panel}, відкрийте розділ [«Виправлення проблем»]({repairs_url}) і підтвердьте видалення там. На панелі ще нічого не змінилося.",
     "update_backup_failed_notification_title": "Не вдалося створити резервну копію перед оновленням",

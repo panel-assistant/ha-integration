@@ -1,6 +1,8 @@
 {
   "title": "Panel Assistant",
   "common": {
+    "call_ring_title": "{caller} is calling",
+    "call_ring_message": "Answer to talk.",
     "remove_from_panel_notification_title": "Panel Assistant van {panel} verwijderen",
     "remove_from_panel_notification_message": "Om Panel Assistant van {panel} te verwijderen, open je [Reparaties]({repairs_url}) en bevestig je daar. Er is nog niets veranderd op het paneel.",
     "update_backup_failed_notification_title": "Back-up vóór de update mislukt",

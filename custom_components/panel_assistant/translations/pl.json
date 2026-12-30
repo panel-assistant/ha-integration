@@ -1,6 +1,8 @@
 {
   "title": "Panel Assistant",
   "common": {
+    "call_ring_title": "{caller} is calling",
+    "call_ring_message": "Answer to talk.",
     "remove_from_panel_notification_title": "Usuń Panel Assistant z panelu {panel}",
     "remove_from_panel_notification_message": "Aby usunąć Panel Assistant z panelu {panel}, otwórz [Problemy]({repairs_url}) i tam potwierdź. Na panelu nic się jeszcze nie zmieniło.",
     "update_backup_failed_notification_title": "Nie udało się utworzyć kopii zapasowej przed aktualizacją",

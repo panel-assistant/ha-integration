@@ -86,11 +86,7 @@ class Room:
     async def answer(self, ring: dict[str, Any]) -> dict[str, Any]:
         return await _send(
             self.panel.client,
-            {
-                "type": f"{DOMAIN}/call/answer",
-                "session": self.panel.token,
-                "call": ring["call"],
-            },
+            {"type": f"{DOMAIN}/call/answer", "call": ring["call"]},
         )
 
     async def talks(self, ring: dict[str, Any]) -> int:
@@ -98,6 +94,12 @@ class Room:
         reply = await self.answer(ring)
         assert reply["success"], reply
         subscription: int = reply["id"]
+        told = await _receive(self.panel.client)
+        assert told["id"] == subscription, told
+        assert told["event"] == {
+            "kind": "talking",
+            "caller": ring["title"].removesuffix(" is calling"),
+        }
         return subscription
 
     async def ended(self, subscription: int) -> None:

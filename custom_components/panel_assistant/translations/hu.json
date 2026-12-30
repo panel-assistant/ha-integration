@@ -1,6 +1,8 @@
 {
   "title": "Panel Assistant",
   "common": {
+    "call_ring_title": "{caller} is calling",
+    "call_ring_message": "Answer to talk.",
     "remove_from_panel_notification_title": "A Panel Assistant eltávolítása erről a panelről: {panel}",
     "remove_from_panel_notification_message": "A Panel Assistant eltávolításához a(z) {panel} panelről nyisd meg a [Javítások]({repairs_url}) oldalt, és ott erősítsd meg a műveletet. A panelen eddig semmi sem változott.",
     "update_backup_failed_notification_title": "Nem sikerült a frissítés előtti biztonsági mentés",

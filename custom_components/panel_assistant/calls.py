@@ -6,12 +6,12 @@ notification card; the first to answer has the call. The caller then opens the
 one sound link, to that panel's hidden Intercom camera, over Home Assistant's own
 WebRTC.
 
-Each end holds one subscription for as long as the call lasts: ``call/start`` for
-the caller, ``call/answer`` for the panel. Whichever ends first, by a press or
-because its connection went, ends the call at both ends.
+The card at each end holds one subscription for as long as the call lasts:
+``call/start`` for the caller, ``call/answer`` for the panel. Whichever ends
+first, by a press or because its connection went, ends the call at both ends.
 
-Nothing here can open a microphone. The panel opens its own for a press on
-Answer, and closes it when its subscription ends or was refused.
+Nothing here can open a microphone. The panel's app opens its own for a press on
+Answer, and closes it when the card's subscription ends or was refused.
 """
 
 from __future__ import annotations
@@ -21,7 +21,7 @@ import logging
 import secrets
 from dataclasses import dataclass, field
 from functools import partial
-from typing import Any, Final
+from typing import Any, Final, NamedTuple
 
 import voluptuous as vol
 from homeassistant.components import persistent_notification, websocket_api
@@ -39,10 +39,8 @@ from .const import DOMAIN
 from .panel_names import panel_display_name
 from .transport_protocol import (
     COMMAND_TIMEOUT,
-    ERR_SESSION_UNKNOWN,
     FEATURE_CALLS,
     OUTCOME_APPLIED,
-    _session_token,
 )
 from .transport_sessions import (
     PanelSession,
@@ -53,15 +51,6 @@ from .transport_sessions import (
 
 _LOGGER = logging.getLogger(__name__)
 
-COMMAND_CALL_ANSWER: Final = f"{DOMAIN}/call/answer"
-CALL_ANSWER_SCHEMA: Final = vol.Schema(
-    {
-        vol.Required("type"): COMMAND_CALL_ANSWER,
-        vol.Required("session"): _session_token,
-        vol.Required("call"): vol.All(str, vol.Length(min=1, max=64)),
-    },
-    extra=vol.REMOVE_EXTRA,
-)
 DATA_CALLS: Final = "calls"
 RING_SECONDS: Final = 30
 # A call lasts until somebody hangs up. This only ends one that everybody forgot.
@@ -94,6 +83,13 @@ def _picture(hass: HomeAssistant, session: PanelSession) -> str | None:
     return _entity_id(hass, session, "camera_enabled")
 
 
+class Ring(NamedTuple):
+    """A panel that is ringing: its notification, and what only that panel is told."""
+
+    notification_id: str
+    token: str
+
+
 @dataclass(eq=False, slots=True)
 class Call:
     """One call, from the caller's press until it is over at both ends."""
@@ -103,10 +99,9 @@ class Call:
     msg_id: int
     source: str | None  # the calling panel, by config entry
     caller: str
-    token: str = field(default_factory=lambda: secrets.token_urlsafe(24))
-    # By room: how it stands there, and the notification it still rings with.
+    # By room: how it stands there, and the ring while it lasts.
     rooms: dict[str, str] = field(default_factory=dict)
-    rings: dict[str, str] = field(default_factory=dict)
+    rings: dict[str, Ring] = field(default_factory=dict)
     answered: str | None = None
     # The panel that answered: its connection and its subscription.
     panel: tuple[ActiveConnection, int] | None = None
@@ -123,10 +118,10 @@ class Call:
     def stop_ringing(self, room: str, result: str) -> None:
         """Take the ring off one panel, for the reason the caller is shown."""
         # Out of the record first: its removal is then no answer to the ring.
-        notification_id = self.rings.pop(room, None)
+        ring = self.rings.pop(room, None)
         self.rooms[room] = result
-        if notification_id is not None:
-            persistent_notification.async_dismiss(self.hass, notification_id)
+        if ring is not None:
+            persistent_notification.async_dismiss(self.hass, ring.notification_id)
 
     def room_left(self, room: str, result: str) -> None:
         """One room will not answer; the call is over once none is left."""
@@ -187,34 +182,32 @@ async def _async_ring(call: Call, room: str, session: PanelSession) -> None:
     )
     message = strings.get(f"{prefix}_message", "Answer to talk.")
     # It may have been called off, or answered elsewhere, in the meantime.
-    if (notification_id := call.rings.get(room)) is None:
+    if (ring := call.rings.get(room)) is None:
         return
     persistent_notification.async_create(
-        hass, message, title=title, notification_id=notification_id
+        hass, message, title=title, notification_id=ring.notification_id
     )
     notification: dict[str, Any] = {
-        "id": notification_id,
+        "id": ring.notification_id,
         "title": title,
         "message": message,
         "prominence": "time-sensitive",
         "timeout": RING_SECONDS,
-        "call": call.token,
+        "call": ring.token,
     }
     caller = async_get_sessions(hass).get(call.source) if call.source else None
     if caller is not None and (camera := _picture(hass, caller)) is not None:
         notification["camera"] = camera
-    fields: dict[str, Any] = {"notification": notification}
-    if session.notification_audio:
-        fields["audio"] = {"type": "chime"}
     try:
         shown = await async_deliver(
             hass,
             session,
             "notification",
-            fields,
+            # The card rings itself, for as long as it is on the screen.
+            {"notification": notification},
             COMMAND_TIMEOUT,
             kind="notification",
-            command_id=notification_id,
+            command_id=ring.notification_id,
         )
     except HomeAssistantError as err:
         _LOGGER.debug("A panel could not be rung: %s", err)
@@ -283,7 +276,9 @@ def ws_start(
         call.rooms[room] = _why_not(hass, session, room)
         if session is not None and call.rooms[room] == ROOM_RINGING:
             ringing[room] = session
-            call.rings[room] = secrets.token_urlsafe(24)
+            call.rings[room] = Ring(
+                secrets.token_urlsafe(24), secrets.token_urlsafe(24)
+            )
     _calls(hass).add(call)
     connection.subscriptions[msg_id] = partial(call.end, connection)
     connection.send_result(msg_id)
@@ -298,27 +293,29 @@ def ws_start(
         )
 
 
+@websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/call/answer",
+        vol.Required("call"): vol.All(str, vol.Length(min=1, max=64)),
+    }
+)
 @callback
-@websocket_command(vol.All(CALL_ANSWER_SCHEMA))
 def ws_answer(
     hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]
 ) -> None:
     """Give the call to the first panel where somebody pressed Answer."""
     msg_id: int = msg["id"]
-    session = async_get_sessions(hass).for_request(msg["session"], connection)
-    if session is None:
-        connection.send_error(msg_id, ERR_SESSION_UNKNOWN, "No such session.")
-        return
-    room = session.entry_id
-    call = next(
+    call, room = next(
         (
-            call
+            (call, room)
             for call in _calls(hass)
-            if call.token == msg["call"] and room in call.rings
+            for room, ring in call.rings.items()
+            if ring.token == msg["call"]
         ),
-        None,
+        (None, ""),
     )
-    if call is None:
+    session = async_get_sessions(hass).get(room)
+    if call is None or session is None:
         # It was called off, or somebody else was first.
         connection.send_error(msg_id, ERR_NOT_FOUND, "That call is over.")
         return
@@ -331,6 +328,9 @@ def ws_answer(
     call.timer = hass.loop.call_later(MAX_CALL_SECONDS, call.end)
     connection.subscriptions[msg_id] = partial(call.end, connection)
     connection.send_result(msg_id)
+    connection.send_message(
+        event_message(msg_id, {"kind": "talking", "caller": call.caller})
+    )
     entry = hass.config_entries.async_get_entry(room)
     call.tell(
         "answered",
@@ -352,8 +352,8 @@ def async_setup_calls(hass: HomeAssistant) -> None:
         if update_type != persistent_notification.UpdateType.REMOVED:
             return
         for call in tuple(_calls(hass)):
-            for room, notification_id in tuple(call.rings.items()):
-                if notification_id in notifications:
+            for room, ring in tuple(call.rings.items()):
+                if ring.notification_id in notifications:
                     call.room_left(room, ROOM_DECLINED)
 
     persistent_notification.async_register_callback(hass, _changed)

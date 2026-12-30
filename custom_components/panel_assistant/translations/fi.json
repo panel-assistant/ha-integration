@@ -1,6 +1,8 @@
 {
   "title": "Panel Assistant",
   "common": {
+    "call_ring_title": "{caller} is calling",
+    "call_ring_message": "Answer to talk.",
     "remove_from_panel_notification_title": "Poista Panel Assistant paneelista {panel}",
     "remove_from_panel_notification_message": "Voit poistaa Panel Assistantin paneelista {panel} avaamalla [Korjaukset]({repairs_url}) ja vahvistamalla poiston siellä. Paneeliin ei ole vielä tehty muutoksia.",
     "update_backup_failed_notification_title": "Päivitystä edeltävä varmuuskopiointi epäonnistui",

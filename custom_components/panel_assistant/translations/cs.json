@@ -1,6 +1,8 @@
 {
   "title": "Panel Assistant",
   "common": {
+    "call_ring_title": "{caller} is calling",
+    "call_ring_message": "Answer to talk.",
     "remove_from_panel_notification_title": "Odstranit Panel Assistant z panelu {panel}",
     "remove_from_panel_notification_message": "Chcete-li odstranit Panel Assistant z panelu {panel}, otevřete [Opravy]({repairs_url}) a tam odstranění potvrďte. Na panelu se zatím nic nezměnilo.",
     "update_backup_failed_notification_title": "Zálohování před aktualizací se nezdařilo",

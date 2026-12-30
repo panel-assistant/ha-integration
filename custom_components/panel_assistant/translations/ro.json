@@ -1,6 +1,8 @@
 {
   "title": "Panel Assistant",
   "common": {
+    "call_ring_title": "{caller} is calling",
+    "call_ring_message": "Answer to talk.",
     "remove_from_panel_notification_title": "Elimină Panel Assistant de pe {panel}",
     "remove_from_panel_notification_message": "Pentru a elimina Panel Assistant de pe {panel}, deschide pagina [Remedieri]({repairs_url}) (numită Reparații în unele versiuni) și confirmă acolo. Pe panou încă nu s-a schimbat nimic.",
     "update_backup_failed_notification_title": "Crearea copiei de rezervă înainte de actualizare a eșuat",

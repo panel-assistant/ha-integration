@@ -117,7 +117,6 @@
     "voice_run, shared wake word": {"wake_claim": {"level": 24.5, "score": 0.98}, "session": "session", "wake_word_id": "okay_nabu", "continued": false, "id": 47, "type": "panel_assistant/voice_run"},
     "voice_run": {"wake_word_audio_ms": 1000, "session": "session", "wake_word_id": "okay_nabu", "pipeline_id": "pipeline", "continued": false, "id": 18, "type": "panel_assistant/voice_run"},
     "broadcast_audio": {"session": "session", "id": 46, "type": "panel_assistant/broadcast_audio"},
-    "call/answer": {"session": "session", "id": 47, "type": "panel_assistant/call/answer", "call": "cccccccccccccccccccccccccccccccc"},
     "voice_stream_result": {"stream_id": "0123456789abcdef0123456789abcdef", "session": "session", "id": 43, "type": "panel_assistant/voice_stream_result", "outcome": "played"},
     "voice_stream_result, silent": {"stream_id": "0123456789abcdef0123456789abcdef", "session": "session", "id": 44, "type": "panel_assistant/voice_stream_result", "outcome": "silent"},
     "voice_stream_result, failed": {"stream_id": "0123456789abcdef0123456789abcdef", "session": "session", "id": 45, "type": "panel_assistant/voice_stream_result", "outcome": "failed"},
@@ -211,7 +210,7 @@
       {"kind": "notification", "command_id": "cccccccccccccccccccccccccccccccc", "session": "ssssssssssssssssssssssssssssssss", "notification": {"id": "cccccccccccccccccccccccccccccccc", "prominence": "passive", "message": "Garage door open", "title": "Garage", "image": "/api/camera_proxy/camera.porch?x=1", "camera": "camera.porch", "timeout": 30, "actions": [{"action": "CLOSE", "title": "Close it"}, {"action": "URI", "title": "Cameras", "uri": "/lovelace/cameras"}]}, "deadline_ms": 10000, "audio": {"type": "chime"}},
       {"kind": "notification", "command_id": "cccccccccccccccccccccccccccccccc", "session": "ssssssssssssssssssssssssssssssss", "notification": {"id": "cccccccccccccccccccccccccccccccc", "prominence": "passive"}, "deadline_ms": 10000, "audio": {"type": "speech", "path": "/api/tts_proxy/speech.mp3?authSig=aaa.bbb.ccc"}},
       {"kind": "notification", "command_id": "cccccccccccccccccccccccccccccccc", "session": "ssssssssssssssssssssssssssssssss", "notification": {"id": "cccccccccccccccccccccccccccccccc", "prominence": "passive", "message": "Front door"}, "deadline_ms": 10000},
-      {"kind": "notification", "command_id": "cccccccccccccccccccccccccccccccc", "session": "ssssssssssssssssssssssssssssssss", "notification": {"id": "cccccccccccccccccccccccccccccccc", "prominence": "time-sensitive", "message": "Answer to talk.", "title": "Kitchen is calling", "camera": "camera.kitchen", "timeout": 30, "call": "cccccccccccccccccccccccccccccccc"}, "deadline_ms": 10000, "audio": {"type": "chime"}}
+      {"kind": "notification", "command_id": "cccccccccccccccccccccccccccccccc", "session": "ssssssssssssssssssssssssssssssss", "notification": {"id": "cccccccccccccccccccccccccccccccc", "prominence": "time-sensitive", "message": "Answer to talk.", "title": "Kitchen is calling", "camera": "camera.kitchen", "timeout": 30, "call": "cccccccccccccccccccccccccccccccc"}, "deadline_ms": 10000}
     ],
     "lifecycle": [
       {"kind": "lifecycle", "phase": "ready", "reason": "restart", "elapsed_ms": 20133, "expected_ms": 25066, "usual_phases_ms": [20000, 60000, 15000]},
