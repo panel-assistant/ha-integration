@@ -29,6 +29,7 @@ from .broadcast import async_setup_broadcast
 from .browser_delivery import async_register_browser_delivery
 from .browser_panel import async_register_browser_panel
 from .build_feed import BuildFeedError, normalize_feed_url
+from .calls import async_setup_calls
 from .central_settings import async_setup_central
 from .client import (
     HaPaneldClient,
@@ -354,6 +355,7 @@ async def _async_setup_shared(
     await times.wait("lifecycle", async_setup_lifecycle(hass))
     await times.wait("voice stream", async_setup_voice_stream(hass))
     async_setup_broadcast(hass)
+    async_setup_calls(hass)
     await times.wait("panel logs", async_setup_panel_logs(hass))
 
     async_setup_gestures(hass)

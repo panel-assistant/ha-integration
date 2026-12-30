@@ -11,6 +11,7 @@ import voluptuous as vol
 
 from custom_components.panel_assistant import (
     broadcast,
+    calls,
     presence_protocol,
     ui_relay,
     voice,
@@ -34,7 +35,7 @@ from custom_components.panel_assistant.entity_filter_transport import (
 
 from .connection_messages import CONTRACT_FILE, MESSAGES, PREFIX, differences
 
-SHA256 = "7cc8cd497aa6b383f0a31e6bbb61c070287cda25f436608bea480259b1f5f244"
+SHA256 = "4b35426453dc5fdba25b26a665836db3d5d87311aca33facff77e581f8001009"
 
 SCHEMAS: dict[str, Any] = {
     protocol.COMMAND_HELLO: protocol.HELLO_SCHEMA,
@@ -63,6 +64,7 @@ SCHEMAS: dict[str, Any] = {
     voice.COMMAND_VOICE_STREAM_RESULT: voice.VOICE_STREAM_RESULT_SCHEMA,
     voice.COMMAND_VOICE_STREAM_STOP: voice.VOICE_STREAM_STOP_SCHEMA,
     broadcast.COMMAND_BROADCAST_AUDIO: broadcast.BROADCAST_AUDIO_SCHEMA,
+    calls.COMMAND_CALL_ANSWER: calls.CALL_ANSWER_SCHEMA,
 }
 
 
@@ -90,6 +92,7 @@ def test_the_version_vocabulary_and_limits_are_the_shared_ones() -> None:
         protocol.FEATURE_VOICE_TIMERS,
         protocol.FEATURE_WAKE_CLAIM,
         protocol.FEATURE_TALK_BACK,
+        protocol.FEATURE_CALLS,
     }
     assert MESSAGES["outcomes"] == list(protocol.OUTCOMES)
     assert MESSAGES["outcome_codes"] == sorted(CONTRACT["outcome_codes"])
