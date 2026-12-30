@@ -76,7 +76,7 @@ EXPECTED_SUPPLIED_SHA256: dict[str, str] = {
         "7b48d01a568636f91a7108424f4a7d33e612b44830106fb32bcadb8b795893f7"
     ),
     "shelly-wall-display-x2.yaml": (
-        "bc2dc72cd1f68e4babdab69277d1e02330b17e95b93184d333c152defc7807ba"
+        "66445cfe143a0731b9fbbfa7b4585f40ea104e13ba713e82ccf9e79f87d55329"
     ),
     "shelly-wall-display-x2i.yaml": (
         "67a8be95c836b7b9a532f67d7dcd36a140d1d3ae797ce2cc406a8d74b293fb92"
