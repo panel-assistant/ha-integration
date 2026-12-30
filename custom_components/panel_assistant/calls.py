@@ -220,12 +220,15 @@ async def _async_ring(call: Call, room: str, session: PanelSession) -> None:
         )
     except HomeAssistantError as err:
         _LOGGER.debug("A panel could not be rung: %s", err)
+        result = ROOM_OFFLINE
     else:
         if shown.outcome == OUTCOME_APPLIED:
             return
+        # It is there, but shows no dashboard to ring on.
         _LOGGER.debug("A panel refused to ring: %s", shown.code)
+        result = ROOM_NO_ANSWER
     if room in call.rings:
-        call.room_left(room, ROOM_OFFLINE)
+        call.room_left(room, result)
 
 
 def _why_not(hass: HomeAssistant, session: PanelSession | None, room: str) -> str:

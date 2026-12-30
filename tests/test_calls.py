@@ -399,5 +399,5 @@ async def test_a_panel_that_will_not_show_the_ring_did_not_ring(
     await hall.panel.answer(
         message["event"]["command_id"], "refused", code="hardware_unavailable"
     )
-    assert await phone.told() == {"kind": "end", "rooms": {hall.id: "offline"}}
+    assert await phone.told() == {"kind": "end", "rooms": {hall.id: "no_answer"}}
     assert not hall.listed(ring)
