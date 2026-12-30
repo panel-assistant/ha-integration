@@ -3412,7 +3412,7 @@
           },
           "confirm": {
             "title": "Remove Panel Assistant from {panel}",
-            "description": "The removal request can wait and leaves the panel as it is until you confirm.\n\nIf you remove Panel Assistant, it hands the home screen back, restores the vendor apps and settings it changed, removes any WebView update it installed (leaving other WebView installations alone), and uninstalls itself. Its on-panel settings are deleted, its dashboard stops showing, and the panel is deleted from Home Assistant. Uninstalling Panel Assistant from Android Settings or deleting this panel in Home Assistant does not remove a WebView update.\n\n1. Read [what removal can do to this panel]({risks_url}). Some panels lose access to Android Settings or network debugging, which may prevent reinstalling the app without opening the panel.\n2. Submit this form to confirm removal.\n\nIf you want to keep the app, close this dialog and cancel the removal request.\n\n[Learn more]({learn_more_url})",
+            "description": "The removal request can wait and leaves the panel as it is until you confirm.\n\nIf you remove Panel Assistant, it hands the home screen back, restores the vendor apps and settings it changed, removes a WebView update only if it can verify that Panel Assistant 1.1.0-rc2 or later installed it, and uninstalls itself. Its on-panel settings are deleted, its dashboard stops showing, and the panel is deleted from Home Assistant. Uninstalling Panel Assistant from Android Settings or deleting this panel in Home Assistant does not remove a WebView update.\n\n1. Read [what removal can do to this panel]({risks_url}). Some panels lose access to Android Settings or network debugging, which may prevent reinstalling the app without opening the panel.\n2. Submit this form to confirm removal.\n\nIf you want to keep the app, close this dialog and cancel the removal request.\n\n[Learn more]({learn_more_url})",
             "data": {
               "after_failure": "What to do now"
             },
@@ -3604,7 +3604,7 @@
           },
           "browser_engine": {
             "title": "The panel's browser engine is too old",
-            "description": "Setup on {panel} cannot finish because its built-in browser engine ({webview}) is too old to open your dashboard. Panel Assistant could not update that engine.\n\nTo fix:\n1. Read [the Repairs help]({learn_more_url}).\n2. If **Settings** > **Updates** offers an update for {panel}, install it. On many panels the update brings a browser engine of its own.\n3. When the dashboard appears on {panel}, choose the option to finish setup now if this Repair is still open.\n4. If there is no update, or the dashboard still does not appear, choose Ask the developer.\n\n[Learn more]({learn_more_url})",
+            "description": "Setup on {panel} cannot finish because its built-in browser engine ({webview}) is too old to open your dashboard. Panel Assistant could not update that engine.\n\nTo fix:\n1. Read [the Repairs help]({learn_more_url}).\n2. If **Settings** > **System** > **Updates** offers an update for {panel}, install it. On many panels the update brings a browser engine of its own.\n3. When the dashboard appears on {panel}, choose the option to finish setup now if this Repair is still open.\n4. If there is no update, or the dashboard still does not appear, choose Ask the developer.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "confirm_setup": "Finish the setup now",
               "stop_asking": "Stop asking",
@@ -3658,7 +3658,7 @@
           "panel_not_loaded": "Home Assistant has not loaded {panel} yet. In Settings → Devices & services, check that Panel Assistant is enabled for this panel and has finished loading, then select Submit again.",
           "panel_unreachable": "Home Assistant could not reach {panel}. Check that the panel is on and connected to the network, then select Submit again.",
           "panel_setup_incomplete": "Setup on {panel} is still in progress. Finish the setup on the panel, then select Submit again if this Repair is still open.",
-          "panel_browser_engine": "Setup on {panel} cannot finish because its built-in browser engine (WebView) is too old to open your dashboard. If Settings > Updates offers an update for {panel}, install it: on many panels it brings a browser engine of its own. If there is none, or the dashboard still does not appear, choose Ask the developer below.",
+          "panel_browser_engine": "Setup on {panel} cannot finish because its built-in browser engine (WebView) is too old to open your dashboard. If Settings > System > Updates offers an update for {panel}, install it: on many panels it brings a browser engine of its own. If there is none, or the dashboard still does not appear, choose Ask the developer below.",
           "panel_identity_changed": "Home Assistant could not confirm that it was connected to {panel}. Check the panel’s address in Panel Assistant before selecting Submit again.",
           "panel_build_changed": "The app on {panel} changed while setup was running. Wait for the update to finish, then select Submit again if this Repair is still open.",
           "panel_app_unmanaged": "Home Assistant cannot finish setup with the app running on {panel}. If Repairs also says that {panel} still runs the old app, follow that Repair first. Otherwise, choose Ask the developer below.",
@@ -3722,7 +3722,7 @@
         "step": {
           "init": {
             "title": "Resolve panel error",
-            "description": "The controls and sidebar page for {panel} are unavailable in Home Assistant, so sign in before you need those features.\n\nThe panel answers on the network and is waiting to connect to this Home Assistant.\n\n1. Sign the panel in with the Home Assistant account you want it to use: follow the steps on the panel’s own screen, or [open the panel’s setup page]({panel_page}) in your browser.\n2. Wait for the panel to connect. This Repair then goes away.\n\n[Learn more]({learn_more_url})",
+            "description": "The controls and sidebar page for {panel} are unavailable in Home Assistant, so sign in before you need those features.\n\nThe panel answers on the network and is waiting to connect to this Home Assistant.\n\n1. On the panel’s own screen, sign in with the Home Assistant account you want the panel to use. You can’t sign in from `{panel_page}` on another device.\n2. Wait for the panel to connect. This Repair then goes away.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "support": "Ask the developer",
               "ignore": "Ignore"
@@ -3808,7 +3808,7 @@
     },
     "ha_certificate_untrusted": {
       "title": "{panel} does not trust Home Assistant’s certificate",
-      "description": "The controls and sidebar page for {panel} are unavailable in Home Assistant while Panel Assistant tries to fix the connection, so you can wait for it to finish.\n\nThe panel is signed in, but it cannot verify Home Assistant’s secure connection certificate. Panel Assistant is trying to provide the certificate to the panel through the Android Debug Bridge (ADB). Signing in again will not help.\n\n1. Wait for the panel to reconnect. This Repair then goes away.\n2. If the panel stays disconnected, check the [Home Assistant address on the panel]({panel_connection})."
+      "description": "The controls and sidebar page for {panel} are unavailable in Home Assistant while Panel Assistant tries to fix the connection, so you can wait for it to finish.\n\nThe panel is signed in, but it cannot verify Home Assistant’s secure connection certificate. Panel Assistant is trying to provide the certificate to the panel through the Android Debug Bridge (ADB). Signing in again will not help.\n\n1. Wait for the panel to reconnect. This Repair then goes away.\n2. If the panel stays disconnected, open **Configure** > **Home Assistant connection** on the panel’s own screen and correct the Home Assistant address if needed. With REST API off, the [connection page]({panel_connection}) is read-only on another device."
     },
     "ha_certificate_untrusted_owner": {
       "title": "{panel} does not trust Home Assistant’s certificate",
@@ -3829,10 +3829,10 @@
         },
         "abort": {
           "entry_removed": "This panel is no longer set up in Home Assistant.\n\nTo fix:\n1. [Open Panel Assistant devices](/config/integrations/integration/panel_assistant) if you want to add it again.\n2. Otherwise, close this dialog.\n\n[Learn more]({learn_more_url})",
-          "update_unavailable": "Panel Assistant cannot install the WebView update on {panel} right now. The panel may be disconnected, or the update may already be running or no longer be offered.\n\nTo fix:\n1. Check that {panel} is switched on and connected to Home Assistant.\n2. If **Settings** > **Updates** offers an update for {panel}, install it.\n3. If not, you can leave this for now. This Repair can come back if the update is offered again.\n\n[Learn more]({learn_more_url})",
+          "update_unavailable": "Panel Assistant cannot install the WebView update on {panel} right now. The panel may be disconnected, or the update may already be running or no longer be offered.\n\nTo fix:\n1. Check that {panel} is switched on and connected to Home Assistant.\n2. If **Settings** > **System** > **Updates** offers an update for {panel}, install it.\n3. If not, you can leave this for now. This Repair can come back if the update is offered again.\n\n[Learn more]({learn_more_url})",
           "panel_busy": "Another operation is using {panel}.\n\nTo fix:\n1. Wait for it to finish.\n2. Open this Repair again and select **Submit**.\n\n[Learn more]({learn_more_url})",
           "update_failed": "The update did not finish.\n\nTo fix:\n1. Open the panel's update Repair, which says what stopped it and what to try next.\n\n[Learn more]({learn_more_url})",
-          "update_not_confirmed": "Home Assistant could not confirm that {panel} now has the newer WebView, so it may still get the older dashboard. If the panel is switched off or disconnected, the update may not have started.\n\nTo fix:\n1. Check that {panel} is switched on and connected to Home Assistant.\n2. If **Settings** > **Updates** offers an update for {panel}, install it.\n3. If not, there is nothing more to do now. This Repair may close for now, and can come back when a suitable update is ready.\n\n[Learn more]({learn_more_url})"
+          "update_not_confirmed": "Home Assistant could not confirm that {panel} now has the newer WebView, so it may still get the older dashboard. If the panel is switched off or disconnected, the update may not have started.\n\nTo fix:\n1. Check that {panel} is switched on and connected to Home Assistant.\n2. If **Settings** > **System** > **Updates** offers an update for {panel}, install it.\n3. If not, there is nothing more to do now. This Repair may close for now, and can come back when a suitable update is ready.\n\n[Learn more]({learn_more_url})"
         }
       }
     },
@@ -3923,7 +3923,7 @@
       },
       "remove_app": {
         "title": "Remove Panel Assistant from {panel}",
-        "description": "Panel Assistant restores the panel's home screen, the vendor apps and settings it changed, and removes any WebView update it installed (leaving other WebView installations alone), then uninstalls itself and deletes this panel from Home Assistant. Its settings on the panel are deleted. Uninstalling Panel Assistant from Android Settings or deleting this panel in Home Assistant does not remove a WebView update.\n\nOn some panels and firmware versions, removing it leaves no way back to Android Settings or network debugging, so the app could not be installed again without opening the panel. Read [what removal can do to this panel]({risks_url}) before you select Submit."
+        "description": "Panel Assistant restores the panel's home screen, the vendor apps and settings it changed, and removes a WebView update only if it can verify that Panel Assistant 1.1.0-rc2 or later installed it, then uninstalls itself and deletes this panel from Home Assistant. Its settings on the panel are deleted. Uninstalling Panel Assistant from Android Settings or deleting this panel in Home Assistant does not remove a WebView update.\n\nOn some panels and firmware versions, removing it leaves no way back to Android Settings or network debugging, so the app could not be installed again without opening the panel. Read [what removal can do to this panel]({risks_url}) before you select Submit."
       },
       "owner_report": {
         "title": "Share hardware details",

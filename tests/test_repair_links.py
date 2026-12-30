@@ -343,3 +343,43 @@ def _save_report(hass_storage: dict[str, Any]) -> None:
         "key": f"{DOMAIN}.failure_repairs",
         "data": {"saved_repair": {"events": [{"kind": "update"}]}},
     }
+
+
+def test_update_directions_include_system() -> None:
+    component = Path(__file__).parents[1] / "custom_components" / DOMAIN
+    issues = json.loads((component / "strings.json").read_text())["issues"]
+    setup = issues["device_setup_unfinished"]["fix_flow"]
+    webview = issues["renderer_below_floor"]["fix_flow"]["abort"]
+    sidebar = json.loads((component / "frontend/src/translations/en.json").read_text())[
+        "sidebar"
+    ]
+    for text in (
+        setup["step"]["browser_engine"]["description"],
+        setup["error"]["panel_browser_engine"],
+        webview["update_unavailable"],
+        webview["update_not_confirmed"],
+        sidebar["appTooOldNext"],
+        sidebar["appTooNewNext"],
+    ):
+        assert "Settings > System > Updates" in text.replace("**", "")
+
+
+def test_disconnected_panels_direct_changes_to_the_panel() -> None:
+    component = Path(__file__).parents[1] / "custom_components" / DOMAIN
+    issues = json.loads((component / "strings.json").read_text())["issues"]
+    sign_in = issues["not_signed_in"]["fix_flow"]["step"]["init"]["description"]
+    certificate = issues["ha_certificate_untrusted"]["description"]
+    assert "]({panel_page})" not in sign_in
+    assert "read-only on another device" in certificate
+    assert "own screen" in sign_in and "own screen" in certificate
+
+
+def test_removal_explains_which_webview_updates_are_removed() -> None:
+    component = Path(__file__).parents[1] / "custom_components" / DOMAIN
+    strings = json.loads((component / "strings.json").read_text())
+    removal = strings["issues"]["remove_from_panel"]["fix_flow"]
+    for text in (
+        removal["step"]["confirm"]["description"],
+        strings["options"]["step"]["remove_app"]["description"],
+    ):
+        assert "1.1.0-rc2" in text and "or later" in text
