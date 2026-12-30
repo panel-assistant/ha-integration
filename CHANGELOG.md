@@ -68,6 +68,12 @@ Each section is what Home Assistant shows in its update dialog: a short, friendl
 - **A restore tells you how it ended.** The result stays in view, a refused preview gives the panel's own reason, and a failed backup mentions free storage space on Home Assistant.
 - **The Profiles page keeps a finished Check.** Applying a profile to another panel no longer wipes the result of the Check above it.
 - **An update offer is right again after a failed update.** When an automatic update, or Try again in Repairs, did not finish, the panel's update entity could offer an older version instead of the newest one.
+- **Finish setting up can always be finished.** After an update that never answered was replaced by an older version, the Repair could refuse Submit, or disappear when Home Assistant restarted.
+- **A USB install recovers from a damaged copy.** If the copy of the app on the panel was damaged or gone, every new try stopped with the same error. The next try now copies the app again.
+- **The USB installer names the pulled cable.** It said that something went wrong and asked you to keep the panel plugged in. It now keeps saying that the panel was disconnected. If you reload its window during a download and find your panel again, it now goes on.
+- **A motion sensor you enable is used at once.** On older Home Assistant versions, a panel that follows the sensors of its room could miss a sensor that you had just enabled.
+- **A Shelly X2i dashboard comes back sooner.** After the panel reconnected, its dashboard was not brought back for a short time if Shelly's app had closed it.
+- **An address that cannot exist is refused as such.** Adding a panel with a mistyped name and a port ended in an unexpected error.
 
 ## 1.1.0-rc1
 

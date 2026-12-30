@@ -315,7 +315,12 @@ def normalize_address(value: str) -> PanelAddress:
     ):
         raise InvalidAddressError
 
-    return PanelAddress(host=host.lower(), port=port)
+    address = PanelAddress(host=host.lower(), port=port)
+    try:
+        _ = address.base_url  # The host must also make a URL.
+    except ValueError as err:
+        raise InvalidAddressError from err
+    return address
 
 
 def parse_health_response(body: str) -> PanelHealth:

@@ -2,14 +2,11 @@
 
 from __future__ import annotations
 
-from typing import Any
-
 from homeassistant.const import CONF_ADDRESS
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import issue_registry as ir
 
-from .const import CONF_DEVICE_SETUP_AWAITS, DOMAIN
-from .device_setup import async_await_update
+from .const import DOMAIN
 from .failure_issues import _issue, raise_install_issue
 from .failure_store import _failure_store
 from .issue_ids import (
@@ -19,40 +16,12 @@ from .issue_ids import (
 )
 from .panel_names import panel_display_name
 from .saved_updates import (
-    _awaited_builds,
     _slow_transfer_rate,
-    _unresolved_apk_updates,
     _verified_app_bundle,
     saved_apk_update,
     saved_panel_install_reason,
     update_failure_entry_id,
 )
-
-
-def _await_cleared_before_upgrade(
-    hass: HomeAssistant, entry_id: str, record: dict[str, Any]
-) -> None:
-    """Carry a Clear error saved before cleared updates waited for their builds.
-
-    The version that saved it kept its APK fence on the stored report alone;
-    the pass now waits on the entry, as a Clear error records it today.
-    """
-    entry = hass.config_entries.async_get_entry(entry_id)
-    events = record.get("events")
-    if (
-        entry is None
-        or CONF_DEVICE_SETUP_AWAITS in entry.data
-        or not isinstance(events, list)
-    ):
-        return
-    updates = [
-        event
-        for event in events
-        if isinstance(event, dict) and event.get("kind") == "update"
-    ]
-    async_await_update(
-        hass, entry, _awaited_builds(updates), bool(_unresolved_apk_updates(events))
-    )
 
 
 async def async_delete_ended_failures(hass: HomeAssistant) -> None:
@@ -131,7 +100,6 @@ async def async_restore_update_failure(hass: HomeAssistant, entry_id: str) -> No
         record = records.get(issue_id, {})
         if record.get("owner_cleared") is True:
             ir.async_delete_issue(hass, DOMAIN, issue_id)
-            _await_cleared_before_upgrade(hass, entry_id, record)
             return
         if issue is not None and issue.translation_key not in {
             "installer_failure_update",

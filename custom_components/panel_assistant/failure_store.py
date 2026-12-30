@@ -470,12 +470,22 @@ def _failure_store(hass: HomeAssistant) -> _FailureStore:
 async def async_setup_update_pending(
     hass: HomeAssistant, entry_id: str, health: PanelHealth | None = None
 ) -> bool:
-    """Check outstanding APK goals, optionally against current panel health."""
+    """Check outstanding APK goals, optionally against current panel health.
+
+    What the owner cleared counts only while the entry still waits for it.
+    """
     store = _failure_store(hass)
     issue_id = panel_failure_issue_id(f"update:{entry_id}")
     async with store.lock:
         record = (await store.load()).get(issue_id, {})
         unresolved = _unresolved_apk_updates(record.get("events"))
+    entry = hass.config_entries.async_get_entry(entry_id)
+    if entry is not None and CONF_DEVICE_SETUP_AWAITS not in entry.data:
+        unresolved = [
+            event
+            for event in unresolved
+            if True not in (record.get("owner_cleared"), event.get("owner_cleared"))
+        ]
     if health is None:
         return bool(unresolved)
     return any(

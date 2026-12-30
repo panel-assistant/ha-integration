@@ -1,7 +1,7 @@
 import { inspectCleanTarget } from './clean-inspection.mjs';
 import { buildPosture, parsePosture } from './posture.mjs';
 import { readShell, rendererPanel } from './shell-session.mjs';
-import { buildPathState, parsePathState, buildStagedObservation, parseStagedObservation,
+import { buildPathState, parsePathState, buildStagedObservation, parseStagedFile, parseStagedObservation,
   buildStagedPreparation, parseStagedPreparation } from './staging-contract.mjs';
 import { uploadApk } from './usb-upload.mjs';
 import { buildInstall, parseInstall, buildFilesInstall, parseFilesInstall, buildLaunch, parseLaunch, buildAppReady,
@@ -10,7 +10,6 @@ import { inspectInstalledApk } from './installed-observation.mjs';
 import { readUsbHealth, readUsbHomeProof } from './usb-health.mjs';
 import { buildPermissionRead, parsePermissionRead, buildPermissionGrant, parsePermissionGrant,
   buildPermissionVerification, parsePermissionVerification } from './permission-contract.mjs';
-import { verifyStagedPrefix } from './staged-prefix.mjs';
 import { META_PORTAL_DEVICES, buildVendorSetup, parseVendorSetup, buildVendorDisplaySettlement,
   parseVendorDisplaySettlement } from './vendor-provisioning.mjs';
 import { displaySizing, buildDisplaySizing, parseDisplaySizing } from './display-provisioning.mjs';
@@ -79,15 +78,16 @@ export function createUsbTransactionPorts({ adb, usbDevice, authenticate,
     return parseStagedObservation(await readShell(adb, buildStagedObservation(n, receipt.id),
       { timeoutMs: 30000 }), n, receipt.id, release.descriptor);
   };
-  const prefix = async (receipt, release) => {
+  // What this job's own path holds: whole, partial or damaged.
+  const held = async receipt => {
     await prepare(receipt);
     const n = newNonce();
-    return verifyStagedPrefix(await readShell(adb, buildStagedObservation(n, receipt.id),
-      {timeoutMs: 30000}), n, receipt.id, release);
+    return parseStagedFile(await readShell(adb, buildStagedObservation(n, receipt.id),
+      {timeoutMs: 30000}), n, receipt.id);
   };
-  // The staged APK and what was noted beside it, only while its content is ours.
+  // This job's staged APK and what was noted beside it, only as just observed.
   const discard = async (receipt, release) => {
-    const observation = await prefix(receipt, release);
+    const observation = await held(receipt);
     binding(receipt, release);
     const n = newNonce();
     parsePrefixCleanup(await readShell(adb, buildPrefixCleanup(n, receipt.id, observation),
@@ -99,7 +99,7 @@ export function createUsbTransactionPorts({ adb, usbDevice, authenticate,
     await clean(receipt, release);
     const n = newNonce();
     const present = parsePathState(await readShell(adb, buildPathState(n, receipt.id)), n);
-    if (present) await prefix(receipt, release);
+    if (present) await held(receipt);
     binding(receipt, release);
     return {target, clean: true, absent: !present, removable: present};
   };
@@ -141,10 +141,11 @@ export function createUsbTransactionPorts({ adb, usbDevice, authenticate,
     inspect: protect(async (receipt, release) => {
       const target = await posture(receipt, release);
       let isClean = false, isStaged = false, installed = false, healthy = false;
-      if (receipt.phase === 'staging' && uploadedJob !== receipt.id) {
+      const resumed = ['staging', 'staged'].includes(receipt.phase) && uploadedJob !== receipt.id;
+      if (resumed) {
         // A lost completion receipt does not necessarily mean a partial upload.
-        // Missing files need recovery; present files must pass all fresh clean,
-        // regular-file, size and signed-hash checks below. Never upload again.
+        // A missing or damaged file needs recovery; a present one must pass all fresh
+        // clean, regular-file, size and signed-hash checks below.
         const n = newNonce();
         if (!parsePathState(await readShell(adb, buildPathState(n, receipt.id)), n)) {
           binding(receipt, release);
@@ -154,8 +155,10 @@ export function createUsbTransactionPorts({ adb, usbDevice, authenticate,
       if (['prepared', 'staging', 'staged'].includes(receipt.phase)) {
         await clean(receipt, release);
         isClean = true;
-        if (receipt.phase !== 'prepared') isStaged = receipt.phase === 'staging' && uploadedJob !== receipt.id
-          ? (await prefix(receipt, release)).complete : await staged(receipt, release);
+        if (resumed) {
+          const file = await held(receipt);
+          isStaged = file.size === release.descriptor.apkSize && file.sha256 === release.descriptor.apkSha256;
+        } else if (receipt.phase !== 'prepared') isStaged = await staged(receipt, release);
       } else {
         installed = await inspectInstalledApk(adb, release.descriptor, guard);
         if (installed && receipt.phase === 'launching') {

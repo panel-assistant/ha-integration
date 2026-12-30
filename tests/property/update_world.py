@@ -523,6 +523,11 @@ class FakePanel:
                 sent.shown = self.setup_due = True
         self.awaited = {build for build in self.awaited if build > self.build}
         if any(s.build == self.build and s.at > self._cleared_at for s in self.sent):
+            # What the owner cleared and this build replaced owes nothing if it
+            # still arrives.
+            for sent in self.sent:
+                if sent.build in self.awaited and sent.at <= self._cleared_at:
+                    sent.shown = True
             self.awaited.clear()
 
     def cleared(self) -> None:

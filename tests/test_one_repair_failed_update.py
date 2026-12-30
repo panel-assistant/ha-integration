@@ -1509,24 +1509,6 @@ async def test_an_apk_proof_never_confirms_another_update_build(panel: Panel) ->
     panel.attempt.assert_not_awaited()
 
 
-async def test_a_clear_saved_before_the_upgrade_keeps_finish_setting_up_hidden(
-    panel: Panel,
-) -> None:
-    await panel.restart_with_unverified_apk()
-    issue_id = panel_failure_issue_id(f"update:{panel.entry.entry_id}")
-    # Recreate the preceding main version's persisted Clear error result.
-    await async_clear_failure(panel.hass, issue_id)
-    ir.async_delete_issue(panel.hass, DOMAIN, issue_id)
-    assert CONF_DEVICE_SETUP_AWAITS not in panel.entry.data
-    assert await async_setup_update_pending(
-        panel.hass, panel.entry.entry_id, panel.health
-    )
-    await async_reconcile_issues(panel.hass)
-    device_setup.async_reconcile(panel.hass, panel.entry)
-    await panel.hass.async_block_till_done(wait_background_tasks=True)
-    assert panel.visible() == set()
-
-
 async def _confirmed_then_send_withdrawn(panel: Panel) -> None:
     """The next update saved its goal, then stopped before anything was sent."""
     await panel.panel_reports_target()
@@ -2174,6 +2156,41 @@ async def test_a_cleared_update_that_runs_ends_the_wait_it_replaced(
     await _panel_shows(panel, *running, feed=known == "with-the-feed")
     assert CONF_DEVICE_SETUP_AWAITS not in panel.entry.data
     assert panel.visible() == {SETUP}
+
+
+@pytest.mark.parametrize("restarted", [False, True])
+async def test_finish_setting_up_works_once_an_older_build_replaced_the_wait(
+    panel: Panel, restarted: bool
+) -> None:
+    """1.0.9 never answered and was cleared; the panel then came back on 1.0.7."""
+    hass, entry_id = panel.hass, panel.entry.entry_id
+    device_setup.async_mark_owed(hass, panel.entry, device_setup.OWED_UPDATE)
+    await async_record_apk_submission(
+        hass, entry_id, "1.0.9", _release_file("1.0.9", 1700)
+    )
+    await panel.restart()
+    await panel.clear_error()
+    assert panel.visible() == set()
+    await async_record_apk_submission(
+        hass, entry_id, "1.0.7", _release_file("1.0.7", 1500)
+    )
+    await panel.restart()
+    assert panel.visible() == {UPDATE}
+
+    panel.runs(TARGET)
+    await _panel_shows(panel, "1.0.7", 1500, "webview", newest=False)
+    assert panel.visible() == {SETUP}
+    if restarted:
+        await panel.restart()
+        assert panel.visible() == {SETUP}, "the restart brought the wait back"
+
+    await panel.finish_setup()
+    assert panel.visible() == set()
+    assert not panel.owed()
+
+    # A later update that never reached the panel does not bring 1.0.9 back.
+    await panel.fails_before_delivery()
+    assert not await async_setup_update_pending(hass, entry_id, panel.health)
 
 
 @pytest.mark.parametrize(
