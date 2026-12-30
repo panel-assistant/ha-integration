@@ -90,7 +90,10 @@ def _no_background_panel_search(
     frozen clock past that would wait forever for its idle test, whose short
     sleeps never end while the clock stands still.
     """
-    if request.path.name != "test_known_panel_search.py":
+    if request.path.name not in (
+        "test_known_panel_search.py",
+        "test_upgrade_from_released.py",
+    ):
         monkeypatch.setattr(known_panel_search, "async_at_started", lambda *_: None)
 
 
@@ -250,6 +253,7 @@ def _no_stable_release_from_github(
         "test_session_first.py",
         "test_session_update.py",
         "test_steady_state_cost.py",
+        "test_upgrade_from_released.py",
     ) and request.node.name != (
         "test_coordinator_routes_by_package_and_ignores_the_old_app"
     ):
@@ -279,7 +283,11 @@ def _stub_panel_update_operation_in_lifecycle_tests(
     """Keep lifecycle tests on their declared local panel fixtures."""
     # Both of these exercise the real client contract rather than a flow that
     # merely needs a panel to answer, so stubbing it out would test the stub.
-    if request.path.name not in {"test_client.py", "test_ha_url.py"}:
+    if request.path.name not in {
+        "test_client.py",
+        "test_ha_url.py",
+        "test_upgrade_from_released.py",
+    }:
         monkeypatch.setattr(
             HaPaneldClient,
             "async_get_panel_install_status",
@@ -319,6 +327,7 @@ def _no_saved_foreign_account_unless_served(
         "test_client.py",
         "test_ha_url.py",
         "test_foreign_ha.py",
+        "test_upgrade_from_released.py",
     }:
         monkeypatch.setattr(
             HaPaneldClient,
@@ -340,7 +349,10 @@ def _profile_following_only_with_its_native_endpoint(
     Worker tests construct their own real owner; only runtime construction is
     replaced here, so their convergence and native Auto checks stay intact.
     """
-    if request.path.name != "test_profile_runtime.py":
+    if request.path.name not in (
+        "test_profile_runtime.py",
+        "test_upgrade_from_released.py",
+    ):
         from custom_components.panel_assistant import profile_runtime
 
         monkeypatch.setattr(
