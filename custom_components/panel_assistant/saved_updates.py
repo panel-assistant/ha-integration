@@ -239,6 +239,14 @@ def _unresolved_apk_updates(
             "unknown_reply",
             "helper_failure",
         }:
+            # A legacy answer releases only this delivery for the fleet.
+            # Keep any earlier unanswered delivery of the same build.
+            if (
+                event.get("apk_answered") is True
+                and goal in unresolved
+                and unresolved[goal].get("owner_cleared") is not True
+            ):
+                continue
             previous = unresolved.pop(goal, None)
             if event is retractable:
                 prior = previous

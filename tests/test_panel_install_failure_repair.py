@@ -85,6 +85,7 @@ from .test_failure_repair_flow import repairs_ready  # noqa: F401
 from .test_feed_update import (  # noqa: F401
     APK,
     FEED_URL,
+    NAME,
     _authorized_adb,
     _build,
     _entity,
@@ -1174,6 +1175,10 @@ async def test_unknown_helper_reply_waits_for_verified_target(
         "verified",
         "new_ambiguity",
         "definite_failure",
+        "legacy_refusal",
+        "legacy_verified",
+        "early_refusal",
+        "self_restart",
     ],
     ids=[
         "offline",
@@ -1184,6 +1189,10 @@ async def test_unknown_helper_reply_waits_for_verified_target(
         "verified",
         "new-ambiguity",
         "definite-failure",
+        "legacy-refusal",
+        "legacy-verified",
+        "early-refusal",
+        "self-restart",
     ],
 )
 async def test_staged_ambiguity_survives_health_loss(
@@ -1195,7 +1204,9 @@ async def test_staged_ambiguity_survives_health_loss(
     after_relaunch: str | None,
 ) -> None:
     """Keep the helper result if the app drops it before proving completion."""
-    entity, client = _entity(hass)
+    early = after_relaunch in ("early_refusal", "self_restart")
+    legacy = early or after_relaunch in ("legacy_refusal", "legacy_verified")
+    entity, client = _entity(hass, version="1.0.11" if legacy else NAME)
     client.async_commit_apk.return_value = None  # Legacy panel omits an attempt ID.
     entity_id = await _register_update(hass, entity, added)
     sessions = async_get_sessions(hass)
@@ -1229,6 +1240,16 @@ async def test_staged_ambiguity_survives_health_loss(
 
     async def read_install_status() -> PanelInstallStatus:
         nonlocal observed_ambiguity
+        if relaunched and (early or after_relaunch == "legacy_refusal"):
+            return PanelInstallStatus(
+                False,
+                "APK",
+                message=(
+                    "update not installed: cancelled on the panel or refused by its "
+                    "package verifier (INSTALL_FAILED_ABORTED: User rejected "
+                    "permissions)"
+                ),
+            )
         if relaunched and after_relaunch in ("new_ambiguity", "definite_failure"):
             return replace(
                 operation,
@@ -1239,16 +1260,22 @@ async def test_staged_ambiguity_survives_health_loss(
             return PanelInstallStatus(running=False, component="")
         if update_clock.seconds >= 2:
             raise CannotConnectError
+        if early:
+            return PanelInstallStatus(running=True, component="APK")
         observed_ambiguity = True
         return operation
 
     async def refresh() -> None:
+        nonlocal relaunched
+        if after_relaunch == "self_restart" and update_clock.seconds >= 2:
+            relaunched = True
         available = update_clock.seconds < 2 or relaunched
         coordinator.reachable = coordinator.last_update_success = available
         if not relaunched or after_relaunch in (
             "old_build",
             "new_ambiguity",
             "definite_failure",
+            "legacy_refusal",
         ):
             return
         coordinator.data = replace(
@@ -1256,6 +1283,7 @@ async def test_staged_ambiguity_survives_health_loss(
             health=replace(
                 before.health,
                 build="2000",
+                version=NAME,
                 version_code=771 if after_relaunch == "wrong_code" else 772,
                 package=(
                     "com.example.foreign"
@@ -1267,8 +1295,10 @@ async def test_staged_ambiguity_survives_health_loss(
 
     async def try_relaunch(*_args: Any) -> bool:
         nonlocal relaunched
-        # The recovery route is unavailable until the full first wait expires.
-        relaunched = after_relaunch is not None and update_clock.seconds >= 240
+        # Exercise both the restart after a minute away and the second wait.
+        relaunched = after_relaunch is not None and (
+            early or update_clock.seconds >= 240
+        )
         return relaunched
 
     relaunch = AsyncMock(side_effect=try_relaunch)
@@ -1276,7 +1306,7 @@ async def test_staged_ambiguity_survives_health_loss(
     client.async_get_panel_install_status.side_effect = read_install_status
     coordinator.async_request_refresh = AsyncMock(side_effect=refresh)
     entity._update_coordinator.async_request_refresh = AsyncMock()
-    if after_relaunch == "home_pending":
+    if early or after_relaunch == "home_pending":
         client.async_get_status.return_value = replace(
             client.async_get_status.return_value, home_ui={"state": "waiting"}
         )
@@ -1289,15 +1319,24 @@ async def test_staged_ambiguity_survives_health_loss(
             UPDATE_DOMAIN, "install", {"entity_id": entity_id}, blocking=True
         )
 
-    if after_relaunch == "verified":
+    if early:
+        # The new app is running, but HOME is not ready. Its refusal is unrelated.
+        with pytest.raises(HomeAssistantError) as error:
+            await install()
+        assert await async_unproven_app_builds(hass, ["entry-id"])
+        assert error.value.translation_key == "update_not_complete"
+    elif after_relaunch in ("verified", "legacy_verified"):
         await install()
         assert entity.installed_version == "0.9.7-rc4 build 772"
         assert issues.async_get_issue(DOMAIN, issue_id) is None
         # A build the panel proved stops no other panel's automatic update.
         assert not await async_unproven_app_builds(hass, ["entry-id"])
     else:
-        with pytest.raises(HomeAssistantError, match=message_after_relaunch) as error:
+        with pytest.raises(HomeAssistantError) as error:
             await install()
+        if after_relaunch == "legacy_refusal":
+            assert await async_unproven_app_builds(hass, ["entry-id"])
+        assert message_after_relaunch in str(error.value)
         assert error.value.translation_key == "update_failed_on_panel"
         issue = issues.async_get_issue(DOMAIN, issue_id)
         assert issue is not None
@@ -1306,9 +1345,11 @@ async def test_staged_ambiguity_survives_health_loss(
         assert f".install_reason: {reason_after_relaunch}" in report
         assert message_after_relaunch in report
 
-    assert observed_ambiguity
+    assert observed_ambiguity == (not early)
     assert relaunched == (after_relaunch is not None)
-    assert relaunch.await_count == 2
+    assert relaunch.await_count == {"self_restart": 0, "early_refusal": 1}.get(
+        after_relaunch, 2
+    )
     client.async_commit_apk.assert_awaited_once()
 
     if after_relaunch is None:

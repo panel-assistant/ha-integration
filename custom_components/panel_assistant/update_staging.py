@@ -485,7 +485,13 @@ class BuildDelivery:
                             await discard_staged()
                             raise
                     raise
-                refuse_submission = submission.refuse
+                if attempt_id is not None:
+                    refuse_submission = submission.refuse
+                elif snapshot.health.version.startswith("1.0."):
+                    # Starting clears the slot, so a refusal is a fresh answer.
+                    # A later install can replace it before our poll. Only the
+                    # fleet may proceed without proof for this exact attempt.
+                    refuse_submission = submission.answered
 
             if before_commit is not None:
                 await before_commit()
@@ -517,6 +523,7 @@ class BuildDelivery:
                 artifact,
                 before,
                 watch_refusal=True,
+                legacy_answer=attempt_id is None and refuse_submission is not None,
                 attempt_id=attempt_id,
                 carrier=carrier,
             )
@@ -525,7 +532,6 @@ class BuildDelivery:
             # Generic errors and indeterminate replies can follow a commit.
             if (
                 refuse_submission is not None
-                and attempt_id is not None
                 and self._panel_target_current(hass, panel)
                 and (
                     isinstance(failure, StagedInstallRefusedError)
@@ -597,7 +603,7 @@ class BuildDelivery:
         except UpdateRejectedError as refusal:
             if not self._panel_target_current(hass, panel):
                 raise
-            if attempt_id is not None and refuse_submission is not None:
+            if refuse_submission is not None:
                 await refuse_submission()
             if attempt_id is None and str(refusal) != f"refused ({_DOWNGRADE_REFUSAL})":
                 raise
@@ -955,6 +961,7 @@ class BuildDelivery:
         *,
         carrier: SessionFirst,
         watch_refusal: bool = False,
+        legacy_answer: bool = False,
         attempt_id: str | None = None,
     ) -> None:
         """Wait for exactly the committed build, then remember its number.
@@ -1018,6 +1025,10 @@ class BuildDelivery:
                 raise
             if not await relaunch() and not self._coordinator.available:
                 raise
+            # A relaunched app has a new result slot. Only the installed
+            # build can settle an earlier delivery without an attempt ID.
+            if legacy_answer:
+                watch_refusal = False
             # Independent recovery can outlast the app's own restart. A panel
             # that returned meanwhile still has to prove this exact build.
             try:
