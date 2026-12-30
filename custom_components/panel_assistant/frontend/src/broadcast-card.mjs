@@ -1,7 +1,9 @@
-// The dashboard card that broadcasts speech: hold the button and the panels in the chosen areas play it.
+// The dashboard card that speaks to panels: hold a button and the panels in the chosen areas play what is said,
+// or call them and talk with whoever answers first.
 import { frontendMessages, formatFrontendMessage, formatFrontendPlural } from './frontend-localization.mjs';
 import { keyedRows, setAttr, setDisabled, setText } from './dom-update.mjs';
 import { node } from './dom-build.mjs';
+import { openLink } from './call-link.mjs';
 import { RATE, FRAME_SAMPLES, createDownsampler, createFramer, packet } from './broadcast-audio.mjs';
 import { ICON_SVG } from './tokens.mjs';
 
@@ -14,7 +16,8 @@ const MAX_PENDING = 3 * RATE / FRAME_SAMPLES;
 // what each room has reported by then, however many rooms stall.
 const RESULT_WAIT_MS = 15000;
 // `played` is Home Assistant's own view; `heard` is a room whose panel confirmed the sound came out.
-const RESULT_TEXT = { heard: 'resultPlayed', played: 'resultSent', muted: 'resultMuted', offline: 'resultOffline', interrupted: 'resultInterrupted', failed: 'resultFailed' };
+const RESULT_TEXT = { heard: 'resultPlayed', played: 'resultSent', muted: 'resultMuted', offline: 'resultOffline', interrupted: 'resultInterrupted', failed: 'resultFailed',
+  ringing: 'ringing', answered: 'resultEnded', declined: 'resultDeclined', no_answer: 'resultNoAnswer', busy: 'resultBusy', unsupported: 'resultUnsupported' };
 // The panel app only answers when asked: while it cannot speak yet (its session is not up, or it is muted)
 // the card asks again this often, so a wall panel that is never reopened still gets its Talk button.
 const PANEL_RETRY_MS = 10000;
@@ -23,10 +26,12 @@ const PANEL_RETRY_MS = 10000;
 const REFUSAL_TEXT = { busy: 'panelBusy', muted: 'panelMuted', touch: 'nothingSent' };
 
 // Results that did not reach the room's ears are named on the area's tile, with a dot.
-const RESULT_QUIET = new Set(['heard', 'played']);
+const RESULT_QUIET = new Set(['heard', 'played', 'ringing', 'answered']);
 const glyph = shape => `url('data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">${shape}</svg>`)}')`;
 // mdi:bullhorn: this button makes an announcement.
 const BULLHORN = glyph('<path d="M12 8H4a2 2 0 0 0-2 2v4a2 2 0 0 0 2 2h1v4a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1v-4h3l5 4V4l-5 4m9.500 4c0 1.710-.96 3.260-2.500 4V8c1.530.75 2.500 2.300 2.500 4z"/>');
+// mdi:phone, and mdi:phone-hangup by turning it.
+const PHONE = glyph('<path d="M6.620 10.790c1.440 2.830 3.760 5.150 6.590 6.590l2.200-2.200c.270-.270.670-.360 1.020-.240 1.120.370 2.330.570 3.570.570a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.500a1 1 0 0 1 1 1c0 1.250.200 2.450.570 3.570.110.350.030.740-.250 1.020z"/>');
 const TICK = glyph('<path d="M5 12.5l4.5 4.5L19 7" fill="none" stroke="#000" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>');
 
 // Home Assistant's theme colours throughout, so the card follows the dashboard's theme; the mark is
@@ -61,14 +66,21 @@ const MARKUP = `<style>
   .words .dot::before{content:"";display:inline-block;width:7px;height:7px;margin-inline-end:5px;border-radius:50%;background:var(--warning-color)}
   .words .dot.lost::before{background:var(--error-color)}
   #buttons{grid-area:buttons;display:flex;gap:8px;margin-top:8px}
-  #talk{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;min-width:0;min-height:42px;padding:0 16px;border:0;border-radius:999px;background:var(--fill);color:var(--text-primary-color,#fff);font-size:14px;font-weight:500;transition:background-color .15s;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
-  #talk::before{content:"";flex:none;width:22px;height:22px;background:currentColor;-webkit-mask:${BULLHORN} center/contain no-repeat;mask:${BULLHORN} center/contain no-repeat}
+  #buttons button{display:flex;align-items:center;justify-content:center;gap:8px;min-width:0;min-height:42px;padding:0 16px;border:0;border-radius:999px;background:var(--fill);color:var(--text-primary-color,#fff);font-size:14px;font-weight:500}
+  #buttons button::before{content:"";flex:none;width:22px;height:22px;background:currentColor;-webkit-mask:var(--glyph) center/contain no-repeat;mask:var(--glyph) center/contain no-repeat}
+  #buttons button[hidden]{display:none}
+  #talk{--glyph:${BULLHORN};flex:1;transition:background-color .15s;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+  #buttons #call{--glyph:${PHONE};border:1px solid var(--primary-color);background:none;color:var(--primary-text-color)}
+  #buttons #call[class]{flex:1;border:0;background:var(--live);color:var(--text-primary-color,#fff)}
+  #call[class]::before{transform:rotate(135deg)}
   #talk.starting,#talk.finishing{opacity:.7}
   #talk.live{background:var(--live);animation:ring 1.3s ease-out infinite}
   @keyframes ring{from{box-shadow:0 0 0 0 var(--live)}to{box-shadow:0 0 0 10px transparent}}
   .icons #layout{grid-template:"head buttons" "areas areas" "status status"/minmax(0,1fr) auto}
   .icons #buttons{align-self:center;margin:0 0 0 10px}
-  .icons #talk{flex:none;width:42px;padding:0;gap:0;font-size:0}
+  .icons #buttons button{flex:none;width:42px;padding:0;gap:0;font-size:0}
+  #picture{grid-area:areas;overflow:hidden;margin-top:6px;border-radius:12px}
+  #picture:empty,#areas[hidden]{display:none}
   .icons .head{min-height:42px}
   .compact #layout{grid-template:"head areas buttons" "status status status"/auto minmax(0,1fr) auto;padding:6px 10px}
   .compact .head{min-height:42px}
@@ -85,16 +97,17 @@ const MARKUP = `<style>
   <div id="layout">
     <div class="head"><span class="mark" aria-hidden="true">${ICON_SVG}</span><span id="title"></span></div>
     <div id="areas" role="group"></div>
-    <div id="buttons"><button id="talk" type="button"></button></div>
+    <div id="picture"></div>
+    <div id="buttons"><button id="talk" type="button"></button><button id="call" type="button"></button></div>
     <p id="status" aria-live="polite"></p><ul id="results" class="spoken" aria-live="polite"></ul>
   </div>
 </ha-card>`;
 
 const inPanelApp = () => PANEL_APP_GLOBALS.some(name => name in window);
 // Asks the panel app, which answers every listener on the same object.
-const askPanel = type => window.haPaneldV2?.postMessage(JSON.stringify({ type }));
+const askPanel = (type, payload) => window.haPaneldV2?.postMessage(JSON.stringify({ type, payload }));
 const hasMicrophone = () => window.isSecureContext && Boolean(navigator.mediaDevices?.getUserMedia);
-// The one broadcast on this page that has or is asking for the panel's microphone. Every card on the page hears
+// The one broadcast or call on this page that has or is asking for the panel's microphone. Every card on the page hears
 // every answer of the app, so only one press at a time may ask it.
 let speaking = null;
 
@@ -118,6 +131,8 @@ class BroadcastCard extends HTMLElement {
   #unselected = new Set();
   // The one broadcast that is starting, live or finishing; those phases are also their texts' keys.
   #live = null;
+  // The one call that rings or is held; the phases of a call are its texts' keys too.
+  #call = null; #ownCalls = false;
   // [message key, values] for the status line.
   #message = null;
   // How the last broadcast ended in each area it went to: by tile key, then by room id, for every panel
@@ -169,6 +184,7 @@ class BroadcastCard extends HTMLElement {
     // Any key: one let go while Command is held never reports itself.
     talk.addEventListener('keyup', this.#release);
     talk.addEventListener('contextmenu', event => event.preventDefault());
+    this.#$('call').addEventListener('click', () => { if (this.#call) this.#hangUp(); else this.#dial(); });
   }
 
   setConfig(config) {
@@ -196,6 +212,8 @@ class BroadcastCard extends HTMLElement {
 
   disconnectedCallback() {
     this.#release();
+    // Hang up goes with the card, so the call does too.
+    this.#hangUp();
     if (this.#listening) this.#listeners('removeEventListener');
     this.#listening = false;
     clearTimeout(this.#asking);
@@ -222,9 +240,12 @@ class BroadcastCard extends HTMLElement {
   #visibility = () => {
     if (document.visibilityState === 'hidden') { this.#release(); return; }
     askPanel('broadcastQuery');
-    if (!this.#live) this.#loadRooms();
+    if (!this.#live && !this.#call) this.#loadRooms();
   };
-  #disconnected = () => { if (this.#live) this.#close(['connectionLost']); };
+  #disconnected = () => {
+    if (this.#live) this.#close(['connectionLost']);
+    this.#hangUp(['connectionLost']);
+  };
 
   #loadRooms = async () => {
     try {
@@ -268,7 +289,7 @@ class BroadcastCard extends HTMLElement {
     const say = result => messages[RESULT_TEXT[result]];
     const text = missed.length ? (missed.length === rooms.length && missed.every(({ result }) => result === missed[0].result) ? say(missed[0].result)
       : missed.map(({ room, result }) => formatFrontendMessage(messages.result, { room: room.name, result: say(result) })).join(', '))
-      : ended ? say(known.some(({ result }) => result === 'played') ? 'played' : 'heard')
+      : ended ? say(['ringing', 'answered', 'played', 'heard'].find(quiet => known.some(({ result }) => result === quiet)))
         : formatFrontendPlural(messages, 'panels', 'panels', rooms.length, { count: rooms.length });
     return { ended, text, look: ended ? `result${missed.length ? ' dot' : ''}${missed.some(({ result }) => result !== 'muted') ? ' lost' : ''}` : null };
   }
@@ -282,16 +303,11 @@ class BroadcastCard extends HTMLElement {
 
   // `pointer` is the pointer holding Talk down, or null for a key.
   #press(pointer = null) {
-    if (this.#live || speaking || !this.#hass || !this.#canSpeak()) return;
-    const choices = this.#choices();
-    if (!choices?.length) { this.#loadRooms(); return; }
-    const rooms = choices.filter(room => this.#selected(room));
-    const { connection } = this.#hass;
-    this.#results.clear();
-    this.#message = !rooms.length ? ['pickRoom'] : connection.connected === false ? ['connectionLost'] : null;
-    if (!this.#message) {
-      const groups = this.#groups().filter(group => group.rooms.some(room => rooms.includes(room)));
-      this.#live = { phase: 'starting', pointer, rooms, groups, connection, source: this.#ownRoom, pending: [], framer: createFramer(), frames: 0, maxSeconds: 60 };
+    if (this.#live || this.#call || speaking || !this.#hass || !this.#canSpeak()) return;
+    const chosen = this.#chosen();
+    if (chosen) {
+      const { connection } = this.#hass;
+      this.#live = { phase: 'starting', pointer, ...chosen, connection, source: this.#ownRoom, pending: [], framer: createFramer(), frames: 0, maxSeconds: 60 };
       if (this.#live.source) {
         // The app is asked to talk only once this start is taken: what is said then plays in these rooms alone.
         speaking = this.#live;
@@ -302,9 +318,108 @@ class BroadcastCard extends HTMLElement {
         this.#live.context.resume().catch(() => {});
         this.#start(this.#live);
       }
-    // The list may be older than a panel that has since connected: read it again for the next press.
-    } else if (!rooms.length) this.#loadRooms();
+    }
     this.#render();
+  }
+
+  // The panels a press goes to, by room and by tile; without any, the card says why.
+  #chosen() {
+    const choices = this.#choices();
+    if (!choices?.length) { this.#loadRooms(); return null; }
+    const rooms = choices.filter(room => this.#selected(room));
+    this.#results.clear();
+    this.#message = !rooms.length ? ['pickRoom'] : this.#hass.connection.connected === false ? ['connectionLost'] : null;
+    // The list may be older than a panel that has since connected: read it again for the next press.
+    if (!rooms.length) this.#loadRooms();
+    return this.#message ? null : { rooms, groups: this.#groups().filter(group => group.rooms.some(room => rooms.includes(room))) };
+  }
+
+  #canCall() { return inPanelApp() ? Boolean(this.#ownRoom) && this.#ownCalls : hasMicrophone(); }
+
+  // Rings the chosen panels once this end's microphone is sure: a browser opens its own here, inside the press, and
+  // the panel app keeps the press for the one time it opens its microphone, when somebody answers.
+  async #dial() {
+    if (this.#live || speaking || !this.#hass || !this.#canCall()) return;
+    const chosen = this.#chosen();
+    if (chosen) {
+      const call = speaking = this.#call = { phase: 'calling', ...chosen, connection: this.#hass.connection, source: this.#ownRoom };
+      if (call.source) askPanel('callStart');
+      else {
+        call.player = new Audio();
+        try {
+          call.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+        } catch {
+          if (this.#call === call) this.#hangUp(['microphoneFailed']);
+          return;
+        }
+        // Called off while the browser was still asking.
+        if (this.#call !== call) { for (const track of call.stream.getTracks()) track.stop(); return; }
+        this.#ring(call);
+      }
+    }
+    this.#render();
+  }
+
+  // Never repeated after a reconnect: that would ring every room again.
+  #ring(call) {
+    call.subscription = call.connection.subscribeMessage(event => this.#callEvent(call, event),
+      { type: 'panel_assistant/call/start', rooms: call.rooms.map(room => room.id), ...(call.source && { source: call.source }) }, { resubscribe: false });
+    call.subscription.catch(error => { if (this.#call === call) this.#hangUp([error?.code === 'busy' ? 'callBusy' : 'callFailed']); });
+  }
+
+  #callEvent(call, event) {
+    if (this.#call !== call) return;
+    if (event.kind === 'answered') {
+      Object.assign(call, { phase: 'connecting', name: event.name });
+      this.#results.clear();
+      if (event.camera) this.#showPicture(call, event.camera);
+      if (call.source) askPanel('callTalk', { camera: event.intercom });
+      else {
+        call.close = openLink(call.connection, event.intercom, call.stream, call.player, {
+          connected: () => { call.phase = 'talking'; this.#render(); },
+          ended: () => this.#hangUp([call.phase === 'talking' ? 'callLost' : 'callFailed']),
+        });
+      }
+    } else {
+      // Once one has answered, what the others did is no news.
+      const taken = Object.values(event.rooms).includes('answered');
+      for (const { key, rooms } of call.groups) {
+        const known = rooms.map(room => [room.id, event.rooms[room.id] ?? 'offline']);
+        if (!taken) this.#results.set(key, new Map(known));
+        else if (known.some(([, result]) => result === 'answered')) this.#results.set(key, new Map(known.map(([id]) => [id, 'answered'])));
+      }
+      if (event.kind === 'end') this.#hangUp();
+    }
+    this.#render();
+  }
+
+  // Home Assistant's own picture card, which is silent. The camera may be missing from what this dashboard is sent,
+  // so its state is asked for.
+  async #showPicture(call, camera) {
+    try {
+      const hass = this.#hass;
+      const [helpers, state] = await Promise.all([window.loadCardHelpers(), hass.callApi('GET', `states/${camera}`)]);
+      const picture = await helpers.createCardElement({ type: 'picture-entity', entity: camera, camera_view: 'live', show_name: false, show_state: false, tap_action: { action: 'none' }, hold_action: { action: 'none' } });
+      picture.hass = Object.create(hass, { states: { value: { ...hass.states, [camera]: state } } });
+      if (this.#call === call) this.#$('picture').replaceChildren(picture);
+    } catch { /* The call goes on without a picture. */ }
+  }
+
+  // The one way a call stops being this card's: the link, both microphones and the subscription closed.
+  #hangUp(message = null) {
+    const call = this.#call;
+    if (!call) return;
+    this.#call = null;
+    speaking = null;
+    this.#message = message;
+    if (call.source) askPanel('callStop');
+    call.close?.();
+    for (const track of call.stream?.getTracks() ?? []) track.stop();
+    call.subscription?.then(unsubscribe => unsubscribe()).catch(() => {});
+    this.#$('picture').replaceChildren();
+    if (!this.isConnected) return;
+    this.#render();
+    this.#loadRooms();
   }
 
   // One press opens the panel's microphone once, so nothing here ever asks for it again.
@@ -313,10 +428,12 @@ class BroadcastCard extends HTMLElement {
     const live = this.#live;
     if (said.type === 'broadcastState') {
       this.#ownRoom = said.room;
+      this.#ownCalls = said.calls === true;
       clearTimeout(this.#asking);
       if (!said.room && this.#listening) this.#asking = setTimeout(() => askPanel('broadcastQuery'), PANEL_RETRY_MS);
       this.#render();
     }
+    else if (said.type.startsWith('call')) this.#panelCall(said);
     else if (!live?.asked) return;
     else if (said.type === 'broadcastTalk' && live.phase === 'starting') {
       if (said.ok) { live.phase = 'live'; this.#render(); return; }
@@ -325,6 +442,15 @@ class BroadcastCard extends HTMLElement {
     // The panel closed it: with nearly every let-go, because the app sees the finger lift first.
     } else if (said.type === 'broadcastEnded' && live.phase === 'live') { speaking = null; this.#release(); }
   };
+
+  // What the panel app says of the call this card asked it to carry.
+  #panelCall(said) {
+    const call = this.#call;
+    if (!call?.source) return;
+    if (said.type === 'callStart' && said.ok) { if (!call.subscription) this.#ring(call); }
+    else if (said.type === 'callConnected') { call.phase = 'talking'; this.#render(); }
+    else this.#hangUp(said.reason === 'hung_up' ? null : [REFUSAL_TEXT[said.reason] ?? (call.phase === 'talking' ? 'callLost' : 'callFailed')]);
+  }
 
   async #start(live) {
     try {
@@ -421,7 +547,7 @@ class BroadcastCard extends HTMLElement {
 
   #statusText() {
     const messages = this.#messages;
-    if (!this.#live) {
+    if (!this.#live && !this.#call) {
       if (!this.#canSpeak()) return inPanelApp() ? messages.panelApp : messages.needsHttps;
       if (!this.#message && !this.#rooms && this.#roomsFailed) return messages.roomsFailed;
       // A press that found nobody is answered from the panels there are now, not those at the press.
@@ -439,7 +565,8 @@ class BroadcastCard extends HTMLElement {
     setAttr(this.#$('areas'), 'aria-label', messages.rooms);
     const groups = this.#groups();
     const single = this.#single();
-    setAttr(this.#$('card'), 'class', [single && 'compact', this.#icons && 'icons'].filter(Boolean).join(' ') || null);
+    const call = this.#call, inCall = Boolean(call) && call.phase !== 'calling';
+    setAttr(this.#$('card'), 'class', [single && !inCall && 'compact', this.#icons && 'icons'].filter(Boolean).join(' ') || null);
     const tiles = keyedRows(this.#$('areas'), groups, group => group.key, group => group.name, (group, current) => {
       const tile = node('button');
       tile.setAttribute('type', 'button');
@@ -449,7 +576,7 @@ class BroadcastCard extends HTMLElement {
       tile.append(node('span', undefined, 'tick'), tile.words);
       tile.addEventListener('click', () => {
         const { key, rooms } = current();
-        if (this.#live || this.#single() || !rooms.some(room => room.available)) return;
+        if (this.#live || this.#call || this.#single() || !rooms.some(room => room.available)) return;
         if (!this.#unselected.delete(key)) this.#unselected.add(key);
         this.#message = null;
         this.#results.clear();
@@ -458,7 +585,7 @@ class BroadcastCard extends HTMLElement {
       return tile;
     });
     // While a broadcast runs the tiles show where it is going, which was fixed at the press.
-    const going = this.#live?.rooms;
+    const going = (this.#live ?? call)?.rooms;
     for (const tile of tiles) {
       const { rooms } = tile.item;
       const { text, look } = this.#line(tile.item);
@@ -468,12 +595,21 @@ class BroadcastCard extends HTMLElement {
       setDisabled(tile, single || Boolean(going) || !rooms.some(room => room.available));
     }
     const talk = this.#$('talk');
-    const phase = this.#live?.phase;
+    const phase = (this.#live ?? call)?.phase;
     // A button with no words on it leaves saying when to speak to the title.
-    setText(this.#$('title'), (this.#icons && messages[phase]) || (this.#title ?? messages.heading));
-    setText(talk, messages[phase ?? 'idle']);
+    setText(this.#$('title'), (call?.phase === 'talking' ? call.name : (this.#icons || inCall) && messages[phase]) || (this.#title ?? messages.heading));
+    setText(talk, messages[this.#live?.phase ?? 'idle']);
     setAttr(talk, 'title', this.#icons ? messages.idle : null);
-    setAttr(talk, 'class', phase);
+    setAttr(talk, 'class', this.#live?.phase);
+    talk.hidden = Boolean(call);
+    this.#$('areas').hidden = inCall;
+    const dial = this.#$('call'), dialText = messages[!call ? 'call' : inCall ? 'hangUp' : 'cancelCall'];
+    setText(dial, dialText);
+    setAttr(dial, 'title', this.#icons ? dialText : null);
+    setAttr(dial, 'class', call ? 'live' : null);
+    setDisabled(dial, !call && (!this.#canCall() || Boolean(this.#live)));
+    // An older panel app cannot call.
+    dial.hidden = inPanelApp() && !this.#ownCalls;
     setDisabled(talk, !this.#canSpeak());
     // The button already shows the phase, so then the line only speaks it.
     const status = this.#statusText();

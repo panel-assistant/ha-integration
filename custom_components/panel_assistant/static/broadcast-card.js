@@ -26,6 +26,15 @@ var e = Object.freeze({
 		connectionLost: "The connection to Home Assistant was lost. Try again when it is back.",
 		limitReached: "The {seconds}-second limit was reached.",
 		noResult: "No result came back from the panels.",
+		call: "Call",
+		calling: "Calling…",
+		connecting: "Connecting…",
+		talking: "In a call",
+		cancelCall: "Cancel",
+		hangUp: "Hang up",
+		callBusy: "This panel is already in a call.",
+		callFailed: "The call could not connect. Try again.",
+		callLost: "The call was cut off.",
 		result: "{room}: {result}",
 		resultPlayed: "Played",
 		resultSent: "Sent",
@@ -33,6 +42,12 @@ var e = Object.freeze({
 		resultOffline: "Offline",
 		resultInterrupted: "Interrupted",
 		resultFailed: "Did not play",
+		ringing: "Ringing…",
+		resultEnded: "Call ended",
+		resultDeclined: "Declined",
+		resultNoAnswer: "No answer",
+		resultBusy: "Busy",
+		resultUnsupported: "App update needed",
 		shownAreas: "Areas on this card",
 		shownAreasHelp: "Leave empty to show every area with a panel.",
 		compact: "Compact",
@@ -65,6 +80,15 @@ var e = Object.freeze({
 		connectionLost: "Spojení s Home Assistant se přerušilo. Až se obnoví, zkuste to znovu.",
 		limitReached: "Vypršel časový limit ({seconds} s).",
 		noResult: "Z místností nepřišel žádný výsledek.",
+		call: "Call",
+		calling: "Calling…",
+		connecting: "Connecting…",
+		talking: "In a call",
+		cancelCall: "Cancel",
+		hangUp: "Hang up",
+		callBusy: "This panel is already in a call.",
+		callFailed: "The call could not connect. Try again.",
+		callLost: "The call was cut off.",
 		result: "{room}: {result}",
 		resultPlayed: "Přehráno",
 		resultSent: "Odesláno",
@@ -72,6 +96,12 @@ var e = Object.freeze({
 		resultOffline: "Offline",
 		resultInterrupted: "Přerušeno",
 		resultFailed: "Nepřehrálo se",
+		ringing: "Ringing…",
+		resultEnded: "Call ended",
+		resultDeclined: "Declined",
+		resultNoAnswer: "No answer",
+		resultBusy: "Busy",
+		resultUnsupported: "App update needed",
 		shownAreas: "Oblasti na této kartě",
 		shownAreasHelp: "Pro zobrazení všech oblastí s panelem nechte pole prázdné.",
 		compact: "Kompaktní zobrazení",
@@ -103,6 +133,15 @@ var e = Object.freeze({
 		connectionLost: "Forbindelsen til Home Assistant blev afbrudt. Prøv igen, når forbindelsen er tilbage.",
 		limitReached: "Tidsgrænsen på {seconds} sekunder er nået.",
 		noResult: "Der kom ingen resultater fra rummene.",
+		call: "Call",
+		calling: "Calling…",
+		connecting: "Connecting…",
+		talking: "In a call",
+		cancelCall: "Cancel",
+		hangUp: "Hang up",
+		callBusy: "This panel is already in a call.",
+		callFailed: "The call could not connect. Try again.",
+		callLost: "The call was cut off.",
 		result: "{room}: {result}",
 		resultPlayed: "Afspillet",
 		resultSent: "Sendt",
@@ -110,6 +149,12 @@ var e = Object.freeze({
 		resultOffline: "Offline",
 		resultInterrupted: "Afbrudt",
 		resultFailed: "Ikke afspillet",
+		ringing: "Ringing…",
+		resultEnded: "Call ended",
+		resultDeclined: "Declined",
+		resultNoAnswer: "No answer",
+		resultBusy: "Busy",
+		resultUnsupported: "App update needed",
 		shownAreas: "Områder på dette kort",
 		shownAreasHelp: "Lad feltet stå tomt for at vise alle områder med panel.",
 		compact: "Kompakt",
@@ -141,6 +186,15 @@ var e = Object.freeze({
 		connectionLost: "Die Verbindung zu Home Assistant wurde unterbrochen. Versuche es erneut, sobald die Verbindung wiederhergestellt ist.",
 		limitReached: "Die Höchstdauer von {seconds} Sekunden wurde erreicht.",
 		noResult: "Aus den Räumen kam keine Rückmeldung.",
+		call: "Call",
+		calling: "Calling…",
+		connecting: "Connecting…",
+		talking: "In a call",
+		cancelCall: "Cancel",
+		hangUp: "Hang up",
+		callBusy: "This panel is already in a call.",
+		callFailed: "The call could not connect. Try again.",
+		callLost: "The call was cut off.",
 		result: "{room}: {result}",
 		resultPlayed: "Wiedergegeben",
 		resultSent: "Gesendet",
@@ -148,6 +202,12 @@ var e = Object.freeze({
 		resultOffline: "Offline",
 		resultInterrupted: "Unterbrochen",
 		resultFailed: "Nicht abgespielt",
+		ringing: "Ringing…",
+		resultEnded: "Call ended",
+		resultDeclined: "Declined",
+		resultNoAnswer: "No answer",
+		resultBusy: "Busy",
+		resultUnsupported: "App update needed",
 		shownAreas: "Bereiche auf dieser Karte",
 		shownAreasHelp: "Leer lassen, um alle Bereiche mit Panel anzuzeigen.",
 		compact: "Kompakt",
@@ -179,6 +239,15 @@ var e = Object.freeze({
 		connectionLost: "Se perdió la conexión con Home Assistant. Vuelve a intentarlo cuando se restablezca.",
 		limitReached: "Se alcanzó el límite de {seconds} segundos.",
 		noResult: "Ninguna habitación devolvió un resultado.",
+		call: "Call",
+		calling: "Calling…",
+		connecting: "Connecting…",
+		talking: "In a call",
+		cancelCall: "Cancel",
+		hangUp: "Hang up",
+		callBusy: "This panel is already in a call.",
+		callFailed: "The call could not connect. Try again.",
+		callLost: "The call was cut off.",
 		result: "{room}: {result}",
 		resultPlayed: "Reproducido",
 		resultSent: "Enviado",
@@ -186,6 +255,12 @@ var e = Object.freeze({
 		resultOffline: "Sin conexión",
 		resultInterrupted: "Interrumpido",
 		resultFailed: "No se reprodujo",
+		ringing: "Ringing…",
+		resultEnded: "Call ended",
+		resultDeclined: "Declined",
+		resultNoAnswer: "No answer",
+		resultBusy: "Busy",
+		resultUnsupported: "App update needed",
 		shownAreas: "Áreas de esta tarjeta",
 		shownAreasHelp: "Deja en blanco para mostrar todas las áreas con panel.",
 		compact: "Compacto",
@@ -217,6 +292,15 @@ var e = Object.freeze({
 		connectionLost: "Yhteys Home Assistantiin katkesi. Yritä uudelleen, kun yhteys palautuu.",
 		limitReached: "{seconds} sekunnin aikaraja täyttyi.",
 		noResult: "Huoneista ei saatu tuloksia.",
+		call: "Call",
+		calling: "Calling…",
+		connecting: "Connecting…",
+		talking: "In a call",
+		cancelCall: "Cancel",
+		hangUp: "Hang up",
+		callBusy: "This panel is already in a call.",
+		callFailed: "The call could not connect. Try again.",
+		callLost: "The call was cut off.",
 		result: "{room}: {result}",
 		resultPlayed: "Toistettu",
 		resultSent: "Lähetetty",
@@ -224,6 +308,12 @@ var e = Object.freeze({
 		resultOffline: "Ei yhteyttä",
 		resultInterrupted: "Keskeytyi",
 		resultFailed: "Ei toistettu",
+		ringing: "Ringing…",
+		resultEnded: "Call ended",
+		resultDeclined: "Declined",
+		resultNoAnswer: "No answer",
+		resultBusy: "Busy",
+		resultUnsupported: "App update needed",
 		shownAreas: "Kortilla näkyvät alueet",
 		shownAreasHelp: "Jätä tyhjäksi näyttääksesi kaikki alueet, joilla on paneeli.",
 		compact: "Tiivis",
@@ -255,6 +345,15 @@ var e = Object.freeze({
 		connectionLost: "Connexion à Home Assistant perdue. Réessayez une fois la connexion rétablie.",
 		limitReached: "La limite de {seconds} secondes a été atteinte.",
 		noResult: "Aucune pièce n’a renvoyé de résultat.",
+		call: "Call",
+		calling: "Calling…",
+		connecting: "Connecting…",
+		talking: "In a call",
+		cancelCall: "Cancel",
+		hangUp: "Hang up",
+		callBusy: "This panel is already in a call.",
+		callFailed: "The call could not connect. Try again.",
+		callLost: "The call was cut off.",
 		result: "{room} : {result}",
 		resultPlayed: "Lecture effectuée",
 		resultSent: "Envoyée",
@@ -262,6 +361,12 @@ var e = Object.freeze({
 		resultOffline: "Hors ligne",
 		resultInterrupted: "Interrompue",
 		resultFailed: "Lecture impossible",
+		ringing: "Ringing…",
+		resultEnded: "Call ended",
+		resultDeclined: "Declined",
+		resultNoAnswer: "No answer",
+		resultBusy: "Busy",
+		resultUnsupported: "App update needed",
 		shownAreas: "Pièces affichées sur cette carte",
 		shownAreasHelp: "Laissez vide pour afficher toutes les pièces avec un panneau.",
 		compact: "Compact",
@@ -293,6 +398,15 @@ var e = Object.freeze({
 		connectionLost: "Megszakadt a kapcsolat a Home Assistant rendszerrel. Ha helyreáll, próbálja újra.",
 		limitReached: "Lejárt az időkeret ({seconds} másodperc).",
 		noResult: "Egyik helyiségből sem érkezett visszajelzés.",
+		call: "Call",
+		calling: "Calling…",
+		connecting: "Connecting…",
+		talking: "In a call",
+		cancelCall: "Cancel",
+		hangUp: "Hang up",
+		callBusy: "This panel is already in a call.",
+		callFailed: "The call could not connect. Try again.",
+		callLost: "The call was cut off.",
 		result: "{room}: {result}",
 		resultPlayed: "Lejátszva",
 		resultSent: "Elküldve",
@@ -300,6 +414,12 @@ var e = Object.freeze({
 		resultOffline: "Offline",
 		resultInterrupted: "Megszakítva",
 		resultFailed: "Nem sikerült lejátszani",
+		ringing: "Ringing…",
+		resultEnded: "Call ended",
+		resultDeclined: "Declined",
+		resultNoAnswer: "No answer",
+		resultBusy: "Busy",
+		resultUnsupported: "App update needed",
 		shownAreas: "A kártyán megjelenő területek",
 		shownAreasHelp: "Hagyd üresen, ha minden olyan területet meg szeretnél jeleníteni, ahol van panel.",
 		compact: "Kompakt",
@@ -331,6 +451,15 @@ var e = Object.freeze({
 		connectionLost: "Connessione a Home Assistant persa. Riprova quando viene ripristinata.",
 		limitReached: "È stato raggiunto il limite di {seconds} secondi.",
 		noResult: "Nessuna stanza ha restituito un risultato.",
+		call: "Call",
+		calling: "Calling…",
+		connecting: "Connecting…",
+		talking: "In a call",
+		cancelCall: "Cancel",
+		hangUp: "Hang up",
+		callBusy: "This panel is already in a call.",
+		callFailed: "The call could not connect. Try again.",
+		callLost: "The call was cut off.",
 		result: "{room}: {result}",
 		resultPlayed: "Riprodotto",
 		resultSent: "Inviato",
@@ -338,6 +467,12 @@ var e = Object.freeze({
 		resultOffline: "Offline",
 		resultInterrupted: "Interrotto",
 		resultFailed: "Non riprodotto",
+		ringing: "Ringing…",
+		resultEnded: "Call ended",
+		resultDeclined: "Declined",
+		resultNoAnswer: "No answer",
+		resultBusy: "Busy",
+		resultUnsupported: "App update needed",
 		shownAreas: "Aree in questa scheda",
 		shownAreasHelp: "Lascia vuoto per mostrare tutte le aree con un pannello.",
 		compact: "Compatta",
@@ -369,6 +504,15 @@ var e = Object.freeze({
 		connectionLost: "Mistet forbindelsen til Home Assistant. Prøv igjen når forbindelsen er tilbake.",
 		limitReached: "Tidsgrensen på {seconds} sekunder er nådd.",
 		noResult: "Ingen resultater kom tilbake fra rommene.",
+		call: "Call",
+		calling: "Calling…",
+		connecting: "Connecting…",
+		talking: "In a call",
+		cancelCall: "Cancel",
+		hangUp: "Hang up",
+		callBusy: "This panel is already in a call.",
+		callFailed: "The call could not connect. Try again.",
+		callLost: "The call was cut off.",
 		result: "{room}: {result}",
 		resultPlayed: "Spilt av",
 		resultSent: "Sendt",
@@ -376,6 +520,12 @@ var e = Object.freeze({
 		resultOffline: "Frakoblet",
 		resultInterrupted: "Avbrutt",
 		resultFailed: "Ikke avspilt",
+		ringing: "Ringing…",
+		resultEnded: "Call ended",
+		resultDeclined: "Declined",
+		resultNoAnswer: "No answer",
+		resultBusy: "Busy",
+		resultUnsupported: "App update needed",
 		shownAreas: "Områder på dette kortet",
 		shownAreasHelp: "La stå tomt for å vise alle områder med panel.",
 		compact: "Kompakt",
@@ -407,6 +557,15 @@ var e = Object.freeze({
 		connectionLost: "De verbinding met Home Assistant is verbroken. Probeer het opnieuw zodra de verbinding is hersteld.",
 		limitReached: "De limiet van {seconds} seconden is bereikt.",
 		noResult: "Er kwam geen reactie uit de kamers.",
+		call: "Call",
+		calling: "Calling…",
+		connecting: "Connecting…",
+		talking: "In a call",
+		cancelCall: "Cancel",
+		hangUp: "Hang up",
+		callBusy: "This panel is already in a call.",
+		callFailed: "The call could not connect. Try again.",
+		callLost: "The call was cut off.",
 		result: "{room}: {result}",
 		resultPlayed: "Afgespeeld",
 		resultSent: "Verzonden",
@@ -414,6 +573,12 @@ var e = Object.freeze({
 		resultOffline: "Offline",
 		resultInterrupted: "Onderbroken",
 		resultFailed: "Niet afgespeeld",
+		ringing: "Ringing…",
+		resultEnded: "Call ended",
+		resultDeclined: "Declined",
+		resultNoAnswer: "No answer",
+		resultBusy: "Busy",
+		resultUnsupported: "App update needed",
 		shownAreas: "Ruimtes op deze kaart",
 		shownAreasHelp: "Laat leeg om alle ruimtes met een paneel te tonen.",
 		compact: "Compact",
@@ -447,6 +612,15 @@ var e = Object.freeze({
 		connectionLost: "Utracono połączenie z Home Assistant. Spróbuj ponownie po przywróceniu połączenia.",
 		limitReached: "Osiągnięto limit czasu ({seconds} s).",
 		noResult: "Nie otrzymano wyników z pomieszczeń.",
+		call: "Call",
+		calling: "Calling…",
+		connecting: "Connecting…",
+		talking: "In a call",
+		cancelCall: "Cancel",
+		hangUp: "Hang up",
+		callBusy: "This panel is already in a call.",
+		callFailed: "The call could not connect. Try again.",
+		callLost: "The call was cut off.",
 		result: "{room}: {result}",
 		resultPlayed: "Odtworzono",
 		resultSent: "Wysłano",
@@ -454,6 +628,12 @@ var e = Object.freeze({
 		resultOffline: "Offline",
 		resultInterrupted: "Przerwano",
 		resultFailed: "Nie odtworzono",
+		ringing: "Ringing…",
+		resultEnded: "Call ended",
+		resultDeclined: "Declined",
+		resultNoAnswer: "No answer",
+		resultBusy: "Busy",
+		resultUnsupported: "App update needed",
 		shownAreas: "Obszary na tej karcie",
 		shownAreasHelp: "Zostaw puste, aby pokazać wszystkie obszary z panelem.",
 		compact: "Tryb kompaktowy",
@@ -485,6 +665,15 @@ var e = Object.freeze({
 		connectionLost: "A ligação ao Home Assistant foi interrompida. Tente novamente quando a ligação for restabelecida.",
 		limitReached: "Foi atingido o limite de {seconds} segundos.",
 		noResult: "Nenhuma divisão devolveu um resultado.",
+		call: "Call",
+		calling: "Calling…",
+		connecting: "Connecting…",
+		talking: "In a call",
+		cancelCall: "Cancel",
+		hangUp: "Hang up",
+		callBusy: "This panel is already in a call.",
+		callFailed: "The call could not connect. Try again.",
+		callLost: "The call was cut off.",
 		result: "{room}: {result}",
 		resultPlayed: "Reproduzido",
 		resultSent: "Enviada",
@@ -492,6 +681,12 @@ var e = Object.freeze({
 		resultOffline: "Offline",
 		resultInterrupted: "Interrompida",
 		resultFailed: "Não reproduzida",
+		ringing: "Ringing…",
+		resultEnded: "Call ended",
+		resultDeclined: "Declined",
+		resultNoAnswer: "No answer",
+		resultBusy: "Busy",
+		resultUnsupported: "App update needed",
 		shownAreas: "Áreas neste cartão",
 		shownAreasHelp: "Deixe em branco para mostrar todas as áreas com painel.",
 		compact: "Compacto",
@@ -523,6 +718,15 @@ var e = Object.freeze({
 		connectionLost: "A conexão com o Home Assistant foi perdida. Tente novamente quando a conexão voltar.",
 		limitReached: "Foi atingido o limite de {seconds} segundos.",
 		noResult: "Nenhum cômodo retornou um resultado.",
+		call: "Call",
+		calling: "Calling…",
+		connecting: "Connecting…",
+		talking: "In a call",
+		cancelCall: "Cancel",
+		hangUp: "Hang up",
+		callBusy: "This panel is already in a call.",
+		callFailed: "The call could not connect. Try again.",
+		callLost: "The call was cut off.",
 		result: "{room}: {result}",
 		resultPlayed: "Reproduzido",
 		resultSent: "Enviada",
@@ -530,6 +734,12 @@ var e = Object.freeze({
 		resultOffline: "Offline",
 		resultInterrupted: "Interrompida",
 		resultFailed: "Não reproduzida",
+		ringing: "Ringing…",
+		resultEnded: "Call ended",
+		resultDeclined: "Declined",
+		resultNoAnswer: "No answer",
+		resultBusy: "Busy",
+		resultUnsupported: "App update needed",
 		shownAreas: "Áreas neste cartão",
 		shownAreasHelp: "Deixe em branco para mostrar todas as áreas com painel.",
 		compact: "Compacto",
@@ -562,6 +772,15 @@ var e = Object.freeze({
 		connectionLost: "S-a pierdut conexiunea cu Home Assistant. Încearcă din nou când se restabilește.",
 		limitReached: "S-a atins limita de timp ({seconds} s).",
 		noResult: "Nu s-a primit niciun rezultat din camere.",
+		call: "Call",
+		calling: "Calling…",
+		connecting: "Connecting…",
+		talking: "In a call",
+		cancelCall: "Cancel",
+		hangUp: "Hang up",
+		callBusy: "This panel is already in a call.",
+		callFailed: "The call could not connect. Try again.",
+		callLost: "The call was cut off.",
 		result: "{room}: {result}",
 		resultPlayed: "Redat",
 		resultSent: "Trimis",
@@ -569,6 +788,12 @@ var e = Object.freeze({
 		resultOffline: "Offline",
 		resultInterrupted: "Întrerupt",
 		resultFailed: "Nu s-a redat",
+		ringing: "Ringing…",
+		resultEnded: "Call ended",
+		resultDeclined: "Declined",
+		resultNoAnswer: "No answer",
+		resultBusy: "Busy",
+		resultUnsupported: "App update needed",
 		shownAreas: "Zone afișate pe acest card",
 		shownAreasHelp: "Lasă câmpul gol pentru a afișa toate zonele cu panouri.",
 		compact: "Compact",
@@ -600,6 +825,15 @@ var e = Object.freeze({
 		connectionLost: "Anslutningen till Home Assistant bröts. Försök igen när den är tillbaka.",
 		limitReached: "Tidsgränsen på {seconds} sekunder nåddes.",
 		noResult: "Inga resultat kom tillbaka från rummen.",
+		call: "Call",
+		calling: "Calling…",
+		connecting: "Connecting…",
+		talking: "In a call",
+		cancelCall: "Cancel",
+		hangUp: "Hang up",
+		callBusy: "This panel is already in a call.",
+		callFailed: "The call could not connect. Try again.",
+		callLost: "The call was cut off.",
 		result: "{room}: {result}",
 		resultPlayed: "Uppspelat",
 		resultSent: "Skickat",
@@ -607,6 +841,12 @@ var e = Object.freeze({
 		resultOffline: "Utan anslutning",
 		resultInterrupted: "Avbrutet",
 		resultFailed: "Spelades inte upp",
+		ringing: "Ringing…",
+		resultEnded: "Call ended",
+		resultDeclined: "Declined",
+		resultNoAnswer: "No answer",
+		resultBusy: "Busy",
+		resultUnsupported: "App update needed",
 		shownAreas: "Områden på det här kortet",
 		shownAreasHelp: "Lämna tomt för att visa alla områden med en panel.",
 		compact: "Kompakt",
@@ -640,6 +880,15 @@ var e = Object.freeze({
 		connectionLost: "Зв’язок із Home Assistant втрачено. Повторіть спробу, коли зв’язок відновиться.",
 		limitReached: "Досягнуто обмеження часу ({seconds} с).",
 		noResult: "З кімнат не надійшло жодного результату.",
+		call: "Call",
+		calling: "Calling…",
+		connecting: "Connecting…",
+		talking: "In a call",
+		cancelCall: "Cancel",
+		hangUp: "Hang up",
+		callBusy: "This panel is already in a call.",
+		callFailed: "The call could not connect. Try again.",
+		callLost: "The call was cut off.",
 		result: "{room}: {result}",
 		resultPlayed: "Відтворено",
 		resultSent: "Надіслано",
@@ -647,6 +896,12 @@ var e = Object.freeze({
 		resultOffline: "Поза мережею",
 		resultInterrupted: "Перервано",
 		resultFailed: "Не відтворено",
+		ringing: "Ringing…",
+		resultEnded: "Call ended",
+		resultDeclined: "Declined",
+		resultNoAnswer: "No answer",
+		resultBusy: "Busy",
+		resultUnsupported: "App update needed",
 		shownAreas: "Зони на цій картці",
 		shownAreasHelp: "Залиште поле порожнім, щоб показати всі зони з панелями.",
 		compact: "Компактний вигляд",
@@ -678,6 +933,15 @@ var e = Object.freeze({
 		connectionLost: "与 Home Assistant 的连接已断开。请在连接恢复后重试。",
 		limitReached: "已达到 {seconds} 秒的时限。",
 		noResult: "未收到任何房间的播放结果。",
+		call: "Call",
+		calling: "Calling…",
+		connecting: "Connecting…",
+		talking: "In a call",
+		cancelCall: "Cancel",
+		hangUp: "Hang up",
+		callBusy: "This panel is already in a call.",
+		callFailed: "The call could not connect. Try again.",
+		callLost: "The call was cut off.",
 		result: "{room}：{result}",
 		resultPlayed: "已播放",
 		resultSent: "已发送",
@@ -685,6 +949,12 @@ var e = Object.freeze({
 		resultOffline: "离线",
 		resultInterrupted: "已中断",
 		resultFailed: "未播放",
+		ringing: "Ringing…",
+		resultEnded: "Call ended",
+		resultDeclined: "Declined",
+		resultNoAnswer: "No answer",
+		resultBusy: "Busy",
+		resultUnsupported: "App update needed",
 		shownAreas: "此卡片显示的区域",
 		shownAreasHelp: "留空显示所有带面板的区域。",
 		compact: "紧凑模式",
@@ -716,6 +986,15 @@ var e = Object.freeze({
 		connectionLost: "與 Home Assistant 的連線已中斷。請在連線恢復後重試。",
 		limitReached: "已達 {seconds} 秒的時間限制。",
 		noResult: "未收到任何房間的播放結果。",
+		call: "Call",
+		calling: "Calling…",
+		connecting: "Connecting…",
+		talking: "In a call",
+		cancelCall: "Cancel",
+		hangUp: "Hang up",
+		callBusy: "This panel is already in a call.",
+		callFailed: "The call could not connect. Try again.",
+		callLost: "The call was cut off.",
 		result: "{room}：{result}",
 		resultPlayed: "已播放",
 		resultSent: "已傳送",
@@ -723,6 +1002,12 @@ var e = Object.freeze({
 		resultOffline: "離線",
 		resultInterrupted: "已中斷",
 		resultFailed: "未播放",
+		ringing: "Ringing…",
+		resultEnded: "Call ended",
+		resultDeclined: "Declined",
+		resultNoAnswer: "No answer",
+		resultBusy: "Busy",
+		resultUnsupported: "App update needed",
 		shownAreas: "這張卡片顯示的區域",
 		shownAreasHelp: "留空以顯示所有設有面板的區域。",
 		compact: "精簡模式",
@@ -794,10 +1079,59 @@ function g(e, t, n) {
 	let r = document.createElement(e);
 	return t !== void 0 && (r.textContent = t), n && r.setAttribute("class", n), r;
 }
+// src/call-link.mjs
+var _ = 12e3, v = 5e3;
+function y(e) {
+	let t = globalThis.RTCRtpSender?.getCapabilities?.("audio")?.codecs;
+	if (!t || !e.setCodecPreferences) return;
+	let n = ({ mimeType: e }) => ["audio/PCMU", "audio/PCMA"].indexOf(e) >>> 0;
+	e.setCodecPreferences([...t].sort((e, t) => n(e) - n(t)));
+}
+function b(e, t, n, r, { connected: i, ended: a }) {
+	let o, s, c, l, u = !1, d = [], f = () => {
+		u || (u = !0, clearTimeout(m), clearTimeout(l), o?.close(), r.srcObject = null, s?.then((e) => e()).catch(() => {}));
+	}, p = () => {
+		u || (f(), a());
+	}, m = setTimeout(p, _), h = (n) => {
+		e.sendMessagePromise({
+			type: "camera/webrtc/candidate",
+			entity_id: t,
+			session_id: c,
+			candidate: n.toJSON()
+		}).catch(() => {});
+	}, g, b = new Promise((e) => {
+		g = e;
+	}), x = (e) => {
+		u || (e.type === "session" ? (c = e.session_id, d.splice(0).forEach(h)) : e.type === "answer" ? o.setRemoteDescription({
+			type: "answer",
+			sdp: e.answer
+		}).then(g, p) : e.type === "candidate" ? b.then(() => o.addIceCandidate(e.candidate)).catch(() => {}) : e.type === "error" && p());
+	};
+	return (async () => {
+		let { configuration: a } = await e.sendMessagePromise({
+			type: "camera/webrtc/get_client_config",
+			entity_id: t
+		});
+		u || (o = new RTCPeerConnection(a), o.ontrack = ({ track: e }) => {
+			r.srcObject = new MediaStream([e]), r.play().catch(() => {});
+		}, o.onicecandidate = ({ candidate: e }) => {
+			e?.candidate && (c ? h(e) : d.push(e));
+		}, o.onconnectionstatechange = () => {
+			clearTimeout(l), u || (o.connectionState === "connected" ? (clearTimeout(m), i()) : o.connectionState === "disconnected" ? l = setTimeout(p, v) : o.connectionState === "failed" && p());
+		}, y(o.addTransceiver(n.getAudioTracks()[0], {
+			direction: "sendrecv",
+			streams: [n]
+		})), await o.setLocalDescription(), u || (s = e.subscribeMessage(x, {
+			type: "camera/webrtc/offer",
+			entity_id: t,
+			offer: o.localDescription.sdp
+		}, { resubscribe: !1 }), await s));
+	})().catch(p), f;
+}
 // src/broadcast-audio.mjs
-var _ = 16e3;
-_ * .04;
-function v(e, t) {
+var x = 16e3;
+x * .04;
+function S(e, t) {
 	let n = 0, r = 0, i = 0;
 	return (a) => {
 		let o = [];
@@ -810,7 +1144,7 @@ function v(e, t) {
 		return Int16Array.from(o);
 	};
 }
-function y(e = 640) {
+function C(e = 640) {
 	let t = new Int16Array(e), n = 0;
 	return {
 		push(r) {
@@ -824,7 +1158,7 @@ function y(e = 640) {
 		}
 	};
 }
-function b(e, t = /* @__PURE__ */ new Int16Array()) {
+function w(e, t = /* @__PURE__ */ new Int16Array()) {
 	let n = new Uint8Array(1 + t.length * 2);
 	n[0] = e;
 	let r = new DataView(n.buffer);
@@ -840,25 +1174,36 @@ Object.freeze({
 		NAME_SVG: "62d6cba58c86fd2fe160822da9e8eeb09e1a2157738e63ffb2305c5a87208568"
 	}
 });
-var x = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"24 32 60 45\">\n<path d=\"M28,32 h52 a4,4 0 0 1 4,4 v37 a4,4 0 0 1 -4,4 h-52 a4,4 0 0 1 -4,-4 v-37 a4,4 0 0 1 4,-4 z\" fill=\"#607D8B\"/>\n<path d=\"M29,35 h50 a2,2 0 0 1 2,2 v35 a2,2 0 0 1 -2,2 h-50 a2,2 0 0 1 -2,-2 v-35 a2,2 0 0 1 2,-2 z\" fill=\"#10284A\" stroke=\"#CFD8DC\" stroke-width=\"1\"/>\n<g transform=\"translate(42.00,42.50) scale(0.1000)\">\n<path fill=\"#F2F4F9\" d=\"M240 224.813C240 233.063 233.25 239.813 225 239.813H15C6.75 239.813 0 233.063 0 224.813V134.813C0 126.563 4.77 115.043 10.61 109.203L109.39 10.423C115.22 4.59304 124.77 4.59304 130.6 10.423L229.39 109.213C235.22 115.043 240 126.573 240 134.823V224.823V224.813Z\"/>\n<path fill=\"#18BCF2\" d=\"M229.39 109.203L130.61 10.423C124.78 4.59304 115.23 4.59304 109.4 10.423L10.61 109.203C4.78 115.033 0 126.563 0 134.813V224.813C0 233.063 6.75 239.813 15 239.813H107.27L66.64 199.183C64.55 199.903 62.32 200.313 60 200.313C48.7 200.313 39.5 191.113 39.5 179.813C39.5 168.513 48.7 159.313 60 159.313C71.3 159.313 80.5 168.513 80.5 179.813C80.5 182.143 80.09 184.373 79.37 186.463L111 218.093V102.213C104.2 98.873 99.5 91.893 99.5 83.823C99.5 72.523 108.7 63.323 120 63.323C131.3 63.323 140.5 72.523 140.5 83.823C140.5 91.893 135.8 98.873 129 102.213V183.483L160.46 152.023C159.84 150.063 159.5 147.983 159.5 145.823C159.5 134.523 168.7 125.323 180 125.323C191.3 125.323 200.5 134.523 200.5 145.823C200.5 157.123 191.3 166.323 180 166.323C177.5 166.323 175.12 165.853 172.91 165.033L129 208.943V239.823H225C233.25 239.823 240 233.073 240 224.823V134.823C240 126.573 235.23 115.053 229.39 109.213V109.203Z\"/>\n</g>\n</svg>\n", S = "panel-assistant-broadcast", C = [
+var T = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"24 32 60 45\">\n<path d=\"M28,32 h52 a4,4 0 0 1 4,4 v37 a4,4 0 0 1 -4,4 h-52 a4,4 0 0 1 -4,-4 v-37 a4,4 0 0 1 4,-4 z\" fill=\"#607D8B\"/>\n<path d=\"M29,35 h50 a2,2 0 0 1 2,2 v35 a2,2 0 0 1 -2,2 h-50 a2,2 0 0 1 -2,-2 v-35 a2,2 0 0 1 2,-2 z\" fill=\"#10284A\" stroke=\"#CFD8DC\" stroke-width=\"1\"/>\n<g transform=\"translate(42.00,42.50) scale(0.1000)\">\n<path fill=\"#F2F4F9\" d=\"M240 224.813C240 233.063 233.25 239.813 225 239.813H15C6.75 239.813 0 233.063 0 224.813V134.813C0 126.563 4.77 115.043 10.61 109.203L109.39 10.423C115.22 4.59304 124.77 4.59304 130.6 10.423L229.39 109.213C235.22 115.043 240 126.573 240 134.823V224.823V224.813Z\"/>\n<path fill=\"#18BCF2\" d=\"M229.39 109.203L130.61 10.423C124.78 4.59304 115.23 4.59304 109.4 10.423L10.61 109.203C4.78 115.033 0 126.563 0 134.813V224.813C0 233.063 6.75 239.813 15 239.813H107.27L66.64 199.183C64.55 199.903 62.32 200.313 60 200.313C48.7 200.313 39.5 191.113 39.5 179.813C39.5 168.513 48.7 159.313 60 159.313C71.3 159.313 80.5 168.513 80.5 179.813C80.5 182.143 80.09 184.373 79.37 186.463L111 218.093V102.213C104.2 98.873 99.5 91.893 99.5 83.823C99.5 72.523 108.7 63.323 120 63.323C131.3 63.323 140.5 72.523 140.5 83.823C140.5 91.893 135.8 98.873 129 102.213V183.483L160.46 152.023C159.84 150.063 159.5 147.983 159.5 145.823C159.5 134.523 168.7 125.323 180 125.323C191.3 125.323 200.5 134.523 200.5 145.823C200.5 157.123 191.3 166.323 180 166.323C177.5 166.323 175.12 165.853 172.91 165.033L129 208.943V239.823H225C233.25 239.823 240 233.073 240 224.823V134.823C240 126.573 235.23 115.053 229.39 109.213V109.203Z\"/>\n</g>\n</svg>\n", E = "panel-assistant-broadcast", D = [
 	"__panelAssistantWebView",
 	"__panelMicrophone",
 	"__panelMicrophoneState",
 	"__panelNotifications",
 	"__panelNotificationAdmission",
 	"haPaneldV2"
-], w = 3 * _ / 640, T = 15e3, E = {
+], O = 3 * x / 640, k = 15e3, A = {
 	heard: "resultPlayed",
 	played: "resultSent",
 	muted: "resultMuted",
 	offline: "resultOffline",
 	interrupted: "resultInterrupted",
-	failed: "resultFailed"
-}, D = 1e4, O = {
+	failed: "resultFailed",
+	ringing: "ringing",
+	answered: "resultEnded",
+	declined: "resultDeclined",
+	no_answer: "resultNoAnswer",
+	busy: "resultBusy",
+	unsupported: "resultUnsupported"
+}, j = 1e4, M = {
 	busy: "panelBusy",
 	muted: "panelMuted",
 	touch: "nothingSent"
-}, k = /* @__PURE__ */ new Set(["heard", "played"]), A = (e) => `url('data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">${e}</svg>`)}')`, j = A("<path d=\"M12 8H4a2 2 0 0 0-2 2v4a2 2 0 0 0 2 2h1v4a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1v-4h3l5 4V4l-5 4m9.500 4c0 1.710-.96 3.260-2.500 4V8c1.530.75 2.500 2.300 2.500 4z\"/>"), M = A("<path d=\"M5 12.5l4.5 4.5L19 7\" fill=\"none\" stroke=\"#000\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"), N = `<style>
+}, N = /* @__PURE__ */ new Set([
+	"heard",
+	"played",
+	"ringing",
+	"answered"
+]), P = (e) => `url('data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">${e}</svg>`)}')`, F = P("<path d=\"M12 8H4a2 2 0 0 0-2 2v4a2 2 0 0 0 2 2h1v4a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1v-4h3l5 4V4l-5 4m9.500 4c0 1.710-.96 3.260-2.500 4V8c1.530.75 2.500 2.300 2.500 4z\"/>"), I = P("<path d=\"M6.620 10.790c1.440 2.830 3.760 5.150 6.590 6.590l2.200-2.200c.270-.270.670-.360 1.020-.240 1.120.370 2.330.570 3.570.570a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.500a1 1 0 0 1 1 1c0 1.250.200 2.450.570 3.570.110.350.030.740-.250 1.020z\"/>"), L = P("<path d=\"M5 12.5l4.5 4.5L19 7\" fill=\"none\" stroke=\"#000\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"), R = `<style>
   :host{--line:var(--divider-color,rgba(127,127,127,.4));--fill:var(--primary-color);--live:var(--error-color)}
   @supports (color:color-mix(in srgb,red 10%,blue)){:host{--fill:color-mix(in srgb,var(--primary-color) 80%,#000);--live:color-mix(in srgb,var(--error-color) 88%,#000)}}
   #layout{display:grid;grid-template:"head" "areas" "buttons" "status"/minmax(0,1fr);padding:8px 10px 10px;color:var(--primary-text-color)}
@@ -878,7 +1223,7 @@ var x = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"24 32 60 45\">\n<pa
   #areas button[aria-pressed=false]:disabled{border-style:dashed;opacity:.7}
   .tick{flex:none;display:grid;place-items:center;box-sizing:border-box;width:20px;height:20px;border:2px solid var(--line);border-radius:50%}
   [aria-pressed=true] .tick{background:var(--fill);border-color:var(--fill)}
-  [aria-pressed=true] .tick::before{content:"";width:13px;height:13px;background:var(--text-primary-color,#fff);-webkit-mask:${M} center/contain no-repeat;mask:${M} center/contain no-repeat}
+  [aria-pressed=true] .tick::before{content:"";width:13px;height:13px;background:var(--text-primary-color,#fff);-webkit-mask:${L} center/contain no-repeat;mask:${L} center/contain no-repeat}
   .words{min-width:0;overflow-wrap:anywhere}
   .words span,.words small{display:block}
   .words small{font-size:12px;color:var(--secondary-text-color)}
@@ -886,14 +1231,21 @@ var x = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"24 32 60 45\">\n<pa
   .words .dot::before{content:"";display:inline-block;width:7px;height:7px;margin-inline-end:5px;border-radius:50%;background:var(--warning-color)}
   .words .dot.lost::before{background:var(--error-color)}
   #buttons{grid-area:buttons;display:flex;gap:8px;margin-top:8px}
-  #talk{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;min-width:0;min-height:42px;padding:0 16px;border:0;border-radius:999px;background:var(--fill);color:var(--text-primary-color,#fff);font-size:14px;font-weight:500;transition:background-color .15s;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
-  #talk::before{content:"";flex:none;width:22px;height:22px;background:currentColor;-webkit-mask:${j} center/contain no-repeat;mask:${j} center/contain no-repeat}
+  #buttons button{display:flex;align-items:center;justify-content:center;gap:8px;min-width:0;min-height:42px;padding:0 16px;border:0;border-radius:999px;background:var(--fill);color:var(--text-primary-color,#fff);font-size:14px;font-weight:500}
+  #buttons button::before{content:"";flex:none;width:22px;height:22px;background:currentColor;-webkit-mask:var(--glyph) center/contain no-repeat;mask:var(--glyph) center/contain no-repeat}
+  #buttons button[hidden]{display:none}
+  #talk{--glyph:${F};flex:1;transition:background-color .15s;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+  #buttons #call{--glyph:${I};border:1px solid var(--primary-color);background:none;color:var(--primary-text-color)}
+  #buttons #call[class]{flex:1;border:0;background:var(--live);color:var(--text-primary-color,#fff)}
+  #call[class]::before{transform:rotate(135deg)}
   #talk.starting,#talk.finishing{opacity:.7}
   #talk.live{background:var(--live);animation:ring 1.3s ease-out infinite}
   @keyframes ring{from{box-shadow:0 0 0 0 var(--live)}to{box-shadow:0 0 0 10px transparent}}
   .icons #layout{grid-template:"head buttons" "areas areas" "status status"/minmax(0,1fr) auto}
   .icons #buttons{align-self:center;margin:0 0 0 10px}
-  .icons #talk{flex:none;width:42px;padding:0;gap:0;font-size:0}
+  .icons #buttons button{flex:none;width:42px;padding:0;gap:0;font-size:0}
+  #picture{grid-area:areas;overflow:hidden;margin-top:6px;border-radius:12px}
+  #picture:empty,#areas[hidden]{display:none}
   .icons .head{min-height:42px}
   .compact #layout{grid-template:"head areas buttons" "status status status"/auto minmax(0,1fr) auto;padding:6px 10px}
   .compact .head{min-height:42px}
@@ -908,18 +1260,22 @@ var x = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"24 32 60 45\">\n<pa
 </style>
 <ha-card id="card">
   <div id="layout">
-    <div class="head"><span class="mark" aria-hidden="true">${x}</span><span id="title"></span></div>
+    <div class="head"><span class="mark" aria-hidden="true">${T}</span><span id="title"></span></div>
     <div id="areas" role="group"></div>
-    <div id="buttons"><button id="talk" type="button"></button></div>
+    <div id="picture"></div>
+    <div id="buttons"><button id="talk" type="button"></button><button id="call" type="button"></button></div>
     <p id="status" aria-live="polite"></p><ul id="results" class="spoken" aria-live="polite"></ul>
   </div>
-</ha-card>`, P = () => C.some((e) => e in window), F = (e) => window.haPaneldV2?.postMessage(JSON.stringify({ type: e })), I = () => window.isSecureContext && !!navigator.mediaDevices?.getUserMedia, L = null;
-function R(e) {
-	L === e && (L = null, e.asked && F("broadcastStop")), e.processor && (e.processor.onaudioprocess = null, e.processor.disconnect());
+</ha-card>`, z = () => D.some((e) => e in window), B = (e, t) => window.haPaneldV2?.postMessage(JSON.stringify({
+	type: e,
+	payload: t
+})), V = () => window.isSecureContext && !!navigator.mediaDevices?.getUserMedia, H = null;
+function U(e) {
+	H === e && (H = null, e.asked && B("broadcastStop")), e.processor && (e.processor.onaudioprocess = null, e.processor.disconnect());
 	for (let t of e.stream?.getTracks() ?? []) t.stop();
 	e.context?.close().catch(() => {}), e.processor = e.stream = e.context = null;
 }
-var z = class extends HTMLElement {
+var W = class extends HTMLElement {
 	#e;
 	#t;
 	#n = [];
@@ -934,9 +1290,11 @@ var z = class extends HTMLElement {
 	#d = /* @__PURE__ */ new Set();
 	#f = null;
 	#p = null;
-	#m = /* @__PURE__ */ new Map();
-	#h = !1;
-	#g = (e) => this.shadowRoot.querySelector(`#${e}`);
+	#m = !1;
+	#h = null;
+	#g = /* @__PURE__ */ new Map();
+	#_ = !1;
+	#v = (e) => this.shadowRoot.querySelector(`#${e}`);
 	static getStubConfig() {
 		return {};
 	}
@@ -977,71 +1335,73 @@ var z = class extends HTMLElement {
 		};
 	}
 	constructor() {
-		super(), this.attachShadow({ mode: "open" }), this.shadowRoot.innerHTML = N;
-		let e = this.#g("talk");
+		super(), this.attachShadow({ mode: "open" }), this.shadowRoot.innerHTML = R;
+		let e = this.#v("talk");
 		e.addEventListener("pointerdown", (t) => {
-			t.button === 0 && (t.preventDefault(), e.setPointerCapture(t.pointerId), this.#k(t.pointerId));
+			t.button === 0 && (t.preventDefault(), e.setPointerCapture(t.pointerId), this.#j(t.pointerId));
 		});
 		for (let t of [
 			"pointerup",
 			"pointercancel",
 			"lostpointercapture",
 			"blur"
-		]) e.addEventListener(t, this.#I);
+		]) e.addEventListener(t, this.#K);
 		e.addEventListener("keydown", (e) => {
-			(e.key === " " || e.key === "Enter") && (e.preventDefault(), e.repeat || this.#k());
+			(e.key === " " || e.key === "Enter") && (e.preventDefault(), e.repeat || this.#j());
 		}), e.addEventListener("pointermove", (e) => {
-			e.pointerType !== "touch" && !(e.buttons & 1) && this.#f && e.pointerId === this.#f.pointer && this.#I();
-		}), e.addEventListener("keyup", this.#I), e.addEventListener("contextmenu", (e) => e.preventDefault());
+			e.pointerType !== "touch" && !(e.buttons & 1) && this.#f && e.pointerId === this.#f.pointer && this.#K();
+		}), e.addEventListener("keyup", this.#K), e.addEventListener("contextmenu", (e) => e.preventDefault()), this.#v("call").addEventListener("click", () => {
+			this.#p ? this.#R() : this.#P();
+		});
 	}
 	setConfig(e) {
-		this.#t = typeof e?.title == "string" ? e.title : void 0, this.#n = Array.isArray(e?.areas) ? e.areas : [], this.#r = e?.compact === !0, this.#i = e?.icons_only === !0, this.#z();
+		this.#t = typeof e?.title == "string" ? e.title : void 0, this.#n = Array.isArray(e?.areas) ? e.areas : [], this.#r = e?.compact === !0, this.#i = e?.icons_only === !0, this.#Y();
 	}
 	getCardSize() {
-		return this.#D() ? 2 : 5;
+		return this.#k() ? 2 : 5;
 	}
 	set hass(e) {
 		this.#e = e;
 		let t = e.locale?.language ?? e.language;
-		t !== this.#a && (this.#a = t, this.#o = c("broadcast", t), this.#z()), this.#_();
+		t !== this.#a && (this.#a = t, this.#o = c("broadcast", t), this.#Y()), this.#y();
 	}
 	connectedCallback() {
-		this.#_();
+		this.#y();
 	}
 	disconnectedCallback() {
-		this.#I(), this.#h && this.#v("removeEventListener"), this.#h = !1, clearTimeout(this.#u);
+		this.#K(), this.#R(), this.#_ && this.#b("removeEventListener"), this.#_ = !1, clearTimeout(this.#u);
 	}
-	#_() {
-		this.#h || !this.#e || !this.isConnected || (this.#h = !0, this.#v("addEventListener"), this.#x(), F("broadcastQuery"));
+	#y() {
+		this.#_ || !this.#e || !this.isConnected || (this.#_ = !0, this.#b("addEventListener"), this.#C(), B("broadcastQuery"));
 	}
-	#v(e) {
-		window.haPaneldV2?.[e]("message", this.#A), this.#e.connection[e]("ready", this.#x), this.#e.connection[e]("disconnected", this.#b), document[e]("visibilitychange", this.#y);
-		for (let t of ["pagehide", "blur"]) window[e](t, this.#I);
+	#b(e) {
+		window.haPaneldV2?.[e]("message", this.#z), this.#e.connection[e]("ready", this.#C), this.#e.connection[e]("disconnected", this.#S), document[e]("visibilitychange", this.#x);
+		for (let t of ["pagehide", "blur"]) window[e](t, this.#K);
 	}
-	#y = () => {
-		document.visibilityState === "hidden" ? this.#I() : (F("broadcastQuery"), this.#f || this.#x());
+	#x = () => {
+		document.visibilityState === "hidden" ? this.#K() : (B("broadcastQuery"), !this.#f && !this.#p && this.#C());
 	};
-	#b = () => {
-		this.#f && this.#L(["connectionLost"]);
+	#S = () => {
+		this.#f && this.#q(["connectionLost"]), this.#R(["connectionLost"]);
 	};
-	#x = async () => {
+	#C = async () => {
 		try {
 			this.#s = await this.#e.callWS({ type: "panel_assistant/broadcast/rooms" }), this.#c = !1;
 		} catch {
 			this.#c = !0;
 		}
-		this.#p?.[0] === "pickRoom" && this.#S()?.some((e) => this.#O(e)) && (this.#p = null), this.#z();
+		this.#h?.[0] === "pickRoom" && this.#w()?.some((e) => this.#A(e)) && (this.#h = null), this.#Y();
 	};
-	#S() {
+	#w() {
 		return this.#s?.filter((e) => e.id !== this.#l && (!this.#n.length || this.#n.includes(e.area?.id)));
 	}
-	#C(e) {
+	#T(e) {
 		return e.area ? `area:${e.area.id}` : e.id;
 	}
-	#w() {
+	#E() {
 		let e = /* @__PURE__ */ new Map();
-		for (let t of this.#S() ?? []) {
-			let n = this.#C(t);
+		for (let t of this.#w() ?? []) {
+			let n = this.#T(t);
 			e.has(n) || e.set(n, {
 				key: n,
 				name: t.area?.name ?? t.name,
@@ -1050,68 +1410,171 @@ var z = class extends HTMLElement {
 		}
 		return [...e.values()].sort((e, t) => e.name.localeCompare(t.name));
 	}
-	#T({ key: e, rooms: t }) {
-		let n = this.#o, r = this.#m.get(e), i = r?.size === t.length && t.every((e) => r.has(e.id)), a = t.map((e) => ({
+	#D({ key: e, rooms: t }) {
+		let n = this.#o, r = this.#g.get(e), i = r?.size === t.length && t.every((e) => r.has(e.id)), a = t.map((e) => ({
 			room: e,
 			result: i ? r.get(e.id) : e.available ? null : "offline"
-		})).filter(({ result: e }) => e), o = a.filter(({ result: e }) => !k.has(e)), s = (e) => n[E[e]];
+		})).filter(({ result: e }) => e), o = a.filter(({ result: e }) => !N.has(e)), s = (e) => n[A[e]];
 		return {
 			ended: i,
 			text: o.length ? o.length === t.length && o.every(({ result: e }) => e === o[0].result) ? s(o[0].result) : o.map(({ room: e, result: t }) => u(n.result, {
 				room: e.name,
 				result: s(t)
-			})).join(", ") : i ? s(a.some(({ result: e }) => e === "played") ? "played" : "heard") : l(n, "panels", "panels", t.length, { count: t.length }),
+			})).join(", ") : i ? s([
+				"ringing",
+				"answered",
+				"played",
+				"heard"
+			].find((e) => a.some(({ result: t }) => t === e))) : l(n, "panels", "panels", t.length, { count: t.length }),
 			look: i ? `result${o.length ? " dot" : ""}${o.some(({ result: e }) => e !== "muted") ? " lost" : ""}` : null
 		};
 	}
-	#E() {
-		return P() ? !!this.#l : I();
+	#O() {
+		return z() ? !!this.#l : V();
 	}
-	#D() {
-		return this.#r && this.#w().length < 2;
+	#k() {
+		return this.#r && this.#E().length < 2;
 	}
-	#O(e) {
-		return e.available && (this.#D() || !this.#d.has(this.#C(e)));
+	#A(e) {
+		return e.available && (this.#k() || !this.#d.has(this.#T(e)));
 	}
-	#k(e = null) {
-		if (this.#f || L || !this.#e || !this.#E()) return;
-		let t = this.#S();
-		if (!t?.length) {
-			this.#x();
-			return;
-		}
-		let n = t.filter((e) => this.#O(e)), { connection: r } = this.#e;
-		if (this.#m.clear(), this.#p = n.length ? r.connected === !1 ? ["connectionLost"] : null : ["pickRoom"], this.#p) n.length || this.#x();
-		else {
-			let t = this.#w().filter((e) => e.rooms.some((e) => n.includes(e)));
+	#j(e = null) {
+		if (this.#f || this.#p || H || !this.#e || !this.#O()) return;
+		let t = this.#M();
+		if (t) {
+			let { connection: n } = this.#e;
 			this.#f = {
 				phase: "starting",
 				pointer: e,
-				rooms: n,
-				groups: t,
-				connection: r,
+				...t,
+				connection: n,
 				source: this.#l,
 				pending: [],
-				framer: y(),
+				framer: C(),
 				frames: 0,
 				maxSeconds: 60
-			}, this.#f.source ? (L = this.#f, this.#M(this.#f)) : (this.#f.context = new AudioContext(), this.#f.context.resume().catch(() => {}), this.#j(this.#f));
+			}, this.#f.source ? (H = this.#f, this.#H(this.#f)) : (this.#f.context = new AudioContext(), this.#f.context.resume().catch(() => {}), this.#V(this.#f));
 		}
-		this.#z();
+		this.#Y();
 	}
-	#A = ({ data: e }) => {
+	#M() {
+		let e = this.#w();
+		if (!e?.length) return this.#C(), null;
+		let t = e.filter((e) => this.#A(e));
+		return this.#g.clear(), this.#h = t.length ? this.#e.connection.connected === !1 ? ["connectionLost"] : null : ["pickRoom"], t.length || this.#C(), this.#h ? null : {
+			rooms: t,
+			groups: this.#E().filter((e) => e.rooms.some((e) => t.includes(e)))
+		};
+	}
+	#N() {
+		return z() ? !!this.#l && this.#m : V();
+	}
+	async #P() {
+		if (this.#f || H || !this.#e || !this.#N()) return;
+		let e = this.#M();
+		if (e) {
+			let t = H = this.#p = {
+				phase: "calling",
+				...e,
+				connection: this.#e.connection,
+				source: this.#l
+			};
+			if (t.source) B("callStart");
+			else {
+				t.player = new Audio();
+				try {
+					t.stream = await navigator.mediaDevices.getUserMedia({ audio: {
+						echoCancellation: !0,
+						noiseSuppression: !0,
+						autoGainControl: !0
+					} });
+				} catch {
+					this.#p === t && this.#R(["microphoneFailed"]);
+					return;
+				}
+				if (this.#p !== t) {
+					for (let e of t.stream.getTracks()) e.stop();
+					return;
+				}
+				this.#F(t);
+			}
+		}
+		this.#Y();
+	}
+	#F(e) {
+		e.subscription = e.connection.subscribeMessage((t) => this.#I(e, t), {
+			type: "panel_assistant/call/start",
+			rooms: e.rooms.map((e) => e.id),
+			...e.source && { source: e.source }
+		}, { resubscribe: !1 }), e.subscription.catch((t) => {
+			this.#p === e && this.#R([t?.code === "busy" ? "callBusy" : "callFailed"]);
+		});
+	}
+	#I(e, t) {
+		if (this.#p === e) {
+			if (t.kind === "answered") Object.assign(e, {
+				phase: "connecting",
+				name: t.name
+			}), this.#g.clear(), t.camera && this.#L(e, t.camera), e.source ? B("callTalk", { camera: t.intercom }) : e.close = b(e.connection, t.intercom, e.stream, e.player, {
+				connected: () => {
+					e.phase = "talking", this.#Y();
+				},
+				ended: () => this.#R([e.phase === "talking" ? "callLost" : "callFailed"])
+			});
+			else {
+				let n = Object.values(t.rooms).includes("answered");
+				for (let { key: r, rooms: i } of e.groups) {
+					let e = i.map((e) => [e.id, t.rooms[e.id] ?? "offline"]);
+					n ? e.some(([, e]) => e === "answered") && this.#g.set(r, new Map(e.map(([e]) => [e, "answered"]))) : this.#g.set(r, new Map(e));
+				}
+				t.kind === "end" && this.#R();
+			}
+			this.#Y();
+		}
+	}
+	async #L(e, t) {
+		try {
+			let n = this.#e, [r, i] = await Promise.all([window.loadCardHelpers(), n.callApi("GET", `states/${t}`)]), a = await r.createCardElement({
+				type: "picture-entity",
+				entity: t,
+				camera_view: "live",
+				show_name: !1,
+				show_state: !1,
+				tap_action: { action: "none" },
+				hold_action: { action: "none" }
+			});
+			a.hass = Object.create(n, { states: { value: {
+				...n.states,
+				[t]: i
+			} } }), this.#p === e && this.#v("picture").replaceChildren(a);
+		} catch {}
+	}
+	#R(e = null) {
+		let t = this.#p;
+		if (t) {
+			this.#p = null, H = null, this.#h = e, t.source && B("callStop"), t.close?.();
+			for (let e of t.stream?.getTracks() ?? []) e.stop();
+			t.subscription?.then((e) => e()).catch(() => {}), this.#v("picture").replaceChildren(), this.isConnected && (this.#Y(), this.#C());
+		}
+	}
+	#z = ({ data: e }) => {
 		let t = JSON.parse(e), n = this.#f;
-		if (t.type === "broadcastState") this.#l = t.room, clearTimeout(this.#u), !t.room && this.#h && (this.#u = setTimeout(() => F("broadcastQuery"), D)), this.#z();
+		if (t.type === "broadcastState") this.#l = t.room, this.#m = t.calls === !0, clearTimeout(this.#u), !t.room && this.#_ && (this.#u = setTimeout(() => B("broadcastQuery"), j)), this.#Y();
+		else if (t.type.startsWith("call")) this.#B(t);
 		else if (!n?.asked) return;
 		else if (t.type === "broadcastTalk" && n.phase === "starting") {
 			if (t.ok) {
-				n.phase = "live", this.#z();
+				n.phase = "live", this.#Y();
 				return;
 			}
-			L = null, this.#L([O[t.reason] ?? "startFailed"]);
-		} else t.type === "broadcastEnded" && n.phase === "live" && (L = null, this.#I());
+			H = null, this.#q([M[t.reason] ?? "startFailed"]);
+		} else t.type === "broadcastEnded" && n.phase === "live" && (H = null, this.#K());
 	};
-	async #j(e) {
+	#B(e) {
+		let t = this.#p;
+		t?.source && (e.type === "callStart" && e.ok ? t.subscription || this.#F(t) : e.type === "callConnected" ? (t.phase = "talking", this.#Y()) : this.#R(e.reason === "hung_up" ? null : [M[e.reason] ?? (t.phase === "talking" ? "callLost" : "callFailed")]));
+	}
+	async #V(e) {
 		try {
 			if (e.stream = await navigator.mediaDevices.getUserMedia({ audio: {
 				channelCount: 1,
@@ -1119,108 +1582,110 @@ var z = class extends HTMLElement {
 				noiseSuppression: !0,
 				autoGainControl: !0
 			} }), this.#f !== e) {
-				R(e);
+				U(e);
 				return;
 			}
-			let { context: t } = e, n = v(t.sampleRate, _), r = e.processor = t.createScriptProcessor(4096, 1, 1), i = t.createGain();
-			i.gain.value = 0, r.onaudioprocess = (t) => this.#N(e, n(t.inputBuffer.getChannelData(0))), t.createMediaStreamSource(e.stream).connect(r), r.connect(i), i.connect(t.destination);
+			let { context: t } = e, n = S(t.sampleRate, x), r = e.processor = t.createScriptProcessor(4096, 1, 1), i = t.createGain();
+			i.gain.value = 0, r.onaudioprocess = (t) => this.#U(e, n(t.inputBuffer.getChannelData(0))), t.createMediaStreamSource(e.stream).connect(r), r.connect(i), i.connect(t.destination);
 		} catch {
-			this.#f === e && this.#L(["microphoneFailed"]);
+			this.#f === e && this.#q(["microphoneFailed"]);
 		}
 	}
-	#M(e) {
-		e.subscription = e.connection.subscribeMessage((t) => this.#F(e, t), {
+	#H(e) {
+		e.subscription = e.connection.subscribeMessage((t) => this.#G(e, t), {
 			type: "panel_assistant/broadcast/start",
 			rooms: e.rooms.map((e) => e.id),
 			...e.source && { source: e.source }
 		}, { resubscribe: !1 }), e.subscription.catch((t) => {
-			this.#f === e && this.#L([O[t?.code] ?? "startFailed"]);
+			this.#f === e && this.#q([M[t?.code] ?? "startFailed"]);
 		});
 	}
-	#N(e, t) {
-		e.phase === "starting" && (e.phase = "live", this.#M(e), this.#z());
+	#U(e, t) {
+		e.phase === "starting" && (e.phase = "live", this.#H(e), this.#Y());
 		let n = e.framer.push(t);
-		e.frames += n.length, e.pending.push(...n), this.#P(e), e.pending.length > w && e.pending.splice(0, e.pending.length - w), e.frames * 640 >= e.maxSeconds * 16e3 && (this.#p = ["limitReached", { seconds: e.maxSeconds }], this.#I());
+		e.frames += n.length, e.pending.push(...n), this.#W(e), e.pending.length > O && e.pending.splice(0, e.pending.length - O), e.frames * 640 >= e.maxSeconds * 16e3 && (this.#h = ["limitReached", { seconds: e.maxSeconds }], this.#K());
 	}
-	#P(e) {
+	#W(e) {
 		if (e.handler === void 0) return;
 		let { socket: t } = e.connection;
-		for (let n of e.pending.splice(0)) t.send(b(e.handler, n));
-		e.phase === "finishing" && t.send(b(e.handler));
+		for (let n of e.pending.splice(0)) t.send(w(e.handler, n));
+		e.phase === "finishing" && t.send(w(e.handler));
 	}
-	#F(e, t) {
+	#G(e, t) {
 		if (this.#f === e) {
-			if (t.kind === "ready") e.handler = t.handler, e.maxSeconds = t.max_seconds, e.source && (e.asked = !0, F("broadcastTalk")), this.#P(e);
-			else if (t.kind === "end" && Object.values(t.rooms).includes("unheard")) this.#L([e.frames * 640 < 16e3 ? "nothingSent" : "microphoneFailed"]);
+			if (t.kind === "ready") e.handler = t.handler, e.maxSeconds = t.max_seconds, e.source && (e.asked = !0, B("broadcastTalk")), this.#W(e);
+			else if (t.kind === "end" && Object.values(t.rooms).includes("unheard")) this.#q([e.frames * 640 < 16e3 ? "nothingSent" : "microphoneFailed"]);
 			else if (t.kind === "end") {
-				let n = (n) => e.rooms.includes(n) ? t.heard?.includes(n.id) ? "heard" : E[t.rooms[n.id]] ? t.rooms[n.id] : "failed" : "offline";
-				for (let { key: t, rooms: r } of e.groups) this.#m.set(t, new Map(r.map((e) => [e.id, n(e)])));
-				this.#L(this.#p);
+				let n = (n) => e.rooms.includes(n) ? t.heard?.includes(n.id) ? "heard" : A[t.rooms[n.id]] ? t.rooms[n.id] : "failed" : "offline";
+				for (let { key: t, rooms: r } of e.groups) this.#g.set(t, new Map(r.map((e) => [e.id, n(e)])));
+				this.#q(this.#h);
 			}
 		}
 	}
-	#I = () => {
+	#K = () => {
 		let e = this.#f;
-		e && e.phase !== "finishing" && (e.phase === "starting" ? this.#L(["nothingSent"]) : (e.phase = "finishing", R(e), e.pending.push(...e.framer.flush()), e.timer = setTimeout(() => this.#L(["noResult"]), T), this.#P(e), this.#z()));
+		e && e.phase !== "finishing" && (e.phase === "starting" ? this.#q(["nothingSent"]) : (e.phase = "finishing", U(e), e.pending.push(...e.framer.flush()), e.timer = setTimeout(() => this.#q(["noResult"]), k), this.#W(e), this.#Y()));
 	};
-	#L(e) {
+	#q(e) {
 		let t = this.#f;
-		this.#f = null, this.#p = e, clearTimeout(t.timer), R(t), t.subscription?.then((e) => e()).catch(() => {}), this.#z(), this.#x();
+		this.#f = null, this.#h = e, clearTimeout(t.timer), U(t), t.subscription?.then((e) => e()).catch(() => {}), this.#Y(), this.#C();
 	}
-	#R() {
+	#J() {
 		let e = this.#o;
-		if (!this.#f) {
-			if (!this.#E()) return P() ? e.panelApp : e.needsHttps;
-			if (!this.#p && !this.#s && this.#c) return e.roomsFailed;
-			let t = this.#S(), n = this.#p?.[0] === "pickRoom";
-			if ((!this.#p || n) && t?.length === 0) return this.#n.length && this.#s.length ? e.noneShown : e.noRooms;
+		if (!this.#f && !this.#p) {
+			if (!this.#O()) return z() ? e.panelApp : e.needsHttps;
+			if (!this.#h && !this.#s && this.#c) return e.roomsFailed;
+			let t = this.#w(), n = this.#h?.[0] === "pickRoom";
+			if ((!this.#h || n) && t?.length === 0) return this.#n.length && this.#s.length ? e.noneShown : e.noRooms;
 			if (n && !t.some((e) => e.available)) return u(e.result, {
-				room: this.#w().map((e) => e.name).join(", "),
+				room: this.#E().map((e) => e.name).join(", "),
 				result: e.resultOffline
 			});
 		}
-		return this.#p ? u(e[this.#p[0]], this.#p[1] ?? {}) : "";
+		return this.#h ? u(e[this.#h[0]], this.#h[1] ?? {}) : "";
 	}
-	#z() {
+	#Y() {
 		let e = this.#o;
-		f(this.#g("areas"), "aria-label", e.rooms);
-		let t = this.#w(), n = this.#D();
-		f(this.#g("card"), "class", [n && "compact", this.#i && "icons"].filter(Boolean).join(" ") || null);
-		let r = h(this.#g("areas"), t, (e) => e.key, (e) => e.name, (e, t) => {
+		f(this.#v("areas"), "aria-label", e.rooms);
+		let t = this.#E(), n = this.#k(), r = this.#p, i = !!r && r.phase !== "calling";
+		f(this.#v("card"), "class", [n && !i && "compact", this.#i && "icons"].filter(Boolean).join(" ") || null);
+		let a = h(this.#v("areas"), t, (e) => e.key, (e) => e.name, (e, t) => {
 			let n = g("button");
 			return n.setAttribute("type", "button"), n.words = g("span", void 0, "words"), n.line = g("small"), n.words.append(g("span", e.name), n.line), n.append(g("span", void 0, "tick"), n.words), n.addEventListener("click", () => {
 				let { key: e, rooms: n } = t();
-				this.#f || this.#D() || !n.some((e) => e.available) || (this.#d.delete(e) || this.#d.add(e), this.#p = null, this.#m.clear(), this.#z());
+				this.#f || this.#p || this.#k() || !n.some((e) => e.available) || (this.#d.delete(e) || this.#d.add(e), this.#h = null, this.#g.clear(), this.#Y());
 			}), n;
-		}), i = this.#f?.rooms;
-		for (let e of r) {
-			let { rooms: t } = e.item, { text: r, look: a } = this.#T(e.item);
-			d(e.line, r), f(e.line, "class", a), f(e, "aria-pressed", String(t.some((e) => i ? i.some(({ id: t }) => t === e.id) : this.#O(e)))), p(e, n || !!i || !t.some((e) => e.available));
+		}), o = (this.#f ?? r)?.rooms;
+		for (let e of a) {
+			let { rooms: t } = e.item, { text: r, look: i } = this.#D(e.item);
+			d(e.line, r), f(e.line, "class", i), f(e, "aria-pressed", String(t.some((e) => o ? o.some(({ id: t }) => t === e.id) : this.#A(e)))), p(e, n || !!o || !t.some((e) => e.available));
 		}
-		let a = this.#g("talk"), o = this.#f?.phase;
-		d(this.#g("title"), this.#i && e[o] || (this.#t ?? e.heading)), d(a, e[o ?? "idle"]), f(a, "title", this.#i ? e.idle : null), f(a, "class", o), p(a, !this.#E());
-		let s = this.#R();
-		d(this.#g("status"), s || e[o]), f(this.#g("status"), "class", !s && o ? "spoken" : null);
-		let c = t.map((e) => ({
+		let s = this.#v("talk"), c = (this.#f ?? r)?.phase;
+		d(this.#v("title"), (r?.phase === "talking" ? r.name : (this.#i || i) && e[c]) || (this.#t ?? e.heading)), d(s, e[this.#f?.phase ?? "idle"]), f(s, "title", this.#i ? e.idle : null), f(s, "class", this.#f?.phase), s.hidden = !!r, this.#v("areas").hidden = i;
+		let l = this.#v("call"), m = e[r ? i ? "hangUp" : "cancelCall" : "call"];
+		d(l, m), f(l, "title", this.#i ? m : null), f(l, "class", r ? "live" : null), p(l, !r && (!this.#N() || !!this.#f)), l.hidden = z() && !this.#m, p(s, !this.#O());
+		let _ = this.#J();
+		d(this.#v("status"), _ || e[c]), f(this.#v("status"), "class", !_ && c ? "spoken" : null);
+		let v = t.map((e) => ({
 			name: e.name,
 			key: e.key,
-			...this.#T(e)
+			...this.#D(e)
 		})).filter((e) => e.ended);
-		h(this.#g("results"), c, (e) => e.key, (e) => `${e.name}: ${e.text}`, (t) => g("li", u(e.result, {
+		h(this.#v("results"), v, (e) => e.key, (e) => `${e.name}: ${e.text}`, (t) => g("li", u(e.result, {
 			room: t.name,
 			result: t.text
 		})));
 	}
 };
 if (customElements.whenDefined("home-assistant").then(() => {
-	customElements.get(S) || customElements.define(S, z);
-}), window.customCards ??= [], !window.customCards.some((e) => e.type === S)) {
+	customElements.get(E) || customElements.define(E, W);
+}), window.customCards ??= [], !window.customCards.some((e) => e.type === E)) {
 	let { heading: e, description: t } = c("broadcast", document.documentElement?.lang);
 	window.customCards.push({
-		type: S,
+		type: E,
 		name: e,
 		description: t,
 		preview: !0
 	});
 }
-export { C as PANEL_APP_GLOBALS };
+export { D as PANEL_APP_GLOBALS };

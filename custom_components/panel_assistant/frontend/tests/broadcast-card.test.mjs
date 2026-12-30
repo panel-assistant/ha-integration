@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile, stat } from 'node:fs/promises';
 import { tick, timeouts } from './fixtures/sidebar-harness.mjs';
-import { ENGLISH_MESSAGES } from '../src/frontend-localization.mjs';
+import { ENGLISH_MESSAGES, formatFrontendMessage } from '../src/frontend-localization.mjs';
 import { ICON_SVG } from '../src/tokens.mjs';
 import { RATE, FRAME_SAMPLES, createDownsampler, createFramer, packet } from '../src/broadcast-audio.mjs';
 
@@ -68,7 +68,7 @@ async function mount({ rooms = ROOMS, config = {}, secure = true, open = true } 
   const track = { stopped: false, stop() { this.stopped = true; } };
   const microphone = { asked: 0, track };
   const answer = new Promise((resolve, reject) => {
-    microphone.open = () => resolve({ getTracks: () => [track] });
+    microphone.open = () => resolve({ getTracks: () => [track], getAudioTracks: () => [track] });
     microphone.refuse = () => reject(Error('NotAllowedError'));
   });
   if (open) microphone.open();
@@ -683,7 +683,7 @@ test('the card is defined and listed once however often its file loads, and stay
   assert.deepEqual(window.customCards, [{ type: TAG, name: M.heading, description: M.description, preview: true }]);
   // It carries its texts in 19 languages, the mark and its look; the limit only catches a library or the
   // sidebar being pulled in.
-  assert.ok((await stat(new URL('../../static/broadcast-card.js', import.meta.url))).size < 65000);
+  assert.ok((await stat(new URL('../../static/broadcast-card.js', import.meta.url))).size < 90000);
 });
 
 test('the shipped card carries the shared mark, and not the sheet it comes from', async () => {
@@ -873,4 +873,145 @@ test('after a press that found the only area offline, the card says what is true
   assert.equal(await now(BED), M.noneShown, 'its last panel moved away');
   await page.press();
   assert.equal(page.$('status').textContent, M.noneShown);
+});
+
+// A call: one browser connection to Home Assistant's WebRTC, whose state the test sets itself.
+let peer;
+globalThis.RTCPeerConnection = class {
+  constructor() { peer = this; }
+  addTransceiver() { return {}; }
+  async setLocalDescription() { this.localDescription = { sdp: 'offer' }; }
+  now(state) { this.connectionState = state; this.onconnectionstatechange(); }
+  close() { this.closed = true; }
+};
+globalThis.Audio = class { srcObject = null; async play() {} };
+
+async function calling(options) {
+  const page = await mount(options);
+  page.microphone.track.getAudioTracks = undefined;
+  page.connection.sendMessagePromise = async message => (message.type === 'camera/webrtc/get_client_config' ? { configuration: {} } : null);
+  page.call = page.$('call');
+  page.dial = async () => { page.call.fire('click'); await tick(); await tick(); };
+  page.rung = () => page.connection.subs.filter(sub => sub.message.type === 'panel_assistant/call/start');
+  page.say = async event => { page.rung().at(-1).callback(event); await tick(); await tick(); };
+  page.shows = () => [page.$('title').textContent, page.call.textContent, page.talk.hidden, page.$('areas').hidden, page.$('status').textContent];
+  return page;
+}
+const ANSWERED = { kind: 'answered', room: 'k', name: 'Kitchen', intercom: 'camera.kitchen_intercom', camera: null };
+
+test('a call from a phone rings the chosen rooms, talks with the one that answers, and hangs up', async t => {
+  const page = await calling({ ...HOME() });
+  t.after(() => page.card.disconnectedCallback());
+  page.microphone.track.stopped = false;
+  assert.deepEqual([page.call.textContent, page.call.disabled, page.call.hidden], [M.call, false, false]);
+  page.$('areas').children[1].fire('click'); // Hall is left out
+  await page.dial();
+  assert.equal(page.microphone.asked, 1);
+  const { message, options } = page.rung()[0];
+  assert.deepEqual([message, options], [{ type: 'panel_assistant/call/start', rooms: ['d', 'x', 'b'] }, { resubscribe: false }]);
+  assert.deepEqual(page.shows(), [M.heading, M.cancelCall, true, false, M.calling]);
+  // The other button waits, and so do the tiles.
+  await page.press();
+  page.$('areas').children[0].fire('click');
+  assert.equal(page.connection.subs.length, 1);
+
+  await page.say({ kind: 'ringing', rooms: { d: 'ringing', b: 'ringing', x: 'busy' } });
+  assert.deepEqual(page.tiles().map(([, line]) => line), [M.ringing, '1 panel', M.resultBusy]);
+  await page.say({ ...ANSWERED, room: 'b', name: 'Bedside' });
+  assert.deepEqual(page.shows(), [M.connecting, M.hangUp, true, true, M.connecting]);
+  const offer = page.connection.subs.at(-1).message;
+  assert.deepEqual(offer, { type: 'camera/webrtc/offer', entity_id: 'camera.kitchen_intercom', offer: 'offer' });
+  peer.now('connected');
+  assert.deepEqual(page.shows(), ['Bedside', M.hangUp, true, true, M.talking]);
+
+  await page.dial();
+  assert.ok(peer.closed && page.microphone.track.stopped);
+  assert.deepEqual(page.connection.subs.map(sub => sub.removed), [1, 1]);
+  assert.deepEqual(page.shows(), [M.heading, M.call, false, false, '']);
+});
+
+test('how a call ended shows on the tiles, and only for the room that answered once one has', async t => {
+  const page = await calling({ ...HOME() });
+  t.after(() => page.card.disconnectedCallback());
+  await page.dial();
+  await page.say({ kind: 'end', rooms: { d: 'no_answer', b: 'declined', h: 'unsupported', x: 'offline' } });
+  const missed = (room, result) => formatFrontendMessage(M.result, { room, result });
+  assert.deepEqual(page.tiles(), [['Bedroom', `${missed('Door', M.resultNoAnswer)}, ${missed('Bedside', M.resultDeclined)}`], ['Hall', M.resultUnsupported], ['Loose', M.resultOffline]]);
+  assert.ok(page.microphone.track.stopped);
+  await page.dial();
+  await page.say(ANSWERED);
+  peer.now('connected');
+  await page.say({ kind: 'end', rooms: { d: 'no_answer', b: 'answered', h: 'no_answer', x: 'no_answer' } });
+  assert.deepEqual(page.tiles().map(([, line]) => line), [M.resultEnded, '1 panel', '1 panel']);
+  assert.ok(peer.closed);
+});
+
+test('a lost link, a lost connection, a refused start and a card that leaves each end the call', async () => {
+  const ways = {
+    lost: [async page => { await page.say(ANSWERED); peer.now('connected'); peer.now('failed'); }, M.callLost],
+    never: [async page => { await page.say(ANSWERED); peer.now('failed'); }, M.callFailed],
+    connection: [async page => page.listeners.disconnected(), M.connectionLost],
+    leaves: [async page => page.card.disconnectedCallback(), null],
+  };
+  for (const [name, [end, text]] of Object.entries(ways)) {
+    const page = await calling();
+    await page.dial();
+    await end(page);
+    await tick();
+    assert.deepEqual([page.rung()[0].removed, page.microphone.track.stopped], [1, true], name);
+    if (text) assert.equal(page.$('status').textContent, text);
+    page.card.disconnectedCallback();
+  }
+  const page = await calling();
+  page.connection.refuse = 'busy';
+  await page.dial();
+  assert.equal(page.$('status').textContent, M.callBusy);
+  page.card.disconnectedCallback();
+});
+
+test('a microphone the browser refuses, and one that opens after the call was called off, ring nobody', async () => {
+  const page = await calling({ open: false });
+  await page.dial();
+  page.microphone.refuse();
+  await tick();
+  assert.deepEqual([page.rung().length, page.$('status').textContent], [0, M.microphoneFailed]);
+  page.card.disconnectedCallback();
+  const late = await calling({ open: false });
+  await late.dial();
+  await late.dial();
+  late.microphone.open();
+  await tick();
+  assert.deepEqual([late.rung().length, late.microphone.track.stopped, late.call.textContent], [0, true, M.call]);
+  late.card.disconnectedCallback();
+});
+
+test('on a panel the app keeps the press, and talks to the Intercom of the room that answers', async t => {
+  const { app, page } = await inPanel(t, 'k');
+  const call = page.$('call'), sent = [];
+  const post = window.haPaneldV2.postMessage;
+  window.haPaneldV2.postMessage = raw => { sent.push(JSON.parse(raw)); post(raw); };
+  assert.ok(call.hidden, 'an app that cannot call offers none');
+  await app.say({ type: 'broadcastState', room: 'k', calls: true });
+  assert.deepEqual([call.hidden, call.disabled], [false, false]);
+  call.fire('click');
+  await tick();
+  assert.deepEqual(sent.splice(0), [{ type: 'callStart' }]);
+  assert.equal(page.connection.subs.length, 0, 'nobody rings before the app has a microphone to open');
+  await app.say({ type: 'callStart', ok: true });
+  const { callback, message } = page.connection.subs[0];
+  assert.deepEqual(message, { type: 'panel_assistant/call/start', rooms: ['l'], source: 'k' });
+  callback({ ...ANSWERED, room: 'l', name: 'Landing', intercom: 'camera.landing_intercom' });
+  await tick();
+  assert.deepEqual(sent.splice(0), [{ type: 'callTalk', payload: { camera: 'camera.landing_intercom' } }]);
+  await app.say({ type: 'callConnected' });
+  assert.equal(page.$('title').textContent, 'Landing');
+  await app.say({ type: 'callEnded', reason: 'muted' });
+  assert.deepEqual([page.$('status').textContent, page.connection.subs[0].removed, call.textContent], [M.panelMuted, 1, M.call]);
+  assert.deepEqual(sent.splice(0), [{ type: 'callStop' }]);
+  page.untouched();
+
+  // A muted panel rings nobody.
+  call.fire('click');
+  await app.say({ type: 'callStart', ok: false, reason: 'muted' });
+  assert.deepEqual([page.connection.subs.length, page.$('status').textContent], [1, M.panelMuted]);
 });
