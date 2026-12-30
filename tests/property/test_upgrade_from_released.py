@@ -190,27 +190,29 @@ def _manifest(archive: bytes) -> dict[str, Any]:
     return manifest
 
 
-@pytest.mark.parametrize("version", RELEASED)
-def test_the_files_are_those_of_the_released_version(version: str) -> None:
+@pytest.mark.parametrize("name", [*RELEASED, PANELS_FIRST])
+def test_the_files_are_those_of_the_released_version(name: str) -> None:
     """A fixture that lost its old shape would make the tests below prove nothing."""
-    disk = _files(version)
-    origin = _kept(version)["origin"]
+    disk = _files(name)
+    origin = _kept(name)["origin"]
+    version = name.partition("-then-")[0]
     assert origin["manifest_version"] == version
     assert origin["ran_from"].startswith(f"released-src/{version}/")
     entries = _store(disk, "core.config_entries")["entries"]
     assert {(e["version"], e["minor_version"]) for e in entries} == {(1, 3)}
     options = [set(entry["options"]) for entry in entries]
     assert ({"prerelease_panel_builds"} in options) == (version in ("1.0.5", "1.0.10"))
+    assert ({"duck_players"} in options) == (version == "1.1.0-rc1")
     stores = {Path(path).name for path in disk}
     assert not stores & {f"{DOMAIN}.adb_key", f"{DOMAIN}.voice_stream", "auth"}
-    kept = {entry: len(backups) for entry, backups in _backups(version).items()}
+    kept = {entry: len(backups) for entry, backups in _backups(name).items()}
     if version == "1.1.0-rc1":
         assert f"{DOMAIN}.shared_settings" in stores
         assert not kept
     else:
         assert f"{DOMAIN}.panel_logs" in stores
         assert f"{DOMAIN}.shared_settings" not in stores
-        assert sorted(kept.values()) == [1, 5]
+        assert sorted(kept.values()) == ([1, 5] if name == version else [1, 2, 5])
 
 
 @pytest.mark.parametrize("version", RELEASED)
@@ -337,11 +339,17 @@ def test_updating_the_panels_before_panel_assistant_ends_the_same(
     assert _open_repairs(after) == {"volume_number_removed"}
 
 
-def test_the_released_1_0_12_offers_the_1_1_app_to_its_panels() -> None:
+def test_the_released_1_0_12_works_with_the_1_1_app() -> None:
     """Recorded from the released code: owners will meet this order."""
-    offered = _kept("1.0.12")["seen"]["updates"]
-    installed = _kept(PANELS_FIRST)["seen"]["updates"]
+    before = _kept("1.0.12")["seen"]
+    after = _kept(PANELS_FIRST)["seen"]
     for panel in ("attic", "porch", "cellar"):
         entity_id = f"update.{panel}_panel_assistant_update"
-        assert offered[entity_id] == ["on", "1.0.11", "1.1.0"]
-        assert installed[entity_id] == ["off", "1.1.0", "1.1.0"]
+        assert before["updates"][entity_id] == ["on", "1.0.11", "1.1.0"]
+        assert after["updates"][entity_id] == ["off", "1.1.0", "1.1.0"]
+    # Nothing is lost but the update of Home Assistant's own app.
+    assert after["entities"] == _expected("1.0.12")["entities"]
+    assert after["entries"] == before["entries"]
+    # The updates that failed are done; what 1.0.12 finishes over ADB, which
+    # nobody plays here, it asks its owner to finish.
+    assert _open_repairs(after) == {"volume_number_removed", "device_setup_unfinished"}

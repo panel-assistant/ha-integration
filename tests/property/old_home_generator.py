@@ -238,6 +238,7 @@ class Life:
         }
         if self.version == "1.1.0-rc1":
             self.world.owner(f"{DOMAIN}/fleet_log_policy/set", **logs)
+            self.options(self.attic, "voice", duck_players=False)
         else:
             self.options(self.attic, "panel_logs", **logs)
         if self.version in ("1.0.5", "1.0.10"):
