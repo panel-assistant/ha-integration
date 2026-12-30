@@ -190,8 +190,9 @@ async def test_every_issue_has_a_repair_map_entry(hass: HomeAssistant) -> None:
         # An unreachable panel shares the health check's page.
         "installer_failure_health_unreachable",
         "panel_root_lost",
-        # Uses the generic /go/repair destination until its page is added.
+        # These use the generic /go/repair destination until their pages are added.
         "camera_stream",
+        "panel_app_too_new",
         "panel_storage_low",
         "panel_storage_writes",
         "panel_offline",

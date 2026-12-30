@@ -28,7 +28,6 @@ from pytest_homeassistant_custom_component.typing import (
 
 from custom_components.panel_assistant import (
     core_http_bindings,
-    embed,
     local_https,
 )
 from custom_components.panel_assistant.blob import BLOB_PATH, BlobView
@@ -328,35 +327,6 @@ async def test_connection_remote(connected: Connected) -> None:
         owners_lose="finding a panel again after its network address changes",
     ):
         assert connected[1].remote == "127.0.0.1"
-
-
-async def test_request_behind_a_command(
-    hass: HomeAssistant, hass_ws_client: WebSocketGenerator
-) -> None:
-    with core_part(
-        "homeassistant.helpers.http.current_request inside a WebSocket command",
-        used_in="embed.py",
-        owners_lose="opening a panel in the sidebar from the browser that asked",
-    ):
-        from homeassistant.helpers.http import current_request
-
-        clients: list[embed.Client | None] = []
-
-        @websocket_api.websocket_command({vol.Required("type"): "canary"})
-        @callback
-        def canary(
-            _hass: HomeAssistant,
-            connection: websocket_api.ActiveConnection,
-            msg: dict[str, Any],
-        ) -> None:
-            clients.append(embed.client_address(current_request.get()))
-            connection.send_result(msg["id"])
-
-        client = await hass_ws_client(hass)
-        websocket_api.async_register_command(hass, canary)
-        await client.send_json_auto_id({"type": "canary"})
-        assert (await client.receive_json())["success"]
-        assert clients[0] is not None
 
 
 async def test_binary_handler(connected: Connected) -> None:

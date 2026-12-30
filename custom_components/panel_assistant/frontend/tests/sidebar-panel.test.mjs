@@ -184,6 +184,28 @@ test('a rejected subscription shows a message and is retried later, never sooner
   assert.equal(subs.length, 2);
 });
 
+// Home Assistant refuses every session with this code.
+const refusing = code => {
+  const hass = fakeHass();
+  const subscribe = hass.connection.subscribeMessage.bind(hass.connection);
+  hass.connection.subscribeMessage = (callback, message, options) => message.type === UPDATES_TYPE
+    ? subscribe(callback, message, options) : Promise.reject({ code, message: 'no' });
+  return hass;
+};
+
+test('a panel and Panel Assistant that cannot work together name the side to update', async () => {
+  for (const [code, name] of [['panel_app_too_old', 'appTooOld'], ['panel_app_too_new', 'appTooNew']]) {
+    const { $, panel } = await mount(refusing(code));
+    assert.equal($('#failure').hidden, false);
+    assert.equal($('#failure-status').textContent, SIDEBAR_MESSAGES[name]);
+    assert.equal($('#next-step').textContent, SIDEBAR_MESSAGES[`${name}Next`]);
+    assert.equal($('#failure-pill').textContent, SIDEBAR_MESSAGES.pillUpdate);
+    assert.equal($('#frame').hidden, true);
+    panel.disconnectedCallback();
+  }
+  assert.match(SIDEBAR_MESSAGES.appTooNewNext, /Panel Assistant.*restart Home Assistant/);
+});
+
 test('a panel whose session cannot serve the sidebar shows the retrying failure, not a blank frame', async () => {
   const hass = fakeHass();
   const commands = [];
@@ -886,6 +908,10 @@ test('every SIDEBAR_MESSAGES key renders through the real component; nothing is 
     seen($('#failure-pill').textContent);
     seen($('#pickles-story').textContent);
     seen($('#next-step').textContent);
+  }
+  for (const code of ['panel_app_too_old', 'panel_app_too_new']) {
+    const { $ } = await mount(refusing(code));
+    for (const part of ['#failure-status', '#next-step', '#failure-pill']) seen($(part).textContent);
   }
   {
     const hass = fakeHass(); hass.listFails = true;

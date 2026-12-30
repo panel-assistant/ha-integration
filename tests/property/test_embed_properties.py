@@ -1,15 +1,14 @@
 """Property tests for the pure surface of ``panel_assistant.embed``.
 
-Covers the client address rule, the language tag filter, the session's embed
-header, the page shell reader, base-element rebasing, the scripts injected into
-served pages, and the address and entry checks of ``EmbedSessions.admit``.
+Covers the language tag filter, the session's embed header, the page shell
+reader, base-element rebasing, the scripts and styles put into served pages, and
+the entry and user checks of ``EmbedSessions.admit``.
 """
 
 from __future__ import annotations
 
 import json
 import re
-from ipaddress import IPv4Address, IPv6Address, IPv6Network
 from types import SimpleNamespace
 
 from homeassistant.config_entries import ConfigEntryState
@@ -25,65 +24,15 @@ from custom_components.panel_assistant.embed import (
     EmbedSession,
     EmbedSessions,
     _move_script,
+    _page_body,
     _read_shell,
     _ready_script,
     _rebase,
     _valid_language,
-    client_address,
 )
 
-v4 = st.integers(0, 2**32 - 1).map(IPv4Address)
-v6 = st.integers(0, 2**128 - 1).map(IPv6Address)
 prefixes = st.from_regex(r"/[a-z0-9/_-]{0,40}", fullmatch=True)
 tokens = st.from_regex(r"[A-Za-z0-9_-]{43}", fullmatch=True)
-
-
-def _request(remote):
-    return SimpleNamespace(remote=remote)
-
-
-@given(v4)
-def test_ipv4_client_is_its_own_address(address):
-    """An IPv4 remote is the client itself (client_address)."""
-    assert client_address(_request(str(address))) == address
-
-
-@given(v4)
-def test_mapped_ipv6_is_the_ipv4_client(address):
-    """A mapped IPv6 remote names the same client as its IPv4 form (client_address)."""
-    mapped = IPv6Address(f"::ffff:{address}")
-    assert client_address(_request(str(mapped))) == address
-
-
-@given(v6.filter(lambda a: a.ipv4_mapped is None))
-def test_ipv6_client_is_its_slash_64(address):
-    """An IPv6 remote is the /64 network holding it, so temporary addresses agree.
-
-    Promised by the comment on ``Client`` and ``client_address`` in embed.py.
-    """
-    client = client_address(_request(str(address)))
-    assert isinstance(client, IPv6Network)
-    assert client.prefixlen == 64
-    assert address in client
-    sibling = IPv6Address(int(address) ^ 1)
-    assert client_address(_request(str(sibling))) == client
-
-
-def _is_address(text):
-    for kind in (IPv4Address, IPv6Address):
-        try:
-            kind(text)
-        except ValueError:
-            continue
-        return True
-    return False
-
-
-@given(st.one_of(st.none(), st.text(max_size=20).filter(lambda t: not _is_address(t))))
-def test_unreadable_remote_is_no_client(remote):
-    """A missing, empty or non-address remote gives no client (client_address)."""
-    assert client_address(_request(remote)) is None
-    assert client_address(None) is None
 
 
 @given(st.text(max_size=60))
@@ -133,7 +82,6 @@ def _session(**over) -> EmbedSession:
         language=None,
         theme="dark",
         hidden_tabs=("api", "profiles", "logs"),
-        created=0.0,
     )
     fields.update(over)
     return EmbedSession(**fields)
@@ -241,7 +189,9 @@ def test_move_script_embeds_prefix_and_pages_as_json(prefix):
 
 def _hass(*, loaded=True, domain=DOMAIN, active=True, admin=True, user_id="u"):
     entry = SimpleNamespace(
-        domain=domain, state=ConfigEntryState.LOADED if loaded else None
+        domain=domain,
+        state=ConfigEntryState.LOADED if loaded else None,
+        title="Kitchen",
     )
     user = SimpleNamespace(id=user_id, is_active=active, is_admin=admin)
     return SimpleNamespace(
@@ -258,45 +208,10 @@ def _table(session, **hass_kw):
     return sessions
 
 
-@given(v4, v4, st.booleans(), st.booleans())
-def test_admit_address_rule(owner, other, served, subscribed):
-    """A request from a new address is admitted only as the first request of a
-    subscribed session; the frame then keeps it (admit).
-    """
-    session = _session(
-        client=owner,
-        served=served,
-        connection=object() if subscribed else None,
-    )
-    sessions = _table(session)
-    result = sessions.admit(session.token, other)
-    if other == owner:
-        assert result is not None
-    elif served or not subscribed:
-        assert result is None
-        assert session.frame_client is None
-    else:
-        assert result is not None
-        assert session.frame_client == other
-        assert sessions.admit(session.token, other) is not None
-    if result is not None:
-        assert session.served is True
-
-
-@given(v4, st.booleans(), st.booleans())
-def test_admit_refuses_unknown_clients_and_tokens(address, no_session_client, unknown):
-    """A missing client address or an unknown token is never admitted (admit)."""
-    session = _session(client=None if no_session_client else address)
-    sessions = _table(session)
-    token = "z" * 43 if unknown else session.token
-    assert sessions.admit(token, None) is None
-    if unknown or no_session_client:
-        assert sessions.admit(token, address) is None
-
-
 @given(
     st.sampled_from(
         [
+            {},
             {"loaded": False},
             {"domain": "other"},
             {"active": False},
@@ -304,14 +219,49 @@ def test_admit_refuses_unknown_clients_and_tokens(address, no_session_client, un
             {"user_id": "someone-else"},
         ]
     ),
-    v4,
+    st.booleans(),
 )
-def test_admit_refuses_when_entry_or_user_no_longer_qualifies(kw, address):
-    """A session is refused unless its entry is loaded and its user an active
-    administrator (admit); a refusal does not mark it served.
-    """
-    session = _session(client=address)
+def test_admit_needs_the_token_a_loaded_entry_and_an_active_administrator(kw, known):
+    """Nothing else is asked, and every request is checked anew (admit)."""
+    session = _session()
     sessions = _table(session, **kw)
-    assert sessions.admit(session.token, address) is None
-    assert session.served is False
-    assert _table(_session(client=address)).admit("t" * 43, address) is not None
+    token = session.token if known else "z" * 43
+    assert (sessions.admit(token) is not None) is (known and not kw)
+
+
+breakers = st.lists(
+    st.sampled_from(
+        [
+            "</script>",
+            "</SCRIPT ",
+            "<!--",
+            "-->",
+            "<script>",
+            "</style>",
+            "</Style ",
+            "<",
+            *"a \n/'\\",
+        ]
+    ),
+    max_size=12,
+).map("".join)
+
+
+@given(breakers, breakers)
+def test_a_page_ends_its_scripts_and_styles_where_it_says(script, style):
+    """No text of a file can close its element or hide what follows (_page_body)."""
+    page = (
+        b'<html><link rel="stylesheet" href="s.css"><body>'
+        b'<script src="s.js"></script><p id="after"></p></body></html>'
+    )
+    files = {"s.css": style.encode(), "s.js": script.encode()}
+    body = _page_body(page, _read_shell(page), files, "/x", None)
+    assert body is not None
+    html = body.decode()
+    styled = html.partition("<style>")[2].partition("</style>")
+    assert styled[0].replace("\\3C ", "<") == style.replace("\\3C ", "<")
+    assert styled[2].startswith("<body><script>")
+    scripted = styled[2].removeprefix("<body><script>").partition("</script>")
+    assert scripted[0].replace("\\x3C", "<") == script.replace("\\x3C", "<")
+    assert "<!--" not in scripted[0]
+    assert scripted[2].startswith('<p id="after"></p></body></html>')

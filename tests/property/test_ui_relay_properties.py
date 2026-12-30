@@ -153,16 +153,6 @@ def test_media_type_drops_parameters_and_case(kind, params, upper):
     assert ui_relay.media_type(sent) == kind
 
 
-@given(st.text(max_size=30))
-def test_content_type_always_returns_a_type(path):
-    """Every path gets some type/subtype string, never an empty value.
-
-    Promised by ``content_type``: "the content type a bundle file is served with".
-    """
-    result = ui_relay.content_type(path)
-    assert isinstance(result, str) and "/" in result
-
-
 @given(
     _COMMAND_IDS,
     st.sampled_from(["applied", "refused", "failed"]),

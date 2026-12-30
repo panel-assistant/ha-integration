@@ -15,7 +15,8 @@ other direction.
 
 The page bundle (the panel's scripts, styles and icons) is fetched from the
 panel once per build and kept in memory while a loaded panel reports that
-build, so two panels on two builds are each shown their own.
+build, so two panels on two builds are each shown their own. The embed view
+puts its scripts and styles into each page.
 """
 
 from __future__ import annotations
@@ -25,7 +26,6 @@ import hashlib
 import io
 import json
 import logging
-import mimetypes
 import re
 import secrets
 import time
@@ -93,8 +93,8 @@ DEFAULT_DEADLINE_MS: Final = 10_000
 MAX_DEADLINE_MS: Final = 120_000
 # How long past its deadline an answer may take to arrive.
 ANSWER_GRACE_SECONDS: Final = 5.0
-# A bundle fetch that failed is not asked again for this long, so a frame's many
-# file requests cannot each start a fresh upload from a panel that is too slow.
+# A bundle fetch that failed is not asked again for this long, so a waiting page
+# cannot start one upload after another from a panel that is too slow.
 BUNDLE_RETRY_SECONDS: Final = 30.0
 # The panel's approval window. The session also retains the request's response
 # budget for expiry polling, approved work and final delivery.
@@ -133,15 +133,6 @@ BROWSER_BLOB: Final = re.compile(r"blob/([A-Za-z0-9_-]{43})")
 _MEDIA_TYPE = re.compile(
     r"[a-z0-9][a-z0-9!#$&^_.+-]{0,63}/[a-z0-9][a-z0-9!#$&^_.+-]{0,63}"
 )
-_CONTENT_TYPES: Final = {
-    ".js": "text/javascript",
-    ".mjs": "text/javascript",
-    ".css": "text/css",
-    ".svg": "image/svg+xml",
-    ".json": "application/json",
-    ".woff": "font/woff",
-    ".woff2": "font/woff2",
-}
 _CONNECTION_KEY: Final = (DOMAIN, "ui")
 
 
@@ -189,16 +180,6 @@ def media_type(value: Any) -> str:
     """
     kind = value.split(";", 1)[0].strip().lower() if isinstance(value, str) else ""
     return kind if _MEDIA_TYPE.fullmatch(kind) else "application/octet-stream"
-
-
-def content_type(path: str) -> str:
-    """Return the content type a bundle file is served with."""
-    suffix = PurePosixPath(path).suffix.lower()
-    return (
-        _CONTENT_TYPES.get(suffix)
-        or mimetypes.guess_type(path)[0]
-        or "application/octet-stream"
-    )
 
 
 # ---------------------------------------------------------------------------
@@ -1316,9 +1297,7 @@ class BundleStore:
     def __init__(self, hass: HomeAssistant) -> None:
         self._hass = hass
         self._bundles: dict[tuple[str, str], dict[str, bytes]] = {}
-        self._fetching: dict[
-            tuple[str, str, str], asyncio.Task[dict[str, bytes] | None]
-        ] = {}
+        self._fetching: set[tuple[str, str, str]] = set()
         # A page or bundle can name a newer install before health catches up.
         # Keep that page's token across socket reconnects; only a live response
         # may replace it, so delayed answers from retired sessions cannot win.
@@ -1342,7 +1321,7 @@ class BundleStore:
     def observe_build(
         self, entry: ConfigEntry, session: PanelSession, build: str
     ) -> None:
-        """Use a live page's install token before its first script or style GET."""
+        """Take the build a live page or bundle names over what health still reports."""
         if live_ui_session(self._hass, entry.entry_id) is session:
             self._answered[entry.entry_id] = (reported_build(entry), build)
 
@@ -1371,49 +1350,31 @@ class BundleStore:
         _, again = self._failed.get((entry.entry_id, build), (0.0, False))
         return 502 if again else 503
 
-    async def async_file(
-        self, entry: ConfigEntry, session: PanelSession | None, path: str
-    ) -> bytes | None:
-        """Return one file of the entry's build, fetching its bundle once.
-
-        A bundle already here serves the page it came with after the session
-        that sent both has gone.
-        """
-        if (build := self._build(entry)) is None:
-            return None
-        self._prune()
-        files = self._bundles.get((entry.entry_id, build))
-        if (
-            files is None
-            and session is not None
-            and (fetch := self._start_fetch(entry, session, build)) is not None
-        ):
-            files = await asyncio.shield(fetch)
-        return None if files is None else files.get(path)
+    @callback
+    def files(self, entry: ConfigEntry) -> dict[str, bytes]:
+        """Return the files of the entry's build, or none while they are not here."""
+        return self._bundles.get((entry.entry_id, self._build(entry) or ""), {})
 
     @callback
     def _start_fetch(
         self, entry: ConfigEntry, session: PanelSession, build: str
-    ) -> asyncio.Task[dict[str, bytes] | None] | None:
-        """Return the session's one fetch of a build, or None in a failure's pause."""
+    ) -> None:
+        """Ask the session for a build once, and not in the pause after a failure."""
         key = (entry.entry_id, build, session.token)
-        if (fetch := self._fetching.get(key)) is not None:
-            return fetch
         retry_at, _ = self._failed.get((entry.entry_id, build), (0.0, False))
-        if time.monotonic() < retry_at:
-            return None
-        fetch = self._fetching[key] = self._hass.async_create_task(
+        if key in self._fetching or time.monotonic() < retry_at:
+            return
+        self._fetching.add(key)
+        self._hass.async_create_task(
             self._fetch(entry, session, build), f"{DOMAIN} fetch page bundle"
-        )
-        fetch.add_done_callback(lambda _: self._fetching.pop(key, None))
-        return fetch
+        ).add_done_callback(lambda _: self._fetching.discard(key))
 
     async def _fetch(
         self, entry: ConfigEntry, session: PanelSession, build: str
-    ) -> dict[str, bytes] | None:
+    ) -> None:
         key = (entry.entry_id, build)
         try:
-            files = await self._fetch_once(entry.entry_id, session, build)
+            await self._fetch_once(entry.entry_id, session, build)
         except HomeAssistantError as err:
             reason, retry_at = str(err), time.monotonic() + BUNDLE_RETRY_SECONDS
             if live_ui_session(self._hass, entry.entry_id) is not session:
@@ -1428,13 +1389,12 @@ class BundleStore:
                     reason,
                 )
             self._failed[key] = (retry_at, again)
-            return None
-        self._failed.pop(key, None)
-        return files
+        else:
+            self._failed.pop(key, None)
 
     async def _fetch_once(
         self, entry_id: str, session: PanelSession, build: str
-    ) -> dict[str, bytes]:
+    ) -> None:
         """Fetch a bundle into the store, or raise with the reason it did not come."""
         # A panel on slow Wi-Fi needs time to upload the bundle once.
         outcome, data = await async_manage(
@@ -1463,7 +1423,6 @@ class BundleStore:
         self._bundles[(entry_id, answered)] = files
         self.observe_build(entry, session, answered)
         self._prune()
-        return files
 
 
 @callback
