@@ -273,7 +273,9 @@ test('every indicator string renders, in the owner\'s language', async () => {
   one.$('#update-action').fire('click');
   read(one.$);
   restart.callService = async () => { throw Error('refused'); };
-  one.$('#update-restart').fire('click'); await tick();
+  one.$('#update-restart').fire('click');
+  read(one.$);
+  await tick();
   read(one.$);
   const store = withStore(fakeHass());
   const two = await open(store);
@@ -362,4 +364,27 @@ test('notes that failed to load are asked for again on the next opening', async 
   $('#update-button').fire('click'); await tick();
   assert.equal(calls, 2);
   assert.deepEqual($('#update-notes').children.map(item => item.textContent), ['Back']);
+});
+
+test('a confirmed restart is said to be under way and not offered again until Home Assistant is back', async () => {
+  const hass = withStore(fakeHass(), storeState('off'));
+  const { $ } = await open(hass);
+  const offered = () => !$('#update-actions').hidden && !$('#update-action').hidden;
+  await pending(hass);
+  $('#update-button').fire('click');
+  assert.equal(offered(), true);
+  $('#update-action').fire('click');
+  $('#update-restart').fire('click'); await tick();
+  assert.deepEqual(hass.services, [['homeassistant', 'restart']]);
+  assert.equal($('#update-pop').hidden, false);
+  assert.equal(offered(), false, 'a restart under way is not offered again');
+  assert.equal($('#update-detail').textContent, 'Home Assistant is restarting…');
+  // The store's setting can still change while Home Assistant shuts down.
+  await integrationStatus(hass, { pending: PENDING, store_prerelease: { state: 'on', store: 'hacs', url: '/config/devices/device/x' } });
+  assert.equal(offered(), false, 'a push before the restart does not offer it again');
+  // Home Assistant is back: what it reports now decides.
+  hass.connection.listeners.get('ready')(); await tick();
+  assert.equal(visible($), false);
+  await pending(hass);
+  assert.equal(offered(), true, 'a build still waiting after the reconnect is offered');
 });

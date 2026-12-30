@@ -462,12 +462,12 @@ class TransportSessions:
         self._changed(entry_id)
 
     @callback
-    def clear_restart_notice(self, entry_id: str) -> None:
+    def clear_restart_notice(self, entry_id: str, *, announce: bool = True) -> None:
         """Forget a returned or timed-out panel's notice."""
         timer = self._restart_timers.pop(entry_id, None)
         if timer is not None:
             timer()
-        if self._restart.pop(entry_id, None) is not None:
+        if self._restart.pop(entry_id, None) is not None and announce:
             self._changed(entry_id)
 
     def catalog_revision(self, entry_id: str) -> int:
@@ -529,7 +529,7 @@ class TransportSessions:
         """
         if (previous := self._by_entry.get(session.entry_id)) is not None:
             self.close(previous, REASON_SUPERSEDED, announce=False)
-        self.clear_restart_notice(session.entry_id)
+        self.clear_restart_notice(session.entry_id, announce=False)
         # The kept session holds its closed connection; a live one replaces it.
         self._last_by_entry.pop(session.entry_id, None)
         self._by_entry[session.entry_id] = session

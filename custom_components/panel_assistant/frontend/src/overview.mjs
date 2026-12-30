@@ -446,17 +446,18 @@ export class PanelOverview {
     return true;
   }
 
-  async #shot(after) {
+  async #shot(after, quiet = false) {
     const dialog = this.#dialog;
     if (!dialog || this.#shotBusy) return;
+    const say = key => { if (!quiet) this.#status(key); };
     this.#busy(true);
-    this.#status(after ?? 'capturing');
+    say(after ?? 'capturing');
     try {
       const reply = await this.#host.hass().callWS({ type: SCREEN_TYPE, entry_id: dialog.entryId });
       if (this.#dialog !== dialog) return;
-      this.#status(this.#show(reply) ? (after ? `${after}Done` : this.#hint()) : 'shotFailed');
+      say(this.#show(reply) ? (after ? `${after}Done` : this.#hint()) : 'shotFailed');
     } catch {
-      if (this.#dialog === dialog) this.#status('shotFailed');
+      if (this.#dialog === dialog) say('shotFailed');
     } finally {
       if (this.#dialog === dialog) this.#busy(false);
     }
@@ -514,9 +515,22 @@ export class PanelOverview {
     const view = this.#views.get(dialog.entryId);
     if (view.busy(kind)) return;
     this.#status('sending');
-    if (!await view.send(kind, channel)) return;
-    // The page changes on the panel a moment after the command is applied.
-    setTimeout(() => { if (this.#dialog === dialog) this.#shot('sent'); }, 700);
+    const sent = await view.send(kind, channel);
+    clearTimeout(dialog.refresh);
+    // A failed button's words stay, but an earlier button's picture is still due.
+    if (sent || dialog.refresh) this.#settle(dialog, !sent);
+  }
+
+  // The page changes on the panel a moment after the command is applied. One picture follows the last
+  // button, once no other button or picture is on its way.
+  #settle(dialog, quiet = false) {
+    dialog.refresh = setTimeout(() => {
+      dialog.refresh = null;
+      if (this.#dialog !== dialog) return;
+      const view = this.#views.get(dialog.entryId);
+      if (this.#shotBusy || DIALOG_BUTTONS.some(([, kind]) => view.busy(kind))) this.#settle(dialog, quiet);
+      else this.#shot('sent', quiet);
+    }, 700);
   }
 }
 
@@ -942,7 +956,7 @@ class CardView {
     const hold = kind === 'identify' && this.#state.get(kind) === 'done' ? IDENTIFY_MS : SETTLE_MS;
     this.#later(kind, () => {
       this.#state.delete(kind);
-      if (kind !== 'screen' && this.#error === failure) this.#error = null;
+      if (!change && this.#error === failure) this.#error = null;
       this.#rerender();
     }, hold);
     return this.#state.get(kind) === 'done';

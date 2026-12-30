@@ -113,6 +113,7 @@
     "updateRestart": "Starta om…",
     "updateRestartConfirm": "Vill du starta om Home Assistant nu? Det är otillgängligt under omstarten.",
     "updateRestartNow": "Starta om",
+    "updateRestarting": "Home Assistant is restarting…",
     "updateCancel": "Avbryt",
     "updateRestartFailed": "Home Assistant startade inte om: {error}"
   },

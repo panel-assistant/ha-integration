@@ -4,6 +4,7 @@
 // documents (embed.py: base rewrite, ready and move scripts, sandbox header) around a stand-in panel page;
 // Home Assistant's router is stood in for: the panel's route follows the address on each navigation and on
 // Back, and leaving the panel's pages unmounts it, so a return mounts a fresh sidebar and frame.
+// It also checks that a press on the panel's page closes the update card that lies over it.
 // PYTHON names a Python that imports Home Assistant (the integration's test environment);
 // PLAYWRIGHT_MODULE may name an externally installed playwright-core module; HA_PANEL_BUNDLE another bundle.
 import assert from 'node:assert/strict';
@@ -35,7 +36,7 @@ let opens = 0;
 window.opens = () => opens;
 const hass = { user: { id: 'user', is_admin: true }, language: 'en', themes: { darkMode: false },
   connection: { addEventListener() {}, removeEventListener() {}, subscribeMessage: async (cb, m) => {
-    if (m.type === 'panel_assistant/sidebar_updates') setTimeout(() => cb({ kind: 'panels', panels }), 0);
+    if (m.type === 'panel_assistant/sidebar_updates') { window.pushUpdate = cb; setTimeout(() => cb({ kind: 'panels', panels }), 0); }
     if (m.type === 'panel_assistant/embed_session') {
       const token = ('T' + ++opens).padEnd(43, 'x');
       setTimeout(() => cb({ kind: 'opened', url: '/api/panel_assistant/embed/' + token + '/' }), 0);
@@ -161,6 +162,32 @@ try {
           console.log(`ok - ${engine}: ${label} returns to ${want.url} (${want.view})`);
           await fresh.close();
         } catch (error) { failures++; console.log(`not ok - ${error.message.split('\n')[0]}`); }
+      }
+      // The update card lies over the panel's page: a press on that page closes it, and the page then works as before.
+      for (const width of [1280, 390]) {
+        const label = `${engine} at ${width}: a press on the panel's page closes the update card`;
+        const fresh = await browser.newPage({ viewport: { width, height: 900 } });
+        try {
+          await fresh.goto(`${origin}/elsewhere`);
+          await fresh.evaluate(() => { history.pushState(null, '', '/panel-assistant/one'); dispatchEvent(new CustomEvent('location-changed')); });
+          await settled(fresh, { url: '/panel-assistant/one', view: 'frame:' });
+          await fresh.evaluate(narrow => {
+            document.querySelector('panel-assistant-sidebar').narrow = narrow;
+            window.pushUpdate({ kind: 'integration', pending: null, store_prerelease: { state: 'off', store: 'hacs', url: '/config/devices/device/x' } });
+          }, width < 870);
+          const card = sidebar(fresh).locator('#update-pop');
+          await sidebar(fresh).locator('#update-button').click();
+          await fresh.mouse.move(width / 2, 750);
+          assert.equal(await card.isVisible(), true, `${label}: a clicked card stays open when the pointer leaves it`);
+          await fresh.mouse.click(width / 2, 750);
+          await fresh.waitForTimeout(100);
+          assert.equal(await card.isVisible(), false, label);
+          await frame(fresh).locator('.nav a[href="entities"]').click();
+          const want = { url: '/panel-assistant/one/entities', view: 'frame:entities' };
+          assert.deepEqual(await settled(fresh, want), want, `${label}, and the page's links work`);
+          console.log(`ok - ${label}`);
+        } catch (error) { failures++; console.log(`not ok - ${error.message.split('\n')[0]}`); }
+        finally { await fresh.close(); }
       }
     } catch (error) { failures++; console.log(`not ok - ${engine}: ${error.message.split('\n')[0]}`); }
     finally { await browser.close(); }

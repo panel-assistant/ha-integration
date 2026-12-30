@@ -25,6 +25,7 @@ from .test_transport_commands import (
     Panel,
     _call,
     _connect,
+    _raised,
     native,  # noqa: F401  # the fixture
 )
 
@@ -236,6 +237,74 @@ async def test_volume_up_steps_through_the_volume_channel(
     await _observe(hass, panel, "volume", 30)
     command = await _sent(hass, panel, "volume_up", {})
     assert (command["channel"], command["value"]) == ("volume", 40)
+
+
+def _shown_volume(hass: HomeAssistant) -> float:
+    state = hass.states.get(_player(hass))
+    assert state is not None
+    level: float = state.attributes["volume_level"]
+    return level
+
+
+async def test_quick_volume_steps_each_count(hass: HomeAssistant, panel: Panel) -> None:
+    """Steps pressed before the panel has answered build on each other."""
+    await _observe(hass, panel, "volume", 30)
+    calls = []
+    commands = []
+
+    async def press() -> None:
+        calls.append(
+            _call(hass, MEDIA_PLAYER_DOMAIN, "volume_up", {"entity_id": _player(hass)})
+        )
+        commands.append(await panel.command())
+
+    await press()
+    await press()
+    # The first step's report does not undo the second, still on its way.
+    report = {"channel": "volume", "state": "known", "value": 40}
+    assert (await _send(panel.client, _report(panel.token, "delta", [report])))[
+        "success"
+    ]
+    await press()
+    for command in commands:
+        assert (await panel.answer(command["command_id"], "applied"))["success"]
+    async with asyncio.timeout(5):
+        await asyncio.gather(*calls)
+
+    assert [command["value"] for command in commands] == [40, 50, 60]
+    # Only what the panel reported is ever shown.
+    assert _shown_volume(hass) == pytest.approx(0.4)
+    await _observe(hass, panel, "volume", 60)
+    assert _shown_volume(hass) == pytest.approx(0.6)
+
+
+async def test_a_volume_step_counts_between_the_answer_and_the_report(
+    hass: HomeAssistant, panel: Panel
+) -> None:
+    """The panel may answer first; its report then decides the next step."""
+    await _observe(hass, panel, "volume", 30)
+    first = await _sent(hass, panel, "volume_up", {})
+    second = await _sent(hass, panel, "volume_up", {})
+    assert [first["value"], second["value"]] == [40, 50]
+    assert _shown_volume(hass) == pytest.approx(0.3)
+
+    # The panel has fewer steps than Home Assistant and rounds to its nearest.
+    await _observe(hass, panel, "volume", 53)
+    assert _shown_volume(hass) == pytest.approx(0.53)
+    assert (await _sent(hass, panel, "volume_down", {}))["value"] == 43
+
+
+async def test_a_failed_volume_step_is_forgotten(
+    hass: HomeAssistant, panel: Panel
+) -> None:
+    """After a failure the next step starts from what the panel reported."""
+    await _observe(hass, panel, "volume", 30)
+    call = _call(hass, MEDIA_PLAYER_DOMAIN, "volume_up", {"entity_id": _player(hass)})
+    command = await panel.command()
+    await panel.answer(command["command_id"], "failed", code="failed")
+    await _raised(call)
+    assert _shown_volume(hass) == pytest.approx(0.3)
+    assert (await _sent(hass, panel, "volume_up", {}))["value"] == 40
 
 
 async def test_a_home_assistant_url_is_sent_relative(

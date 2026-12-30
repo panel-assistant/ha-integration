@@ -56,6 +56,11 @@ Each section is what Home Assistant shows in its update dialog: a short, friendl
 - **A Meta Portal that refuses updates says why.** When a Portal's own app check refuses an update, its Repair now says so and how to run the Portal setup again, and Try again then installs the update over network debugging. Finish setting up now also says when the Portal setup did not take. Before, the Repair only said that the update had not finished.
 - **The sidebar keeps your place when you use a keyboard.** After you press a button, you stay where you were instead of going back to the top of the page. Tab now moves on from the profile editor (Ctrl+] indents), and the arrow keys and Enter tap any point on a panel's screenshot.
 - **No more notices for Companion app updates.** Home Assistant listed a new version of the Companion app on a panel as an update, but could not install it. The Companion app entity now goes away by itself when the panel next connects. You can still choose a Companion version on the panel's Install page.
+- **A failed update shows on the panel's card.** The card on All panels stayed green while Repairs already had an error for that panel. It now says the panel needs attention and takes you to the Repair.
+- **An update stays on offer when one download fails.** When one small file of the newest release could not be fetched, every panel said it was up to date for up to six hours. The update now stays on offer, and a new release that could not be read is tried again within minutes.
+- **Quick volume presses all count.** Pressing volume up twice in a row on a panel's media player could raise it by one step only.
+- **All panels shows the newest facts.** "Last seen" keeps counting on an open page, a panel's picture follows the last button you pressed, and an old brightness error goes away.
+- **Restarts read as restarts.** The Status sensor no longer says Unavailable for a moment when a panel returns from a long restart. After you confirm a restart, the update card says that Home Assistant is restarting, and a press on the panel's page closes it.
 
 ## 1.1.0-rc1
 

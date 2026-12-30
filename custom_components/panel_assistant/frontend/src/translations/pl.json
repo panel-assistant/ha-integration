@@ -113,6 +113,7 @@
     "updateRestart": "Uruchom ponownie…",
     "updateRestartConfirm": "Uruchomić ponownie Home Assistant teraz? Podczas ponownego uruchamiania będzie niedostępny.",
     "updateRestartNow": "Uruchom ponownie",
+    "updateRestarting": "Home Assistant is restarting…",
     "updateCancel": "Anuluj",
     "updateRestartFailed": "Nie udało się ponownie uruchomić Home Assistant: {error}"
   },

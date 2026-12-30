@@ -273,10 +273,12 @@ class StableReleaseCoordinator(DataUpdateCoordinator[ReleaseArtifact | None]):
     async def _async_update_data(self) -> ReleaseArtifact | None:
         # Until this read succeeds, whatever stops it.
         self.update_interval = STABLE_RETRY
+        unread: set[str] = set()
         try:
             candidates = await async_resolve_update_candidates(
                 async_get_clientsession(self.hass),
                 repeated=not self.last_update_success,
+                unread=unread,
             )
         except ReleaseResolutionError as err:
             # GitHub's answer, when it refused the listing, says why: a rate
@@ -289,12 +291,20 @@ class StableReleaseCoordinator(DataUpdateCoordinator[ReleaseArtifact | None]):
                 _LOGGER.warning(reason, exc_info=True)
             raise UpdateFailed(reason) from err
         self.update_interval = STABLE_REFRESH
-        authenticated: dict[tuple[str, str], ReleaseArtifact] = {}
+        # Still listed, but not downloadable just now: keep the verified copy.
+        authenticated = {
+            key: artifact
+            for key, artifact in self._candidates.items()
+            if key[0] in unread
+        }
         for bundle in candidates:
             artifact = bundle.artifact
             if artifact.descriptor is not None:
                 authenticated[artifact.tag, artifact.descriptor.package_id] = artifact
         self._candidates = authenticated
+        if unread - {tag for tag, _ in authenticated}:
+            # A listed release with no copy to keep would stay hidden until then.
+            self.update_interval = STABLE_RETRY
         return self.artifact_for(PACKAGE_ID)
 
 

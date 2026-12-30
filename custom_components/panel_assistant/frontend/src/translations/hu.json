@@ -113,6 +113,7 @@
     "updateRestart": "Újraindítás…",
     "updateRestartConfirm": "Újraindítja most a Home Assistant rendszert? Újraindítás közben nem lesz elérhető.",
     "updateRestartNow": "Újraindítás",
+    "updateRestarting": "Home Assistant is restarting…",
     "updateCancel": "Mégse",
     "updateRestartFailed": "A Home Assistant újraindítása nem sikerült: {error}"
   },

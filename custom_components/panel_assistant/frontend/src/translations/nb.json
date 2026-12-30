@@ -113,6 +113,7 @@
     "updateRestart": "Start på nytt …",
     "updateRestartConfirm": "Vil du starte Home Assistant på nytt nå? Det er utilgjengelig mens det starter på nytt.",
     "updateRestartNow": "Start på nytt",
+    "updateRestarting": "Home Assistant is restarting…",
     "updateCancel": "Avbryt",
     "updateRestartFailed": "Home Assistant startet ikke på nytt: {error}"
   },

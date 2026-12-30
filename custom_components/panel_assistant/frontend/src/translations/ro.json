@@ -113,6 +113,7 @@
     "updateRestart": "Repornește…",
     "updateRestartConfirm": "Repornești Home Assistant acum? Nu va fi disponibil în timpul repornirii.",
     "updateRestartNow": "Repornește",
+    "updateRestarting": "Home Assistant is restarting…",
     "updateCancel": "Anulează",
     "updateRestartFailed": "Home Assistant nu a repornit: {error}"
   },

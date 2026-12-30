@@ -372,6 +372,78 @@ async def test_restart_notice_expires_to_unavailable_without_a_return(
     assert listed["result"]["panels"][0]["state"] == "unreachable"
 
 
+async def test_a_panel_back_from_a_long_reboot_is_never_unavailable(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+) -> None:
+    """The status goes from Restarting to Connected with nothing in between."""
+    client = await _connect(
+        hass,
+        hass_ws_client,
+        hass_read_only_access_token,
+        entry,
+        remote=None,
+        protocol={"min": 5, "max": 5},
+    )
+    session = async_get_sessions(hass).get(entry.entry_id)
+    assert session is not None
+    for sync in ("full_begin", "full_end"):
+        reply = await _send(
+            client,
+            {
+                "type": "panel_assistant/report_state",
+                "session": session.token,
+                "sync": sync,
+                "observations": [],
+            },
+        )
+        assert reply["success"], reply
+    reply = await _send(
+        client,
+        {
+            "type": "panel_assistant/restart_notice",
+            "session": session.token,
+            "scope": "panel",
+            "reason": "reboot",
+            "expected_back_ms": 120_000,
+        },
+    )
+    assert reply["success"], reply
+    await client.close()
+    await hass.async_block_till_done()
+
+    written: list[str] = []
+
+    @callback
+    def _record(event: Event[EventStateChangedData]) -> None:
+        new_state = event.data["new_state"]
+        if new_state is not None and event.data["entity_id"] == STATUS_ENTITY:
+            written.append(new_state.state)
+
+    with patch.object(
+        HaPaneldClient,
+        "async_get_health",
+        _health_by_host({STORED: CannotConnectError()}),
+    ):
+        await entry.runtime_data.coordinator.async_refresh()
+        # Past the reconnect grace, but inside the announced restart.
+        async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=61))
+        await hass.async_block_till_done()
+        assert _state(hass, UPDATE_ENTITY) == STATE_UNAVAILABLE
+        assert _state(hass, STATUS_ENTITY) == "restarting_reboot"
+
+        hass.bus.async_listen(EVENT_STATE_CHANGED, _record)
+        await _connect(
+            hass, hass_ws_client, hass_read_only_access_token, entry, remote=None
+        )
+        await hass.async_block_till_done()
+
+    assert STATE_UNAVAILABLE not in written, written
+    assert _state(hass, STATUS_ENTITY) == "connected"
+
+
 async def _poll(
     hass: HomeAssistant, entry: MockConfigEntry, answers: dict[str, Any]
 ) -> None:

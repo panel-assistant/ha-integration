@@ -113,6 +113,7 @@
     "updateRestart": "Restart…",
     "updateRestartConfirm": "Restart Home Assistant now? It is unavailable while it restarts.",
     "updateRestartNow": "Restart",
+    "updateRestarting": "Home Assistant is restarting…",
     "updateCancel": "Cancel",
     "updateRestartFailed": "Home Assistant did not restart: {error}"
   },

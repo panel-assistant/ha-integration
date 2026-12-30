@@ -113,6 +113,7 @@
     "updateRestart": "Reiniciar…",
     "updateRestartConfirm": "Reiniciar o Home Assistant agora? Ficará indisponível durante o reinício.",
     "updateRestartNow": "Reiniciar",
+    "updateRestarting": "Home Assistant is restarting…",
     "updateCancel": "Cancelar",
     "updateRestartFailed": "O Home Assistant não reiniciou: {error}"
   },

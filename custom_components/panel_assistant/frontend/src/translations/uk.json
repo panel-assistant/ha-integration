@@ -113,6 +113,7 @@
     "updateRestart": "Перезапустити…",
     "updateRestartConfirm": "Перезапустити Home Assistant зараз? Під час перезапуску він буде недоступний.",
     "updateRestartNow": "Перезапустити",
+    "updateRestarting": "Home Assistant is restarting…",
     "updateCancel": "Скасувати",
     "updateRestartFailed": "Не вдалося перезапустити Home Assistant: {error}"
   },

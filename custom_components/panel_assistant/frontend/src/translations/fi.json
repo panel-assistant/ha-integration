@@ -113,6 +113,7 @@
     "updateRestart": "Käynnistä uudelleen…",
     "updateRestartConfirm": "Käynnistetäänkö Home Assistant nyt uudelleen? Se ei ole käytettävissä uudelleenkäynnistyksen aikana.",
     "updateRestartNow": "Käynnistä uudelleen",
+    "updateRestarting": "Home Assistant is restarting…",
     "updateCancel": "Peruuta",
     "updateRestartFailed": "Home Assistant ei käynnistynyt uudelleen: {error}"
   },

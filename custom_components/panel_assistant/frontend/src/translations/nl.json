@@ -113,6 +113,7 @@
     "updateRestart": "Herstart…",
     "updateRestartConfirm": "Home Assistant nu opnieuw starten? Tijdens het opnieuw starten is het niet beschikbaar.",
     "updateRestartNow": "Herstart",
+    "updateRestarting": "Home Assistant is restarting…",
     "updateCancel": "Annuleer",
     "updateRestartFailed": "Home Assistant is niet opnieuw gestart: {error}"
   },

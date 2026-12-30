@@ -39,7 +39,9 @@ export const UPDATE_CSS = `
       #update-pop a{color:var(--accent);min-height:36px;display:inline-flex;align-items:center;padding:0 4px;margin-inline-end:auto}
       #update-pop .pbtn{min-height:36px;padding:0 14px;white-space:nowrap}
       #update-pop .pbtn,#update-pop a{font-size:.875rem}
-      [data-narrow] #update-pop{position:fixed;top:56px;inset-inline:16px;width:auto;max-width:none}`;
+      [data-narrow] #update-pop{position:fixed;top:56px;inset-inline:16px;width:auto;max-width:none}
+      /* A press on the panel's page reaches this window, and so closes the card, only if the frame does not take it. */
+      [data-update-open] iframe{pointer-events:none}`;
 
 export const UPDATE_MARKUP = `<span id="update" hidden><button id="update-button" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="update-pop"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="update-icon"/></svg><span id="update-dot"></span></button><div id="update-pop" role="dialog" aria-labelledby="update-title" hidden><p id="update-title"></p><p id="update-detail" role="status"></p><ul id="update-notes"></ul><div id="update-store" hidden><p id="update-prerelease"></p><a id="update-store-link"></a></div><div id="update-actions"><a id="update-link" target="_blank" rel="noopener"></a><a id="update-discuss" target="_blank" rel="noopener"></a><button id="update-action" class="pbtn primary" type="button"></button></div><div id="update-confirm" hidden><button id="update-cancel" class="pbtn" type="button"></button><button id="update-restart" class="pbtn primary" type="button"></button></div></div></span>`;
 
@@ -124,6 +126,8 @@ export class UpdateIndicator {
   // The store entity is looked for again only when Home Assistant's entity list changes.
   #entities; #candidates = [];
   #pending = null; #prerelease = null; #state = null; #drawn = ''; #open = false; #pinned = false; #notes = new Map();
+  // A restart was confirmed here: not offered again until it is refused or Home Assistant is back.
+  #restarting = false;
 
   constructor(root, { host, hass, running, navigate }) {
     this.#root = root; this.#host = host; this.#hass = hass; this.#running = running;
@@ -156,11 +160,14 @@ export class UpdateIndicator {
     $('update-action').addEventListener('click', () => this.#act());
     $('update-cancel').addEventListener('click', () => { this.#confirming(false); $('update-action').focus?.(); });
     $('update-restart').addEventListener('click', () => {
+      this.#restarting = true;
       this.#confirming(false);
-      $('update-action').focus?.();
+      button.focus?.();
       Promise.resolve().then(() => this.#hass().callService('homeassistant', 'restart')).catch(error => {
+        this.#restarting = false;
         this.#pinned = true;
         this.#show(true);
+        this.#confirming(false);
         const detail = $('update-detail');
         detail.textContent = formatFrontendMessage(this.#messages().updateRestartFailed, { error: String(error?.message ?? error ?? '') });
         detail.hidden = false;
@@ -179,6 +186,7 @@ export class UpdateIndicator {
 
   // An integration event contains both the pending restart and the store setting.
   setIntegrationStatus(event) {
+    if (!event) this.#restarting = false;
     this.#pending = parsePending(event?.pending);
     const prerelease = event?.store_prerelease;
     this.#prerelease = ['on', 'off', 'unknown', 'disabled'].includes(prerelease?.state) ? prerelease : null;
@@ -287,6 +295,8 @@ export class UpdateIndicator {
       else window.removeEventListener('pointerdown', this.#outside, true);
     }
     $('update-pop').hidden = !this.#open;
+    // An attribute, not :has(): WebKit does not apply a :has() rule when the card opens.
+    if (this.#open) $('root').setAttribute('data-update-open', ''); else $('root').removeAttribute('data-update-open');
     $('update-button').setAttribute('aria-expanded', String(this.#open));
     if (!this.#open) this.#confirming(false);
     else this.#loadNotes();
@@ -296,12 +306,13 @@ export class UpdateIndicator {
   #confirming(on) {
     const $ = id => this.#root.querySelector(`#${id}`);
     $('update-confirm').hidden = !on;
-    $('update-actions').hidden = on || this.#state?.kind === 'status';
+    $('update-actions').hidden = on || this.#restarting || this.#state?.kind === 'status';
     $('update-store').hidden = on || !this.#prerelease;
     const state = this.#state;
     const messages = this.#messages();
     const language = this.#language();
     const detail = on ? messages.updateRestartConfirm
+      : this.#restarting ? messages.updateRestarting
       : state?.kind === 'restart' ? formatFrontendMessage(messages.updateRestartDetail, {
         installed: label(language, state.installedVersion, state.installedBuild),
         loaded: label(language, state.loadedVersion, state.loadedBuild) })

@@ -113,6 +113,7 @@
     "updateRestart": "重新啟動…",
     "updateRestartConfirm": "要立即重新啟動 Home Assistant 嗎？重新啟動期間將暫時無法使用。",
     "updateRestartNow": "重新啟動",
+    "updateRestarting": "Home Assistant is restarting…",
     "updateCancel": "取消",
     "updateRestartFailed": "Home Assistant 未能重新啟動：{error}"
   },

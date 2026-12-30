@@ -9,6 +9,7 @@ from typing import Any
 from unittest.mock import AsyncMock, patch
 
 import pytest
+from homeassistant.const import CONF_ADDRESS
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import issue_registry as ir
@@ -21,7 +22,10 @@ from pytest_homeassistant_custom_component.test_util.aiohttp import (
     AiohttpClientMockResponse,
 )
 
-from custom_components.panel_assistant.client_errors import HaPaneldError
+from custom_components.panel_assistant.client_errors import (
+    CannotConnectError,
+    HaPaneldError,
+)
 from custom_components.panel_assistant.const import DOMAIN
 from custom_components.panel_assistant.hero_images import (
     CHECK_S,
@@ -31,6 +35,9 @@ from custom_components.panel_assistant.hero_images import (
 )
 from custom_components.panel_assistant.overview import overview_cards
 from custom_components.panel_assistant.panel_names import panel_display_name
+from custom_components.panel_assistant.repairs_failure import (
+    async_record_update_failure,
+)
 from custom_components.panel_assistant.status import PanelDevice
 from custom_components.panel_assistant.transport_sessions import async_get_sessions
 
@@ -216,6 +223,33 @@ async def test_card_lists_only_its_own_open_repairs(
     assert "not_signed_in_another_entry" not in [i["issue_id"] for i in card["issues"]]
     signed = next(i for i in card["issues"] if i["issue_id"] == ids[0])
     assert signed["placeholders"] == {"panel": "Kitchen"}
+
+
+async def test_card_shows_its_own_failed_update_repair(
+    hass: HomeAssistant, entry: MockConfigEntry
+) -> None:
+    """A failed update's Repair is named on that panel's card and on no other."""
+    other = MockConfigEntry(
+        domain=DOMAIN, title="Hallway", data={CONF_ADDRESS: "hallway.local"}
+    )
+    other.add_to_hass(hass)
+    await async_record_update_failure(
+        hass, entry.entry_id, entry.title, "9.9.9", RuntimeError("update failed")
+    )
+    await hass.async_block_till_done()
+
+    shown = {
+        card["entry_id"]: [
+            issue["translation_key"]
+            for issue in card["issues"]
+            if issue["translation_key"].startswith("installer_failure")
+        ]
+        for card in overview_cards(hass)
+    }
+    assert shown == {
+        entry.entry_id: ["installer_failure_update"],
+        other.entry_id: [],
+    }
 
 
 async def test_a_control_is_sent_once_over_the_session(
@@ -930,3 +964,26 @@ async def test_renderer_is_bound_to_the_current_profile(
         assert overview_cards(hass)[0]["renderer"]["preference"] == "gecko"
         assert (await choose("automatic"))["result"] is None
         assert overview_cards(hass)[0]["renderer"] is None
+
+
+async def test_an_offline_card_is_sent_again_at_each_failed_poll(
+    hass: HomeAssistant, hass_ws_client: WsClientFactory, entry: MockConfigEntry
+) -> None:
+    """The page works out "Last seen ... ago" when a list arrives."""
+    admin = await hass_ws_client(hass)
+    panels = await _subscribe(admin)
+    coordinator = entry.runtime_data.coordinator
+    with patch(
+        "custom_components.panel_assistant.client.HaPaneldClient.async_get_health",
+        AsyncMock(side_effect=CannotConnectError()),
+    ):
+        await coordinator.async_refresh()
+        # Everything going offline changes, until the subscription is quiet.
+        with pytest.raises(TimeoutError):
+            while True:
+                async with asyncio.timeout(2):
+                    panels = (await admin.receive_json())["event"]["panels"]
+        assert panels[0]["state"] == "offline"
+        assert panels[0]["last_seen"] is not None
+        await coordinator.async_refresh()
+        assert (await _event(admin))["panels"] == panels
