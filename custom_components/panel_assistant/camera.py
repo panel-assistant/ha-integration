@@ -6,17 +6,19 @@ import asyncio
 import logging
 from collections.abc import Mapping
 from dataclasses import replace
+from datetime import datetime
 from functools import partial
 from typing import Any
 
 from homeassistant.components.camera import Camera, CameraEntityFeature
 from homeassistant.components.stream import Stream
 from homeassistant.const import Platform
-from homeassistant.core import HomeAssistant, callback
+from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.entity import EntityPlatformState
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+from homeassistant.helpers.event import async_call_later
 from yarl import URL
 
 from .const import DOMAIN, help_url
@@ -38,6 +40,8 @@ except ImportError:
 
 _LOGGER = logging.getLogger(__name__)
 SCREENSHOT_INTERVAL = 10.0
+# Longer than the 10 seconds between the pictures a dashboard asks for.
+PICTURE_LINGER = 15.0
 
 
 def _rtsp_url(entry: HaPaneldConfigEntry, path: str) -> str:
@@ -197,6 +201,7 @@ class NativeCamera(NativeEntity, Camera):
         self._media_generation = 0
         self._stream_issue = f"camera_stream_{entry.entry_id}"
         self._recovery: asyncio.Task[None] | None = None
+        self._cancel_linger: CALLBACK_TYPE | None = None
         self._provider_refresh_lock = asyncio.Lock()
         self._media_owner: tuple[PanelSession | None, str] | None = None
 
@@ -266,11 +271,41 @@ class NativeCamera(NativeEntity, Camera):
         stream = await self.async_create_stream()
         if stream is None:
             return None
+        self._stop_linger()
         identity = self._media_identity()
         image = await stream.async_get_image(width, height, wait_for_next_keyframe=True)
         if not self.available or not self.is_on or self._media_identity() != identity:
             return None
+        if image:
+            self._stop_linger()  # another picture may have arrived meanwhile
+            self._cancel_linger = async_call_later(
+                self.hass, PICTURE_LINGER, partial(self._close_unwatched, stream)
+            )
         return image
+
+    @callback
+    def _close_unwatched(self, stream: Stream, _now: datetime) -> None:
+        """Stop a stream that only gave pictures, and with it the panel's camera.
+
+        Core does the same itself, but after a minute. The stream stays for the
+        next picture, because Core never forgets one that it created. It has an
+        access token once somebody asks to watch it.
+        """
+        self._cancel_linger = None
+        output = stream.outputs().get("hls")
+        if (
+            output is not None
+            and stream is self.stream
+            and stream.access_token is None
+            and not stream.dynamic_stream_settings.preload_stream
+        ):
+            self.hass.async_create_task(stream.remove_provider(output))
+
+    @callback
+    def _stop_linger(self) -> None:
+        if self._cancel_linger is not None:
+            self._cancel_linger()
+            self._cancel_linger = None
 
     async def stream_source(self) -> str | None:
         """Resolve only the integration's current panel, never a reported URL."""
@@ -372,6 +407,7 @@ class NativeCamera(NativeEntity, Camera):
     def _detach_stream(self) -> Stream | None:
         self._media_generation += 1
         if (stream := self.stream) is not None:
+            self._stop_linger()
             self._cancel_recovery()
             ir.async_delete_issue(self.hass, DOMAIN, self._stream_issue)
             self.stream = None

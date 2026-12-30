@@ -3,6 +3,7 @@
 import asyncio
 import logging
 import threading
+from unittest.mock import patch
 
 import pytest
 from homeassistant.const import MAJOR_VERSION, MINOR_VERSION
@@ -183,6 +184,29 @@ async def test_a_stream_reports_failure_and_waits_for_a_new_picture(
         finally:
             for output in stream.outputs().values():
                 await stream.remove_provider(output)
+
+
+async def test_a_stream_has_an_access_token_only_once_somebody_asks_to_watch_it(
+    hass: HomeAssistant,
+) -> None:
+    with core_part(
+        "homeassistant.components.stream.Stream.access_token, outputs and"
+        " remove_provider",
+        used_in="camera.py",
+        owners_lose="a panel camera and its light going off soon after a still picture",
+    ):
+        from homeassistant.components.camera import DynamicStreamSettings
+        from homeassistant.components.stream import Stream, create_stream
+
+        assert await async_setup_component(hass, "stream", {})
+        stream = create_stream(hass, "/nonexistent.mp4", {}, DynamicStreamSettings())
+        provider = stream.add_provider("hls")
+        assert (stream.access_token, set(stream.outputs())) == (None, {"hls"})
+        assert stream.endpoint_url("hls")
+        assert stream.access_token
+        with patch.object(Stream, "stop", autospec=True) as stop:
+            await stream.remove_provider(provider)
+        assert (dict(stream.outputs()), stop.await_count) == ({}, 1)
 
 
 async def test_new_video_shows_on_a_streams_outputs(hass: HomeAssistant) -> None:
