@@ -90,6 +90,7 @@ _FORMAT = "ha-paneld-install-jobs-v1"
 _DETAIL_FORMAT = "ha-paneld-install-job-details-v1"
 _MAX_STORE_BYTES = 128 * 1024
 _MAX_ACTIVE_JOBS = 4
+_MAX_UNFINISHED_JOBS = 16
 _MAX_TERMINAL_JOBS = 32
 _MAX_DETAIL_JOBS = 2 * _MAX_TERMINAL_JOBS
 _TERMINAL_RETENTION = timedelta(days=7)
@@ -104,17 +105,30 @@ _QUIET_END_SUBCODES = frozenset(
 _DetailKey = tuple[str, int, str]
 
 
+def _over_capacity(jobs: Mapping[str, InstallJobReceipt]) -> bool:
+    """Reserve room for each active install to finish and wait for setup."""
+    active = terminal = 0
+    for job in jobs.values():
+        if job.is_terminal:
+            terminal += 1
+        elif job.phase is not InstallPhase.HEALTHY_UNCLAIMED:
+            active += 1
+    return (
+        active > _MAX_ACTIVE_JOBS
+        or len(jobs) - terminal > _MAX_UNFINISHED_JOBS
+        or terminal > _MAX_TERMINAL_JOBS
+    )
+
+
 def _parse_document(value: object) -> dict[str, InstallJobReceipt]:
     if not isinstance(value, dict) or value.keys() != {"format", "jobs"}:
         raise InstallJobStoreError
     jobs = value["jobs"]
     if value["format"] != _FORMAT or not isinstance(jobs, list):
         raise InstallJobStoreError
-    if len(jobs) > _MAX_ACTIVE_JOBS + _MAX_TERMINAL_JOBS:
+    if len(jobs) > _MAX_UNFINISHED_JOBS + _MAX_TERMINAL_JOBS:
         raise InstallJobStoreError
     parsed: dict[str, InstallJobReceipt] = {}
-    active_count = 0
-    terminal_count = 0
     active_addresses: set[str] = set()
     active_pins: set[str] = set()
     active_serials: set[str] = set()
@@ -123,10 +137,7 @@ def _parse_document(value: object) -> dict[str, InstallJobReceipt]:
         if receipt.job_id in parsed:
             raise InstallJobStoreError
         parsed[receipt.job_id] = receipt
-        if receipt.is_terminal:
-            terminal_count += 1
-        else:
-            active_count += 1
+        if not receipt.is_terminal:
             if (
                 receipt.target.address in active_addresses
                 or receipt.target.pinned_address in active_pins
@@ -136,7 +147,7 @@ def _parse_document(value: object) -> dict[str, InstallJobReceipt]:
             active_addresses.add(receipt.target.address)
             active_pins.add(receipt.target.pinned_address)
             active_serials.add(receipt.target.adb_serial)
-    if active_count > _MAX_ACTIVE_JOBS or terminal_count > _MAX_TERMINAL_JOBS:
+    if _over_capacity(parsed):
         raise InstallJobStoreError
     return parsed
 
@@ -944,10 +955,6 @@ class InstallJobManager:
                     ):
                         return receipt, False
                     raise InstallJobConflictError(receipt)
-            if sum(not receipt.is_terminal for receipt in jobs.values()) >= (
-                _MAX_ACTIVE_JOBS
-            ):
-                raise InstallJobCapacityError
             job_id = token_hex(16)
             while job_id in jobs:
                 job_id = token_hex(16)
@@ -966,6 +973,8 @@ class InstallJobManager:
                 adb_credential_id=adb_credential_id,
             )
             jobs[job_id] = receipt
+            if _over_capacity(jobs):
+                raise InstallJobCapacityError
             await self._async_save_locked(jobs)
             return self._jobs[job_id], True  # type: ignore[index]
 

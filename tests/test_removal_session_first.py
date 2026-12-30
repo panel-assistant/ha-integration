@@ -454,3 +454,103 @@ async def test_removal_first_gives_back_the_timeout_and_volumes_the_app_replaced
         (channel, False, [PACKAGE_ID]) for channel, value in reported.items() if value
     ] + [("screen", {"on": True}, [PACKAGE_ID])]
     assert fake.installed == []
+
+
+@pytest.mark.parametrize(
+    "chosen",
+    [["always_on", "swipe_reveal"], ["always_on"]],
+    ids=["changed_back_before_removal", "left_always_on"],
+)
+async def test_removal_gives_back_the_screen_edge_the_navigation_bar_reserved(
+    hass: HomeAssistant,
+    hass_ws_client: Any,
+    hass_read_only_user: Any,
+    hass_read_only_access_token: str,
+    panel: tuple[FakePanel, TestServer],
+    chosen: list[str],
+) -> None:
+    """No black strip is left along the bottom once the app is gone.
+
+    Always on reserves the strip in Android's own display settings, which only
+    the app's next bar mode, or a shell, gives back.
+    """
+    from homeassistant.data_entry_flow import FlowResultType
+
+    from .test_native import _native_entries, _report, _setup
+    from .test_removal import _remove
+    from .test_transport import DID
+    from .test_transport_commands import _connect, _result
+
+    fake, _server = panel
+    entry = await _setup(hass, hass_read_only_user.id)
+    session = await _connect(
+        hass,
+        hass_ws_client,
+        hass_read_only_access_token,
+        capabilities=["state", "events", "commands", "management"],
+    )
+    fake.did = entry.unique_id
+
+    async def _app() -> None:
+        """The app on a rooted Android 8.1 panel: applies, reports, answers."""
+        while True:
+            message = await session.client.receive_json()
+            event = message.get("event", {})
+            kind, fields = event.get("kind"), {}
+            if kind == "manage" and event["op"] == "hand_back_home":
+                fake.set(home=VENDOR_HOME)
+                fields["result"] = {
+                    "ok": True,
+                    "restored": [],
+                    "adopted": [],
+                    "outstanding": [],
+                    "home_handed_to": VENDOR_HOME.split("/")[0],
+                }
+            elif kind == "command":
+                if event["channel"] == "navbar":
+                    mode = event["value"]
+                    height = 56 if mode == "always_on" else 0
+                    await fake.shell(None, f"wm overscan 0,0,0,{height}")
+                    known = {"channel": "navbar", "state": "known", "value": mode}
+                    await session.client.send_json_auto_id(
+                        _report(session.token, "delta", [known])
+                    )
+            else:
+                continue
+            await session.client.send_json_auto_id(
+                _result(session.token, event["command_id"], "applied", **fields)
+            )
+
+    def reserved() -> str:
+        return (fake.state_path / "overscan").read_text().strip()
+
+    navbar = _native_entries(hass, entry.entry_id)[f"{DID}_navbar"].entity_id
+    app = asyncio.create_task(_app())
+    try:
+        async with asyncio.timeout(20):
+            for option in chosen:
+                await hass.services.async_call(
+                    "select",
+                    "select_option",
+                    {"entity_id": navbar, "option": option},
+                    blocking=True,
+                )
+                await hass.async_block_till_done()
+                state = hass.states.get(navbar)
+                assert state is not None
+                assert state.state == option
+                if option == "always_on":
+                    assert reserved() == "0,0,0,56"
+            result = await _remove(hass, entry)
+            await hass.async_block_till_done()
+    finally:
+        app.cancel()
+
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "removed_entry_deleted"
+    assert fake.installed == []
+    assert fake.read()["home"] == VENDOR_HOME
+    left = fake.state_path / "overscan"
+    assert not left.exists() or reserved() == "0,0,0,0", (
+        "removal reported success, but the panel's bottom edge is still reserved"
+    )

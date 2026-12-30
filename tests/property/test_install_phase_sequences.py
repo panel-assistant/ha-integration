@@ -52,6 +52,7 @@ ENTRY_ID = "01M1J723MDQ69QDQVCRXKYZBJV"
 
 # The caps are lowered so that a short history can reach them.
 MAX_ACTIVE = 2
+MAX_UNFINISHED = 3
 MAX_ENDED = 3
 MAX_CLAIMS = 3
 KEEP_ENDED_SECONDS = 7 * 24 * 60 * 60
@@ -161,6 +162,7 @@ class InstallPhaseMachine(RuleBasedStateMachine):
         save = Store.async_save
         for owner, name, value in (
             (install_jobs, "_MAX_ACTIVE_JOBS", MAX_ACTIVE),
+            (install_jobs, "_MAX_UNFINISHED_JOBS", MAX_UNFINISHED),
             (install_jobs, "_MAX_TERMINAL_JOBS", MAX_ENDED),
             (install_jobs, "_MAX_ATTEMPTS", MAX_CLAIMS),
             (install_jobs, "token_hex", self._token),
@@ -311,7 +313,7 @@ class InstallPhaseMachine(RuleBasedStateMachine):
             self.ask_to_cancel(0, behind=False, go_on=True)
 
     @rule(
-        panel=st.integers(0, 2),
+        panel=st.integers(0, MAX_UNFINISHED),
         only=st.sampled_from([None, "name", "pin", "serial"]),
         key=st.sampled_from([CREDENTIAL_ID, OTHER_CREDENTIAL_ID]),
     )
@@ -323,7 +325,10 @@ class InstallPhaseMachine(RuleBasedStateMachine):
         if owner is not None:
             same = (owner.target, owner.key) == (target, key)
             after = self.jobs if same else None
-        elif len(live) >= MAX_ACTIVE:
+        elif (
+            len(live) >= MAX_UNFINISHED
+            or sum(job.phase is not P.HEALTHY_UNCLAIMED for job in live) >= MAX_ACTIVE
+        ):
             after = None
         else:
             job = Job(target, key, self._now())
