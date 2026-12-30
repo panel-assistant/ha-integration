@@ -16,6 +16,7 @@ from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
+from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import issue_registry as ir
@@ -62,6 +63,7 @@ from custom_components.panel_assistant.update_errors import _UpdateRefusalError
 from tests.loop_io_guard import LoopIoGuard
 
 from .test_availability import UPDATE_ENTITY, _load, _load_offline
+from .test_embed import LoopClock
 from .test_lan_staged_update import (  # noqa: F401
     APK,
     SIGNER,
@@ -379,6 +381,116 @@ async def test_an_unreachable_panel_updates_over_its_session(
     assert not async_get_blobs(hass)._transfers
     for name in _HTTP_UPDATE_CALLS:
         getattr(HaPaneldClient, name).assert_not_awaited()
+
+
+@pytest.mark.parametrize("reloaded", [False, True], ids=["left-alone", "reloaded"])
+async def test_an_entry_reload_during_an_update_does_not_make_it_fail(
+    hass: HomeAssistant,
+    monkeypatch: pytest.MonkeyPatch,
+    trust: None,  # noqa: F811
+    key: Any,  # noqa: F811
+    hass_ws_client: Any,
+    hass_client: Any,
+    hass_read_only_user: Any,
+    hass_read_only_access_token: str,
+    reloaded: bool,
+) -> None:
+    """The panel installs the build it was sent, so the owner sees no failure.
+
+    The entry reloads after the panel took the app and before it restarts into
+    it, as when the owner presses Reload. Only the panel, GitHub and the clock are
+    fake.
+    """
+    github = _GitHub(key, package_id=PACKAGE_ID)
+    monkeypatch.setattr(feed_coordinator, "async_get_clientsession", lambda _h: github)
+    monkeypatch.setattr(update_staging, "async_get_clientsession", lambda _h: github)
+    panel = FakePanel(hass, hass_ws_client, hass_client, hass_read_only_access_token)
+
+    async def installing(_args: dict[str, Any]) -> list[Answer]:
+        # The app keeps answering on its old build while Android installs.
+        panel.answers["install.status"] = AsyncMock(
+            return_value=[
+                ("applied", None, {"running": True, "component": "APK", "message": ""})
+            ]
+        )
+        return [("applied", None, {"status": "started"})]
+
+    panel.answers["install.apk.commit"] = installing
+    clock = LoopClock(hass, monkeypatch)
+
+    async def pass_time(seconds: int) -> None:
+        for _ in range(seconds):
+            await clock.skip(1)
+            # Let the panel's answers cross the real websocket.
+            await _real_sleep(0.02)
+
+    def shown() -> dict[str, Any]:
+        state = hass.states.get(UPDATE_ENTITY)
+        assert state is not None
+        return dict(state.attributes)
+
+    with _http_blocked(), _update_http_blocked():
+        entry = await _load_offline(hass, hass_read_only_user.id, DID)
+        await panel.connect()
+        await pass_time(31)
+        await hass.async_block_till_done()
+        assert shown()["installed_version"] == OLD[0]
+        assert shown()["latest_version"] == VERSION
+
+        install = asyncio.create_task(
+            hass.services.async_call(
+                "update", "install", {"entity_id": UPDATE_ENTITY}, blocking=True
+            )
+        )
+        async with asyncio.timeout(60):
+            while "install.apk.commit" not in panel.ops:
+                assert not install.done(), install
+                await pass_time(1)
+            # The update now follows the installation on the panel.
+            sent = len(panel.ops)
+            while "install.status" not in panel.ops[sent:]:
+                assert not install.done(), install
+                await pass_time(1)
+
+        if reloaded:
+            assert await hass.config_entries.async_reload(entry.entry_id)
+            assert entry.state is ConfigEntryState.LOADED
+        # A reload ends the panel's session, so both cases lose and reopen it.
+        await panel.close()
+        await panel.connect()
+        await pass_time(10)
+        assert not install.done()
+
+        # Android replaces the app, which comes back on the new build.
+        await panel.close()
+        del panel.answers["install.status"]
+        await panel.connect(NEW)
+        await pass_time(45)
+        assert shown()["installed_version"] == VERSION
+
+        # Longer than the whole time an update may take.
+        for _ in range(300):
+            if install.done():
+                break
+            await pass_time(1)
+        assert install.done()
+        issue = ir.async_get(hass).async_get_issue(
+            DOMAIN, panel_failure_issue_id(f"update:{entry.entry_id}")
+        )
+        outcome = {
+            "service_error": install.exception() and str(install.exception()),
+            "repair": issue and issue.translation_key,
+            "webview_step_ran": "webview.observe" in panel.ops,
+        }
+        await panel.close()
+        assert await hass.config_entries.async_unload(entry.entry_id)
+        await hass.async_block_till_done()
+
+    assert outcome == {
+        "service_error": None,
+        "repair": None,
+        "webview_step_ran": True,
+    }
 
 
 async def test_a_session_update_hashes_nothing_whole_on_the_event_loop(

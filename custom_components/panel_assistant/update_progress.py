@@ -401,10 +401,8 @@ class UpdateProgress:
         restart grace; when it starts the app, the wait runs a full restart
         window from then.
         """
-        coordinator = self._coordinator
         # A carrier is the panel's session, used while its address cannot be.
         session = carrier is not None
-        panel: UpdateCarrier = carrier if carrier is not None else coordinator.client
         build = artifact.descriptor
         package_id = build.package_id if build else PACKAGE_ID
         loop = asyncio.get_running_loop()
@@ -418,6 +416,14 @@ class UpdateProgress:
         observation = _CompletionObservation()
         absent_since: float | None = None
         while loop.time() < deadline:
+            # A reload replaces the coordinator. The old one stops polling.
+            entry = hass.config_entries.async_get_entry(self._entry_id)
+            coordinator = getattr(
+                getattr(entry, "runtime_data", None), "coordinator", self._coordinator
+            )
+            panel: UpdateCarrier = (
+                carrier if carrier is not None else coordinator.client
+            )
             await coordinator.async_request_refresh()
             self.hold_through_restart(hass)
             # A prompt still open keeps the old app answering, so only an app
