@@ -109,7 +109,7 @@ def test_volume_write_then_read_round_trips(percent):
     async def fake_send(hass, session, channel, value):
         sent.append((channel, value))
 
-    fake = SimpleNamespace(hass=object(), session=object())
+    fake = SimpleNamespace(hass=object(), session=object(), shown=None, _asked=None)
     with patch.object(mod, "async_send_command", fake_send):
         asyncio.run(NativeMediaPlayer.async_set_volume_level(fake, level))
     assert sent == [(VOLUME_CHANNEL, percent)]

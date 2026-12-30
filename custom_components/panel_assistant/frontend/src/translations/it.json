@@ -118,6 +118,7 @@
     "updateRestart": "Riavvia…",
     "updateRestartConfirm": "Riavviare Home Assistant ora? Non sarà disponibile durante il riavvio.",
     "updateRestartNow": "Riavvia",
+    "updateRestarting": "Home Assistant is restarting…",
     "updateCancel": "Annulla",
     "updateRestartFailed": "Home Assistant non si è riavviato: {error}"
   },

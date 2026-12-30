@@ -131,6 +131,7 @@ var n = Object.freeze({
 			updateRestart: "Restart…",
 			updateRestartConfirm: "Restart Home Assistant now? It is unavailable while it restarts.",
 			updateRestartNow: "Restart",
+			updateRestarting: "Home Assistant is restarting…",
 			updateCancel: "Cancel",
 			updateRestartFailed: "Home Assistant did not restart: {error}"
 		},
@@ -819,6 +820,7 @@ var n = Object.freeze({
 			updateRestart: "Restartovat…",
 			updateRestartConfirm: "Restartovat Home Assistant nyní? Během restartu nebude dostupný.",
 			updateRestartNow: "Restartovat",
+			updateRestarting: "Home Assistant is restarting…",
 			updateCancel: "Zrušit",
 			updateRestartFailed: "Home Assistant se nepodařilo restartovat: {error}"
 		},
@@ -1336,6 +1338,7 @@ var n = Object.freeze({
 			updateRestart: "Genstart…",
 			updateRestartConfirm: "Vil du genstarte Home Assistant nu? Den er utilgængelig, mens den genstarter.",
 			updateRestartNow: "Genstart",
+			updateRestarting: "Home Assistant is restarting…",
 			updateCancel: "Annuller",
 			updateRestartFailed: "Home Assistant genstartede ikke: {error}"
 		},
@@ -1849,6 +1852,7 @@ var n = Object.freeze({
 			updateRestart: "Neu starten…",
 			updateRestartConfirm: "Home Assistant jetzt neu starten? Während des Neustarts ist es nicht verfügbar.",
 			updateRestartNow: "Neu starten",
+			updateRestarting: "Home Assistant is restarting…",
 			updateCancel: "Abbrechen",
 			updateRestartFailed: "Home Assistant konnte nicht neu gestartet werden: {error}"
 		},
@@ -2362,6 +2366,7 @@ var n = Object.freeze({
 			updateRestart: "Reiniciar…",
 			updateRestartConfirm: "¿Reiniciar Home Assistant ahora? No estará disponible durante el reinicio.",
 			updateRestartNow: "Reiniciar",
+			updateRestarting: "Home Assistant is restarting…",
 			updateCancel: "Cancelar",
 			updateRestartFailed: "No se pudo reiniciar Home Assistant: {error}"
 		},
@@ -2875,6 +2880,7 @@ var n = Object.freeze({
 			updateRestart: "Käynnistä uudelleen…",
 			updateRestartConfirm: "Käynnistetäänkö Home Assistant nyt uudelleen? Se ei ole käytettävissä uudelleenkäynnistyksen aikana.",
 			updateRestartNow: "Käynnistä uudelleen",
+			updateRestarting: "Home Assistant is restarting…",
 			updateCancel: "Peruuta",
 			updateRestartFailed: "Home Assistant ei käynnistynyt uudelleen: {error}"
 		},
@@ -3388,6 +3394,7 @@ var n = Object.freeze({
 			updateRestart: "Redémarrer…",
 			updateRestartConfirm: "Redémarrer Home Assistant maintenant\xA0? Il sera indisponible pendant le redémarrage.",
 			updateRestartNow: "Redémarrer",
+			updateRestarting: "Home Assistant is restarting…",
 			updateCancel: "Annuler",
 			updateRestartFailed: "Home Assistant n’a pas redémarré\xA0: {error}"
 		},
@@ -3901,6 +3908,7 @@ var n = Object.freeze({
 			updateRestart: "Újraindítás…",
 			updateRestartConfirm: "Újraindítja most a Home Assistant rendszert? Újraindítás közben nem lesz elérhető.",
 			updateRestartNow: "Újraindítás",
+			updateRestarting: "Home Assistant is restarting…",
 			updateCancel: "Mégse",
 			updateRestartFailed: "A Home Assistant újraindítása nem sikerült: {error}"
 		},
@@ -4414,6 +4422,7 @@ var n = Object.freeze({
 			updateRestart: "Riavvia…",
 			updateRestartConfirm: "Riavviare Home Assistant ora? Non sarà disponibile durante il riavvio.",
 			updateRestartNow: "Riavvia",
+			updateRestarting: "Home Assistant is restarting…",
 			updateCancel: "Annulla",
 			updateRestartFailed: "Home Assistant non si è riavviato: {error}"
 		},
@@ -4927,6 +4936,7 @@ var n = Object.freeze({
 			updateRestart: "Start på nytt …",
 			updateRestartConfirm: "Vil du starte Home Assistant på nytt nå? Det er utilgjengelig mens det starter på nytt.",
 			updateRestartNow: "Start på nytt",
+			updateRestarting: "Home Assistant is restarting…",
 			updateCancel: "Avbryt",
 			updateRestartFailed: "Home Assistant startet ikke på nytt: {error}"
 		},
@@ -5440,6 +5450,7 @@ var n = Object.freeze({
 			updateRestart: "Herstart…",
 			updateRestartConfirm: "Home Assistant nu opnieuw starten? Tijdens het opnieuw starten is het niet beschikbaar.",
 			updateRestartNow: "Herstart",
+			updateRestarting: "Home Assistant is restarting…",
 			updateCancel: "Annuleer",
 			updateRestartFailed: "Home Assistant is niet opnieuw gestart: {error}"
 		},
@@ -5953,6 +5964,7 @@ var n = Object.freeze({
 			updateRestart: "Uruchom ponownie…",
 			updateRestartConfirm: "Uruchomić ponownie Home Assistant teraz? Podczas ponownego uruchamiania będzie niedostępny.",
 			updateRestartNow: "Uruchom ponownie",
+			updateRestarting: "Home Assistant is restarting…",
 			updateCancel: "Anuluj",
 			updateRestartFailed: "Nie udało się ponownie uruchomić Home Assistant: {error}"
 		},
@@ -6474,6 +6486,7 @@ var n = Object.freeze({
 			updateRestart: "Reiniciar…",
 			updateRestartConfirm: "Reiniciar o Home Assistant agora? Ficará indisponível durante o reinício.",
 			updateRestartNow: "Reiniciar",
+			updateRestarting: "Home Assistant is restarting…",
 			updateCancel: "Cancelar",
 			updateRestartFailed: "O Home Assistant não reiniciou: {error}"
 		},
@@ -6987,6 +7000,7 @@ var n = Object.freeze({
 			updateRestart: "Reiniciar…",
 			updateRestartConfirm: "Reiniciar o Home Assistant agora? Ele ficará indisponível durante a reinicialização.",
 			updateRestartNow: "Reiniciar",
+			updateRestarting: "Home Assistant is restarting…",
 			updateCancel: "Cancelar",
 			updateRestartFailed: "O Home Assistant não reiniciou: {error}"
 		},
@@ -7500,6 +7514,7 @@ var n = Object.freeze({
 			updateRestart: "Repornește…",
 			updateRestartConfirm: "Repornești Home Assistant acum? Nu va fi disponibil în timpul repornirii.",
 			updateRestartNow: "Repornește",
+			updateRestarting: "Home Assistant is restarting…",
 			updateCancel: "Anulează",
 			updateRestartFailed: "Home Assistant nu a repornit: {error}"
 		},
@@ -8017,6 +8032,7 @@ var n = Object.freeze({
 			updateRestart: "Starta om…",
 			updateRestartConfirm: "Vill du starta om Home Assistant nu? Det är otillgängligt under omstarten.",
 			updateRestartNow: "Starta om",
+			updateRestarting: "Home Assistant is restarting…",
 			updateCancel: "Avbryt",
 			updateRestartFailed: "Home Assistant startade inte om: {error}"
 		},
@@ -8530,6 +8546,7 @@ var n = Object.freeze({
 			updateRestart: "Перезапустити…",
 			updateRestartConfirm: "Перезапустити Home Assistant зараз? Під час перезапуску він буде недоступний.",
 			updateRestartNow: "Перезапустити",
+			updateRestarting: "Home Assistant is restarting…",
 			updateCancel: "Скасувати",
 			updateRestartFailed: "Не вдалося перезапустити Home Assistant: {error}"
 		},
@@ -8874,6 +8891,7 @@ var n = Object.freeze({
 			updateRestart: "重启…",
 			updateRestartConfirm: "现在重启 Home Assistant？重启期间将无法使用。",
 			updateRestartNow: "重启",
+			updateRestarting: "Home Assistant is restarting…",
 			updateCancel: "取消",
 			updateRestartFailed: "Home Assistant 未能重启：{error}"
 		},
@@ -9387,6 +9405,7 @@ var n = Object.freeze({
 			updateRestart: "重新啟動…",
 			updateRestartConfirm: "要立即重新啟動 Home Assistant 嗎？重新啟動期間將暫時無法使用。",
 			updateRestartNow: "重新啟動",
+			updateRestarting: "Home Assistant is restarting…",
 			updateCancel: "取消",
 			updateRestartFailed: "Home Assistant 未能重新啟動：{error}"
 		},
@@ -9862,7 +9881,7 @@ var T = `${p}${m}
 `, E = /* @__PURE__ */ new Set(["marketplace", "hacs"]), D = /\/panel_assistant\/icon\.png(?:[?#]|$)/, O = /^[0-9A-Za-z.+-]{1,32}$/, k = 5, A = 200, j = {
 	update: "M12,20C7.59,20 4,16.41 4,12C4,7.59 7.59,4 12,4C16.41,4 20,7.59 20,12C20,16.41 16.41,20 12,20M12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22M11,10.83V16H13V10.83L15.59,13.41L17,12L12,7L7,12L8.41,13.41L11,10.83Z",
 	restart: "M12,4C14.1,4 16.1,4.8 17.6,6.3C20.7,9.4 20.7,14.5 17.6,17.6C15.8,19.5 13.3,20.2 10.9,19.9L11.4,17.9C13.1,18.1 14.9,17.5 16.2,16.2C18.5,13.9 18.5,10.1 16.2,7.7C15.1,6.6 13.5,6 12,6V10.6L7,5.6L12,0.6V4M6.3,17.6C3.7,15 3.3,11 5.1,7.9L6.6,9.4C5.5,11.6 5.9,14.4 7.8,16.2C8.3,16.7 8.9,17.1 9.6,17.4L9,19.4C8,19 7.1,18.4 6.3,17.6Z"
-}, ee = "\n      #update{position:relative;flex-shrink:0;display:inline-flex}\n      #update-button{position:relative;width:40px;height:40px;min-height:40px;border-radius:50%}\n      #update-button:focus-visible{outline:2px solid currentColor;outline-offset:-2px}\n      #update-dot{pointer-events:none;position:absolute;top:6px;inset-inline-end:6px;width:8px;height:8px;box-sizing:content-box;background:var(--accent-color,#ff9800);border-radius:50%;border:2px solid var(--app-header-background-color,var(--primary-color,#03a9f4));box-shadow:inset 0 0 0 1px currentColor}\n      #update-pop{position:absolute;z-index:3;top:100%;inset-inline-start:0;width:340px;max-width:calc(100vw - 32px);box-sizing:border-box;padding:16px;display:flex;flex-direction:column;gap:8px;background:var(--card-background-color,#fff);color:var(--primary-text-color,#212121);border-radius:8px;box-shadow:0 2px 4px -1px rgba(0,0,0,.2),0 4px 5px rgba(0,0,0,.14),0 1px 10px rgba(0,0,0,.12);font-size:.875rem;line-height:1.45}\n      #update-pop p,#update-pop ul{margin:0}\n      #update-title{font-size:1rem;font-weight:500;overflow-wrap:anywhere}\n      #update-detail{color:var(--secondary-text-color,#727272);overflow-wrap:anywhere}\n      #update-prerelease{color:var(--secondary-text-color,#727272);overflow-wrap:anywhere}\n      #update-notes{padding-inline-start:18px;overflow-wrap:anywhere}\n      #update-actions,#update-confirm{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px;margin-top:4px}\n      #update-pop a{color:var(--accent);min-height:36px;display:inline-flex;align-items:center;padding:0 4px;margin-inline-end:auto}\n      #update-pop .pbtn{min-height:36px;padding:0 14px;white-space:nowrap}\n      #update-pop .pbtn,#update-pop a{font-size:.875rem}\n      [data-narrow] #update-pop{position:fixed;top:56px;inset-inline:16px;width:auto;max-width:none}", M = "<span id=\"update\" hidden><button id=\"update-button\" type=\"button\" aria-haspopup=\"dialog\" aria-expanded=\"false\" aria-controls=\"update-pop\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path id=\"update-icon\"/></svg><span id=\"update-dot\"></span></button><div id=\"update-pop\" role=\"dialog\" aria-labelledby=\"update-title\" hidden><p id=\"update-title\"></p><p id=\"update-detail\" role=\"status\"></p><ul id=\"update-notes\"></ul><div id=\"update-store\" hidden><p id=\"update-prerelease\"></p><a id=\"update-store-link\"></a></div><div id=\"update-actions\"><a id=\"update-link\" target=\"_blank\" rel=\"noopener\"></a><a id=\"update-discuss\" target=\"_blank\" rel=\"noopener\"></a><button id=\"update-action\" class=\"pbtn primary\" type=\"button\"></button></div><div id=\"update-confirm\" hidden><button id=\"update-cancel\" class=\"pbtn\" type=\"button\"></button><button id=\"update-restart\" class=\"pbtn primary\" type=\"button\"></button></div></div></span>", N = (e) => typeof e == "string" && O.test(e) ? e : null, te = (e) => typeof e == "string" ? e.replace(/^v(?=\d)/, "") : e, ne = (e) => Number.isSafeInteger(e) && e >= 0 ? e : null;
+}, ee = "\n      #update{position:relative;flex-shrink:0;display:inline-flex}\n      #update-button{position:relative;width:40px;height:40px;min-height:40px;border-radius:50%}\n      #update-button:focus-visible{outline:2px solid currentColor;outline-offset:-2px}\n      #update-dot{pointer-events:none;position:absolute;top:6px;inset-inline-end:6px;width:8px;height:8px;box-sizing:content-box;background:var(--accent-color,#ff9800);border-radius:50%;border:2px solid var(--app-header-background-color,var(--primary-color,#03a9f4));box-shadow:inset 0 0 0 1px currentColor}\n      #update-pop{position:absolute;z-index:3;top:100%;inset-inline-start:0;width:340px;max-width:calc(100vw - 32px);box-sizing:border-box;padding:16px;display:flex;flex-direction:column;gap:8px;background:var(--card-background-color,#fff);color:var(--primary-text-color,#212121);border-radius:8px;box-shadow:0 2px 4px -1px rgba(0,0,0,.2),0 4px 5px rgba(0,0,0,.14),0 1px 10px rgba(0,0,0,.12);font-size:.875rem;line-height:1.45}\n      #update-pop p,#update-pop ul{margin:0}\n      #update-title{font-size:1rem;font-weight:500;overflow-wrap:anywhere}\n      #update-detail{color:var(--secondary-text-color,#727272);overflow-wrap:anywhere}\n      #update-prerelease{color:var(--secondary-text-color,#727272);overflow-wrap:anywhere}\n      #update-notes{padding-inline-start:18px;overflow-wrap:anywhere}\n      #update-actions,#update-confirm{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px;margin-top:4px}\n      #update-pop a{color:var(--accent);min-height:36px;display:inline-flex;align-items:center;padding:0 4px;margin-inline-end:auto}\n      #update-pop .pbtn{min-height:36px;padding:0 14px;white-space:nowrap}\n      #update-pop .pbtn,#update-pop a{font-size:.875rem}\n      [data-narrow] #update-pop{position:fixed;top:56px;inset-inline:16px;width:auto;max-width:none}\n      /* A press on the panel's page reaches this window, and so closes the card, only if the frame does not take it. */\n      [data-update-open] iframe{pointer-events:none}", M = "<span id=\"update\" hidden><button id=\"update-button\" type=\"button\" aria-haspopup=\"dialog\" aria-expanded=\"false\" aria-controls=\"update-pop\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path id=\"update-icon\"/></svg><span id=\"update-dot\"></span></button><div id=\"update-pop\" role=\"dialog\" aria-labelledby=\"update-title\" hidden><p id=\"update-title\"></p><p id=\"update-detail\" role=\"status\"></p><ul id=\"update-notes\"></ul><div id=\"update-store\" hidden><p id=\"update-prerelease\"></p><a id=\"update-store-link\"></a></div><div id=\"update-actions\"><a id=\"update-link\" target=\"_blank\" rel=\"noopener\"></a><a id=\"update-discuss\" target=\"_blank\" rel=\"noopener\"></a><button id=\"update-action\" class=\"pbtn primary\" type=\"button\"></button></div><div id=\"update-confirm\" hidden><button id=\"update-cancel\" class=\"pbtn\" type=\"button\"></button><button id=\"update-restart\" class=\"pbtn primary\" type=\"button\"></button></div></div></span>", N = (e) => typeof e == "string" && O.test(e) ? e : null, te = (e) => typeof e == "string" ? e.replace(/^v(?=\d)/, "") : e, ne = (e) => Number.isSafeInteger(e) && e >= 0 ? e : null;
 function re(e) {
 	if (!e || typeof e != "object") return null;
 	let t = {
@@ -9933,67 +9952,68 @@ var le = (e, t, n) => f(u("sidebar", e).versionLabel, {
 	#u = !1;
 	#d = !1;
 	#f = /* @__PURE__ */ new Map();
+	#p = !1;
 	constructor(e, { host: t, hass: n, running: r, navigate: i }) {
 		this.#e = e, this.#t = t, this.#n = n, this.#r = r;
 		let a = (t) => e.querySelector(`#${t}`), o = a("update"), s = a("update-button");
-		o.addEventListener("mouseenter", () => this.#b(!0)), o.addEventListener("mouseleave", () => {
-			this.#d || this.#b(!1);
+		o.addEventListener("mouseenter", () => this.#x(!0)), o.addEventListener("mouseleave", () => {
+			this.#d || this.#x(!1);
 		}), o.addEventListener("focusout", (e) => {
-			e.relatedTarget && !o.contains?.(e.relatedTarget) && (this.#d = !1, this.#b(!1));
+			e.relatedTarget && !o.contains?.(e.relatedTarget) && (this.#d = !1, this.#x(!1));
 		}), s.addEventListener("click", () => {
-			this.#d = !(this.#u && this.#d), this.#b(this.#d);
+			this.#d = !(this.#u && this.#d), this.#x(this.#d);
 		}), o.addEventListener("keydown", (e) => {
-			e.key === "Escape" && this.#u && (this.#d = !1, this.#b(!1), s.focus?.());
+			e.key === "Escape" && this.#u && (this.#d = !1, this.#x(!1), s.focus?.());
 		}), a("update-store-link").addEventListener("click", (e) => {
 			let t = e.currentTarget.getAttribute("href");
 			!t || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || (e.preventDefault(), this.close(), i(t));
-		}), a("update-action").addEventListener("click", () => this.#S()), a("update-cancel").addEventListener("click", () => {
-			this.#x(!1), a("update-action").focus?.();
+		}), a("update-action").addEventListener("click", () => this.#C()), a("update-cancel").addEventListener("click", () => {
+			this.#S(!1), a("update-action").focus?.();
 		}), a("update-restart").addEventListener("click", () => {
-			this.#x(!1), a("update-action").focus?.(), Promise.resolve().then(() => this.#n().callService("homeassistant", "restart")).catch((e) => {
-				this.#d = !0, this.#b(!0);
+			this.#p = !0, this.#S(!1), s.focus?.(), Promise.resolve().then(() => this.#n().callService("homeassistant", "restart")).catch((e) => {
+				this.#p = !1, this.#d = !0, this.#x(!0), this.#S(!1);
 				let t = a("update-detail");
-				t.textContent = f(this.#m().updateRestartFailed, { error: String(e?.message ?? e ?? "") }), t.hidden = !1;
+				t.textContent = f(this.#h().updateRestartFailed, { error: String(e?.message ?? e ?? "") }), t.hidden = !1;
 			});
 		});
 	}
-	#p = (e) => {
-		e.composedPath?.().includes(this.#e.querySelector("#update")) || (this.#d = !1, this.#b(!1));
+	#m = (e) => {
+		e.composedPath?.().includes(this.#e.querySelector("#update")) || (this.#d = !1, this.#x(!1));
 	};
-	#m() {
+	#h() {
 		return u("updateIndicator", this.#n()?.language);
 	}
-	#h() {
+	#g() {
 		return this.#n()?.language;
 	}
 	close() {
-		this.#d = !1, this.#b(!1);
+		this.#d = !1, this.#x(!1);
 	}
 	setIntegrationStatus(e) {
-		this.#o = re(e?.pending);
+		e || (this.#p = !1), this.#o = re(e?.pending);
 		let t = e?.store_prerelease;
 		this.#s = [
 			"on",
 			"off",
 			"unknown",
 			"disabled"
-		].includes(t?.state) ? t : null, this.refresh(), this.#_(this.#m());
+		].includes(t?.state) ? t : null, this.refresh(), this.#v(this.#h());
 	}
 	refresh() {
 		let e = this.#n();
 		e?.entities !== this.#i && (this.#i = e?.entities, this.#a = ie(e));
-		let t = ae(e, this.#a, this.#s?.store), n = se(this.#o, oe(e, t, this.#r())) ?? (this.#s ? { kind: "status" } : null), r = JSON.stringify([n, this.#h()]), i = r === this.#l;
+		let t = ae(e, this.#a, this.#s?.store), n = se(this.#o, oe(e, t, this.#r())) ?? (this.#s ? { kind: "status" } : null), r = JSON.stringify([n, this.#g()]), i = r === this.#l;
 		this.#c = n, this.#l = r;
 		let a = (e) => this.#e.querySelector(`#${e}`);
 		if (a("update").hidden = n === null, n === null) {
-			this.#d = !1, this.#b(!1), this.#l = "";
+			this.#d = !1, this.#x(!1), this.#l = "";
 			return;
 		}
 		if (i) return;
-		let o = this.#m(), s = n.kind === "restart" ? o.updateRestartTitle : n.kind === "status" ? o.updateStatus : f(n.installing ? o.updateInstalling : o.updateAvailable, { version: n.latest });
-		a("update-button").setAttribute("aria-label", s), a("update-icon").setAttribute("d", n.kind === "restart" ? j.restart : j.update), a("update-dot").hidden = n.kind !== "update", this.#g(n, o, s);
+		let o = this.#h(), s = n.kind === "restart" ? o.updateRestartTitle : n.kind === "status" ? o.updateStatus : f(n.installing ? o.updateInstalling : o.updateAvailable, { version: n.latest });
+		a("update-button").setAttribute("aria-label", s), a("update-icon").setAttribute("d", n.kind === "restart" ? j.restart : j.update), a("update-dot").hidden = n.kind !== "update", this.#_(n, o, s);
 	}
-	#g(e, t, n) {
+	#_(e, t, n) {
 		let r = (e) => this.#e.querySelector(`#${e}`);
 		r("update-title").textContent = n;
 		let i = r("update-link");
@@ -10001,9 +10021,9 @@ var le = (e, t, n) => f(u("sidebar", e).versionLabel, {
 		let a = r("update-discuss");
 		a.textContent = t.updateDiscuss, a.hidden = e.kind !== "update", a.hidden ? a.removeAttribute("href") : a.setAttribute("href", `https://panel-assistant.io/go/discuss?v=${encodeURIComponent(e.latest.replace(/^v/i, ""))}`);
 		let o = r("update-action");
-		o.textContent = e.kind === "restart" ? t.updateRestart : t.updateInstall, o.hidden = e.kind === "status" || e.kind === "update" && e.installing, r("update-cancel").textContent = t.updateCancel, r("update-restart").textContent = t.updateRestartNow, this.#x(!1), this.#_(t), this.#v();
+		o.textContent = e.kind === "restart" ? t.updateRestart : t.updateInstall, o.hidden = e.kind === "status" || e.kind === "update" && e.installing, r("update-cancel").textContent = t.updateCancel, r("update-restart").textContent = t.updateRestartNow, this.#S(!1), this.#v(t), this.#y();
 	}
-	#_(e) {
+	#v(e) {
 		let t = (e) => this.#e.querySelector(`#${e}`), { state: n, url: r } = this.#s ?? {};
 		t("update-store").hidden = !n || !t("update-confirm").hidden, t("update-prerelease").textContent = {
 			on: e.updatePrereleaseOn,
@@ -10014,14 +10034,14 @@ var le = (e, t, n) => f(u("sidebar", e).versionLabel, {
 		let i = t("update-store-link");
 		i.textContent = n === "disabled" ? e.updateOpenHacsDevice : e.updateOpenStore, i.hidden = typeof r != "string" || !/^\/(?!\/)[^\\\s]*$/.test(r), i.hidden ? i.removeAttribute("href") : i.setAttribute("href", r);
 	}
-	#v() {
+	#y() {
 		let e = this.#e.querySelector("#update-notes"), t = this.#c, n = t?.kind === "update" ? this.#f.get(`${t.entityId} ${t.latest}`) ?? [] : [];
 		e.replaceChildren(...n.map((e) => {
 			let t = document.createElement("li");
 			return t.textContent = e, t;
 		})), e.hidden = n.length === 0;
 	}
-	#y() {
+	#b() {
 		let e = this.#c;
 		if (e?.kind !== "update") return;
 		let t = `${e.entityId} ${e.latest}`;
@@ -10030,27 +10050,27 @@ var le = (e, t, n) => f(u("sidebar", e).versionLabel, {
 			entity_id: e.entityId
 		})).then((e) => {
 			let n = typeof e == "string" ? e : e?.release_notes;
-			this.#f.set(t, ce(n)), this.#v();
+			this.#f.set(t, ce(n)), this.#y();
 		}).catch(() => {
 			this.#f.delete(t);
 		}));
 	}
-	#b(e) {
-		let t = (e) => this.#e.querySelector(`#${e}`), n = this.#u;
-		this.#u = e && this.#c !== null, this.#u !== n && (this.#u ? window.addEventListener("pointerdown", this.#p, !0) : window.removeEventListener("pointerdown", this.#p, !0)), t("update-pop").hidden = !this.#u, t("update-button").setAttribute("aria-expanded", String(this.#u)), this.#u ? this.#y() : this.#x(!1);
-	}
 	#x(e) {
+		let t = (e) => this.#e.querySelector(`#${e}`), n = this.#u;
+		this.#u = e && this.#c !== null, this.#u !== n && (this.#u ? window.addEventListener("pointerdown", this.#m, !0) : window.removeEventListener("pointerdown", this.#m, !0)), t("update-pop").hidden = !this.#u, this.#u ? t("root").setAttribute("data-update-open", "") : t("root").removeAttribute("data-update-open"), t("update-button").setAttribute("aria-expanded", String(this.#u)), this.#u ? this.#b() : this.#S(!1);
+	}
+	#S(e) {
 		let t = (e) => this.#e.querySelector(`#${e}`);
-		t("update-confirm").hidden = !e, t("update-actions").hidden = e || this.#c?.kind === "status", t("update-store").hidden = e || !this.#s;
-		let n = this.#c, r = this.#m(), i = this.#h(), a = e ? r.updateRestartConfirm : n?.kind === "restart" ? f(r.updateRestartDetail, {
+		t("update-confirm").hidden = !e, t("update-actions").hidden = e || this.#p || this.#c?.kind === "status", t("update-store").hidden = e || !this.#s;
+		let n = this.#c, r = this.#h(), i = this.#g(), a = e ? r.updateRestartConfirm : this.#p ? r.updateRestarting : n?.kind === "restart" ? f(r.updateRestartDetail, {
 			installed: le(i, n.installedVersion, n.installedBuild),
 			loaded: le(i, n.loadedVersion, n.loadedBuild)
 		}) : n?.installed ? f(r.updateCurrent, { version: n.installed }) : "";
 		t("update-detail").textContent = a, t("update-detail").hidden = !a;
 	}
-	#S() {
+	#C() {
 		let e = this.#c;
-		e?.kind === "restart" ? (this.#d = !0, this.#x(!0), this.#e.querySelector("#update-restart").focus?.()) : e?.kind === "update" && (this.#d = !1, this.#b(!1), this.#t.dispatchEvent(new CustomEvent("hass-more-info", {
+		e?.kind === "restart" ? (this.#d = !0, this.#S(!0), this.#e.querySelector("#update-restart").focus?.()) : e?.kind === "update" && (this.#d = !1, this.#x(!1), this.#t.dispatchEvent(new CustomEvent("hass-more-info", {
 			bubbles: !0,
 			composed: !0,
 			detail: { entityId: e.entityId }
@@ -13417,22 +13437,24 @@ var qn = class {
 	#C(e) {
 		return typeof e?.data == "string" && (F(this.#f("ov-shot-img"), "src", `data:${e.type === "image/png" ? "image/png" : "application/octet-stream"};base64,${e.data}`), !0);
 	}
-	async #w(e) {
-		let t = this.#s;
-		if (!(!t || this.#c)) {
-			this.#S(!0), this.#x(e ?? "capturing");
-			try {
-				let n = await this.#t.hass().callWS({
-					type: wn,
-					entry_id: t.entryId
-				});
-				if (this.#s !== t) return;
-				this.#x(this.#C(n) ? e ? `${e}Done` : this.#T() : "shotFailed");
-			} catch {
-				this.#s === t && this.#x("shotFailed");
-			} finally {
-				this.#s === t && this.#S(!1);
-			}
+	async #w(e, t = !1) {
+		let n = this.#s;
+		if (!n || this.#c) return;
+		let r = (e) => {
+			t || this.#x(e);
+		};
+		this.#S(!0), r(e ?? "capturing");
+		try {
+			let t = await this.#t.hass().callWS({
+				type: wn,
+				entry_id: n.entryId
+			});
+			if (this.#s !== n) return;
+			r(this.#C(t) ? e ? `${e}Done` : this.#T() : "shotFailed");
+		} catch {
+			this.#s === n && r("shotFailed");
+		} finally {
+			this.#s === n && this.#S(!1);
 		}
 	}
 	#T() {
@@ -13486,9 +13508,17 @@ var qn = class {
 		let n = this.#s;
 		if (!n || this.#c) return;
 		let r = this.#o.get(n.entryId);
-		r.busy(e) || (this.#x("sending"), await r.send(e, t) && setTimeout(() => {
-			this.#s === n && this.#w("sent");
-		}, 700));
+		if (r.busy(e)) return;
+		this.#x("sending");
+		let i = await r.send(e, t);
+		clearTimeout(n.refresh), (i || n.refresh) && this.#k(n, !i);
+	}
+	#k(e, t = !1) {
+		e.refresh = setTimeout(() => {
+			if (e.refresh = null, this.#s !== e) return;
+			let n = this.#o.get(e.entryId);
+			this.#c || On.some(([, e]) => n.busy(e)) ? this.#k(e, t) : this.#w("sent", t);
+		}, 700);
 	}
 }, Jn = class {
 	#e;
@@ -13793,7 +13823,7 @@ var qn = class {
 		this.#O();
 		let o = e === "identify" && this.#a.get(e) === "done" ? Fn : Mn;
 		return this.#S(e, () => {
-			this.#a.delete(e), e !== "screen" && this.#_ === a && (this.#_ = null), this.#O();
+			this.#a.delete(e), !r && this.#_ === a && (this.#_ = null), this.#O();
 		}, o), this.#a.get(e) === "done";
 	}
 	#k(e) {

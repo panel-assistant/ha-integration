@@ -44,6 +44,7 @@ from homeassistant.helpers.event import (
 
 from .const import DOMAIN, update_unique_id
 from .hero_images import CHECK_S, SIGNAL_HERO_IMAGES, HeroImages, hero_images
+from .issue_ids import panel_failure_issue_id
 from .panel_names import panel_display_name
 from .panel_status import panel_status
 from .renderer_order import resolve_renderers
@@ -139,10 +140,12 @@ def _reading(session: Any, channel: str) -> dict[str, Any] | None:
 def _issues(issues: list[ir.IssueEntry], entry_id: str) -> list[dict[str, Any]]:
     """The panel's open Repairs, most severe first, as Home Assistant shows them."""
     order = {"critical": 0, "error": 1, "warning": 2}
+    # An update failure's ID is a hash, so it does not contain the entry's.
+    update_failure = panel_failure_issue_id(f"update:{entry_id}")
     found = [
         issue
         for issue in issues
-        if entry_id in issue.issue_id
+        if (entry_id in issue.issue_id or issue.issue_id == update_failure)
         and issue.active
         and issue.dismissed_version is None
     ]
@@ -344,8 +347,9 @@ def ws_overview(
     """Push every panel's card now and whenever what a card shows changes.
 
     A burst of changes is one push, and readings that change every few seconds
-    are pushed at most once a second. A list equal to the last one sent is not
-    sent again.
+    are pushed at most once a second. A list equal to the last one sent is
+    sent again only while a panel is offline: the page works out its "Last
+    seen" age when a list arrives, and each failed poll signals one.
     """
     msg_id = msg["id"]
     sent: list[dict[str, Any]] | None = None
@@ -427,7 +431,7 @@ def ws_overview(
         follow_entries()
         cards = overview_cards(hass)
         last_push = hass.loop.time()
-        if cards != sent:
+        if cards != sent or any(card["state"] == "offline" for card in cards):
             sent = cards
             connection.send_message(event_message(msg_id, {"panels": cards}))
 

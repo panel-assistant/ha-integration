@@ -677,3 +677,64 @@ test('Shelly buttons control appears only on Shelly panels and asks for ADB appr
     { type: 'panel_assistant/overview/command', entry_id: 'shelly', channel: 'shelly_overlay', value: 'shown' },
   ]);
 });
+
+test('after two quick buttons the picture and its words belong to the last one', async () => {
+  const { $, sub, hass } = await open();
+  let page = 'START', hold = false;
+  const waiting = [];
+  hass.handlers['panel_assistant/overview/screen'] = () => {
+    const reply = { type: 'image/png', data: page };
+    return hold ? new Promise(resolve => waiting.push(() => resolve(reply))) : reply;
+  };
+  sub.callback({ panels: [card('one')] });
+  byControl(cardFor($, 'one'), 'view').fire('click');
+  await tick(); await tick();
+  const wait = () => timeouts.filter(handle => handle.ms === 700).at(-1);
+  const fire = async handle => { if (!handle.cleared) { handle.cleared = true; handle.fn(); } await tick(); };
+  hold = true;
+  $('#ov-back').fire('click'); await tick();
+  const first = wait();
+  $('#ov-home').fire('click'); await tick();
+  const second = wait();
+  page = 'BACK';
+  await fire(first);
+  page = 'HOME';
+  await fire(second);
+  while (waiting.length) { waiting.shift()(); await tick(); await tick(); }
+  // A wait that found a capture still running has been armed again.
+  if (!wait().cleared) await fire(wait());
+  while (waiting.length) { waiting.shift()(); await tick(); await tick(); }
+  assert.equal($('#ov-shot-img').getAttribute('src'), 'data:image/png;base64,HOME');
+  assert.equal($('#ov-shot-status').textContent, M.sentDone);
+});
+
+test('an earlier button\'s picture does not replace a later button\'s failure', async () => {
+  const { $, sub, hass } = await open();
+  hass.handlers['panel_assistant/overview/screen'] = () => ({ type: 'image/png', data: 'AA==' });
+  sub.callback({ panels: [card('one')] });
+  byControl(cardFor($, 'one'), 'view').fire('click');
+  await tick(); await tick();
+  $('#ov-back').fire('click'); await tick();
+  hass.handlers['panel_assistant/overview/screen'] = () => ({ type: 'image/png', data: 'BB==' });
+  hass.handlers['panel_assistant/overview/command'] = () => { throw Error('lost'); };
+  $('#ov-home').fire('click'); await tick();
+  for (const handle of timeouts.filter(item => item.ms === 700 && !item.cleared)) { handle.cleared = true; handle.fn(); }
+  await tick(); await tick();
+  assert.equal($('#ov-shot-status').textContent, M.failed.replace('{panel}', 'one'));
+  assert.ok($('#ov-shot-img').getAttribute('src').endsWith('BB=='), 'the picture still follows the button that worked');
+});
+
+test('a failed brightness change is said, then makes way for the panel\'s newer facts', async () => {
+  const { $, sub, hass } = await open();
+  sub.callback({ panels: [card('one', { screen: { on: true, brightness: 128 } })] });
+  hass.handlers['panel_assistant/overview/command'] = () => { throw Error('lost'); };
+  const range = cardFor($, 'one').children.at(-1).children[0].children[2];
+  range.fire('change', { target: { value: '80' } });
+  await tick();
+  const failure = M.failed.replace('{panel}', 'one');
+  assert.ok(text(cardFor($, 'one')).includes(failure));
+  timeouts.filter(handle => handle.ms === 2200 && !handle.cleared).forEach(handle => { handle.cleared = true; handle.fn(); });
+  sub.callback({ panels: [card('one', { screen: { on: true, brightness: 204 } })] });
+  assert.equal(range.value, '80');
+  assert.ok(!text(cardFor($, 'one')).includes(failure));
+});

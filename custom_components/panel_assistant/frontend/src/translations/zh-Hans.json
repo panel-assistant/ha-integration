@@ -118,6 +118,7 @@
     "updateRestart": "重启…",
     "updateRestartConfirm": "现在重启 Home Assistant？重启期间将无法使用。",
     "updateRestartNow": "重启",
+    "updateRestarting": "Home Assistant is restarting…",
     "updateCancel": "取消",
     "updateRestartFailed": "Home Assistant 未能重启：{error}"
   },

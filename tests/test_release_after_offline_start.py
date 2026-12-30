@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import logging
 from dataclasses import replace
 from datetime import timedelta
@@ -18,6 +19,7 @@ from yarl import URL
 from custom_components.panel_assistant import feed_coordinator
 from custom_components.panel_assistant.release_catalog import (
     _LATEST_RELEASE_URL,
+    _RECENT_RELEASES_URL,
     _SITE_RELEASES_URL,
 )
 
@@ -142,6 +144,34 @@ async def test_a_long_outage_is_logged_once_and_the_usual_interval_returns(
     assert warnings() == 2 * logged
 
 
+async def test_a_new_release_that_could_not_be_read_is_tried_again_soon(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch, trust: None, key: Any
+) -> None:
+    """With no verified copy to keep, six hours of "up to date" would be untrue."""
+    github, _ = selection._public_pool(
+        key, monkeypatch, [("1.1.0", 900, (5, 5)), ("1.0.0", 800, (5, 5))]
+    )
+    monkeypatch.setattr(
+        feed_coordinator, "async_get_clientsession", lambda _hass: github
+    )
+    checksum = next(
+        url
+        for url in github._responses
+        if "/v1.1.0/" in url and url.endswith(".apk.sha256")
+    )
+    served = github._responses[checksum]
+    github._responses[checksum] = FakeResponse(503, b"", URL(checksum))
+    coordinator = feed_coordinator.StableReleaseCoordinator(hass)
+    await coordinator.async_refresh()
+    assert coordinator.data is not None and coordinator.data.version == "1.0.0"
+    assert coordinator.update_interval == timedelta(minutes=15)
+
+    github._responses[checksum] = served
+    await coordinator.async_refresh()
+    assert coordinator.data is not None and coordinator.data.version == "1.1.0"
+    assert coordinator.update_interval == timedelta(hours=6)
+
+
 async def test_a_read_that_runs_out_of_time_is_tried_again_soon(
     hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -155,3 +185,78 @@ async def test_a_read_that_runs_out_of_time_is_tried_again_soon(
     await coordinator.async_refresh()
     assert not coordinator.last_update_success
     assert coordinator.update_interval == timedelta(minutes=15)
+
+
+@pytest.mark.parametrize(
+    ("change", "still_offered"),
+    [
+        ("download-fails", True),
+        ("file-gone", False),
+        ("bad-signature", False),
+        ("no-longer-listed", False),
+    ],
+)
+async def test_only_a_failed_download_keeps_the_update_on_offer(
+    hass: HomeAssistant,
+    hass_read_only_user: Any,
+    monkeypatch: pytest.MonkeyPatch,
+    trust: None,
+    key: Any,
+    change: str,
+    still_offered: bool,
+) -> None:
+    """One failed small file must not withdraw an update; a real withdrawal must."""
+    github, _ = selection._public_pool(
+        key, monkeypatch, [("1.1.0", 900, (5, 5)), ("1.0.0", 800, (5, 5))]
+    )
+    monkeypatch.setattr(
+        feed_coordinator, "async_get_clientsession", lambda _hass: github
+    )
+    responses = github._responses
+    checksum = next(
+        url for url in responses if "/v1.1.0/" in url and url.endswith(".apk.sha256")
+    )
+    entry = _entry(hass, hass_read_only_user.id)
+    with (
+        _panel(replace(CURRENT, version_code=800)),
+        patch(
+            "custom_components.panel_assistant.client.HaPaneldClient.async_get_status",
+            AsyncMock(return_value=replace(STATUS, install_capability="api")),
+        ),
+    ):
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done(wait_background_tasks=True)
+        state = hass.states.get(UPDATE_ENTITY)
+        assert state is not None
+        assert (state.state, state.attributes["latest_version"]) == ("on", "1.1.0")
+
+        if change == "bad-signature":
+            signature = f"{checksum}.sig"
+            responses[signature] = FakeResponse(200, b"x" * 256, URL(signature))
+        else:
+            status = 404 if change == "file-gone" else 503
+            responses[checksum] = FakeResponse(status, b"", URL(checksum))
+        if change == "no-longer-listed":
+            listed = next(
+                response.body
+                for url, response in responses.items()
+                if url.endswith("/tags/v1.0.0")
+            )
+            responses[str(_LATEST_RELEASE_URL)] = FakeResponse(
+                200, listed, _LATEST_RELEASE_URL
+            )
+            responses[str(_RECENT_RELEASES_URL)] = FakeResponse(
+                200, json.dumps([json.loads(listed)]).encode(), _RECENT_RELEASES_URL
+            )
+
+        # The next scheduled read.
+        catalogue = feed_coordinator.async_get_stable_release_coordinator(hass)
+        await catalogue.async_refresh()
+        await hass.async_block_till_done(wait_background_tasks=True)
+        assert catalogue.last_update_success
+        state = hass.states.get(UPDATE_ENTITY)
+        assert state is not None
+        assert state.state == ("on" if still_offered else "off")
+        if still_offered:
+            assert state.attributes["latest_version"] == "1.1.0"
+        assert await hass.config_entries.async_unload(entry.entry_id)

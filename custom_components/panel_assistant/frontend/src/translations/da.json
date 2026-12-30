@@ -118,6 +118,7 @@
     "updateRestart": "Genstart…",
     "updateRestartConfirm": "Vil du genstarte Home Assistant nu? Den er utilgængelig, mens den genstarter.",
     "updateRestartNow": "Genstart",
+    "updateRestarting": "Home Assistant is restarting…",
     "updateCancel": "Annuller",
     "updateRestartFailed": "Home Assistant genstartede ikke: {error}"
   },

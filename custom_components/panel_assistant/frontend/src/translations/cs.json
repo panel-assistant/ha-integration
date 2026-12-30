@@ -118,6 +118,7 @@
     "updateRestart": "Restartovat…",
     "updateRestartConfirm": "Restartovat Home Assistant nyní? Během restartu nebude dostupný.",
     "updateRestartNow": "Restartovat",
+    "updateRestarting": "Home Assistant is restarting…",
     "updateCancel": "Zrušit",
     "updateRestartFailed": "Home Assistant se nepodařilo restartovat: {error}"
   },

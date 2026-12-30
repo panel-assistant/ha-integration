@@ -118,6 +118,7 @@
     "updateRestart": "Neu starten…",
     "updateRestartConfirm": "Home Assistant jetzt neu starten? Während des Neustarts ist es nicht verfügbar.",
     "updateRestartNow": "Neu starten",
+    "updateRestarting": "Home Assistant is restarting…",
     "updateCancel": "Abbrechen",
     "updateRestartFailed": "Home Assistant konnte nicht neu gestartet werden: {error}"
   },

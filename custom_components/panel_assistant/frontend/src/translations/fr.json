@@ -118,6 +118,7 @@
     "updateRestart": "Redémarrer…",
     "updateRestartConfirm": "Redémarrer Home Assistant maintenant ? Il sera indisponible pendant le redémarrage.",
     "updateRestartNow": "Redémarrer",
+    "updateRestarting": "Home Assistant is restarting…",
     "updateCancel": "Annuler",
     "updateRestartFailed": "Home Assistant n’a pas redémarré : {error}"
   },
