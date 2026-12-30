@@ -909,7 +909,7 @@ export class PanelAssistantSidebar extends HTMLElement {
     else if (panel?.state === 'restarting') key = 'restarting';
     else if (panel?.state === 'unreachable') key = 'unreachableBody';
     else if (panel?.state === 'not_loaded') key = 'notLoadedBody';
-    else if (session?.state === 'failed') key = session.code === 'not_loaded' ? 'notLoadedBody' : 'failed';
+    else if (session?.state === 'failed') key = { not_loaded: 'notLoadedBody', panel_app_too_old: 'appTooOld', panel_app_too_new: 'appTooNew' }[session.code] ?? 'failed';
     else if (frame.dataset.ready !== 'true') opening = true;
     const showAll = key === ALL;
     if (showAll) {
@@ -919,7 +919,7 @@ export class PanelAssistantSidebar extends HTMLElement {
     root.querySelector('#empty-backups').hidden = key !== 'empty';
     const status = root.querySelector('#status');
     status.textContent = key === 'restarting' ? formatFrontendMessage(this.#messages.restarting, { reason: frontendMessages('sidebarReason', language)[panel.reason] }) : key ? this.#messages[key] : '';
-    const failure = ['unreachableBody', 'notLoadedBody', 'listFailed', 'failed', 'closed'].includes(key);
+    const failure = ['unreachableBody', 'notLoadedBody', 'appTooOld', 'appTooNew', 'listFailed', 'failed', 'closed'].includes(key);
     root.querySelector('#failure').hidden = !failure;
     const showEvidence = key === 'unreachableBody' || key === 'closed' ||
       (key === 'failed' && session?.code === 'panel_unavailable');
@@ -930,8 +930,8 @@ export class PanelAssistantSidebar extends HTMLElement {
     this.#report.render();
 
     root.querySelector('#failure-status').textContent = failure ? status.textContent : '';
-    root.querySelector('#next-step').textContent = failure ? this.#messages[{ unreachableBody: 'unreachableNext', notLoadedBody: 'notLoadedNext', listFailed: 'listFailedNext', failed: 'failedNext', closed: 'closedNext' }[key]] : '';
-    root.querySelector('#failure-pill').textContent = failure ? this.#messages[{ unreachableBody: 'pillUnreachable', notLoadedBody: 'pillNotLoaded', listFailed: 'pillNotLoaded', failed: 'pillRetrying', closed: 'pillClosed' }[key]] : '';
+    root.querySelector('#next-step').textContent = failure ? this.#messages[{ unreachableBody: 'unreachableNext', notLoadedBody: 'notLoadedNext', appTooOld: 'appTooOldNext', appTooNew: 'appTooNewNext', listFailed: 'listFailedNext', failed: 'failedNext', closed: 'closedNext' }[key]] : '';
+    root.querySelector('#failure-pill').textContent = failure ? this.#messages[{ unreachableBody: 'pillUnreachable', notLoadedBody: 'pillNotLoaded', appTooOld: 'pillUpdate', appTooNew: 'pillUpdate', listFailed: 'pillNotLoaded', failed: 'pillRetrying', closed: 'pillClosed' }[key]] : '';
     status.hidden = !key || failure || key === 'restarting';
     const loading = root.querySelector('#loading');
     const restarting = key === 'restarting';

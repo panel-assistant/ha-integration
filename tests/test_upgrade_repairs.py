@@ -232,6 +232,57 @@ async def test_an_older_panel_is_refused_and_told_it_needs_app_1_0_0_preview1(
         await hass.async_block_till_done()
 
 
+async def test_a_newer_panel_is_refused_and_told_to_update_panel_assistant(
+    hass: HomeAssistant, hass_read_only_user: Any, hass_ws_client: WsClientFactory
+) -> None:
+    """An app ahead of this Panel Assistant must not be told to update itself."""
+    entry = _entry(hass, hass_read_only_user.id)
+    issue_id = f"panel_app_too_old_{entry.entry_id}"
+    ws = await hass_ws_client(hass)
+
+    async def sidebar() -> str:
+        await ws.send_json_auto_id(
+            {
+                "type": "panel_assistant/embed_session",
+                "entry_id": entry.entry_id,
+                "language": "en",
+                "theme": "light",
+            }
+        )
+        return (await ws.receive_json())["error"]["code"]
+
+    await _set_up(hass, entry, replace(OLDER_APP, protocol=(6, 7)))
+
+    issue = _issue(hass, issue_id)
+    assert issue is not None
+    assert issue.translation_key == "panel_app_too_new"
+    assert_repair_links(issue)
+    assert {
+        "panel": "alpha",
+        "version": "0.9.11",
+        "updates_url": "/config/updates",
+    }.items() <= issue.translation_placeholders.items()
+    assert await sidebar() == "panel_app_too_new"
+
+    # The other side: one Repair at a time, always naming the side to update.
+    with _panel(replace(OLDER_APP, protocol=(4, 4))):
+        await entry.runtime_data.coordinator.async_refresh()
+        await hass.async_block_till_done()
+    issue = _issue(hass, issue_id)
+    assert issue is not None
+    assert issue.translation_key == "panel_app_too_old"
+    assert await sidebar() == "panel_app_too_old"
+
+    # A panel that could work here but holds no session is only unreachable, and
+    # one on the old app id is told what to do by its own Repair.
+    for health in (CURRENT, replace(OLDER_APP, package=None)):
+        with _panel(health):
+            await entry.runtime_data.coordinator.async_refresh()
+            await hass.async_block_till_done()
+        assert _issue(hass, issue_id) is None
+        assert await sidebar() == "panel_unavailable"
+
+
 async def test_a_panel_on_the_old_app_id_gets_only_its_refusal(
     hass: HomeAssistant, hass_read_only_user: Any
 ) -> None:

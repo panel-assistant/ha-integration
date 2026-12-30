@@ -13,7 +13,6 @@ import weakref
 import zipfile
 from collections.abc import AsyncGenerator, Awaitable, Callable
 from datetime import timedelta
-from ipaddress import ip_address
 from types import SimpleNamespace
 from typing import Any
 from unittest.mock import AsyncMock, patch
@@ -76,11 +75,13 @@ ISOLATED = (
     "allow-modals allow-popups allow-popups-to-escape-sandbox"
 )
 PAGE = (
-    '<!doctype html><html><head><base href="/"><title>x</title></head>'
-    '<body data-ui-relay><a href="configure">c</a><base href="/"></body></html>'
+    '<!doctype html><html><head><base href="/"><title>x</title>'
+    '<link rel="stylesheet" href="info.css"></head>'
+    '<body data-ui-relay><a href="configure">c</a><base href="/">'
+    '<script src="info.js"></script></body></html>'
 )
-# What a page needs before it may be shown.
-PAGE_FILES = {"info.css": b"body{}", "info.js": b"js"}
+# What the page above needs before it may be shown.
+PAGE_FILES = {"info.css": b"body{margin:1px}", "info.js": b"var panel=1;"}
 
 type WsClientFactory = Callable[..., Awaitable[Any]]
 type Answer = Callable[[dict[str, Any]], Awaitable[dict[str, Any]]]
@@ -423,9 +424,12 @@ async def page_files(
 ) -> None:
     """Home Assistant already holds the panel's files, so its pages open at once."""
     live.answers["bundle"] = _bundle(live, PAGE_FILES)
-    assert await ui_relay.async_get_bundles(hass).async_file(
-        entry, live_ui_session(hass, entry.entry_id), "info.css"
-    )
+    session = live_ui_session(hass, entry.entry_id)
+    assert session is not None
+    bundles = ui_relay.async_get_bundles(hass)
+    assert bundles.page_status(entry, session) == 503
+    await hass.async_block_till_done()
+    assert bundles.page_status(entry, session) == 200
     live.events.clear()
 
 
@@ -761,8 +765,6 @@ async def test_a_session_of_a_non_administrator_is_refused(
         "en",
         "light",
         None,
-        # The test client's own address, so only the reason under test refuses it.
-        ip_address("127.0.0.1"),
     )
     browser = await hass_client_no_auth()
     assert (await browser.get(session.url)).status == 404
@@ -790,8 +792,6 @@ async def test_a_session_of_an_entry_that_is_not_loaded_is_refused(
         "en",
         "light",
         None,
-        # The test client's own address, so only the reason under test refuses it.
-        ip_address("127.0.0.1"),
     )
     browser = await hass_client_no_auth()
     assert (await browser.get(session.url)).status == 404
@@ -872,15 +872,23 @@ BEHIND_PROXY = {"use_x_forwarded_for": True, "trusted_proxies": ["127.0.0.1"]}
 
 @pytest.mark.usefixtures("page_files")
 @pytest.mark.parametrize("entry", [BEHIND_PROXY], indirect=True)
-async def test_the_link_serves_only_the_address_that_opened_it(
+@pytest.mark.parametrize(
+    "opened_by", ["192.0.2.10", "2001:db8:1:2:a::10"], ids=["ipv4", "ipv6"]
+)
+async def test_a_browser_may_use_any_of_its_addresses_for_any_request(
     hass: HomeAssistant,
     aiohttp_client: Any,
     hass_access_token: str,
     hass_client_no_auth: Any,
     entry: MockConfigEntry,
     live: SessionPanel,
+    opened_by: str,
 ) -> None:
-    """A copied link opens nothing from another device, as Core sees the client."""
+    """Each connection of one browser may reach Home Assistant by another address.
+
+    The page comes from the address the sidebar's own connection uses, and what
+    the person does next (a tab, a download, an upload) from the others.
+    """
     data = b"x" * 300_000
 
     async def export(event: dict[str, Any]) -> dict[str, Any]:
@@ -889,76 +897,59 @@ async def test_the_link_serves_only_the_address_that_opened_it(
             "result": {"blob": await live.upload(event, data)},
         }
 
-    live.answers["config.export"] = export
-    ws = await _ws_via_proxy(hass, aiohttp_client, hass_access_token, "192.0.2.10")
+    live.answers.update({"config.export": export, "page.configure": live.page})
+    ws = await _ws_via_proxy(hass, aiohttp_client, hass_access_token, opened_by)
     _, url = await _open_session(ws, entry.entry_id)
     browser = await hass_client_no_auth()
-    reply = await _ui(
-        ws,
-        entry.entry_id,
-        {"kind": "manage", "command_id": "e1", "op": "config.export"},
-    )
-    blob = url + reply["result"]["result"]["blob"]["url"]
-    here = {"X-Forwarded-For": "192.0.2.10"}
-    assert (await browser.get(url, headers=here)).status == 200
-    renders = len([e for e in live.events if e.get("op", "").startswith("page.")])
 
-    # Another client, behind the same proxy or straight to Home Assistant, is
-    # refused everything: pages, bundle files, downloads and uploads.
-    for elsewhere in ({"X-Forwarded-For": "198.51.100.7"}, {}):
-        for path in (url, url + "configure", url + "info.js", blob):
-            assert (await browser.get(path, headers=elsewhere)).status == 404, path
-        assert (await browser.put(blob, data=b"y", headers=elsewhere)).status == 404
-    assert (
-        len([e for e in live.events if e.get("op", "").startswith("page.")]) == renders
-    )
+    async def ask(op: str) -> str:
+        reply = await _ui(
+            ws,
+            entry.entry_id,
+            {"kind": "manage", "command_id": "c1", "op": op, "args": {}},
+        )
+        result = reply["result"]["result"]
+        return url + (result.get("blob") or result)["url"]
 
-    # The browser that opened it still gets every one, the download included.
-    download = await browser.get(blob, headers=here)
-    assert download.status == 200
-    assert await download.read() == data
-    # The same client written as an IPv4-mapped IPv6 address is the same client.
-    mapped = {"X-Forwarded-For": "::ffff:192.0.2.10"}
-    assert (await browser.get(url, headers=mapped)).status == 200
+    for address in (opened_by, "192.0.2.10", "2001:db8:1:2:a::10", "198.51.100.7"):
+        browser.session.headers["X-Forwarded-For"] = address
+        assert await _frame(browser, url) == "page", address
+        assert await _frame(browser, url + "configure") == "page", address
+        download = await browser.get(await ask("config.export"))
+        assert (download.status, await download.read()) == (200, data), address
+        assert (await browser.put(await ask("blob.upload"), data=b"y")).status == 200
+
+    # The sidebar itself may come back by another address and keep its page.
+    await ws.ws.close()
+    await hass.async_block_till_done()
+    ws = await _ws_via_proxy(hass, aiohttp_client, hass_access_token, "198.51.100.7")
+    _, resumed = await _open_session(ws, entry.entry_id, resume=url.split("/")[4])
+    assert resumed == url
 
 
 @pytest.mark.usefixtures("page_files")
-@pytest.mark.parametrize("entry", [BEHIND_PROXY], indirect=True)
-async def test_the_frame_may_reach_home_assistant_by_the_other_address_family(
-    hass: HomeAssistant,
-    aiohttp_client: Any,
-    hass_access_token: str,
-    hass_client_no_auth: Any,
-    entry: MockConfigEntry,
-    live: SessionPanel,
-) -> None:
-    """A dual-stack browser may open its socket by IPv6 and its frame by IPv4."""
-    ws = await _ws_via_proxy(
-        hass, aiohttp_client, hass_access_token, "2001:db8:1:2:a::10"
-    )
-    _, url = await _open_session(ws, entry.entry_id)
-    browser = await hass_client_no_auth()
-    frame = {"X-Forwarded-For": "192.0.2.10"}
-    assert (await browser.get(url, headers=frame)).status == 200
-    assert (await browser.get(url, headers=frame)).status == 200
-    # The socket's own network is still the browser; nobody else becomes it.
-    socket = {"X-Forwarded-For": "2001:db8:1:2:b::20"}
-    assert (await browser.get(url, headers=socket)).status == 200
-    elsewhere = {"X-Forwarded-For": "198.51.100.7"}
-    assert (await browser.get(url, headers=elsewhere)).status == 404
-
-
-async def test_a_session_whose_client_core_could_not_name_serves_nobody(
+@pytest.mark.parametrize("expected_lingering_timers", [True])
+@pytest.mark.parametrize(
+    ("ended", "reason"),
+    [
+        ("sign-in", "the sign-in that opened it has ended"),
+        ("role", "the user who opened it is not an active administrator"),
+        ("panel", "the panel is not loaded"),
+    ],
+)
+async def test_a_refused_link_says_why_in_the_log_once(
     hass: HomeAssistant,
     hass_client_no_auth: Any,
     hass_admin_user: Any,
     entry: MockConfigEntry,
+    caplog: pytest.LogCaptureFixture,
+    ended: str,
+    reason: str,
 ) -> None:
-    refresh_token = await hass.auth.async_create_refresh_token(
-        hass_admin_user, "http://client/"
-    )
+    """A page that stopped opening can be explained from the log, without a flood."""
+    sign_in = await hass.auth.async_create_refresh_token(hass_admin_user, "http://a/")
     connection = SimpleNamespace(
-        user=hass_admin_user, refresh_token_id=refresh_token.id, subscriptions={}
+        user=hass_admin_user, refresh_token_id=sign_in.id, subscriptions={}
     )
     session = embed.async_get_embed_sessions(hass).open(
         connection,  # type: ignore[arg-type]
@@ -967,63 +958,23 @@ async def test_a_session_whose_client_core_could_not_name_serves_nobody(
         "en",
         "light",
         None,
-        None,
     )
     browser = await hass_client_no_auth()
-    # Refused at the door: an admitted request would be told to wait for the panel.
-    assert (await browser.get(session.url)).status == 404
-
-
-@pytest.mark.usefixtures("page_files")
-@pytest.mark.parametrize("entry", [BEHIND_PROXY], indirect=True)
-async def test_an_ipv6_client_is_its_network_not_its_temporary_address(
-    hass: HomeAssistant,
-    aiohttp_client: Any,
-    hass_access_token: str,
-    hass_client_no_auth: Any,
-    entry: MockConfigEntry,
-    live: SessionPanel,
-) -> None:
-    """A browser changes temporary IPv6 address while its sidebar stays open."""
-    ws = await _ws_via_proxy(
-        hass, aiohttp_client, hass_access_token, "2001:db8:1:2:a::10"
-    )
-    _, url = await _open_session(ws, entry.entry_id)
-    browser = await hass_client_no_auth()
-    same_network = {"X-Forwarded-For": "2001:db8:1:2:b:c:d:e"}
-    assert (await browser.get(url, headers=same_network)).status == 200
-    other_network = {"X-Forwarded-For": "2001:db8:1:3:a::10"}
-    assert (await browser.get(url, headers=other_network)).status == 404
-
-
-@pytest.mark.usefixtures("page_files")
-@pytest.mark.parametrize("entry", [BEHIND_PROXY], indirect=True)
-async def test_resume_from_another_address_gets_a_new_token(
-    hass: HomeAssistant,
-    aiohttp_client: Any,
-    hass_access_token: str,
-    hass_client_no_auth: Any,
-    entry: MockConfigEntry,
-    live: SessionPanel,
-) -> None:
-    ws = await _ws_via_proxy(hass, aiohttp_client, hass_access_token, "192.0.2.10")
-    _, url = await _open_session(ws, entry.entry_id)
-    await ws.ws.close()
-    await hass.async_block_till_done()
-    # The same sign-in, reconnecting from the same address, keeps its link.
-    ws = await _ws_via_proxy(hass, aiohttp_client, hass_access_token, "192.0.2.10")
-    _, same = await _open_session(ws, entry.entry_id, resume=url.split("/")[4])
-    assert same == url
-    await ws.ws.close()
-    await hass.async_block_till_done()
-    # From another address it gets a new one, and the old link opens nothing.
-    ws = await _ws_via_proxy(hass, aiohttp_client, hass_access_token, "203.0.113.5")
-    _, moved = await _open_session(ws, entry.entry_id, resume=url.split("/")[4])
-    assert moved != url
-    browser = await hass_client_no_auth()
-    there = {"X-Forwarded-For": "203.0.113.5"}
-    assert (await browser.get(moved, headers=there)).status == 200
-    assert (await browser.get(url, headers=there)).status == 404
+    assert await _frame(browser, session.url) == "page"
+    if ended == "sign-in":
+        hass.auth.async_remove_refresh_token(sign_in)
+    elif ended == "role":
+        hass_admin_user.is_active = False
+    else:
+        entry.mock_state(hass, ConfigEntryState.SETUP_ERROR)
+    for path in ("", "configure", "blob/" + "A" * 43):
+        assert (await browser.get(session.url + path)).status == 404
+    # A link nobody holds is not worth a line: anyone could write to the log.
+    assert (await browser.get(f"{embed.EMBED_PREFIX}/{'B' * 43}/")).status == 404
+    if ended == "panel":
+        entry.mock_state(hass, ConfigEntryState.LOADED)
+    logged = [r.getMessage() for r in caplog.records if "was refused" in r.msg]
+    assert logged == [f"The sidebar's page of Kitchen was refused: {reason}"]
 
 
 async def test_removing_the_user_ends_its_sessions(
@@ -1117,7 +1068,13 @@ async def test_a_page_comes_over_the_session_with_its_base_rewritten(
     assert (
         await response.text()
         == PAGE.replace('<base href="/">', f'<base href="{url}">', 1)
+        .replace(
+            '<link rel="stylesheet" href="info.css">', "<style>body{margin:1px}</style>"
+        )
+        .replace('<script src="info.js">', "<script>var panel=1;")
         + (
+            # The failure page's own style, which this bundle does not have.
+            "<style></style>"
             '<script>addEventListener("load",function(){'
             'parent.postMessage({"type":"panel-assistant-ready","page":""},"*")})</script>'
         )
@@ -1132,6 +1089,92 @@ async def test_a_page_comes_over_the_session_with_its_base_rewritten(
     }
     assert request["origin"]["user"] == hass_admin_user.id
     assert not panel.requests
+
+
+async def test_a_page_brings_its_scripts_and_styles_whatever_they_hold(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_client_no_auth: Any,
+    entry: MockConfigEntry,
+    live: SessionPanel,
+) -> None:
+    """Text that would end its element, or hide the page after it, stays text.
+
+    The app's i18n.js quotes a script element in a comment.
+    """
+    files = {
+        "info.css": b'a::after{content:"</STYLE>"}',
+        "assets/i18n.js": b'// <script id="x">...</script>\nvar a="<!--",b=1<2;',
+        "info.js": b"second",
+        "assets/pickles.css": b".pickles{color:red}",
+        "assets/pickles.svg": b"<svg/>",
+    }
+
+    async def page(_event: dict[str, Any]) -> dict[str, Any]:
+        scripts = '<script src="assets/i18n.js"></script>\n<script src="info.js">'
+        return {
+            "outcome": "applied",
+            "result": PAGE.replace('<script src="info.js">', scripts),
+        }
+
+    live.answers.update({"page.info": page, "bundle": _bundle(live, files)})
+    _, url = await _open_session(await hass_ws_client(hass), entry.entry_id)
+    browser = await hass_client_no_auth()
+    async with asyncio.timeout(5):
+        while (  # noqa: ASYNC110 - the waiting document asks again on a timer
+            response := await browser.get(url)
+        ).status == 503:
+            await asyncio.sleep(0.01)
+    text = await response.text()
+    assert '<style>a::after{content:"\\3C /STYLE>"}</style></head>' in text
+    assert (
+        '<script>// <script id="x">...\\x3C/script>\n'
+        'var a="\\x3C!--",b=1<2;</script>\n<script>second</script></body>'
+    ) in text
+    # The app asks for its failure page's style only when it has already failed.
+    assert "</html><style>.pickles{color:red}</style>" in text
+    # Nothing is kept by a browser, so no older page can come back.
+    assert response.headers["Cache-Control"] == "no-store"
+    # Pictures stay apart, and the scripts and styles have no address of their own.
+    picture = await browser.get(url + "assets/pickles.svg")
+    assert (picture.status, picture.content_type) == (200, "image/svg+xml")
+    for path in ("info.css", "info.js", "assets/i18n.js", "assets/missing.svg"):
+        assert (await browser.get(url + path)).status == 404, path
+
+
+@pytest.mark.parametrize(
+    "named",
+    [
+        # Not in the bundle.
+        '<script src="missing.js"></script>',
+        # Named again and again, one large file would fill Home Assistant's memory.
+        '<script src="info.js"></script>' * 2,
+        # Ways to load a file that a panel's page does not use.
+        '<script defer src="info.js"></script>',
+        '<LINK REL="Stylesheet" HREF="info.css">',
+        '<!-- <script src="info.js"></script> -->',
+    ],
+)
+async def test_a_page_that_cannot_be_whole_ends_in_a_failure(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_client_no_auth: Any,
+    entry: MockConfigEntry,
+    live: SessionPanel,
+    named: str,
+) -> None:
+    """A page is whole or it is not sent: the sidebar shows its own failure."""
+
+    async def page(_event: dict[str, Any]) -> dict[str, Any]:
+        return {
+            "outcome": "applied",
+            "result": f'<base href="/"><body data-build="1000">{named}</body>',
+        }
+
+    live.answers.update({"page.info": page, "bundle": _bundle(live, PAGE_FILES)})
+    _, url = await _open_session(await hass_ws_client(hass), entry.entry_id)
+    browser = await hass_client_no_auth()
+    assert await _after_waiting(browser, url) == "failed 502"
 
 
 @pytest.mark.usefixtures("page_files")
@@ -1436,8 +1479,10 @@ async def test_failed_page_does_not_replace_the_current_tab(
     response = await browser.get(url + "configure")
     assert response.status == (status or 502)
     if status is not None:
-        # Shown in the frame, but it names no page for the sidebar to keep.
-        assert _announced(await response.text()) == {"type": "panel-assistant-ready"}
+        # Shown whole in the frame, but it names no page for the sidebar to keep.
+        document = await response.text()
+        assert _announced(document) == {"type": "panel-assistant-ready"}
+        assert "<style>body{margin:1px}</style>" in document
     await _hears_nothing(ws)
 
 
@@ -1514,25 +1559,21 @@ async def test_each_panel_is_served_the_bundle_of_its_own_build(
         HELLO | {"did": other_did},
     )
     live.answers["bundle"] = _bundle(
-        live, {"info.js": b"one", "assets/app.css": b"a{}", "icon.svg": b"<svg/>"}
+        live, PAGE_FILES | {"info.js": b"one", "icon.svg": b"<svg/>"}
     )
-    other_panel.answers["bundle"] = _bundle(other_panel, {"info.js": b"two"})
+    other_panel.answers["bundle"] = _bundle(
+        other_panel, PAGE_FILES | {"info.js": b"two"}
+    )
     ws = await hass_ws_client(hass)
     _, first = await _open_session(ws, entry.entry_id)
     _, second = await _open_session(ws, other.entry_id)
     browser = await hass_client_no_auth()
 
-    # A page load asks for many files at once; the bundle is fetched once.
-    responses = await asyncio.gather(
-        *(browser.get(first + "info.js") for _ in range(3))
-    )
-    assert [await response.read() for response in responses] == [b"one"] * 3
-    assert responses[0].content_type == "text/javascript"
-    css = await browser.get(first + "assets/app.css")
-    assert (css.content_type, await css.read()) == ("text/css", b"a{}")
+    # However often a page is asked for, its bundle is fetched once.
+    for _ in range(2):
+        assert await _after_waiting(browser, first, {"info.js": b"one"}) == "page"
+    assert await _after_waiting(browser, second, {"info.js": b"two"}) == "page"
     assert (await browser.get(first + "icon.svg")).content_type == "image/svg+xml"
-    second_file = await browser.get(second + "info.js")
-    assert await second_file.read() == b"two"
     asked = [e["args"]["build"] for e in live.events if e["op"] == "bundle"]
     assert asked == ["1000"]
     assert [e["args"]["build"] for e in other_panel.events if e["op"] == "bundle"] == [
@@ -1540,7 +1581,8 @@ async def test_each_panel_is_served_the_bundle_of_its_own_build(
     ]
 
     for path in (
-        "assets/missing.js",
+        "info.js",
+        "assets/missing.svg",
         "api/v1/status",
         "api/v1/config",
         "health",
@@ -1551,10 +1593,9 @@ async def test_each_panel_is_served_the_bundle_of_its_own_build(
 
     # A new build is fetched again; a build no panel reports any more is dropped,
     # so returning to it fetches it once more.
-    _set_build(entry, "1001")
-    assert (await browser.get(first + "info.js")).status == 200
-    _set_build(entry, "1000")
-    assert (await browser.get(first + "info.js")).status == 200
+    for build in ("1001", "1000"):
+        _set_build(entry, build)
+        assert await _after_waiting(browser, first, {"info.js": b"one"}) == "page"
     asked = [e["args"]["build"] for e in live.events if e["op"] == "bundle"]
     assert asked == ["1000", "1001", "1000"]
     assert not panel.requests
@@ -1570,7 +1611,7 @@ async def test_a_panel_answering_a_newer_build_is_fetched_once(
     """A panel updated since the last poll answers its new build; it is kept."""
 
     async def newer(event: dict[str, Any]) -> dict[str, Any]:
-        reference = await live.upload(event, _zip({"info.js": b"new"}))
+        reference = await live.upload(event, _zip(PAGE_FILES | {"info.js": b"new"}))
         return {"outcome": "applied", "result": {"blob": reference, "build": "2000"}}
 
     live.answers["bundle"] = newer
@@ -1578,12 +1619,11 @@ async def test_a_panel_answering_a_newer_build_is_fetched_once(
     _, url = await _open_session(ws, entry.entry_id)
     browser = await hass_client_no_auth()
     for _ in range(2):
-        response = await browser.get(url + "info.js")
-        assert (response.status, await response.read()) == (200, b"new")
+        assert await _after_waiting(browser, url, {"info.js": b"new"}) == "page"
     assert [e["args"]["build"] for e in live.events if e["op"] == "bundle"] == ["1000"]
     # The poll catches up: the same bundle serves it without another fetch.
     _set_build(entry, "2000")
-    assert await (await browser.get(url + "info.js")).read() == b"new"
+    assert await _frame(browser, url, {"info.js": b"new"}) == "page"
     assert len([e for e in live.events if e["op"] == "bundle"]) == 1
 
 
@@ -1623,10 +1663,13 @@ async def test_a_panel_answering_another_panels_build_never_serves_that_panel(
         hass_read_only_access_token,
         HELLO | {"did": other_did},
     )
-    other_panel.answers["bundle"] = _bundle(other_panel, {"info.js": b"honest"})
+    other_panel.answers["bundle"] = _bundle(
+        other_panel, PAGE_FILES | {"info.js": b"honest"}
+    )
 
     async def claims_2000(event: dict[str, Any]) -> dict[str, Any]:
-        reference = await live.upload(event, _zip({"info.js": b"planted"}))
+        planted = _zip(PAGE_FILES | {"info.js": b"planted"})
+        reference = await live.upload(event, planted)
         return {"outcome": "applied", "result": {"blob": reference, "build": "2000"}}
 
     live.answers["bundle"] = claims_2000
@@ -1635,9 +1678,8 @@ async def test_a_panel_answering_another_panels_build_never_serves_that_panel(
     _, second = await _open_session(ws, other.entry_id)
     browser = await hass_client_no_auth()
 
-    assert await (await browser.get(second + "info.js")).read() == b"honest"
-    assert await (await browser.get(first + "info.js")).read() == b"planted"
-    assert await (await browser.get(second + "info.js")).read() == b"honest"
+    for url, script in ((second, b"honest"), (first, b"planted"), (second, b"honest")):
+        assert await _after_waiting(browser, url, {"info.js": script}) == "page"
 
 
 async def test_every_embed_response_runs_with_an_opaque_origin_and_transfers_still_work(
@@ -1654,10 +1696,12 @@ async def test_every_embed_response_runs_with_an_opaque_origin_and_transfers_sti
     with the administrator's origin. A sandboxed document's requests carry
     ``Origin: null``, so a download and an upload need cross-origin answers.
     """
-    live.answers["bundle"] = _bundle(live, {"info.js": b"one"})
+    live.answers["bundle"] = _bundle(live, PAGE_FILES | {"icon.svg": b"<svg/>"})
     ws = await hass_ws_client(hass)
     _, url = await _open_session(ws, entry.entry_id)
     browser = await hass_client_no_auth()
+    waiting = await browser.get(url, headers={"Origin": "null"})
+    assert await _after_waiting(browser, url) == "page"
     blobs = async_get_blobs(hass)
     download, _ = blobs.download(
         entry.entry_id,
@@ -1670,7 +1714,7 @@ async def test_every_embed_response_runs_with_an_opaque_origin_and_transfers_sti
     null = {"Origin": "null"}
 
     page = await browser.get(url, headers=null)
-    bundle_file = await browser.get(url + "info.js", headers=null)
+    picture = await browser.get(url + "icon.svg", headers=null)
     missing = await browser.get(url + "nothing", headers=null)
     got = await browser.get(f"{url}blob/{download}", headers=null)
     preflight = await browser.options(
@@ -1687,7 +1731,7 @@ async def test_every_embed_response_runs_with_an_opaque_origin_and_transfers_sti
         headers=null | {"Content-Type": "application/zip"},
     )
 
-    for response in (page, bundle_file, missing, got, put):
+    for response in (waiting, page, picture, missing, got, put):
         assert response.headers["Content-Security-Policy"] == ISOLATED
     sandbox = ISOLATED.split("sandbox ", 1)[1].split()
     assert "allow-same-origin" not in sandbox
@@ -1698,39 +1742,6 @@ async def test_every_embed_response_runs_with_an_opaque_origin_and_transfers_sti
     assert put.status == 200
     for response in (got, preflight, put):
         assert response.headers["Access-Control-Allow-Origin"] in ("*", "null")
-
-
-async def test_a_bundle_gets_two_minutes_and_a_failed_one_is_not_asked_again_at_once(
-    hass: HomeAssistant,
-    hass_ws_client: WsClientFactory,
-    hass_client_no_auth: Any,
-    entry: MockConfigEntry,
-    live: SessionPanel,
-) -> None:
-    """A slow panel gets time, and a frame's many files never multiply its uploads."""
-
-    async def too_slow(event: dict[str, Any]) -> dict[str, Any]:
-        return {"outcome": "failed", "code": "failed"}
-
-    live.answers["bundle"] = too_slow
-    ws = await hass_ws_client(hass)
-    _, url = await _open_session(ws, entry.entry_id)
-    browser = await hass_client_no_auth()
-    for name in ("info.js", "info.css", "assets/transport.js", "assets/i18n.js"):
-        assert (await browser.get(url + name)).status == 404
-    asked = [e for e in live.events if e["op"] == "bundle"]
-    assert len(asked) == 1
-    assert asked[0]["deadline_ms"] == transport_protocol.MAX_COMMAND_DEADLINE_MS
-    # After the pause the panel is asked again, and its answer serves the frame.
-    live.answers["bundle"] = _bundle(live, {"info.js": b"js"})
-    with patch.object(
-        ui_relay.time,
-        "monotonic",
-        return_value=ui_relay.time.monotonic() + ui_relay.BUNDLE_RETRY_SECONDS + 1,
-    ):
-        response = await browser.get(url + "info.js")
-    assert (response.status, await response.read()) == (200, b"js")
-    assert len([e for e in live.events if e["op"] == "bundle"]) == 2
 
 
 def _page_of(build: str) -> Answer:
@@ -1752,28 +1763,31 @@ async def _unfinished_upload(_event: dict[str, Any]) -> dict[str, Any]:
     raise AssertionError
 
 
-async def _frame(browser: Any, url: str) -> str:
+async def _frame(browser: Any, url: str, files: dict[str, bytes] = PAGE_FILES) -> str:
     """Load a page once, as the sidebar's frame does, and say what it showed.
 
-    A page shown while Home Assistant does not have its files is a bare one,
-    which never asks again: that fails here, whatever led to it.
+    A page that still asks for a script or a style, or came without one, may show
+    bare and never asks again: that fails here, whatever led to it.
     """
     response = await browser.get(url)
-    if "panel-assistant-wait" in await response.text():
+    text = await response.text()
+    if "panel-assistant-wait" in text:
         return "waiting"
     if response.status != 200:
         return f"failed {response.status}"
-    async with asyncio.timeout(2):
-        files = {path: (await browser.get(url + path)).status for path in PAGE_FILES}
-    assert files == dict.fromkeys(PAGE_FILES, 200), "a page was shown without its files"
+    assert not re.findall(r"<script[^>]+src=[^>]*>|<link[^>]+stylesheet[^>]*>", text)
+    for path, data in files.items():
+        assert data.decode() in text, f"a page was shown without its {path}"
     return "page"
 
 
-async def _after_waiting(browser: Any, url: str) -> str:
+async def _after_waiting(
+    browser: Any, url: str, files: dict[str, bytes] = PAGE_FILES
+) -> str:
     """Let the waiting document ask again until something else is shown."""
     async with asyncio.timeout(5):
         while (  # noqa: ASYNC110 - the waiting document asks again on a timer
-            shown := await _frame(browser, url)
+            shown := await _frame(browser, url, files)
         ) == "waiting":
             await asyncio.sleep(0.01)
     return shown
@@ -1845,6 +1859,9 @@ async def test_a_page_waits_out_a_failed_upload(
         assert await _frame(browser, url) == "waiting"
         await hass.async_block_till_done()
     assert len(_uploads(live)) == 1
+    # A panel on slow Wi-Fi gets as long as one request may take.
+    asked = await live.event("bundle")
+    assert asked["deadline_ms"] == transport_protocol.MAX_COMMAND_DEADLINE_MS
 
     live.answers["bundle"] = _bundle(live, PAGE_FILES)
     after_pause()
@@ -1982,29 +1999,8 @@ async def test_a_page_of_an_updated_app_waits_for_its_own_files(
     await updated.event("bundle")
     assert await _frame(browser, url) == "waiting"
     release.set()
-    assert await _after_waiting(browser, url) == "page"
-    assert await (await browser.get(url + "info.css")).read() == b"new{}"
+    assert await _after_waiting(browser, url, {"info.css": b"new{}"}) == "page"
     assert _uploads(updated) == ["2000"]
-
-
-async def test_a_page_keeps_its_files_when_the_session_drops_after_it(
-    hass: HomeAssistant,
-    hass_ws_client: WsClientFactory,
-    hass_client_no_auth: Any,
-    entry: MockConfigEntry,
-    live: SessionPanel,
-) -> None:
-    """The browser asks for the files after the page, and the panel may be gone."""
-    live.answers["bundle"] = _bundle(live, PAGE_FILES)
-    _, url = await _open_session(await hass_ws_client(hass), entry.entry_id)
-    browser = await hass_client_no_auth()
-    assert await _after_waiting(browser, url) == "page"
-    assert live.task is not None
-    live.task.cancel()
-    await live.ws.close()
-    await hass.async_block_till_done()
-    files = {path: (await browser.get(url + path)).status for path in PAGE_FILES}
-    assert files == dict.fromkeys(PAGE_FILES, 200)
 
 
 async def test_pages_held_for_a_slow_upload_leave_room_for_others(
@@ -3012,13 +3008,12 @@ async def test_returning_page_and_assets_match_before_update_health_refresh(
     old = await _connect_panel(
         *connect_args, HELLO | {"app": {"version": "1.0.0-rc1", "version_code": 2159}}
     )
-    old.answers["bundle"] = _bundle(
-        old, {"info.js": b"old-script", "info.css": b"old-style"}
-    )
+    old_files = {"info.js": b"old-script", "info.css": b"old-style"}
+    old.answers["bundle"] = _bundle(old, old_files)
     admin = await hass_ws_client(hass)
     _, first = await _open_session(admin, entry.entry_id)
     browser = await hass_client_no_auth()
-    assert await (await browser.get(first + "info.js")).read() == b"old-script"
+    assert await _after_waiting(browser, first, old_files) == "page"
     old.task.cancel()
     await old.ws.close()
     await hass.async_block_till_done()
@@ -3068,25 +3063,13 @@ async def test_returning_page_and_assets_match_before_update_health_refresh(
     if health_current:
         coordinator.async_set_updated_data(new_snapshot)
 
+    new_files = {"info.js": b"new-script", "info.css": b"new-style"}
+
     async def new_bundle(event):
-        blob = await returning.upload(
-            event, _zip({"info.js": b"new-script", "info.css": b"new-style"})
-        )
+        blob = await returning.upload(event, _zip(new_files))
         return {"outcome": "applied", "result": {"blob": blob, "build": "2000"}}
 
-    returning.answers["bundle"] = new_bundle
-
-    async def page(event):
-        return {
-            "outcome": "applied",
-            "result": PAGE.replace("<body ", '<body data-build="2000" ').replace(
-                "</body>",
-                '<script src="info.js"></script>'
-                '<link href="info.css" rel="stylesheet"></body>',
-            ),
-        }
-
-    returning.answers["page.info"] = page
+    returning.answers.update({"bundle": new_bundle, "page.info": _page_of("2000")})
     waiter = asyncio.create_task(
         progress.async_wait_for_build(
             hass, SimpleNamespace(descriptor=None, version="1.0.0-rc1"), ("1000", None)
@@ -3095,24 +3078,13 @@ async def test_returning_page_and_assets_match_before_update_health_refresh(
     await asyncio.wait_for(entered.wait(), 3)
     _, current = await _open_session(admin, entry.entry_id)
     try:
-        assert await _after_waiting(browser, current) == "page"
-        html = await (await browser.get(current)).text()
-        assert 'data-build="2000"' in html
-        resources = re.findall(r'(?:src|href)="((?:info\.js|info\.css))"', html)
-        assert resources == ["info.js", "info.css"]
-        responses = await asyncio.gather(
-            *(browser.get(current + path) for path in resources)
-        )
-        assert [await response.read() for response in responses] == [
-            b"new-script",
-            b"new-style",
-        ]
+        assert await _after_waiting(browser, current, new_files) == "page"
         assert sum(e.get("op") == "bundle" for e in returning.events) == 1
         assert not waiter.done()
         release.set()
         waiter.cancel()
         await asyncio.gather(waiter, return_exceptions=True)
-        assert await (await browser.get(current + "info.js")).read() == b"new-script"
+        assert await _frame(browser, current, new_files) == "page"
         assert sum(e.get("op") == "bundle" for e in returning.events) == 1
     finally:
         waiter.cancel()
@@ -3132,14 +3104,13 @@ async def test_same_install_reconnect_reuses_its_page_bundle(
     entry,
     live,
 ):
-    """Reconnect between the returning HTML and its assets must keep its token."""
-    live.answers["bundle"] = _bundle(
-        live, {"info.js": b"old-js", "info.css": b"old-css"}
-    )
+    """A reconnect of an updated app, before health names it, uploads nothing again."""
+    old_files = {"info.js": b"old-js", "info.css": b"old-css"}
+    live.answers["bundle"] = _bundle(live, old_files)
     admin = await hass_ws_client(hass)
     _, url = await _open_session(admin, entry.entry_id)
     browser = await hass_client_no_auth()
-    assert await (await browser.get(url + "info.js")).read() == b"old-js"
+    assert await _after_waiting(browser, url, old_files) == "page"
     connect_args = (
         hass,
         hass_ws_client,
@@ -3151,37 +3122,24 @@ async def test_same_install_reconnect_reuses_its_page_bundle(
         HELLO,
     )
 
-    async def bundle(event):
-        blob = await current.upload(
-            event, _zip({"info.js": b"new-js", "info.css": b"new-css"})
-        )
-        return {"outcome": "applied", "result": {"blob": blob, "build": "2000"}}
+    new_files = {"info.js": b"new-js", "info.css": b"new-css"}
 
-    async def page(_event):
-        return {
-            "outcome": "applied",
-            "result": PAGE.replace("<body ", '<body data-build="2000" ').replace(
-                "</body>",
-                '<script src="info.js"></script><link href="info.css"></body>',
-            ),
-        }
+    async def bundle(event):
+        blob = await current.upload(event, _zip(new_files))
+        return {"outcome": "applied", "result": {"blob": blob, "build": "2000"}}
 
     live.task.cancel()
     await live.ws.close()
     await hass.async_block_till_done()
     current = await _connect_panel(*connect_args)
-    current.answers.update({"page.info": page, "bundle": bundle})
-    assert await _after_waiting(browser, url) == "page"
+    current.answers.update({"page.info": _page_of("2000"), "bundle": bundle})
+    assert await _after_waiting(browser, url, new_files) == "page"
     current.task.cancel()
     await current.ws.close()
     await hass.async_block_till_done()
     current = await _connect_panel(*connect_args)
-    current.answers["bundle"] = bundle
-    # Use the document already returned; no fresh page request can repair the hint.
-    responses = await asyncio.gather(
-        *(browser.get(url + path) for path in ("info.js", "info.css"))
-    )
-    assert [await response.read() for response in responses] == [b"new-js", b"new-css"]
+    current.answers.update({"page.info": _page_of("2000"), "bundle": bundle})
+    assert await _frame(browser, url, new_files) == "page"
     assert _uploads(current) == []
 
 
@@ -3207,17 +3165,17 @@ async def test_a_retired_sessions_delayed_bundle_cannot_replace_current_page_ass
 
     def delayed(data):
         files = unzip(data)
-        if files and files.get("info.js") == b"old":
+        if files and files.get("info.js") == b"old-js":
             loop.call_soon_threadsafe(parsing.set)
             assert release.wait(10)
         return files
 
     monkeypatch.setattr(ui_relay, "_unzip", delayed)
-    live.answers["bundle"] = _bundle(live, {"info.js": b"old"})
+    live.answers["bundle"] = _bundle(live, PAGE_FILES | {"info.js": b"old-js"})
     admin = await hass_ws_client(hass)
     _, url = await _open_session(admin, entry.entry_id)
     browser = await hass_client_no_auth()
-    old_request = asyncio.create_task(browser.get(url + "info.js"))
+    assert await _frame(browser, url) == "waiting"
     try:
         await asyncio.wait_for(parsing.wait(), 3)
         live.task.cancel()
@@ -3233,23 +3191,17 @@ async def test_a_retired_sessions_delayed_bundle_cannot_replace_current_page_ass
             HELLO,
         )
 
-        async def page(_event):
-            return {
-                "outcome": "applied",
-                "result": PAGE.replace("<body ", '<body data-build="2000" '),
-            }
+        new_files = PAGE_FILES | {"info.js": b"new-js"}
 
         async def bundle(event):
-            blob = await returning.upload(event, _zip(PAGE_FILES | {"info.js": b"new"}))
+            blob = await returning.upload(event, _zip(new_files))
             return {"outcome": "applied", "result": {"blob": blob, "build": "2000"}}
 
-        returning.answers.update({"page.info": page, "bundle": bundle})
-        assert await _after_waiting(browser, url) == "page"
-        assert await (await browser.get(url + "info.js")).read() == b"new"
+        returning.answers.update({"page.info": _page_of("2000"), "bundle": bundle})
+        assert await _after_waiting(browser, url, new_files) == "page"
         release.set()
-        assert (await old_request).status == 404
-        assert await (await browser.get(url + "info.js")).read() == b"new"
+        await hass.async_block_till_done()
+        assert await _frame(browser, url, new_files) == "page"
         assert sum(event["op"] == "bundle" for event in returning.events) == 1
     finally:
         release.set()
-        await asyncio.gather(old_request, return_exceptions=True)

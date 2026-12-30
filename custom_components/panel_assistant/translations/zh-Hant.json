@@ -1399,6 +1399,10 @@
       "title": "{panel} 需要應用程式 {required_version}",
       "description": "如果 {panel} 上的儀表板仍可使用，可以讓它繼續顯示。請在需要透過 Home Assistant 查看或控制面板之前更新應用程式。\n\n應用程式版本 {version} 無法使用此版本的 Panel Assistant 所需的連線。\n\n1. 開啟[更新]({updates_url})，如果此面板有可用更新，請安裝。\n2. 等待面板重新連線。"
     },
+    "panel_app_too_new": {
+      "title": "{panel} needs a newer Panel Assistant",
+      "description": "If the dashboard on {panel} still works, you can leave it up, but update Panel Assistant before you rely on Home Assistant to see or control the panel.\n\nThis version of Panel Assistant cannot use the connection app {version} requires.\n\n1. Open [Updates]({updates_url}) and install the Panel Assistant update, if one is offered.\n2. Restart Home Assistant.\n3. Wait for the panel to reconnect."
+    },
     "old_app_needs_090": {
       "title": "{panel} 仍在執行舊版應用程式",
       "description": "如果 {panel} 的儀表板仍可正常運作，您可以繼續使用，等到需要透過 Panel Assistant 管理面板時再處理此問題。\n\n只要 {panel} 仍在執行舊版 ha-paneld 應用程式，Panel Assistant 就無法在該面板上進行安裝或更新。\n\n修復步驟：\n1. 依照[安全復原步驟]({recovery_url})操作：從舊版應用程式的安裝頁面匯出設定。如果舊版應用程式為 0.9.8 或更新版本，請開啟此面板的**設定**選單，選擇**從此面板移除**。這會解除安裝舊版應用程式，並從 Home Assistant 刪除此面板。如果版本更舊，或移除作業因錯誤而中止，請參閱復原步驟中提供的另一種方法。\n2. 使用目前版本的 Panel Assistant 新增面板。在面板的設定頁面完成設定，然後在 Home Assistant 中提交表單。\n3. 在新版應用程式的安裝頁面匯入設定，套用前請先檢查變更。接著重新登入 Home Assistant：在新版應用程式的連線設定中，重新連結瀏覽器的 Home Assistant 登入工作階段。\n\n如果您曾透過舊版應用程式的安裝頁面減少原廠應用程式的干擾，請在解除安裝前先到該頁面還原主畫面。請讓網路 ADB 保持啟用，並使用連接埠 5555，以便安裝新版應用程式。MQTT 設定不會移轉。舊版預設值可能會覆寫新版預設值，完成後請檢查應用程式設定中的語音助理和實體篩選器。"
