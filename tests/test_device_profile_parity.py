@@ -54,7 +54,7 @@ EXPECTED_SUPPLIED_SHA256: dict[str, str] = {
         "2ea15bb298b4533cafa1cf96c9a58c26112499d88d77bb1117348a3cc5d3e411"
     ),
     "nspanel-pro-gen2.yaml": (
-        "ce93d84541a3b9d62a0d4bac6a247123c248666b6e83d0d608b32315c600921d"
+        "4c46439a226e8123b2eaa827208ae59db178683ba8863fbb4f0ba1d34332ce16"
     ),
     "nspanel-pro.yaml": (
         "229515a941c6c7531daa0a69b24c27cf206a41b510523e2237d0f830f6335843"
