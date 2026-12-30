@@ -1187,7 +1187,7 @@ async def test_stage_503_refusal_reports_one_named_actionable_error(
         await entity.async_install(None, False)
 
     assert "Example panel" in str(error.value)
-    assert "Install tab" in str(error.value)
+    assert "Ask the developer" in str(error.value)
     assert isinstance(error.value, HTTPBadRequest)
     _assert_translated(error.value, "update_rejected")
     assert error.value.translation_placeholders == {"panel": "Example panel"}

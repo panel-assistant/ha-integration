@@ -160,6 +160,7 @@ def async_evaluate_not_signed_in(hass: HomeAssistant, entry: ConfigEntry) -> Non
             translation_key=key,
             learn_more_url=help_url("repair", issue=key),
             translation_placeholders={
+                "learn_more_url": help_url("repair", issue=key),
                 "panel": panel_display_name(hass, entry),
                 "panel_connection": f"{panel_page}configure#cfg-ha_url",
             },
@@ -188,7 +189,9 @@ def async_evaluate_not_signed_in(hass: HomeAssistant, entry: ConfigEntry) -> Non
                 translation_placeholders={
                     "panel": panel_display_name(hass, entry),
                     "home_assistant": trying,
-                    "releases_url": help_url("release-notes"),
+                    "learn_more_url": help_url(
+                        "repair", issue=ISSUE_TLS_1_3_APP_UPDATE_REQUIRED
+                    ),
                 },
                 data={"entry_id": entry.entry_id},
             )

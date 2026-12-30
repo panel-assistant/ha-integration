@@ -875,7 +875,7 @@ async def test_adb_package_manager_refusal_reports_panel_action(
 
     assert caught.value.translation_domain == DOMAIN
     assert caught.value.translation_key == "update_rejected"
-    assert "Install tab" in str(caught.value)
+    assert "Ask the developer" in str(caught.value)
     route.client.async_backup_panel.assert_awaited_once()
     route.adb_install.assert_awaited_once()
     route.launch.assert_not_awaited()

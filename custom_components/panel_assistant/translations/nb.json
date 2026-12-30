@@ -217,7 +217,7 @@
       "replacement_busy": "Home Assistant lagrer fortsatt den siste endringen på det gamle panelet, eller en oppdatering av panelet pågår. Vent ett minutt og velg deretter Send inn."
     },
     "abort": {
-      "old_app_installed": "This panel still runs the old ha-paneld app. Follow the [safe recovery steps]({old_app_help_url}): uninstall the old app, remove its existing Panel Assistant entry if present, then add it with the current Panel Assistant. Finish the panel's setup and select Submit in Home Assistant. Settings do not carry across from the old app.",
+      "old_app_installed": "This panel still runs the old ha-paneld app. Follow the [safe recovery steps]({old_app_help_url}) to replace it. Do not uninstall the old app first: the panel could be left without a home screen. Settings do not carry across from the old app.",
       "already_configured": "Dette panelet er allerede lagt til i Home Assistant. Hvis det ikke fungerer, sjekker du at det er slått på og koblet til nettverket ditt. Se deretter etter en melding om panelet under Innstillinger → System → Reparasjoner.",
       "reinstall_successful": "Appen ble installert på nytt. Dette panelet beholder Home Assistant-historikken og innstillingene sine.",
       "usb_installed": "Panel Assistant er installert, og panelet er lagt til i Home Assistant. Fullfør oppsettet av panelet i vinduet du åpnet for installasjonen.",
@@ -1732,7 +1732,7 @@
           },
           "init": {
             "title": "Bekreft brukeren for panelet",
-            "description": "You can leave this request alone if the controls for {panel} in Home Assistant still work, but the account asking to connect needs an administrator’s approval.\n\n1. Choose the option to review and confirm to see which account is asking.\n2. Confirm only if you recognise the account and set it up for this panel.\n3. If something looks wrong, close the request or select **Ask the developer**.\n\n[Learn more]({learn_more_url})",
+            "description": "You can leave this request alone if the controls for {panel} in Home Assistant still work, but the account asking to connect needs an administrator’s approval.\n\n1. Choose the option to review and confirm to see which account is asking.\n2. Confirm only if you recognise the account and set it up for this panel.\n3. If something looks wrong, close the request or use the option to ask the developer.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "confirm_bind": "Kontroller og bekreft",
               "confirm_rebind": "Kontroller og bekreft",
@@ -1925,7 +1925,7 @@
         "step": {
           "init": {
             "title": "Kontroller installasjonen på panelet",
-            "description": "The panel keeps its existing apps, so installing Panel Assistant can wait until you need it.\n\nHome Assistant stopped before installation because a check on the panel failed.\n\n1. Check that this is the panel you meant to install on.\n2. Select **Ask the developer**, then **Manual**, and look for the check that stopped installation. If the report does not tell you what to do, select **Ask the developer**, then **Automatic**, to ask for help.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
+            "description": "The panel keeps its existing apps, so installing Panel Assistant can wait until you need it.\n\nHome Assistant stopped before installation because a check on the panel failed.\n\n1. Check that this is the panel you meant to install on.\n2. Use the option to ask the developer, then **Manual**, and look for the check that stopped installation. If the report does not tell you what to do, go back and use **Automatic** to ask for help.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Prøv på nytt",
               "support": "Spør utvikleren",
@@ -2103,12 +2103,12 @@
       }
     },
     "installer_failure_install_failed": {
-      "title": "Panel Assistant was not installed on {panel}",
+      "title": "The installation on {panel} did not complete",
       "fix_flow": {
         "step": {
           "init": {
             "title": "Kontroller installasjonen på panelet",
-            "description": "If the panel still shows your previous screen, you can keep using it and leave this installation error until convenient.\n\nThe Panel Assistant installation did not complete.{install_guidance}\n\n1. If no cause is given above, check the panel's screen for an installation message and its Android storage settings for free space.\n2. Select **Ask the developer**, then **Manual**, to see what Home Assistant recorded. If it does not explain what to do next, select **Ask the developer**, then **Automatic**, to ask for help.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
+            "description": "If the panel still shows your previous screen, you can keep using it and leave this installation error until convenient.\n\nThe Panel Assistant installation did not complete.{install_guidance}\n\n1. If no cause is given above, check the panel's screen for an installation message and its Android storage settings for free space.\n2. Use the option to ask the developer, then **Manual**, to see what Home Assistant recorded. If it does not explain what to do next, go back and use **Automatic** to ask for help.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Prøv på nytt",
               "support": "Spør utvikleren",
@@ -2169,7 +2169,7 @@
         "step": {
           "init": {
             "title": "Kontroller installasjonen på panelet",
-            "description": "If the panel still shows your dashboard, you can keep using it and leave this Repair until convenient.\n\nPanel Assistant was installed, but Home Assistant could not start it.\n\n1. If the panel has an app list, open Panel Assistant from it.\n2. Choose the retry option here. If the retry fails, select **Ask the developer**.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
+            "description": "If the panel still shows your dashboard, you can keep using it and leave this Repair until convenient.\n\nPanel Assistant was installed, but Home Assistant could not start it.\n\n1. If the panel has an app list, open Panel Assistant from it.\n2. Choose the retry option here. If the retry fails, use the option to ask the developer.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
             "menu_options": {
               "retry": "Prøv på nytt",
               "support": "Spør utvikleren",
@@ -2879,7 +2879,7 @@
           "retry_cannot_prove_safe": "Home Assistant kunne ikke sjekke alt som trengs for å prøve på nytt på en trygg måte. Sjekk at panelet er slått på og koblet til nettverket ditt, og at Home Assistant har tilgang til internett. Prøv deretter på nytt.",
           "retry_update_unavailable": "Funksjonen for å oppdatere panelet er utilgjengelig, så ingen oppdatering ble sendt. Sjekk at panelet er på og koblet til nettverket ditt, og prøv igjen. Hvis meldingen vises igjen, åpner du Panel Assistant under Innstillinger → Enheter og tjenester og laster inn dette panelet på nytt.",
           "retry_finalization": "Appen er klar, men Home Assistant kunne ikke fullføre prosessen med å legge til panelet. Fullfør eventuelt oppsett som vises på panelet, og prøv deretter på nytt.",
-          "retry_failed": "The retry failed. To read the details, select Ask the developer, then Manual.",
+          "retry_failed": "The retry failed. The details are under Ask the developer, then Manual, in this Repair's menu.",
           "retry_failed_reason": "{retry_reason} Hvis et nytt forsøk ikke vil hjelpe, velger du «Send inn» og deretter «Fjern feilen».",
           "retry_panel_busy": "Panelet er fortsatt opptatt med en oppdatering eller en annen oppgave. Vent til oppgaven er ferdig, og prøv på nytt. Hvis en oppdatering lykkes, avsluttes denne reparasjonen automatisk.",
           "send_failed": "Rapporten kunne ikke sendes. Velg Send inn for å prøve igjen, eller velg Manuelt for å kopiere rapporten selv."
@@ -3024,7 +3024,7 @@
         "step": {
           "init": {
             "title": "Kontroller panelets nettverksadresse",
-            "description": "If the wall dashboard still works, you can leave it running until you need {panel}’s controls in Home Assistant.\n\nHome Assistant paused those controls because it could not confirm that the device answering at {address} is this panel.\n\n1. Check the panel’s current network address in your router’s connected devices and compare it with {address}.\n2. If the address has changed, or this panel was reset or replaced, [open Panel Assistant devices]({integration_url}) and add the panel again at its current address.\n3. If the address is the same and this Repair persists, select **Ask the developer** to share what Home Assistant last saw.\n\n[Learn more]({learn_more_url})",
+            "description": "If the wall dashboard still works, you can leave it running until you need {panel}’s controls in Home Assistant.\n\nHome Assistant paused those controls because it could not confirm that the device answering at {address} is this panel.\n\n1. Check the panel’s current network address in your router’s connected devices and compare it with {address}.\n2. If the address has changed, or this panel was reset or replaced, [open Panel Assistant devices]({integration_url}) and add the panel again at its current address.\n3. If the address is the same and this Repair persists, use the option to ask the developer.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "support": "Spør utvikleren",
               "ignore": "Ignorer"
@@ -3335,7 +3335,7 @@
     },
     "another_home_assistant": {
       "title": "{panel} er logget på en annen Home Assistant-instans",
-      "description": "The controls for {panel} are unavailable here while it is signed in to another Home Assistant, so you can leave it as it is if you want to keep using that server.\n\n1. On the panel’s own screen, open **Configure**, then **Home Assistant connection**.\n2. If you want to use the panel here, enter the address you use to open this Home Assistant and save.\n3. Reconnect and sign in with the account you want the panel to use. If the panel belongs on its current server, leave its settings as they are and ignore this Repair."
+      "description": "The controls for {panel} are unavailable here while it is signed in to another Home Assistant, so you can leave it as it is if you want to keep using that server.\n\n1. On the panel’s own screen, open **Configure**, then **Home Assistant connection**.\n2. If you want to use the panel here, enter the address you use to open this Home Assistant and save.\n3. Reconnect and sign in with the account you want the panel to use. If the panel belongs on its current server, leave its settings as they are and ignore this Repair.\n\n[Learn more]({learn_more_url})"
     },
     "remove_from_panel": {
       "title": "Bekreft fjerning av Panel Assistant fra {panel}",
@@ -3442,7 +3442,7 @@
     },
     "entity_filter_not_converged": {
       "title": "{panel} har ikke godtatt entitetsfilteret",
-      "description": "The dashboard on {panel} can keep using its existing Home Assistant entity list, so this can wait if that list meets your needs.\n\nPanel Assistant has been unable to apply the same change to the entity list for at least 30 minutes.\n\n1. If something on the dashboard is missing or out of date, restart {panel}, and unlock it if it has a screen lock. Panel Assistant tries the change again when the panel reconnects."
+      "description": "The dashboard on {panel} can keep using its existing Home Assistant entity list, so this can wait if that list meets your needs.\n\nPanel Assistant has been unable to apply the same change to the entity list for at least 30 minutes.\n\n1. If something on the dashboard is missing or out of date, restart {panel}, and unlock it if it has a screen lock. Panel Assistant tries the change again when the panel reconnects.\n\n[Learn more]({learn_more_url})"
     },
     "dashboard_unfiltered": {
       "title": "{panel} viser dashbordet uten entitetsfiltrering",
@@ -3620,7 +3620,7 @@
           "panel_approval": "{panel} trenger fortsatt din godkjenning. Velg «Send inn» på nytt mens du er ved panelet, og godkjenn Home Assistant når forespørselen vises på panelets skjerm.",
           "panel_admin_unconfirmed": "Home Assistant kunne ikke bekrefte at Panel Assistant er enhetsadministrator på {panel}. Appen må være enhetsadministrator for å kunne låse skjermen. Det er ingenting å godkjenne på panelet. Velg Send inn på nytt. Hvis det fortsatt ikke fungerer, velger du Spør utvikleren nedenfor.",
           "panel_home_pending": "{panel} har ikke bekreftet startskjermen ennå. Hvis Android ber deg velge startskjerm, velger du Panel Assistant. Vent til panelet går tilbake til startskjermen, og velg «Send inn» på nytt hvis denne reparasjonen fortsatt er åpen.",
-          "panel_portal_setup_incomplete": "Panel Assistant's Meta Portal setup is not in place on {panel}, so the Portal may refuse app updates or show Meta's screensaver over your dashboard. If the Portal shows a home-screen chooser, select Panel Assistant there. Then select Submit again. If it still fails, choose Ask the developer below.",
+          "panel_portal_setup_incomplete": "Panel Assistant's Meta Portal setup is not in place on {panel}, so the Portal may refuse app updates or show Meta's screensaver over your dashboard. Make Panel Assistant the Portal's home screen: if the Portal asks which home app to use, select Panel Assistant. Then select Submit again. If it still fails, choose Ask the developer below.",
           "panel_setup_timeout": "Ventetiden gikk ut før Home Assistant fikk bekreftet at {panel} var ferdig. Sjekk om det gjenstår oppsett eller godkjenning på panelet, og velg «Send inn» på nytt.",
           "panel_setup_failed": "Home Assistant kunne ikke fullføre oppsettet på {panel}. Se etter meldinger på skjermen til panelet, og velg deretter Send inn på nytt. Hvis det fortsatt ikke fungerer, velger du Spør utvikleren nedenfor.",
           "cannot_connect": "Home Assistant fikk ikke svar fra Panel Assistant på panelet. Sjekk at panelet er slått på, at Panel Assistant kjører på det, og at ingen brannmur hindrer Home Assistant i å koble seg til det (vanligvis på port 8888). Prøv deretter på nytt.",
@@ -3754,7 +3754,7 @@
     },
     "tls_1_3_app_update_required": {
       "title": "{panel} trenger en appoppdatering for å koble seg til Home Assistant",
-      "description": "The controls and sidebar page for {panel} are unavailable in Home Assistant until the panel app is updated.\n\n{panel} runs Android 8 or 9 and cannot connect to {home_assistant}, which requires TLS 1.3. Because the panel has no live session, Home Assistant cannot push the update automatically.\n\n1. Open this panel’s **Configure** menu in Home Assistant and choose **Ask the developer** for help with this update. If you know ADB, you can instead install the latest APK from the [release notes]({releases_url}) in place (`adb install -r`), which keeps the panel’s settings and sign-in.\n2. Wait for the updated panel to reconnect. This Repair then goes away."
+      "description": "The controls and sidebar page for {panel} are unavailable in Home Assistant until the panel app is updated.\n\n{panel} runs Android 8 or 9 and cannot connect to {home_assistant}, which requires TLS 1.3.\n\n1. If Home Assistant offers an update for {panel}, try to install it. If that does not work, open this panel’s **Configure** menu in Home Assistant and choose **Ask the developer**.\n2. Wait for the updated panel to reconnect. This Repair then goes away.\n\n[Learn more]({learn_more_url})"
     },
     "ha_certificate_untrusted": {
       "title": "{panel} stoler ikke på sertifikatet til Home Assistant",
@@ -3762,7 +3762,7 @@
     },
     "ha_certificate_untrusted_owner": {
       "title": "{panel} stoler ikke på sertifikatet til Home Assistant",
-      "description": "Until this is fixed, the controls and sidebar page for {panel} are unavailable in Home Assistant, and its dashboard may not load.\n\nThe panel is signed in, but it cannot verify Home Assistant’s secure connection certificate. Panel Assistant could not fix this automatically.\n\n1. Check that the panel’s date and time are right, that its app is up to date, that the [Home Assistant address on the panel]({panel_connection}) is correct, and that the certificate has not expired.\n2. If the certificate comes from your own certificate authority, install that authority’s certificate in the panel’s Android settings. If a reverse proxy serves the certificate, you can instead give it one the panel already trusts.\n3. This Repair clears when the panel reconnects. If it does not, choose **Ask the developer** in this panel’s **Configure** menu."
+      "description": "Until this is fixed, the controls and sidebar page for {panel} are unavailable in Home Assistant, and its dashboard may not load.\n\nThe panel is signed in, but it cannot verify Home Assistant’s secure connection certificate. Panel Assistant could not fix this automatically.\n\n1. Check that the panel’s date and time are right, that its app is up to date, that the Home Assistant address under **Configure** on the panel’s own screen is correct, and that the certificate has not expired.\n2. If the certificate comes from your own certificate authority, install that authority’s certificate in the panel’s Android settings. If a reverse proxy serves the certificate, you can instead give it one the panel already trusts.\n3. This Repair clears when the panel reconnects. If it does not, choose **Ask the developer** in this panel’s **Configure** menu.\n\n[Learn more]({learn_more_url})"
     },
     "remove_previous_apps": {
       "title": "Fjern apper fra det tidligere oppsettet på {panel}",

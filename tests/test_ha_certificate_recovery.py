@@ -774,7 +774,7 @@ async def test_closed_adb_changes_nothing_and_tells_the_owner_once(
         assert issue.translation_key == "ha_certificate_untrusted_owner"
         assert_repair_links(issue)
         text = await _text(hass, issue)
-        assert "[Home Assistant address on the panel]" in text
+        assert "Home Assistant address under **Configure**" in text
         assert "cfg-network_adb" not in text
         assert "Panel Assistant could not fix this automatically" in text
         (warning,) = _logged(caplog, logging.WARNING)

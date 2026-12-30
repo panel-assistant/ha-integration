@@ -56,21 +56,23 @@ def _rendered_errors(result: dict[str, Any]) -> dict[str, str]:
         (
             "Kitchen",
             UpdateRejectedError(),
-            "Kitchen refused the update request. Check its Install tab, "
-            "then try again.",
+            "Kitchen refused the update request. Try again. If it happens again, "
+            "choose Ask the developer in the Repair for this panel.",
         ),
         (
             "Kitchen",
             UpdateRejectedError("refused (not enough storage)"),
-            "Kitchen refused the update. Check its Install tab, then try again. "
+            "Kitchen refused the update. Try again. If it happens again, "
+            "choose Ask the developer in the Repair for this panel. "
             "Details: not enough storage",
         ),
         (
             # A panel name quoting a placeholder is shown as the owner wrote it.
             "Kitchen {reason}",
             UpdateRejectedError("refused (low space)"),
-            "Kitchen {reason} refused the update. Check its Install tab, "
-            "then try again. Details: low space",
+            "Kitchen {reason} refused the update. Try again. If it happens again, "
+            "choose Ask the developer in the Repair for this panel. "
+            "Details: low space",
         ),
     ],
 )

@@ -119,6 +119,7 @@ def async_raise_foreign_ha_issue(
         translation_key="another_home_assistant",
         learn_more_url=help_url("repair", issue="another_home_assistant"),
         translation_placeholders={
+            "learn_more_url": help_url("repair", issue="another_home_assistant"),
             "panel": panel_display_name(hass, entry),
         },
         data={"entry_id": entry.entry_id, _ISSUE_DATA_ADDRESS: address},

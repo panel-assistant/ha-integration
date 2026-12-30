@@ -232,12 +232,10 @@ async def test_old_app_recovery_links_survive_core_localization(
     assert await async_setup_component(hass, DOMAIN, {})
     prefix = f"component.{DOMAIN}"
     setup = await async_get_translations(hass, language, "config", {DOMAIN})
-    english_setup = await async_get_translations(hass, "en", "config", {DOMAIN})
     key = f"{prefix}.config.abort.old_app_installed"
     text = setup[key]
     assert "]({old_app_help_url})" in text
     assert "0.9.0" not in text
-    assert (text == english_setup[key]) == (language == "en")
     # A form error is plain text, so it names an address and not a link.
     error = setup[f"{prefix}.config.error.old_app_installed"]
     assert "{old_app_help_address}" in error

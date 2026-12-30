@@ -253,6 +253,9 @@ class EntityFilterConvergenceRepair:
                     "repair", issue=ISSUE_ENTITY_FILTER_NOT_CONVERGED
                 ),
                 translation_placeholders={
+                    "learn_more_url": help_url(
+                        "repair", issue=ISSUE_ENTITY_FILTER_NOT_CONVERGED
+                    ),
                     "panel": panel_display_name(self._hass, self._entry),
                 },
                 data={"entry_id": self._entry.entry_id},
