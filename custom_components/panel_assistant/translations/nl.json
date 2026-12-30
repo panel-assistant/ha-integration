@@ -1410,7 +1410,7 @@
     },
     "panel_app_too_new": {
       "title": "{panel} heeft een nieuwere versie van Panel Assistant nodig",
-      "description": "Als het dashboard op {panel} nog werkt, kun je het open laten staan. Werk Panel Assistant wel bij voordat je erop vertrouwt dat je het paneel via Home Assistant kunt bekijken of bedienen.\n\nDeze versie van Panel Assistant kan de verbinding die appversie {version} vereist niet gebruiken.\n\n1. Open [Updates]({updates_url}) en installeer de update voor Panel Assistant als die beschikbaar is.\n2. Start Home Assistant opnieuw op.\n3. Wacht tot het paneel weer verbinding maakt."
+      "description": "Als het dashboard op {panel} nog werkt, kun je het open laten staan. Werk Panel Assistant wel bij voordat je erop vertrouwt dat je het paneel via Home Assistant kunt bekijken of bedienen.\n\nDeze versie van Panel Assistant biedt geen ondersteuning voor de verbinding die versie {version} van de app op het paneel vereist.\n\n1. Open [Updates]({updates_url}) en installeer de update voor Panel Assistant als die beschikbaar is.\n2. Start Home Assistant opnieuw op.\n3. Wacht tot het paneel weer verbinding maakt."
     },
     "old_app_needs_090": {
       "title": "Op {panel} draait nog de oude app",

@@ -1410,7 +1410,7 @@
     },
     "panel_app_too_new": {
       "title": "A(z) {panel} panelhez a Panel Assistant újabb verziója szükséges",
-      "description": "Ha a(z) {panel} panelen még működik az irányítópult, nyitva hagyhatod, de frissítsd a Panel Assistant alkalmazást, mielőtt a Home Assistant segítségével szeretnéd megtekinteni vagy vezérelni a panelt.\n\nA Panel Assistant ezen verziója nem tudja használni a(z) {version} verzióhoz szükséges kapcsolódási alkalmazást.\n\n1. Nyisd meg a [Frissítések]({updates_url}) oldalt, és ha elérhető frissítés a Panel Assistant alkalmazáshoz, telepítsd.\n2. Indítsd újra a Home Assistant rendszert.\n3. Várd meg, amíg a panel újra csatlakozik."
+      "description": "Ha a(z) {panel} panelen még működik az irányítópult, nyitva hagyhatod, de frissítsd a Panel Assistant alkalmazást, mielőtt a Home Assistant segítségével szeretnéd megtekinteni vagy vezérelni a panelt.\n\nA Panel Assistant ezen verziója nem támogatja a panelen futó alkalmazás {version} verziójához szükséges kapcsolatot.\n\n1. Nyisd meg a [Frissítések]({updates_url}) oldalt, és ha elérhető frissítés a Panel Assistant alkalmazáshoz, telepítsd.\n2. Indítsd újra a Home Assistant rendszert.\n3. Várd meg, amíg a panel újra csatlakozik."
     },
     "old_app_needs_090": {
       "title": "A(z) {panel} panelen még a régi alkalmazás fut",

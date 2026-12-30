@@ -1410,7 +1410,7 @@
     },
     "panel_app_too_new": {
       "title": "{panel} precisa de uma versão mais recente do Panel Assistant",
-      "description": "Se o painel de controlo de {panel} ainda funcionar, pode mantê-lo aberto, mas atualize o Panel Assistant antes de depender do Home Assistant para ver ou controlar o painel.\n\nEsta versão do Panel Assistant não consegue usar a aplicação de ligação exigida pela versão {version}.\n\n1. Abra [Atualizações]({updates_url}) e instale a atualização do Panel Assistant, se estiver disponível.\n2. Reinicie o Home Assistant.\n3. Aguarde que o painel se volte a ligar."
+      "description": "Se o painel de controlo de {panel} ainda funcionar, pode mantê-lo aberto, mas atualize o Panel Assistant antes de depender do Home Assistant para ver ou controlar o painel.\n\nEsta versão do Panel Assistant não suporta a ligação de que a versão {version} da aplicação do painel precisa.\n\n1. Abra [Atualizações]({updates_url}) e instale a atualização do Panel Assistant, se estiver disponível.\n2. Reinicie o Home Assistant.\n3. Aguarde que o painel se volte a ligar."
     },
     "old_app_needs_090": {
       "title": "{panel} ainda usa a aplicação antiga",

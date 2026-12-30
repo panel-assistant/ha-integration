@@ -1410,7 +1410,7 @@
     },
     "panel_app_too_new": {
       "title": "{panel} 需要更新版本的 Panel Assistant",
-      "description": "如果 {panel} 上的仪表盘仍可正常使用，可以让它继续显示，但在依靠 Home Assistant 查看或控制面板之前，请先更新 Panel Assistant。\n\n此版本的 Panel Assistant 无法使用 {version} 所需的连接应用。\n\n1. 打开[更新]({updates_url})，如果有可用的 Panel Assistant 更新，请安装。\n2. 重启 Home Assistant。\n3. 等待面板重新连接。"
+      "description": "如果 {panel} 上的仪表盘仍可正常使用，可以让它继续显示，但在依靠 Home Assistant 查看或控制面板之前，请先更新 Panel Assistant。\n\n此版本的 Panel Assistant 不支持面板应用 {version} 版所需的连接。\n\n1. 打开[更新]({updates_url})，如果有可用的 Panel Assistant 更新，请安装。\n2. 重启 Home Assistant。\n3. 等待面板重新连接。"
     },
     "old_app_needs_090": {
       "title": "{panel} 仍在运行旧应用",
@@ -3548,7 +3548,7 @@
         "step": {
           "init": {
             "title": "完成面板的设置",
-            "description": "如果 {panel} 上的仪表盘运行正常，可以等到需要使用尚未设置完成的某项功能时再处理。\n\n1. 阅读[修复帮助]({learn_more_url})。\n2. 选择“立即完成设置”以重试。如果想让面板保持现状，请选择“停止设置提醒”。停止提醒后，Panel Assistant 可能仍无法用作主屏幕或锁定屏幕，此型号专属的设置更改也可能仍未应用。已发送的设置操作仍可能生效。下次安装或更新时，会再次执行此设置步骤。\n\n[了解更多]({learn_more_url})",
+            "description": "如果 {panel} 上的仪表盘运行正常，可以等到需要使用尚未设置完成的某项功能时再处理。\n\n1. 阅读[修复帮助]({learn_more_url})。\n2. 选择“立即完成设置”以重试。如果想让面板保持现状，请选择“不再询问”。停止提醒后，Panel Assistant 可能仍无法用作主屏幕或锁定屏幕，此型号专属的设置更改也可能仍未应用。已发送的设置操作仍可能生效。下次安装或更新时，会再次执行此设置步骤。\n\n[了解更多]({learn_more_url})",
             "menu_options": {
               "confirm_setup": "立即完成设置",
               "stop_asking": "不再询问",

@@ -1410,7 +1410,7 @@
     },
     "panel_app_too_new": {
       "title": "{panel} trenger en nyere versjon av Panel Assistant",
-      "description": "Hvis dashbordet på {panel} fortsatt fungerer, kan du la det stå åpent, men oppdater Panel Assistant før du stoler på at du kan se eller styre panelet i Home Assistant.\n\nDenne versjonen av Panel Assistant kan ikke bruke tilkoblingsappen som {version} krever.\n\n1. Åpne [Oppdateringer]({updates_url}) og installer oppdateringen for Panel Assistant hvis den er tilgjengelig.\n2. Start Home Assistant på nytt.\n3. Vent til panelet kobler seg til igjen."
+      "description": "Hvis dashbordet på {panel} fortsatt fungerer, kan du la det stå åpent, men oppdater Panel Assistant før du stoler på at du kan se eller styre panelet i Home Assistant.\n\nDenne versjonen av Panel Assistant støtter ikke tilkoblingen som versjon {version} av appen på panelet krever.\n\n1. Åpne [Oppdateringer]({updates_url}) og installer oppdateringen for Panel Assistant hvis den er tilgjengelig.\n2. Start Home Assistant på nytt.\n3. Vent til panelet kobler seg til igjen."
     },
     "old_app_needs_090": {
       "title": "{panel} kjører fortsatt den gamle appen",

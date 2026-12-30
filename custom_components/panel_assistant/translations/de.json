@@ -1410,7 +1410,7 @@
     },
     "panel_app_too_new": {
       "title": "{panel} benötigt eine neuere Version von Panel Assistant",
-      "description": "Wenn das Dashboard auf {panel} noch funktioniert, kannst du es geöffnet lassen. Aktualisiere aber Panel Assistant, bevor du dich darauf verlässt, dass du das Panel in Home Assistant sehen oder steuern kannst.\n\nDiese Version von Panel Assistant kann die für {version} erforderliche Verbindungs-App nicht verwenden.\n\n1. Öffne [Updates]({updates_url}) und installiere das Update für Panel Assistant, falls eines angeboten wird.\n2. Starte Home Assistant neu.\n3. Warte, bis sich das Panel wieder verbindet."
+      "description": "Wenn das Dashboard auf {panel} noch funktioniert, kannst du es geöffnet lassen. Aktualisiere aber Panel Assistant, bevor du dich darauf verlässt, dass du das Panel in Home Assistant sehen oder steuern kannst.\n\nDiese Version von Panel Assistant unterstützt die Verbindung nicht, die die Panel-App in Version {version} benötigt.\n\n1. Öffne [Updates]({updates_url}) und installiere das Update für Panel Assistant, falls eines angeboten wird.\n2. Starte Home Assistant neu.\n3. Warte, bis sich das Panel wieder verbindet."
     },
     "old_app_needs_090": {
       "title": "Auf {panel} läuft noch die alte App",
@@ -3548,7 +3548,7 @@
         "step": {
           "init": {
             "title": "Panel-Einrichtung abschließen",
-            "description": "Wenn das Dashboard auf {panel} funktioniert, kann die Reparatur warten, bis du eine der noch einzurichtenden Funktionen brauchst.\n\n1. Lies die [Hilfe zu Reparaturen]({learn_more_url}).\n2. Wähle „Einrichtung jetzt abschließen“, um es erneut zu versuchen. Wenn du das Panel unverändert lassen möchtest, wähle „Erinnerungen an die Einrichtung beenden“. Wenn du die Erinnerungen beendest, ist Panel Assistant möglicherweise weiterhin nicht in der Lage, als Startbildschirm zu dienen oder den Bildschirm zu sperren. Modellspezifische Änderungen an der Einrichtung werden möglicherweise weiterhin nicht angewendet. Bereits gesendete Einrichtungsbefehle können noch wirksam werden. Bei der nächsten Installation oder Aktualisierung wird der Einrichtungsschritt erneut ausgeführt.\n\n[Mehr erfahren]({learn_more_url})",
+            "description": "Wenn das Dashboard auf {panel} funktioniert, kann die Reparatur warten, bis du eine der noch einzurichtenden Funktionen brauchst.\n\n1. Lies die [Hilfe zu Reparaturen]({learn_more_url}).\n2. Wähle „Einrichtung jetzt abschließen“, um es erneut zu versuchen. Wenn du das Panel unverändert lassen möchtest, wähle „Nicht mehr fragen“. Wenn du die Erinnerungen beendest, ist Panel Assistant möglicherweise weiterhin nicht in der Lage, als Startbildschirm zu dienen oder den Bildschirm zu sperren. Modellspezifische Änderungen an der Einrichtung werden möglicherweise weiterhin nicht angewendet. Bereits gesendete Einrichtungsbefehle können noch wirksam werden. Bei der nächsten Installation oder Aktualisierung wird der Einrichtungsschritt erneut ausgeführt.\n\n[Mehr erfahren]({learn_more_url})",
             "menu_options": {
               "confirm_setup": "Einrichtung jetzt abschließen",
               "stop_asking": "Nicht mehr fragen",

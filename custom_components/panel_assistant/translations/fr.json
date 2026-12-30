@@ -1410,7 +1410,7 @@
     },
     "panel_app_too_new": {
       "title": "{panel} nécessite une version plus récente de Panel Assistant",
-      "description": "Si le tableau de bord de {panel} fonctionne toujours, vous pouvez le laisser affiché, mais mettez à jour Panel Assistant avant de compter sur Home Assistant pour voir ou contrôler le panneau.\n\nCette version de Panel Assistant ne peut pas utiliser l’application de connexion requise par la version {version}.\n\n1. Ouvrez [Mises à jour]({updates_url}) et installez la mise à jour de Panel Assistant si elle est proposée.\n2. Redémarrez Home Assistant.\n3. Attendez que le panneau se reconnecte."
+      "description": "Si le tableau de bord de {panel} fonctionne toujours, vous pouvez le laisser affiché, mais mettez à jour Panel Assistant avant de compter sur Home Assistant pour voir ou contrôler le panneau.\n\nCette version de Panel Assistant ne prend pas en charge la connexion requise par la version {version} de l’application du panneau.\n\n1. Ouvrez [Mises à jour]({updates_url}) et installez la mise à jour de Panel Assistant si elle est proposée.\n2. Redémarrez Home Assistant.\n3. Attendez que le panneau se reconnecte."
     },
     "old_app_needs_090": {
       "title": "{panel} exécute encore l'ancienne app",

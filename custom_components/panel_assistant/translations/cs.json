@@ -1410,7 +1410,7 @@
     },
     "panel_app_too_new": {
       "title": "{panel} potřebuje novější verzi Panel Assistant",
-      "description": "Pokud ovládací panel na zařízení {panel} stále funguje, můžete ho nechat zobrazený. Než se ale spolehnete na Home Assistant pro sledování nebo ovládání panelu, aktualizujte Panel Assistant.\n\nTato verze Panel Assistant nedokáže použít připojení, které vyžaduje aplikace ve verzi {version}.\n\n1. Otevřete [Aktualizace]({updates_url}) a nainstalujte aktualizaci Panel Assistant, pokud je k dispozici.\n2. Restartujte Home Assistant.\n3. Počkejte, až se panel znovu připojí."
+      "description": "Pokud ovládací panel na zařízení {panel} stále funguje, můžete ho nechat zobrazený. Než se ale spolehnete na Home Assistant pro sledování nebo ovládání panelu, aktualizujte Panel Assistant.\n\nTato verze Panel Assistant nepodporuje připojení, které vyžaduje verze {version} aplikace na panelu.\n\n1. Otevřete [Aktualizace]({updates_url}) a nainstalujte aktualizaci Panel Assistant, pokud je k dispozici.\n2. Restartujte Home Assistant.\n3. Počkejte, až se panel znovu připojí."
     },
     "old_app_needs_090": {
       "title": "Na {panel} stále běží stará aplikace",

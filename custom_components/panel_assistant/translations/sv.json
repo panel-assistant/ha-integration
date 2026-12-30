@@ -1410,7 +1410,7 @@
     },
     "panel_app_too_new": {
       "title": "{panel} behöver en nyare version av Panel Assistant",
-      "description": "Om instrumentpanelen på {panel} fortfarande fungerar kan du låta den vara öppen, men uppdatera Panel Assistant innan du förlitar dig på Home Assistant för att se eller styra panelen.\n\nDen här versionen av Panel Assistant kan inte använda den anslutningsapp som {version} kräver.\n\n1. Öppna [Uppdateringar]({updates_url}) och installera uppdateringen för Panel Assistant om det finns någon.\n2. Starta om Home Assistant.\n3. Vänta tills panelen återansluter."
+      "description": "Om instrumentpanelen på {panel} fortfarande fungerar kan du låta den vara öppen, men uppdatera Panel Assistant innan du förlitar dig på Home Assistant för att se eller styra panelen.\n\nDen här versionen av Panel Assistant har inte stöd för den anslutning som version {version} av appen på panelen kräver.\n\n1. Öppna [Uppdateringar]({updates_url}) och installera uppdateringen för Panel Assistant om det finns någon.\n2. Starta om Home Assistant.\n3. Vänta tills panelen återansluter."
     },
     "old_app_needs_090": {
       "title": "{panel} kör fortfarande den gamla appen",

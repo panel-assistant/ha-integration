@@ -1410,7 +1410,7 @@
     },
     "panel_app_too_new": {
       "title": "{panel} are nevoie de o versiune mai nouă de Panel Assistant",
-      "description": "Dacă tabloul de bord de pe {panel} încă funcționează, îl poți lăsa deschis, dar actualizează Panel Assistant înainte de a te baza pe Home Assistant pentru a vedea sau controla panoul.\n\nAceastă versiune de Panel Assistant nu poate folosi aplicația de conectare necesară pentru {version}.\n\n1. Deschide [Actualizări]({updates_url}) și instalează actualizarea pentru Panel Assistant, dacă este disponibilă.\n2. Repornește Home Assistant.\n3. Așteaptă ca panoul să se reconecteze."
+      "description": "Dacă tabloul de bord de pe {panel} încă funcționează, îl poți lăsa deschis, dar actualizează Panel Assistant înainte de a te baza pe Home Assistant pentru a vedea sau controla panoul.\n\nAceastă versiune de Panel Assistant nu acceptă conexiunea necesară pentru versiunea {version} a aplicației de pe panou.\n\n1. Deschide [Actualizări]({updates_url}) și instalează actualizarea pentru Panel Assistant, dacă este disponibilă.\n2. Repornește Home Assistant.\n3. Așteaptă ca panoul să se reconecteze."
     },
     "old_app_needs_090": {
       "title": "{panel} rulează încă aplicația veche",

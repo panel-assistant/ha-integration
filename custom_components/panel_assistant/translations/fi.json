@@ -1410,7 +1410,7 @@
     },
     "panel_app_too_new": {
       "title": "{panel} tarvitsee uudemman Panel Assistant -version",
-      "description": "Jos paneelin {panel} kojelauta toimii edelleen, voit jättää sen näkyviin. Päivitä kuitenkin Panel Assistant ennen kuin luotat siihen, että voit seurata tai ohjata paneelia Home Assistant -järjestelmässä.\n\nTämä Panel Assistant -versio ei voi käyttää version {version} edellyttämää yhteyssovellusta.\n\n1. Avaa [Päivitykset]({updates_url}) ja asenna Panel Assistant -päivitys, jos sellainen on saatavilla.\n2. Käynnistä Home Assistant uudelleen.\n3. Odota, että paneeli muodostaa yhteyden uudelleen."
+      "description": "Jos paneelin {panel} kojelauta toimii edelleen, voit jättää sen näkyviin. Päivitä kuitenkin Panel Assistant ennen kuin luotat siihen, että voit seurata tai ohjata paneelia Home Assistant -järjestelmässä.\n\nTämä Panel Assistant -versio ei tue paneelin sovelluksen version {version} tarvitsemaa yhteyttä.\n\n1. Avaa [Päivitykset]({updates_url}) ja asenna Panel Assistant -päivitys, jos sellainen on saatavilla.\n2. Käynnistä Home Assistant uudelleen.\n3. Odota, että paneeli muodostaa yhteyden uudelleen."
     },
     "old_app_needs_090": {
       "title": "Paneelissa {panel} on yhä käytössä vanha sovellus",

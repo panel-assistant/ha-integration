@@ -1410,7 +1410,7 @@
     },
     "panel_app_too_new": {
       "title": "{panel} wymaga nowszej wersji Panel Assistant",
-      "description": "Jeśli pulpit na panelu {panel} nadal działa, możesz pozostawić go otwarty, ale zaktualizuj Panel Assistant, zanim zaczniesz polegać na Home Assistant do monitorowania panelu lub sterowania nim.\n\nTa wersja Panel Assistant nie obsługuje połączenia wymaganego przez aplikację w wersji {version}.\n\n1. Otwórz [Aktualizacje]({updates_url}) i zainstaluj aktualizację Panel Assistant, jeśli jest dostępna.\n2. Uruchom ponownie Home Assistant.\n3. Poczekaj, aż panel znów się połączy."
+      "description": "Jeśli pulpit na panelu {panel} nadal działa, możesz pozostawić go otwarty, ale zaktualizuj Panel Assistant, zanim zaczniesz polegać na Home Assistant do monitorowania panelu lub sterowania nim.\n\nTa wersja Panel Assistant nie obsługuje połączenia wymaganego przez wersję {version} aplikacji na panelu.\n\n1. Otwórz [Aktualizacje]({updates_url}) i zainstaluj aktualizację Panel Assistant, jeśli jest dostępna.\n2. Uruchom ponownie Home Assistant.\n3. Poczekaj, aż panel znów się połączy."
     },
     "old_app_needs_090": {
       "title": "Na {panel} nadal działa stara aplikacja",

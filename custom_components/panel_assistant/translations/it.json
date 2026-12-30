@@ -1410,7 +1410,7 @@
     },
     "panel_app_too_new": {
       "title": "{panel} richiede una versione più recente di Panel Assistant",
-      "description": "Se la plancia su {panel} funziona ancora, puoi lasciarla aperta, ma aggiorna Panel Assistant prima di fare affidamento su Home Assistant per visualizzare o controllare il pannello.\n\nQuesta versione di Panel Assistant non può usare la connessione richiesta dalla versione {version} dell'app.\n\n1. Apri [Aggiornamenti]({updates_url}) e installa l'aggiornamento di Panel Assistant, se disponibile.\n2. Riavvia Home Assistant.\n3. Attendi che il pannello si riconnetta."
+      "description": "Se la plancia su {panel} funziona ancora, puoi lasciarla aperta, ma aggiorna Panel Assistant prima di fare affidamento su Home Assistant per visualizzare o controllare il pannello.\n\nQuesta versione di Panel Assistant non supporta la connessione richiesta dalla versione {version} dell’app sul pannello.\n\n1. Apri [Aggiornamenti]({updates_url}) e installa l'aggiornamento di Panel Assistant, se disponibile.\n2. Riavvia Home Assistant.\n3. Attendi che il pannello si riconnetta."
     },
     "old_app_needs_090": {
       "title": "{panel} esegue ancora la vecchia app",
