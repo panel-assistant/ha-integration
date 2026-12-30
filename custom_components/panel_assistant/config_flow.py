@@ -2596,9 +2596,17 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
         self, address: PanelAddress, health: PanelHealth | None = None
     ) -> bool:
         """Require that the panel's setup has no question left before adding it."""
+        # A router alias may be refused by the panel. Read setup where
+        # health answered, keeping the typed name for setup tracking.
+        target = self._pending_install_target
+        read_at = (
+            target.pinned
+            if target is not None and target.original == address
+            else address
+        )
         try:
             state = await HaPaneldClient(
-                async_get_clientsession(self.hass), address
+                async_get_clientsession(self.hass), read_at
             ).async_get_setup_state()
         except RequestRefusedError as err:
             # The setup form that follows shows it and logs it.
