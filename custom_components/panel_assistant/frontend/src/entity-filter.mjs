@@ -131,6 +131,8 @@ export class EntityFilter {
   #root; #host; #active = false; #dashboards = []; #dashboard = ''; #doc = null;
   #busy = false; #writeRequest = null; #needsReload = false; #result = null; #query = '';
   #offset = 0; #findingsOffset = 0; #generation = 0;
+  // The generation a live refresh is reading in. It locks nothing: an owner's action takes over from it.
+  #refreshing = null;
   #subscription = null; #connection; #socketEpoch = 0; #dirty = false;
   #selected = new Map(); #sort = 'entity_id'; #descending = false;
   #retired = null; #archive = null; #retiredOffset = 0; #pinsOffset = 0; #retiredResult = null;
@@ -315,7 +317,14 @@ export class EntityFilter {
   }
 
   #drain() {
-    if (this.#active && this.#dirty && !this.#busy && !this.#writeRequest && !this.#needsReload) this.#load(true);
+    if (this.#active && this.#dirty && !this.#busy && this.#refreshing !== this.#generation && !this.#writeRequest && !this.#needsReload) this.#load(true);
+  }
+
+  // Starts an owner's action. A live refresh still reading holds older facts: it is dropped, and read again afterwards.
+  #begin() {
+    if (this.#refreshing === this.#generation) { this.#generation++; this.#dirty = true; }
+    this.#busy = true;
+    return this.#generation;
   }
 
   async #call(command, values = {}) {
@@ -343,7 +352,8 @@ export class EntityFilter {
     if (!live) this.#clearRetired();
     this.#dirty = false;
     this.#needsReload = false;
-    this.#busy = true;
+    this.#busy = !live;
+    this.#refreshing = live ? generation : null;
     // A live refresh keeps the shown document only until this load's outcome is known, so an unchanged
     // page stays still. Any outcome but a fresh read of the chosen dashboard clears it below.
     let fresh = false;
@@ -369,19 +379,27 @@ export class EntityFilter {
         listOffset = reply.documents.next_offset;
       } while (listOffset !== null);
       this.#dashboards = dashboards;
-      const shown = this.#dashboard;
+      const chosen = this.#dashboard;
       this.#dashboard = dashboards.some(row => row.dashboard === this.#dashboard) ? this.#dashboard : dashboards[0]?.dashboard ?? '';
-      if (this.#dashboard !== shown) this.#selected.clear();
+      if (this.#dashboard !== chosen) { this.#selected.clear(); this.#doc = null; }
       if (this.#dashboard) {
+        // A refresh of the dashboard already shown leaves the last action's result alone, unless its analysis came or
+        // went, or a later change was stored, which can undo what a success promised.
+        const shown = this.#doc?.document;
         await this.#read(generation, this.#dashboard, offset, findingsOffset, {}, true);
-        if (this.#current(generation)) { fresh = true; this.#result = { kind: 'ok', key: 'refreshed' }; }
+        if (this.#current(generation)) {
+          fresh = true;
+          const read = this.#doc.document;
+          const same = shown?.incarnation === read.incarnation && shown.edit_revision === read.edit_revision;
+          if (shown?.analysis_available !== read.analysis_available || (!same && this.#result?.kind !== 'error')) this.#result = { kind: 'ok', key: 'refreshed' };
+        }
       } else this.#result = { kind: 'error', key: unavailable ? 'unavailable' : 'noDashboards' };
     } catch (error) { if (this.#current(generation)) this.#readFailure(error); }
     finally {
       if (this.#current(generation)) {
         // No dashboards, an unavailable list or a failed read: the document shown before is no longer vouched for.
         if (!fresh) { this.#doc = null; this.#memory?.invalidate(); }
-        this.#busy = false; this.render(); this.#drain();
+        this.#busy = false; this.#refreshing = null; this.render(); this.#drain();
       }
     }
   }
@@ -396,6 +414,7 @@ export class EntityFilter {
 
   async #open(dashboard) {
     if (!this.#active || this.#busy || !this.#dashboards.some(row => row.dashboard === dashboard)) return;
+    this.#begin();
     const generation = ++this.#generation;
     this.#dashboard = dashboard;
     this.#doc = null;
@@ -404,7 +423,6 @@ export class EntityFilter {
     this.#needsReload = false;
     this.#query = '';
     this.#$('ef-search').value = '';
-    this.#busy = true;
     this.#result = { kind: 'busy', key: 'loading' };
     this.render();
     this.#reserve();
@@ -464,14 +482,15 @@ export class EntityFilter {
 
   async #page(offset, findingsOffset) {
     if (!this.#active || this.#busy || !this.#doc || !integer(offset) || !integer(findingsOffset)) return;
-    const generation = this.#generation;
     const dashboard = this.#dashboard;
-    const fence = { incarnation: this.#doc.document.incarnation, snapshot: this.#doc.snapshot };
-    this.#busy = true;
+    // During a refresh the shown snapshot may already be replaced, so the page is read from the new one.
+    const replaced = this.#refreshing === this.#generation;
+    const fence = replaced ? {} : { incarnation: this.#doc.document.incarnation, snapshot: this.#doc.snapshot };
+    const generation = this.#begin();
     this.#result = { kind: 'busy', key: 'loading' };
     this.render();
     try {
-      await this.#read(generation, dashboard, offset, findingsOffset, fence);
+      await this.#read(generation, dashboard, offset, findingsOffset, fence, replaced);
       if (this.#current(generation, dashboard)) this.#result = null;
     } catch (error) { if (this.#current(generation, dashboard)) this.#readFailure(error); }
     finally { if (this.#current(generation, dashboard)) { this.#busy = false; this.render(); this.#drain(); } }
@@ -615,11 +634,10 @@ export class EntityFilter {
     const previous = locator ? this.#archive : this.#retired;
     const snapshot = fresh ? null : previous?.snapshot;
     if (!fresh && !snapshot) return;
-    const generation = this.#generation;
+    const generation = this.#begin();
     const dashboard = this.#dashboard;
     if (!locator) this.#retired = null;
     this.#archive = null;
-    this.#busy = true;
     this.#retiredResult = { kind: 'busy', key: 'loading' };
     this.render();
     try {
@@ -677,7 +695,7 @@ export class EntityFilter {
   }
 
   async #removeRetired(button, locator, row) {
-    const generation = this.#generation;
+    let generation = this.#generation;
     const dashboard = this.#dashboard;
     const archive = this.#archive;
     const selected = locator ?? archive?.document;
@@ -694,7 +712,7 @@ export class EntityFilter {
     const offset = this.#offset;
     const findingsOffset = this.#findingsOffset;
     const retiredOffset = this.#retiredOffset;
-    this.#busy = true;
+    generation = this.#begin();
     this.#retiredResult = { kind: 'busy', key: 'saving' };
     this.render();
     try {
@@ -737,7 +755,8 @@ export class EntityFilter {
 
   async #store(command, values, success, preservePage = false) {
     if (this.#needsReload) return false;
-    const generation = this.#generation;
+    const refreshing = this.#refreshing === this.#generation;
+    const generation = this.#begin();
     const dashboard = this.#dashboard;
     const before = this.#doc;
     const doc = before.document;
@@ -747,7 +766,6 @@ export class EntityFilter {
     const activating = command === 'activate_exclusion';
     const clearing = command === 'clear_observed';
     const bulk = command === 'set_modes';
-    this.#busy = true;
     this.#result = { kind: 'busy', key: 'saving' };
     if (adopting) this.#retiredResult = this.#result;
     this.render();
@@ -774,6 +792,8 @@ export class EntityFilter {
     } catch (error) {
       if (this.#current(generation, dashboard)) {
         this.#failure(error, !adopting && !activating && !clearing);
+        // Refused for a change the interrupted refresh was bringing: nothing was stored, and that refresh now runs again.
+        if (refreshing && ['conflict', 'exclusion_confirmation_required'].includes(error?.code)) { this.#doc = before; this.#needsReload = false; }
         // The stored choices are unknown after a refused or unconfirmed bulk edit that forces a reload.
         if (bulk && this.#needsReload) this.#selected.clear();
         if (adopting) this.#retiredResult = this.#result;

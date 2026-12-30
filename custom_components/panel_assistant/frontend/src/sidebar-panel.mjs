@@ -407,9 +407,11 @@ export class PanelAssistantSidebar extends HTMLElement {
     // the same session. The browser's own traversal may also restore the old frame's earlier document (Chromium
     // does); a fresh, newly named frame is one load that no history entry can reach.
     const session = this.#session;
+    const [page, anchor = ''] = target.suffix.split('#');
+    // The route of a move this sidebar made itself has nothing left to do.
+    if (target.entryId === this.#selected && ['open', 'opening'].includes(session?.state)
+      && page === session.page && anchor === (session.anchor ?? '')) return;
     if (target.entryId === this.#selected && session?.state === 'open') {
-      const [page, anchor = ''] = target.suffix.split('#');
-      if (page === session.page && anchor === (session.anchor ?? '')) return;
       this.#relay.end(true);
       this.#clearFrame();
       this.#load(session, target.suffix);
@@ -418,9 +420,13 @@ export class PanelAssistantSidebar extends HTMLElement {
       this.#render();
       return;
     }
+    // The route decides the page now, also when it names none.
+    if (target.entryId === this.#selected && session) session.page = undefined;
     if (target.entryId === this.#selected && session?.state === 'opening') {
-      // The open under way takes the route's page (a move this sidebar made already set it).
+      // The open under way takes the route's page. A resumed session may come back at the same address, which
+      // would keep the page its frame still shows.
       this.#deepLink = target.suffix ? target : null;
+      if (this.#frameUrl) this.#clearFrame();
       return;
     }
     this.#deepLink = target.suffix ? target : null;
@@ -694,8 +700,8 @@ export class PanelAssistantSidebar extends HTMLElement {
       const frame = this.shadowRoot.querySelector('#frame');
       // A new URL reloads the page; the same one keeps it, so it is told to reopen what closed.
       if (this.#frameUrl !== event.url) {
-        // A deep link for this panel opens its page once; later sessions open the panel's first page.
-        const suffix = this.#deepLink?.entryId === session.entryId ? this.#deepLink.suffix : '';
+        // A deep link for this panel opens its page once; a session resumed under a new URL keeps its page.
+        const suffix = this.#deepLink?.entryId === session.entryId ? this.#deepLink.suffix : session.page ?? '';
         if (suffix) this.#deepLink = null;
         // A frame already holding a page (a session resumed under a new URL) would add a history entry for the
         // new one: a fresh frame does not.
@@ -743,6 +749,8 @@ export class PanelAssistantSidebar extends HTMLElement {
     const session = this.#session;
     this.#session = null;
     if (!session) return;
+    // The panel still chosen opens its next session at the page it showed, without the card a link named.
+    if (session.page && session.entryId === this.#selected) this.#deepLink ??= { entryId: session.entryId, suffix: session.page };
     session.state = 'ended';
     // A failed subscription has nothing to end, and the server has already ended a closed one.
     session.unsubscribe?.then(unsubscribe => unsubscribe()).catch(() => {});
@@ -770,6 +778,8 @@ export class PanelAssistantSidebar extends HTMLElement {
     setTimeout(() => {
       if (this.#session !== session || this.shadowRoot.querySelector('#frame') !== frame || spoke()) return;
       session.state = 'failed';
+      // A page that never answered is not tried again: the retry opens the first page.
+      session.page = undefined;
       session.code = null;
       this.#clearFrame();
       this.#render();

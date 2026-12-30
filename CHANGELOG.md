@@ -75,6 +75,9 @@ Each section is what Home Assistant shows in its update dialog: a short, friendl
 - **A Shelly X2i dashboard comes back sooner.** After the panel reconnected, its dashboard was not brought back for a short time if Shelly's app had closed it.
 - **An address that cannot exist is refused as such.** Adding a panel with a mistyped name and a port ended in an unexpected error.
 - **A Shelly display installs beside another home screen.** If the panel kept Shelly's own app or another launcher as its home screen, every try used to stop at the last check. The install now finishes and leaves your home screen as it is. If an install does fail there, the Repair names the app that is the home screen.
+- **The sidebar keeps your place.** When a panel restarted, or Home Assistant changed its theme or language, the open Configure, Setup, Entities or Install page went back to the panel's first page. It now comes back to the page you were on. Text you had typed but not saved is still lost.
+- **The entity filter keeps up with you.** A choice made while the page refreshed itself could snap back unsaved, and the result of a save disappeared at once.
+- **Live cards return with the panel.** After a panel lost its connection for a moment, the live cards on its page could wait up to half a minute before they came back.
 
 ## 1.1.0-rc1
 

@@ -311,7 +311,7 @@ test('a Repair link opens its panel at the Configure card once; a reconnect keep
   subs[1].callback({ kind: 'opened', url: url(TOKEN) });
   assert.equal($('#frame').getAttribute('src'), `${url(TOKEN)}configure#${CARD}`, 'a resumed session keeps the page');
   subs[1].callback({ kind: 'opened', url: url(TOKEN2) });
-  assert.equal($('#frame').getAttribute('src'), url(TOKEN2), 'a later session opens the first page');
+  assert.equal($('#frame').getAttribute('src'), `${url(TOKEN2)}configure`, 'a later session keeps the page, not the card');
   store.clear();
 });
 
@@ -1481,6 +1481,35 @@ test('relayed subscriptions forward updates, close on reconnect and end with the
   const posted = target.posted.length;
   subs[5].callback(update);
   assert.equal(target.posted.length, posted);
+});
+
+test('a page whose panel session dropped is told to reopen when the session is back, not while it is away', async () => {
+  const hass = fakeHass();
+  const { subs, target } = await relaying(hass);
+  const ask = async command_id => {
+    fromWindow(target, { type: RELAY_TYPE, frame: { kind: 'manage', command_id, op: 'subscribe', args: { family: 'perf' } } });
+    await tick();
+  };
+  await ask('s1');
+
+  // The session ends while the panel still answers polls: Home Assistant closes the subscription, then
+  // pushes a list that still reads reachable, and refuses a subscribe until the session is back.
+  const subscribe = hass.connection.subscribeMessage;
+  hass.connection.subscribeMessage = function (callback, message, options) {
+    return message.type === 'panel_assistant/ui'
+      ? Promise.reject(Object.assign(Error('away'), { code: 'panel_unavailable' }))
+      : subscribe.call(this, callback, message, options);
+  };
+  subs[1].callback({ closed: true });
+  await hass.push([{ ...row('one'), connection: { live_session: false, last_success: null, attempt: null } }, row('two')]);
+  await ask('s2');
+  assert.deepEqual(target.posted.at(-1)[0], { type: RELAY_TYPE, frame: { command_id: 's2', outcome: 'failed', code: 'failed' } });
+
+  // The session is back: Home Assistant leaves the connection evidence out of the row.
+  hass.connection.subscribeMessage = subscribe;
+  await hass.push([row('one'), row('two')]);
+  assert.deepEqual(target.posted.at(-1)[0], { type: RELAY_TYPE, open: true }, 'the page reopens at once, not at its next retry');
+  assert.equal(target.posted.filter(([message]) => message.open).length, 1, 'and is not told so while the panel is away');
 });
 
 test('a relayed subscription ended by its number opens again with the page\'s others, and one the page ended says nothing', async () => {
