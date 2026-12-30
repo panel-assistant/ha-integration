@@ -88,7 +88,7 @@ EXPECTED_SUPPLIED_SHA256: dict[str, str] = {
         "8e9b5db87620de5756888198c7232d16b33f1fe345c57dff7d830e4f0680c4f7"
     ),
     "smatek-t6e-s6e.yaml": (
-        "4d0d5946f6af74a40a397a31d42c187a49ab20fbb1acb8ed252f0846af9963c3"
+        "f48b59bc2e1fb1af86a4f4a73599763d6fef0dbdaaaf17e2a57ef7752bc5425d"
     ),
     "smt1019.yaml": (
         "496e23be4f9efb02797a2d8b1edac91903a0c352642245acfc668acd49011f62"
