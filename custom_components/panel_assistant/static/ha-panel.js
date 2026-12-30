@@ -10251,7 +10251,7 @@ var Oe = (e) => e?.error?.code === 3, ke = class {
 	}
 	#g() {
 		for (let [e, t] of this.#o) t.kind !== "busy" && this.#o.delete(e);
-		["started", "error"].includes(this.#u?.phase) && this.#O(), this.#f = null;
+		["started", "error"].includes(this.#u?.phase) && this.#D(), this.#f = null;
 	}
 	async load() {
 		let e = this.#t.hass();
@@ -10260,8 +10260,12 @@ var Oe = (e) => e?.error?.code === 3, ke = class {
 		try {
 			let n = Ee(await e.callWS({ type: pe }));
 			if (t !== this.#a) return;
-			this.#r = n ?? this.#r;
-			for (let [e, t] of this.#o) t.checked !== void 0 && t.checked !== this.#v(e) && (this.#o.delete(e), this.#f === t && (this.#f = null));
+			if (this.#r = n ?? this.#r, n) {
+				for (let [e, t] of this.#o) if ("checked" in t) {
+					let n = Ce(this.#_(e)?.log)?.at ?? null;
+					t.checked === void 0 && (t.checked = n), t.checked !== n && (this.#o.delete(e), this.#f === t && (this.#f = null));
+				}
+			}
 			this.#i = !n;
 		} catch {
 			if (t !== this.#a) return;
@@ -10272,54 +10276,50 @@ var Oe = (e) => e?.error?.code === 3, ke = class {
 	#_(e) {
 		return this.#r?.find((t) => t.entry_id === e);
 	}
-	#v(e) {
-		return Ce(this.#_(e)?.log)?.at ?? null;
-	}
-	#y(e, t, n, r = {}) {
+	#v(e, t, n, r = {}) {
 		this.#f = {
 			kind: t,
 			key: n,
 			values: r
 		}, this.#o.set(e, this.#f), this.render();
 	}
-	#b() {
+	#y() {
 		this.#f = null, this.render();
 	}
-	#x(e, t) {
+	#b(e, t) {
 		this.#f = Object.assign(e, t);
 	}
-	async #S(e) {
-		this.#y(e, "busy", "backingUp");
-		let t = null;
+	async #x(e) {
+		this.#v(e, "busy", "backingUp");
 		try {
 			await this.#t.hass().callWS({
 				type: `${pe}/back_up`,
 				entry_id: e
-			}), this.#y(e, "ok", "backedUp");
-		} catch (n) {
-			this.#y(e, "error", Oe(n) ? "backUpUnknown" : n?.code === "panel_busy" ? "panelBusy" : "backUpFailed"), t = this.#f;
+			}), this.#v(e, "ok", "backedUp");
+		} catch (t) {
+			this.#v(e, "error", Oe(t) ? "backUpUnknown" : t?.code === "panel_busy" ? "panelBusy" : "backUpFailed"), this.#f.checked = void 0;
 		}
-		await this.load(), t && (t.checked = this.#v(e));
+		await this.load();
 	}
-	async #C(e, t, n) {
+	async #S(e, t, n) {
 		let r = this.#h;
 		if (window.confirm(f(r.deleteConfirm, { time: R(t, this.#m) }))) {
-			this.#b();
+			this.#y();
 			try {
 				await this.#t.hass().callWS({
 					type: `${pe}/delete`,
 					entry_id: e,
 					...n
-				}), this.#y(e, "ok", "deleted");
+				}), this.#v(e, "ok", "deleted");
 			} catch (t) {
 				let n = Oe(t) ? "deleteUnknown" : t?.code === "panel_backup_pinned" ? "backupPinned" : t?.code === "panel_backup_not_found" ? "notKept" : "deleteFailed";
-				this.#y(e, "error", n);
+				this.#v(e, "error", n);
 			}
 			await this.load();
 		}
 	}
-	async #w(e, t, n) {
-		this.#b();
+	async #C(e, t, n) {
+		this.#y();
 		let r = this.#t.hass();
 		try {
 			let i = await r.fetchWithAuth(`/api/${pe}/${encodeURIComponent(e)}/${t}`);
@@ -10330,10 +10330,10 @@ var Oe = (e) => e?.error?.code === 3, ke = class {
 			});
 			this.#e.append?.(o), o.click(), o.remove?.(), setTimeout(() => URL.revokeObjectURL(a), 1e3);
 		} catch {
-			this.#y(e, "error", "downloadFailed");
+			this.#v(e, "error", "downloadFailed");
 		}
 	}
-	async #T(e, t, n) {
+	async #w(e, t, n) {
 		let r = this.#_(t)?.snapshots.find((e) => e.id === n);
 		if (!r || this.#u?.phase === "applying") return;
 		let i = {
@@ -10341,7 +10341,7 @@ var Oe = (e) => e?.error?.code === 3, ke = class {
 			source: t,
 			snapshot: r
 		};
-		this.#u = i, this.#x(i, { phase: "previewing" }), this.render();
+		this.#u = i, this.#b(i, { phase: "previewing" }), this.render();
 		try {
 			let n = await this.#t.hass().callWS({
 				type: `${pe}/restore`,
@@ -10351,7 +10351,7 @@ var Oe = (e) => e?.error?.code === 3, ke = class {
 				dry_run: !0
 			});
 			if (this.#u !== i) return;
-			this.#x(i, {
+			this.#b(i, {
 				phase: "preview",
 				lines: De(n, this.#h)
 			});
@@ -10363,7 +10363,7 @@ var Oe = (e) => e?.error?.code === 3, ke = class {
 				panel_storage_full: "restoreNoSpace",
 				panel_restore_failed: e?.message && "restoreRefused"
 			}[e?.code] || "previewFailed";
-			this.#x(i, {
+			this.#b(i, {
 				phase: "error",
 				key: t,
 				values: { reason: e?.message }
@@ -10371,10 +10371,10 @@ var Oe = (e) => e?.error?.code === 3, ke = class {
 		}
 		this.render();
 	}
-	async #E() {
+	async #T() {
 		let e = this.#u;
 		if (e?.phase === "preview") {
-			this.#x(e, { phase: "applying" }), this.render();
+			this.#b(e, { phase: "applying" }), this.render();
 			try {
 				if (await this.#t.hass().callWS({
 					type: `${pe}/restore`,
@@ -10383,18 +10383,18 @@ var Oe = (e) => e?.error?.code === 3, ke = class {
 					snapshot_id: e.snapshot.id,
 					dry_run: !1
 				}), this.#u !== e) return;
-				this.#x(e, { phase: "started" });
+				this.#b(e, { phase: "started" });
 			} catch (t) {
 				if (this.#u !== e) return;
-				this.#x(e, {
+				this.#b(e, {
 					phase: "error",
-					...this.#D(t)
+					...this.#E(t)
 				});
 			}
 			this.render(), await this.load(), this.#u === e && this.#d?.scrollIntoView({ block: "nearest" });
 		}
 	}
-	#D(e) {
+	#E(e) {
 		return e?.code === "panel_backup_not_found" ? {
 			key: "restoreBackupUnusable",
 			values: {}
@@ -10421,14 +10421,14 @@ var Oe = (e) => e?.error?.code === 3, ke = class {
 			values: {}
 		};
 	}
-	#O() {
+	#D() {
 		this.#u && this.#l.delete(this.#u.target), this.#u = null, this.render();
 	}
-	#k(e, t) {
+	#O(e, t) {
 		let n = this.#f;
 		if (!n?.phase) return n ? f(e[n.key], n.values) : "";
 		if (n !== this.#u) return "";
-		let { title: r, lines: i, detail: a } = this.#N(e, t);
+		let { title: r, lines: i, detail: a } = this.#M(e, t);
 		return [
 			r,
 			...i,
@@ -10442,7 +10442,7 @@ var Oe = (e) => e?.error?.code === 3, ke = class {
 		let t = this.#p("pb-status"), n = this.#i ? "loadFailed" : this.#r === null ? "loading" : this.#r.length ? "" : "noPanels";
 		N(t, n ? e[n] : ""), P(t, "data-kind", this.#i ? "error" : null), F(t, !n);
 		let r = this.#r ?? [], i = this.#m;
-		N(this.#p("pb-live"), n ? e[n] : this.#k(e, i)), L(this.#p("pb-panels"), r, (e) => e.entry_id, (t) => JSON.stringify([
+		N(this.#p("pb-live"), n ? e[n] : this.#O(e, i)), L(this.#p("pb-panels"), r, (e) => e.entry_id, (t) => JSON.stringify([
 			t,
 			this.#o.get(t.entry_id),
 			this.#u?.target === t.entry_id ? this.#u : null,
@@ -10451,9 +10451,9 @@ var Oe = (e) => e?.error?.code === 3, ke = class {
 			this.#c.has(t.entry_id),
 			e.intro,
 			i
-		]), (t) => this.#A(t, r, e, i));
+		]), (t) => this.#k(t, r, e, i));
 	}
-	#A(e, t, n, r) {
+	#k(e, t, n, r) {
 		let i = e.registered && !e.removed_at, a = z("section", {
 			class: "card",
 			"data-entry": e.entry_id
@@ -10477,7 +10477,7 @@ var Oe = (e) => e?.error?.code === 3, ke = class {
 		}
 		if (c.append(l), i) {
 			let t = z("div", { class: "fctl" }), r = this.#o.get(e.entry_id)?.kind === "busy", i = B(n.backUpNow, "", () => {
-				r || this.#S(e.entry_id);
+				r || this.#x(e.entry_id);
 			});
 			i.disabled = r, t.append(i), c.append(t);
 		}
@@ -10490,27 +10490,24 @@ var Oe = (e) => e?.error?.code === 3, ke = class {
 			}, f(n[m.key], m.values));
 			a.append(e);
 		}
+		let h = this.#u?.target === e.entry_id ? this.#u : null, g = !h;
 		if (e.snapshots.length) {
 			let t = z("details", { class: "disclosure" });
 			t.open = this.#s.has(e.entry_id), t.addEventListener("toggle", () => {
 				t.open ? this.#s.add(e.entry_id) : this.#s.delete(e.entry_id);
 			}), t.append(z("summary", {}, d(n, "backups", "backupsMany", e.snapshots.length, { count: e.snapshots.length })));
 			let i = z("div", { class: "fact-rows" });
-			for (let t of e.snapshots) {
-				i.append(this.#j(e, t, n, r));
-				let a = this.#u;
-				a?.target === e.entry_id && a.source === e.entry_id && a.snapshot.id === t.id && i.append(this.#P(n, r));
-			}
+			for (let t of e.snapshots) i.append(this.#A(e, t, n, r)), h?.source === e.entry_id && h.snapshot.id === t.id && (i.append(this.#N(n, r)), g = !0);
 			t.append(i), a.append(t);
 		}
-		e.recovery_files.length && a.append(this.#M(e, n, r));
-		let h = i ? Te(t, e.entry_id) : [];
-		if (h.length) {
+		e.recovery_files.length && a.append(this.#j(e, n, r));
+		let _ = i ? Te(t, e.entry_id) : [];
+		if (_.length) {
 			let t = z("div", { class: "frow frow-action" }), i = `pb-source-${e.entry_id}`, o = z("div", { class: "flabel" }), s = z("span");
 			s.append(z("label", { for: i }, n.fromAnother)), o.append(s, z("small", {}, n.fromAnotherHelp));
 			let c = z("div", { class: "fctl" }), l = z("select", { id: i });
 			l.append(z("option", { value: "" }, n.chooseBackup));
-			for (let { panel: e, snapshots: t } of h) {
+			for (let { panel: e, snapshots: t } of _) {
 				let i = z("optgroup", { label: e.removed_at ? f(n.removedPanelName, { panel: e.name }) : e.name });
 				for (let a of t) i.append(z("option", { value: `${e.entry_id}\n${a.id}` }, `${R(a.taken_at, r)} · ${n[me[a.trigger]] ?? a.trigger}`));
 				l.append(i);
@@ -10519,12 +10516,12 @@ var Oe = (e) => e?.error?.code === 3, ke = class {
 				let n = String(t?.target?.value ?? l.value ?? "");
 				n ? this.#l.set(e.entry_id, n) : this.#l.delete(e.entry_id);
 				let [r, i] = n.split("\n");
-				r && i ? this.#T(e.entry_id, r, i) : this.#u?.target === e.entry_id && this.#u.phase !== "applying" && this.#O();
+				r && i ? this.#w(e.entry_id, r, i) : this.#u?.target === e.entry_id && this.#u.phase !== "applying" && this.#D();
 			}), c.append(l), t.append(o, c), a.append(t);
 		}
-		return this.#u?.target === e.entry_id && this.#u.source !== e.entry_id && a.append(this.#P(n, r)), a;
+		return g || a.append(this.#N(n, r)), a;
 	}
-	#j(e, t, n, r) {
+	#A(e, t, n, r) {
 		let i = z("div", {
 			class: "frow frow-action",
 			"data-snapshot": t.id
@@ -10533,9 +10530,9 @@ var Oe = (e) => e?.error?.code === 3, ke = class {
 		let o = [n[me[t.trigger]] ?? t.trigger];
 		Number.isInteger(t.version_code) && o.push(f(n.appBuild, { build: t.version_code })), o.push(Se(t.archive_size, r)), a.append(z("small", {}, o.join(" · ")));
 		let s = z("div", { class: "fctl" });
-		return s.append(B(n.download, "", () => this.#w(e.entry_id, encodeURIComponent(t.id), `panel-backup-${t.id}.zip`))), e.registered && !e.removed_at && s.append(B(n.restore, "", () => this.#T(e.entry_id, e.entry_id, t.id))), s.append(B(n.delete, "danger", () => this.#C(e.entry_id, t.taken_at, { snapshot_id: t.id }))), i.append(a, s), i;
+		return s.append(B(n.download, "", () => this.#C(e.entry_id, encodeURIComponent(t.id), `panel-backup-${t.id}.zip`))), e.registered && !e.removed_at && s.append(B(n.restore, "", () => this.#w(e.entry_id, e.entry_id, t.id))), s.append(B(n.delete, "danger", () => this.#S(e.entry_id, t.taken_at, { snapshot_id: t.id }))), i.append(a, s), i;
 	}
-	#M(e, t, n) {
+	#j(e, t, n) {
 		let r = z("details", { class: "disclosure" });
 		r.open = this.#c.has(e.entry_id), r.addEventListener("toggle", () => {
 			r.open ? this.#c.add(e.entry_id) : this.#c.delete(e.entry_id);
@@ -10545,11 +10542,11 @@ var Oe = (e) => e?.error?.code === 3, ke = class {
 			let a = z("div", { class: "frow frow-action" }), o = z("div", { class: "flabel" });
 			o.append(z("span", {}, R(r.stored_at, n)), z("small", {}, `${r.digest.slice(0, 12)} · ${Se(r.size, n)}`));
 			let s = z("div", { class: "fctl" });
-			s.append(B(t.download, "", () => this.#w(e.entry_id, `recovery/${r.digest}`, `panel-recovery-${r.digest}.sqlite`))), r.pinned || s.append(B(t.delete, "danger", () => this.#C(e.entry_id, r.stored_at, { recovery_digest: r.digest }))), a.append(o, s), i.append(a);
+			s.append(B(t.download, "", () => this.#C(e.entry_id, `recovery/${r.digest}`, `panel-recovery-${r.digest}.sqlite`))), r.pinned || s.append(B(t.delete, "danger", () => this.#S(e.entry_id, r.stored_at, { recovery_digest: r.digest }))), a.append(o, s), i.append(a);
 		}
 		return r.append(i), r;
 	}
-	#N(e, t) {
+	#M(e, t) {
 		let { target: n, source: r, snapshot: i, phase: a, lines: o, key: s, values: c } = this.#u, l = (e) => this.#_(e)?.name ?? e, u = (a) => f(e[a], {
 			panel: l(n),
 			source: l(r),
@@ -10567,8 +10564,8 @@ var Oe = (e) => e?.error?.code === 3, ke = class {
 			detail: u(d)
 		};
 	}
-	#P(e, t) {
-		let { phase: n } = this.#u, { title: r, lines: i, detail: a } = this.#N(e, t), o = z("div", {
+	#N(e, t) {
+		let { phase: n } = this.#u, { title: r, lines: i, detail: a } = this.#M(e, t), o = z("div", {
 			class: "notice",
 			"data-phase": n
 		});
@@ -10576,7 +10573,7 @@ var Oe = (e) => e?.error?.code === 3, ke = class {
 		let s = z("div", { class: "notice-text" });
 		s.append(z("div", { class: "notice-title" }, r), ...i.map((e) => z("div", {}, e)), z("div", { class: "notice-detail" }, a));
 		let c = z("div", { class: "notice-action" });
-		return n === "preview" ? c.append(B(e.restoreNow, "primary", () => this.#E()), B(e.cancel, "", () => this.#O())) : (n === "started" || n === "error") && c.append(B(e.close, "", () => this.#O())), o.append(s), c.children.length && o.append(c), o;
+		return n === "preview" ? c.append(B(e.restoreNow, "primary", () => this.#T()), B(e.cancel, "", () => this.#D())) : (n === "started" || n === "error") && c.append(B(e.close, "", () => this.#D())), o.append(s), c.children.length && o.append(c), o;
 	}
 }, Ae = class {
 	#e = /* @__PURE__ */ new Map();

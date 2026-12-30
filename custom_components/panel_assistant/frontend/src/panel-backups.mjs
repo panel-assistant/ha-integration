@@ -162,10 +162,12 @@ export class PanelBackups {
       const panels = validPanels(await hass.callWS({ type: PREFIX }));
       if (request !== this.#request) return;
       this.#panels = panels ?? this.#panels;
-      // A failed Back up now goes once the panel has been checked since.
-      for (const [id, said] of this.#status) if (said.checked !== undefined && said.checked !== this.#checked(id)) {
-        this.#status.delete(id);
-        if (this.#said === said) this.#said = null;
+      // A failed Back up now goes once the panel has been checked since. The first list after it may hold the
+      // failed check itself, so later ones are compared with that.
+      if (panels) for (const [id, said] of this.#status) if ('checked' in said) {
+        const checked = lastCheck(this.#panel(id)?.log)?.at ?? null;
+        if (said.checked === undefined) said.checked = checked;
+        if (said.checked !== checked) { this.#status.delete(id); if (this.#said === said) this.#said = null; }
       }
       this.#error = !panels;
     } catch {
@@ -176,7 +178,6 @@ export class PanelBackups {
   }
 
   #panel(entryId) { return this.#panels?.find(panel => panel.entry_id === entryId); }
-  #checked(entryId) { return lastCheck(this.#panel(entryId)?.log)?.at ?? null; }
   // Drawn at once, before the list is read again: leaving Backups clears a result, so it must have been seen.
   #say(entryId, kind, key, values = {}) { this.#said = { kind, key, values }; this.#status.set(entryId, this.#said); this.render(); }
   // Before an action whose result may read the same as the last: the status line announces only a change.
@@ -185,16 +186,14 @@ export class PanelBackups {
 
   async #backUp(entryId) {
     this.#say(entryId, 'busy', 'backingUp');
-    let failed = null;
     try {
       await this.#host.hass().callWS({ type: `${PREFIX}/back_up`, entry_id: entryId });
       this.#say(entryId, 'ok', 'backedUp');
     } catch (error) {
       this.#say(entryId, 'error', replyLost(error) ? 'backUpUnknown' : error?.code === 'panel_busy' ? 'panelBusy' : 'backUpFailed');
-      failed = this.#said;
+      this.#said.checked = undefined;
     }
     await this.load();
-    if (failed) failed.checked = this.#checked(entryId);
   }
 
   async #delete(entryId, takenAt, target) {
@@ -367,6 +366,9 @@ export class PanelBackups {
       card.append(line);
     }
 
+    // A restore of this panel's own backup is shown under the backup it restores, any other at the end of the card.
+    const restore = this.#restore?.target === panel.entry_id ? this.#restore : null;
+    let shown = !restore;
     // The kept backups, newest first, behind a disclosure so a fleet's cards stay short.
     if (panel.snapshots.length) {
       const list = el('details', { class: 'disclosure' });
@@ -376,9 +378,7 @@ export class PanelBackups {
       const rows = el('div', { class: 'fact-rows' });
       for (const snapshot of panel.snapshots) {
         rows.append(this.#snapshotRow(panel, snapshot, m, language));
-        // A restore of this panel's own backup is shown under the backup it restores.
-        const restore = this.#restore;
-        if (restore?.target === panel.entry_id && restore.source === panel.entry_id && restore.snapshot.id === snapshot.id) rows.append(this.#restoreBox(m, language));
+        if (restore?.source === panel.entry_id && restore.snapshot.id === snapshot.id) { rows.append(this.#restoreBox(m, language)); shown = true; }
       }
       list.append(rows);
       card.append(list);
@@ -420,7 +420,8 @@ export class PanelBackups {
       card.append(row);
     }
 
-    if (this.#restore?.target === panel.entry_id && this.#restore.source !== panel.entry_id) card.append(this.#restoreBox(m, language));
+    // The backup kept before a restore can push the restored one off the list.
+    if (!shown) card.append(this.#restoreBox(m, language));
     return card;
   }
 

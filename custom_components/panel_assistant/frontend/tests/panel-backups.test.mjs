@@ -555,3 +555,54 @@ test('a restore refused while the owner is on another tab says so when they come
   await go('logs'); refuse(); await tick(); await go('backups');
   assert.ok(texts(card($, 'one')).includes(formatFrontendMessage(M.restoreRefused, { reason: 'Not enough memory.' })));
 });
+
+test('a Back up now that failed while the owner is on another tab says so, though the failure itself was logged', async () => {
+  const view = list();
+  let refuse;
+  const { $, hass } = await open({
+    'panel_assistant/panel_backups': () => structuredClone(view),
+    'panel_assistant/panel_backups/back_up': () => new Promise((_, reject) => { refuse = () => {
+      view.panels[0].log.unshift({ at: '2026-11-19T10:00:00Z', event: 'failed', detail: 'unreadable' });
+      reject(Object.assign(Error('no'), { code: 'panel_backup_failed' }));
+    }; }),
+  });
+  const go = async tab => { $(`#tab-${tab}`).fire('click', { button: 0, preventDefault() {} }); await tick(); await tick(); };
+  press(card($, 'one'), M.backUpNow); await tick();
+  await go('logs'); refuse(); await tick(); await go('backups');
+  assert.ok(texts(card($, 'one')).includes(M.backUpFailed));
+  assert.equal($('#pb-live').textContent, M.backUpFailed);
+  view.panels[0].log.unshift({ at: '2026-11-19T11:00:00Z', event: 'unchanged', detail: 's2' });
+  await hass.notice('backups'); await tick();
+  assert.ok(!texts(card($, 'one')).includes(M.backUpFailed), 'a later check still clears it');
+});
+
+test('a refused restore stays on the card when the backup kept first pushed the restored one off the list', async () => {
+  const view = list();
+  const { $ } = await open({
+    'panel_assistant/panel_backups': () => structuredClone(view),
+    'panel_assistant/panel_backups/restore': message => {
+      if (message.dry_run) return { config_keys: 1 };
+      view.panels[0].snapshots = [snap('kept', '2026-11-19T10:00:00Z', 'before_restore'), snap('s2', '2026-11-18T09:30:00Z', 'change')];
+      throw Object.assign(Error('Not enough memory.'), { code: 'panel_restore_failed' });
+    },
+  });
+  press(walk(card($, 'one')).find(e => e.getAttribute('data-snapshot') === 's1'), M.restore); await tick();
+  press(card($, 'one'), M.restoreNow); await tick(); await tick();
+  assert.ok(!walk(card($, 'one')).some(e => e.getAttribute('data-snapshot') === 's1'));
+  const boxes = walk(card($, 'one')).filter(e => e.getAttribute('data-phase'));
+  assert.equal(boxes.length, 1);
+  assert.ok(texts(boxes[0]).includes(formatFrontendMessage(M.restoreRefused, { reason: 'Not enough memory.' })));
+});
+
+test('the first check a panel ever has clears its failed Back up now', async () => {
+  const view = list();
+  const { $, hass } = await open({
+    'panel_assistant/panel_backups': () => structuredClone(view),
+    'panel_assistant/panel_backups/back_up': () => { throw Object.assign(Error('no'), { code: 'panel_not_connected' }); },
+  });
+  press(card($, 'two'), M.backUpNow); await tick(); await tick();
+  assert.ok(texts(card($, 'two')).includes(M.backUpFailed));
+  view.panels[1].log.unshift({ at: '2026-11-19T11:00:00Z', event: 'stored', detail: 'new' });
+  await hass.notice('backups'); await tick();
+  assert.ok(!texts(card($, 'two')).includes(M.backUpFailed));
+});
