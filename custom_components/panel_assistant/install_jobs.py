@@ -576,7 +576,8 @@ class InstallJobManager:
                 raise InstallJobStoreError
             self._jobs = loaded
         except asyncio.CancelledError:
-            self._invalidate_cache()
+            # Nothing was read, so nothing changed: a dialog that closes while it
+            # reads the progress must not take the running worker's claim.
             raise
         except Exception as err:
             self._invalidate_cache()

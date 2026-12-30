@@ -386,6 +386,33 @@ async def test_queued_cancel_never_reaches_store_writer(hass: HomeAssistant) -> 
         assert len(writes) == 1
 
 
+async def test_a_cancelled_read_leaves_a_running_install_its_claim(
+    hass: HomeAssistant,
+) -> None:
+    """Closing the dialog while it reads the progress stops nothing."""
+    manager = InstallJobManager(hass, now=Clock())
+    staging = await transition_to_staging(manager, (await create(manager))[0].job_id)
+    reading, cancelled = asyncio.Event(), threading.Event()
+
+    def read(_path: str) -> dict[str, InstallJobReceipt]:
+        hass.loop.call_soon_threadsafe(reading.set)
+        cancelled.wait(5)
+        return {staging.job_id: staging}
+
+    with patch.object(install_jobs, "_read_durable_jobs", read):
+        dialog = asyncio.create_task(manager.async_get(staging.job_id))
+        await asyncio.wait_for(reading.wait(), timeout=1)
+        dialog.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await dialog
+        cancelled.set()
+
+    installing = await manager.async_transition(
+        staging.job_id, staging.revision, InstallPhase.INSTALLING
+    )
+    assert installing.phase is InstallPhase.INSTALLING
+
+
 async def test_cancelled_claimed_save_blocks_barrier_and_clears_claim(
     hass: HomeAssistant,
 ) -> None:
