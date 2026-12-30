@@ -127,7 +127,9 @@ def _issue(
         issue_id,
         is_fixable=True,
         is_persistent=True,
-        severity=ir.IssueSeverity.ERROR,
+        severity=ir.IssueSeverity.WARNING
+        if kind == "update" or (kind == "retry_hold" and entry_id is not None)
+        else ir.IssueSeverity.ERROR,
         translation_key=translation_key,
         learn_more_url=help_url("repair", issue=anchor),
         translation_placeholders={
@@ -140,7 +142,8 @@ def _issue(
         },
         data={
             "key": issue_id,
-            **({"entry_id": entry_id} if entry_id else {}),
+            # A retry hold needs the update severity without offering ADB approval.
+            **({"entry_id": entry_id} if entry_id and kind != "retry_hold" else {}),
             **(
                 {"install_reason": install_reason} if install_reason is not None else {}
             ),

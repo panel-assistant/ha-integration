@@ -870,8 +870,16 @@ class InstallerFailureFlow(RepairsFlow):
     ) -> RepairsFlowResult:
         """Retry in this repair, keeping the underlying installer process-owned."""
         if self._retry_task is None:
-            self._retry_task = self.hass.async_create_task(
+            retry = self.hass.async_create_task(
                 self._async_retry(), f"retry panel failure {self.issue_id}"
+            )
+
+            async def wait_for_retry() -> str | None:
+                # Home Assistant cancels the progress task when the dialog closes.
+                return await asyncio.shield(retry)
+
+            self._retry_task = self.hass.async_create_task(
+                wait_for_retry(), f"watch panel retry {self.issue_id}"
             )
         return await self.async_step_retry_progress()
 

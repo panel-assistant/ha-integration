@@ -121,7 +121,7 @@ from .update_route import (
     entry_discovery_id,
     session_route,
 )
-from .update_staging import BuildDelivery
+from .update_staging import BuildDelivery, UpdateTransferInterrupted
 
 _AWAITING_CONFIRMATION_SUMMARY = "Tap Install on the panel to finish the update."
 AWAITING_CONFIRMATION_ATTRIBUTE = "awaiting_confirmation"
@@ -1170,7 +1170,7 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
         # Only WebView work the panel still holds keeps the Repair past the
         # target build; a read that failed before any submission does not.
         webview_pending = False
-        await async_record_update_bundle(
+        discard_bundle = await async_record_update_bundle(
             self.hass, self._entry_id, target_version, failure_artifact
         )
         self._progress.begin(self.hass, self.installed_version, self.latest_version)
@@ -1236,6 +1236,11 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
                     "update_webview_unfinished",
                     f"The app is installed; its WebView update is unfinished: {reason}",
                 )
+        except UpdateTransferInterrupted as err:
+            if discard_bundle is not None:
+                await discard_bundle()
+            await self._async_settle_failed_setup(owed_by_delivery)
+            raise panel_session_error() from err
         except UpdateRejectedError as refusal:
             if not delivered:
                 await self._async_settle_failed_setup(owed_by_delivery)

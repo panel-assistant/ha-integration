@@ -83,6 +83,7 @@ async def async_record_retry_hold(
             panel,
             "update" if webview_failure else "retry_hold",
             "update_webview_unfinished" if webview_failure else reason,
+            entry_id,
         )
         if entry is not None and issue_id == panel_failure_issue_id(
             f"update:{entry.entry_id}"

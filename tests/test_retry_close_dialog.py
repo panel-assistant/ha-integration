@@ -35,7 +35,7 @@ async def _open_retry(admin: Any) -> tuple[str, dict[str, Any]]:
     return menu["flow_id"], await response.json()
 
 
-async def test_closing_the_retrying_dialog_stops_the_retry_and_keeps_the_repair(
+async def test_closing_the_retrying_dialog_lets_the_update_finish(
     hass: HomeAssistant,
     repairs_ready: None,  # noqa: F811
     hass_client: Any,
@@ -58,27 +58,15 @@ async def test_closing_the_retrying_dialog_stops_the_retry_and_keeps_the_repair(
         f"component.{DOMAIN}.issues.{issue.translation_key}.fix_flow.progress.retrying"
     ].format(**issue.translation_placeholders)
     assert "on Kitchen" in shown
-    assert "Closing it can stop Home Assistant tracking the retry" in shown
     await asyncio.wait_for(staging.wait(), 5)
     assert hass.states.get(entity.entity_id).attributes["in_progress"]
 
     # The frontend deletes a flow that is not finished when its dialog closes.
     response = await admin.delete(f"/api/repairs/issues/fix/{flow_id}")
     assert response.status == 200
-    # Not async_block_till_done: a retry that kept running would hang it.
-    for _ in range(5):
-        await asyncio.sleep(0)
-
-    # The retry stopped before the panel was asked to install anything.
-    client.async_commit_apk.assert_not_awaited()
-    assert not hass.states.get(entity.entity_id).attributes["in_progress"]
-    # The Repair stays, so the owner can open it and try again.
-    assert ir.async_get(hass).async_get_issue(DOMAIN, ISSUE_ID) is not None
-
-    response = await admin.post(
-        "/api/repairs/issues/fix", json={"handler": DOMAIN, "issue_id": ISSUE_ID}
-    )
-    menu = await response.json()
-    assert menu["type"] == "menu"
-    assert "retry" in menu["menu_options"]
     release.set()
+    await hass.async_block_till_done()
+    client.async_commit_apk.assert_awaited_once()
+    assert not hass.states.get(entity.entity_id).attributes["in_progress"]
+    assert ir.async_get(hass).async_get_issue(DOMAIN, ISSUE_ID) is None
+    assert "The update continues if you close this dialog." in shown

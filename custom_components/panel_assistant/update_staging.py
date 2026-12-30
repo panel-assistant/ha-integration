@@ -19,12 +19,13 @@ from tempfile import mkstemp
 from homeassistant.components import persistent_notification
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_ADDRESS
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.translation import async_get_translations
 
-from . import local_adb
+from . import local_adb, update_progress
 from .adb_credentials import (
     AdbCredential,
     AdbCredentialError,
@@ -63,7 +64,11 @@ from .install_adb import (
 )
 from .install_artifacts import check_artifact_directory
 from .panel_backup import async_store_panel_backup
-from .release import _RELEASE_SIGNER_CERTIFICATE_SHA256, ReleaseArtifact
+from .release import (
+    _RELEASE_SIGNER_CERTIFICATE_SHA256,
+    ReleaseArtifact,
+    is_feed_build_tag,
+)
 from .repairs_failure import ApkSubmission, async_record_apk_submission
 from .repairs_permission import turned_off_reporter
 from .repairs_update_route import async_confirm_update_route
@@ -75,7 +80,11 @@ from .session_carrier import (
     SessionNotServedError,
 )
 from .shelly_overlay import async_record_shelly_overlay, shelly_overlay_shown
-from .transport_sessions import async_get_sessions, session_manages
+from .transport_sessions import (
+    async_get_sessions,
+    session_manages,
+    signal_session_changed,
+)
 from .update_errors import UPDATE_LOGGER as _LOGGER
 from .update_errors import (
     PanelInstallFailureError,
@@ -103,6 +112,10 @@ _DOWNGRADE_REFUSAL = "panel-app downgrades are not permitted"
 _BUSY_BACKUP_RETRY_SECONDS = 5
 
 type _PanelTarget = tuple[ConfigEntry | None, str | None, str | None]
+
+
+class UpdateTransferInterrupted(Exception):
+    """The paired panel disconnected before any install was submitted."""
 
 
 class _BackupTargetChangedError(HomeAssistantError):
@@ -251,6 +264,28 @@ class BuildDelivery:
 
         return check
 
+    async def _async_wait_for_reconnect(self, hass: HomeAssistant) -> None:
+        """Wait once for a management session, including one already back."""
+        sessions = async_get_sessions(hass)
+        connected = asyncio.Event()
+
+        @callback
+        def changed() -> None:
+            if session_manages(sessions.get(self._entry_id)):
+                connected.set()
+
+        unsubscribe = async_dispatcher_connect(
+            hass, signal_session_changed(self._entry_id), changed
+        )
+        try:
+            changed()
+            async with asyncio.timeout(update_progress._RESTART_HEALTH_GRACE_SECONDS):
+                await connected.wait()
+        except TimeoutError as err:
+            raise UpdateTransferInterrupted from err
+        finally:
+            unsubscribe()
+
     async def async_deliver_build(
         self,
         hass: HomeAssistant,
@@ -284,8 +319,56 @@ class BuildDelivery:
             )
         before = (snapshot.health.build, snapshot.health.package)
         panel = self._panel_target(hass)
+        sessions = async_get_sessions(hass)
+        retry_guard: Callable[[], None] | None = None
+        reconnected = False
+
+        async def transfer[T](send: Callable[[], Awaitable[T]]) -> T:
+            """Backup and stage share one reconnect. Commit must never use it."""
+            nonlocal reconnected
+            while True:
+                session = sessions.get(self._entry_id)
+                try:
+                    return await send()
+                except PanelSessionRequiredError:
+                    if session is not None and sessions.get(self._entry_id) is session:
+                        # A malformed or refused reply on a live session.
+                        raise
+                    if reconnected:
+                        raise UpdateTransferInterrupted from None
+                reconnected = True
+                await self._async_wait_for_reconnect(hass)
+                current = sessions.get(self._entry_id)
+                if current is None:
+                    raise UpdateTransferInterrupted
+                if not self._panel_target_current(hass, panel) or (
+                    session is not None and current.did != session.did
+                ):
+                    raise _BackupTargetChangedError
+                await self._coordinator.async_refresh()
+                if sessions.get(self._entry_id) is not current:
+                    raise UpdateTransferInterrupted
+                if not self._panel_target_current(hass, panel):
+                    raise _BackupTargetChangedError
+                if not self._coordinator.last_update_success:
+                    raise UpdateTransferInterrupted
+                if retry_guard is not None:
+                    retry_guard()
+                self._require_room(artifact)
+                if is_feed_build_tag(artifact.tag):
+                    available = self._offer.selected_feed_build(artifact) is not None
+                else:
+                    available = self._offer.host_release() == artifact
+                if not available:
+                    raise _update_error(
+                        "update_unavailable", "The requested update is unavailable"
+                    )
+                await self._offer.async_admit(artifact)
+
         try:
-            retry_guard = await self._async_backup_panel(hass, carrier, panel)
+            retry_guard = await self._async_backup_panel(
+                hass, carrier, panel, transfer=transfer
+            )
             if apk is None:
                 try:
                     apk = await async_download_build(
@@ -299,17 +382,18 @@ class BuildDelivery:
                 except BuildFeedError as err:
                     raise _verification_error(artifact) from err
             if not self._panel_target_current(hass, panel):
-                raise _update_error(
-                    "panel_changed_during_update",
-                    "The panel changed while preparing the update",
-                )
+                raise _BackupTargetChangedError
             if retry_guard is not None:
                 retry_guard()
             # First, because a renderer that lost its room is no longer allowed.
             self._require_room(artifact)
             await self._offer.async_admit(artifact)
-            staged = await carrier.async_stage_apk(
-                apk, before_dispatch=self._before_transfer(artifact, retry_guard)
+            staged = await transfer(
+                partial(
+                    carrier.async_stage_apk,
+                    apk,
+                    before_dispatch=self._before_transfer(artifact, retry_guard),
+                )
             )
             if retry_guard is not None:
                 retry_guard()
@@ -551,7 +635,13 @@ class BuildDelivery:
             )
 
     async def _async_backup_panel(
-        self, hass: HomeAssistant, carrier: SessionFirst, target: _PanelTarget
+        self,
+        hass: HomeAssistant,
+        carrier: SessionFirst,
+        target: _PanelTarget,
+        *,
+        transfer: Callable[[Callable[[], Awaitable[None]]], Awaitable[None]]
+        | None = None,
     ) -> Callable[[], None] | None:
         """Require a verified fresh backup if the panel first reports contention."""
 
@@ -575,11 +665,18 @@ class BuildDelivery:
             if guard is not None:
                 guard()
 
+        async def backup(guard: Callable[[], None] | None = None) -> None:
+            # Reconnect inside the busy retry so it keeps the original target guard.
+            if transfer is None:
+                await save_backup(guard)
+            else:
+                await transfer(partial(save_backup, guard))
+
         notification_id = f"{DOMAIN}_update_backup_failed_{self._entry_id}"
         retry_guard: Callable[[], None] | None = None
         try:
             try:
-                await save_backup()
+                await backup()
             except UpdateBusyError:
                 client = self._coordinator.client
                 revision = client.address_revision
@@ -598,8 +695,8 @@ class BuildDelivery:
                 retry_guard = check_target
                 # Progress can be idle while a backup still owns its delivery gate.
                 await asyncio.sleep(_BUSY_BACKUP_RETRY_SECONDS)
-                await save_backup(retry_guard)
-        except _BackupTargetChangedError:
+                await backup(retry_guard)
+        except HomeAssistantError, UpdateTransferInterrupted:
             raise
         except Exception as err:
             retrying = retry_guard is not None
