@@ -309,6 +309,10 @@ test('parseWifiScanResults deduplicates real Android 11 and 14 scan output, clas
       '  34:19:4d:7b:04:4f       5180        -62              2.432    Guest Open                        [ESS]',
       '  74:12:13:2e:e5:c4       5200        -70              2.422    CorpNet                           [WPA2-EAP+FT/EAP-CCMP][ESS]',
       '  74:12:13:30:c1:fe       5180        -66              2.465    OweNet                            [RSN-OWE-CCMP][ESS]',
+      // A panel set to German, and a driver that reports the signal of one or two antennas.
+      '  1c:0b:8b:b8:0b:03       2437        -71              2,850    Decimal comma                     [WPA2-PSK-CCMP][ESS]',
+      '  1c:0b:8b:b8:0b:04       5180    -72(0:-73)           1.200    One antenna                       [WPA2-PSK-CCMP][ESS]',
+      '  1c:0b:8b:b8:0b:05       5180  -74(0:-76/1:-75)       1.200    Two antennas                      [WPA2-PSK-CCMP][ESS]',
     ], 0],
   ]);
   const parsed = parseWifiScanResults(output, nonce, { triggerScan: true });
@@ -320,6 +324,9 @@ test('parseWifiScanResults deduplicates real Android 11 and 14 scan output, clas
     { ssid: 'Guest Open', rssi: -62, security: 'open' },
     { ssid: 'OweNet', rssi: -66, security: 'owe' },
     { ssid: 'CorpNet', rssi: -70, security: 'unsupported' },
+    { ssid: 'Decimal comma', rssi: -71, security: 'wpa2' },
+    { ssid: 'One antenna', rssi: -72, security: 'wpa2' },
+    { ssid: 'Two antennas', rssi: -74, security: 'wpa2' },
   ]);
 
   assert.equal(parseWifiScanResults(framedSections('WIFISCAN', [['ENABLE', [], 0], ['SCAN', [], 255]]), nonce, { triggerScan: true }).ok, false);
