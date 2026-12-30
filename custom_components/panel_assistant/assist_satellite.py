@@ -271,8 +271,7 @@ class PanelAssistSatellite(AssistSatelliteEntity):
         if self._reply_session is not None and (
             session is None or session.token != self._reply_session
         ):
-            self._continue_conversation = False
-            self.tts_response_finished()
+            self._reply_lost()
         self.async_write_ha_state()
         self._sync_timers()
         self._schedule_colors()
@@ -760,9 +759,10 @@ class PanelAssistSatellite(AssistSatelliteEntity):
         whether the agent asked a question: the turn's end carries it then.
         """
         session = self._session
-        if session is None:
-            return
         self._reply_started = True
+        if session is None or session.connection is not run.connection:
+            self._reply_lost()
+            return
         self._reply_early = early
         self._reply_session = session.token
         voice_stream = async_get_voice_stream(self.hass)
@@ -829,6 +829,13 @@ class PanelAssistSatellite(AssistSatelliteEntity):
         if self._reply_listener is listener:
             self._reply_listener = None
         run.send(self._play(url))
+
+    @callback
+    def _reply_lost(self) -> None:
+        """The panel left the turn's connection: nobody will play its reply."""
+        self._reply_ended = True
+        self._continue_conversation = False
+        self.tts_response_finished()
 
     @callback
     def tts_response_finished(self) -> None:

@@ -5,6 +5,7 @@ import logging
 from collections.abc import Iterator
 from datetime import timedelta
 from typing import Any
+from unittest.mock import patch
 
 import pytest
 from homeassistant.components.assist_pipeline import PipelineEvent, PipelineEventType
@@ -430,6 +431,50 @@ async def test_a_player_gone_during_the_turn_comes_back_at_its_level(
     assert len(speaker.changes) == 2
 
 
+@pytest.mark.parametrize(
+    "how", ["off", "unavailable", "slow to report", "misses its command"]
+)
+async def test_a_player_that_can_only_mute_and_was_gone_is_heard_when_it_is_back(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    entry: MockConfigEntry,  # noqa: F811
+    pipeline: FakePipeline,  # noqa: F811
+    how: str,
+) -> None:
+    """ "Turn off the TV": it is muted while the panel listens, then goes off."""
+    panel, satellite = await _ready(
+        hass, hass_ws_client, hass_read_only_access_token, entry
+    )
+    tv = Player("tv", features=MUTE_ONLY)
+    await _room(hass, satellite, tv)
+    _reply(pipeline, follow_up=False)
+
+    await _turn(panel)
+    await hass.async_block_till_done()
+    assert tv.changes == [True]
+    _gone(tv, how)
+    await _played(hass, panel)
+    # A TV that is off takes no command, so none is wasted on it.
+    assert tv.changes == [True]
+
+    if how == "slow to report":
+        tv._attr_is_volume_muted = None
+        _back(tv)
+        await hass.async_block_till_done()
+        tv._attr_is_volume_muted = True
+    if how == "misses its command":
+        # It loses its power as it is told, and says nothing of it.
+        with patch.object(tv, "async_mute_volume"):
+            _back(tv)
+            await hass.async_block_till_done()
+        assert tv.changes == [True]
+        _gone(tv, "unavailable")
+    _back(tv)
+    await hass.async_block_till_done()
+    assert tv.changes == [True, False]
+
+
 @pytest.mark.parametrize("recovery", ["restore", "manual", "new_turn"])
 async def test_a_stale_return_does_not_consume_the_volume_restore(
     hass: HomeAssistant,
@@ -551,6 +596,46 @@ async def test_a_level_set_before_a_player_goes_off_is_kept(
     await hass.async_block_till_done()
     assert speaker.level == 0.4
     assert len(speaker.changes) == 2
+
+
+async def test_a_level_set_before_a_turn_is_begun_again_is_kept(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    entry: MockConfigEntry,  # noqa: F811
+    pipeline: FakePipeline,  # noqa: F811
+) -> None:
+    """Someone turns the radio down by hand, then says the wake word once more."""
+    panel, satellite = await _ready(
+        hass, hass_ws_client, hass_read_only_access_token, entry
+    )
+    speaker, tv = Player("speaker"), Player("tv", features=MUTE_ONLY)
+    await _room(hass, satellite, speaker, tv)
+    _reply(pipeline, follow_up=False)
+
+    await _run(panel, "hey_jarvis")
+    await hass.async_block_till_done()
+    assert speaker.level < LEVEL
+    await hass.services.async_call(
+        "media_player",
+        "volume_set",
+        {"entity_id": speaker.entity_id, "volume_level": 0.4},
+        blocking=True,
+        context=Context(),
+    )
+    run_id, handler = await _run(panel, "hey_jarvis")
+    await hass.async_block_till_done()
+    assert speaker.level < 0.4
+    assert tv.is_volume_muted
+    await panel.client.send_bytes(bytes([handler]) + b"\x01\x02" * 160)
+    await panel.client.send_bytes(bytes([handler]))
+    while (message := await panel.receive())["event"]["kind"] != "end" or (
+        message["id"] != run_id
+    ):
+        pass
+    await _played(hass, panel)
+    assert speaker.level == 0.4
+    assert not tv.is_volume_muted
 
 
 async def test_a_turn_as_a_gone_player_returns_keeps_its_old_level(
@@ -967,6 +1052,62 @@ async def test_session_loss_settles_url_reply_and_restores_room(
     assert hass.states.get(satellite).state == "responding"
     assert speaker.level < LEVEL
     await _played(hass, replacement)
+    assert speaker.level == LEVEL
+
+
+@pytest.mark.parametrize("reply", ["whole", "early", "already begun"])
+async def test_a_reply_to_a_connection_the_panel_has_replaced_restores_the_room(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    entry: MockConfigEntry,  # noqa: F811
+    pipeline: FakePipeline,  # noqa: F811
+    reply: str,
+) -> None:
+    """The panel is back before Home Assistant misses it, so nobody plays the reply."""
+    panel, satellite = await _ready(
+        hass, hass_ws_client, hass_read_only_access_token, entry
+    )
+    speaker = Player("speaker")
+    await _room(hass, satellite, speaker)
+    _reply(pipeline, follow_up=True)
+    thinking, answered = asyncio.Event(), asyncio.Event()
+
+    async def _think() -> None:
+        thinking.set()
+        await answered.wait()
+
+    pipeline.events.insert(4, _think)
+    if reply != "whole":
+        pipeline.events.insert(
+            0,
+            PipelineEvent(
+                PipelineEventType.RUN_START,
+                {
+                    "tts_output": {
+                        "url": "/api/tts_proxy/reply.mp3",
+                        "stream_response": True,
+                    }
+                },
+            ),
+        )
+        pipeline.events.insert(
+            6 if reply == "early" else 5,
+            PipelineEvent(
+                PipelineEventType.INTENT_PROGRESS, {"tts_start_streaming": True}
+            ),
+        )
+    _run_id, handler = await _run(panel, "hey_jarvis")
+    await panel.client.send_bytes(bytes([handler]) + b"\x01\x02" * 160)
+    await panel.client.send_bytes(bytes([handler]))
+    async with asyncio.timeout(5):
+        await thinking.wait()
+    assert speaker.level < LEVEL
+
+    await _ready(hass, hass_ws_client, hass_read_only_access_token, entry)
+    answered.set()
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert hass.states.get(satellite).state == "idle"
     assert speaker.level == LEVEL
 
 
