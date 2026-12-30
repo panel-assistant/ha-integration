@@ -1069,26 +1069,29 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
             errors=errors,
         )
 
-    async def _async_unblock_dashboard(self, client: HaPaneldClient) -> bool:
+    async def _async_unblock_dashboard(
+        self, client: HaPaneldClient, *, awaits_web_viewer: bool
+    ) -> bool:
         """Try to give a panel stuck on its WebView its own browser engine.
 
         The USB installer sends the default build and cannot exchange it, so
         its watcher does, over the network ADB that install approved. Waiting
         until the panel says so keeps the owner's setup wizard undisturbed.
-        Returns whether a try was made.
+        Return whether to poll again after a restart or a failed attempt.
         """
         try:
             status = await client.async_get_status()
-            if not web_viewer_too_old(status):
+            if not awaits_web_viewer and not web_viewer_too_old(status):
                 return False
-            await async_use_bundled_engine(
+            launch = await async_use_bundled_engine(
                 self.hass,
                 await async_pin_install_target(self.hass, client.address),
                 await client.async_get_health(),
                 status.webview,
             )
+            return not awaits_web_viewer or launch is not None
         except HaPaneldError:
-            return False
+            return awaits_web_viewer
         except Exception as err:
             _LOGGER.warning(
                 "The panel's own browser engine could not be installed: "
@@ -1106,19 +1109,22 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
         while asyncio.get_running_loop().time() < deadline:
             await asyncio.sleep(_SETUP_POLL_SECONDS)
             try:
-                complete = await client.async_get_setup_complete()
+                state = await client.async_get_setup_state()
             except HaPaneldError:
                 continue
-            now = asyncio.get_running_loop().time()
-            if (
-                not complete
-                and engine_tries
-                and now >= engine_after
-                and await self._async_unblock_dashboard(client)
-            ):
-                engine_tries -= 1
-                engine_after = now + _ENGINE_RETRY_SECONDS
-            if complete:
+            # The last answer completes the wizard even when the dashboard
+            # cannot open. Give the replacement app a chance before adding it.
+            if engine_tries and (not state.complete or state.awaits_web_viewer):
+                now = asyncio.get_running_loop().time()
+                if now < engine_after:
+                    continue
+                if await self._async_unblock_dashboard(
+                    client, awaits_web_viewer=state.awaits_web_viewer
+                ):
+                    engine_tries -= 1
+                    engine_after = now + _ENGINE_RETRY_SECONDS
+                    continue
+            if state.complete:
                 # USB may finish its background flow inside this callback.
                 # Removing that completed flow must not cancel its own watcher.
                 self._setup_watch = None
@@ -2613,6 +2619,14 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
             self._setup_refusal = err
             return False
         except HaPaneldError:
+            return False
+        # USB can first reach the panel after the last answer. The watcher
+        # returns here with a pending address even if no replacement fits.
+        if (
+            self.source == SOURCE_USB_INSTALL
+            and self._pending_address is None
+            and state.awaits_web_viewer
+        ):
             return False
         if not state.complete:
             self._note_setup_incomplete(address, health)

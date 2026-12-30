@@ -128,6 +128,8 @@ class Panel:
     reason: str = "signer_mismatch"
     space: int = 4 * SIZE
     engine: str | None = None
+    bridge_available: bool = False
+    questions_answered: bool = False
     install_error: InstallAdbError | None = None
     outcome: InstallOutcome = InstallOutcome.INSTALLED
 
@@ -177,10 +179,13 @@ def panel_app(request: pytest.FixtureRequest) -> Iterator[Panel]:
     seeded = seeded_target()
 
     async def setup(_client: Any) -> PanelSetupState:
-        return PanelSetupState(complete=panel.set_up)
+        return PanelSetupState(
+            complete=panel.questions_answered or panel.set_up,
+            awaits_web_viewer=panel.questions_answered and not panel.set_up,
+        )
 
-    async def complete(_client: Any) -> bool:
-        return panel.set_up
+    async def complete(client: Any) -> bool:
+        return (await setup(client)).complete
 
     async def status(_client: Any, **_options: Any) -> PanelStatus:
         blocked = {"mode": "builtin", "state": "blocked"}
@@ -188,7 +193,7 @@ def panel_app(request: pytest.FixtureRequest) -> Iterator[Panel]:
             warning_count=0,
             capability_count=0,
             renderer=None
-            if panel.set_up
+            if panel.set_up or not panel.questions_answered or panel.bridge_available
             else {**blocked, "outcome": "bridge_unavailable"},
             webview=parse_webview(panel.webview()),
         )
@@ -598,6 +603,16 @@ async def test_the_exchange_replaces_the_same_version_over_adb(
     assert "pm install -r " in install
 
 
+@pytest.mark.parametrize(
+    "panel_app",
+    [
+        {},
+        {"bridge_available": True},
+        pytest.param({"questions_answered": True}, id="already_answered"),
+        pytest.param({"questions_answered": True, "space": 2 * SIZE - 1}, id="no_room"),
+    ],
+    indirect=True,
+)
 @pytest.mark.parametrize("first_try_fails", [False, True])
 async def test_a_usb_install_stuck_on_its_webview_gets_the_bundled_engine(
     hass: HomeAssistant, panel_app: Panel, first_try_fails: bool
@@ -606,6 +621,7 @@ async def test_a_usb_install_stuck_on_its_webview_gets_the_bundled_engine(
     failures = [InstallAdbError(InstallAdbErrorCode.STAGE_AMBIGUOUS)]
 
     async def flaky(*args: Any, **options: Any) -> InstallOutcome:
+        assert not hass.config_entries.async_entries(DOMAIN)
         if first_try_fails and failures:
             raise failures.pop()
         return await update(*args, **options)
@@ -635,6 +651,7 @@ async def test_a_usb_install_stuck_on_its_webview_gets_the_bundled_engine(
             data={CONF_ADDRESS: SEEDED_IP},
         )
         assert waiting["type"] is FlowResultType.EXTERNAL_STEP
+        panel_app.questions_answered = True
         for _ in range(300):
             if hass.config_entries.async_entries(DOMAIN):
                 break
@@ -642,4 +659,8 @@ async def test_a_usb_install_stuck_on_its_webview_gets_the_bundled_engine(
         await hass.async_block_till_done()
 
     assert len(hass.config_entries.async_entries(DOMAIN)) == 1
-    assert panel_app.installed == [GECKO.sha256]
+    if panel_app.space < 2 * SIZE:
+        assert panel_app.installed == []
+        renderer_switch.async_probe_install_target.assert_awaited_once()
+    else:
+        assert panel_app.installed == [GECKO.sha256]

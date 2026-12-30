@@ -412,7 +412,7 @@ async def test_an_install_it_cannot_confirm_says_so_without_naming_an_engine(
     assert BELOW not in text and "could not confirm" in text
     # The first step is conditional because Settings may offer nothing:
     # after a deferred attempt the panel's update entity offers no WebView.
-    assert "If **Settings** > **Updates** offers an update" in text
+    assert "If **Settings** > **System** > **Updates** offers an update" in text
     entity_id = er.async_get(hass).async_get_entity_id(
         "update", DOMAIN, update_unique_id(entry.entry_id)
     )
@@ -496,7 +496,9 @@ async def test_submit_judges_the_newest_status_before_installing(
     assert result.get("reason", result["type"]) == outcome, result
     if outcome != "create_entry":
         # No update Repair exists, so the abort sends the owner to Settings.
-        assert "**Settings** > **Updates**" in await _abort_as_read(hass, result)
+        assert "**Settings** > **System** > **Updates**" in await _abort_as_read(
+            hass, result
+        )
 
 
 async def test_a_removed_panel_aborts_and_clears_its_repair(
