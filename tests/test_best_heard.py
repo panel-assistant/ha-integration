@@ -29,6 +29,13 @@ from .test_voice_stream import _second_entry
 THIRD_DID = "f" * 64
 FEATURE = "wake_claim_v1"
 ANSWERED_ELSEWHERE = "duplicate_wake_up_detected"
+MICROPHONE_MUTE = {
+    "channel": "microphone_mute",
+    "platform": "switch",
+    "translation_key": "microphone_mute",
+    "unique_suffix": "microphone_mute",
+    "commandable": True,
+}
 
 
 class HearingPanel(Panel):
@@ -74,6 +81,19 @@ class HearingPanel(Panel):
         await self.client.send_json_auto_id(run)
         return int(run["id"])
 
+    async def mute(self, muted: bool) -> None:
+        """Report the owner's microphone mute, as the panel does when it changes."""
+        state = {"channel": "microphone_mute", "state": "known", "value": muted}
+        report = await self.send(
+            {
+                "type": "panel_assistant/report_state",
+                "session": self.token,
+                "sync": "delta",
+                "observations": [state],
+            }
+        )
+        assert not report["result"]["rejected"], report
+
     async def verdict(self) -> bool:
         """Whether Home Assistant lets this panel answer."""
         async with asyncio.timeout(5):
@@ -114,7 +134,8 @@ async def add_panel(
             )
         client = await hass_ws_client(hass, hass_read_only_access_token)
         await client.send_json_auto_id(
-            _hello(["state", "events", "voice"]) | {"did": did, "features": [app]}
+            _hello(["state", "events", "voice"])
+            | {"did": did, "features": [app], "channels": [MICROPHONE_MUTE]}
         )
         hello = await _receive(client)
         assert hello["success"], hello
@@ -173,6 +194,30 @@ async def test_panels_are_told_the_wake_words_another_in_their_area_shares(
     await second.client.close()
     await hass.async_block_till_done()
     assert (await first.told())[-1] == []
+
+
+@pytest.mark.usefixtures("endless")
+async def test_a_muted_panel_is_not_waited_for(
+    hass: HomeAssistant, add_panel: AddPanel
+) -> None:
+    listening, muted, third = [
+        await add_panel(did) for did in (DID, OTHER_DID, THIRD_DID)
+    ]
+    await muted.mute(True)
+    assert (await muted.told())[-1] == []
+    await listening.hears(20.0)
+    await third.hears(12.0)
+    assert await listening.verdict()
+    assert not await third.verdict()
+
+    # With the third gone too, the only panel that can hear asks nobody.
+    await third.client.close()
+    await hass.async_block_till_done()
+    assert (await listening.told())[-1] == []
+
+    await muted.mute(False)
+    assert (await muted.told())[-1] == ["okay_nabu", "hey_jarvis"]
+    assert (await listening.told())[-1] == ["okay_nabu", "hey_jarvis"]
 
 
 async def test_a_panel_whose_app_does_not_take_part_shares_nothing(

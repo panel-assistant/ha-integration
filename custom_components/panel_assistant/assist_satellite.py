@@ -66,6 +66,7 @@ from .transport_sessions import (
     async_get_sessions,
     async_manage,
     session_manages,
+    signal_observations,
     signal_session_changed,
 )
 from .voice import (
@@ -107,6 +108,9 @@ TIMER_FINISHED_URL: Final = f"{STATIC_URL}/timer_finished.flac"
 # A finished timer rings until the panel says the owner stopped it, or for as long
 # as the panel's options say, with a pause between rings.
 RING_PAUSE: Final = 2.0
+
+# The owner's microphone mute, among the states a panel reports.
+MICROPHONE_MUTE_CHANNEL: Final = "microphone_mute"
 
 
 @callback
@@ -243,6 +247,11 @@ class PanelAssistSatellite(AssistSatelliteEntity):
                 self.hass, signal_session_changed(self._entry_id), self._session_changed
             )
         )
+        self.async_on_remove(
+            async_dispatcher_connect(
+                self.hass, signal_observations(self._entry_id), self._observed
+            )
+        )
         if voice_support is not None:
             self.async_on_remove(
                 voice_support.async_on_wake_words_changed(
@@ -277,6 +286,11 @@ class PanelAssistSatellite(AssistSatelliteEntity):
         self._schedule_colors()
         self._sync_verification()
         best_heard(self.hass).sync()
+
+    @callback
+    def _observed(self, channels: frozenset[str]) -> None:
+        if MICROPHONE_MUTE_CHANNEL in channels:
+            best_heard(self.hass).sync()
 
     @callback
     def _sync_verification(self) -> None:
@@ -315,6 +329,9 @@ class PanelAssistSatellite(AssistSatelliteEntity):
         session = self._session
         if session is None or FEATURE_WAKE_CLAIM not in session.features:
             return frozenset()
+        mute = session.observations.get(MICROPHONE_MUTE_CHANNEL)
+        if mute is not None and mute.value is True:
+            return frozenset()  # it hears nothing, so nobody waits for it
         voice = session.voice
         if voice is None or not voice.enabled:
             return frozenset()
