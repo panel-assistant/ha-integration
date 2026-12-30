@@ -241,6 +241,8 @@ class PanelSession:
     support_report: bool = False
     # Whether this session may hand wake clips to Panel Assistant (section 29).
     wake_clips: bool = False
+    # How long this panel's own restarts usually take, by reason.
+    restart_times: dict[str, list[int]] = field(default_factory=dict)
     notification_audio: bool = False
     # Whether this session follows the central voice settings (hello field
     # ``voice_central``, only with ``management``).
@@ -423,6 +425,10 @@ class TransportSessions:
                 )
             except Exception:
                 _LOGGER.debug("Could not enqueue Core lifecycle notice", exc_info=True)
+
+    def restart_times(self) -> list[dict[str, list[int]]]:
+        """Return the restart times each connected panel stated."""
+        return [session.restart_times for session in self._by_entry.values()]
 
     def restart_notice(self, entry_id: str) -> RestartNotice | None:
         """Return only an unexpired notice."""

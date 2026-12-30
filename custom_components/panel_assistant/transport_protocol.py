@@ -608,6 +608,9 @@ HELLO_SCHEMA: Final = vol.Schema(
         # Granted only for exactly 1 (protocol section 29); kept as sent, so
         # another value is no grant rather than a refused hello.
         vol.Optional("wake_clips"): object,
+        # The panel's own usual [stopping, starting, reloading] milliseconds by
+        # restart reason; an unusable value is dropped (see ``lifecycle.py``).
+        vol.Optional("restart_times"): object,
         # ``1`` from a management session that follows the central voice
         # settings in ``shared_settings.apply`` (see ``shared_settings.py``). A
         # field rather than a capability: released integrations refuse a hello

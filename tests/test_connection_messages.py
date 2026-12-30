@@ -34,7 +34,7 @@ from custom_components.panel_assistant.entity_filter_transport import (
 
 from .connection_messages import CONTRACT_FILE, MESSAGES, PREFIX, differences
 
-SHA256 = "6136d6011734633baffdce9e340816be2f379a44d2d8b0b2705fd64e825f276a"
+SHA256 = "82aa13b1dbe9e38d28e6305bec48d6545a05f39fe24d09ceccdd3355c46a9296"
 
 SCHEMAS: dict[str, Any] = {
     protocol.COMMAND_HELLO: protocol.HELLO_SCHEMA,

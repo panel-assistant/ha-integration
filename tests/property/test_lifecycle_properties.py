@@ -95,8 +95,6 @@ def is_valid_sample(item) -> bool:
         isinstance(item, dict)
         and type(item.get("duration_ms")) is int
         and 0 < item["duration_ms"] <= lc._MAX_DURATION_MS
-        and type(item.get("at")) in (int, float)
-        and 0 <= NOW - item["at"] <= lc._MAX_AGE
     )
 
 
@@ -118,10 +116,10 @@ def is_valid_sample(item) -> bool:
     count=st.one_of(anything, st.sampled_from([0, 1, -1, 7])),
 )
 def test_load_keeps_only_plausible_state(history, pending, count) -> None:
-    """Restore keeps only recent, bounded samples, a valid stamp, a positive count.
+    """Restore keeps only bounded samples, a valid stamp, a positive count.
 
-    Promised by ``CoreLifecycle.async_load`` ("Restore only plausible, recent
-    measured samples and a shutdown stamp") and its ``_MAX_*`` limits.
+    Promised by ``CoreLifecycle.async_load`` ("Restore only plausible measured
+    samples and a recent shutdown stamp") and its ``_MAX_DURATION_MS`` limit.
     """
     raw = {"history": history, "pending": pending, "expected_entity_count": count}
     obj, _ = make(raw=raw)
@@ -154,7 +152,7 @@ def test_load_keeps_only_plausible_state(history, pending, count) -> None:
         st.fixed_dictionaries(
             {
                 "duration_ms": st.integers(1, lc._MAX_DURATION_MS),
-                "at": st.floats(NOW - lc._MAX_AGE, NOW),
+                "at": st.floats(NOW - 40 * 86400, NOW),
             }
         ),
         min_size=9,
@@ -179,7 +177,7 @@ def test_load_keeps_newest_eight_samples(valid, reason) -> None:
         st.fixed_dictionaries(
             {
                 "duration_ms": st.integers(1, lc._MAX_DURATION_MS),
-                "at": st.floats(NOW - lc._MAX_AGE, NOW),
+                "at": st.floats(NOW - 40 * 86400, NOW),
             }
         ),
         max_size=8,
@@ -212,10 +210,8 @@ def test_load_is_stable_on_its_own_output(kept, reason) -> None:
     started=st.one_of(st.none(), st.floats(0, 5000)),
     loop_t=st.floats(1000, 9000),
 )
-def test_snapshot_projects_median_of_recent_samples(
-    samples, reason, started, loop_t
-) -> None:
-    """Snapshot expected time is the median of in-age samples; elapsed is >= 0.
+def test_snapshot_projects_median_of_samples(samples, reason, started, loop_t) -> None:
+    """Snapshot expected time is the median of the samples; elapsed is >= 0.
 
     Promised by ``CoreLifecycle.snapshot`` ("Project time at emission").
     """
@@ -225,11 +221,11 @@ def test_snapshot_projects_median_of_recent_samples(
     obj.started_at = started
     with clock():
         snap = obj.snapshot()
-    recent = [s["duration_ms"] for s in samples if 0 <= NOW - s["at"] <= lc._MAX_AGE]
+    durations = [s["duration_ms"] for s in samples]
     assert snap["reason"] == reason
-    if recent:
-        assert snap["expected_ms"] == int(median(recent))
-        assert min(recent) <= snap["expected_ms"] <= max(recent)
+    if durations:
+        assert snap["expected_ms"] == int(median(durations))
+        assert min(durations) <= snap["expected_ms"] <= max(durations)
     else:
         assert snap["expected_ms"] is None
     if started is None:

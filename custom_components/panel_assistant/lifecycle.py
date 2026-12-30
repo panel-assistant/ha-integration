@@ -27,7 +27,20 @@ from .transport_sessions import async_get_sessions
 DATA_LIFECYCLE = "lifecycle"
 _REASONS = ("restart", "host_reboot", "core_update", "unknown")
 _MAX_DURATION_MS = 3_600_000
-_MAX_AGE = 30 * 86400
+
+
+def valid_restart_times(stated: object) -> dict[str, list[int]]:
+    """Keep each reason's plausible stopping, starting and reloading time."""
+    if not isinstance(stated, dict):
+        return {}
+    return {
+        reason: times
+        for reason in _REASONS
+        if isinstance(times := stated.get(reason), list)
+        and len(times) == 3
+        and all(type(phase) is int and phase >= 0 for phase in times)
+        and 0 < sum(times) <= _MAX_DURATION_MS
+    }
 
 
 def _async_subscribe_setup_waits(
@@ -90,7 +103,7 @@ class CoreLifecycle:
             self._starting_integrations = []
 
     async def async_load(self) -> None:
-        """Restore only plausible, recent measured samples and a shutdown stamp."""
+        """Restore only plausible measured samples and a recent shutdown stamp."""
         raw = await self.store.async_load()
         now = dt_util.utcnow().timestamp()
         if not isinstance(raw, dict):
@@ -110,8 +123,6 @@ class CoreLifecycle:
                     if isinstance(item, dict)
                     and type(item.get("duration_ms")) is int
                     and 0 < item["duration_ms"] <= _MAX_DURATION_MS
-                    and type(item.get("at")) in (int, float)
-                    and 0 <= now - item["at"] <= _MAX_AGE
                 ]
         pending = raw.get("pending")
         if (
@@ -150,12 +161,9 @@ class CoreLifecycle:
     @callback
     def snapshot(self) -> dict[str, Any]:
         """Project time at emission; receivers advance it on their own clock."""
-        now = dt_util.utcnow().timestamp()
-        samples = [
-            sample
-            for sample in self.history.get(self.reason, [])
-            if 0 <= now - sample["at"] <= _MAX_AGE
-        ]
+        # Another reason's times are a better guess than none.
+        reasons = (self.reason, *_REASONS)
+        samples = next(filter(None, map(self.history.get, reasons)), None)
         snapshot: dict[str, Any] = {
             "phase": self.phase,
             "reason": self.reason,
@@ -171,6 +179,14 @@ class CoreLifecycle:
             ),
         }
 
+        stated = async_get_sessions(self.hass).restart_times()
+        for reason in reasons:
+            if times := [panel[reason] for panel in stated if reason in panel]:
+                # A median, so one slow panel does not move the estimate.
+                snapshot["usual_phases_ms"] = [
+                    int(median(phase)) for phase in zip(*times, strict=True)
+                ]
+                break
         if self.phase == "starting":
             snapshot["starting_integrations"] = self._starting_integrations
         return snapshot

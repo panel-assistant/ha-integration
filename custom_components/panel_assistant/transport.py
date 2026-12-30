@@ -93,7 +93,7 @@ from .identity_records import (
     is_installation,
 )
 from .install_jobs import async_get_install_job_manager
-from .lifecycle import DATA_LIFECYCLE
+from .lifecycle import DATA_LIFECYCLE, valid_restart_times
 from .local_account_transport import (
     async_activate_local_account,
     async_bind_local_account,
@@ -772,6 +772,7 @@ def _accept_hello(
         managed_profiles_offer=msg.get("managed_profiles"),
         support_report=msg.get("support_report") is not None,
         wake_clips=type(msg.get("wake_clips")) is int and msg["wake_clips"] == 1,
+        restart_times=valid_restart_times(msg.get("restart_times")),
         features=frozenset(msg["features"]),
         notification_audio=(
             CAPABILITY_NOTIFICATION_RICH in capabilities
