@@ -29,6 +29,7 @@
     "panel_install_recovery_helper_failure": "面板的安裝程式回報安裝失敗，但未提供原因。請檢查面板還有多少可用的內部儲存空間，然後選取「再試一次」。如果持續失敗，請選取「詢問開發者」。",
     "panel_install_recovery_portal_verifier": "Meta Portal 的應用程式檢查機制（Android 的套件驗證器）拒絕了這次更新。Panel Assistant 在設定 Meta Portal 時會關閉套件驗證器，但目前仍處於啟用狀態。若要重新設定 Portal，請在 Portal 上開啟「設定 > 偵錯」（Settings > Debug），點選「已啟用 ADB」（ADB Enabled），再將 Portal 連接到您正在瀏覽此頁面的電腦。在 Home Assistant 中，前往「設定 > 裝置與服務 > 新增整合」，選擇 Panel Assistant，再選擇「在這部電腦上透過 USB 安裝」。當安裝程式顯示 Panel Assistant 已能重新連線至此面板時，請回到這裡選取「重試」。Home Assistant 會自動安裝更新並重新設定 Portal。若仍然失敗，請選取「詢問開發者」。",
     "install_portal_verifier": "在 Meta Portal 上，Panel Assistant 會關閉 Android 的套件驗證器，讓自己的應用程式能自行更新。此後，Portal 在安裝新應用程式前將不再檢查該應用程式是否由 Meta 簽署。在 Panel Assistant 中開啟該面板的選項，選取「從此面板移除」，即可重新啟用驗證器。",
+    "install_home_launcher": "This panel's home screen is another app: {launcher}. You can keep it: Panel Assistant can be installed beside it. If that app covers Panel Assistant, open Panel Assistant on the panel before you try again.",
     "panel_updates_held": "其他面板已暫停自動更新至此版本。請選擇「重試」以驗證此面板，或選擇「清除錯誤」以恢復自動更新。",
     "replace_none": "否，這是新增的面板",
     "replace_silent": "是，取代沒有回應的 {panel}",
@@ -2290,7 +2291,7 @@
         "step": {
           "init": {
             "title": "檢查面板上的安裝狀態",
-            "description": "如果 Panel Assistant 仍顯示您的儀表板，您可以繼續使用，等方便時再處理這項修復。\n\n上次嘗試後，Home Assistant 無法確認 Panel Assistant 是否已安裝並可供使用。\n\n1. 確認面板已開機並連上平常使用的 Wi-Fi 或有線網路。如果面板上已有 Panel Assistant，請開啟它並依畫面指示完成所有設定。\n2. 在此選擇重試，系統會先檢查面板，再進行任何安裝。請勿自行重新安裝、解除安裝或重設應用程式。\n3. 如果重試失敗，請選取**詢問開發者**。\n\n[復原步驟]({repair_url}) · [瞭解更多]({learn_more_url})",
+            "description": "如果 Panel Assistant 仍顯示您的儀表板，您可以繼續使用，等方便時再處理這項修復。\n\n上次嘗試後，Home Assistant 無法確認 Panel Assistant 是否已安裝並可供使用。\n\n1. 確認面板已開機並連上平常使用的 Wi-Fi 或有線網路。如果面板上已有 Panel Assistant，請開啟它並依畫面指示完成所有設定。\n2. 在此選擇重試，系統會先檢查面板，再進行任何安裝。請勿自行重新安裝、解除安裝或重設應用程式。\n3. 如果重試失敗，請選取**詢問開發者**。\n\n[復原步驟]({repair_url}) · [瞭解更多]({learn_more_url}){launcher_guidance}",
             "menu_options": {
               "retry": "重試",
               "support": "詢問開發者",

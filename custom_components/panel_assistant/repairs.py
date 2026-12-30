@@ -630,6 +630,8 @@ class InstallerFailureFlow(RepairsFlow):
                 and entry_id in await updates.async_stopped_by_entries()
             ):
                 stopped_guidance = f"\n\n{strings[f'{prefix}.panel_updates_held']}"
+        receipt = latest.get("receipt")
+        launcher = receipt.get("home_launcher") if isinstance(receipt, dict) else None
         links = (issue.translation_placeholders or {}) if issue is not None else {}
         return {
             # Hassfest refuses a URL in a string: the site arrives as a placeholder.
@@ -641,6 +643,12 @@ class InstallerFailureFlow(RepairsFlow):
                 (f"\n\n{retry_guidance}" if retry_guidance else "") + stopped_guidance
             ),
             "stopped_guidance": stopped_guidance,
+            "launcher_guidance": (
+                "\n\n"
+                + strings[f"{prefix}.install_home_launcher"].format(launcher=launcher)
+                if launcher
+                else ""
+            ),
             # The original dialog still has the earlier issue's help links.
             **{
                 key: links[key]

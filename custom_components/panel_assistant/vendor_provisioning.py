@@ -53,7 +53,7 @@ import re
 from dataclasses import dataclass
 from typing import ClassVar, Final
 
-from .app_identity import PACKAGE_ID
+from .app_identity import is_launch_component
 
 #: Meta's device codenames for the Portals with a screen: ``omni`` is the
 #: Android 10 image of the 10" (2nd gen), ``aloha`` the Android 9 (1st gen) one,
@@ -616,16 +616,6 @@ hp_settle_vendor_display() {
   hp_package=$(printf '%s\n' "$hp_packages" |
     grep -Fx 'package:cloud.shelly.stargate')
   if [ -z "$hp_package" ]; then echo skipped; return; fi
-  hp_home=$(cmd package resolve-activity --brief \
-    -a android.intent.action.MAIN -c android.intent.category.HOME) || {
-    hp_why=home_unread; return 1; }
-  hp_home=$(printf '%s\n' "$hp_home" | tail -n 1)
-  # A first setup that deferred its HOME claim leaves Android's chooser;
-  # pressing HOME then still pauses the vendor, and the launch that follows
-  # brings the app back, so only another launcher refuses.
-  case "$hp_home" in __HOME_PACKAGE__/*) ;;
-    android/com.android.internal.app.ResolverActivity) ;;
-    *) hp_why=home_other; return 1 ;; esac
   hp_deadline=$(( $(date +%s) + 20 ))
   hp_matched=
   hp_why=vendor_not_resumed
@@ -646,8 +636,10 @@ hp_settle_vendor_display() {
     [ -z "$hp_matched" ] || break
   done
   [ -n "$hp_matched" ] || return 1
-  hp_why=home_key
-  input keyevent 3 || return 1
+  # Starting the app pauses the vendor whatever the home screen is. Pressing
+  # HOME would not where the vendor itself is the home screen.
+  hp_why=app_start
+  am start -n __LAUNCH_COMPONENT__ >/dev/null || return 1
   hp_why=vendor_not_paused
   hp_paused=0
   while [ "$(date +%s)" -lt "$hp_deadline" ]; do
@@ -676,14 +668,20 @@ hp_settle_vendor_display() {
 """.strip()
 
 
-def vendor_display_settlement_command(nonce: str, package_id: str) -> str:
+def vendor_display_settlement_command(
+    nonce: str, package_id: str, launch_component: str
+) -> str:
     """Finish Shelly's pending display restart while setup still owns ADB."""
-    if not re.fullmatch(r"[a-f0-9]{32}", nonce) or package_id != PACKAGE_ID:
+    if not re.fullmatch(r"[a-f0-9]{32}", nonce) or not is_launch_component(
+        package_id, launch_component
+    ):
         raise VendorResponseError
     return "\n".join(
         (
             f"echo HAPANELD_VENDOR_DISPLAY_SETTLEMENT_BEGIN:{nonce}",
-            _DISPLAY_SETTLEMENT_PROGRAM.replace("__HOME_PACKAGE__", package_id),
+            _DISPLAY_SETTLEMENT_PROGRAM.replace(
+                "__LAUNCH_COMPONENT__", launch_component
+            ),
             'hp_settle_vendor_display 2>/dev/null || echo "error:${hp_why:-unknown}"',
             f"echo HAPANELD_VENDOR_DISPLAY_SETTLEMENT_END:{nonce}:0",
         )
@@ -694,13 +692,11 @@ def vendor_display_settlement_command(nonce: str, package_id: str) -> str:
 DISPLAY_SETTLEMENT_STEPS: Final = frozenset(
     {
         "packages_unread",
-        "home_unread",
-        "home_other",
         "vendor_pids",
         "vendor_start",
         "vendor_start_timeout",
         "vendor_not_resumed",
-        "home_key",
+        "app_start",
         "vendor_not_paused",
         "vendor_restart",
         "vendor_restart_timeout",

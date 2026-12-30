@@ -42,9 +42,9 @@ test('permission observation is nonce-bound and rejects malformed accessibility 
 
 test('readback requires every grant and exact preservation; no generic completion claim', () => {
   assert.deepEqual(parsePermissionVerification(verified(), nonce, 33, other, PACKAGE_ID, OLD_CLASSES),
-    {permissionsVerified: true, notificationsRequired: true, denied: [], camera: 'granted', microphone: 'granted', secureSettings: 'granted', home: true, device: 'generic'});
+    {permissionsVerified: true, notificationsRequired: true, denied: [], camera: 'granted', microphone: 'granted', secureSettings: 'granted', home: true, homeLauncher: null, device: 'generic'});
   assert.deepEqual(parsePermissionVerification(verified(32), nonce, 32, other, PACKAGE_ID, OLD_CLASSES),
-    {permissionsVerified: true, notificationsRequired: false, denied: [], camera: 'granted', microphone: 'granted', secureSettings: 'granted', home: true, device: 'generic'});
+    {permissionsVerified: true, notificationsRequired: false, denied: [], camera: 'granted', microphone: 'granted', secureSettings: 'granted', home: true, homeLauncher: null, device: 'generic'});
   for (const invalid of [verified().replace(other + ':', ''), verified().replace('\n1\n', '\n0\n'),
     verified().replace('WRITE_SETTINGS: allow', 'WRITE_SETTINGS: default'),
     verified().replace('SYSTEM_ALERT_WINDOW: allow', 'SYSTEM_ALERT_WINDOW: unknown'),
@@ -84,7 +84,7 @@ test("the executed verification reads this app's own grants, notifications only 
   for (const sdk of [32, 33]) {
     assert.deepEqual(parsePermissionVerification(executeVerification(sdk), nonce, sdk, other, PACKAGE_ID, OLD_CLASSES),
       {permissionsVerified: true, notificationsRequired: sdk >= 33, denied: [], camera: 'granted', microphone: 'granted',
-        secureSettings: 'granted', home: true, device: 'generic'}, `sdk ${sdk}`);
+        secureSettings: 'granted', home: true, homeLauncher: null, device: 'generic'}, `sdk ${sdk}`);
     // Another app's grants never count as this one's.
     assert.throws(() => parsePermissionVerification(executeVerification(sdk, 'com.example.other'),
       nonce, sdk, other, PACKAGE_ID, OLD_CLASSES), /permissions_unverified/);

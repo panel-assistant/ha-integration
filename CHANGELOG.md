@@ -74,6 +74,7 @@ Each section is what Home Assistant shows in its update dialog: a short, friendl
 - **A motion sensor you enable is used at once.** On older Home Assistant versions, a panel that follows the sensors of its room could miss a sensor that you had just enabled.
 - **A Shelly X2i dashboard comes back sooner.** After the panel reconnected, its dashboard was not brought back for a short time if Shelly's app had closed it.
 - **An address that cannot exist is refused as such.** Adding a panel with a mistyped name and a port ended in an unexpected error.
+- **A Shelly display installs beside another home screen.** If the panel kept Shelly's own app or another launcher as its home screen, every try used to stop at the last check. The install now finishes and leaves your home screen as it is. If an install does fail there, the Repair names the app that is the home screen.
 
 ## 1.1.0-rc1
 

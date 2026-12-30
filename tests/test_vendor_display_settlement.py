@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from custom_components.panel_assistant.app_identity import PACKAGE_ID
+from custom_components.panel_assistant.app_identity import LAUNCH_COMPONENTS, PACKAGE_ID
 from custom_components.panel_assistant.vendor_provisioning import (
     DisplaySettlementRefused,
     VendorResponseError,
@@ -18,6 +18,8 @@ from custom_components.panel_assistant.vendor_provisioning import (
 )
 
 _NONCE = "a" * 32
+_LAUNCH = LAUNCH_COMPONENTS[PACKAGE_ID][-1]
+# The panel's home screen is the component in $STATE/home.
 _STAND_IN = r"""
 # Each failure writes to stderr, which an ADB shell interleaves with stdout.
 pm() {
@@ -25,12 +27,8 @@ pm() {
   [ "$MODE" = other ] || echo package:cloud.shelly.stargate
 }
 cmd() {
-  if [ "$MODE" = home-error ]; then echo 'Error: no service' >&2; return 1; fi
   echo priority=0
-  if [ "$MODE" = wrong-home ]; then echo other.app/.Home
-  elif [ "$MODE" = chooser-home ]; then
-    echo android/com.android.internal.app.ResolverActivity
-  else echo io.panelassistant.android/.DashboardActivity; fi
+  cat "$STATE/home"
 }
 wm() {
   echo 'Physical density: 240'; echo 'Override density: 216'
@@ -41,10 +39,10 @@ settings() {
 }
 pidof() { [ ! -f "$STATE/pid" ] || cat "$STATE/pid"; }
 input() {
-  if [ "$MODE" = key-error ]; then echo 'Error: no input' >&2; return 1; fi
   echo home >> "$STATE/calls"
-  echo running > "$STATE/app"
-  [ "$MODE" = never-pauses ] || echo paused > "$STATE/activity"
+  # HOME reopens the vendor where the vendor is the home screen.
+  case "$(cat "$STATE/home")" in cloud.shelly.stargate/*) return ;; esac
+  echo paused > "$STATE/activity"
 }
 date() {
   hp_clock=$(cat "$STATE/clock")
@@ -60,6 +58,13 @@ timeout() {
   "$@"
 }
 am() {
+  case "$*" in *"-n io.panelassistant.android/"*)
+    echo app >> "$STATE/calls"
+    if [ "$MODE" = app-error ]; then echo 'Error: no activity' >&2; return 1; fi
+    echo running > "$STATE/app"
+    [ "$MODE" = never-pauses ] || echo paused > "$STATE/activity"
+    return ;;
+  esac
   echo resume >> "$STATE/calls"
   [ "$MODE" != start-error ] || return 1
   echo resumed > "$STATE/activity"
@@ -109,7 +114,7 @@ def _browser_program() -> str:
     script = (
         f"import {{buildVendorDisplaySettlement}} from {json.dumps(module.as_uri())}; "
         "console.log(JSON.stringify(buildVendorDisplaySettlement("
-        f"'{_NONCE}', '{PACKAGE_ID}')));"
+        f"'{_NONCE}', '{PACKAGE_ID}', '{_LAUNCH}')));"
     )
     result = subprocess.run(
         ["node", "--input-type=module", "-e", script],
@@ -125,21 +130,26 @@ def _browser_program() -> str:
 def settlement_program(request: pytest.FixtureRequest) -> str:
     if request.param == "browser":
         return _browser_program()
-    return vendor_display_settlement_command(_NONCE, PACKAGE_ID)
+    return vendor_display_settlement_command(_NONCE, PACKAGE_ID, _LAUNCH)
 
 
-def _run(state: Path, mode: str, program: str) -> tuple[list[str], list[str]]:
-    output = subprocess.run(
-        ["/bin/sh", "-c", _STAND_IN + program.replace('"/proc/', '"$STATE/proc/')],
+def run_settlement(state: Path, program: str, mode: str = "") -> bytes:
+    """Run one settlement command on the stand-in panel kept in ``state``."""
+    program = program.replace('"/proc/', '"$STATE/proc/')
+    return subprocess.run(
+        ["/bin/sh", "-c", _STAND_IN + program],
         check=True,
-        text=True,
         stdout=subprocess.PIPE,
         # An ADB shell interleaves stderr with stdout, so the frame must too.
         stderr=subprocess.STDOUT,
         # The fake clock bounds every loop; only a real hang reaches this.
         timeout=60,
         env={"PATH": os.environ["PATH"], "STATE": str(state), "MODE": mode},
-    ).stdout.splitlines()
+    ).stdout
+
+
+def _run(state: Path, mode: str, program: str) -> tuple[list[str], list[str]]:
+    output = run_settlement(state, program, mode).decode().splitlines()
     assert output[0] == f"HAPANELD_VENDOR_DISPLAY_SETTLEMENT_BEGIN:{_NONCE}"
     assert output[-1] == f"HAPANELD_VENDOR_DISPLAY_SETTLEMENT_END:{_NONCE}:0"
     calls = (
@@ -154,6 +164,7 @@ def native_panel(tmp_path: Path) -> Path:
     (tmp_path / "clock").write_text("0\n")
     (tmp_path / "activity").write_text("paused\n")
     (tmp_path / "app").write_text("running\n")
+    (tmp_path / "home").write_text(f"{PACKAGE_ID}/.DashboardActivity\n")
     (tmp_path / "proc/100").mkdir(parents=True)
     return tmp_path
 
@@ -170,11 +181,11 @@ def test_native_resume_finishes_before_setup_can_accept(
     lines, calls = _run(native_panel, mode, settlement_program)
     assert parse_vendor_display_settlement(lines) == "settled"
     if mode == "pending":
-        assert calls == ["resume", "shutdown", "resume", "home", "resume"]
+        assert calls == ["resume", "shutdown", "resume", "app", "resume"]
         assert not (native_panel / "pending").exists()
         assert not (native_panel / "proc/100").exists()
     else:
-        assert calls == ["resume", "home", "resume"]
+        assert calls == ["resume", "app", "resume"]
     assert (native_panel / "app").read_text().strip() == "running"
 
 
@@ -182,10 +193,8 @@ def test_native_resume_finishes_before_setup_can_accept(
     ("mode", "step"),
     [
         ("probe-error", "packages_unread"),
-        ("home-error", "home_unread"),
-        ("key-error", "home_key"),
+        ("app-error", "app_start"),
         ("legacy-timeout", "vendor_start_timeout"),
-        ("wrong-home", "home_other"),
         ("never-pauses", "vendor_not_paused"),
         ("start-error", "vendor_start"),
         ("start-timeout", "vendor_start_timeout"),
@@ -208,25 +217,35 @@ def test_no_positive_native_completion_refuses_setup_naming_the_step(
         parse_vendor_display_settlement(lines)
     assert refused.value.step == step
     assert lines == [f"error:{step}"]
-    if mode in {"probe-error", "home-error", "wrong-home"}:
+    if mode == "probe-error":
         assert "resume" not in calls
     else:
         assert calls.count("resume") == 1
 
 
-def test_a_deferred_home_claim_still_settles_behind_the_chooser(
-    native_panel: Path, settlement_program: str
+@pytest.mark.parametrize(
+    "home",
+    [
+        "android/com.android.internal.app.ResolverActivity",
+        "cloud.shelly.stargate/.activities.SplashActivity",
+        "com.example.kiosk/.HomeActivity",
+    ],
+    ids=["chooser", "vendor", "other-launcher"],
+)
+def test_the_vendor_settles_whatever_app_is_the_home_screen(
+    native_panel: Path, settlement_program: str, home: str
 ) -> None:
-    """A fresh rootless install leaves Android's HOME chooser, not the app.
+    """The home screen is the owner's choice, so it decides nothing here.
 
-    The first setup defers its HOME claim to the owner, so HOME resolves to
-    the chooser; the pending vendor restart must still settle, or the install
-    ends as "may have changed the panel" with the app running.
+    The first setup defers its HOME claim to the owner, and a Shelly can keep
+    its own launcher; the pending vendor restart must still settle, or the
+    install ends as "may have changed the panel" with the app running.
     """
     (native_panel / "pending").touch()
-    lines, calls = _run(native_panel, "chooser-home", settlement_program)
+    (native_panel / "home").write_text(f"{home}\n")
+    lines, calls = _run(native_panel, "pending", settlement_program)
     assert parse_vendor_display_settlement(lines) == "settled"
-    assert calls == ["resume", "shutdown", "resume", "home", "resume"]
+    assert calls == ["resume", "shutdown", "resume", "app", "resume"]
     assert not (native_panel / "pending").exists()
 
 
@@ -249,7 +268,7 @@ def test_interrupted_setup_repeats_after_the_pending_restart(
     (native_panel / "calls").unlink()
     second, calls = _run(native_panel, "cold", settlement_program)
     assert parse_vendor_display_settlement(second) == "settled"
-    assert calls == ["resume", "home", "resume"]
+    assert calls == ["resume", "app", "resume"]
 
 
 def test_a_configuration_delivered_after_warmup_is_consumed_by_a_fresh_resume(
@@ -258,7 +277,7 @@ def test_a_configuration_delivered_after_warmup_is_consumed_by_a_fresh_resume(
 ) -> None:
     lines, calls = _run(native_panel, "delayed-font", settlement_program)
     assert lines == ["settled"]
-    assert calls == ["resume", "configuration", "home", "resume", "shutdown"]
+    assert calls == ["resume", "configuration", "app", "resume", "shutdown"]
     assert (native_panel / "app").read_text().strip() == "stopped"
     assert not (native_panel / "pending").exists()
     assert not (native_panel / "proc/100").exists()

@@ -29,6 +29,7 @@
     "panel_install_recovery_helper_failure": "面板的安装程序报告安装失败，但未说明原因。请检查面板的内部存储空间还剩多少，然后选择“重试”。如果持续失败，请选择“咨询开发者”。",
     "panel_install_recovery_portal_verifier": "Meta Portal 的应用检查（Android 软件包验证功能）拒绝了此次更新。Panel Assistant 在设置 Meta Portal 时会关闭此功能，但该功能目前仍处于开启状态。要重新设置 Portal，请在 Portal 上打开“设置 > 调试”（Settings > Debug），点按“已启用 ADB”（ADB Enabled），然后将 Portal 连接到你当前浏览此页面的计算机。在 Home Assistant 中，前往“设置 > 设备与服务 > 添加集成”，选择 Panel Assistant，再选择“在这台计算机上通过 USB 安装”。当安装程序提示 Panel Assistant 已能重新连接此面板时，返回此处并选择“重试”。Home Assistant 随后会自动安装更新并重新设置 Portal。如果仍然失败，请选择“咨询开发者”。",
     "install_portal_verifier": "在 Meta Portal 上，Panel Assistant 会关闭 Android 软件包验证功能，以便其应用能够自行更新。此后，Portal 在安装新应用之前将不再检查应用是否由 Meta 签名。要重新启用验证功能，请在 Panel Assistant 中该面板的选项里选择“从此面板移除”。",
+    "install_home_launcher": "This panel's home screen is another app: {launcher}. You can keep it: Panel Assistant can be installed beside it. If that app covers Panel Assistant, open Panel Assistant on the panel before you try again.",
     "panel_updates_held": "其他面板已暂停自动更新到此版本。请选择“重试”以验证此面板，或选择“清除错误”以恢复自动更新。",
     "replace_none": "否，这是新增的面板",
     "replace_silent": "是，用它替换无响应的 {panel}",
@@ -2290,7 +2291,7 @@
         "step": {
           "init": {
             "title": "检查面板上的安装情况",
-            "description": "如果 Panel Assistant 仍显示您的仪表盘，您可以继续使用，等方便时再处理此修复项。\n\n上次尝试后，Home Assistant 无法确认 Panel Assistant 是否已安装并就绪。\n\n1. 确认面板已开机并连接到常用的 Wi-Fi 或有线网络。如果面板上已安装 Panel Assistant，请打开它并按提示完成设置。\n2. 在此处选择重试。重试时，系统会在安装任何内容之前先检查面板。请勿自行重新安装、卸载或重置应用。\n3. 如果重试失败，请选择**咨询开发者**。\n\n[恢复步骤]({repair_url}) · [了解更多]({learn_more_url})",
+            "description": "如果 Panel Assistant 仍显示您的仪表盘，您可以继续使用，等方便时再处理此修复项。\n\n上次尝试后，Home Assistant 无法确认 Panel Assistant 是否已安装并就绪。\n\n1. 确认面板已开机并连接到常用的 Wi-Fi 或有线网络。如果面板上已安装 Panel Assistant，请打开它并按提示完成设置。\n2. 在此处选择重试。重试时，系统会在安装任何内容之前先检查面板。请勿自行重新安装、卸载或重置应用。\n3. 如果重试失败，请选择**咨询开发者**。\n\n[恢复步骤]({repair_url}) · [了解更多]({learn_more_url}){launcher_guidance}",
             "menu_options": {
               "retry": "重试",
               "support": "咨询开发者",

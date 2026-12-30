@@ -22,6 +22,15 @@ _ADB_SERIAL_PATTERN = re.compile(r"^[A-Za-z0-9._:-]{1,128}\Z", flags=re.ASCII)
 MAX_VERSION_LENGTH = 63
 
 
+def is_package_name(value: object) -> bool:
+    """Return whether a value has the shape and length of an Android package name."""
+    return (
+        isinstance(value, str)
+        and len(value) <= 255
+        and PACKAGE_NAME_PATTERN.fullmatch(value) is not None
+    )
+
+
 def is_valid_discovery_id(value: str) -> bool:
     """Return whether an mDNS/health discovery token has the Android contract shape."""
     return _DISCOVERY_ID_PATTERN.fullmatch(value) is not None

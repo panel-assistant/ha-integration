@@ -14,7 +14,7 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from custom_components.panel_assistant.app_identity import PACKAGE_ID
+from custom_components.panel_assistant.app_identity import LAUNCH_COMPONENTS, PACKAGE_ID
 from custom_components.panel_assistant.vendor_provisioning import (
     META_PORTAL_DEVICES,
     ShellySetup,
@@ -27,6 +27,7 @@ from custom_components.panel_assistant.vendor_provisioning import (
     vendor_display_settlement_command,
 )
 
+_LAUNCH = LAUNCH_COMPONENTS[PACKAGE_ID][-1]
 MODES = ("allow", "ignore", "deny", "default", "foreground")
 OVERLAYS = (*MODES, "absent", "unknown")
 VALUES = st.text(
@@ -281,7 +282,7 @@ def test_settlement_command_frames_with_nonce(nonce: str) -> None:
 
     Promised by ``vendor_display_settlement_command`` (nonce check and framing).
     """
-    lines = vendor_display_settlement_command(nonce, PACKAGE_ID).splitlines()
+    lines = vendor_display_settlement_command(nonce, PACKAGE_ID, _LAUNCH).splitlines()
     assert lines[0] == f"echo HAPANELD_VENDOR_DISPLAY_SETTLEMENT_BEGIN:{nonce}"
     assert lines[-1] == f"echo HAPANELD_VENDOR_DISPLAY_SETTLEMENT_END:{nonce}:0"
 
@@ -297,7 +298,7 @@ def test_settlement_command_refuses_bad_nonce(nonce: str) -> None:
     Promised by ``vendor_display_settlement_command``: the nonce check.
     """
     with pytest.raises(VendorResponseError):
-        vendor_display_settlement_command(nonce, PACKAGE_ID)
+        vendor_display_settlement_command(nonce, PACKAGE_ID, _LAUNCH)
 
 
 @given(st.text(max_size=40).filter(lambda t: t != PACKAGE_ID))
@@ -307,4 +308,4 @@ def test_settlement_command_refuses_other_package(package: str) -> None:
     Promised by ``vendor_display_settlement_command``: the package check.
     """
     with pytest.raises(VendorResponseError):
-        vendor_display_settlement_command("a" * 32, package)
+        vendor_display_settlement_command("a" * 32, package, _LAUNCH)

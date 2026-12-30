@@ -875,6 +875,10 @@ async def test_revision_overflow_is_rejected_before_store_write(
         lambda document: document["jobs"][0].update(actual_apk_bytes=12_345),
         lambda document: document["jobs"][0].update(plan_sha256="c" * 64),
         lambda document: document["jobs"][0].update(home_claim_deferred="yes"),
+        lambda document: document["jobs"][0].update(home_launcher="not a package"),
+        lambda document: document["jobs"][0].update(home_launcher=None),
+        lambda document: document["jobs"][0].update(display_settled="yes"),
+        lambda document: document["jobs"][0].update(display_settled=False),
         lambda document: document["jobs"][0].update(unexpected=True),
     ],
 )

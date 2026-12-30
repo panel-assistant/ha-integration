@@ -181,6 +181,19 @@ test('every USB install makes the app HOME and grants the microphone, with no Me
   } finally { p.cleanup(); }
 });
 
+test('a launcher that stays the home screen is named and left alone', async () => {
+  const p = panel();
+  const launcher = 'com.example.kiosk/.HomeActivity';
+  writeFileSync(join(p.state, 'refuse.home'), '');
+  writeFileSync(join(p.state, 'home'), `${launcher}\n`);
+  try {
+    const result = await p.commission();
+    assert.equal(result.homeChooser, 'other_home');
+    assert.equal(result.homeLauncher, 'com.example.kiosk');
+    assert.equal(p.read('home'), launcher);
+  } finally { p.cleanup(); }
+});
+
 test('a panel without a microphone is not granted one, and a HOME Android refuses is reported', async () => {
   const p = panel({microphone: false});
   writeFileSync(join(p.state, 'refuse.home'), '');

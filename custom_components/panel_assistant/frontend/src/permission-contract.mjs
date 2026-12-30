@@ -2,7 +2,7 @@
 // Nothing here configures MQTT, networking, device ownership or app data.
 import { OBSOLETE_ACCESSIBILITY_COMPONENTS,
   accessibilityComponentFor, accessibilityComponentsFor, homeComponentsFor, isLaunchComponent } from './app-identity.mjs';
-import { CHOOSER_OUTCOMES, HOME_QUERY, buildHomeClaim } from './home-chooser.mjs';
+import { CHOOSER_OUTCOMES, HOME_QUERY, buildHomeClaim, otherHomeLauncher } from './home-chooser.mjs';
 import { receiverAbsenceCheck } from './previous-home.mjs';
 
 // What HOME resolves to now, as the network installer reads it.
@@ -306,5 +306,6 @@ export function parsePermissionVerification(body, nonce, sdk, existing, packageI
   return Object.freeze({permissionsVerified: true, notificationsRequired: sdk >= 33, denied,
     camera: lines[6], microphone: lines[7], secureSettings: lines[8],
     home: homeComponentsFor(launchComponent).includes(lines[9].slice(5)),
+    homeLauncher: otherHomeLauncher(lines[9].slice(5)),
     device: /^[A-Za-z0-9_.-]{1,64}$/.test(device) ? device : null});
 }

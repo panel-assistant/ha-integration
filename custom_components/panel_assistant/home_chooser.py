@@ -26,6 +26,7 @@ from .app_identity import (
     LEGACY_PACKAGE_ID,
     PACKAGE_ID,
 )
+from .wire_values import is_package_name
 
 #: What HOME resolves to now: the last line names one component, or Android's
 #: chooser (``android/…ResolverActivity``) when nothing is preferred.
@@ -59,6 +60,15 @@ HOME_CANDIDATES_QUERY: Final = (
     "cmd package query-activities --brief "
     "-a android.intent.action.MAIN -c android.intent.category.HOME 2>/dev/null"
 )
+
+
+def other_home_launcher(component: str) -> str | None:
+    """The package ``HOME_QUERY`` named, unless it is this app or no app at all."""
+    package, _, activity = component.partition("/")
+    if not activity or package == PACKAGE_ID or not is_package_name(package):
+        return None
+    return package
+
 
 _QUIET: Final = ">/dev/null 2>&1"
 _ALWAYS: Final = 'resource-id="android:id/button_always"'

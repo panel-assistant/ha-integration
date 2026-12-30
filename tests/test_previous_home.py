@@ -11,6 +11,7 @@ from pathlib import Path
 import pytest
 
 from custom_components.panel_assistant.adb_protocol import _install_command
+from custom_components.panel_assistant.home_chooser import other_home_launcher
 from custom_components.panel_assistant.previous_home import (
     snapshot_previous_home,
     transfer_previous_home,
@@ -306,3 +307,19 @@ def test_failed_capture_requires_direct_receiver_absence_before_discarding_custo
     assert record.exists() is not legacy
     if not legacy:
         assert record.read_text() == "com.original/com.original.Home\n"
+
+
+@pytest.mark.parametrize(
+    ("home", "launcher"),
+    [
+        ("io.panelassistant.android/.DashboardActivity", None),
+        ("android/com.android.internal.app.ResolverActivity", None),
+        ("No activity found", None),
+        ("not a package/.Home", None),
+        ("com.example.kiosk/.HomeActivity", "com.example.kiosk"),
+    ],
+)
+def test_only_another_app_is_named_as_the_home_screen(
+    home: str, launcher: str | None
+) -> None:
+    assert other_home_launcher(home) == launcher

@@ -255,7 +255,7 @@ export function createUsbTransactionPorts({ adb, usbDevice, authenticate,
       }
       const n = newNonce();
       const settlement = parseVendorDisplaySettlement(await readShell(adb,
-        buildVendorDisplaySettlement(n, release.descriptor.packageId), {maximum: 1024, timeoutMs: 30000}), n);
+        buildVendorDisplaySettlement(n, release.descriptor.packageId, release.descriptor.launchComponent), {maximum: 1024, timeoutMs: 30000}), n);
       binding(receipt, release);
       if (settlement === 'skipped') return Object.freeze({displaySizing: displayOutcome, settlement});
       // A native shutdown can unbind accessibility. Repair and read back the

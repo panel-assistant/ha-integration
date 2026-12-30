@@ -78,6 +78,7 @@ from .release import (
     _SHA256_PATTERN,
     unique_json_object,
 )
+from .wire_values import is_package_name
 
 _LOGGER = logging.getLogger(__name__)
 _STORE_VERSION = 1
@@ -1234,6 +1235,8 @@ class InstallJobManager:
         result_subcode: str | None = None,
         consumed_entry_id: str | None = None,
         home_claim_deferred: bool | None = None,
+        home_launcher: str | None = None,
+        display_settled: bool = False,
         installed_by_job: bool = False,
     ) -> InstallJobReceipt:
         """Advance one receipt with an explicit revision compare-and-swap."""
@@ -1340,6 +1343,8 @@ class InstallJobManager:
                 InstallPhase.HEALTHY_UNCLAIMED,
             }:
                 raise InstallJobTransitionError
+            if home_launcher is not None and not is_package_name(home_launcher):
+                raise InstallJobTransitionError
 
             if phase == InstallPhase.CANCELLED:
                 expected_cancel_result = (
@@ -1409,6 +1414,8 @@ class InstallJobManager:
                     if home_claim_deferred is None
                     else home_claim_deferred
                 ),
+                home_launcher=home_launcher or current.home_launcher,
+                display_settled=display_settled,
                 installed_by_job=current.installed_by_job or installed_by_job,
             )
             try:

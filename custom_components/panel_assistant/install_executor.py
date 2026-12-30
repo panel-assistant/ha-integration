@@ -320,6 +320,9 @@ class _HomeLoopback:
     """
 
     available: bool = True
+    #: A Shelly display was settled and the app started again after it: from
+    #: here on only an app in front is a success.
+    display_settled: bool = False
 
 
 class _CancellationObserved(Exception):
@@ -695,8 +698,9 @@ class InstallExecutor:
             return FinalizationResult(FinalizationOutcome.RETRY)
         except InvalidResponseError:
             return await self._async_reject_healthy(receipt, "home_ui:invalid_response")
-        if not home_ui_allows(status, setup=True) and not _setup_screen_hidden(
-            status, receipt.home_claim_deferred
+        if not home_ui_allows(status, setup=True) and (
+            receipt.display_settled
+            or not _setup_screen_hidden(status, receipt.home_claim_deferred)
         ):
             return await self._async_reject_healthy(receipt, "home_ui:not_ready")
         return FinalizationResult(
@@ -1335,7 +1339,7 @@ class InstallExecutor:
                     panel = HaPaneldClient(
                         async_get_clientsession(self._hass), execution.pinned.pinned
                     )
-                    health, health_subcode = await self._async_health(
+                    receipt, health, health_subcode = await self._async_health(
                         execution, panel, receipt, home_loopback
                     )
                     if health is None or not health_is_installed_app(
@@ -1427,6 +1431,8 @@ class InstallExecutor:
                             InstallPhase.HEALTHY_UNCLAIMED,
                             health_checked_at=_now_timestamp(),
                             home_claim_deferred=receipt.home_claim_deferred,
+                            home_launcher=receipt.home_launcher,
+                            display_settled=home_loopback.display_settled,
                         )
                 else:
                     raise InstallJobTransitionError
@@ -1573,6 +1579,7 @@ class InstallExecutor:
                     InstallResultCode.VERIFICATION_REQUIRED,
                     "display_settlement:unexpected_outcome",
                 )
+            home_loopback.display_settled = True
             credential, receipt = await self._async_mutation_authority(
                 receipt, execution
             )
@@ -1613,9 +1620,12 @@ class InstallExecutor:
                     "display_settlement:launch_refused",
                 )
             # This launch's HOME claim replaces the first one's. It is
-            # persisted with the HEALTHY_UNCLAIMED transition that follows.
+            # persisted with the HEALTHY_UNCLAIMED transition that follows, and
+            # the launcher with a recovery too.
             receipt = replace(
-                receipt, home_claim_deferred=launch.home_chooser == "deferred"
+                receipt,
+                home_claim_deferred=launch.home_chooser == "deferred",
+                home_launcher=launch.home_launcher or receipt.home_launcher,
             )
         except _CancellationObserved as err:
             return err.receipt
@@ -1625,7 +1635,7 @@ class InstallExecutor:
                 InstallResultCode.VERIFICATION_REQUIRED,
                 _result_subcode(err),
             )
-        health, subcode = await self._async_health(
+        receipt, health, subcode = await self._async_health(
             execution, panel, receipt, home_loopback, answered=True
         )
         if health is None or not health_is_installed_app(health, receipt.artifact):
@@ -1685,9 +1695,11 @@ class InstallExecutor:
             if launch is None:
                 return receipt
             receipt = replace(
-                receipt, home_claim_deferred=launch.home_chooser == "deferred"
+                receipt,
+                home_claim_deferred=launch.home_chooser == "deferred",
+                home_launcher=launch.home_launcher or receipt.home_launcher,
             )
-        answered, subcode = await self._async_health(
+        receipt, answered, subcode = await self._async_health(
             execution, panel, receipt, home_loopback, answered=True
         )
         if answered is None or not health_is_installed_app(answered, receipt.artifact):
@@ -1726,7 +1738,10 @@ class InstallExecutor:
         credential = await self._async_current_credential(current)
         if current.phase in {InstallPhase.STAGING, InstallPhase.INSTALLING}:
             _require_build_admission(current.artifact)
-        return credential, current
+        # A launch may have met a home screen that no write has stored yet.
+        return credential, replace(
+            current, home_launcher=receipt.home_launcher or current.home_launcher
+        )
 
     async def _async_cleanup_authority(
         self, receipt: InstallJobReceipt, execution: _FrozenExecution
@@ -1955,6 +1970,7 @@ class InstallExecutor:
                 receipt,
                 InstallPhase.HEALTH_CHECK,
                 home_claim_deferred=launch.home_chooser == "deferred",
+                home_launcher=launch.home_launcher,
             )
         if outcome is LaunchOutcome.REFUSED:
             return await self._async_fail(
@@ -1976,7 +1992,8 @@ class InstallExecutor:
         home_loopback: _HomeLoopback,
         *,
         answered: bool = False,
-    ) -> tuple[PanelHealth | None, str | None]:
+    ) -> tuple[InstallJobReceipt, PanelHealth | None, str | None]:
+        """Wait for the installed app; the receipt keeps the home screen it met."""
         artifact = execution.descriptor
         setup_foreground = receipt.home_claim_deferred
         attempts = _HEALTH_ATTEMPTS
@@ -1993,7 +2010,7 @@ class InstallExecutor:
                 health = await client.async_get_health()
                 answered = True
             except InstallNetworkError as err:
-                return None, _result_subcode(err)
+                return receipt, None, _result_subcode(err)
             except (CannotConnectError, InvalidResponseError) as err:
                 if isinstance(err, NoAnswerError):
                     failure_subcode = HEALTH_UNREACHABLE_SUBCODE
@@ -2043,37 +2060,37 @@ class InstallExecutor:
                     failure_subcode = "home_ui:unavailable"
                 else:
                     if home_ui_allows(status, setup=True):
-                        return health, None
+                        return receipt, health, None
                     failure_subcode = "home_ui:not_ready"
                     if _setup_screen_hidden(status, setup_foreground):
                         hidden_health = health
                         setup_hidden += 1
                         if setup_hidden == _SETUP_RELAUNCH_ATTEMPT:
-                            await self._async_relaunch_setup(receipt, execution)
+                            receipt = await self._async_relaunch_setup(
+                                receipt, execution
+                            )
                 if not last:
                     await asyncio.sleep(_HEALTH_RETRY_SECONDS)
                 continue
             if last:
-                return health, None
+                return receipt, health, None
             # Something healthy answered, but not yet as the app just installed.
             await asyncio.sleep(_HEALTH_RETRY_SECONDS)
-        if hidden_health is not None:
+        if hidden_health is not None and not home_loopback.display_settled:
             # The installed app is running and healthy; only its setup screen
             # is behind the vendor launcher, so setup is left to the panel.
-            return hidden_health, None
+            return receipt, hidden_health, None
         if answered and failure_subcode == HEALTH_UNREACHABLE_SUBCODE:
-            return None, _HEALTH_STOPPED_ANSWERING
-        return None, failure_subcode
+            return receipt, None, _HEALTH_STOPPED_ANSWERING
+        return receipt, None, failure_subcode
 
     async def _async_relaunch_setup(
         self, receipt: InstallJobReceipt, execution: _FrozenExecution
-    ) -> None:
+    ) -> InstallJobReceipt:
         """Start the installed app once more so its setup screen comes to front."""
         try:
-            credential, receipt = await self._async_mutation_authority(
-                receipt, execution
-            )
-            await async_start_installed_app(
+            credential, _ = await self._async_mutation_authority(receipt, execution)
+            launch = await async_start_installed_app(
                 execution.adb_target,
                 credential.signer,
                 execution.descriptor,
@@ -2081,9 +2098,13 @@ class InstallExecutor:
             )
         except _CancellationObserved:
             # The phase loop observes the cancel; a relaunch is only a nudge.
-            return
+            return receipt
         except (AdbCredentialError, InstallAdbError, InstallNetworkError) as err:
             _LOGGER.debug("Setup screen relaunch failed: %s", _result_subcode(err))
+            return receipt
+        return replace(
+            receipt, home_launcher=launch.home_launcher or receipt.home_launcher
+        )
 
     async def _async_cancel_requested(
         self,
@@ -2158,6 +2179,8 @@ class InstallExecutor:
         result_code: InstallResultCode | None = None,
         preflight_root_mode: str | None = None,
         home_claim_deferred: bool | None = None,
+        home_launcher: str | None = None,
+        display_settled: bool = False,
         installed_by_job: bool = False,
     ) -> InstallJobReceipt:
         try:
@@ -2174,6 +2197,8 @@ class InstallExecutor:
                 health_checked_at=health_checked_at,
                 result_code=result_code,
                 home_claim_deferred=home_claim_deferred,
+                home_launcher=home_launcher,
+                display_settled=display_settled,
                 installed_by_job=installed_by_job,
                 **root_mode,
             )
@@ -2215,6 +2240,7 @@ class InstallExecutor:
                     phase,
                     result_code=result,
                     result_subcode=subcode,
+                    home_launcher=receipt.home_launcher,
                 )
             except InstallJobRevisionError:
                 if current.cancel_requested:

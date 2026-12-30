@@ -59,7 +59,7 @@ test("launch refuses foreign packages and the old app", () => {
 test('no panel program is built for the old app', () => {
   assert.throws(() => buildInstalledObservation(nonce, LEGACY_PACKAGE_ID),
     error => error instanceof InstalledObservationError && error.code === 'invalid_request');
-  assert.throws(() => buildVendorDisplaySettlement(nonce, LEGACY_PACKAGE_ID), /vendor_setup_unreadable/);
+  assert.throws(() => buildVendorDisplaySettlement(nonce, LEGACY_PACKAGE_ID, OLD_APP_LAUNCH), /vendor_setup_unreadable/);
   assert.throws(() => buildHomeClaim(OLD_APP_LAUNCH), RangeError);
 });
 
@@ -74,15 +74,16 @@ ${buildInstalledObservation(nonce, PACKAGE_ID).replace('wc -c < "$hapaneld_apk"'
   assert.equal(parseInstalledObservation(result.stdout, nonce, { apkSize: 1234, apkSha256: 'a'.repeat(64) }), true);
 });
 
-test('vendor display settlement proceeds only while this app holds HOME', t => {
+test('vendor display settlement pauses the vendor with this app, whatever app holds HOME', t => {
   const dir = mkdtempSync(join(tmpdir(), 'identity-settle-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const settle = home => runPanel(`
+rm -f "${dir}/paused"
 pm() { echo package:cloud.shelly.stargate; }
-cmd() { echo '${home}/.MainActivity'; }
+cmd() { echo '${home}'; }
 timeout() { shift; "$@"; }
-am() { rm -f "${dir}/paused"; echo 'Status: ok'; }
-input() { touch "${dir}/paused"; }
+am() { case "$*" in *'-n ${MOVED}'*) touch "${dir}/paused" ;; *) rm -f "${dir}/paused" ;; esac; echo 'Status: ok'; }
+input() { case '${home}' in cloud.shelly.stargate/*) ;; *) touch "${dir}/paused" ;; esac; }
 pidof() { echo 42; }
 wm() { echo 'Physical density: 216'; }
 settings() { echo 1; }
@@ -90,9 +91,10 @@ dumpsys() { echo '  ACTIVITY cloud.shelly.stargate/.activities.MainActivity 1 pi
   if [ -e "${dir}/paused" ]; then echo '    mResumed=false mStopped=true mFinished=false'
   else echo '    mResumed=true mStopped=false mFinished=false'; fi
   echo '    mCurrentConfig={1.0 ?mcc 216dpi }'; }
-${buildVendorDisplaySettlement(nonce, PACKAGE_ID)}`).stdout;
-  assert.equal(parseVendorDisplaySettlement(settle(PACKAGE_ID), nonce), 'settled');
-  assert.throws(() => parseVendorDisplaySettlement(settle(LEGACY_PACKAGE_ID), nonce), /vendor_setup_unreadable/);
+${buildVendorDisplaySettlement(nonce, PACKAGE_ID, MOVED)}`).stdout;
+  for (const home of [homeComponentFor(MOVED), 'cloud.shelly.stargate/.activities.SplashActivity', 'com.example.kiosk/.HomeActivity']) {
+    assert.equal(parseVendorDisplaySettlement(settle(home), nonce), 'settled', home);
+  }
 });
 
 test("the HOME claim sets this app's dashboard as HOME", t => {

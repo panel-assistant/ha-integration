@@ -22,6 +22,7 @@ import pytest
 from homeassistant.const import CONF_ADDRESS
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.helpers import issue_registry as ir
 
 from custom_components.panel_assistant import (
     install_adb,
@@ -253,6 +254,8 @@ async def _install_over_network(
     harness: Harness,  # noqa: F811
     monkeypatch: pytest.MonkeyPatch,
     panel: Panel,
+    *,
+    covered_once_installed: bool = False,
 ) -> dict[str, Any]:
     """Run a first install from the dialog; return what the dialog shows next."""
 
@@ -274,6 +277,8 @@ async def _install_over_network(
         # As the installer left it, before the dialog checks the panel itself.
         (job,) = await (await async_get_install_job_manager(hass)).async_list()
         panel.installer_phase = job.phase
+        if covered_once_installed:
+            harness.home_ui_state = "blocked"
         return await hass.config_entries.flow.async_configure(progress["flow_id"])
 
 
@@ -357,6 +362,136 @@ async def test_an_app_that_never_returns_from_the_exchange_is_not_called_healthy
     await _install_over_network(hass, harness, monkeypatch, panel_app)
 
     assert panel_app.installer_phase is InstallPhase.RECOVERY_REQUIRED
+
+
+SHELLY_HOME = "cloud.shelly.stargate"
+
+
+@pytest.mark.parametrize(
+    ("vendor", "first", "exchanged", "retried", "named"),
+    [
+        ("settled", SHELLY_HOME, SHELLY_HOME, SHELLY_HOME, SHELLY_HOME),
+        ("settled", None, SHELLY_HOME, None, SHELLY_HOME),
+        ("settled", None, None, SHELLY_HOME, SHELLY_HOME),
+        ("settled", SHELLY_HOME, InstallAdbErrorCode.LAUNCH_AMBIGUOUS, None, "same"),
+        ("settled", None, None, None, None),
+        ("skipped", "com.example.kiosk", "com.example.kiosk", None, "same"),
+    ],
+    ids=[
+        "another_home_screen",
+        "home_taken_by_the_exchange",
+        "home_taken_after_the_exchange",
+        "exchange_launch_unknown",
+        "no_other_home_screen_seen",
+        "not_a_shelly",
+    ],
+)
+async def test_a_shelly_whose_setup_is_covered_after_the_exchange_is_not_finished(
+    hass: HomeAssistant,
+    harness: Harness,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+    panel_app: Panel,
+    vendor: str,
+    first: str | None,
+    exchanged: str | InstallAdbErrorCode | None,
+    retried: str | None,
+    named: str | None,
+) -> None:
+    """The bundled engine's build must be in front too, or the owner is told.
+
+    ``first``, ``exchanged`` and ``retried`` are the home screen each launch saw.
+    """
+
+    async def launch(*_args: Any, **_options: Any) -> AppLaunch:
+        seen = first if harness.home_ui_state == "setup" else retried
+        return AppLaunch(LaunchOutcome.STARTED, "deferred", seen)
+
+    async def exchange_launch(*_args: Any, **_options: Any) -> AppLaunch:
+        harness.home_ui_state = "blocked"
+        if isinstance(exchanged, InstallAdbErrorCode):
+            raise InstallAdbError(exchanged)
+        return AppLaunch(LaunchOutcome.STARTED, "deferred", exchanged)
+
+    async def settle(*_args: Any, **_options: Any) -> str:
+        return vendor
+
+    async def same_size(*_args: Any, **_options: Any) -> int:
+        return artifact().apk_size
+
+    monkeypatch.setattr(install_executor, "async_start_installed_app", launch)
+    monkeypatch.setattr(renderer_switch, "async_start_installed_app", exchange_launch)
+    monkeypatch.setattr(install_executor, "async_settle_vendor_display", settle)
+    monkeypatch.setattr(install_executor, "async_installed_artifact_size", same_size)
+    monkeypatch.setattr(install_executor, "_HEALTH_RETRY_SECONDS", 0)
+    await _install_over_network(hass, harness, monkeypatch, panel_app)
+
+    assert panel_app.installed == [GECKO.sha256]
+    (job,) = await (await async_get_install_job_manager(hass)).async_list()
+    assert job.home_launcher == (first if named == "same" else named)
+    if vendor == "skipped":
+        assert panel_app.installer_phase is InstallPhase.HEALTHY_UNCLAIMED
+    else:
+        assert panel_app.installer_phase is InstallPhase.RECOVERY_REQUIRED
+        assert job.result_subcode == "home_ui:not_ready"
+
+
+@pytest.mark.parametrize("vendor", ["settled", "skipped"], ids=["shelly", "other"])
+@pytest.mark.parametrize(
+    "panel_app", [{}, {"reason": "current"}], ids=["exchanged", "kept"], indirect=True
+)
+async def test_a_shelly_covered_before_it_is_added_is_not_added(
+    hass: HomeAssistant,
+    harness: Harness,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+    panel_app: Panel,
+    vendor: str,
+) -> None:
+    """The installer finished with the app in front; then another app covers it.
+
+    The check before the panel is added is the install's last word. Panels of
+    other makers keep their rule: a covered setup screen is left to the owner.
+    """
+    launch = AsyncMock(
+        return_value=AppLaunch(LaunchOutcome.STARTED, "deferred", SHELLY_HOME)
+    )
+    for module, name, value in (
+        (install_executor, "async_start_installed_app", launch),
+        (renderer_switch, "async_start_installed_app", launch),
+        (
+            install_executor,
+            "async_settle_vendor_display",
+            AsyncMock(return_value=vendor),
+        ),
+        (
+            install_executor,
+            "async_installed_artifact_size",
+            AsyncMock(return_value=artifact().apk_size),
+        ),
+    ):
+        monkeypatch.setattr(module, name, value)
+
+    result = await _install_over_network(
+        hass, harness, monkeypatch, panel_app, covered_once_installed=True
+    )
+
+    assert panel_app.installer_phase is InstallPhase.HEALTHY_UNCLAIMED
+    (job,) = await (await async_get_install_job_manager(hass)).async_list()
+    if vendor == "skipped":
+        assert result["type"] is FlowResultType.CREATE_ENTRY
+        return
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "install_recovery_required"
+    assert hass.config_entries.async_entries(DOMAIN) == []
+    assert job.phase is InstallPhase.RECOVERY_REQUIRED
+    assert job.result_subcode == "home_ui:not_ready"
+    assert job.home_launcher == SHELLY_HOME
+    await hass.async_block_till_done(wait_background_tasks=True)
+    [issue] = [
+        issue
+        for (domain, _), issue in ir.async_get(hass).issues.items()
+        if domain == DOMAIN
+    ]
+    assert issue.translation_key == "installer_failure_verification_required"
 
 
 async def test_a_restart_after_the_exchange_does_not_condemn_the_new_build(

@@ -232,6 +232,8 @@ class AppLaunch:
     outcome: LaunchOutcome
     #: ``home_chooser.CHOOSER_OUTCOMES``, or None when the grant was unread.
     home_chooser: str | None
+    #: The app that is the panel's home screen instead of this one, by package.
+    home_launcher: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -1327,6 +1329,7 @@ async def _async_repair_app_permissions(
     before_write: Callable[[], None] | None = None,
     keep_shelly_overlay: bool = False,
     on_shelly_overlay: Callable[[str], None] | None = None,
+    on_home_launcher: Callable[[str | None], None] | None = None,
 ) -> str | None:
     """Repair grants, retaining the caller's authority for HOME acquisition.
 
@@ -1392,6 +1395,8 @@ async def _async_repair_app_permissions(
         nonce,
         launch_component,
     )
+    if on_home_launcher is not None:
+        on_home_launcher(grant.home_launcher)
     return await _async_finish_grant(
         device,
         target,
@@ -1671,7 +1676,9 @@ async def async_settle_vendor_display(
             lines, status = _parse_single_section(
                 await _async_shell(
                     device,
-                    vendor_display_settlement_command(nonce, descriptor.package_id),
+                    vendor_display_settlement_command(
+                        nonce, descriptor.package_id, descriptor.launch_component
+                    ),
                     read_timeout=_INSTALL_READ_TIMEOUT_SECONDS,
                     transport_timeout=_INSTALL_READ_TIMEOUT_SECONDS,
                 ),
@@ -1887,6 +1894,7 @@ async def async_start_installed_app(
                     != f"HAPANELD_PREVIOUS_HOME:{nonce}:0\n".encode()
                 ):
                     raise InstallAdbError(InstallAdbErrorCode.TARGET_UNREACHABLE)
+            home_launchers: list[str | None] = []
             home_chooser = await _async_repair_app_permissions(
                 device,
                 target,
@@ -1895,6 +1903,7 @@ async def async_start_installed_app(
                 report_denials=report_denials,
                 keep_shelly_overlay=keep_shelly_overlay,
                 on_shelly_overlay=on_shelly_overlay,
+                on_home_launcher=home_launchers.append,
             )
             # The app's own session runs its helper, which keeps this itself.
             if (
@@ -1915,7 +1924,11 @@ async def async_start_installed_app(
                 ),
                 nonce,
             )
-            return AppLaunch(outcome, home_chooser)
+            return AppLaunch(
+                outcome,
+                home_chooser,
+                home_launchers[0] if home_launchers else None,
+            )
     except InstallAdbError:
         raise
     except (

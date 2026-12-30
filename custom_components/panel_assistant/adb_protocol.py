@@ -50,7 +50,11 @@ from .app_identity import (
 )
 from .client import PanelAddress
 from .files_install import SHELL_REFUSAL, clear_files_install, open_files_install
-from .home_chooser import CHOOSER_OUTCOMES, home_claim_command
+from .home_chooser import (
+    CHOOSER_OUTCOMES,
+    home_claim_command,
+    other_home_launcher,
+)
 from .home_chooser import HOME_QUERY as _HOME_QUERY
 from .previous_home import (
     discard_previous_home,
@@ -1228,6 +1232,8 @@ class _PermissionGrant:
     #: Every grant the owner can turn off was read, so an empty ``denied``
     #: proves none is off. False for an unread or partly unknown readback.
     denials_read: bool = False
+    #: The app that is HOME instead (``home_chooser.other_home_launcher``).
+    home_launcher: str | None = None
 
     @property
     def granted(self) -> bool:
@@ -1312,6 +1318,7 @@ def _parse_permission_grant(
         ),
         denied=tuple(name for name, state in states.items() if state == "denied"),
         denials_read="unknown" not in states.values(),
+        home_launcher=other_home_launcher(home),
     )
 
 

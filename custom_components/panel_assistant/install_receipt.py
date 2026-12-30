@@ -42,6 +42,7 @@ from .release import (
     artifact_identity_matches,
     database_range_valid,
 )
+from .wire_values import is_package_name
 
 _MAX_ATTEMPTS = 32
 _MAX_EXECUTOR_GENERATION = 2**31 - 1
@@ -448,6 +449,12 @@ class InstallJobReceipt:
     #: The app's last launch found HOME's claim deferred until first setup, so
     #: its setup screen may stand in for owned HOME. Older receipts lack it.
     home_claim_deferred: bool = False
+    #: The app that was the panel's home screen when this one was launched, by
+    #: package. Absent where this app, or Android's chooser, answered HOME.
+    home_launcher: str | None = None
+    #: This install settled a Shelly display, so only the app in front proves it
+    #: when the panel is added. Kept while the install waits for its entry.
+    display_settled: bool = False
     #: The clean, non-replacing package install returned success for this job.
     installed_by_job: bool = False
 
@@ -712,13 +719,24 @@ def _parse_receipt(value: object) -> InstallJobReceipt:
     }
     if (
         not isinstance(value, dict)
-        or value.keys() - {"home_claim_deferred", "installed_by_job"} != old_keys
+        or value.keys()
+        - {
+            "display_settled",
+            "home_claim_deferred",
+            "home_launcher",
+            "installed_by_job",
+        }
+        != old_keys
     ):
         raise InstallJobStoreError
     home_claim_deferred = value.get("home_claim_deferred", False)
+    home_launcher = value.get("home_launcher")
     installed_by_job = value.get("installed_by_job", False)
-    if not isinstance(home_claim_deferred, bool) or not isinstance(
-        installed_by_job, bool
+    if (
+        not isinstance(home_claim_deferred, bool)
+        or not isinstance(installed_by_job, bool)
+        or ("home_launcher" in value and not is_package_name(home_launcher))
+        or value.get("display_settled", True) is not True
     ):
         raise InstallJobStoreError
     job_id = _safe_text(value["job_id"], 32)
@@ -780,6 +798,8 @@ def _parse_receipt(value: object) -> InstallJobReceipt:
         result_code=result,
         consumed_entry_id=entry_id,
         home_claim_deferred=home_claim_deferred,
+        display_settled="display_settled" in value,
+        home_launcher=home_launcher,
         installed_by_job=installed_by_job,
     )
     _validate_receipt_invariants(receipt)
@@ -917,6 +937,10 @@ def _serialize_receipt(receipt: InstallJobReceipt) -> dict[str, Any]:
     # Written only when set, so every other receipt keeps its older shape.
     if not receipt.home_claim_deferred:
         data.pop("home_claim_deferred")
+    if receipt.home_launcher is None:
+        data.pop("home_launcher")
+    if not receipt.display_settled:
+        data.pop("display_settled")
     if not receipt.installed_by_job:
         data.pop("installed_by_job")
     data["phase"] = receipt.phase.value
