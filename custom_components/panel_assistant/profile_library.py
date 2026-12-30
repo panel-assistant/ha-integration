@@ -14,7 +14,7 @@ from copy import deepcopy
 from dataclasses import dataclass
 from dataclasses import field as dataclass_field
 from pathlib import Path
-from typing import Any, cast
+from typing import Any, Literal, cast
 
 import yaml  # type: ignore[import-untyped]
 from homeassistant.config_entries import ConfigEntry
@@ -789,6 +789,7 @@ class ProfileLibrary:
         cleared_assignment: tuple[str, str] | None = None,
         resolve_entry: str | None = None,
         recovered_pin: dict[str, Any] | None = None,
+        type_revision: str | None = None,
         require_durable: bool = False,
         advance: bool = True,
         notify: bool = True,
@@ -861,6 +862,7 @@ class ProfileLibrary:
                 custom,
                 retained,
                 released=released or restore_pin is not None,
+                type_revision=type_revision if entry_id == resolve_entry else None,
             )
             if (
                 previous.get("source") == "supplied"
@@ -1607,6 +1609,7 @@ class ProfileLibrary:
         retained: list[dict[str, Any]],
         *,
         released: bool = False,
+        type_revision: str | None = None,
     ) -> dict[str, Any]:
         overrides = [
             a for a in assignments if a["scope"] == "panel" and a["target"] == entry_id
@@ -1735,6 +1738,17 @@ class ProfileLibrary:
         assignment = candidates[0]
         logical = assignment.get("profile_id", members.get(assignment["key"]))
         key = heads.get(logical, assignment["key"]) if logical else assignment["key"]
+        previous = self._intents.get(entry_id, {})
+        if (
+            assignment["scope"] == "type"
+            and key.startswith("stock:")
+            and assignment in self._assignments
+            and previous.get("identity", "").startswith(f"type:{assignment['target']}:")
+            and previous.get("profile_id") == logical
+        ):
+            # A type choice is shared, but each panel takes its new built-in
+            # revision when its own app updates. A new choice always wins.
+            key = type_revision or previous["key"]
         profile = next(p for p in (*custom, *retained, *self._stock) if p["key"] == key)
         return {
             "state": "assigned",
@@ -2596,7 +2610,7 @@ class ProfileLibrary:
 
     async def async_follow_recover(
         self, entry_id: str, catalog: dict[str, Any], receipt: dict[str, Any] | None
-    ) -> bool:
+    ) -> bool | Literal["await_library"]:
         """Reconcile pending dispatches and ownership against native status."""
         async with self._lock:
             current = self._intents.get(entry_id)
@@ -2675,6 +2689,59 @@ class ProfileLibrary:
                         "error": receipt["error"],
                     },
                 )
+            elif (
+                deferred is None
+                and owner.get("source") in {"panel", "type"}
+                and owner["key"].startswith("stock:")
+                and state == "rolled_back"
+                and receipt.get("error") == "activation-superseded"
+                and _matches_receipt(receipt, owner)
+                and (active := _healthy_bundled_ref(catalog)) is not None
+                and active.get("id") == owner["ref"]["id"]
+                and active.get("revision")
+                and active != owner["ref"]
+                and catalog["selection"] == {"mode": "pinned", "ref": active}
+            ):
+                # An app update moved this panel's chosen built-in profile.
+                # Until we have those exact bytes, leave the healthy pin alone.
+                stock = next((p for p in self._stock if p["ref"] == active), None)
+                assignments = deepcopy(self._assignments)
+                retained = {p["key"]: p for p in self._retained}
+                type_revision = None
+                if stock is None:
+                    intents = deepcopy(self._intents)
+                    intents[entry_id].update(state="pending", applied_ref=active)
+                    intents[entry_id].pop("result", None)
+                else:
+                    if owner["source"] == "type":
+                        type_revision = stock["key"]
+                    else:
+                        for choice in assignments:
+                            if (
+                                choice["scope"] == "panel"
+                                and choice["target"] == entry_id
+                            ):
+                                choice["key"] = stock["key"]
+                    retained[stock["key"]] = stock
+                await self._commit(
+                    self._custom,
+                    list(retained.values()),
+                    self._recovery,
+                    assignments,
+                    self._migrations,
+                    intents=intents,
+                    catalogs={**self._catalogs, entry_id: catalog},
+                    resolve_entry=entry_id if type_revision is not None else None,
+                    type_revision=type_revision,
+                    advance=stock is not None,
+                    notify=False,
+                )
+                # A new type match can replace this intent in the same commit.
+                if stock is None and _matches_receipt(
+                    receipt, self._intents.get(entry_id)
+                ):
+                    return "await_library"
+                return False
             elif deferred is None and owner.get("source") != "supplied":
                 # A successor can replace the sole native receipt. Remember
                 # the confirmed earlier dispatch before sending that successor.
