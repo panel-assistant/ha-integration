@@ -294,6 +294,36 @@ async def test_a_volume_step_counts_between_the_answer_and_the_report(
     assert (await _sent(hass, panel, "volume_down", {}))["value"] == 43
 
 
+async def test_a_late_report_of_an_earlier_step_does_not_undo_the_last_one(
+    hass: HomeAssistant, panel: Panel
+) -> None:
+    """Both steps are answered while the panel has only reported the first."""
+    await _observe(hass, panel, "volume", 30)
+    first = await _sent(hass, panel, "volume_up", {})
+    second = await _sent(hass, panel, "volume_up", {})
+    await _observe(hass, panel, "volume", 40)
+    third = await _sent(hass, panel, "volume_up", {})
+    assert [first["value"], second["value"], third["value"]] == [40, 50, 60]
+
+    # The panel skips the report of the second step. Turned back to that level
+    # on the panel itself, it is stepped from there.
+    await _observe(hass, panel, "volume", 60)
+    await _observe(hass, panel, "volume", 50)
+    assert (await _sent(hass, panel, "volume_up", {}))["value"] == 60
+
+
+async def test_a_report_of_no_step_decides_the_next_one(
+    hass: HomeAssistant, panel: Panel
+) -> None:
+    """An owner who turns the panel down is not overruled by earlier steps."""
+    await _observe(hass, panel, "volume", 30)
+    for expected in (40, 50):
+        assert (await _sent(hass, panel, "volume_up", {}))["value"] == expected
+    await _observe(hass, panel, "volume", 20)
+    await _observe(hass, panel, "volume", 40)
+    assert (await _sent(hass, panel, "volume_up", {}))["value"] == 50
+
+
 async def test_a_failed_volume_step_is_forgotten(
     hass: HomeAssistant, panel: Panel
 ) -> None:

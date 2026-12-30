@@ -57,7 +57,21 @@ class _AskedVolume:
 
     level: float
     reported: Observation | None
+    # The percentages sent before it that the panel may still report.
+    earlier: tuple[int, ...] = ()
     answered: bool = False
+
+    def leads(self, report: Observation | None) -> bool:
+        """Whether the panel's report is still older than this level."""
+        return not self.answered or self.reported is report
+
+    def heard(self, report: Observation | None) -> None:
+        """Take in a new report: an earlier level's late one says nothing new."""
+        if report is not None and report.value in self.earlier:
+            self.earlier = self.earlier[self.earlier.index(report.value) + 1 :]
+            self.reported = report
+        else:
+            self.earlier = ()
 
 
 def _volume_report(session: PanelSession | None) -> Observation | None:
@@ -102,13 +116,20 @@ class NativeMediaPlayer(NativeEntity, MediaPlayerEntity):
 
     @callback
     def _observed(self, channels: frozenset[str]) -> None:
-        if VOLUME_CHANNEL in channels and self._channel not in channels:
-            self.async_write_ha_state()
+        if VOLUME_CHANNEL in channels:
+            if self._asked is not None:
+                self._asked.heard(_volume_report(self.shown))
+            if self._channel not in channels:
+                self.async_write_ha_state()
         super()._observed(channels)
 
     async def async_set_volume_level(self, volume: float) -> None:
         """Set the volume through the volume channel."""
-        asked = self._asked = _AskedVolume(volume, _volume_report(self.shown))
+        last, report = self._asked, _volume_report(self.shown)
+        earlier: tuple[int, ...] = ()
+        if last is not None and last.leads(report):
+            earlier = (*last.earlier, round(last.level * 100))
+        asked = self._asked = _AskedVolume(volume, report, earlier)
         try:
             await async_send_command(
                 self.hass, self.session, VOLUME_CHANNEL, round(volume * 100)
@@ -134,9 +155,7 @@ class NativeMediaPlayer(NativeEntity, MediaPlayerEntity):
         if level is None:
             return
         asked = self._asked
-        if asked is not None and (
-            not asked.answered or asked.reported is _volume_report(self.shown)
-        ):
+        if asked is not None and asked.leads(_volume_report(self.shown)):
             level = asked.level
         target = max(0.0, min(1.0, level + step))
         if target != level:
