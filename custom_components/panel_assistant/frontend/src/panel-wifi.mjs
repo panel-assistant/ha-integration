@@ -41,7 +41,8 @@ const MAX_SCAN_BYTES = 32768;
 const MAX_STATUS_BYTES = 16384;
 const START_OK = /^Starting:\s+Intent\b/;
 const START_FAIL = /(?:^\s*(?:Error(?::|\s+type\s+\d+)|java\.lang\.|SecurityException|Permission Denial)|unable to resolve Intent|Activity not started,\s*unable to resolve)/i;
-const SCAN_LINE = /^\s*[0-9a-fA-F:]{17}\s+\d+\s+(-?\d+)\s+(?:>?\d+(?:\.\d+)?)\s+(.*?)\s+((?:\[[^\]]+\])+)\s*$/;
+// BSSID, frequency, signal (some drivers add each antenna's own), age (its decimal mark follows the panel's language).
+const SCAN_LINE = /^\s*[0-9a-fA-F:]{17}\s+\d+\s+(-?\d+)(?:\([^)]*\))?\s+\S+\s+(.*?)\s+((?:\[[^\]]+\])+)\s*$/;
 const LIST_LINE = /^\s*(\d+)\s+(.*?)\s+\S+\s*$/;
 const CONNECT_OK = /\bConnection initiated\b/i;
 const CONNECT_FAIL = /(?:Error|Exception|SecurityException|Permission Denial|Invalid|Failure|not supported|Unknown command)/i;

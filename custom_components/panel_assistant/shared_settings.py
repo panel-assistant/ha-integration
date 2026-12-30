@@ -723,12 +723,19 @@ class SharedSettings:
             )
 
     def _withheld(self, entry_id: str) -> bool:
-        """Whether a following panel is sent no voice settings until it adds its own."""
-        return (
-            self._voice is not None
-            and self._voice["growing"]
-            and entry_id not in self._voice["contributed"]
-        )
+        """Whether a following panel is sent no voice settings until it adds its own.
+
+        A panel added after the first seed takes the household's settings instead.
+        """
+        if (
+            self._voice is None
+            or not self._voice["growing"]
+            or entry_id in self._voice["contributed"]
+        ):
+            return False
+        entry = self._hass.config_entries.async_get_entry(entry_id)
+        seeded_at = dt_util.parse_datetime(self._voice["seeded_at"] or "")
+        return entry is None or seeded_at is None or entry.created_at <= seeded_at
 
     @callback
     def voice_reported(self, session: PanelSession) -> None:

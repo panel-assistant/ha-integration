@@ -1267,6 +1267,16 @@ _MATCHED_ATTEMPT_IDS = (_STAGED_ATTEMPT_ID, _STAGED_ATTEMPT_ID)
             (None, None),
             id="attempt_legacy",
         ),
+        pytest.param(
+            # An app before 1.1 can still be replaced after it says this.
+            "update not confirmed on the panel in time",
+            "update not confirmed on the panel in time",
+            True,
+            None,
+            None,
+            (None, None),
+            id="confirmation_timeout_legacy",
+        ),
         *(
             pytest.param(
                 message, message, False, None, None, _MATCHED_ATTEMPT_IDS, id=case
@@ -1290,6 +1300,7 @@ _MATCHED_ATTEMPT_IDS = (_STAGED_ATTEMPT_ID, _STAGED_ATTEMPT_ID)
                 ("helper_invalid_input", "install failed: invalid APK input"),
                 ("helper_unreachable", "install failed: daemon unreachable"),
                 ("helper_staging", "install failed: could not claim helper staging"),
+                ("confirmation_timeout", "update not confirmed on the panel in time"),
             )
         ),
         *(
@@ -1297,7 +1308,6 @@ _MATCHED_ATTEMPT_IDS = (_STAGED_ATTEMPT_ID, _STAGED_ATTEMPT_ID)
                 message, message, True, None, None, _MATCHED_ATTEMPT_IDS, id=case
             )
             for case, message in (
-                ("confirmation_timeout", "update not confirmed on the panel in time"),
                 ("http_error", "error: installer transport exception"),
                 ("generic_failure", "install failed: installer transport exception"),
                 (

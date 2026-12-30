@@ -84,6 +84,8 @@ Each section is what Home Assistant shows in its update dialog: a short, friendl
 - **The sidebar keeps your place.** When a panel restarted, or Home Assistant changed its theme or language, the open Configure, Setup, Entities or Install page went back to the panel's first page. It now comes back to the page you were on. Text you had typed but not saved is still lost.
 - **The entity filter keeps up with you.** A choice made while the page refreshed itself could snap back unsaved, and the result of a save disappeared at once.
 - **Live cards return with the panel.** After a panel lost its connection for a moment, the live cards on its page could wait up to half a minute before they came back.
+- **One unanswered prompt no longer holds up your other panels.** With automatic updates on, a panel that asked for a press of Install and got none stopped the update of every panel after it. Now only that panel gets a Repair, once it runs a 1.1 app.
+- **A new panel takes your wake words.** On a home that came from 1.0, adding a panel could make every panel answer to Okay Nabu and turn the stop word back on. Once your panels share their wake words, a panel you add takes them and changes no other panel.
 
 ## 1.1.0-rc1
 
