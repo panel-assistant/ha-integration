@@ -193,6 +193,9 @@ export class VoiceCard {
     this.#enqueue(message);
   }
 
+  // The owner left Settings.
+  left() { if (!this.#saving) this.#result = null; }
+
   // The card follows the Configure page's remembered view, plus its own reveal, as the app's cards do.
   render(messages) {
     const view = this.#view;
@@ -297,6 +300,8 @@ export class VoiceCard {
     else if (Array.isArray(status.following) && status.following.length) {
       lines.push(['ok', formatFrontendPlural(messages, 'voiceFollowing', 'voiceFollowing', status.following.length, { count: status.following.length })]);
     }
+    const waiting = view.seeded && Array.isArray(status.waiting) ? status.waiting.filter(panel => typeof panel === 'string') : [];
+    if (waiting.length) lines.push(['', formatFrontendPlural(messages, 'rendererPending', 'rendererPendingMany', waiting.length, { panels: waiting.join(', ') })]);
     for (const [rows, text] of [[status.installing, messages.voiceInstalling], [status.no_copy, messages.voiceNoCopy]]) {
       for (const row of Array.isArray(rows) ? rows : []) {
         if (typeof row?.panel === 'string' && Array.isArray(row.words)) lines.push(['warn', formatFrontendMessage(text, { words: row.words.join(', '), panel: row.panel })]);

@@ -132,6 +132,8 @@ export class PanelBackups {
   #status = new Map(); #open = new Set(); #recoveryOpen = new Set(); #choice = new Map();
   // The one restore in progress: { target, source, snapshot, phase: previewing|preview|applying|started|error, lines, key, values }.
   #restore = null;
+  // Its box, as last drawn.
+  #box = null;
   // The action or restore that spoke last. A card is rebuilt with its message in it, which a screen reader may
   // miss, so the message is also written to the page's one lasting status line.
   #said = null;
@@ -143,7 +145,14 @@ export class PanelBackups {
   get #m() { return frontendMessages('backups', this.#host.hass()?.language); }
 
   show() { const opening = !this.#shown; this.#shown = true; if (opening) this.load(); this.render(); }
-  hide() { this.#shown = false; this.#request++; this.render(); }
+  hide() { if (this.#shown) this.#left(); this.#shown = false; this.#request++; this.render(); }
+
+  // The owner left Backups: what has finished goes. Work under way and an undecided restore stay.
+  #left() {
+    for (const [id, said] of this.#status) if (said.kind !== 'busy') this.#status.delete(id);
+    if (['started', 'error'].includes(this.#restore?.phase)) this.#cancel();
+    this.#said = null;
+  }
 
   async load() {
     const hass = this.#host.hass();
@@ -153,6 +162,11 @@ export class PanelBackups {
       const panels = validPanels(await hass.callWS({ type: PREFIX }));
       if (request !== this.#request) return;
       this.#panels = panels ?? this.#panels;
+      // A failed Back up now goes once the panel has been checked since.
+      for (const [id, said] of this.#status) if (said.checked !== undefined && said.checked !== this.#checked(id)) {
+        this.#status.delete(id);
+        if (this.#said === said) this.#said = null;
+      }
       this.#error = !panels;
     } catch {
       if (request !== this.#request) return;
@@ -162,6 +176,7 @@ export class PanelBackups {
   }
 
   #panel(entryId) { return this.#panels?.find(panel => panel.entry_id === entryId); }
+  #checked(entryId) { return lastCheck(this.#panel(entryId)?.log)?.at ?? null; }
   #result(entryId, kind, key, values = {}) { this.#said = { kind, key, values }; this.#status.set(entryId, this.#said); }
   #say(...result) { this.#result(...result); this.render(); }
   // Before an action whose result may read the same as the last: the status line announces only a change.
@@ -170,13 +185,16 @@ export class PanelBackups {
 
   async #backUp(entryId) {
     this.#say(entryId, 'busy', 'backingUp');
+    let failed = null;
     try {
       await this.#host.hass().callWS({ type: `${PREFIX}/back_up`, entry_id: entryId });
       this.#result(entryId, 'ok', 'backedUp');
     } catch (error) {
       this.#result(entryId, 'error', replyLost(error) ? 'backUpUnknown' : error?.code === 'panel_busy' ? 'panelBusy' : 'backUpFailed');
+      failed = this.#said;
     }
     await this.load();
+    if (failed) failed.checked = this.#checked(entryId);
   }
 
   async #delete(entryId, takenAt, target) {
@@ -226,8 +244,8 @@ export class PanelBackups {
       this.#phase(restore, { phase: 'preview', lines: previewLines(result, this.#m) });
     } catch (error) {
       if (this.#restore !== restore) return;
-      const key = { panel_backup_not_found: 'restoreBackupUnusable', panel_busy: 'panelBusy', panel_storage_full: 'restoreNoSpace' }[error?.code] ?? 'previewFailed';
-      this.#phase(restore, { phase: 'error', key, values: {} });
+      const key = { panel_backup_not_found: 'restoreBackupUnusable', panel_busy: 'panelBusy', panel_storage_full: 'restoreNoSpace', panel_restore_failed: error?.message && 'restoreRefused' }[error?.code] || 'previewFailed';
+      this.#phase(restore, { phase: 'error', key, values: { reason: error?.message } });
     }
     this.render();
   }
@@ -248,6 +266,8 @@ export class PanelBackups {
     }
     await this.load();
     this.render();
+    // The backup kept first adds a row above the outcome, which can push it out of view.
+    this.#box?.scrollIntoView({ block: 'nearest' });
   }
 
   #failure(error) {
@@ -465,6 +485,7 @@ export class PanelBackups {
     const { phase } = this.#restore;
     const { title, lines, detail } = this.#restoreText(m, language);
     const box = el('div', { class: 'notice', 'data-phase': phase });
+    this.#box = box;
     const text = el('div', { class: 'notice-text' });
     text.append(el('div', { class: 'notice-title' }, title), ...lines.map(line => el('div', {}, line)), el('div', { class: 'notice-detail' }, detail));
     const action = el('div', { class: 'notice-action' });

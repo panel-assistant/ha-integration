@@ -3,6 +3,11 @@
   "common": {
     "remove_from_panel_notification_title": "Elimină Panel Assistant de pe {panel}",
     "remove_from_panel_notification_message": "Pentru a elimina Panel Assistant de pe {panel}, deschide pagina [Remedieri]({repairs_url}) (numită Reparații în unele versiuni) și confirmă acolo. Pe panou încă nu s-a schimbat nimic.",
+    "update_backup_failed_notification_title": "Pre-update backup failed",
+    "update_backup_failed_notification_busy": "Update stopped for {panel} because the panel is still busy. Check the panel's Install tab and try again when its current operation finishes.",
+    "update_backup_failed_notification_reconnect": "Update stopped for {panel} because Panel Assistant could not verify a fresh backup after the panel was busy. Wait for the panel to reconnect to Home Assistant, then try again.",
+    "update_backup_failed_notification_stopped": "Update stopped for {panel}, and nothing was installed. The panel was busy, and Panel Assistant then could not save a fresh backup of it. In Panel Assistant, open **All panels**, choose the **Backups** tab and select **Back up now** for {panel}. When that works, start the update again.",
+    "update_backup_failed_notification_continues": "Panel Assistant could not save a fresh backup of {panel}, so this update is going ahead without one. If the update fails, recovery may be limited. Afterwards, open **All panels** in Panel Assistant, choose the **Backups** tab and select **Back up now** for {panel}.",
     "webview_recovery_unknown": "Home Assistant nu a putut determina de ce nu s-a finalizat actualizarea WebView. Menține panoul conectat, apoi selectează Încearcă din nou. Dacă actualizarea eșuează din nou, selectează Întreabă dezvoltatorul.",
     "webview_retry_guide": "Urmează [ghidul de actualizare a WebView pentru modelul tău]({webview_guide_url}).",
     "webview_recovery_current": "Panoul raportează acum că WebView este la zi. Alege Încearcă din nou pentru a verifica și a elimina această eroare fără să reinstalezi WebView.",

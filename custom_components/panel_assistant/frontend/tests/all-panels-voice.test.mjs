@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { markup, tick, fakeHass, mount, store } from './fixtures/sidebar-harness.mjs';
-import { frontendMessages } from '../src/frontend-localization.mjs';
+import { markup, tick, fakeHass, mount, store, leaveSettings } from './fixtures/sidebar-harness.mjs';
+import { formatFrontendMessage, frontendMessages } from '../src/frontend-localization.mjs';
 
 const M = frontendMessages('allPanels', 'en');
 const VIEW_KEY = 'ha-paneld.configure.view.v1';
@@ -335,4 +335,34 @@ test('a pipeline choice lost with the connection leaves the menu on the pipeline
   };
   assert.deepEqual(await lose(true), { shown: 'local', kept: 'local' });
   assert.deepEqual(await lose(false), { shown: 'kitchen', kept: 'kitchen' });
+});
+
+test('panels that have yet to apply the voice settings are named, but not before anything is chosen', async () => {
+  const status = { microphones: 3, following: ['Hallway'], waiting: ['Study', EVIL], installing: [], no_copy: [], cannot_follow: [] };
+  const { $, hass } = await open(voice({ status }));
+  const lines = () => $('#voice-status').children.map(line => line.textContent);
+  assert.deepEqual(lines(), [
+    '✓ 1 panel with a microphone uses these.',
+    `Study, ${EVIL} have not applied these settings yet.`,
+  ]);
+  assert.ok(!markup.some(html => html.includes(EVIL)));
+  // The panel's own report makes Home Assistant say so, and the line goes.
+  hass.state = voice({ status: { ...status, following: ['Hallway', 'Study', EVIL], waiting: [] } });
+  await hass.notice('voice');
+  await tick();
+  assert.deepEqual(lines(), ['✓ 3 panels with a microphone use these.']);
+  const unseeded = await open(voice({ seeded: false, wake_words: [], pipelines: {}, status: { ...status, following: [] } }));
+  assert.deepEqual(unseeded.$('#voice-status').children.map(line => line.textContent), [M.voiceUnseeded]);
+});
+
+test('a refused wake word is not still shown on the next visit', async () => {
+  const { $, hass } = await open(voice());
+  hass.handlers['panel_assistant/voice/set'] = () => { throw Object.assign(Error('no'), { code: 'last_wake_word' }); };
+  const nabu = $('#voice-chips').children[0].children[0];
+  nabu.checked = false;
+  nabu.fire('change');
+  await tick();
+  assert.equal($('#voice-result').textContent, M.voiceErrorLastWord);
+  await leaveSettings($);
+  assert.equal($('#voice-result').textContent, '');
 });

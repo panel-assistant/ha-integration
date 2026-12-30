@@ -3,6 +3,11 @@
   "common": {
     "remove_from_panel_notification_title": "Odstranit Panel Assistant z panelu {panel}",
     "remove_from_panel_notification_message": "Chcete-li odstranit Panel Assistant z panelu {panel}, otevřete [Opravy]({repairs_url}) a tam odstranění potvrďte. Na panelu se zatím nic nezměnilo.",
+    "update_backup_failed_notification_title": "Pre-update backup failed",
+    "update_backup_failed_notification_busy": "Update stopped for {panel} because the panel is still busy. Check the panel's Install tab and try again when its current operation finishes.",
+    "update_backup_failed_notification_reconnect": "Update stopped for {panel} because Panel Assistant could not verify a fresh backup after the panel was busy. Wait for the panel to reconnect to Home Assistant, then try again.",
+    "update_backup_failed_notification_stopped": "Update stopped for {panel}, and nothing was installed. The panel was busy, and Panel Assistant then could not save a fresh backup of it. In Panel Assistant, open **All panels**, choose the **Backups** tab and select **Back up now** for {panel}. When that works, start the update again.",
+    "update_backup_failed_notification_continues": "Panel Assistant could not save a fresh backup of {panel}, so this update is going ahead without one. If the update fails, recovery may be limited. Afterwards, open **All panels** in Panel Assistant, choose the **Backups** tab and select **Back up now** for {panel}.",
     "webview_recovery_unknown": "Home Assistant nedokázal zjistit, proč se aktualizace WebView nedokončila. Nechte panel připojený a vyberte Zkusit znovu. Pokud se aktualizace stále nedaří, vyberte Zeptat se vývojáře.",
     "webview_retry_guide": "Postupujte podle [návodu k aktualizaci WebView pro váš model]({webview_guide_url}).",
     "webview_recovery_current": "Panel nyní hlásí, že WebView je aktuální. Vyberte Zkusit znovu pro ověření a vymazání této chyby bez nové instalace WebView.",

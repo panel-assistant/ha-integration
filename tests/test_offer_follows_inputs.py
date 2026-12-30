@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from collections.abc import AsyncGenerator
 from dataclasses import replace
+from datetime import timedelta
 from hashlib import sha256
 from pathlib import Path
 from types import SimpleNamespace
@@ -17,10 +18,15 @@ from typing import Any
 
 import pytest
 from homeassistant import block_async_io
-from homeassistant.const import CONF_ADDRESS
+from homeassistant.const import CONF_ADDRESS, EVENT_STATE_CHANGED
 from homeassistant.core import HomeAssistant
 from homeassistant.setup import async_setup_component
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from homeassistant.util import dt as dt_util
+from pytest_homeassistant_custom_component.common import (
+    MockConfigEntry,
+    async_capture_events,
+    async_fire_time_changed,
+)
 
 from custom_components.panel_assistant import feed_coordinator, update_policy
 from custom_components.panel_assistant.app_identity import PACKAGE_ID
@@ -363,6 +369,34 @@ async def test_a_pinned_install_is_offered_its_build_alone(
     finally:
         stable_retry_artifact.reset(token)
     assert panels.offered() == newest
+
+
+async def test_a_poll_left_by_a_pinned_install_shows_the_newest_build(
+    panels: Panels, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A poll scheduled during the install outlives it, and its pin does not."""
+    monkeypatch.setattr(update_policy, "PAIRED_APP", ("0.9.10", 900))
+    declared = _release("0.9.10", 900)
+    await panels.releases_found(declared, _release("0.9.11", 901))
+    token = stable_retry_artifact.set((A, declared))
+    try:
+        # As the install does while it waits for the panel to come back.
+        await panels.coordinator().async_refresh()
+    finally:
+        stable_retry_artifact.reset(token)
+    entity = panels.entity()
+    entity.async_write_ha_state()
+    writes = async_capture_events(panels.hass, EVENT_STATE_CHANGED)
+    async_fire_time_changed(panels.hass, dt_util.utcnow() + timedelta(seconds=32))
+    await panels.settle()
+    state = panels.hass.states.get(entity.entity_id)
+    assert state is not None
+    shown = {state.attributes["latest_version"]} | {
+        event.data["new_state"].attributes["latest_version"]
+        for event in writes
+        if event.data["entity_id"] == entity.entity_id
+    }
+    assert shown == {"0.9.11"}
 
 
 async def test_the_offer_follows_the_owners_engine_and_free_storage(

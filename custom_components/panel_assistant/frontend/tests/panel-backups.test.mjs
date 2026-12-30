@@ -113,6 +113,8 @@ test('a restore previews what the panel would change, and only a confirmation ap
   const done = walk(card($, 'one')).find(e => e.getAttribute('data-phase'));
   assert.equal(done.getAttribute('data-phase'), 'started');
   assert.ok(texts(done).includes(formatFrontendMessage(M.restoreStarted, { panel: EVIL })));
+  for (const tab of ['logs', 'backups']) { $(`#tab-${tab}`).fire('click', { button: 0, preventDefault() {} }); await tick(); await tick(); }
+  assert.ok(!walk(card($, 'one')).some(e => e.getAttribute('data-phase')), 'and the outcome is gone on the next visit');
 });
 
 test('a refused before-restore backup says nothing was restored', async () => {
@@ -309,14 +311,33 @@ test('a panel without room for the restore says so, in the preview and when it i
   }
 });
 
-test('a preview the panel cannot give says nothing was changed', async () => {
-  const { $ } = await open({ 'panel_assistant/panel_backups/restore': () => { throw Object.assign(Error('The panel refused it.'), { code: 'panel_restore_failed' }); } });
+test('a preview the panel refuses shows the panel\'s own reason', async () => {
+  const reason = 'invalid backup config';
+  const { $ } = await open({ 'panel_assistant/panel_backups/restore': () => { throw Object.assign(Error(reason), { code: 'panel_restore_failed' }); } });
   press(walk(card($, 'one')).find(e => e.getAttribute('data-snapshot') === 's1'), M.restore);
   await tick();
   const box = walk(card($, 'one')).find(e => e.getAttribute('data-phase'));
   assert.equal(box.getAttribute('data-phase'), 'error');
-  assert.ok(texts(box).includes(M.previewFailed));
+  assert.ok(texts(box).includes(formatFrontendMessage(M.restoreRefused, { reason })), texts(box).join(' | '));
   assert.ok(!buttons(box).some(b => b.textContent === M.restoreNow));
+});
+
+test('a preview that got no answer says nothing was changed', async () => {
+  for (const code of ['panel_not_connected', 'panel_restore_unconfirmed']) {
+    const { $ } = await open({ 'panel_assistant/panel_backups/restore': () => { throw Object.assign(Error('no answer'), { code }); } });
+    press(walk(card($, 'one')).find(e => e.getAttribute('data-snapshot') === 's1'), M.restore);
+    await tick();
+    const box = walk(card($, 'one')).find(e => e.getAttribute('data-phase'));
+    assert.ok(texts(box).includes(M.previewFailed), code);
+    assert.ok(!buttons(box).some(b => b.textContent === M.restoreNow));
+  }
+});
+
+test('Back up now that fails also points at Home Assistant storage, not only the connection', async () => {
+  const { $ } = await open({ 'panel_assistant/panel_backups/back_up': () => { throw Object.assign(Error('The panel could not be backed up.'), { code: 'panel_backup_failed' }); } });
+  press(card($, 'one'), M.backUpNow);
+  await tick(); await tick(); await tick();
+  assert.ok(texts(card($, 'one')).some(text => text.includes('check that Home Assistant has free storage space')));
 });
 
 
@@ -475,4 +496,26 @@ test('manual recovery deletion asks for confirmation and sends the chosen file o
   } finally {
     window.confirm = previousConfirm;
   }
+});
+
+test('a failed Back up now goes when the panel is checked again, or when the owner leaves', async () => {
+  const view = list();
+  const { $, hass } = await open({
+    'panel_assistant/panel_backups': () => structuredClone(view),
+    'panel_assistant/panel_backups/back_up': () => { throw Object.assign(Error('no'), { code: 'panel_not_connected' }); },
+  });
+  const failed = () => texts(card($, 'one')).includes(M.backUpFailed);
+  const fail = async () => { press(card($, 'one'), M.backUpNow); await tick(); await tick(); };
+  await fail();
+  await hass.notice('backups'); await tick();
+  assert.ok(failed(), 'a refresh with nothing newer keeps it');
+  view.panels[0].snapshots.push(snap('new', '2026-11-19T10:00:00Z', 'change'));
+  view.panels[0].log.unshift({ at: '2026-11-19T10:00:00Z', event: 'stored', detail: 'new' });
+  await hass.notice('backups'); await tick();
+  assert.ok(!failed());
+  assert.equal($('#pb-live').textContent, '');
+  await fail();
+  assert.ok(failed());
+  for (const tab of ['logs', 'backups']) { $(`#tab-${tab}`).fire('click', { button: 0, preventDefault() {} }); await tick(); await tick(); }
+  assert.ok(!failed());
 });

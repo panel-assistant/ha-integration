@@ -38,6 +38,9 @@ export class PanelUpdatesRow {
     this.#host.render();
   }
 
+  // The owner left Settings.
+  left() { this.#failed = false; }
+
   render(messages) {
     setHidden(this.#$('system-row-auto_update'), !this.#view);
     if (this.#view && !this.#saving) this.#$('system-updates').checked = this.#view.enabled === true;

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { markup, tick, fakeHass, mount, row } from './fixtures/sidebar-harness.mjs';
+import { markup, tick, fakeHass, mount, row, leaveSettings } from './fixtures/sidebar-harness.mjs';
 import { frontendMessages, formatFrontendMessage } from '../src/frontend-localization.mjs';
 
 const M = frontendMessages('allPanels', 'en');
@@ -306,4 +306,18 @@ test('the card is hidden with no panel, and on an older Panel Assistant', async 
   await tick();
   assert.equal(second.$('#renderer-card').hidden, true);
   assert.equal(second.$('#log-card').hidden, false);
+});
+
+test('a refused Reset is not still shown after leaving Settings, but one refused meanwhile is', async () => {
+  const hass = settingsHass(renderer({ differs: { dashboard_theme: [{ entry_id: 'one', panel: HALL, value: 'Dark' }] } }));
+  const { $ } = await mount(hass, false, '/all/settings'); await tick();
+  let refuse;
+  hass.handlers['panel_assistant/renderer/reset'] = () => new Promise((_, reject) => { refuse = () => reject(Object.assign(Error('no'), { code: 'panel_unavailable' })); });
+  lines($, 'dashboard_theme')[0].children[2].fire('click'); await tick();
+  $('#tab-logs').fire('click', { button: 0, preventDefault() {} }); await tick();
+  refuse(); await tick();
+  $('#tab-settings').fire('click', { button: 0, preventDefault() {} }); await tick();
+  assert.equal($('#renderer-result').textContent, M.rendererErrorPanel, 'not read yet');
+  await leaveSettings($);
+  assert.equal($('#row-renderer-result').hidden, true);
 });

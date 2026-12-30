@@ -376,6 +376,43 @@ const CHECKS = [
     await again;
     await page.locator('#connect').waitFor();
   }],
+  ['the outcome of a restore at the end of the page stays in view', 'backups', async ({ page, settled }) => {
+    await page.setViewportSize({ width: 360, height: 600 });
+    // The last panel is the only one of its kind, so its oldest backup is the last thing on the page.
+    await page.evaluate(async () => {
+      const view = structuredClone(await hass.callWS({ type: 'panel_assistant/panel_backups' }));
+      const last = view.panels.at(-1);
+      last.profile = 'another-kind';
+      const changed = () => push('panel_assistant/sidebar_updates', { kind: 'changed', topic: 'backups' });
+      answer = message => {
+        if (message.type === 'panel_assistant/panel_backups') return structuredClone(view);
+        if (message.type !== 'panel_assistant/panel_backups/restore') return undefined;
+        if (message.dry_run) return later({ config_keys: 42, profile_revisions: 1, wake_words: 2, profile_restart_required: true });
+        // Home Assistant keeps a backup of the panel as it is, says so, and only then restores.
+        setTimeout(() => {
+          last.snapshots.push({ id: 'before', taken_at: '2026-11-30T03:30:00Z', trigger: 'before_restore', archive_size: 48213, version_code: 2894 });
+          changed();
+        }, 150);
+        return later({ status: 'started' }, 500);
+      };
+      changed();
+    });
+    await settled();
+    await page.locator('[data-entry="three"] summary').click();
+    await page.locator('[data-snapshot="three-a"] button').nth(1).click();
+    await page.locator('[data-phase="preview"]').waitFor();
+    const scrolled = await page.evaluate(() => { const all = root().querySelector('#all'); all.scrollTop = all.scrollHeight; return all.scrollTop; });
+    assert.ok(scrolled > 0, 'the page is long enough to scroll');
+    await page.locator('[data-phase="preview"] .primary').click();
+    await page.locator('[data-phase="started"]').waitFor();
+    await settled();
+    const [box, view] = await page.evaluate(() => ['[data-phase="started"]', '#all'].map(selector => {
+      const { top, bottom } = root().querySelector(selector).getBoundingClientRect();
+      return { top, bottom };
+    }));
+    assert.ok(box.top >= view.top - 1 && box.bottom <= view.bottom + 1,
+      `the restore message is out of view: ${JSON.stringify({ box, view })}`);
+  }],
 ];
 
 const only = process.argv[2] ?? '';

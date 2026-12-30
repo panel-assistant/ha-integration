@@ -147,6 +147,9 @@ export class LoggingCard {
     setText(this.#$('log-help-close'), '×');
   }
 
+  // The owner left Settings. An unsaved form keeps its reason.
+  left() { if (!this.#dirty) this.#result = null; }
+
   render(messages) {
     // Until the policy is read the form holds no real values, and saving it would replace the policy with them.
     setHidden(this.#$('log-card'), !this.view);

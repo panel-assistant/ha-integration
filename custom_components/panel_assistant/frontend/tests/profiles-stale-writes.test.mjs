@@ -947,3 +947,29 @@ test('Escape closes the full window, and text put in by New clears the last Chec
   click($,'new');
   assert.equal(text($('#pr-issues')),M.notValidated);
 });
+
+test('a Check just made keeps its result after Send again on another panel\'s row',async()=>{
+  const f=fixture();
+  f.state.panels[1].convergence={state:'refused',desired_ref:stock.ref,applied_ref:stock.ref,error:'bad'};
+  f.hold.reconcile=async()=>({results:[{entry_id:'two',state:'refused',ref:stock.ref}]});
+  const {$}=await open(f);await pick($,stock.key);
+  const again=all($('#pr-panels')).find(n=>n.tagName==='button'&&n.textContent===M.sendAgain);
+  $('#pr-panels').fire('click',{target:again});await settle();await settle();
+  assert.equal(writes(f.hass).filter(m=>m.action==='reconcile').length,1);
+  click($,'validate');await settle();
+  assert.equal($('#pr-status').textContent,M.valid);
+});
+
+test('Send again on another panel\'s row leaves a finished Check result on show',async()=>{
+  const f=fixture();
+  f.state.panels[1].convergence={state:'refused',desired_ref:stock.ref,applied_ref:stock.ref,error:'bad'};
+  f.hold.reconcile=async()=>({results:[{entry_id:'two',state:'refused',ref:stock.ref}]});
+  const {$}=await open(f);await pick($,stock.key);
+  click($,'validate');await settle();
+  assert.equal($('#pr-status').textContent,M.valid);
+  const again=all($('#pr-panels')).find(n=>n.tagName==='button'&&n.textContent===M.sendAgain);
+  $('#pr-panels').fire('click',{target:again});await settle();await settle();
+  assert.equal(writes(f.hass).filter(m=>m.action==='reconcile').length,1);
+  assert.equal($('#pr-status').textContent,M.valid);
+  assert.match(text($('#pr-diff')),/x/);
+});

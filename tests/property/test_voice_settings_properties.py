@@ -175,7 +175,10 @@ def panels(draw):
         )
     )
     voice = SimpleNamespace(
-        microphone=microphone, central=draw(st.booleans()), missing=missing
+        microphone=microphone,
+        central=draw(st.booleans()),
+        missing=missing,
+        enabled=draw(st.booleans()),
     )
     return name, SimpleNamespace(
         capabilities=[CAPABILITY_VOICE],
@@ -207,15 +210,14 @@ def _run_status(rows, phrases, available=()):
     st.dictionaries(POOL, st.text(max_size=12), max_size=4),
 )
 def test_status_partitions_microphone_panels_and_sorts_names(rows, phrases):
-    """Each counted microphone panel is in exactly one group, and names are sorted.
+    """Each microphone panel is in one group, or in none while its voice is off.
 
     Promised by ``voice_settings._status``: which panels with a microphone
     follow the settings, which wait and which cannot.
     """
     status = _run_status(rows, phrases)
-    groups = status["following"] + status["waiting"] + status["cannot_follow"]
-    assert status["microphones"] == len(groups)
     expected = {"following": [], "waiting": [], "cannot_follow": []}
+    microphones = 0
     for name, session in rows:
         voice = getattr(session, "voice", None)
         if (
@@ -225,12 +227,14 @@ def test_status_partitions_microphone_panels_and_sorts_names(rows, phrases):
             or (voice.microphone is not None and voice.microphone.presence == "absent")
         ):
             continue
+        microphones += 1
         if not session.voice_central:
             expected["cannot_follow"].append(name)
-        elif not voice.central:
-            expected["waiting"].append(name)
-        else:
+        elif voice.central:
             expected["following"].append(name)
+        elif voice.enabled:
+            expected["waiting"].append(name)
+    assert status["microphones"] == microphones
     for key, names_ in expected.items():
         assert sorted(status[key]) == sorted(names_)
     for key in ("following", "waiting", "cannot_follow"):

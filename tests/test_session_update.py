@@ -24,6 +24,7 @@ from homeassistant.const import CONF_ADDRESS
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import issue_registry as ir
+from homeassistant.helpers.translation import async_get_translations
 
 from custom_components.panel_assistant import (
     blob,
@@ -1845,3 +1846,55 @@ async def test_a_busy_panel_refuses_a_restore_as_busy(
         await SessionCarrier(hass, entity._entry_id).async_restore_panel(
             panel.backup, dry_run=True
         )
+
+
+def _mark_translations(hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Show which words came from the catalogue, and in which language."""
+
+    async def marked(hass_: Any, language: str, *args: Any) -> dict[str, str]:
+        texts = await async_get_translations(hass_, language, *args)
+        return {name: f"[{language}] {text}" for name, text in texts.items()}
+
+    monkeypatch.setattr(update_staging, "async_get_translations", marked, raising=False)
+    hass.config.language = "de"
+
+
+def _backup_notice(hass: HomeAssistant, entity: HaPaneldUpdateEntity) -> Any:
+    notice_id = f"panel_assistant_update_backup_failed_{entity._entry_id}"
+    return persistent_notification._async_get_or_create_notifications(hass)[notice_id]
+
+
+async def test_a_missing_backup_notice_is_in_the_owners_language(
+    hass: HomeAssistant, offline: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    entity, panel = offline
+    _mark_translations(hass, monkeypatch)
+    panel.backup_reference = lambda ref: {**ref, "sha256": "0" * 64}
+
+    await _install(entity)
+
+    notice = _backup_notice(hass, entity)
+    assert notice["title"].startswith("[de] ")
+    assert notice["message"].startswith("[de] ")
+    assert entity._panel_name() in notice["message"]
+
+
+async def test_a_stopped_update_notice_is_in_the_owners_language(
+    hass: HomeAssistant,
+    paired: tuple[HaPaneldUpdateEntity, FakePanel],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    entity, panel = paired
+    _mark_translations(hass, monkeypatch)
+    monkeypatch.setattr(update_staging, "_BUSY_BACKUP_RETRY_SECONDS", 0)
+
+    async def busy(_args: dict[str, Any]) -> list[Answer]:
+        return [("refused", "failed", {"error": "busy"})]
+
+    panel.answers["backup"] = busy
+    await _refused(entity)
+
+    notice = _backup_notice(hass, entity)
+    assert notice["title"].startswith("[de] ")
+    assert notice["message"].startswith("[de] ")
+    assert entity._panel_name() in notice["message"]

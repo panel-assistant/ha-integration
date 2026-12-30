@@ -144,6 +144,9 @@ export class GesturesCard {
     this.#host.render();
   }
 
+  // The owner left Settings.
+  left() { if (!this.#saving) this.#result = null; }
+
   // The card lists the gestures that do something, any a panel differs on, and rows just added; the
   // last row adds one of the rest. A row is rebuilt only when what it shows changed.
   render(messages) {

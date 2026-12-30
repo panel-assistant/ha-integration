@@ -986,7 +986,13 @@ class SharedSettings:
             # Only taking the current revision ends its resends: an older
             # answer arriving late leaves the current one's retry in place.
             if session.shared_settings_applied == self._revision:
+                resent = session.entry_id in self._retries
                 self._cancel_retry(session.entry_id)
+                if resent:
+                    # An open card still names this panel as waiting.
+                    for each in groups():
+                        if each.name in args["settings"]:
+                            async_sidebar_changed(self._hass, each.name)
         if (
             applied
             or session.shared_settings_applied == self._revision

@@ -835,6 +835,57 @@ async def _online_panel_whose_install_failed(
     return entity, updates, installs
 
 
+async def test_a_failed_automatic_update_shows_the_newest_release_again(
+    hass: HomeAssistant,
+    hass_storage: dict[str, Any],
+    monkeypatch: pytest.MonkeyPatch,
+    trust: None,
+    key: Any,
+) -> None:
+    """The declared build is on show only while it is being installed."""
+    _choice(hass_storage, False)
+    github, _ = _public_pool(
+        key, monkeypatch, [("1.1.0", 900, (5, 5)), ("1.2.0", 901, (5, 5))]
+    )
+    entity, _ = await _panel(
+        hass, monkeypatch, github, installed=("1.0.0", 800), with_feed=False
+    )
+    client = answering(entity)
+    # Added by Core's entity platform and registry, not by hand.
+    del entity.async_write_ha_state
+    entity.hass = None
+    entity.entity_id = None
+    # No polls: only the update itself writes the state.
+    for coordinator in (entity.coordinator, entity._update_coordinator):
+        coordinator.update_interval = None
+    entity._offer.release.update_interval = None
+
+    def shown() -> tuple[Any, Any]:
+        attributes = hass.states.get(entity.entity_id).attributes
+        return attributes["in_progress"], attributes["latest_version"]
+
+    installing: list[tuple[Any, Any]] = []
+
+    async def refuse(_apk: bytes) -> Any:
+        installing.append(shown())
+        raise CannotConnectError
+
+    client.async_stage_apk.side_effect = refuse
+    await async_setup_panel_updates(hass)
+    updates = module.async_get_panel_updates(hass)
+    assert updates is not None
+    setup_test_component_platform(hass, "update", [entity])
+    assert await async_setup_component(hass, "update", {"update": {"platform": "test"}})
+    await hass.async_block_till_done()
+    assert shown() == (False, "1.2.0")
+
+    await updates.async_set_enabled(True)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert installing == [(True, "1.1.0")]
+    assert shown() == (False, "1.2.0")
+    await entity.async_remove()
+
+
 async def _rename(hass: HomeAssistant, entity: Any, new_entity_id: str) -> None:
     er.async_get(hass).async_update_entity(
         entity.entity_id, new_entity_id=new_entity_id

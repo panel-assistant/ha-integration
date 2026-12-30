@@ -22,6 +22,7 @@ from homeassistant.const import CONF_ADDRESS
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.translation import async_get_translations
 
 from . import local_adb
 from .adb_credentials import (
@@ -609,41 +610,28 @@ class BuildDelivery:
             ):
                 raise
             panel = self._panel_name()
-            if retrying:
-                if isinstance(err, UpdateBusyError):
-                    message = (
-                        f"Update stopped for {panel} because the panel is still busy. "
-                        "Check the panel's Install tab and try "
-                        "again when its current operation finishes."
-                    )
-                elif session_required:
-                    message = (
-                        f"Update stopped for {panel} because Panel Assistant could not "
-                        "verify a fresh backup after the panel was busy. "
-                        "Wait for the panel to reconnect to Home Assistant, "
-                        "then try again."
-                    )
-                else:
-                    message = (
-                        f"Update stopped for {panel}, and nothing was installed. The "
-                        "panel was busy, and Panel Assistant then could not save a "
-                        "fresh backup of it. In Panel Assistant, open **All panels**, "
-                        "choose the **Backups** tab and select **Back up now** for "
-                        f"{panel}. When that works, start the update again."
-                    )
+            if not retrying:
+                ending = "continues"
+            elif isinstance(err, UpdateBusyError):
+                ending = "busy"
+            elif session_required:
+                ending = "reconnect"
             else:
-                message = (
-                    f"Panel Assistant could not save a fresh backup of {panel}, so "
-                    "this update is going ahead without one. If the update fails, "
-                    "recovery may be limited. Afterwards, open **All panels** in Panel "
-                    "Assistant, choose the **Backups** tab and select **Back up now** "
-                    f"for {panel}."
-                )
-            _LOGGER.warning("%s (%s: %s)", message, type(err).__name__, err)
+                ending = "stopped"
+            _LOGGER.warning(
+                "No fresh recovery backup of %s was saved before its update (%s: %s)",
+                panel,
+                type(err).__name__,
+                err,
+            )
+            key = f"component.{DOMAIN}.common.update_backup_failed_notification"
+            strings = await async_get_translations(
+                hass, hass.config.language, "common", [DOMAIN]
+            )
             persistent_notification.async_create(
                 hass,
-                message,
-                title="Pre-update backup failed",
+                strings[f"{key}_{ending}"].format(panel=panel),
+                title=strings[f"{key}_title"],
                 notification_id=notification_id,
             )
             if session_required or (retrying and isinstance(err, UpdateBusyError)):

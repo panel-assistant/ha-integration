@@ -136,6 +136,9 @@ export class CentralCard {
     return (Array.isArray(rows) ? rows : []).filter(row => typeof row?.entry_id === 'string' && typeof row.panel === 'string' && row.value !== undefined);
   }
 
+  // The owner left Settings.
+  left() { if (!this.#saving) this.#result = null; }
+
   // The card follows the Configure page's remembered view, plus its own reveal, as the app's cards do.
   // Panel names reach the page only as text.
   render(messages) {

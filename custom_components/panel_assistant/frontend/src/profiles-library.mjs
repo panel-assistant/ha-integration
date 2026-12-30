@@ -356,6 +356,7 @@ export class ProfilesLibrary {
     this.#busy = true;
     this.#status = 'validating';
     this.#statusFor = target;
+    this.#statusAt = '';
     this.#checkedKey = this.#observations.session(target);
     this.#error = false;
     this.#detail = '';
@@ -591,7 +592,7 @@ export class ProfilesLibrary {
     // Its result is shown in the Check card only while that is the Check panel (#mine), checked before every write.
     const entry=['reconcile','assign-panel'].includes(action)?opts.entry:target;
     const mine=()=>!scoped||entry===this.#target;
-    this.#busy=true;if(mine()){this.#status='working';this.#error=false;}this.#statusFor=scoped?entry:'';this.#statusAt=scoped?this.#observations.session(entry):'';this.render();
+    this.#busy=true;if(mine()){this.#status='working';this.#error=false;this.#statusFor=scoped?entry:'';this.#statusAt=scoped?this.#observations.session(entry):'';}this.render();
     try {
       let view;
       if(action==='inspect') {const landed=await this.#inspect(target);await this.#readDesired(target);if(mine())this.#status=landed?'refreshed':'';}
@@ -651,14 +652,15 @@ export class ProfilesLibrary {
       }
     }catch(e){
       const conflict=e.code==='profile_conflict'||e.error?.code==='profile_conflict';
-      if(!mine()){this.#status='';this.#error=false;if(conflict)await this.load();}
+      if(!mine()){if(conflict)await this.load();}
       else{if(conflict){await this.load();this.#status='conflict';}else this.#status=failure(e);this.#error=true;
         const edited=this.#library.profile(this.#editKey);
         if(action==='save'&&this.#editKey&&(!edited||edited.is_head===false))this.#status='sharedReplaced';}
     }
     finally{
-      // A panel action that finishes after Check moved to another panel reports nothing there.
-      if(!mine()){this.#status='';this.#error=false;this.#detail='';}
+      // A panel action that finishes after Check moved to another panel reports nothing there; what the
+      // Check panel's own status says stays.
+      if(!mine()&&this.#statusFor!==this.#target){this.#status='';this.#error=false;this.#detail='';}
       this.#busy=false;this.render();
     }
   }

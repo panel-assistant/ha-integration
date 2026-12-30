@@ -275,6 +275,15 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
             self.async_on_remove(partial(updates.remove, self._entry_id, self))
 
     @callback
+    def _async_write_ha_state(self) -> None:
+        """Show the panel's own offer: a pin belongs to the install, not the state.
+
+        A running install shows its target from the progress it began with. A
+        poll it scheduled keeps its pin after it has ended.
+        """
+        unpinned(super()._async_write_ha_state)
+
+    @callback
     def set_auto_update(self, enabled: bool, *, write: bool = True) -> None:
         """Show whether Panel Assistant installs this panel's updates itself."""
         if self._attr_auto_update == enabled:

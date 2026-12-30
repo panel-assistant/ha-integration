@@ -185,3 +185,8 @@ export function fromWindow(source, data, origin = 'null') {
 export function served(frame, page) {
   fromWindow(frame.contentWindow, { type: 'panel-assistant-ready', page });
 }
+
+// The owner opens another tab of All panels and comes back to Settings.
+export const leaveSettings = async $ => {
+  for (const tab of ['logs', 'settings']) { $(`#tab-${tab}`).fire('click', { button: 0, preventDefault() {} }); await tick(); await tick(); }
+};

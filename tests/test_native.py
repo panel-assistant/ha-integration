@@ -30,6 +30,10 @@ from homeassistant.core import (
 )
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.translation import (
+    async_get_translations,
+    async_translate_state,
+)
 from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import (
@@ -1165,3 +1169,42 @@ async def test_the_session_names_the_build_on_the_device_card(
     )
     assert device is not None
     assert device.sw_version == "0.9.8-rc1 (790)"
+
+
+@pytest.mark.parametrize(
+    ("code", "shown"),
+    [
+        ("contained", "Stopped after a fault"),
+        ("containment_failed", "Stop not confirmed"),
+    ],
+)
+async def test_a_stopped_zigbee_gateway_reads_as_the_panel_says_it(
+    hass: HomeAssistant,
+    native: MockConfigEntry,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    code: str,
+    shown: str,
+) -> None:
+    client = await hass_ws_client(hass, hass_read_only_access_token)
+    token = await _session(client)
+    await _sync(hass, client, token)
+    report = {"channel": "zigbee_gateway_health", "state": "known", "value": code}
+    assert (await _send(client, _report(token, "delta", [report])))["success"]
+    await hass.async_block_till_done()
+
+    entity = _native_entries(hass, native.entry_id)[f"{DID}_zigbee_gateway_health"]
+    state = hass.states.get(entity.entity_id)
+    assert state is not None and state.state == code
+    await async_get_translations(hass, "en", "entity", {DOMAIN})
+    assert (
+        async_translate_state(
+            hass,
+            state.state,
+            "sensor",
+            entity.platform,
+            entity.translation_key,
+            state.attributes.get("device_class"),
+        )
+        == shown
+    )

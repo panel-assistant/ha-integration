@@ -961,3 +961,33 @@ async def test_renderer_commands_need_an_administrator(
     ):
         reply = await _send(client, message)
         assert reply["error"]["code"] == "unauthorized", reply
+
+
+async def test_an_open_card_is_told_when_a_resend_is_taken(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+) -> None:
+    """The card named the panel as waiting; it reads again once the panel is not."""
+    panel = await _connect(hass, hass_ws_client, hass_read_only_access_token)
+    panel.apply_outcome = "failed"
+    await _admin(
+        hass, hass_ws_client, {"type": SET, "key": "dashboard_theme", "value": "Dark"}
+    )
+    view = (await _admin(hass, hass_ws_client, {"type": GET}))["result"]
+    assert view["pending"] == [entry.title]
+
+    topics: list[str | None] = []
+    async_dispatcher_connect(
+        hass, SIGNAL_SIDEBAR, lambda _e, topic: topics.append(topic)
+    )
+    panel.apply_outcome = "applied"
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=6))
+    await _settle(hass)
+    assert panel.status["fleet"]["dashboard_theme"] == "Dark"
+    # Without this notice an open card keeps naming the panel.
+    assert "renderer" in topics
+    view = (await _admin(hass, hass_ws_client, {"type": GET}))["result"]
+    assert view["pending"] == []
+    panel.stop()

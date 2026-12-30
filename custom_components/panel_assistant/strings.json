@@ -3,6 +3,11 @@
   "common": {
     "remove_from_panel_notification_title": "Remove Panel Assistant from {panel}",
     "remove_from_panel_notification_message": "To remove Panel Assistant from {panel}, open [Repairs]({repairs_url}) and confirm there. Nothing has changed on the panel yet.",
+    "update_backup_failed_notification_title": "Pre-update backup failed",
+    "update_backup_failed_notification_busy": "Update stopped for {panel} because the panel is still busy. Check the panel's Install tab and try again when its current operation finishes.",
+    "update_backup_failed_notification_reconnect": "Update stopped for {panel} because Panel Assistant could not verify a fresh backup after the panel was busy. Wait for the panel to reconnect to Home Assistant, then try again.",
+    "update_backup_failed_notification_stopped": "Update stopped for {panel}, and nothing was installed. The panel was busy, and Panel Assistant then could not save a fresh backup of it. In Panel Assistant, open **All panels**, choose the **Backups** tab and select **Back up now** for {panel}. When that works, start the update again.",
+    "update_backup_failed_notification_continues": "Panel Assistant could not save a fresh backup of {panel}, so this update is going ahead without one. If the update fails, recovery may be limited. Afterwards, open **All panels** in Panel Assistant, choose the **Backups** tab and select **Back up now** for {panel}.",
     "webview_recovery_unknown": "Home Assistant could not tell why the WebView update did not finish. Keep the panel connected, then select Try again. If it still fails, select Ask the developer.",
     "webview_retry_guide": "Follow the [model-specific WebView update guide]({webview_guide_url}).",
     "webview_recovery_current": "The panel now reports that WebView is current. Select Try again to verify it and clear this error without reinstalling WebView.",
@@ -986,13 +991,13 @@
           "degraded_unjoined": "Degraded: not joined",
           "degraded_high_cpu": "Degraded: high CPU",
           "runaway": "Runaway",
-          "contained": "Contained",
-          "containment_failed": "Containment failed",
+          "contained": "Stopped after a fault",
+          "containment_failed": "Stop not confirmed",
           "unknown": "Unknown"
         },
         "state_attributes": {
           "containment_result": {
-            "name": "Containment result"
+            "name": "Stop result"
           },
           "firmware": {
             "name": "Firmware"

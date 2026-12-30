@@ -52,6 +52,9 @@ export class SearchCard {
     this.#host.render();
   }
 
+  // The owner left Settings.
+  left() { if (!this.#saving) this.#result = null; }
+
   render(messages) {
     setHidden(this.#$('search-card'), !this.#view);
     const result = this.#$('search-result');

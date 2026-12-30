@@ -3,6 +3,11 @@
   "common": {
     "remove_from_panel_notification_title": "从 {panel} 移除 Panel Assistant",
     "remove_from_panel_notification_message": "要从 {panel} 移除 Panel Assistant，请打开[修复]({repairs_url})并在那里确认。面板目前尚未发生任何更改。",
+    "update_backup_failed_notification_title": "Pre-update backup failed",
+    "update_backup_failed_notification_busy": "Update stopped for {panel} because the panel is still busy. Check the panel's Install tab and try again when its current operation finishes.",
+    "update_backup_failed_notification_reconnect": "Update stopped for {panel} because Panel Assistant could not verify a fresh backup after the panel was busy. Wait for the panel to reconnect to Home Assistant, then try again.",
+    "update_backup_failed_notification_stopped": "Update stopped for {panel}, and nothing was installed. The panel was busy, and Panel Assistant then could not save a fresh backup of it. In Panel Assistant, open **All panels**, choose the **Backups** tab and select **Back up now** for {panel}. When that works, start the update again.",
+    "update_backup_failed_notification_continues": "Panel Assistant could not save a fresh backup of {panel}, so this update is going ahead without one. If the update fails, recovery may be limited. Afterwards, open **All panels** in Panel Assistant, choose the **Backups** tab and select **Back up now** for {panel}.",
     "webview_recovery_unknown": "Home Assistant 无法确定 WebView 更新未完成的原因。请保持面板连接，然后选择“重试”。如果仍然失败，请选择“咨询开发者”。",
     "webview_retry_guide": "按照[适用于该型号的 WebView 更新指南]({webview_guide_url})操作。",
     "webview_recovery_current": "面板现在报告 WebView 已是最新版本。请选择重试，以验证状态并清除此错误，无需重新安装 WebView。",

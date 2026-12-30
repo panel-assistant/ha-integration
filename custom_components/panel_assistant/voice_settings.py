@@ -88,7 +88,9 @@ def _status(
         if not session.voice_central:
             cannot.append(name)
         elif not voice.central:
-            waiting.append(name)
+            # With voice off there is nothing to wait for.
+            if voice.enabled:
+                waiting.append(name)
         else:
             following.append(name)
             for rows, sendable in ((installing, True), (no_copy, False)):

@@ -63,6 +63,11 @@ Each section is what Home Assistant shows in its update dialog: a short, friendl
 - **Quick volume presses all count.** Pressing volume up twice in a row on a panel's media player could raise it by one step only.
 - **All panels shows the newest facts.** "Last seen" keeps counting on an open page, a panel's picture follows the last button you pressed, and an old brightness error goes away.
 - **Restarts read as restarts.** The Status sensor no longer says Unavailable for a moment when a panel returns from a long restart. After you confirm a restart, the update card says that Home Assistant is restarting, and a press on the panel's page closes it.
+- **Messages go when they are done.** On All panels, a finished message such as "Saved" or a failed backup no longer waits for you when you come back to the page later. An unsaved form keeps the reason it was not saved.
+- **Cards say which panels are still waiting.** The Voice card now names a panel that has not started to use the shared voice settings yet, and leaves out panels with voice off. An open settings card also updates by itself when such a panel catches up.
+- **A restore tells you how it ended.** The result stays in view, a refused preview gives the panel's own reason, and a failed backup mentions free storage space on Home Assistant.
+- **The Profiles page keeps a finished Check.** Applying a profile to another panel no longer wipes the result of the Check above it.
+- **An update offer is right again after a failed update.** When an automatic update, or Try again in Repairs, did not finish, the panel's update entity could offer an older version instead of the newest one.
 
 ## 1.1.0-rc1
 

@@ -144,7 +144,7 @@ const TEXT = {
 };
 
 export class AllPanels {
-  #profiles; #root; #host; #tab = DEFAULT_ALL_TAB; #active = false; #overview;
+  #profiles; #root; #host; #tab = DEFAULT_ALL_TAB; #active = false; #settingsShown = false; #overview;
   #logs;
   #entityFilter; #backups; #roster = null;
   // The tab bar's collapse, fitted when it is shown and when its labels or the window width change, never on a refresh.
@@ -332,6 +332,10 @@ export class AllPanels {
     if (this.#active && labels !== this.#fitted && this.#bar.fit()) this.#fitted = labels;
     setHidden(this.#$('all-settings'), this.#tab !== 'settings');
     setHidden(this.#$('all-logs'), this.#tab !== 'logs');
+    // A finished message goes when the owner leaves Settings; one that comes while they are away waits for them.
+    const settings = this.#active && this.#tab === 'settings';
+    if (this.#settingsShown && !settings) for (const card of [this.#logging, this.#gestures, this.#voice, this.#system, this.#behaviour, this.#updates, this.#renderer, this.#bluetooth, this.#assist, this.#search]) card.left();
+    this.#settingsShown = settings;
     if (this.#active && this.#tab === 'entities') this.#entityFilter.show();
     else this.#entityFilter.hide();
     if (this.#active && this.#tab === 'profiles') this.#profiles.show(); else this.#profiles.hide();

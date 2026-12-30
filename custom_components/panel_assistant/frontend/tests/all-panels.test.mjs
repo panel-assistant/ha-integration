@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { markup, pushed, replaced, tick, row, fakeHass, mount } from './fixtures/sidebar-harness.mjs';
+import { markup, pushed, replaced, tick, row, fakeHass, mount, leaveSettings } from './fixtures/sidebar-harness.mjs';
 import { frontendMessages } from '../src/frontend-localization.mjs';
 import { ALL_PANELS_MARKUP } from '../src/all-panels.mjs';
 import { eventTime, RECORD_CAP } from '../src/logs-view.mjs';
@@ -811,4 +811,42 @@ test('a link to the Logs page of a panel Home Assistant no longer lists shows ev
   const [logs] = logSubs(subs);
   logs.callback({ kind: 'backlog', epoch: 'router-one', records: [record('one', EVIL, 1), record('two', 'Office', 2)] });
   assert.deepEqual(lines($).map(line => line[3]), ['two at 2', 'one at 1']);
+});
+
+test('an old search error is gone on the next visit', async () => {
+  const hass = withPolicy(fakeHass());
+  hass.handlers['panel_assistant/known_panel_search'] = () => ({ enabled: true });
+  hass.handlers['panel_assistant/known_panel_search/set'] = () => { throw Error('refused'); };
+  const { $ } = await mount(hass, false, '/all/settings'); await tick(); await tick();
+  commit($('#search-on'), false); await tick(); await tick();
+  assert.equal($('#search-result').textContent, M.errorFailed);
+  await leaveSettings($);
+  assert.equal($('#row-search-result').hidden, true);
+});
+
+test('an old update-switch error does not hide which panel stopped the updates', async () => {
+  const hass = withPolicy(fakeHass());
+  let view = { enabled: true, stopped_by: [] };
+  hass.handlers['panel_assistant/panel_updates'] = () => view;
+  hass.handlers['panel_assistant/panel_updates/set'] = () => { throw Error('refused'); };
+  const { $ } = await mount(hass, false, '/all/settings'); await tick(); await tick();
+  commit($('#system-updates'), false); await tick(); await tick();
+  assert.equal($('#system-updates-result').textContent, M.errorFailed);
+  view = { enabled: true, stopped_by: ['Attic'] };
+  await leaveSettings($);
+  assert.equal($('#system-updates-result').textContent, M.systemUpdatesStopped.replace('{panel}', 'Attic'));
+});
+
+test('Logging drops an old Saved, but keeps the reason an entry is unsaved', async () => {
+  const hass = withPolicy(fakeHass());
+  hass.handlers['panel_assistant/fleet_log_policy/set'] = () => view();
+  const { $ } = await mount(hass, false, '/all/settings'); await tick();
+  commit($('#log-app-level'), '5'); await tick(); await tick();
+  assert.equal($('#log-result').textContent, M.saved);
+  await leaveSettings($);
+  assert.equal($('#row-result').hidden, true);
+  commit($('#log-destination'), 'tcp'); await tick();
+  await leaveSettings($);
+  assert.equal($('#log-destination').value, 'tcp');
+  assert.equal($('#log-result').textContent, M.errorHost);
 });

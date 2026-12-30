@@ -3,6 +3,11 @@
   "common": {
     "remove_from_panel_notification_title": "Panel Assistant van {panel} verwijderen",
     "remove_from_panel_notification_message": "Om Panel Assistant van {panel} te verwijderen, open je [Reparaties]({repairs_url}) en bevestig je daar. Er is nog niets veranderd op het paneel.",
+    "update_backup_failed_notification_title": "Pre-update backup failed",
+    "update_backup_failed_notification_busy": "Update stopped for {panel} because the panel is still busy. Check the panel's Install tab and try again when its current operation finishes.",
+    "update_backup_failed_notification_reconnect": "Update stopped for {panel} because Panel Assistant could not verify a fresh backup after the panel was busy. Wait for the panel to reconnect to Home Assistant, then try again.",
+    "update_backup_failed_notification_stopped": "Update stopped for {panel}, and nothing was installed. The panel was busy, and Panel Assistant then could not save a fresh backup of it. In Panel Assistant, open **All panels**, choose the **Backups** tab and select **Back up now** for {panel}. When that works, start the update again.",
+    "update_backup_failed_notification_continues": "Panel Assistant could not save a fresh backup of {panel}, so this update is going ahead without one. If the update fails, recovery may be limited. Afterwards, open **All panels** in Panel Assistant, choose the **Backups** tab and select **Back up now** for {panel}.",
     "webview_recovery_unknown": "Home Assistant kon niet vaststellen waarom de WebView-update niet is voltooid. Houd het paneel verbonden en kies Opnieuw proberen. Als het nog steeds niet lukt, kies dan Vraag het de ontwikkelaar.",
     "webview_retry_guide": "Volg de [WebView-updatehandleiding voor je model]({webview_guide_url}).",
     "webview_recovery_current": "Het paneel meldt nu dat WebView up-to-date is. Selecteer Opnieuw proberen om dit te controleren en deze fout te wissen zonder WebView opnieuw te installeren.",
