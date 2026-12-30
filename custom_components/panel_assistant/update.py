@@ -121,7 +121,7 @@ from .update_route import (
     entry_discovery_id,
     session_route,
 )
-from .update_staging import BuildDelivery
+from .update_staging import BuildDelivery, UpdateTransferInterrupted
 
 _AWAITING_CONFIRMATION_SUMMARY = "Tap Install on the panel to finish the update."
 AWAITING_CONFIRMATION_ATTRIBUTE = "awaiting_confirmation"
@@ -1170,19 +1170,35 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
         # Only WebView work the panel still holds keeps the Repair past the
         # target build; a read that failed before any submission does not.
         webview_pending = False
-        await async_record_update_bundle(
-            self.hass, self._entry_id, target_version, failure_artifact
-        )
+        owed_by_delivery = False
+
+        async def record_delivery() -> None:
+            nonlocal owed_by_delivery
+            await async_record_update_bundle(
+                self.hass, self._entry_id, target_version, failure_artifact
+            )
+            owed_by_delivery = self._record_setup_owed(unless_dismissed=setup_was_owed)
+
+        # A paired panel cannot install the staged app until commit. A Core
+        # restart during backup or upload must leave the normal update pass
+        # free to start over, without replacing any earlier unfinished bundle.
+        staged_session = route != ROUTE_ADB and paired_session_required(entry)
+        if not staged_session:
+            await record_delivery()
         self._progress.begin(self.hass, self.installed_version, self.latest_version)
         self.async_write_ha_state()
-        # Recorded before delivery: the panel may install the build before it
-        # reports it, so a restart in between still leaves the Repair. Honor
-        # a dismissal during preparation or delivery for this same update.
-        owed_by_delivery = self._record_setup_owed(unless_dismissed=setup_was_owed)
         delivered = False
         self._delivered_route = route
         try:
-            if feed is not None:
+            assert repair_artifact is not None
+            if staged_session:
+                await self._delivery.async_deliver_build(
+                    self.hass,
+                    repair_artifact,
+                    apk=verified_apk if feed is not None else None,
+                    before_commit=record_delivery,
+                )
+            elif feed is not None:
                 if route == ROUTE_ADB:
                     assert adb_target is not None and adb_credential is not None
                     await self._delivery.async_deliver_adb(
@@ -1197,18 +1213,15 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
                         self.hass, selected_artifact, apk=verified_apk
                     )
             else:
-                assert offer is not None
                 if route == ROUTE_ADB:
-                    assert release is not None
                     assert adb_target is not None and adb_credential is not None
                     await self._delivery.async_deliver_adb(
-                        self.hass, release, adb_target, adb_credential
+                        self.hass, repair_artifact, adb_target, adb_credential
                     )
                 # The offer is the release Home Assistant authenticated; the
                 # panel no longer fetches one itself.
                 else:
-                    assert release is not None
-                    await self._delivery.async_deliver_build(self.hass, release)
+                    await self._delivery.async_deliver_build(self.hass, repair_artifact)
             # The app is delivered: the pass it owes starts when the install
             # ends, and stays recorded through the WebView step, so a restart
             # or unload during that step still leaves the Repair.
@@ -1236,6 +1249,9 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
                     "update_webview_unfinished",
                     f"The app is installed; its WebView update is unfinished: {reason}",
                 )
+        except UpdateTransferInterrupted as err:
+            await self._async_settle_failed_setup(owed_by_delivery)
+            raise panel_session_error() from err
         except UpdateRejectedError as refusal:
             if not delivered:
                 await self._async_settle_failed_setup(owed_by_delivery)
@@ -1271,11 +1287,7 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
             await async_clear_update_failure_if_installed(
                 self.hass,
                 self._entry_id,
-                selected_artifact.version
-                if feed is not None
-                else release.version
-                if release
-                else target_version,
+                repair_artifact.version,
                 descriptor.version_code if descriptor else None,
                 verified_success=True,
                 installed_package=descriptor.package_id if descriptor else None,

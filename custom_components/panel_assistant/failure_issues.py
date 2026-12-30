@@ -127,7 +127,9 @@ def _issue(
         issue_id,
         is_fixable=True,
         is_persistent=True,
-        severity=ir.IssueSeverity.ERROR,
+        severity=ir.IssueSeverity.WARNING
+        if kind == "update" or (kind == "retry_hold" and entry_id is not None)
+        else ir.IssueSeverity.ERROR,
         translation_key=translation_key,
         learn_more_url=help_url("repair", issue=anchor),
         translation_placeholders={

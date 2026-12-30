@@ -659,7 +659,10 @@ class InstallerFailureFlow(RepairsFlow):
 
     def _adb_entry(self) -> ConfigEntry | None:
         issue = ir.async_get(self.hass).async_get_issue(DOMAIN, self.issue_id)
-        data = issue.data if issue is not None else None
+        # A held retry identifies the panel without asking for ADB approval.
+        if issue is None or issue.translation_key == "installer_failure_retry_hold":
+            return None
+        data = issue.data
         entry_id = data.get("entry_id") if isinstance(data, dict) else None
         entry = (
             self.hass.config_entries.async_get_entry(entry_id)
@@ -870,8 +873,16 @@ class InstallerFailureFlow(RepairsFlow):
     ) -> RepairsFlowResult:
         """Retry in this repair, keeping the underlying installer process-owned."""
         if self._retry_task is None:
-            self._retry_task = self.hass.async_create_task(
+            retry = self.hass.async_create_task(
                 self._async_retry(), f"retry panel failure {self.issue_id}"
+            )
+
+            async def wait_for_retry() -> str | None:
+                # Home Assistant cancels the progress task when the dialog closes.
+                return await asyncio.shield(retry)
+
+            self._retry_task = self.hass.async_create_task(
+                wait_for_retry(), f"watch panel retry {self.issue_id}"
             )
         return await self.async_step_retry_progress()
 

@@ -349,7 +349,8 @@ def async_refresh_update_failure_name(hass: HomeAssistant, entry_id: str) -> Non
         if issue.translation_key == "installer_failure_update_webview"
         else "",
         entry_id
-        if issue.translation_key == "installer_failure_adb_authorization"
+        if kind == "retry_hold"
+        or issue.translation_key == "installer_failure_adb_authorization"
         else None,
         transfer_rate=(issue.translation_placeholders or {}).get("transfer_rate")
         if issue.translation_key == "installer_failure_update_slow_transfer"
