@@ -3,11 +3,11 @@
   "common": {
     "remove_from_panel_notification_title": "從 {panel} 移除 Panel Assistant",
     "remove_from_panel_notification_message": "若要從 {panel} 移除 Panel Assistant，請開啟[修復]({repairs_url})並在該處確認。面板目前尚未有任何變更。",
-    "update_backup_failed_notification_title": "Pre-update backup failed",
-    "update_backup_failed_notification_busy": "Update stopped for {panel} because the panel is still busy. Try again in a few minutes.",
-    "update_backup_failed_notification_reconnect": "Update stopped for {panel} because Panel Assistant could not verify a fresh backup after the panel was busy. Wait for the panel to reconnect to Home Assistant, then try again.",
-    "update_backup_failed_notification_stopped": "Update stopped for {panel}, and nothing was installed. The panel was busy, and Panel Assistant then could not save a fresh backup of it. In Panel Assistant, open **All panels**, choose the **Backups** tab and select **Back up now** for {panel}. When that works, start the update again.",
-    "update_backup_failed_notification_continues": "Panel Assistant could not save a fresh backup of {panel}, so this update is going ahead without one. If the update fails, recovery may be limited. Afterwards, open **All panels** in Panel Assistant, choose the **Backups** tab and select **Back up now** for {panel}.",
+    "update_backup_failed_notification_title": "更新前備份失敗",
+    "update_backup_failed_notification_busy": "由於面板仍在忙碌中，已停止更新 {panel}。請稍等幾分鐘後重試。",
+    "update_backup_failed_notification_reconnect": "面板先前忙碌，之後 Panel Assistant 無法驗證新建立的備份，因此已停止更新 {panel}。請等面板重新連線至 Home Assistant 後再重試。",
+    "update_backup_failed_notification_stopped": "已停止更新 {panel}，未安裝任何項目。面板先前忙碌，之後 Panel Assistant 無法儲存新的面板備份。請在 Panel Assistant 中開啟**所有面板**，選擇**備份**分頁，再為 {panel} 選取**立即備份**。備份成功後，請重新開始更新。",
+    "update_backup_failed_notification_continues": "Panel Assistant 無法儲存 {panel} 的新備份，因此這次更新將在沒有新備份的情況下繼續。如果更新失敗，可用的復原方式可能有限。更新結束後，請在 Panel Assistant 中開啟**所有面板**，選擇**備份**分頁，再為 {panel} 選取**立即備份**。",
     "webview_recovery_unknown": "Home Assistant 無法判斷 WebView 更新未完成的原因。請讓面板保持連線，然後選取「再試一次」。如果仍然失敗，請選取「詢問開發者」。",
     "webview_retry_guide": "請依照[適用於此型號的 WebView 更新指南]({webview_guide_url})操作。",
     "webview_recovery_current": "面板目前回報 WebView 已是最新版本。請選取「再試一次」以驗證版本並清除這項錯誤，無須重新安裝 WebView。",
@@ -27,14 +27,14 @@
     "panel_install_recovery_pm_failed": "Android 無法安裝這次更新。請確認面板仍有可用的內部儲存空間，然後選取「再試一次」。如果持續失敗，請選取「詢問開發者」。",
     "panel_install_recovery_unknown_reply": "面板無法回報是否已安裝這次更新。請讓面板保持連線，然後選取「再試一次」。Home Assistant 會先檢查已安裝的版本，再嘗試更新。如果持續失敗，請選取「詢問開發者」。",
     "panel_install_recovery_helper_failure": "面板的安裝程式回報安裝失敗，但未提供原因。請檢查面板還有多少可用的內部儲存空間，然後選取「再試一次」。如果持續失敗，請選取「詢問開發者」。",
-    "panel_install_recovery_portal_verifier": "The Meta Portal's app check (Android's package verifier) refused the update. Panel Assistant's Meta Portal setup turns that check off, but it is on. To run the Portal setup again, plug the Portal into the computer you are browsing on. If the installer does not list it, open Settings > Debug on the Portal and tap ADB Enabled once. In Home Assistant, go to Settings > Devices & services > Add integration, choose Panel Assistant, then Install using USB on this computer. When the installer says that Panel Assistant can reach this panel again, return here and select Try again: Home Assistant then installs the update itself and runs the Portal setup again. If it keeps failing, select Ask the developer.",
+    "panel_install_recovery_portal_verifier": "Meta Portal 的應用程式檢查功能（Android 套件驗證器）拒絕了這次更新。Panel Assistant 的 Meta Portal 設定程序會關閉這項檢查，但目前仍處於啟用狀態。若要重新執行 Portal 設定程序，請將 Portal 接到您目前用來瀏覽此頁面的電腦。如果安裝程式未列出這台裝置，請在 Portal 上開啟「設定 > 偵錯」（Settings > Debug），然後點一下「已啟用偵錯橋接功能」（ADB Enabled）。在 Home Assistant 中，前往「設定 > 裝置與服務 > 新增整合」，選擇 Panel Assistant，再選擇「在這部電腦上透過 USB 安裝」。當安裝程式顯示 Panel Assistant 已能再次連上這台面板時，請回到這裡選取「重試」。Home Assistant 隨後會自行安裝更新，並重新執行 Portal 設定程序。如果持續失敗，請選取「詢問開發者」。",
     "install_portal_verifier": "在 Meta Portal 上，Panel Assistant 會關閉 Android 的套件驗證器，讓自己的應用程式能自行更新。此後，Portal 在安裝新應用程式前將不再檢查該應用程式是否由 Meta 簽署。在 Panel Assistant 中開啟該面板的選項，選取「從此面板移除」，即可重新啟用驗證器。",
-    "install_home_launcher": "This panel's home screen is another app: {launcher}. You can keep it: Panel Assistant can be installed beside it. If that app covers Panel Assistant, open Panel Assistant on the panel before you try again.",
+    "install_home_launcher": "這台面板使用其他應用程式作為主畫面：{launcher}。您可以保留它，Panel Assistant 能與它並存。如果該應用程式遮住了 Panel Assistant，請先在面板上開啟 Panel Assistant，再重試。",
     "panel_updates_held": "其他面板已暫停自動更新至此版本。請選擇「重試」以驗證此面板，或選擇「清除錯誤」以恢復自動更新。",
     "replace_none": "否，這是新增的面板",
     "replace_silent": "是，取代沒有回應的 {panel}",
     "replace_deleted": "是，取代已於 {date} 刪除的 {panel}",
-    "replace_taken": "Something else in Home Assistant now uses these entity IDs, so these entities get new ones. Change them in any automation or dashboard that uses them:"
+    "replace_taken": "Home Assistant 中已有其他項目使用這些實體 ID，因此這些實體將獲得新的 ID。請在所有使用這些 ID 的自動化或儀表板中更新 ID："
   },
   "config": {
     "flow_title": "{name}",
@@ -88,7 +88,7 @@
       },
       "reconnect_removed": {
         "title": "重新連線已移除的面板",
-        "description": "On the panel at {address}, open settings and select Home Assistant connection. Check the Home Assistant address, then sign in again. Finish any setup shown on the panel, then select Submit here."
+        "description": "請在位於 {address} 的面板上開啟設定，選取「Home Assistant 連線」。確認 Home Assistant 位址後，重新登入。完成面板上顯示的所有設定步驟後，再回到這裡選取「提交」。"
       },
       "panel_setup": {
         "title": "完成面板設定",
@@ -123,11 +123,11 @@
       },
       "confirm_reinstall_candidate": {
         "title": "要安裝 Panel Assistant {version} 嗎？",
-        "description": "Ready to install on the panel at {address}.\n\nPanel Assistant does not remove or disable your other apps.{portal_note}\n\nIf this is {entry_title}, it keeps its entities and history. If it is a new panel, Home Assistant asks later whether it replaces {entry_title}."
+        "description": "已準備好在位於 {address} 的面板上安裝。\n\nPanel Assistant 不會移除或停用您的其他應用程式。{portal_note}\n\n如果這台面板就是 {entry_title}，其實體和歷程記錄都會保留。如果這是新面板，Home Assistant 稍後會詢問您是否要用它替換 {entry_title}。"
       },
       "confirm_reinstall_rc": {
         "title": "要安裝 Panel Assistant {version} 嗎？",
-        "description": "Testing only: Panel Assistant {version} is a release candidate, not a stable release, and may contain bugs.\n\nReady to install on the panel at {address}.\n\nPanel Assistant does not remove or disable your other apps.{portal_note}\n\nIf this is {entry_title}, it keeps its entities and history. If it is a new panel, Home Assistant asks later whether it replaces {entry_title}."
+        "description": "僅供測試：Panel Assistant {version} 是候選發布版，並非穩定版，可能含有錯誤。\n\n已準備好在位於 {address} 的面板上安裝。\n\nPanel Assistant 不會移除或停用您的其他應用程式。{portal_note}\n\n如果這台面板就是 {entry_title}，其實體和歷程記錄都會保留。如果這是新面板，Home Assistant 稍後會詢問您是否要用它替換 {entry_title}。"
       },
       "install_result": {
         "title": "檢查已完成安裝的面板",
@@ -164,7 +164,7 @@
       },
       "replace_confirm": {
         "title": "讓此面板接替原面板",
-        "description": "The new panel takes over from **{old_panel}**: its name, area, entities, history and automations stay as they are. If the new panel lacks something the old one had, such as a relay, the entities for it go away.\n\n- Only do this if the old panel is broken or gone. Home Assistant cannot tell a broken panel from one that is switched off. Look at its screen if you can.\n- The old panel can no longer connect. If you repair it, you can add it as an extra panel.\n- Settings on the old panel itself, such as brightness and wake words, are not copied. To restore them afterwards, open **All panels** in the Panel Assistant sidebar, then **Backups**. A profile you chose for it by hand is not copied either.\n- You can undo this for 30 days: open the panel in Panel Assistant's device list, select **Configure**, then **Undo the replacement**.{taken}"
+        "description": "新面板將接替 **{old_panel}**，原有的名稱、區域、實體、歷程記錄和自動化都會維持不變。如果新面板缺少舊面板具備的硬體或功能（例如繼電器），對應的實體就會消失。\n\n- 只有在舊面板已損壞或已不在時，才進行替換。Home Assistant 無法分辨面板是損壞還是關機。如果可以，請查看舊面板的螢幕。\n- 舊面板將無法再連線。如果修好了，您可以將它新增為另一台面板。\n- 舊面板本身的設定（例如亮度和喚醒詞）不會複製過來。若要在替換後還原這些設定，請在 Panel Assistant 側邊欄開啟**所有面板**，再開啟**備份**。您手動為舊面板選擇的設定檔也不會複製過來。\n- 您可以在 30 天內復原這次替換。請在 Panel Assistant 的裝置清單中開啟這台面板，選取**設定**，再選取**復原面板替換**。{taken}"
       }
     },
     "progress": {
@@ -179,7 +179,7 @@
       "panel_setup_not_finished": "Home Assistant 尚未偵測到面板已完成設定。如果設定頁面顯示已完成，請確認面板已開機並連上您的網路，然後選取「傳送」。",
       "panel_setup_refused": "面板拒絕回報設定是否完成。面板回覆：{refusal}。選取「傳送」以重試。",
       "panel_setup_rest_api_off": "面板的 REST API 設定關閉時，面板不會回報是否已完成設定。請在面板上開啟「設定」，在「系統」下啟用 REST API（這是進階設定），然後選取「傳送」。新增面板後，即可再次關閉此設定。",
-      "old_app_installed": "This panel still runs the old ha-paneld app, so nothing was changed. Replace the app first: the steps are at {old_app_help_address}.",
+      "old_app_installed": "這台面板仍在執行舊版 ha-paneld 應用程式，因此未做任何變更。請先替換應用程式，步驟請見 {old_app_help_address}。",
       "cannot_connect": "Home Assistant 未收到面板上 Panel Assistant 的回應。請確認面板已開機、Panel Assistant 正在面板上執行，而且防火牆沒有阻擋 Home Assistant 連線至該應用程式（通常使用連接埠 8888），然後再試一次。",
       "invalid_address": "請只輸入面板的主機名稱或 IP 位址，例如 192.168.1.20。請勿包含空格、斜線或開頭的「http」。",
       "invalid_install_address": "Home Assistant 無法使用這個面板位址。請輸入面板的 IP 位址（例如 192.168.1.20），或是只包含字母、數字、連字號和英文句點的主機名稱。",
@@ -217,7 +217,7 @@
       "replacement_busy": "Home Assistant 仍在儲存上次對舊面板所做的變更，或舊面板正在更新。請等候 1 分鐘，再選取「傳送」。"
     },
     "abort": {
-      "old_app_installed": "This panel still runs the old ha-paneld app. Follow the [safe recovery steps]({old_app_help_url}) to replace it. Do not uninstall the old app first: the panel could be left without a home screen. Settings do not carry across from the old app.",
+      "old_app_installed": "這台面板仍在執行舊版 ha-paneld 應用程式。請依照[安全復原步驟]({old_app_help_url})替換應用程式。請勿先解除安裝舊應用程式，否則面板可能會失去主畫面。舊應用程式的設定不會沿用。",
       "already_configured": "這部面板已加入 Home Assistant。如果面板無法正常運作，請確認已開機並連上您的網路，再前往「設定 → 系統 → 修復」查看是否有與此面板相關的訊息。",
       "reinstall_successful": "應用程式已重新安裝。此面板保留原有的 Home Assistant 歷史記錄和設定。",
       "usb_installed": "已安裝 Panel Assistant，並將面板新增至 Home Assistant。請在你開啟用來安裝的視窗中完成面板設定。",
@@ -247,7 +247,7 @@
       "replacement_changed": "此視窗開啟期間，舊面板已重新連線，或發生了其他變化。本次未做任何變更。請重新新增面板，查看目前可替換哪些面板。"
     },
     "create_entry": {
-      "another_home_assistant": "This panel is signed in to another Home Assistant. It has been added here, but its settings and sign-in have not changed. To use it here, open settings on the panel, select Home Assistant connection, enter and save the address of this Home Assistant, then sign in. Otherwise, leave the panel as it is."
+      "another_home_assistant": "這台面板已登入另一個 Home Assistant。面板已新增至這裡，但其設定和登入狀態均未變更。若要在這裡使用，請在面板上開啟設定，選取「Home Assistant 連線」，輸入並儲存這個 Home Assistant 的位址，然後登入。否則，請讓面板維持原狀。"
     }
   },
   "entity": {
@@ -256,7 +256,7 @@
         "name": "攝影機"
       },
       "intercom": {
-        "name": "Intercom"
+        "name": "對講機"
       },
       "screenshot": {
         "name": "螢幕截圖"
@@ -995,13 +995,13 @@
           "degraded_unjoined": "運作異常：尚未加入網路",
           "degraded_high_cpu": "運作異常：CPU 使用率過高",
           "runaway": "失控",
-          "contained": "已遏止失控",
-          "containment_failed": "未能遏止失控",
+          "contained": "發生故障後已停止",
+          "containment_failed": "尚未確認是否已停止",
           "unknown": "未知"
         },
         "state_attributes": {
           "containment_result": {
-            "name": "遏止閘道失控的結果"
+            "name": "停止結果"
           },
           "firmware": {
             "name": "韌體"
@@ -1251,7 +1251,7 @@
   },
   "exceptions": {
     "old_app_needs_090": {
-      "message": "This panel still runs the old app: follow its Repair to uninstall the old app and add the panel again"
+      "message": "這台面板仍在執行舊應用程式，請依照此面板的修復指示解除安裝舊應用程式，再重新新增面板"
     },
     "health_update_failed": {
       "message": "無法讀取面板的運作狀況"
@@ -1272,13 +1272,13 @@
       "message": "請先在面板上核准這項更新，再試一次"
     },
     "update_rejected": {
-      "message": "{panel} refused the update request. Try again. If it happens again, choose Ask the developer in the Repair for this panel."
+      "message": "{panel} 拒絕了更新要求。請重試。如果再次發生，請在此面板的修復項目中選擇「詢問開發者」。"
     },
     "update_refused_by_panel": {
-      "message": "{panel} refused the update. Try again. If it happens again, choose Ask the developer in the Repair for this panel. Details: {reason}"
+      "message": "{panel} 拒絕了更新。請重試。如果再次發生，請在此面板的修復項目中選擇「詢問開發者」。詳細資訊：{reason}"
     },
     "panel_changed_during_update": {
-      "message": "The panel changed during the update. Try again."
+      "message": "更新期間面板發生了變更。請重試。"
     },
     "release_download_failed": {
       "message": "Home Assistant 無法下載更新。請檢查 Home Assistant 的網際網路連線，然後再試一次。"
@@ -1398,7 +1398,7 @@
   "issues": {
     "panel_backup_reclaim_attention": {
       "title": "無法移除舊的面板備份",
-      "description": "This warning can wait if {panel} is working as expected, since the cleanup only removes an old backup that still takes up space.\n\nHome Assistant has a verified recovery copy. The old backup remains on {panel} because the panel reported that its storage is read-only.\n\nTo fix:\n1. Open [Backups]({backups_url}) in Home Assistant to find the recovery copy.\n2. Restart {panel}, and unlock it if it has a screen lock. Panel Assistant retries by itself when the panel reconnects."
+      "description": "如果 {panel} 運作正常，可以稍後再處理這則警告，因為清理作業只會移除仍佔用空間的舊備份。\n\nHome Assistant 已有一份經過驗證的復原副本。由於面板回報儲存空間為唯讀，舊備份仍保留在 {panel} 上。\n\n修復方式：\n1. 在 Home Assistant 中開啟[備份]({backups_url})，找到復原副本。\n2. 重新啟動 {panel}，如果有螢幕鎖定，請將其解鎖。面板重新連線後，Panel Assistant 會自動重試。"
     },
     "permissions_turned_off": {
       "title": "{panel} 上的部分應用程式權限已關閉。",
@@ -1409,12 +1409,12 @@
       "description": "如果 {panel} 上的儀表板仍可使用，可以讓它繼續顯示。請在需要透過 Home Assistant 查看或控制面板之前更新應用程式。\n\n應用程式版本 {version} 無法使用此版本的 Panel Assistant 所需的連線。\n\n1. 開啟[更新]({updates_url})，如果此面板有可用更新，請安裝。\n2. 等待面板重新連線。"
     },
     "panel_app_too_new": {
-      "title": "{panel} needs a newer Panel Assistant",
-      "description": "If the dashboard on {panel} still works, you can leave it up, but update Panel Assistant before you rely on Home Assistant to see or control the panel.\n\nThis version of Panel Assistant cannot use the connection app {version} requires.\n\n1. Open [Updates]({updates_url}) and install the Panel Assistant update, if one is offered.\n2. Restart Home Assistant.\n3. Wait for the panel to reconnect."
+      "title": "{panel} 需要較新版的 Panel Assistant",
+      "description": "如果 {panel} 上的儀表板仍可正常運作，可以繼續顯示儀表板，但請先更新 Panel Assistant，再透過 Home Assistant 查看或控制面板。\n\n此版本的 Panel Assistant 不支援面板應用程式 {version} 版所需的連線。\n\n1. 開啟[更新]({updates_url})，如果有 Panel Assistant 更新可用，請安裝。\n2. 重新啟動 Home Assistant。\n3. 等待面板重新連線。"
     },
     "old_app_needs_090": {
       "title": "{panel} 仍在執行舊版應用程式",
-      "description": "If {panel}'s dashboard is still working, you can keep using it and leave this until you need to manage the panel with Panel Assistant.\n\nPanel Assistant cannot install or update {panel} while it still runs the old ha-paneld app.\n\nTo fix:\n1. Follow the [safe recovery steps]({recovery_url}). Note any settings you want to keep. If the old app is version 0.9.8 or later, open this panel's **Configure** menu and choose **Remove from this panel**, which uninstalls the old app and deletes the panel from Home Assistant. For an earlier version, or if removal stops with an error, the recovery steps give another way.\n2. Add the panel with the current Panel Assistant. Finish the panel's setup page, then submit the form in Home Assistant.\n3. Choose your settings again on the new app's **Configure** page. It cannot read settings exported from the old app.\n\nBefore uninstalling, restore the home screen on the old app's installation page if you used it to quieten vendor apps. Keep network ADB on port 5555 enabled for the new install."
+      "description": "如果 {panel} 的儀表板仍可正常運作，可以繼續使用，等到需要透過 Panel Assistant 管理面板時再處理。\n\n只要 {panel} 仍在執行舊版 ha-paneld 應用程式，Panel Assistant 就無法在該面板上進行安裝或更新。\n\n修復方式：\n1. 按照[安全復原步驟]({recovery_url})操作。記下想保留的設定。如果舊版應用程式的版本為 0.9.8 或更新版本，請開啟這台面板的**設定**選單，選擇**從這台面板移除**。這會解除安裝舊版應用程式，並從 Home Assistant 刪除這台面板。如果版本更舊，或移除作業因錯誤而中止，復原步驟中另有其他方法。\n2. 使用目前版本的 Panel Assistant 新增面板。先在面板的設定頁面完成設定，再於 Home Assistant 中提交表單。\n3. 在新版應用程式的**設定**頁面重新選擇各項設定。新版應用程式無法讀取從舊版應用程式匯出的設定。\n\n如果曾在舊版應用程式的安裝頁面限制原廠應用程式的干擾，請在解除安裝前先到該頁面還原主畫面。請保持連接埠 5555 的網路 ADB 啟用，以便安裝新版應用程式。"
     },
     "panel_permissions": {
       "title": "{panel} 上有權限需要處理。",
@@ -1477,7 +1477,7 @@
         "step": {
           "init": {
             "title": "解決面板錯誤",
-            "description": "If {panel} still works for what you need, this can wait until you want the rest of the backup restored.\n\nThe panel app on {panel} stopped part way through restoring a backup, so some settings or panel state from the backup may be missing.\n\nTo fix:\n1. In the Panel Assistant sidebar, open **All panels**, then **Backups**. If you restored from a file, open the [Install tab]({install_url}) on the panel's page instead.\n2. Restore the same backup again.\n\n[Learn more]({learn_more_url})",
+            "description": "如果 {panel} 仍能滿足你的需求，可以等到想還原備份的其餘內容時再處理。\n\n{panel} 上的面板應用程式在還原備份時中途中止，因此可能缺少備份中的部分設定或面板狀態。\n\n修復方式：\n1. 在 Panel Assistant 側邊欄中，依序開啟**所有面板**和**備份**。如果先前是從檔案還原，請改為開啟面板頁面上的[安裝分頁]({install_url})。\n2. 再次還原同一份備份。\n\n[瞭解更多]({learn_more_url})",
             "menu_options": {
               "support": "詢問開發者",
               "ignore": "忽略"
@@ -1516,19 +1516,19 @@
     },
     "panel_proximity_setup": {
       "title": "選用設定：設定 {panel} 的近距離感測功能。",
-      "description": "This can wait until you want to wake {panel} with a wave or have Auto-sleep use its proximity sensor.\n\n1. Open [proximity setup]({configure_url}) and start setup on the panel.\n2. Stand in front of the panel and follow its screen instructions (about a minute). This Repair clears itself when the calibration is saved.\n3. If you don't want to wake the panel with a wave, turn that feature off or ignore this Repair.\n\n[Learn more]({learn_more_url})"
+      "description": "可以等到想揮手喚醒 {panel}，或想讓自動休眠功能使用面板的接近感應器時再處理。\n\n1. 開啟[接近感應器設定]({configure_url})，在面板上開始設定。\n2. 站在面板前，按照螢幕上的指示操作（約需一分鐘）。儲存校正結果後，這則修復通知會自動消失。\n3. 如果不想揮手喚醒面板，請關閉該功能或忽略這則修復通知。\n\n[瞭解更多]({learn_more_url})"
     },
     "shelly_update_stuck": {
       "title": "{panel} 上的 Shelly 更新已卡住。",
-      "description": "If your dashboard is still working, the stalled Shelly update on {panel} can wait, but leave the panel powered on while the update may still be running.\n\n{panel} downloaded a Shelly firmware update, but the Shelly app did not answer the update's signature check, so the update cannot finish. Panel Assistant asked the Shelly app to run the check again twice, without success.\n\nTo fix:\n1. Leave {panel} switched on for 15 minutes, in case the update moves on or gives up by itself. This Repair clears if it does.\n2. If this Repair is still here, restart {panel}.\n\n[Learn more]({learn_more_url})"
+      "description": "如果儀表板仍可正常運作，可以稍後再處理 {panel} 上停滯的 Shelly 更新，但在更新可能仍在進行期間，請讓面板保持開機。\n\n{panel} 已下載 Shelly 韌體更新，但 Shelly 應用程式未回應更新的簽章驗證要求，因此無法完成更新。Panel Assistant 已兩度要求 Shelly 應用程式重新驗證，均未成功。\n\n修復方式：\n1. 讓 {panel} 保持開機 15 分鐘，更新可能會自行繼續或停止。若發生其中一種情況，這則修復通知就會消失。\n2. 如果這則修復通知仍在，請重新啟動 {panel}。\n\n[瞭解更多]({learn_more_url})"
     },
     "shelly_update_stuck_unknown_file": {
       "title": "{panel} 上的 Shelly 更新已卡住。",
-      "description": "If your dashboard is still working, the stalled Shelly update on {panel} can wait, but leave the panel powered on while the update may still be running.\n\n{panel} downloaded a Shelly firmware update, but the Shelly app did not answer the update's signature check, so the update cannot finish. Panel Assistant could not tell which update file the check is waiting for, so it did not ask the Shelly app to run the check again.\n\nTo fix:\n1. Leave {panel} switched on for 15 minutes, in case the update moves on or gives up by itself. This Repair clears if it does.\n2. If this Repair is still here, restart {panel}.\n\n[Learn more]({learn_more_url})"
+      "description": "如果儀表板仍可正常運作，可以稍後再處理 {panel} 上停滯的 Shelly 更新，但在更新可能仍在進行期間，請讓面板保持開機。\n\n{panel} 已下載 Shelly 韌體更新，但 Shelly 應用程式未回應更新的簽章驗證要求，因此無法完成更新。Panel Assistant 無法判斷驗證作業正在等待哪個更新檔案，因此未要求 Shelly 應用程式重新驗證。\n\n修復方式：\n1. 讓 {panel} 保持開機 15 分鐘，更新可能會自行繼續或停止。若發生其中一種情況，這則修復通知就會消失。\n2. 如果這則修復通知仍在，請重新啟動 {panel}。\n\n[瞭解更多]({learn_more_url})"
     },
     "shelly_update_stuck_locked": {
       "title": "{panel} 上的 Shelly 更新已卡住。",
-      "description": "If your dashboard is still working, the stalled Shelly update on {panel} can wait, but leave the panel powered on while the update may still be running.\n\n{panel} downloaded a Shelly firmware update, but the Shelly app did not answer the update's signature check, so the update cannot finish. {panel} has a screen lock, so Panel Assistant did not ask the Shelly app to run the check again: the update can restart the panel, and a locked panel cannot start Panel Assistant until it is unlocked.\n\nTo fix:\n1. Leave {panel} switched on for 15 minutes, in case the update moves on or gives up by itself. This Repair clears if it does.\n2. If this Repair is still here, restart {panel} and unlock it.\n3. If the update restarts {panel}, unlock it again.\n\n[Learn more]({learn_more_url})"
+      "description": "如果儀表板仍可正常運作，可以稍後再處理 {panel} 上停滯的 Shelly 更新，但在更新可能仍在進行期間，請讓面板保持開機。\n\n{panel} 已下載 Shelly 韌體更新，但 Shelly 應用程式未回應更新的簽章驗證要求，因此無法完成更新。由於 {panel} 設有螢幕鎖定，Panel Assistant 未要求 Shelly 應用程式重新驗證。這是因為更新可能會重新啟動面板，而面板在解鎖前無法啟動 Panel Assistant。\n\n修復方式：\n1. 讓 {panel} 保持開機 15 分鐘，更新可能會自行繼續或停止。若發生其中一種情況，這則修復通知就會消失。\n2. 如果這則修復通知仍在，請重新啟動 {panel} 並將其解鎖。\n3. 如果更新使 {panel} 重新啟動，請再次解鎖。\n\n[瞭解更多]({learn_more_url})"
     },
     "voice_microphone_silent": {
       "title": "{panel} 上的語音助理未在聆聽。",
@@ -1727,15 +1727,15 @@
         "step": {
           "confirm_bind": {
             "title": "確認面板使用者",
-            "description": "{panel} cannot use Home Assistant as {user} until you confirm the account, and you can leave the request alone if you did not set it up.\n\n1. Check the sign-in on the panel’s own screen, under **Configure**.\n2. Submit this form only if you set up {user} for this panel. The panel should then reconnect.\n3. If you do not recognise the request, close this dialog and ignore the issue. Anyone signed in can request a panel connection.\n\n[Learn more]({learn_more_url})"
+            "description": "在你確認帳號前，{panel} 無法以 {user} 的身分使用 Home Assistant。如果這不是你設定的，可以不處理這項要求。\n\n1. 在面板本身的螢幕上，開啟**設定**查看登入資訊。\n2. 只有在你為這台面板設定了 {user} 時，才提交此表單。之後面板應會重新連線。\n3. 如果不認得這項要求，請關閉此對話方塊並忽略此問題。任何已登入的使用者都能提出面板連線要求。\n\n[瞭解更多]({learn_more_url})"
           },
           "confirm_rebind": {
             "title": "變更面板使用者",
-            "description": "You can leave this request alone if {panel} works with {bound_user}, because Home Assistant refuses the connection from {user} until you approve the change.\n\n1. Check the sign-in on the panel’s own screen, under **Configure**.\n2. Submit this form only if you changed the panel’s account to {user}. Home Assistant will then accept the new account and stop accepting {bound_user} for this panel.\n3. Otherwise, close this dialog and ignore the issue. This may be a takeover attempt.\n\n[Learn more]({learn_more_url})"
+            "description": "如果 {panel} 使用 {bound_user} 時運作正常，可以不處理這項要求，因為在你核准變更前，Home Assistant 會拒絕來自 {user} 的連線。\n\n1. 在面板本身的螢幕上，開啟**設定**查看登入資訊。\n2. 只有在你將面板的帳號改為 {user} 時，才提交此表單。之後 Home Assistant 會接受這台面板使用新帳號，並停止接受這台面板使用 {bound_user}。\n3. 否則，請關閉此對話方塊並忽略此問題。這可能是有人企圖接管面板。\n\n[瞭解更多]({learn_more_url})"
           },
           "init": {
             "title": "確認面板使用的帳號",
-            "description": "You can leave this request alone if the controls for {panel} in Home Assistant still work, but the account asking to connect needs an administrator’s approval.\n\n1. Choose the option to review and confirm to see which account is asking.\n2. Confirm only if you recognise the account and set it up for this panel.\n3. If something looks wrong, close the request or use the option to ask the developer.\n\n[Learn more]({learn_more_url})",
+            "description": "如果 Home Assistant 中的 {panel} 控制項仍可正常使用，可以不處理這項要求，但要求連線的帳號需要管理員核准。\n\n1. 選擇「檢閱並確認」，查看是哪個帳號要求連線。\n2. 只有在你認得該帳號，且曾為這台面板設定該帳號時，才予以確認。\n3. 如果發現異常，請關閉這項要求或選擇「詢問開發者」。\n\n[瞭解更多]({learn_more_url})",
             "menu_options": {
               "confirm_bind": "檢查並確認",
               "confirm_rebind": "檢查並確認",
@@ -1767,7 +1767,7 @@
         "abort": {
           "entry_removed": "這台面板已不在 Home Assistant 的設定中。\n\n修復方式：\n1. 若要重新新增這台面板，請[開啟 Panel Assistant 裝置](/config/integrations/integration/panel_assistant)。\n2. 否則，請關閉這個對話方塊。\n\n[瞭解詳情]({learn_more_url})",
           "binding_installation_changed": "這台面板的帳號連線要求已失效。\n\n修復方式：\n1. 允許其他帳號連線前，請先到[修復](/config/repairs)查看是否有新要求。\n\n[瞭解詳情]({learn_more_url})",
-          "user_unavailable": "The requesting user no longer exists or is deactivated; nothing was changed.\n\nTo fix:\n1. Check the sign-in on the panel’s own screen, under **Configure**.\n2. Sign in with the active account you want this panel to use, then confirm only a request you recognise.\n\n[Learn more]({learn_more_url})",
+          "user_unavailable": "提出要求的使用者已不存在或已停用，未進行任何變更。\n\n修復方式：\n1. 在面板本身的螢幕上，開啟**設定**查看登入資訊。\n2. 使用你希望這台面板使用且已啟用的帳號登入，然後只確認你認得的要求。\n\n[瞭解更多]({learn_more_url})",
           "report_cleared": "這個問題已解除，目前沒有需要傳送的內容。\n\n修復方式：\n1. 閱讀[支援報告的用途]({guide_url})。\n2. 如果問題再次發生，請重新開啟「修復」。\n\n[瞭解詳情]({learn_more_url})"
         },
         "error": {
@@ -1781,7 +1781,7 @@
         "step": {
           "init": {
             "title": "解決面板錯誤",
-            "description": "This Repair affects app updates for {panel}, so you can wait until you are ready to update if the panel is working as you expect.\n\n1. If Repairs also asks you to allow updates on this panel, do that first.\n2. Follow the [update recovery steps for this panel]({recovery_url}), which explain whether to continue in Home Assistant or connect the panel by USB.\n3. This Repair clears when the panel can receive updates again. Return to Home Assistant Updates after it clears.\n\n[Learn more]({learn_more_url})",
+            "description": "此修復項目會影響 {panel} 的應用程式更新。如果面板運作正常，可以等到準備更新時再處理。\n\n1. 如果「修復」也要求你允許這台面板接收更新，請先完成該步驟。\n2. 請按照[這台面板的更新復原步驟]({recovery_url})操作，了解該在 Home Assistant 中繼續，還是透過 USB 連接面板。\n3. 面板恢復接收更新後，此修復項目就會消失。屆時請回到 Home Assistant 的「更新」頁面。\n\n[瞭解更多]({learn_more_url})",
             "menu_options": {
               "support": "詢問開發者",
               "ignore": "忽略"
@@ -1928,7 +1928,7 @@
         "step": {
           "init": {
             "title": "檢查面板上的安裝狀態",
-            "description": "The panel keeps its existing apps, so installing Panel Assistant can wait until you need it.\n\nHome Assistant stopped before installation because a check on the panel failed.\n\n1. Check that this is the panel you meant to install on.\n2. Use the option to ask the developer, then **Manual**, and look for the check that stopped installation. If the report does not tell you what to do, go back and use **Automatic** to ask for help.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
+            "description": "面板會保留現有的應用程式，可以等到需要時再安裝 Panel Assistant。\n\n由於面板未通過一項檢查，Home Assistant 已在安裝前停止作業。\n\n1. 確認這是你打算安裝應用程式的那台面板。\n2. 選擇「詢問開發者」，再選擇**手動**，找出導致安裝停止的檢查項目。如果報告未說明該怎麼做，請返回並選擇**自動**以尋求協助。\n\n[復原步驟]({repair_url}) · [瞭解更多]({learn_more_url})",
             "menu_options": {
               "retry": "重試",
               "support": "詢問開發者",
@@ -2106,12 +2106,12 @@
       }
     },
     "installer_failure_install_failed": {
-      "title": "The installation on {panel} did not complete",
+      "title": "未能在 {panel} 上完成安裝",
       "fix_flow": {
         "step": {
           "init": {
             "title": "檢查面板上的安裝狀態",
-            "description": "If the panel still shows your previous screen, you can keep using it and leave this installation error until convenient.\n\nThe Panel Assistant installation did not complete.{install_guidance}\n\n1. If no cause is given above, check the panel's screen for an installation message and its Android storage settings for free space.\n2. Use the option to ask the developer, then **Manual**, to see what Home Assistant recorded. If it does not explain what to do next, go back and use **Automatic** to ask for help.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
+            "description": "如果面板仍顯示原本的畫面，可以繼續使用，等方便時再處理此安裝錯誤。\n\nPanel Assistant 未完成安裝。{install_guidance}\n\n1. 如果上方未說明原因，請查看面板畫面上是否有安裝訊息，並在 Android 儲存空間設定中查看可用空間。\n2. 選擇「詢問開發者」，再選擇**手動**，查看 Home Assistant 的記錄。如果記錄未說明下一步該怎麼做，請返回並選擇**自動**以尋求協助。\n\n[復原步驟]({repair_url}) · [瞭解更多]({learn_more_url})",
             "menu_options": {
               "retry": "重試",
               "support": "詢問開發者",
@@ -2172,7 +2172,7 @@
         "step": {
           "init": {
             "title": "檢查面板上的安裝狀態",
-            "description": "If the panel still shows your dashboard, you can keep using it and leave this Repair until convenient.\n\nPanel Assistant was installed, but Home Assistant could not start it.\n\n1. If the panel has an app list, open Panel Assistant from it.\n2. Choose the retry option here. If the retry fails, use the option to ask the developer.\n\n[Recovery steps]({repair_url}) · [Learn more]({learn_more_url})",
+            "description": "如果面板仍顯示儀表板，可以繼續使用，等方便時再處理此修復項目。\n\nPanel Assistant 已安裝，但 Home Assistant 無法啟動它。\n\n1. 如果面板有應用程式清單，請從清單中開啟 Panel Assistant。\n2. 在這裡選擇「重試」。如果重試失敗，請選擇「詢問開發者」。\n\n[復原步驟]({repair_url}) · [瞭解更多]({learn_more_url})",
             "menu_options": {
               "retry": "重試",
               "support": "詢問開發者",
@@ -2294,7 +2294,7 @@
         "step": {
           "init": {
             "title": "檢查面板上的安裝狀態",
-            "description": "如果 Panel Assistant 仍顯示您的儀表板，您可以繼續使用，等方便時再處理這項修復。\n\n上次嘗試後，Home Assistant 無法確認 Panel Assistant 是否已安裝並可供使用。\n\n1. 確認面板已開機並連上平常使用的 Wi-Fi 或有線網路。如果面板上已有 Panel Assistant，請開啟它並依畫面指示完成所有設定。\n2. 在此選擇重試，系統會先檢查面板，再進行任何安裝。請勿自行重新安裝、解除安裝或重設應用程式。\n3. 如果重試失敗，請選取**詢問開發者**。\n\n[復原步驟]({repair_url}) · [瞭解更多]({learn_more_url}){launcher_guidance}",
+            "description": "如果 Panel Assistant 仍顯示儀表板，可以繼續使用，等方便時再處理此修復項目。\n\n上次嘗試後，Home Assistant 無法確認 Panel Assistant 是否已安裝並可供使用。\n\n1. 確認面板已開機，並連上平常使用的 Wi-Fi 或有線網路。如果面板上有 Panel Assistant，請開啟它並依畫面指示完成設定。\n2. 在這裡選擇「重試」，系統會先檢查面板，再進行任何安裝。請勿自行重新安裝、解除安裝或重設應用程式。\n3. 如果重試失敗，請選擇**詢問開發者**。\n\n[復原步驟]({repair_url}) · [瞭解更多]({learn_more_url}){launcher_guidance}",
             "menu_options": {
               "retry": "重試",
               "support": "詢問開發者",
@@ -2355,7 +2355,7 @@
         "step": {
           "init": {
             "title": "檢查面板上的安裝狀態",
-            "description": "If the dashboard still works on the panel, you can keep using it and leave this Repair until you need Home Assistant to manage the panel.\n\nPanel Assistant is installed, but Home Assistant could not reach it.\n\n1. Check that the panel is powered on and connected to its usual Wi-Fi or wired network, then open Panel Assistant on it.\n2. Find the panel in your router's list of connected devices, and check that its address is the one you entered in Home Assistant.\n3. Home Assistant opens the connection to the panel on TCP port 8888. If the address is right, check whether your network allows that connection ([help]({repair_url})).\n4. Choose the retry option here, or add the panel again if its address has changed.\n\n[Learn more]({learn_more_url})",
+            "description": "如果面板上的儀表板仍可正常運作，可以繼續使用，等到需要透過 Home Assistant 管理面板時再處理此修復項目。\n\nPanel Assistant 已安裝，但 Home Assistant 無法與它連線。\n\n1. 確認面板已開機，並連上平常使用的 Wi-Fi 或有線網路，然後在面板上開啟 Panel Assistant。\n2. 在路由器的已連線裝置清單中找到面板，確認其位址與你在 Home Assistant 中輸入的位址相同。\n3. Home Assistant 會主動連線至面板的 TCP 連接埠 8888。如果位址正確，請檢查網路是否允許此連線（[說明]({repair_url})）。\n4. 在這裡選擇「重試」，或者，如果面板的位址已變更，請改為重新新增面板。\n\n[瞭解更多]({learn_more_url})",
             "menu_options": {
               "retry": "重試",
               "support": "詢問開發者",
@@ -2496,10 +2496,10 @@
           "install_too_many_addresses": "這個名稱對應的位址太多，Home Assistant 無法判斷哪一個是面板的位址。請在路由器上確認只有這台面板使用這個名稱，然後再試一次。",
           "unsafe_install_target": "Home Assistant 使用 Android 偵錯橋接器時，只能連線至使用家用網路私有位址（例如 192.168.1.20）的面板。這台面板的位址或其名稱對應的某個位址並非私有位址。請確認面板已連上你的家用網路，且未透過 VPN 連線，然後再試一次。",
           "install_target_changed": "面板名稱目前對應的位址與剛才不同，因此 Home Assistant 已停止作業。請再試一次。如果問題持續發生，請重新啟動路由器後再試一次。",
-          "adb_unreachable": "Home Assistant could not reach the panel over the Android Debug Bridge (port 5555). Check that the panel is on and connected to your network, and that network debugging is on. On the panel, look for Network ADB in Panel Assistant's settings, under System (an advanced setting). If it is not there, look in Android's Developer options. Then try again. If you can plug the panel into the computer you are browsing on, install over USB instead.",
-          "adb_lease": "The panel app answered, but the panel cannot reach Home Assistant and the Android Debug Bridge is off. To fix this, restart the panel, unlock it if it has a screen lock, wait for it to start, then try again. If this message comes back and the panel is in Hardened mode, switch it back to Relaxed mode at the panel itself, turn on Network ADB in Panel Assistant's settings on the panel, then try again.",
-          "adb_lease_switch_now": "The panel app answered, but the Android Debug Bridge is off on this panel and the panel cannot reach Home Assistant. To get it back, turn on Network ADB in Panel Assistant's settings on the panel, under System (an advanced setting). The panel allows this now. If Keep ADB off is on there, this switches it off. Or let the panel reach Home Assistant again (its connection to Home Assistant's own port).",
-          "adb_lease_switch": "The panel app answered, but the panel cannot reach Home Assistant and the Android Debug Bridge is off. To fix this, restart the panel, unlock it if it has a screen lock, wait for it to start, then try again. If you would rather not restart it, wait a few minutes (about {minutes}), turn on Network ADB in Panel Assistant's settings on the panel, under System (an advanced setting), then try again.",
+          "adb_unreachable": "Home Assistant 無法透過 Android Debug Bridge（連接埠 5555）連線至面板。請確認面板已開機並連上你的網路，且已啟用網路偵錯。在面板上開啟 Panel Assistant 的設定，在「系統」下找到「網路 ADB」（進階設定）。如果找不到，請到 Android 的「開發人員選項」中查看。然後重試。如果可以將面板接到你目前用來瀏覽此頁面的電腦，請改用 USB 安裝。",
+          "adb_lease": "面板應用程式已有回應，但面板無法連線至 Home Assistant，且 Android Debug Bridge 已關閉。請重新啟動面板，如果有螢幕鎖定，請先解鎖，等面板啟動完成後再重試。如果此訊息再次出現，且面板處於強化模式（Hardened），請直接在面板上切回寬鬆模式（Relaxed），在面板上的 Panel Assistant 設定中啟用「網路 ADB」，然後重試。",
+          "adb_lease_switch_now": "面板應用程式已有回應，但這台面板的 Android Debug Bridge 已關閉，且面板無法連線至 Home Assistant。若要恢復連線，請在面板上的 Panel Assistant 設定中，啟用「系統」下的「網路 ADB」（進階設定）。面板目前允許這項操作。如果該處已啟用「保持 ADB 關閉」，此操作會將該選項關閉。你也可以讓面板重新連線至 Home Assistant（由面板連線至 Home Assistant 本身的連接埠）。",
+          "adb_lease_switch": "面板應用程式已有回應，但面板無法連線至 Home Assistant，且 Android Debug Bridge 已關閉。請重新啟動面板，如果有螢幕鎖定，請先解鎖，等面板啟動完成後再重試。如果不想重新啟動，請等待幾分鐘（約 {minutes} 分鐘），在面板上的 Panel Assistant 設定中，啟用「系統」下的「網路 ADB」（進階設定），然後重試。",
           "adb_still_unauthorized": "面板尚未授權 Home Assistant，或是沒有記住這項授權。請再試一次，等面板顯示要求時，先勾選「一律允許這部電腦」，再點選「允許」。",
           "adb_credential_error": "Home Assistant 無法讀取或儲存用來連線至面板的金鑰。問題出在 Home Assistant，面板本身沒有這個問題。請再試一次。如果仍然失敗，請確認 Home Assistant 有可用的儲存空間，重新啟動 Home Assistant，然後再試一次。",
           "retained_or_ambiguous": "Home Assistant 無法檢查此面板上的 Panel Assistant。面板上可能還留有先前安裝時的資料，也可能是面板的回應不明確。面板未做任何變更。請再試一次。如果再次出現這則訊息，請依照 {recovery_address} 上的步驟操作。請勿解除安裝 Panel Assistant，也不要重設面板。",
@@ -2598,10 +2598,10 @@
           "install_too_many_addresses": "這個名稱對應的位址太多，Home Assistant 無法判斷哪一個是面板的位址。請在路由器上確認只有這台面板使用這個名稱，然後再試一次。",
           "unsafe_install_target": "Home Assistant 使用 Android 偵錯橋接器時，只能連線至使用家用網路私有位址（例如 192.168.1.20）的面板。這台面板的位址或其名稱對應的某個位址並非私有位址。請確認面板已連上你的家用網路，且未透過 VPN 連線，然後再試一次。",
           "install_target_changed": "面板名稱目前對應的位址與剛才不同，因此 Home Assistant 已停止作業。請再試一次。如果問題持續發生，請重新啟動路由器後再試一次。",
-          "adb_unreachable": "Home Assistant could not reach the panel over the Android Debug Bridge (port 5555). Check that the panel is on and connected to your network, and that network debugging is on. On the panel, look for Network ADB in Panel Assistant's settings, under System (an advanced setting). If it is not there, look in Android's Developer options. Then try again. If you can plug the panel into the computer you are browsing on, install over USB instead.",
-          "adb_lease": "The panel app answered, but the panel cannot reach Home Assistant and the Android Debug Bridge is off. To fix this, restart the panel, unlock it if it has a screen lock, wait for it to start, then try again. If this message comes back and the panel is in Hardened mode, switch it back to Relaxed mode at the panel itself, turn on Network ADB in Panel Assistant's settings on the panel, then try again.",
-          "adb_lease_switch_now": "The panel app answered, but the Android Debug Bridge is off on this panel and the panel cannot reach Home Assistant. To get it back, turn on Network ADB in Panel Assistant's settings on the panel, under System (an advanced setting). The panel allows this now. If Keep ADB off is on there, this switches it off. Or let the panel reach Home Assistant again (its connection to Home Assistant's own port).",
-          "adb_lease_switch": "The panel app answered, but the panel cannot reach Home Assistant and the Android Debug Bridge is off. To fix this, restart the panel, unlock it if it has a screen lock, wait for it to start, then try again. If you would rather not restart it, wait a few minutes (about {minutes}), turn on Network ADB in Panel Assistant's settings on the panel, under System (an advanced setting), then try again.",
+          "adb_unreachable": "Home Assistant 無法透過 Android Debug Bridge（連接埠 5555）連線至面板。請確認面板已開機並連上你的網路，且已啟用網路偵錯。在面板上開啟 Panel Assistant 的設定，在「系統」下找到「網路 ADB」（進階設定）。如果找不到，請到 Android 的「開發人員選項」中查看。然後重試。如果可以將面板接到你目前用來瀏覽此頁面的電腦，請改用 USB 安裝。",
+          "adb_lease": "面板應用程式已有回應，但面板無法連線至 Home Assistant，且 Android Debug Bridge 已關閉。請重新啟動面板，如果有螢幕鎖定，請先解鎖，等面板啟動完成後再重試。如果此訊息再次出現，且面板處於強化模式（Hardened），請直接在面板上切回寬鬆模式（Relaxed），在面板上的 Panel Assistant 設定中啟用「網路 ADB」，然後重試。",
+          "adb_lease_switch_now": "面板應用程式已有回應，但這台面板的 Android Debug Bridge 已關閉，且面板無法連線至 Home Assistant。若要恢復連線，請在面板上的 Panel Assistant 設定中，啟用「系統」下的「網路 ADB」（進階設定）。面板目前允許這項操作。如果該處已啟用「保持 ADB 關閉」，此操作會將該選項關閉。你也可以讓面板重新連線至 Home Assistant（由面板連線至 Home Assistant 本身的連接埠）。",
+          "adb_lease_switch": "面板應用程式已有回應，但面板無法連線至 Home Assistant，且 Android Debug Bridge 已關閉。請重新啟動面板，如果有螢幕鎖定，請先解鎖，等面板啟動完成後再重試。如果不想重新啟動，請等待幾分鐘（約 {minutes} 分鐘），在面板上的 Panel Assistant 設定中，啟用「系統」下的「網路 ADB」（進階設定），然後重試。",
           "adb_still_unauthorized": "面板尚未授權 Home Assistant，或是沒有記住這項授權。請再試一次，等面板顯示要求時，先勾選「一律允許這部電腦」，再點選「允許」。",
           "adb_credential_error": "Home Assistant 無法讀取或儲存用來連線至面板的金鑰。問題出在 Home Assistant，面板本身沒有這個問題。請再試一次。如果仍然失敗，請確認 Home Assistant 有可用的儲存空間，重新啟動 Home Assistant，然後再試一次。",
           "retained_or_ambiguous": "Home Assistant 無法檢查此面板上的 Panel Assistant。面板上可能還留有先前安裝時的資料，也可能是面板的回應不明確。面板未做任何變更。請再試一次。如果再次出現這則訊息，請依照 {recovery_address} 上的步驟操作。請勿解除安裝 Panel Assistant，也不要重設面板。",
@@ -2700,10 +2700,10 @@
           "install_too_many_addresses": "這個名稱對應的位址太多，Home Assistant 無法判斷哪一個是面板的位址。請在路由器上確認只有這台面板使用這個名稱，然後再試一次。",
           "unsafe_install_target": "Home Assistant 使用 Android 偵錯橋接器時，只能連線至使用家用網路私有位址（例如 192.168.1.20）的面板。這台面板的位址或其名稱對應的某個位址並非私有位址。請確認面板已連上你的家用網路，且未透過 VPN 連線，然後再試一次。",
           "install_target_changed": "面板名稱目前對應的位址與剛才不同，因此 Home Assistant 已停止作業。請再試一次。如果問題持續發生，請重新啟動路由器後再試一次。",
-          "adb_unreachable": "Home Assistant could not reach the panel over the Android Debug Bridge (port 5555). Check that the panel is on and connected to your network, and that network debugging is on. On the panel, look for Network ADB in Panel Assistant's settings, under System (an advanced setting). If it is not there, look in Android's Developer options. Then try again. If you can plug the panel into the computer you are browsing on, install over USB instead.",
-          "adb_lease": "The panel app answered, but the panel cannot reach Home Assistant and the Android Debug Bridge is off. To fix this, restart the panel, unlock it if it has a screen lock, wait for it to start, then try again. If this message comes back and the panel is in Hardened mode, switch it back to Relaxed mode at the panel itself, turn on Network ADB in Panel Assistant's settings on the panel, then try again.",
-          "adb_lease_switch_now": "The panel app answered, but the Android Debug Bridge is off on this panel and the panel cannot reach Home Assistant. To get it back, turn on Network ADB in Panel Assistant's settings on the panel, under System (an advanced setting). The panel allows this now. If Keep ADB off is on there, this switches it off. Or let the panel reach Home Assistant again (its connection to Home Assistant's own port).",
-          "adb_lease_switch": "The panel app answered, but the panel cannot reach Home Assistant and the Android Debug Bridge is off. To fix this, restart the panel, unlock it if it has a screen lock, wait for it to start, then try again. If you would rather not restart it, wait a few minutes (about {minutes}), turn on Network ADB in Panel Assistant's settings on the panel, under System (an advanced setting), then try again.",
+          "adb_unreachable": "Home Assistant 無法透過 Android Debug Bridge（連接埠 5555）連線至面板。請確認面板已開機並連上你的網路，且已啟用網路偵錯。在面板上開啟 Panel Assistant 的設定，在「系統」下找到「網路 ADB」（進階設定）。如果找不到，請到 Android 的「開發人員選項」中查看。然後重試。如果可以將面板接到你目前用來瀏覽此頁面的電腦，請改用 USB 安裝。",
+          "adb_lease": "面板應用程式已有回應，但面板無法連線至 Home Assistant，且 Android Debug Bridge 已關閉。請重新啟動面板，如果有螢幕鎖定，請先解鎖，等面板啟動完成後再重試。如果此訊息再次出現，且面板處於強化模式（Hardened），請直接在面板上切回寬鬆模式（Relaxed），在面板上的 Panel Assistant 設定中啟用「網路 ADB」，然後重試。",
+          "adb_lease_switch_now": "面板應用程式已有回應，但這台面板的 Android Debug Bridge 已關閉，且面板無法連線至 Home Assistant。若要恢復連線，請在面板上的 Panel Assistant 設定中，啟用「系統」下的「網路 ADB」（進階設定）。面板目前允許這項操作。如果該處已啟用「保持 ADB 關閉」，此操作會將該選項關閉。你也可以讓面板重新連線至 Home Assistant（由面板連線至 Home Assistant 本身的連接埠）。",
+          "adb_lease_switch": "面板應用程式已有回應，但面板無法連線至 Home Assistant，且 Android Debug Bridge 已關閉。請重新啟動面板，如果有螢幕鎖定，請先解鎖，等面板啟動完成後再重試。如果不想重新啟動，請等待幾分鐘（約 {minutes} 分鐘），在面板上的 Panel Assistant 設定中，啟用「系統」下的「網路 ADB」（進階設定），然後重試。",
           "adb_still_unauthorized": "面板尚未授權 Home Assistant，或是沒有記住這項授權。請再試一次，等面板顯示要求時，先勾選「一律允許這部電腦」，再點選「允許」。",
           "adb_credential_error": "Home Assistant 無法讀取或儲存用來連線至面板的金鑰。問題出在 Home Assistant，面板本身沒有這個問題。請再試一次。如果仍然失敗，請確認 Home Assistant 有可用的儲存空間，重新啟動 Home Assistant，然後再試一次。",
           "retained_or_ambiguous": "Home Assistant 無法檢查此面板上的 Panel Assistant。面板上可能還留有先前安裝時的資料，也可能是面板的回應不明確。面板未做任何變更。請再試一次。如果再次出現這則訊息，請依照 {recovery_address} 上的步驟操作。請勿解除安裝 Panel Assistant，也不要重設面板。",
@@ -2722,7 +2722,7 @@
         "step": {
           "init": {
             "title": "檢查面板上的安裝狀態",
-            "description": "Panel Assistant is installed, and the browser engine update can wait if your dashboard still loads and works.\n\nIts WebView (browser engine) update did not finish.\n\n{webview_guidance}\n\n1. Open Panel Assistant on the panel and check whether its dashboard loads.\n2. If the advice above names a guide, follow the [model-specific WebView update guide]({webview_guide_url}).\n\n[Learn more]({learn_more_url}){stopped_guidance}",
+            "description": "Panel Assistant 已安裝。如果儀表板仍可載入並正常運作，可以稍後再更新瀏覽器引擎。\n\nWebView（瀏覽器引擎）未完成更新。\n\n{webview_guidance}\n\n1. 在面板上開啟 Panel Assistant，確認儀表板能否載入。\n2. 如果上方的建議提到指南，請按照[適用於此機型的 WebView 更新指南]({webview_guide_url})操作。\n\n[瞭解更多]({learn_more_url}){stopped_guidance}",
             "menu_options": {
               "retry": "重試",
               "authorize_adb": "允許更新",
@@ -2802,10 +2802,10 @@
           "install_too_many_addresses": "這個名稱對應的位址太多，Home Assistant 無法判斷哪一個是面板的位址。請在路由器上確認只有這台面板使用這個名稱，然後再試一次。",
           "unsafe_install_target": "Home Assistant 使用 Android 偵錯橋接器時，只能連線至使用家用網路私有位址（例如 192.168.1.20）的面板。這台面板的位址或其名稱對應的某個位址並非私有位址。請確認面板已連上你的家用網路，且未透過 VPN 連線，然後再試一次。",
           "install_target_changed": "面板名稱目前對應的位址與剛才不同，因此 Home Assistant 已停止作業。請再試一次。如果問題持續發生，請重新啟動路由器後再試一次。",
-          "adb_unreachable": "Home Assistant could not reach the panel over the Android Debug Bridge (port 5555). Check that the panel is on and connected to your network, and that network debugging is on. On the panel, look for Network ADB in Panel Assistant's settings, under System (an advanced setting). If it is not there, look in Android's Developer options. Then try again. If you can plug the panel into the computer you are browsing on, install over USB instead.",
-          "adb_lease": "The panel app answered, but the panel cannot reach Home Assistant and the Android Debug Bridge is off. To fix this, restart the panel, unlock it if it has a screen lock, wait for it to start, then try again. If this message comes back and the panel is in Hardened mode, switch it back to Relaxed mode at the panel itself, turn on Network ADB in Panel Assistant's settings on the panel, then try again.",
-          "adb_lease_switch_now": "The panel app answered, but the Android Debug Bridge is off on this panel and the panel cannot reach Home Assistant. To get it back, turn on Network ADB in Panel Assistant's settings on the panel, under System (an advanced setting). The panel allows this now. If Keep ADB off is on there, this switches it off. Or let the panel reach Home Assistant again (its connection to Home Assistant's own port).",
-          "adb_lease_switch": "The panel app answered, but the panel cannot reach Home Assistant and the Android Debug Bridge is off. To fix this, restart the panel, unlock it if it has a screen lock, wait for it to start, then try again. If you would rather not restart it, wait a few minutes (about {minutes}), turn on Network ADB in Panel Assistant's settings on the panel, under System (an advanced setting), then try again.",
+          "adb_unreachable": "Home Assistant 無法透過 Android Debug Bridge（連接埠 5555）連線至面板。請確認面板已開機並連上你的網路，且已啟用網路偵錯。在面板上開啟 Panel Assistant 的設定，在「系統」下找到「網路 ADB」（進階設定）。如果找不到，請到 Android 的「開發人員選項」中查看。然後重試。如果可以將面板接到你目前用來瀏覽此頁面的電腦，請改用 USB 安裝。",
+          "adb_lease": "面板應用程式已有回應，但面板無法連線至 Home Assistant，且 Android Debug Bridge 已關閉。請重新啟動面板，如果有螢幕鎖定，請先解鎖，等面板啟動完成後再重試。如果此訊息再次出現，且面板處於強化模式（Hardened），請直接在面板上切回寬鬆模式（Relaxed），在面板上的 Panel Assistant 設定中啟用「網路 ADB」，然後重試。",
+          "adb_lease_switch_now": "面板應用程式已有回應，但這台面板的 Android Debug Bridge 已關閉，且面板無法連線至 Home Assistant。若要恢復連線，請在面板上的 Panel Assistant 設定中，啟用「系統」下的「網路 ADB」（進階設定）。面板目前允許這項操作。如果該處已啟用「保持 ADB 關閉」，此操作會將該選項關閉。你也可以讓面板重新連線至 Home Assistant（由面板連線至 Home Assistant 本身的連接埠）。",
+          "adb_lease_switch": "面板應用程式已有回應，但面板無法連線至 Home Assistant，且 Android Debug Bridge 已關閉。請重新啟動面板，如果有螢幕鎖定，請先解鎖，等面板啟動完成後再重試。如果不想重新啟動，請等待幾分鐘（約 {minutes} 分鐘），在面板上的 Panel Assistant 設定中，啟用「系統」下的「網路 ADB」（進階設定），然後重試。",
           "adb_still_unauthorized": "面板尚未授權 Home Assistant，或是沒有記住這項授權。請再試一次，等面板顯示要求時，先勾選「一律允許這部電腦」，再點選「允許」。",
           "adb_credential_error": "Home Assistant 無法讀取或儲存用來連線至面板的金鑰。問題出在 Home Assistant，面板本身沒有這個問題。請再試一次。如果仍然失敗，請確認 Home Assistant 有可用的儲存空間，重新啟動 Home Assistant，然後再試一次。",
           "retained_or_ambiguous": "Home Assistant 無法檢查此面板上的 Panel Assistant。面板上可能還留有先前安裝時的資料，也可能是面板的回應不明確。面板未做任何變更。請再試一次。如果再次出現這則訊息，請依照 {recovery_address} 上的步驟操作。請勿解除安裝 Panel Assistant，也不要重設面板。",
@@ -2882,7 +2882,7 @@
           "retry_cannot_prove_safe": "Home Assistant 未能完成安全重試所需的所有檢查。請確認面板已開機並連上你的網路，而且 Home Assistant 可以連上網際網路，然後再試一次。",
           "retry_update_unavailable": "面板的更新控制項無法使用，因此未傳送更新。請確認面板已開機並連上您的網路，然後再試一次。如果再次出現此訊息，請前往「設定」→「裝置與服務」，開啟 Panel Assistant 並重新載入這台面板。",
           "retry_finalization": "應用程式已準備就緒，但 Home Assistant 未能完成新增面板的作業。請完成面板上顯示的所有設定步驟，然後再試一次。",
-          "retry_failed": "The retry failed. The details are under Ask the developer, then Manual, in this Repair's menu.",
+          "retry_failed": "重試失敗。請在此修復項目的選單中選擇「詢問開發者」，再選擇「手動」以查看詳細資訊。",
           "retry_failed_reason": "{retry_reason} 如果重試無法解決問題，請選取「傳送」，再選取「清除錯誤」。",
           "retry_panel_busy": "這台面板仍在執行更新或其他工作。請等候工作完成後再試。更新成功後，這項修復事項會自動關閉。",
           "send_failed": "無法傳送報告。請選取「提交」再試一次，或選擇「手動」自行複製報告。"
@@ -3027,7 +3027,7 @@
         "step": {
           "init": {
             "title": "檢查面板的網路位址",
-            "description": "If the wall dashboard still works, you can leave it running until you need {panel}’s controls in Home Assistant.\n\nHome Assistant paused those controls because it could not confirm that the device answering at {address} is this panel.\n\n1. Check the panel’s current network address in your router’s connected devices and compare it with {address}.\n2. If the address has changed, or this panel was reset or replaced, [open Panel Assistant devices]({integration_url}) and add the panel again at its current address.\n3. If the address is the same and this Repair persists, use the option to ask the developer.\n\n[Learn more]({learn_more_url})",
+            "description": "如果牆上的儀表板仍可正常運作，可以讓它繼續執行，直到你需要在 Home Assistant 中使用 {panel} 的控制功能。\n\nHome Assistant 無法確認在 {address} 回應的裝置是否為這台面板，因此已暫停這些控制功能。\n\n1. 在路由器的已連線裝置清單中查看面板目前的網路位址，並與 {address} 比對。\n2. 如果位址已變更，或這台面板曾重設或替換，請[開啟 Panel Assistant 裝置頁面]({integration_url})，使用目前的位址重新新增面板。\n3. 如果位址相同，且這則修復通知仍然出現，請選擇「詢問開發者」。\n\n[瞭解更多]({learn_more_url})",
             "menu_options": {
               "support": "詢問開發者",
               "ignore": "忽略"
@@ -3248,10 +3248,10 @@
           "install_too_many_addresses": "這個名稱對應的位址太多，Home Assistant 無法判斷哪一個是面板的位址。請在路由器上確認只有這台面板使用這個名稱，然後再試一次。",
           "unsafe_install_target": "Home Assistant 使用 Android 偵錯橋接器時，只能連線至使用家用網路私有位址（例如 192.168.1.20）的面板。這台面板的位址或其名稱對應的某個位址並非私有位址。請確認面板已連上你的家用網路，且未透過 VPN 連線，然後再試一次。",
           "install_target_changed": "面板名稱目前對應的位址與剛才不同，因此 Home Assistant 已停止作業。請再試一次。如果問題持續發生，請重新啟動路由器後再試一次。",
-          "adb_unreachable": "Home Assistant could not reach the panel over the Android Debug Bridge (port 5555). Check that the panel is on and connected to your network, and that network debugging is on. On the panel, look for Network ADB in Panel Assistant's settings, under System (an advanced setting). If it is not there, look in Android's Developer options. Then try again. If you can plug the panel into the computer you are browsing on, install over USB instead.",
-          "adb_lease": "The panel app answered, but the panel cannot reach Home Assistant and the Android Debug Bridge is off. To fix this, restart the panel, unlock it if it has a screen lock, wait for it to start, then try again. If this message comes back and the panel is in Hardened mode, switch it back to Relaxed mode at the panel itself, turn on Network ADB in Panel Assistant's settings on the panel, then try again.",
-          "adb_lease_switch_now": "The panel app answered, but the Android Debug Bridge is off on this panel and the panel cannot reach Home Assistant. To get it back, turn on Network ADB in Panel Assistant's settings on the panel, under System (an advanced setting). The panel allows this now. If Keep ADB off is on there, this switches it off. Or let the panel reach Home Assistant again (its connection to Home Assistant's own port).",
-          "adb_lease_switch": "The panel app answered, but the panel cannot reach Home Assistant and the Android Debug Bridge is off. To fix this, restart the panel, unlock it if it has a screen lock, wait for it to start, then try again. If you would rather not restart it, wait a few minutes (about {minutes}), turn on Network ADB in Panel Assistant's settings on the panel, under System (an advanced setting), then try again.",
+          "adb_unreachable": "Home Assistant 無法透過 Android Debug Bridge（連接埠 5555）連線至面板。請確認面板已開機並連上你的網路，且已啟用網路偵錯。在面板上開啟 Panel Assistant 的設定，在「系統」下找到「網路 ADB」（進階設定）。如果找不到，請到 Android 的「開發人員選項」中查看。然後重試。如果可以將面板接到你目前用來瀏覽此頁面的電腦，請改用 USB 安裝。",
+          "adb_lease": "面板應用程式已有回應，但面板無法連線至 Home Assistant，且 Android Debug Bridge 已關閉。請重新啟動面板，如果有螢幕鎖定，請先解鎖，等面板啟動完成後再重試。如果此訊息再次出現，且面板處於強化模式（Hardened），請直接在面板上切回寬鬆模式（Relaxed），在面板上的 Panel Assistant 設定中啟用「網路 ADB」，然後重試。",
+          "adb_lease_switch_now": "面板應用程式已有回應，但這台面板的 Android Debug Bridge 已關閉，且面板無法連線至 Home Assistant。若要恢復連線，請在面板上的 Panel Assistant 設定中，啟用「系統」下的「網路 ADB」（進階設定）。面板目前允許這項操作。如果該處已啟用「保持 ADB 關閉」，此操作會將該選項關閉。你也可以讓面板重新連線至 Home Assistant（由面板連線至 Home Assistant 本身的連接埠）。",
+          "adb_lease_switch": "面板應用程式已有回應，但面板無法連線至 Home Assistant，且 Android Debug Bridge 已關閉。請重新啟動面板，如果有螢幕鎖定，請先解鎖，等面板啟動完成後再重試。如果不想重新啟動，請等待幾分鐘（約 {minutes} 分鐘），在面板上的 Panel Assistant 設定中，啟用「系統」下的「網路 ADB」（進階設定），然後重試。",
           "adb_still_unauthorized": "面板尚未授權 Home Assistant，或是沒有記住這項授權。請再試一次，等面板顯示要求時，先勾選「一律允許這部電腦」，再點選「允許」。",
           "adb_credential_error": "Home Assistant 無法讀取或儲存用來連線至面板的金鑰。問題出在 Home Assistant，面板本身沒有這個問題。請再試一次。如果仍然失敗，請確認 Home Assistant 有可用的儲存空間，重新啟動 Home Assistant，然後再試一次。",
           "retained_or_ambiguous": "Home Assistant 無法檢查此面板上的 Panel Assistant。面板上可能還留有先前安裝時的資料，也可能是面板的回應不明確。面板未做任何變更。請再試一次。如果再次出現這則訊息，請依照 {recovery_address} 上的步驟操作。請勿解除安裝 Panel Assistant，也不要重設面板。",
@@ -3316,10 +3316,10 @@
           "install_too_many_addresses": "這個名稱對應的位址太多，Home Assistant 無法判斷哪一個是面板的位址。請在路由器上確認只有這台面板使用這個名稱，然後再試一次。",
           "unsafe_install_target": "Home Assistant 使用 Android 偵錯橋接器時，只能連線至使用家用網路私有位址（例如 192.168.1.20）的面板。這台面板的位址或其名稱對應的某個位址並非私有位址。請確認面板已連上你的家用網路，且未透過 VPN 連線，然後再試一次。",
           "install_target_changed": "面板名稱目前對應的位址與剛才不同，因此 Home Assistant 已停止作業。請再試一次。如果問題持續發生，請重新啟動路由器後再試一次。",
-          "adb_unreachable": "Home Assistant could not reach the panel over the Android Debug Bridge (port 5555). Check that the panel is on and connected to your network, and that network debugging is on. On the panel, look for Network ADB in Panel Assistant's settings, under System (an advanced setting). If it is not there, look in Android's Developer options. Then try again. If you can plug the panel into the computer you are browsing on, install over USB instead.",
-          "adb_lease": "The panel app answered, but the panel cannot reach Home Assistant and the Android Debug Bridge is off. To fix this, restart the panel, unlock it if it has a screen lock, wait for it to start, then try again. If this message comes back and the panel is in Hardened mode, switch it back to Relaxed mode at the panel itself, turn on Network ADB in Panel Assistant's settings on the panel, then try again.",
-          "adb_lease_switch_now": "The panel app answered, but the Android Debug Bridge is off on this panel and the panel cannot reach Home Assistant. To get it back, turn on Network ADB in Panel Assistant's settings on the panel, under System (an advanced setting). The panel allows this now. If Keep ADB off is on there, this switches it off. Or let the panel reach Home Assistant again (its connection to Home Assistant's own port).",
-          "adb_lease_switch": "The panel app answered, but the panel cannot reach Home Assistant and the Android Debug Bridge is off. To fix this, restart the panel, unlock it if it has a screen lock, wait for it to start, then try again. If you would rather not restart it, wait a few minutes (about {minutes}), turn on Network ADB in Panel Assistant's settings on the panel, under System (an advanced setting), then try again.",
+          "adb_unreachable": "Home Assistant 無法透過 Android Debug Bridge（連接埠 5555）連線至面板。請確認面板已開機並連上你的網路，且已啟用網路偵錯。在面板上開啟 Panel Assistant 的設定，在「系統」下找到「網路 ADB」（進階設定）。如果找不到，請到 Android 的「開發人員選項」中查看。然後重試。如果可以將面板接到你目前用來瀏覽此頁面的電腦，請改用 USB 安裝。",
+          "adb_lease": "面板應用程式已有回應，但面板無法連線至 Home Assistant，且 Android Debug Bridge 已關閉。請重新啟動面板，如果有螢幕鎖定，請先解鎖，等面板啟動完成後再重試。如果此訊息再次出現，且面板處於強化模式（Hardened），請直接在面板上切回寬鬆模式（Relaxed），在面板上的 Panel Assistant 設定中啟用「網路 ADB」，然後重試。",
+          "adb_lease_switch_now": "面板應用程式已有回應，但這台面板的 Android Debug Bridge 已關閉，且面板無法連線至 Home Assistant。若要恢復連線，請在面板上的 Panel Assistant 設定中，啟用「系統」下的「網路 ADB」（進階設定）。面板目前允許這項操作。如果該處已啟用「保持 ADB 關閉」，此操作會將該選項關閉。你也可以讓面板重新連線至 Home Assistant（由面板連線至 Home Assistant 本身的連接埠）。",
+          "adb_lease_switch": "面板應用程式已有回應，但面板無法連線至 Home Assistant，且 Android Debug Bridge 已關閉。請重新啟動面板，如果有螢幕鎖定，請先解鎖，等面板啟動完成後再重試。如果不想重新啟動，請等待幾分鐘（約 {minutes} 分鐘），在面板上的 Panel Assistant 設定中，啟用「系統」下的「網路 ADB」（進階設定），然後重試。",
           "adb_still_unauthorized": "面板尚未授權 Home Assistant，或是沒有記住這項授權。請再試一次，等面板顯示要求時，先勾選「一律允許這部電腦」，再點選「允許」。",
           "adb_credential_error": "Home Assistant 無法讀取或儲存用來連線至面板的金鑰。問題出在 Home Assistant，面板本身沒有這個問題。請再試一次。如果仍然失敗，請確認 Home Assistant 有可用的儲存空間，重新啟動 Home Assistant，然後再試一次。",
           "retained_or_ambiguous": "Home Assistant 無法檢查此面板上的 Panel Assistant。面板上可能還留有先前安裝時的資料，也可能是面板的回應不明確。面板未做任何變更。請再試一次。如果再次出現這則訊息，請依照 {recovery_address} 上的步驟操作。請勿解除安裝 Panel Assistant，也不要重設面板。",
@@ -3338,7 +3338,7 @@
     },
     "another_home_assistant": {
       "title": "{panel} 已登入另一個 Home Assistant",
-      "description": "The controls for {panel} are unavailable here while it is signed in to another Home Assistant, so you can leave it as it is if you want to keep using that server.\n\n1. On the panel’s own screen, open **Configure**, then **Home Assistant connection**.\n2. If you want to use the panel here, enter the address you use to open this Home Assistant and save.\n3. Reconnect and sign in with the account you want the panel to use. If the panel belongs on its current server, leave its settings as they are and ignore this Repair.\n\n[Learn more]({learn_more_url})"
+      "description": "{panel} 目前已登入另一個 Home Assistant，因此無法在這裡使用其控制功能。如果想繼續使用該伺服器，可以維持現狀。\n\n1. 在面板本身的螢幕上開啟**設定**，再開啟 **Home Assistant 連線**。\n2. 如果想在這裡使用面板，請輸入你用來開啟這個 Home Assistant 的位址並儲存。\n3. 重新連線，並使用你希望面板使用的帳號登入。如果面板應繼續使用目前的伺服器，請保留原有設定，並忽略這則修復通知。\n\n[瞭解更多]({learn_more_url})"
     },
     "remove_from_panel": {
       "title": "確認從 {panel} 移除 Panel Assistant",
@@ -3406,10 +3406,10 @@
           "install_too_many_addresses": "這個名稱對應的位址太多，Home Assistant 無法判斷哪一個是面板的位址。請在路由器上確認只有這台面板使用這個名稱，然後再試一次。",
           "unsafe_install_target": "Home Assistant 使用 Android 偵錯橋接器時，只能連線至使用家用網路私有位址（例如 192.168.1.20）的面板。這台面板的位址或其名稱對應的某個位址並非私有位址。請確認面板已連上你的家用網路，且未透過 VPN 連線，然後再試一次。",
           "install_target_changed": "面板名稱目前對應的位址與剛才不同，因此 Home Assistant 已停止作業。請再試一次。如果問題持續發生，請重新啟動路由器後再試一次。",
-          "adb_unreachable": "Home Assistant could not reach the panel over the Android Debug Bridge (port 5555). Check that the panel is on and connected to your network, and that network debugging is on. On the panel, look for Network ADB in Panel Assistant's settings, under System (an advanced setting). If it is not there, look in Android's Developer options. Then try again.",
-          "adb_lease": "The panel app answered, but the panel cannot reach Home Assistant and the Android Debug Bridge is off. To fix this, restart the panel, unlock it if it has a screen lock, wait for it to start, then try again. If this message comes back and the panel is in Hardened mode, switch it back to Relaxed mode at the panel itself, turn on Network ADB in Panel Assistant's settings on the panel, then try again.",
-          "adb_lease_switch_now": "The panel app answered, but the Android Debug Bridge is off on this panel and the panel cannot reach Home Assistant. To get it back, turn on Network ADB in Panel Assistant's settings on the panel, under System (an advanced setting). The panel allows this now. If Keep ADB off is on there, this switches it off. Or let the panel reach Home Assistant again (its connection to Home Assistant's own port).",
-          "adb_lease_switch": "The panel app answered, but the panel cannot reach Home Assistant and the Android Debug Bridge is off. To fix this, restart the panel, unlock it if it has a screen lock, wait for it to start, then try again. If you would rather not restart it, wait a few minutes (about {minutes}), turn on Network ADB in Panel Assistant's settings on the panel, under System (an advanced setting), then try again.",
+          "adb_unreachable": "Home Assistant 無法透過 Android Debug Bridge（連接埠 5555）連上面板。請確認面板已開機並連上你的網路，且已開啟網路偵錯。在面板上，前往 Panel Assistant 設定中的「系統」，尋找「網路 ADB」（進階設定）。如果找不到，請到 Android 的「開發人員選項」中尋找。然後重試。",
+          "adb_lease": "面板應用程式已有回應，但面板無法連線至 Home Assistant，且 Android Debug Bridge 已關閉。請重新啟動面板，如果有螢幕鎖定，請先解鎖，等面板啟動完成後再重試。如果此訊息再次出現，且面板處於強化模式（Hardened），請直接在面板上切回寬鬆模式（Relaxed），在面板上的 Panel Assistant 設定中啟用「網路 ADB」，然後重試。",
+          "adb_lease_switch_now": "面板應用程式已有回應，但這台面板的 Android Debug Bridge 已關閉，且面板無法連線至 Home Assistant。若要恢復連線，請在面板上的 Panel Assistant 設定中，啟用「系統」下的「網路 ADB」（進階設定）。面板目前允許這項操作。如果該處已啟用「保持 ADB 關閉」，此操作會將該選項關閉。你也可以讓面板重新連線至 Home Assistant（由面板連線至 Home Assistant 本身的連接埠）。",
+          "adb_lease_switch": "面板應用程式已有回應，但面板無法連線至 Home Assistant，且 Android Debug Bridge 已關閉。請重新啟動面板，如果有螢幕鎖定，請先解鎖，等面板啟動完成後再重試。如果不想重新啟動，請等待幾分鐘（約 {minutes} 分鐘），在面板上的 Panel Assistant 設定中，啟用「系統」下的「網路 ADB」（進階設定），然後重試。",
           "adb_still_unauthorized": "面板尚未授權 Home Assistant，或是沒有記住這項授權。請再試一次，等面板顯示要求時，先勾選「一律允許這部電腦」，再點選「允許」。",
           "adb_credential_error": "Home Assistant 無法讀取或儲存用來連線至面板的金鑰。問題出在 Home Assistant，面板本身沒有這個問題。請再試一次。如果仍然失敗，請確認 Home Assistant 有可用的儲存空間，重新啟動 Home Assistant，然後再試一次。",
           "retained_or_ambiguous": "Home Assistant 無法檢查此面板上的 Panel Assistant。面板上可能還留有先前安裝時的資料，也可能是面板的回應不明確。面板未做任何變更。請再試一次。如果再次出現這則訊息，請依照 {recovery_address} 上的步驟操作。請勿解除安裝 Panel Assistant，也不要重設面板。",
@@ -3417,9 +3417,9 @@
           "panel_identity_changed": "Home Assistant 無法確認此位址的裝置是否仍為這部面板。請在路由器的已連線裝置清單中，確認面板的位址是否仍與 Panel Assistant 顯示的位址相同。如果位址已變更，請使用目前的位址重新新增面板，然後再試一次。如果位址相同，請在這項修復中選取「詢問開發者」。",
           "removal_busy": "另一項作業正在變更這台面板，因此未移除任何項目。請等作業完成後再試。",
           "removal_adb_unreachable": "Home Assistant 無法透過 Android 偵錯橋接器（連接埠 5555）連線至面板。未移除任何項目。請確認面板已開機並連上你的網路，且已開啟網路偵錯。請在面板上開啟 Panel Assistant 的設定，在「系統」下尋找進階設定「網路 ADB」。如果找不到，請到 Android 的「開發人員選項」中尋找。然後再試一次。",
-          "removal_adb_lease": "Nothing was removed. The panel app answered, but the panel cannot reach Home Assistant and the Android Debug Bridge is off. To fix this, restart the panel, unlock it if it has a screen lock, wait for it to start, then try again. If this message comes back and the panel is in Hardened mode, switch it back to Relaxed mode at the panel itself, turn on Network ADB in Panel Assistant's settings on the panel, then try again.",
-          "removal_adb_lease_switch_now": "Nothing was removed. The panel app answered, but the Android Debug Bridge is off on this panel and the panel cannot reach Home Assistant. To get it back, turn on Network ADB in Panel Assistant's settings on the panel, under System (an advanced setting). The panel allows this now. If Keep ADB off is on there, this switches it off. Then try again. Or let the panel reach Home Assistant again (its connection to Home Assistant's own port), then try again; nothing else is needed.",
-          "removal_adb_lease_switch": "Nothing was removed. The panel app answered, but the panel cannot reach Home Assistant and the Android Debug Bridge is off. To fix this, restart the panel, unlock it if it has a screen lock, wait for it to start, then try again. If you would rather not restart it, wait a few minutes (about {minutes}), turn on Network ADB in Panel Assistant's settings on the panel, under System (an advanced setting), then try again.",
+          "removal_adb_lease": "未移除任何項目。面板應用程式有回應，但面板無法連上 Home Assistant，且 Android Debug Bridge 已關閉。請重新啟動面板，如果有螢幕鎖定，請先解鎖，等面板啟動完成後再重試。如果這則訊息再次出現，且面板處於強化模式，請直接在面板上切回寬鬆模式，在面板的 Panel Assistant 設定中開啟「網路 ADB」，然後重試。",
+          "removal_adb_lease_switch_now": "未移除任何項目。面板應用程式有回應，但這台面板的 Android Debug Bridge 已關閉，且面板無法連上 Home Assistant。若要恢復連線，請在面板的 Panel Assistant 設定中，前往「系統」並開啟「網路 ADB」（進階設定）。面板目前允許這項操作。如果該處已開啟「保持 ADB 關閉」，這項操作會將其關閉。然後重試。你也可以讓面板重新連上 Home Assistant（連到 Home Assistant 本身的連接埠），然後重試，無須其他操作。",
+          "removal_adb_lease_switch": "未移除任何項目。面板應用程式有回應，但面板無法連上 Home Assistant，且 Android Debug Bridge 已關閉。請重新啟動面板，如果有螢幕鎖定，請先解鎖，等面板啟動完成後再重試。如果不想重新啟動，請等幾分鐘（約 {minutes} 分鐘），在面板的 Panel Assistant 設定中，前往「系統」並開啟「網路 ADB」（進階設定），然後重試。",
           "removal_adb_authorization": "面板尚未允許這個 Home Assistant 執行個體使用 Android 偵錯橋接器。未移除任何項目。請先選擇「允許更新」，再試一次。",
           "removal_panel_changed": "Home Assistant 無法確認此位址的裝置是否仍為這台面板。未移除任何項目。請在路由器的已連線裝置清單中，確認面板的位址是否仍與 Panel Assistant 顯示的位址相同。如果位址已變更，請使用目前的位址重新新增面板，然後再試一次。如果位址相同，請在此修復項目中選取「詢問開發者」。",
           "removal_approval_required": "這台面板需要你核准，才能交還主畫面。未變更任何項目，Panel Assistant 仍安裝在面板上。請在面板上核准要求，再次選取「傳送」。",
@@ -3431,7 +3431,7 @@
           "removal_home_not_handed": "面板未確認其他應用程式已接管主畫面，因此未移除 Panel Assistant。請再試一次。如果再次出現這則訊息，請在面板上開啟 Android 設定，確認已啟用其他啟動器並將其設為主畫面應用程式，再試一次。",
           "removal_brightness_not_restored": "面板無法還原安裝 Panel Assistant 之前的亮度設定，因此未移除 Panel Assistant。請再試一次。如果再次出現這則訊息，請重新啟動面板，如果設有螢幕鎖定，請將面板解鎖，然後再試一次。",
           "removal_hand_back_unsupported": "這台面板上的 Panel Assistant 應用程式版本太舊，無法交還主畫面。未移除任何項目。請先更新應用程式，再試一次。",
-          "removal_session_required": "Wait for the panel to reconnect to Home Assistant, then try again. If it stays disconnected, restart the panel manually. If the panel is broken or gone, delete it from Panel Assistant in Home Assistant instead.",
+          "removal_session_required": "請等面板重新連上 Home Assistant 後再重試。如果一直無法連線，請手動重新啟動面板。如果面板已損壞或已不在，請改從 Home Assistant 中的 Panel Assistant 刪除這台面板。",
           "removal_app_unreachable": "面板上的 Panel Assistant 應用程式沒有回應，因此 Home Assistant 無法確認面板原有的主畫面和設定是否已還原。未移除任何項目。請在面板上開啟 Panel Assistant，然後再試一次。如果面板沒有回應，請重新啟動面板，如果設有螢幕鎖定，請將面板解鎖。",
           "removal_remove_failed": "面板已恢復原先的主畫面，但未能完全移除 Panel Assistant。請再試一次，即可完成剩餘的移除步驟。",
           "removal_webview_rollback_failed": "已從面板移除 Panel Assistant，但無法移除它安裝的 WebView 更新，或面板內建的 WebView 未恢復至可用狀態。請再試一次，系統會重新檢查面板並完成剩餘的作業。",
@@ -3445,7 +3445,7 @@
     },
     "entity_filter_not_converged": {
       "title": "{panel} 尚未接受所設定的實體篩選器",
-      "description": "The dashboard on {panel} can keep using its existing Home Assistant entity list, so this can wait if that list meets your needs.\n\nPanel Assistant has been unable to apply the same change to the entity list for at least 30 minutes.\n\n1. If something on the dashboard is missing or out of date, restart {panel}, and unlock it if it has a screen lock. Panel Assistant tries the change again when the panel reconnects.\n\n[Learn more]({learn_more_url})"
+      "description": "{panel} 上的儀表板可以繼續使用現有的 Home Assistant 實體清單。如果這份清單符合你的需求，可以稍後再處理。\n\nPanel Assistant 已有至少 30 分鐘無法將同一項變更套用至實體清單。\n\n1. 如果儀表板上的內容有遺漏或未更新，請重新啟動 {panel}，如果有螢幕鎖定，請解鎖。面板重新連線時，Panel Assistant 會再次嘗試套用這項變更。\n\n[瞭解更多]({learn_more_url})"
     },
     "dashboard_unfiltered": {
       "title": "{panel} 的儀表板正在顯示未篩選的實體",
@@ -3548,7 +3548,7 @@
         "step": {
           "init": {
             "title": "完成面板設定",
-            "description": "If the dashboard on {panel} is working, this can wait until you need one of the remaining setup features.\n\n1. Read [the Repairs help]({learn_more_url}).\n2. Choose the option to finish setup now to retry. To leave the panel as it is, choose to stop setup reminders. If you stop, Panel Assistant may still be unable to act as the home screen or lock the screen, and setup changes specific to this model may remain unapplied. Setup actions that were already sent may still take effect. Your next install or update runs the setup step again.\n\n[Learn more]({learn_more_url})",
+            "description": "如果 {panel} 上的儀表板運作正常，可以等到需要使用尚未設定完成的功能時再處理。\n\n1. 閱讀[修復說明]({learn_more_url})。\n2. 選擇「立即完成設定」即可重試。若要讓面板維持現狀，請選擇「不再詢問」。停止提醒後，Panel Assistant 可能仍無法作為主畫面或鎖定螢幕，這款機型專屬的設定變更也可能仍未套用。已送出的設定操作仍可能生效。下次安裝或更新時，系統會再次執行設定步驟。\n\n[瞭解更多]({learn_more_url})",
             "menu_options": {
               "confirm_setup": "立即完成設定",
               "stop_asking": "不再詢問",
@@ -3619,11 +3619,11 @@
           "panel_installing": "{panel} 上仍有安裝正在進行。請等安裝完成，如果這項修復事項仍未關閉，再次選取「傳送」。",
           "panel_update_unverified": "Home Assistant 無法驗證 {panel} 上的更新。請開啟 {panel} 的更新修復事項並依照指示操作。如果這項修復事項仍未關閉，請回到這裡再次選取「傳送」。",
           "panel_update_pending": "Home Assistant 正在等待驗證 {panel} 上的更新。請在面板上依照 Android 的安裝或授權提示完成操作。若更新未完成，請從 Home Assistant 的「更新」頁面重新安裝。之後若此修復項目仍未關閉，請回到這裡。",
-          "panel_connection_unavailable": "Home Assistant could not use the Android debugging connection it needs to finish setup on {panel}. Turn on network debugging (Android Debug Bridge) on the panel. If it has no such setting, as on a Meta Portal, plug it into the computer you are browsing on, then in Settings → Devices & services add Panel Assistant again and choose Install using USB on this computer. Then select Submit again. If it still fails, choose Ask the developer below.",
+          "panel_connection_unavailable": "Home Assistant 無法使用完成 {panel} 設定所需的 Android 偵錯連線。請在面板上開啟網路偵錯（Android Debug Bridge）。如果面板沒有這項設定（例如 Meta Portal），請將面板接到你目前用來瀏覽此頁面的電腦，然後前往「設定 → 裝置與服務」，重新新增 Panel Assistant，並選擇「在這部電腦上透過 USB 安裝」。接著再次選擇「提交」。如果仍然失敗，請選擇下方的「詢問開發者」。",
           "panel_approval": "{panel} 仍需要你的授權。請在面板旁再次選取「傳送」，並在面板畫面出現提示時核准 Home Assistant。",
           "panel_admin_unconfirmed": "Home Assistant 無法確認 Panel Assistant 是否為 {panel} 的裝置管理員。鎖定螢幕需要此權限。面板上沒有需要您核准的項目。請再次選取「傳送」。若仍失敗，請選取下方的「詢問開發者」。",
           "panel_home_pending": "{panel} 尚未確認使用哪個主畫面。如果 Android 顯示主畫面選擇器，請選取 Panel Assistant。等面板回到主畫面後，如果這項修復事項仍未關閉，再次選取「傳送」。",
-          "panel_portal_setup_incomplete": "Panel Assistant's Meta Portal setup is not in place on {panel}, so the Portal may refuse app updates or show Meta's screensaver over your dashboard. Make Panel Assistant the Portal's home screen: if the Portal asks which home app to use, select Panel Assistant. Then select Submit again. If it still fails, choose Ask the developer below.",
+          "panel_portal_setup_incomplete": "{panel} 尚未套用 Panel Assistant 的 Meta Portal 專屬設定，因此 Portal 可能會拒絕更新應用程式，或讓 Meta 的螢幕保護程式蓋住儀表板。請將 Panel Assistant 設為 Portal 的主畫面。如果 Portal 詢問要使用哪個主畫面應用程式，請選擇 Panel Assistant。接著再次選擇「提交」。如果仍然失敗，請選擇下方的「詢問開發者」。",
           "panel_setup_timeout": "Home Assistant 等待 {panel} 完成作業時已逾時。請查看面板是否還有設定或授權提示，再次選取「傳送」。",
           "panel_setup_failed": "Home Assistant 無法在 {panel} 上完成設定。請查看面板螢幕上是否有訊息，然後再次選取「傳送」。若仍失敗，請選取下方的「詢問開發者」。",
           "cannot_connect": "Home Assistant 未收到面板上 Panel Assistant 的回應。請確認面板已開機、Panel Assistant 正在面板上執行，而且防火牆沒有阻擋 Home Assistant 連線至該應用程式（通常使用連接埠 8888），然後再試一次。",
@@ -3633,10 +3633,10 @@
           "install_too_many_addresses": "這個名稱對應的位址太多，Home Assistant 無法判斷哪一個是面板的位址。請在路由器上確認只有這台面板使用這個名稱，然後再試一次。",
           "unsafe_install_target": "Home Assistant 使用 Android 偵錯橋接器時，只能連線至使用家用網路私有位址（例如 192.168.1.20）的面板。這台面板的位址或其名稱對應的某個位址並非私有位址。請確認面板已連上你的家用網路，且未透過 VPN 連線，然後再試一次。",
           "install_target_changed": "面板名稱目前對應的位址與剛才不同，因此 Home Assistant 已停止作業。請再試一次。如果問題持續發生，請重新啟動路由器後再試一次。",
-          "adb_unreachable": "Home Assistant could not reach the panel over the Android Debug Bridge (port 5555). Check that the panel is on and connected to your network, and that network debugging is on. On the panel, look for Network ADB in Panel Assistant's settings, under System (an advanced setting). If it is not there, look in Android's Developer options. Then try again. If you can plug the panel into the computer you are browsing on, install over USB instead.",
-          "adb_lease": "The panel app answered, but the panel cannot reach Home Assistant and the Android Debug Bridge is off. To fix this, restart the panel, unlock it if it has a screen lock, wait for it to start, then try again. If this message comes back and the panel is in Hardened mode, switch it back to Relaxed mode at the panel itself, turn on Network ADB in Panel Assistant's settings on the panel, then try again.",
-          "adb_lease_switch_now": "The panel app answered, but the Android Debug Bridge is off on this panel and the panel cannot reach Home Assistant. To get it back, turn on Network ADB in Panel Assistant's settings on the panel, under System (an advanced setting). The panel allows this now. If Keep ADB off is on there, this switches it off. Or let the panel reach Home Assistant again (its connection to Home Assistant's own port).",
-          "adb_lease_switch": "The panel app answered, but the panel cannot reach Home Assistant and the Android Debug Bridge is off. To fix this, restart the panel, unlock it if it has a screen lock, wait for it to start, then try again. If you would rather not restart it, wait a few minutes (about {minutes}), turn on Network ADB in Panel Assistant's settings on the panel, under System (an advanced setting), then try again.",
+          "adb_unreachable": "Home Assistant 無法透過 Android Debug Bridge（連接埠 5555）連線至面板。請確認面板已開機並連上你的網路，且已啟用網路偵錯。在面板上開啟 Panel Assistant 的設定，在「系統」下找到「網路 ADB」（進階設定）。如果找不到，請到 Android 的「開發人員選項」中查看。然後重試。如果可以將面板接到你目前用來瀏覽此頁面的電腦，請改用 USB 安裝。",
+          "adb_lease": "面板應用程式已有回應，但面板無法連線至 Home Assistant，且 Android Debug Bridge 已關閉。請重新啟動面板，如果有螢幕鎖定，請先解鎖，等面板啟動完成後再重試。如果此訊息再次出現，且面板處於強化模式（Hardened），請直接在面板上切回寬鬆模式（Relaxed），在面板上的 Panel Assistant 設定中啟用「網路 ADB」，然後重試。",
+          "adb_lease_switch_now": "面板應用程式已有回應，但這台面板的 Android Debug Bridge 已關閉，且面板無法連線至 Home Assistant。若要恢復連線，請在面板上的 Panel Assistant 設定中，啟用「系統」下的「網路 ADB」（進階設定）。面板目前允許這項操作。如果該處已啟用「保持 ADB 關閉」，此操作會將該選項關閉。你也可以讓面板重新連線至 Home Assistant（由面板連線至 Home Assistant 本身的連接埠）。",
+          "adb_lease_switch": "面板應用程式已有回應，但面板無法連線至 Home Assistant，且 Android Debug Bridge 已關閉。請重新啟動面板，如果有螢幕鎖定，請先解鎖，等面板啟動完成後再重試。如果不想重新啟動，請等待幾分鐘（約 {minutes} 分鐘），在面板上的 Panel Assistant 設定中，啟用「系統」下的「網路 ADB」（進階設定），然後重試。",
           "adb_still_unauthorized": "面板尚未授權 Home Assistant，或是沒有記住這項授權。請再試一次，等面板顯示要求時，先勾選「一律允許這部電腦」，再點選「允許」。",
           "adb_credential_error": "Home Assistant 無法讀取或儲存用來連線至面板的金鑰。問題出在 Home Assistant，面板本身沒有這個問題。請再試一次。如果仍然失敗，請確認 Home Assistant 有可用的儲存空間，重新啟動 Home Assistant，然後再試一次。",
           "retained_or_ambiguous": "Home Assistant 無法檢查此面板上的 Panel Assistant。面板上可能還留有先前安裝時的資料，也可能是面板的回應不明確。面板未做任何變更。請再試一次。如果再次出現這則訊息，請依照 {recovery_address} 上的步驟操作。請勿解除安裝 Panel Assistant，也不要重設面板。",
@@ -3659,7 +3659,7 @@
     },
     "panel_offline": {
       "title": "{panel} 已離線至少 24 小時",
-      "description": "Panel Assistant has not heard from {panel} for at least 24 hours.\n\n1. Check that the panel has power and a network connection.\n2. If it has both, restart the panel, and unlock it if it has a screen lock. This warning clears when the panel answers again.\n3. If the panel is broken, add the new one with **Add a panel on your network**. Home Assistant then asks whether it replaces {panel}.\n\n[Learn more]({learn_more_url})"
+      "description": "Panel Assistant 已至少 24 小時未收到 {panel} 的回應。\n\n1. 確認面板已接通電源並連上網路。\n2. 如果兩者都正常，請重新啟動面板。如有螢幕鎖定，請解鎖。面板恢復回應後，這則警告就會消失。\n3. 如果面板已損壞，請透過**新增區域網路上的面板**新增面板。Home Assistant 接著會詢問是否要用新面板替換 {panel}。\n\n[瞭解詳情]({learn_more_url})"
     },
     "managed_user_deleted": {
       "title": "{panel} 需要重新登入",
@@ -3667,7 +3667,7 @@
     },
     "sign_in_refused": {
       "title": "Home Assistant 拒絕了 {panel} 的登入要求",
-      "description": "The dashboard on {panel} cannot sign in, so sign the panel in again before you need it.\n\nHome Assistant no longer accepts the sign-in this panel holds. This happens when that sign-in was removed from the account, or when older settings were restored on the panel.\n\n1. Sign the panel in with the Home Assistant account you want it to use: follow the steps on the panel’s own screen.\n2. This Repair goes away once Home Assistant accepts the new sign-in.\n\n[Learn more]({learn_more_url})"
+      "description": "{panel} 上的儀表板無法登入，請在需要使用前讓面板重新登入。\n\nHome Assistant 不再接受這台面板儲存的登入憑證。這可能是因為該登入憑證已從帳號中移除，或是面板還原了較舊的設定。\n\n1. 依照面板螢幕上的步驟，使用您希望面板使用的 Home Assistant 帳號登入。\n2. Home Assistant 接受新的登入憑證後，這個修復項目就會消失。\n\n[瞭解詳情]({learn_more_url})"
     },
     "not_signed_in": {
       "title": "{panel} 尚未連線到 Home Assistant",
@@ -3718,7 +3718,7 @@
         "step": {
           "init": {
             "title": "解決面板錯誤",
-            "description": "The controls and sidebar page for {panel} are unavailable in Home Assistant, so fix the connection before you need those features.\n\nThe panel is signed in and trying to connect to {home_assistant}. Signing in again will not help.\n\n1. Make sure the panel is on its usual Wi-Fi or wired network. If {home_assistant} is the wrong address for this Home Assistant, open **Configure** on the panel’s own screen and change it.\n2. If a firewall or separate network stands between them, allow the panel to connect to Home Assistant at {host} on TCP port {port}.\n3. Wait for the panel to connect. This Repair then goes away.\n\n[Learn more]({learn_more_url})",
+            "description": "目前無法在 Home Assistant 中使用 {panel} 的控制項和側邊欄頁面，請在需要這些功能前修復連線。\n\n面板已登入，正在嘗試連線至 {home_assistant}。重新登入無法解決問題。\n\n1. 確認面板已連上平常使用的 Wi-Fi 或有線網路。如果 {home_assistant} 不是這個 Home Assistant 的正確位址，請在面板螢幕上開啟**設定**並修改位址。\n2. 如果兩者之間有防火牆或位於不同網路，請允許面板透過 TCP 連接埠 {port} 連線至位於 {host} 的 Home Assistant。\n3. 等待面板連線。連線後，這個修復項目就會消失。\n\n[瞭解詳情]({learn_more_url})",
             "menu_options": {
               "support": "詢問開發者",
               "ignore": "忽略"
@@ -3757,7 +3757,7 @@
     },
     "tls_1_3_app_update_required": {
       "title": "{panel} 需要更新應用程式才能連線至 Home Assistant",
-      "description": "The controls and sidebar page for {panel} are unavailable in Home Assistant until the panel app is updated.\n\n{panel} runs Android 8 or 9 and cannot connect to {home_assistant}, which requires TLS 1.3.\n\n1. Open this panel’s **Configure** menu in Home Assistant and choose **Ask the developer** for help with this update.\n2. Wait for the updated panel to reconnect. This Repair then goes away.\n\n[Learn more]({learn_more_url})"
+      "description": "更新面板應用程式前，無法在 Home Assistant 中使用 {panel} 的控制項和側邊欄頁面。\n\n{panel} 執行的是 Android 8 或 9，無法連線至要求使用 TLS 1.3 的 {home_assistant}。\n\n1. 在 Home Assistant 中開啟這台面板的**設定**選單，選擇**詢問開發者**，以取得這次更新的相關協助。\n2. 等待更新後的面板重新連線。連線後，這個修復項目就會消失。\n\n[瞭解詳情]({learn_more_url})"
     },
     "ha_certificate_untrusted": {
       "title": "{panel} 不信任 Home Assistant 的憑證",
@@ -3765,11 +3765,11 @@
     },
     "ha_certificate_untrusted_owner": {
       "title": "{panel} 不信任 Home Assistant 的憑證",
-      "description": "Until this is fixed, the controls and sidebar page for {panel} are unavailable in Home Assistant, and its dashboard may not load.\n\nThe panel is signed in, but it cannot verify Home Assistant’s secure connection certificate. Panel Assistant could not fix this automatically.\n\n1. Check that the panel’s date and time are right, that its app is up to date, that the Home Assistant address under **Configure** on the panel’s own screen is correct, and that the certificate has not expired.\n2. If a reverse proxy serves the certificate, give it one the panel already trusts.\n3. This Repair clears when the panel reconnects. If it does not, choose **Ask the developer** in this panel’s **Configure** menu.\n\n[Learn more]({learn_more_url})"
+      "description": "問題修復前，無法在 Home Assistant 中使用 {panel} 的控制項和側邊欄頁面，面板的儀表板也可能無法載入。\n\n面板已登入，但無法驗證 Home Assistant 的安全連線憑證。Panel Assistant 無法自動修復這個問題。\n\n1. 確認面板的日期和時間正確、應用程式已更新至最新版本、面板螢幕上**設定**中的 Home Assistant 位址正確，且憑證尚未過期。\n2. 如果憑證由反向代理伺服器提供，請將伺服器的憑證換成面板已信任的憑證。\n3. 面板重新連線後，這個修復項目就會消失。如果仍未消失，請在這台面板的**設定**選單中選擇**詢問開發者**。\n\n[瞭解詳情]({learn_more_url})"
     },
     "remove_previous_apps": {
       "title": "移除 {panel} 原有設定中的應用程式",
-      "description": "You can keep using Panel Assistant on {panel} and remove the apps from the previous setup whenever you are ready.\n\n{panel} still has apps from the setup it used before Panel Assistant: {apps}. If one of them was the panel’s home screen before, keep it if you may want to remove Panel Assistant later: removal needs it.\n\nTo remove:\n1. Open the panel's [Install page]({panel_install}) and uninstall each app there. The panel asks you to confirm each one. Panel Assistant stays installed.\n2. This Repair goes away the next time the panel connects to Home Assistant.\n\nTo keep the apps, ignore this Repair."
+      "description": "您可以繼續在 {panel} 上使用 Panel Assistant，等準備好後再移除先前設定所用的應用程式。\n\n{panel} 仍保留使用 Panel Assistant 前的應用程式：{apps}。如果其中一個應用程式曾是面板的主畫面，而您日後可能想移除 Panel Assistant，請保留該應用程式，因為移除時會需要它。\n\n移除方式：\n1. 開啟面板的[安裝頁面]({panel_install})，逐一解除安裝這些應用程式。面板會要求您逐一確認。Panel Assistant 會保留在面板上。\n2. 面板下次連線至 Home Assistant 時，這個修復項目就會消失。\n\n如要保留這些應用程式，請忽略這個修復項目。"
     },
     "renderer_below_floor": {
       "title": "{panel} 會收到 Home Assistant 的舊版儀表板",
@@ -3865,10 +3865,10 @@
           "install_too_many_addresses": "這個名稱對應的位址太多，Home Assistant 無法判斷哪一個是面板的位址。請在路由器上確認只有這台面板使用這個名稱，然後再試一次。",
           "unsafe_install_target": "Home Assistant 使用 Android 偵錯橋接器時，只能連線至使用家用網路私有位址（例如 192.168.1.20）的面板。這台面板的位址或其名稱對應的某個位址並非私有位址。請確認面板已連上你的家用網路，且未透過 VPN 連線，然後再試一次。",
           "install_target_changed": "面板名稱目前對應的位址與剛才不同，因此 Home Assistant 已停止作業。請再試一次。如果問題持續發生，請重新啟動路由器後再試一次。",
-          "adb_unreachable": "Home Assistant could not reach the panel over the Android Debug Bridge (port 5555). Check that the panel is on and connected to your network, and that network debugging is on. On the panel, look for Network ADB in Panel Assistant's settings, under System (an advanced setting). If it is not there, look in Android's Developer options. Then try again. If you can plug the panel into the computer you are browsing on, install over USB instead.",
-          "adb_lease": "The panel app answered, but the panel cannot reach Home Assistant and the Android Debug Bridge is off. To fix this, restart the panel, unlock it if it has a screen lock, wait for it to start, then try again. If this message comes back and the panel is in Hardened mode, switch it back to Relaxed mode at the panel itself, turn on Network ADB in Panel Assistant's settings on the panel, then try again.",
-          "adb_lease_switch_now": "The panel app answered, but the Android Debug Bridge is off on this panel and the panel cannot reach Home Assistant. To get it back, turn on Network ADB in Panel Assistant's settings on the panel, under System (an advanced setting). The panel allows this now. If Keep ADB off is on there, this switches it off. Or let the panel reach Home Assistant again (its connection to Home Assistant's own port).",
-          "adb_lease_switch": "The panel app answered, but the panel cannot reach Home Assistant and the Android Debug Bridge is off. To fix this, restart the panel, unlock it if it has a screen lock, wait for it to start, then try again. If you would rather not restart it, wait a few minutes (about {minutes}), turn on Network ADB in Panel Assistant's settings on the panel, under System (an advanced setting), then try again.",
+          "adb_unreachable": "Home Assistant 無法透過 Android Debug Bridge（連接埠 5555）連線至面板。請確認面板已開機並連上你的網路，且已啟用網路偵錯。在面板上開啟 Panel Assistant 的設定，在「系統」下找到「網路 ADB」（進階設定）。如果找不到，請到 Android 的「開發人員選項」中查看。然後重試。如果可以將面板接到你目前用來瀏覽此頁面的電腦，請改用 USB 安裝。",
+          "adb_lease": "面板應用程式已有回應，但面板無法連線至 Home Assistant，且 Android Debug Bridge 已關閉。請重新啟動面板，如果有螢幕鎖定，請先解鎖，等面板啟動完成後再重試。如果此訊息再次出現，且面板處於強化模式（Hardened），請直接在面板上切回寬鬆模式（Relaxed），在面板上的 Panel Assistant 設定中啟用「網路 ADB」，然後重試。",
+          "adb_lease_switch_now": "面板應用程式已有回應，但這台面板的 Android Debug Bridge 已關閉，且面板無法連線至 Home Assistant。若要恢復連線，請在面板上的 Panel Assistant 設定中，啟用「系統」下的「網路 ADB」（進階設定）。面板目前允許這項操作。如果該處已啟用「保持 ADB 關閉」，此操作會將該選項關閉。你也可以讓面板重新連線至 Home Assistant（由面板連線至 Home Assistant 本身的連接埠）。",
+          "adb_lease_switch": "面板應用程式已有回應，但面板無法連線至 Home Assistant，且 Android Debug Bridge 已關閉。請重新啟動面板，如果有螢幕鎖定，請先解鎖，等面板啟動完成後再重試。如果不想重新啟動，請等待幾分鐘（約 {minutes} 分鐘），在面板上的 Panel Assistant 設定中，啟用「系統」下的「網路 ADB」（進階設定），然後重試。",
           "adb_still_unauthorized": "面板尚未授權 Home Assistant，或是沒有記住這項授權。請再試一次，等面板顯示要求時，先勾選「一律允許這部電腦」，再點選「允許」。",
           "adb_credential_error": "Home Assistant 無法讀取或儲存用來連線至面板的金鑰。問題出在 Home Assistant，面板本身沒有這個問題。請再試一次。如果仍然失敗，請確認 Home Assistant 有可用的儲存空間，重新啟動 Home Assistant，然後再試一次。",
           "retained_or_ambiguous": "Home Assistant 無法檢查此面板上的 Panel Assistant。面板上可能還留有先前安裝時的資料，也可能是面板的回應不明確。面板未做任何變更。請再試一次。如果再次出現這則訊息，請依照 {recovery_address} 上的步驟操作。請勿解除安裝 Panel Assistant，也不要重設面板。",
@@ -3946,7 +3946,7 @@
       },
       "onboarding_check": {
         "title": "完成此面板的設定",
-        "description": "Make sure the panel is on, then finish any steps left on its [setup page]({setup_url}). Open the page from a device on the same network as the panel, or use the panel's own screen.\n\nIf setup is already finished, open settings on the panel and select Home Assistant connection. Check the Home Assistant address, then sign in again.\n\nSelect Done to check again; this then carries on by itself once the panel connects.",
+        "description": "確認面板已開機，然後完成[設定頁面]({setup_url})上剩餘的步驟。請使用與面板位於同一網路的裝置開啟該頁面，或直接使用面板螢幕。\n\n如果已完成設定，請在面板上開啟設定，選擇「Home Assistant 連線」。確認 Home Assistant 位址後，重新登入。\n\n選擇「完成」以再次檢查。面板連線後，流程就會自動繼續。",
         "submit": "完成"
       },
       "support": {
@@ -4022,10 +4022,10 @@
       "install_too_many_addresses": "這個名稱對應的位址太多，Home Assistant 無法判斷哪一個是面板的位址。請在路由器上確認只有這台面板使用這個名稱，然後再試一次。",
       "unsafe_install_target": "Home Assistant 使用 Android 偵錯橋接器時，只能連線至使用家用網路私有位址（例如 192.168.1.20）的面板。這台面板的位址或其名稱對應的某個位址並非私有位址。請確認面板已連上你的家用網路，且未透過 VPN 連線，然後再試一次。",
       "install_target_changed": "面板名稱目前對應的位址與剛才不同，因此 Home Assistant 已停止作業。請再試一次。如果問題持續發生，請重新啟動路由器後再試一次。",
-      "adb_unreachable": "Home Assistant could not reach the panel over the Android Debug Bridge (port 5555). Check that the panel is on and connected to your network, and that network debugging is on. On the panel, look for Network ADB in Panel Assistant's settings, under System (an advanced setting). If it is not there, look in Android's Developer options. Then try again. If you can plug the panel into the computer you are browsing on, install over USB instead.",
-      "adb_lease": "The panel app answered, but the panel cannot reach Home Assistant and the Android Debug Bridge is off. To fix this, restart the panel, unlock it if it has a screen lock, wait for it to start, then try again. If this message comes back and the panel is in Hardened mode, switch it back to Relaxed mode at the panel itself, turn on Network ADB in Panel Assistant's settings on the panel, then try again.",
-      "adb_lease_switch_now": "The panel app answered, but the Android Debug Bridge is off on this panel and the panel cannot reach Home Assistant. To get it back, turn on Network ADB in Panel Assistant's settings on the panel, under System (an advanced setting). The panel allows this now. If Keep ADB off is on there, this switches it off. Or let the panel reach Home Assistant again (its connection to Home Assistant's own port).",
-      "adb_lease_switch": "The panel app answered, but the panel cannot reach Home Assistant and the Android Debug Bridge is off. To fix this, restart the panel, unlock it if it has a screen lock, wait for it to start, then try again. If you would rather not restart it, wait a few minutes (about {minutes}), turn on Network ADB in Panel Assistant's settings on the panel, under System (an advanced setting), then try again.",
+      "adb_unreachable": "Home Assistant 無法透過 Android Debug Bridge（連接埠 5555）連線至面板。請確認面板已開機並連上你的網路，且已啟用網路偵錯。在面板上開啟 Panel Assistant 的設定，在「系統」下找到「網路 ADB」（進階設定）。如果找不到，請到 Android 的「開發人員選項」中查看。然後重試。如果可以將面板接到你目前用來瀏覽此頁面的電腦，請改用 USB 安裝。",
+      "adb_lease": "面板應用程式已有回應，但面板無法連線至 Home Assistant，且 Android Debug Bridge 已關閉。請重新啟動面板，如果有螢幕鎖定，請先解鎖，等面板啟動完成後再重試。如果此訊息再次出現，且面板處於強化模式（Hardened），請直接在面板上切回寬鬆模式（Relaxed），在面板上的 Panel Assistant 設定中啟用「網路 ADB」，然後重試。",
+      "adb_lease_switch_now": "面板應用程式已有回應，但這台面板的 Android Debug Bridge 已關閉，且面板無法連線至 Home Assistant。若要恢復連線，請在面板上的 Panel Assistant 設定中，啟用「系統」下的「網路 ADB」（進階設定）。面板目前允許這項操作。如果該處已啟用「保持 ADB 關閉」，此操作會將該選項關閉。你也可以讓面板重新連線至 Home Assistant（由面板連線至 Home Assistant 本身的連接埠）。",
+      "adb_lease_switch": "面板應用程式已有回應，但面板無法連線至 Home Assistant，且 Android Debug Bridge 已關閉。請重新啟動面板，如果有螢幕鎖定，請先解鎖，等面板啟動完成後再重試。如果不想重新啟動，請等待幾分鐘（約 {minutes} 分鐘），在面板上的 Panel Assistant 設定中，啟用「系統」下的「網路 ADB」（進階設定），然後重試。",
       "adb_still_unauthorized": "面板尚未授權 Home Assistant，或是沒有記住這項授權。請再試一次，等面板顯示要求時，先勾選「一律允許這部電腦」，再點選「允許」。",
       "adb_credential_error": "Home Assistant 無法讀取或儲存用來連線至面板的金鑰。問題出在 Home Assistant，面板本身沒有這個問題。請再試一次。如果仍然失敗，請確認 Home Assistant 有可用的儲存空間，重新啟動 Home Assistant，然後再試一次。",
       "retained_or_ambiguous": "Home Assistant 無法檢查此面板上的 Panel Assistant。面板上可能還留有先前安裝時的資料，也可能是面板的回應不明確。面板未做任何變更。請再試一次。如果再次出現這則訊息，請依照 {recovery_address} 上的步驟操作。請勿解除安裝 Panel Assistant，也不要重設面板。",
@@ -4033,9 +4033,9 @@
       "panel_identity_changed": "Home Assistant 無法確認此位址上的裝置是否仍為這台面板。請在路由器的已連線裝置清單中，確認面板的位址是否仍與 Panel Assistant 顯示的位址相同。若位址已變更，請使用目前的位址重新加入面板，然後再試一次。若位址相同，請在此面板的「設定」選單中選取「詢問開發者」。",
       "removal_busy": "另一項操作正在變更此面板。未移除任何項目，請等該操作完成後再試一次。",
       "removal_adb_unreachable": "Home Assistant 無法透過 Android 偵錯橋接器（連接埠 5555）連線至面板。未移除任何項目。請確認面板已開機並連上你的網路，且已開啟網路偵錯。請在面板上開啟 Panel Assistant 的設定，在「系統」下尋找進階設定「網路 ADB」。如果找不到，請到 Android 的「開發人員選項」中尋找。然後再試一次。",
-      "removal_adb_lease": "Nothing was removed. The panel app answered, but the panel cannot reach Home Assistant and the Android Debug Bridge is off. To fix this, restart the panel, unlock it if it has a screen lock, wait for it to start, then try again. If this message comes back and the panel is in Hardened mode, switch it back to Relaxed mode at the panel itself, turn on Network ADB in Panel Assistant's settings on the panel, then try again.",
-      "removal_adb_lease_switch_now": "Nothing was removed. The panel app answered, but the Android Debug Bridge is off on this panel and the panel cannot reach Home Assistant. To get it back, turn on Network ADB in Panel Assistant's settings on the panel, under System (an advanced setting). The panel allows this now. If Keep ADB off is on there, this switches it off. Then try again. Or let the panel reach Home Assistant again (its connection to Home Assistant's own port), then try again; nothing else is needed.",
-      "removal_adb_lease_switch": "Nothing was removed. The panel app answered, but the panel cannot reach Home Assistant and the Android Debug Bridge is off. To fix this, restart the panel, unlock it if it has a screen lock, wait for it to start, then try again. If you would rather not restart it, wait a few minutes (about {minutes}), turn on Network ADB in Panel Assistant's settings on the panel, under System (an advanced setting), then try again.",
+      "removal_adb_lease": "未移除任何項目。面板應用程式有回應，但面板無法連上 Home Assistant，且 Android Debug Bridge 已關閉。請重新啟動面板，如果有螢幕鎖定，請先解鎖，等面板啟動完成後再重試。如果這則訊息再次出現，且面板處於強化模式，請直接在面板上切回寬鬆模式，在面板的 Panel Assistant 設定中開啟「網路 ADB」，然後重試。",
+      "removal_adb_lease_switch_now": "未移除任何項目。面板應用程式有回應，但這台面板的 Android Debug Bridge 已關閉，且面板無法連上 Home Assistant。若要恢復連線，請在面板的 Panel Assistant 設定中，前往「系統」並開啟「網路 ADB」（進階設定）。面板目前允許這項操作。如果該處已開啟「保持 ADB 關閉」，這項操作會將其關閉。然後重試。你也可以讓面板重新連上 Home Assistant（連到 Home Assistant 本身的連接埠），然後重試，無須其他操作。",
+      "removal_adb_lease_switch": "未移除任何項目。面板應用程式有回應，但面板無法連上 Home Assistant，且 Android Debug Bridge 已關閉。請重新啟動面板，如果有螢幕鎖定，請先解鎖，等面板啟動完成後再重試。如果不想重新啟動，請等幾分鐘（約 {minutes} 分鐘），在面板的 Panel Assistant 設定中，前往「系統」並開啟「網路 ADB」（進階設定），然後重試。",
       "removal_adb_authorization": "面板尚未授權這個 Home Assistant 執行個體使用 Android 偵錯橋接器。未移除任何項目。請先選擇「允許更新」，再試一次。",
       "removal_adb_authorization_unavailable": "面板尚未授權這個 Home Assistant 執行個體使用 Android 偵錯橋接器。未移除任何項目。請確認面板已開機而且有回應，再試一次。",
       "removal_panel_changed": "Home Assistant 無法確認此位址上的裝置是否仍為這台面板。未移除任何項目。請在路由器的已連線裝置清單中，確認面板的位址是否仍與 Panel Assistant 顯示的位址相同。若位址已變更，請使用目前的位址重新加入面板，然後再試一次。若位址相同，請在此面板的「設定」選單中選取「詢問開發者」。",
@@ -4048,7 +4048,7 @@
       "removal_home_not_handed": "面板未確認其他應用程式已接管主畫面，因此未移除 Panel Assistant。請再試一次。如果再次出現這則訊息，請在面板上開啟 Android 設定，確認已啟用其他啟動器並將其設為主畫面應用程式，再試一次。",
       "removal_brightness_not_restored": "面板無法還原安裝 Panel Assistant 之前的亮度設定，因此未移除 Panel Assistant。請再試一次。如果再次出現這則訊息，請重新啟動面板，如果設有螢幕鎖定，請將面板解鎖，然後再試一次。",
       "removal_hand_back_unsupported": "此面板上的 Panel Assistant 版本太舊，無法交還主畫面。未移除任何項目。請先更新應用程式，再試一次。",
-      "removal_session_required": "Wait for the panel to reconnect to Home Assistant, then try again. If it stays disconnected, restart the panel manually. If the panel is broken or gone, delete it from Panel Assistant in Home Assistant instead.",
+      "removal_session_required": "請等面板重新連上 Home Assistant 後再重試。如果一直無法連線，請手動重新啟動面板。如果面板已損壞或已不在，請改從 Home Assistant 中的 Panel Assistant 刪除這台面板。",
       "removal_app_unreachable": "面板上的 Panel Assistant 應用程式沒有回應，因此 Home Assistant 無法確認面板原有的主畫面和設定是否已還原。未移除任何項目。請在面板上開啟 Panel Assistant，然後再試一次。如果面板沒有回應，請重新啟動面板，如果設有螢幕鎖定，請將面板解鎖。",
       "removal_remove_failed": "面板已恢復原先的主畫面，但未能完全移除 Panel Assistant。請再試一次，即可完成剩餘的移除步驟。",
       "removal_webview_rollback_failed": "已從面板移除 Panel Assistant，但無法移除它安裝的 WebView 更新，或面板內建的 WebView 未恢復至可用狀態。請再試一次，系統會重新檢查面板並完成剩餘的作業。",
@@ -4071,7 +4071,7 @@
       "removed_entry_deleted": "已移除 Panel Assistant，並已從 Home Assistant 刪除面板。",
       "panel_connected": "面板已完成設定並連線至 Home Assistant。",
       "replacement_undone": "舊面板已重新成為 {panel}。若要繼續使用另一台面板，請將它加入 Panel Assistant。",
-      "replacement_changed": "This replacement cannot be undone now, so nothing was changed. If you added the old panel again as an extra panel, delete that one from Panel Assistant in Home Assistant, then try again.",
+      "replacement_changed": "目前無法復原這次面板替換，因此未做任何變更。如果您已將舊面板重新新增為額外的面板，請先在 Home Assistant 的 Panel Assistant 中刪除那台舊面板，然後重試。",
       "local_https_core_ssl": "Home Assistant 已透過自己的連接埠提供 HTTPS 服務，因此 Panel Assistant 不需要獨立的本機 HTTPS 監聽服務。Home Assistant 本身的 HTTPS 設定未變更。"
     },
     "progress": {
