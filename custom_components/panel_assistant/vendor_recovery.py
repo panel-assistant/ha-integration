@@ -696,7 +696,11 @@ class VendorRecovery:
         if self._task is not None and not self._task.done():
             self._task.cancel()
         self._task = self._coordinator.hass.async_create_task(
-            work, "Shelly dashboard recovery"
+            work,
+            "Shelly dashboard recovery",
+            # A session opens before its hello is answered, and the app drops
+            # what it is asked until then.
+            eager_start=False,
         )
 
     def close(self) -> None:

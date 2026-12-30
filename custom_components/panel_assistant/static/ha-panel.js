@@ -9881,13 +9881,13 @@ var T = `${p}${m}
 `, E = /* @__PURE__ */ new Set(["marketplace", "hacs"]), D = /\/panel_assistant\/icon\.png(?:[?#]|$)/, O = /^[0-9A-Za-z.+-]{1,32}$/, k = 5, A = 200, j = {
 	update: "M12,20C7.59,20 4,16.41 4,12C4,7.59 7.59,4 12,4C16.41,4 20,7.59 20,12C20,16.41 16.41,20 12,20M12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22M11,10.83V16H13V10.83L15.59,13.41L17,12L12,7L7,12L8.41,13.41L11,10.83Z",
 	restart: "M12,4C14.1,4 16.1,4.8 17.6,6.3C20.7,9.4 20.7,14.5 17.6,17.6C15.8,19.5 13.3,20.2 10.9,19.9L11.4,17.9C13.1,18.1 14.9,17.5 16.2,16.2C18.5,13.9 18.5,10.1 16.2,7.7C15.1,6.6 13.5,6 12,6V10.6L7,5.6L12,0.6V4M6.3,17.6C3.7,15 3.3,11 5.1,7.9L6.6,9.4C5.5,11.6 5.9,14.4 7.8,16.2C8.3,16.7 8.9,17.1 9.6,17.4L9,19.4C8,19 7.1,18.4 6.3,17.6Z"
-}, ee = "\n      #update{position:relative;flex-shrink:0;display:inline-flex}\n      #update-button{position:relative;width:40px;height:40px;min-height:40px;border-radius:50%}\n      #update-button:focus-visible{outline:2px solid currentColor;outline-offset:-2px}\n      #update-dot{pointer-events:none;position:absolute;top:6px;inset-inline-end:6px;width:8px;height:8px;box-sizing:content-box;background:var(--accent-color,#ff9800);border-radius:50%;border:2px solid var(--app-header-background-color,var(--primary-color,#03a9f4));box-shadow:inset 0 0 0 1px currentColor}\n      #update-pop{position:absolute;z-index:3;top:100%;inset-inline-start:0;width:340px;max-width:calc(100vw - 32px);box-sizing:border-box;padding:16px;display:flex;flex-direction:column;gap:8px;background:var(--card-background-color,#fff);color:var(--primary-text-color,#212121);border-radius:8px;box-shadow:0 2px 4px -1px rgba(0,0,0,.2),0 4px 5px rgba(0,0,0,.14),0 1px 10px rgba(0,0,0,.12);font-size:.875rem;line-height:1.45}\n      #update-pop p,#update-pop ul{margin:0}\n      #update-title{font-size:1rem;font-weight:500;overflow-wrap:anywhere}\n      #update-detail{color:var(--secondary-text-color,#727272);overflow-wrap:anywhere}\n      #update-prerelease{color:var(--secondary-text-color,#727272);overflow-wrap:anywhere}\n      #update-notes{padding-inline-start:18px;overflow-wrap:anywhere}\n      #update-actions,#update-confirm{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px;margin-top:4px}\n      #update-pop a{color:var(--accent);min-height:36px;display:inline-flex;align-items:center;padding:0 4px;margin-inline-end:auto}\n      #update-pop .pbtn{min-height:36px;padding:0 14px;white-space:nowrap}\n      #update-pop .pbtn,#update-pop a{font-size:.875rem}\n      [data-narrow] #update-pop{position:fixed;top:56px;inset-inline:16px;width:auto;max-width:none}\n      /* A press on the panel's page reaches this window, and so closes the card, only if the frame does not take it. */\n      [data-update-open] iframe{pointer-events:none}", M = "<span id=\"update\" hidden><button id=\"update-button\" type=\"button\" aria-haspopup=\"dialog\" aria-expanded=\"false\" aria-controls=\"update-pop\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path id=\"update-icon\"/></svg><span id=\"update-dot\"></span></button><div id=\"update-pop\" role=\"dialog\" aria-labelledby=\"update-title\" hidden><p id=\"update-title\"></p><p id=\"update-detail\" role=\"status\"></p><ul id=\"update-notes\"></ul><div id=\"update-store\" hidden><p id=\"update-prerelease\"></p><a id=\"update-store-link\"></a></div><div id=\"update-actions\"><a id=\"update-link\" target=\"_blank\" rel=\"noopener\"></a><a id=\"update-discuss\" target=\"_blank\" rel=\"noopener\"></a><button id=\"update-action\" class=\"pbtn primary\" type=\"button\"></button></div><div id=\"update-confirm\" hidden><button id=\"update-cancel\" class=\"pbtn\" type=\"button\"></button><button id=\"update-restart\" class=\"pbtn primary\" type=\"button\"></button></div></div></span>", te = (e) => typeof e == "string" && O.test(e) ? e : null, ne = (e) => typeof e == "string" ? e.replace(/^v(?=\d)/, "") : e, re = (e) => Number.isSafeInteger(e) && e >= 0 ? e : null;
+}, ee = "\n      #update{position:relative;flex-shrink:0;display:inline-flex}\n      #update-button{position:relative;width:40px;height:40px;min-height:40px;border-radius:50%}\n      #update-button:focus-visible{outline:2px solid currentColor;outline-offset:-2px}\n      #update-dot{pointer-events:none;position:absolute;top:6px;inset-inline-end:6px;width:8px;height:8px;box-sizing:content-box;background:var(--accent-color,#ff9800);border-radius:50%;border:2px solid var(--app-header-background-color,var(--primary-color,#03a9f4));box-shadow:inset 0 0 0 1px currentColor}\n      #update-pop{position:absolute;z-index:3;top:100%;inset-inline-start:0;width:340px;max-width:calc(100vw - 32px);box-sizing:border-box;padding:16px;display:flex;flex-direction:column;gap:8px;background:var(--card-background-color,#fff);color:var(--primary-text-color,#212121);border-radius:8px;box-shadow:0 2px 4px -1px rgba(0,0,0,.2),0 4px 5px rgba(0,0,0,.14),0 1px 10px rgba(0,0,0,.12);font-size:.875rem;line-height:1.45}\n      #update-pop p,#update-pop ul{margin:0}\n      #update-title{font-size:1rem;font-weight:500;overflow-wrap:anywhere}\n      #update-detail{color:var(--secondary-text-color,#727272);overflow-wrap:anywhere}\n      #update-prerelease{color:var(--secondary-text-color,#727272);overflow-wrap:anywhere}\n      #update-notes{padding-inline-start:18px;overflow-wrap:anywhere}\n      #update-actions,#update-confirm{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px;margin-top:4px}\n      #update-pop a{color:var(--accent);min-height:36px;display:inline-flex;align-items:center;padding:0 4px;margin-inline-end:auto}\n      #update-pop .pbtn{min-height:36px;padding:0 14px;white-space:nowrap}\n      #update-pop .pbtn,#update-pop a{font-size:.875rem}\n      [data-narrow] #update-pop{position:fixed;top:56px;inset-inline:16px;width:auto;max-width:none}\n      /* A press on the panel's page reaches this window, and so closes the card, only if the frame does not take it. */\n      [data-update-open] iframe{pointer-events:none}", te = "<span id=\"update\" hidden><button id=\"update-button\" type=\"button\" aria-haspopup=\"dialog\" aria-expanded=\"false\" aria-controls=\"update-pop\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path id=\"update-icon\"/></svg><span id=\"update-dot\"></span></button><div id=\"update-pop\" role=\"dialog\" aria-labelledby=\"update-title\" hidden><p id=\"update-title\"></p><p id=\"update-detail\" role=\"status\"></p><ul id=\"update-notes\"></ul><div id=\"update-store\" hidden><p id=\"update-prerelease\"></p><a id=\"update-store-link\"></a></div><div id=\"update-actions\"><a id=\"update-link\" target=\"_blank\" rel=\"noopener\"></a><a id=\"update-discuss\" target=\"_blank\" rel=\"noopener\"></a><button id=\"update-action\" class=\"pbtn primary\" type=\"button\"></button></div><div id=\"update-confirm\" hidden><button id=\"update-cancel\" class=\"pbtn\" type=\"button\"></button><button id=\"update-restart\" class=\"pbtn primary\" type=\"button\"></button></div></div></span>", M = (e) => typeof e == "string" && O.test(e) ? e : null, ne = (e) => typeof e == "string" ? e.replace(/^v(?=\d)/, "") : e, re = (e) => Number.isSafeInteger(e) && e >= 0 ? e : null;
 function ie(e) {
 	if (!e || typeof e != "object") return null;
 	let t = {
-		loadedVersion: te(e.loaded_version),
+		loadedVersion: M(e.loaded_version),
 		loadedBuild: re(e.loaded_build),
-		installedVersion: te(e.installed_version),
+		installedVersion: M(e.installed_version),
 		installedBuild: re(e.installed_build)
 	};
 	return Object.values(t).every((e) => e !== null) ? t : null;
@@ -9906,7 +9906,7 @@ function oe(e, t = ae(e), n) {
 function se(e, t, n) {
 	let r = t ? e?.states?.[t] : null;
 	if (r?.state !== "on") return null;
-	let i = r.attributes ?? {}, a = te(i.latest_version), o = te(i.installed_version);
+	let i = r.attributes ?? {}, a = M(i.latest_version), o = M(i.installed_version);
 	return !a || !o || ne(o) !== ne(n) ? null : {
 		entityId: t,
 		latest: a,
@@ -13603,8 +13603,8 @@ var Jn = class {
 		}), j.addEventListener("change", (e) => {
 			this.#p = !1, this.#j(Number(e?.target?.value ?? j.value));
 		});
-		let M = J("div", "ov-btns"), te = J("button", "pbtn");
-		te.setAttribute("type", "button"), te.addEventListener("click", () => this.#A());
+		let te = J("div", "ov-btns"), M = J("button", "pbtn");
+		M.setAttribute("type", "button"), M.addEventListener("click", () => this.#A());
 		for (let e of En) {
 			let t = J("button", e === "reboot" ? "pbtn danger ov-reboot" : "pbtn");
 			t.setAttribute("type", "button"), t.setAttribute("data-control", e), t.addEventListener("click", () => this.#k(e)), this.#i.set(e, t);
@@ -13612,7 +13612,7 @@ var Jn = class {
 		let ne = J("p", "ov-why"), re = J("p", "ov-error");
 		re.setAttribute("role", "alert");
 		let ie = J("span", "ov-live");
-		ie.setAttribute("role", "status"), E.append(D, M, ne, re, ie);
+		ie.setAttribute("role", "status"), E.append(D, te, ne, re, ie);
 		let ae = J("div", "ov-top"), oe = J("div");
 		oe.append(o, f), ae.append(s, oe), n.append(r, l, ae, m, v, w, E), this.element = n, this.#r = {
 			renderer: m,
@@ -13639,8 +13639,8 @@ var Jn = class {
 			toggle: A,
 			range: j,
 			pct: ee,
-			buttons: M,
-			cancel: te,
+			buttons: te,
+			cancel: M,
 			why: ne,
 			error: re,
 			live: ie
@@ -16539,7 +16539,7 @@ var ea = 0, ta = () => `panel-assistant-${++ea}`, na = class extends HTMLElement
     </style><div class="root" id="root"><header>
       <button id="menu" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3,6H21V8H3V6M3,11H21V13H3V11M3,16H21V18H3V16Z"/></svg><span id="dot"></span></button>
       <img id="icon" src="${y}" alt="">
-      <h1 id="title" data-message="title"></h1><span id="version"></span>${M}
+      <h1 id="title" data-message="title"></h1><span id="version"></span>${te}
       <label id="picker"><span data-message="choosePanel"></span><select id="panels"></select></label>
       <button id="overflow" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="more"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12,16A2,2 0 0,1 14,18A2,2 0 0,1 12,20A2,2 0 0,1 10,18A2,2 0 0,1 12,16M12,10A2,2 0 0,1 14,12A2,2 0 0,1 12,14A2,2 0 0,1 10,12A2,2 0 0,1 12,10M12,4A2,2 0 0,1 14,6A2,2 0 0,1 12,8A2,2 0 0,1 10,6A2,2 0 0,1 12,4Z"/></svg></button>
       <div id="backdrop"></div>
@@ -17164,7 +17164,7 @@ function Ja(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 	let c, l, u = new Promise((e, t) => {
 		c = e, l = t;
 	}), d = new AbortController(), f = !1, p, m, h, g, _ = !1, v = !1, y, b, x, S, C, w = !1, T = !1, E = (e) => {
-		clearInterval(S), clearTimeout(C), y = void 0, o.removeEventListener("message", le), o.removeEventListener("pagehide", k), T || !p || p.closed || (T = !0, qa(o, p, h, g, e));
+		clearInterval(S), clearTimeout(C), y = void 0, o.removeEventListener("message", ue), o.removeEventListener("pagehide", k), T || !p || p.closed || (T = !0, qa(o, p, h, g, e));
 	}, D = (e) => {
 		try {
 			i(e);
@@ -17224,9 +17224,9 @@ function Ja(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 			O(e instanceof Wa ? e.code : "delivery_failed");
 		}
 	}
-	let j, ee, M = !1;
-	async function te(t) {
-		if (!f || M || !y || p.closed || !Q(t, [
+	let j, ee, te = !1, M;
+	async function ne(t) {
+		if (!f || !y || p.closed || !Q(t, [
 			"type",
 			"nonce",
 			"requestId",
@@ -17240,14 +17240,18 @@ function Ja(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 			"discovery_id",
 			"legacy_discovery_id"
 		])) return;
-		M = !0, j = void 0;
+		if (te) {
+			M = t;
+			return;
+		}
+		te = !0, j = void 0;
 		let n = {
 			type: "ha-paneld/usb-renderer-result",
 			nonce: g,
 			requestId: t.requestId
 		};
 		try {
-			let r = AbortSignal.timeout(s), i = await ne(t.panel, r), a = Object.hasOwn(i, "renderer_manifest");
+			let r = AbortSignal.timeout(s), i = await re(t.panel, r), a = Object.hasOwn(i, "renderer_manifest");
 			if ($((a ? i.default_sha256 : i.apk_sha256) === x), a) {
 				$(xa(i.renderer_abi) && i.renderer_abi === t.panel.abis[0] && Z(/[0-9a-f]{64}/, i.apk_sha256) && Number.isSafeInteger(i.apk_size) && i.apk_size > 0 && i.apk_size <= 268435456);
 				let a = Ga(i.renderer_manifest, ya), o = Ga(i.renderer_signature, 256, !0), s = await Ka(await e.fetchWithAuth(`${ka}/${i.id}/apk`, {
@@ -17266,11 +17270,15 @@ function Ja(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 		} catch {
 			n.variant = !1;
 		} finally {
-			M = !1;
+			te = !1;
+		}
+		if (M) {
+			let e = M;
+			return M = void 0, ne(e);
 		}
 		y && !p.closed && p.postMessage(n, h);
 	}
-	async function ne(t, r) {
+	async function re(t, r) {
 		let i = await e.fetchWithAuth(ka, {
 			method: "POST",
 			headers: { "Content-Type": "application/json" },
@@ -17291,7 +17299,7 @@ function Ja(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 			"default_sha256"
 		] : l) && Z(/[0-9a-f]{32}/, c.id) && c.tag === y.bundle.tag), c;
 	}
-	async function re(e) {
+	async function ie(e) {
 		if (!f || !y || p.closed || !Q(e, [
 			"type",
 			"nonce",
@@ -17301,9 +17309,9 @@ function Ja(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 		]) || !Z(/[0-9a-f]{32}/, e.requestId)) return;
 		let t = !1;
 		try {
-			$(j && !M && e.tag === y.bundle.tag && e.apkSha256 === b);
-			let n = AbortSignal.timeout(Math.min(s, 1e4)), r = await ne(j, n);
-			$(!M && r.apk_sha256 === e.apkSha256 && r.apk_size === (ee ?? y.apk.size) && (r.default_sha256 ?? r.apk_sha256) === x), t = !0;
+			$(j && !te && e.tag === y.bundle.tag && e.apkSha256 === b);
+			let n = AbortSignal.timeout(Math.min(s, 1e4)), r = await re(j, n);
+			$(!te && r.apk_sha256 === e.apkSha256 && r.apk_size === (ee ?? y.apk.size) && (r.default_sha256 ?? r.apk_sha256) === x), t = !0;
 		} catch {}
 		if (y && !p.closed) try {
 			p.postMessage({
@@ -17316,7 +17324,7 @@ function Ja(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 			}, h);
 		} catch {}
 	}
-	async function ie(t) {
+	async function ae(t) {
 		if (w || !f || !y || p.closed || !Q(t, [
 			"type",
 			"nonce",
@@ -17357,7 +17365,7 @@ function Ja(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 			...a ? { registration: a } : {}
 		}), D("installed");
 	}
-	async function ae() {
+	async function oe() {
 		let t = null;
 		try {
 			let n = await e.fetchWithAuth(ja, {
@@ -17375,7 +17383,7 @@ function Ja(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 			}, h);
 		} catch {}
 	}
-	async function oe(t) {
+	async function se(t) {
 		let n = (e) => e === null || Z(/[0-9a-f]{64}/, e);
 		if (!f || !y || p.closed || !Q(t, [
 			"type",
@@ -17408,7 +17416,7 @@ function Ja(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 			}, h);
 		} catch {}
 	}
-	async function se(t) {
+	async function ce(t) {
 		let n = (e) => e === null || Z(/[0-9a-f]{64}/, e);
 		if (!f || !y || p.closed || !Q(t, [
 			"type",
@@ -17442,7 +17450,7 @@ function Ja(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 			}, h);
 		} catch {}
 	}
-	async function ce(t) {
+	async function le(t) {
 		let n = t.type === "ha-paneld/usb-wifi-save", r = n ? [
 			"type",
 			"nonce",
@@ -17493,8 +17501,8 @@ function Ja(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 			}, h);
 		} catch {}
 	}
-	function le(e) {
-		e.source === p && e.origin === h && (e.data?.type === "ha-paneld/usb-adb-key" && e.data.nonce === g && Q(e.data, ["type", "nonce"]) ? f && ae() : (e.data?.type === "ha-paneld/usb-wifi-get" || e.data?.type === "ha-paneld/usb-wifi-save" || e.data?.type === "ha-paneld/usb-wifi-clear") && e.data.nonce === g ? ce(e.data) : e.data?.type === "ha-paneld/usb-webview-admit" && e.data.nonce === g ? oe(e.data) : e.data?.type === "ha-paneld/usb-webview-mirror" && e.data.nonce === g ? se(e.data) : e.data?.type === "ha-paneld/usb-renderer" && e.data.nonce === g ? te(e.data) : e.data?.type === "ha-paneld/usb-admission" && e.data.nonce === g ? re(e.data) : e.data?.type === "ha-paneld/usb-handover" && e.data.nonce === g ? ie(e.data) : e.data?.type === "ha-paneld/usb-ready" && e.data.nonce === g ? Q(e.data, [
+	function ue(e) {
+		e.source === p && e.origin === h && (e.data?.type === "ha-paneld/usb-adb-key" && e.data.nonce === g && Q(e.data, ["type", "nonce"]) ? f && oe() : (e.data?.type === "ha-paneld/usb-wifi-get" || e.data?.type === "ha-paneld/usb-wifi-save" || e.data?.type === "ha-paneld/usb-wifi-clear") && e.data.nonce === g ? le(e.data) : e.data?.type === "ha-paneld/usb-webview-admit" && e.data.nonce === g ? se(e.data) : e.data?.type === "ha-paneld/usb-webview-mirror" && e.data.nonce === g ? ce(e.data) : e.data?.type === "ha-paneld/usb-renderer" && e.data.nonce === g ? ne(e.data) : e.data?.type === "ha-paneld/usb-admission" && e.data.nonce === g ? ie(e.data) : e.data?.type === "ha-paneld/usb-handover" && e.data.nonce === g ? ae(e.data) : e.data?.type === "ha-paneld/usb-ready" && e.data.nonce === g ? Q(e.data, [
 			"type",
 			"nonce",
 			"webviewAdmit",
@@ -17519,7 +17527,7 @@ function Ja(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 			ha_origin: o.location.origin,
 			nonce: g,
 			rc: n ?? ""
-		}).toString(), o.addEventListener("message", le), o.addEventListener("pagehide", k), p = o.open(i.href, "_blank"), $(p, "popup_blocked"), m = setTimeout(() => O("timeout"), s), D("waiting");
+		}).toString(), o.addEventListener("message", ue), o.addEventListener("pagehide", k), p = o.open(i.href, "_blank"), $(p, "popup_blocked"), m = setTimeout(() => O("timeout"), s), D("waiting");
 	} catch (e) {
 		O(e instanceof Wa ? e.code : "invalid_request");
 	}

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
-import {copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync} from 'node:fs';
+import {chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {createInstallController} from '../src/install-controller.mjs';
@@ -190,3 +190,30 @@ test('an app installed after the window was closed is picked up by the next atte
   assert.deepEqual(w.leftovers(), []);
   assert.equal(w.filesOp(), 'default');
 });
+
+for (const [phase, next] of [['staging', 'staged'], ['staged', 'installing']]) {
+  for (const damage of ['damaged', 'missing']) {
+    test(`a ${damage} copy left at ${phase} is replaced by the next attempt`, async t => {
+      const w = world(t);
+      const {advance} = w.store;
+      // The session ends before the job can record its next step.
+      w.store.advance = async (key, revision, to) => {
+        if (to === next) throw new Error('session_closed');
+        return advance(key, revision, to);
+      };
+      await assert.rejects(session(w, () => {}).install(), /session_closed/);
+      w.store.advance = advance;
+      const tmp = join(w.root, 'data/local/tmp');
+      const copy = join(tmp, `ha-paneld-install-${'c'.repeat(32)}.apk`);
+      const other = `ha-paneld-install-${'e'.repeat(32)}.apk`;
+      writeFileSync(join(tmp, other), 'another job');
+      if (damage === 'missing') rmSync(copy);
+      else { writeFileSync(copy, Buffer.alloc(w.release.descriptor.apkSize)); chmodSync(copy, 0o644); }
+
+      const {receipt} = await session(w, async () => w.tap()).install();
+      assert.equal(receipt.phase, 'healthy');
+      assert.equal(w.uploads, 2, 'the app is copied once more');
+      assert.deepEqual(w.leftovers(), [other], 'only this job\'s own copy is removed');
+    });
+  }
+}

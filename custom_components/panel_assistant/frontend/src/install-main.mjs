@@ -76,7 +76,7 @@ const HOME_STOPPED = new Map([
 ]);
 let homeStop;
 let anotherHomeAssistant = false;
-let busy = false, quarantined = false, handoffFailed = false;
+let busy = false, quarantined = false, handoffFailed = false, causeShown = false;
 let receipt = null;
 let deadline;
 let rejectStop;
@@ -155,6 +155,7 @@ function quarantine(key = 'installErrorConnection', group = 'errors') {
   const firstStop = !quarantined;
   if (firstStop) {
     quarantined = true;
+    causeShown = key !== 'installErrorGeneric';
     clearTimeout(deadline);
     handoff?.cancel();
     rejectStop(new Error('session_closed'));
@@ -209,7 +210,8 @@ function noteFailure(error) {
     support('cause', String(error?.code ?? error?.message ?? error));
     // Which check refused, when the step names it (the permission parsers do).
     if (typeof error.detail === 'string') support('failedCheck', error.detail);
-    message('error-text', errorView(code), 'errors');
+    // A stop that already named its cause (the cable came out) is what happened.
+    if (!causeShown) message('error-text', errorView(code), 'errors');
   }
   throw error;
 }

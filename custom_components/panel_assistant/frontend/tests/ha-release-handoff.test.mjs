@@ -92,6 +92,28 @@ test('a reloaded installer window gets the same verified bytes again without a n
   f.handle.cancel();
   assert.equal(f.listeners.size, 0);
 });
+
+test('a reloaded installer window that asks for its panel again is answered when the first request ends', async () => {
+  let release;
+  const held = new Promise((resolve) => { release = resolve; });
+  const f = fixture([json(metadata()), new Response('apk'), held, json(metadata())]);
+  const settle = async () => { for (let i = 0; i < 50; i += 1) await tick(); };
+  const panel = { model: 'KFTRWI', device: 'trona', abis: ['arm64-v8a'], sdk: 30,
+    available_bytes: 600000 * 1024, discovery_id: null, legacy_discovery_id: null };
+  const before = '1'.repeat(32), after = '2'.repeat(32);
+  try {
+    f.send('ready'); await settle();
+    f.send('verified'); await f.handle.completion;
+    f.send('renderer', {}, { requestId: before, panel });
+    f.send('ready');
+    f.send('renderer', {}, { requestId: after, panel });
+    release(json(metadata())); await settle();
+    const answer = f.posts.map(([data]) => data)
+      .find((data) => data.type === 'ha-paneld/usb-renderer-result' && data.requestId === after);
+    assert.ok(answer, 'the reloaded window hears back instead of waiting five minutes');
+    assert.equal(answer.variant, null);
+  } finally { f.handle.cancel(); }
+});
 test('every announcement by the installer window is answered at once, while the app is still downloading too', async () => {
   const f = fixture([new Promise(() => {})]);
   assert.equal(f.opened.url.searchParams.get('answers'), '1');

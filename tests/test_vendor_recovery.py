@@ -920,6 +920,21 @@ async def test_an_unanswered_arming_read_is_tried_again_on_the_next_poll(
     assert panel.state.homes == 1
 
 
+async def test_a_reconnected_panel_is_asked_only_after_its_connection_is_answered(
+    panel: Any, hass: HomeAssistant
+) -> None:
+    """The app drops what reaches it before that answer; no poll comes to retry."""
+    panel.state.unanswered_observations = 1
+    panel.sessions.open(replace(panel.session, token="session-back"))
+    # The hello reply follows in the same step; the app answers from here on.
+    panel.state.unanswered_observations = 0
+    await hass.async_block_till_done()
+
+    await panel.shutdown()
+
+    assert panel.state.homes == 1
+
+
 @pytest.mark.parametrize("miss", ["timeout", "failed", "empty", "partial"])
 async def test_a_session_that_never_reads_itself_stops_asking(
     panel: Any, hass: HomeAssistant, miss: str

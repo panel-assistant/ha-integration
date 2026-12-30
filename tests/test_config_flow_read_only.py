@@ -244,3 +244,16 @@ async def test_configured_panel_outside_install_range_is_never_reinstalled(
 
     assert result["type"] is FlowResultType.FORM
     assert result["errors"] == {"base": "not_answering_outside_install_range"}
+
+
+async def test_an_impossible_host_name_is_refused_as_an_address(
+    hass: HomeAssistant, aioclient_mock, no_installation
+) -> None:
+    """The owner is told the address is wrong, not that something broke."""
+    form = await _start_step(hass, "add_panel")
+    result = await hass.config_entries.flow.async_configure(
+        form["flow_id"], {CONF_ADDRESS: "wall^panel:9999"}
+    )
+
+    assert result["errors"] == {"base": "invalid_address"}
+    assert aioclient_mock.mock_calls == []

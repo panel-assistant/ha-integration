@@ -71,6 +71,7 @@ from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.event import (
     EventStateChangedData,
     async_call_later,
+    async_track_state_added_domain,
     async_track_state_change_event,
 )
 from homeassistant.helpers.json import json_bytes
@@ -915,11 +916,20 @@ class PresenceSources:
                 if self._debouncer is not None:
                     self._debouncer.async_schedule_call()
 
+            @callback
+            def sensor_added(event: Event[EventStateChangedData]) -> None:
+                # An enabled sensor's first state comes when its integration
+                # reloads, long after the registry's quiet period.
+                state = event.data["new_state"]
+                if state is not None and _device_class(state) in PRESENCE_CLASSES:
+                    self.schedule_reproject()
+
             bus = hass.bus
             self._unsubscribe = [
                 bus.async_listen(er.EVENT_ENTITY_REGISTRY_UPDATED, registry_changed),
                 bus.async_listen(dr.EVENT_DEVICE_REGISTRY_UPDATED, registry_changed),
                 bus.async_listen(ar.EVENT_AREA_REGISTRY_UPDATED, registry_changed),
+                async_track_state_added_domain(hass, "binary_sensor", sensor_added),
             ]
 
             @callback

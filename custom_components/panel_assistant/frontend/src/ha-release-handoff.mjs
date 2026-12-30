@@ -189,11 +189,14 @@ export function startReleaseHandoff(hass, installerUrl, {
   let selectedPanel;
   let selectedSize;
   let choosing = false;
+  let nextChoice;
   async function choose(data) {
-    if (!finished || choosing || !delivered || child.closed ||
+    if (!finished || !delivered || child.closed ||
         !exactKeys(data, ['type', 'nonce', 'requestId', 'panel']) ||
         !fullMatch(/[0-9a-f]{32}/, data.requestId) ||
         !exactKeys(data.panel, ['model', 'device', 'abis', 'sdk', 'available_bytes', 'discovery_id', 'legacy_discovery_id'])) return;
+    // A reloaded installer window asks again and ignores the earlier answer.
+    if (choosing) { nextChoice = data; return; }
     choosing = true;
     selectedPanel = undefined;
     const reply = { type: 'ha-paneld/usb-renderer-result', nonce, requestId: data.requestId };
@@ -222,6 +225,11 @@ export function startReleaseHandoff(hass, installerUrl, {
       deliveredSha256 = metadata.apk_sha256;
     } catch { reply.variant = false; }
     finally { choosing = false; }
+    if (nextChoice) {
+      const next = nextChoice;
+      nextChoice = undefined;
+      return choose(next);
+    }
     if (delivered && !child.closed) child.postMessage(reply, targetOrigin);
   }
   async function currentMetadata(panel, signal) {

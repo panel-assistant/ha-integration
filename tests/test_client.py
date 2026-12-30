@@ -84,12 +84,34 @@ def test_normalize_address() -> None:
         "panel local",
         "panel.local:",
         "panel.local:0",
+        "wall^panel",
+        "wall^panel:9999",
+        "panel<1>.local",
+        "panel\u200b.local",
     ],
 )
 def test_reject_invalid_address(value: str) -> None:
     """URLs, paths, credentials and whitespace are not panel addresses."""
     with pytest.raises(InvalidAddressError):
         normalize_address(value)
+
+
+@pytest.mark.parametrize(
+    ("value", "stored"),
+    [
+        ("192.168.1.20", "192.168.1.20"),
+        ("fd00::1", "[fd00::1]"),
+        ("[fe80::1%eth0]", "[fe80::1%eth0]"),
+        ("wall_panel.local", "wall_panel.local"),
+        ("KÜCHE.local", "küche.local"),
+        ("küche.local:9999", "küche.local:9999"),
+    ],
+)
+def test_usable_addresses_stay_accepted(value: str, stored: str) -> None:
+    """Every kind of name a panel can have keeps working."""
+    address = normalize_address(value)
+    assert address.stored_value == stored
+    assert address.base_url.scheme == "http"
 
 
 def test_parse_health_fixture() -> None:
