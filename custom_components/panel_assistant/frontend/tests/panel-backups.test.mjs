@@ -519,3 +519,39 @@ test('a failed Back up now goes when the panel is checked again, or when the own
   for (const tab of ['logs', 'backups']) { $(`#tab-${tab}`).fire('click', { button: 0, preventDefault() {} }); await tick(); await tick(); }
   assert.ok(!failed());
 });
+
+for (const [action, refused, act, shown] of [
+  ['back_up', 'panel_not_connected', one => press(one, M.backUpNow), M.backUpFailed],
+  ['delete', 'panel_not_connected', one => press(one, M.delete), M.deleteFailed],
+  ['restore', 'panel_restore_failed', async (one, $) => { press(one, M.restore); await tick(); press(card($, 'one'), M.restoreNow); }, 'Not enough memory.'],
+]) {
+  test(`a refused ${action} is shown before the list is read again, so leaving clears only what was seen`, async t => {
+    const previousConfirm = window.confirm;
+    t.after(() => { window.confirm = previousConfirm; });
+    window.confirm = () => true;
+    let hold = false; const waiting = [];
+    const { $ } = await open({
+      'panel_assistant/panel_backups': () => hold ? new Promise(resolve => waiting.push(() => resolve(structuredClone(list())))) : structuredClone(list()),
+      [`panel_assistant/panel_backups/${action}`]: message => {
+        if (message.dry_run) return { config_keys: 1 };
+        hold = true;
+        throw Object.assign(Error('Not enough memory.'), { code: refused });
+      },
+    });
+    await act(card($, 'one'), $); await tick(); await tick();
+    assert.equal(waiting.length, 1, 'the list is still being read');
+    assert.ok(texts(card($, 'one')).some(text => text.includes(shown)), 'the card gives the outcome');
+    assert.ok($('#pb-live').textContent.includes(shown), 'and so does the status line');
+  });
+}
+
+test('a restore refused while the owner is on another tab says so when they come back', async () => {
+  let refuse;
+  const { $ } = await open({ 'panel_assistant/panel_backups/restore': message => message.dry_run ? { config_keys: 1 }
+    : new Promise((_, reject) => { refuse = () => reject(Object.assign(Error('Not enough memory.'), { code: 'panel_restore_failed' })); }) });
+  const go = async tab => { $(`#tab-${tab}`).fire('click', { button: 0, preventDefault() {} }); await tick(); await tick(); };
+  press(card($, 'one'), M.restore); await tick();
+  press(card($, 'one'), M.restoreNow); await tick();
+  await go('logs'); refuse(); await tick(); await go('backups');
+  assert.ok(texts(card($, 'one')).includes(formatFrontendMessage(M.restoreRefused, { reason: 'Not enough memory.' })));
+});

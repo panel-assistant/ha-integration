@@ -177,8 +177,8 @@ export class PanelBackups {
 
   #panel(entryId) { return this.#panels?.find(panel => panel.entry_id === entryId); }
   #checked(entryId) { return lastCheck(this.#panel(entryId)?.log)?.at ?? null; }
-  #result(entryId, kind, key, values = {}) { this.#said = { kind, key, values }; this.#status.set(entryId, this.#said); }
-  #say(...result) { this.#result(...result); this.render(); }
+  // Drawn at once, before the list is read again: leaving Backups clears a result, so it must have been seen.
+  #say(entryId, kind, key, values = {}) { this.#said = { kind, key, values }; this.#status.set(entryId, this.#said); this.render(); }
   // Before an action whose result may read the same as the last: the status line announces only a change.
   #unsay() { this.#said = null; this.render(); }
   #phase(restore, changes) { this.#said = Object.assign(restore, changes); }
@@ -188,9 +188,9 @@ export class PanelBackups {
     let failed = null;
     try {
       await this.#host.hass().callWS({ type: `${PREFIX}/back_up`, entry_id: entryId });
-      this.#result(entryId, 'ok', 'backedUp');
+      this.#say(entryId, 'ok', 'backedUp');
     } catch (error) {
-      this.#result(entryId, 'error', replyLost(error) ? 'backUpUnknown' : error?.code === 'panel_busy' ? 'panelBusy' : 'backUpFailed');
+      this.#say(entryId, 'error', replyLost(error) ? 'backUpUnknown' : error?.code === 'panel_busy' ? 'panelBusy' : 'backUpFailed');
       failed = this.#said;
     }
     await this.load();
@@ -203,11 +203,11 @@ export class PanelBackups {
     this.#unsay();
     try {
       await this.#host.hass().callWS({ type: `${PREFIX}/delete`, entry_id: entryId, ...target });
-      this.#result(entryId, 'ok', 'deleted');
+      this.#say(entryId, 'ok', 'deleted');
     } catch (error) {
       const key = replyLost(error) ? 'deleteUnknown' : error?.code === 'panel_backup_pinned' ? 'backupPinned'
         : error?.code === 'panel_backup_not_found' ? 'notKept' : 'deleteFailed';
-      this.#result(entryId, 'error', key);
+      this.#say(entryId, 'error', key);
     }
     await this.load();
   }
@@ -264,10 +264,10 @@ export class PanelBackups {
       if (this.#restore !== restore) return;
       this.#phase(restore, { phase: 'error', ...this.#failure(error) });
     }
-    await this.load();
     this.render();
+    await this.load();
     // The backup kept first adds a row above the outcome, which can push it out of view.
-    this.#box?.scrollIntoView({ block: 'nearest' });
+    if (this.#restore === restore) this.#box?.scrollIntoView({ block: 'nearest' });
   }
 
   #failure(error) {
