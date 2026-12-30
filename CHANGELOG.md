@@ -6,6 +6,7 @@ Each section is what Home Assistant shows in its update dialog: a short, friendl
 
 ## 1.1.0-rc2
 
+- **Switch the digital outputs on a ZX-SMT156.** With the 1.1.0-rc2 app, IO-1 and IO-2 appear in Home Assistant as **Output 1** and **Output 2**, separate from the relays. Thanks to [darktime78](https://github.com/darktime78) for [the switches and their names](https://github.com/panel-assistant/ha-integration/pull/65).
 - **See what a panel is showing.** Two new entities, both off until you turn them on: **Screenshot**, a camera that takes a new picture each time it is asked, and **Current page**, the dashboard page on the panel's screen. Current page needs the built-in renderer, not the Companion app. Anyone who can see the Screenshot entity can see the panel's screen. Panels need the 1.1.0-rc2 app.
 - **Choose a panel's home dashboard from a list.** A new entity, **Choose home dashboard**, lists the dashboards that the panel's account can open. An automation can now change it without a typed path. It is off until you enable it on the panel's device page. The Home dashboard text entity stays.
 - **Talk through a panel.** With Home Assistant 2026.11 or newer, open the camera of a panel with a speaker and tap Start talking: the panel plays your voice as you speak. First turn on the panel's Camera setting, and Two-way audio under Settings, System, Labs. Open Home Assistant over HTTPS. The panel needs the 1.1.0-rc2 app.
