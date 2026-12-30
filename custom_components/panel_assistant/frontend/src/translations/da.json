@@ -1131,6 +1131,8 @@
     "shownAreas": "Områder på dette kort",
     "shownAreasHelp": "Lad feltet stå tomt for at vise alle områder med panel.",
     "compact": "Kompakt",
-    "compactHelp": "Vis området og knappen på samme linje, når kortet kun viser ét område."
+    "compactHelp": "Vis området og knappen på samme linje, når kortet kun viser ét område.",
+    "iconsOnly": "Icons only",
+    "iconsOnlyHelp": "Show the button as an icon beside the title, to make the card shorter."
   }
 }

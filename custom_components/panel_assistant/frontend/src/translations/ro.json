@@ -1148,6 +1148,8 @@
     "shownAreas": "Zone afișate pe acest card",
     "shownAreasHelp": "Lasă câmpul gol pentru a afișa toate zonele cu panouri.",
     "compact": "Compact",
-    "compactHelp": "Dacă pe card apare o singură zonă, afișeaz-o pe același rând cu butonul."
+    "compactHelp": "Dacă pe card apare o singură zonă, afișeaz-o pe același rând cu butonul.",
+    "iconsOnly": "Icons only",
+    "iconsOnlyHelp": "Show the button as an icon beside the title, to make the card shorter."
   }
 }

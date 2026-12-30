@@ -1131,6 +1131,8 @@
     "shownAreas": "這張卡片顯示的區域",
     "shownAreasHelp": "留空以顯示所有設有面板的區域。",
     "compact": "精簡模式",
-    "compactHelp": "卡片只顯示一個區域時，區域與按鈕排在同一行。"
+    "compactHelp": "卡片只顯示一個區域時，區域與按鈕排在同一行。",
+    "iconsOnly": "Icons only",
+    "iconsOnlyHelp": "Show the button as an icon beside the title, to make the card shorter."
   }
 }

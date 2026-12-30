@@ -1131,6 +1131,8 @@
     "shownAreas": "Kortilla näkyvät alueet",
     "shownAreasHelp": "Jätä tyhjäksi näyttääksesi kaikki alueet, joilla on paneeli.",
     "compact": "Tiivis",
-    "compactHelp": "Jos kortilla on vain yksi alue, näytä se ja painike samalla rivillä."
+    "compactHelp": "Jos kortilla on vain yksi alue, näytä se ja painike samalla rivillä.",
+    "iconsOnly": "Icons only",
+    "iconsOnlyHelp": "Show the button as an icon beside the title, to make the card shorter."
   }
 }

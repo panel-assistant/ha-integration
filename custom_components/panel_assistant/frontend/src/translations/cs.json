@@ -1148,6 +1148,8 @@
     "shownAreas": "Oblasti na této kartě",
     "shownAreasHelp": "Pro zobrazení všech oblastí s panelem nechte pole prázdné.",
     "compact": "Kompaktní zobrazení",
-    "compactHelp": "Je-li na kartě jediná oblast, zobrazit ji s tlačítkem na jednom řádku."
+    "compactHelp": "Je-li na kartě jediná oblast, zobrazit ji s tlačítkem na jednom řádku.",
+    "iconsOnly": "Icons only",
+    "iconsOnlyHelp": "Show the button as an icon beside the title, to make the card shorter."
   }
 }

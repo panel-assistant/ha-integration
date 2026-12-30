@@ -1131,6 +1131,8 @@
     "shownAreas": "Ruimtes op deze kaart",
     "shownAreasHelp": "Laat leeg om alle ruimtes met een paneel te tonen.",
     "compact": "Compact",
-    "compactHelp": "Toont de kaart maar één ruimte, zet die dan op dezelfde regel als de knop."
+    "compactHelp": "Toont de kaart maar één ruimte, zet die dan op dezelfde regel als de knop.",
+    "iconsOnly": "Icons only",
+    "iconsOnlyHelp": "Show the button as an icon beside the title, to make the card shorter."
   }
 }

@@ -1131,6 +1131,8 @@
     "shownAreas": "Áreas neste cartão",
     "shownAreasHelp": "Deixe em branco para mostrar todas as áreas com painel.",
     "compact": "Compacto",
-    "compactHelp": "Se o cartão mostrar só uma área, coloque-a na mesma linha do botão."
+    "compactHelp": "Se o cartão mostrar só uma área, coloque-a na mesma linha do botão.",
+    "iconsOnly": "Icons only",
+    "iconsOnlyHelp": "Show the button as an icon beside the title, to make the card shorter."
   }
 }

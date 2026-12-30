@@ -36,7 +36,9 @@ var e = Object.freeze({
 		shownAreas: "Areas on this card",
 		shownAreasHelp: "Leave empty to show every area with a panel.",
 		compact: "Compact",
-		compactHelp: "When the card shows only one area, put it and the button on one line."
+		compactHelp: "When the card shows only one area, put it and the button on one line.",
+		iconsOnly: "Icons only",
+		iconsOnlyHelp: "Show the button as an icon beside the title, to make the card shorter."
 	} },
 	cs: { broadcast: {
 		heading: "Panel Assistant Hlášení",
@@ -73,7 +75,9 @@ var e = Object.freeze({
 		shownAreas: "Oblasti na této kartě",
 		shownAreasHelp: "Pro zobrazení všech oblastí s panelem nechte pole prázdné.",
 		compact: "Kompaktní zobrazení",
-		compactHelp: "Je-li na kartě jediná oblast, zobrazit ji s tlačítkem na jednom řádku."
+		compactHelp: "Je-li na kartě jediná oblast, zobrazit ji s tlačítkem na jednom řádku.",
+		iconsOnly: "Icons only",
+		iconsOnlyHelp: "Show the button as an icon beside the title, to make the card shorter."
 	} },
 	da: { broadcast: {
 		heading: "Panel Assistant Fællesbesked",
@@ -109,7 +113,9 @@ var e = Object.freeze({
 		shownAreas: "Områder på dette kort",
 		shownAreasHelp: "Lad feltet stå tomt for at vise alle områder med panel.",
 		compact: "Kompakt",
-		compactHelp: "Vis området og knappen på samme linje, når kortet kun viser ét område."
+		compactHelp: "Vis området og knappen på samme linje, når kortet kun viser ét område.",
+		iconsOnly: "Icons only",
+		iconsOnlyHelp: "Show the button as an icon beside the title, to make the card shorter."
 	} },
 	de: { broadcast: {
 		heading: "Panel Assistant Durchsage",
@@ -145,7 +151,9 @@ var e = Object.freeze({
 		shownAreas: "Bereiche auf dieser Karte",
 		shownAreasHelp: "Leer lassen, um alle Bereiche mit Panel anzuzeigen.",
 		compact: "Kompakt",
-		compactHelp: "Bei nur einem Bereich den Bereich und die Schaltfläche in derselben Zeile anzeigen."
+		compactHelp: "Bei nur einem Bereich den Bereich und die Schaltfläche in derselben Zeile anzeigen.",
+		iconsOnly: "Icons only",
+		iconsOnlyHelp: "Show the button as an icon beside the title, to make the card shorter."
 	} },
 	es: { broadcast: {
 		heading: "Panel Assistant Anuncio",
@@ -181,7 +189,9 @@ var e = Object.freeze({
 		shownAreas: "Áreas de esta tarjeta",
 		shownAreasHelp: "Deja en blanco para mostrar todas las áreas con panel.",
 		compact: "Compacto",
-		compactHelp: "Si la tarjeta muestra una sola área, ponla en la misma línea que el botón."
+		compactHelp: "Si la tarjeta muestra una sola área, ponla en la misma línea que el botón.",
+		iconsOnly: "Icons only",
+		iconsOnlyHelp: "Show the button as an icon beside the title, to make the card shorter."
 	} },
 	fi: { broadcast: {
 		heading: "Panel Assistant Kuulutus",
@@ -217,7 +227,9 @@ var e = Object.freeze({
 		shownAreas: "Kortilla näkyvät alueet",
 		shownAreasHelp: "Jätä tyhjäksi näyttääksesi kaikki alueet, joilla on paneeli.",
 		compact: "Tiivis",
-		compactHelp: "Jos kortilla on vain yksi alue, näytä se ja painike samalla rivillä."
+		compactHelp: "Jos kortilla on vain yksi alue, näytä se ja painike samalla rivillä.",
+		iconsOnly: "Icons only",
+		iconsOnlyHelp: "Show the button as an icon beside the title, to make the card shorter."
 	} },
 	fr: { broadcast: {
 		heading: "Panel Assistant Annonce",
@@ -253,7 +265,9 @@ var e = Object.freeze({
 		shownAreas: "Pièces affichées sur cette carte",
 		shownAreasHelp: "Laissez vide pour afficher toutes les pièces avec un panneau.",
 		compact: "Compact",
-		compactHelp: "Si la carte n’affiche qu’une pièce, la placer sur la même ligne que le bouton."
+		compactHelp: "Si la carte n’affiche qu’une pièce, la placer sur la même ligne que le bouton.",
+		iconsOnly: "Icons only",
+		iconsOnlyHelp: "Show the button as an icon beside the title, to make the card shorter."
 	} },
 	hu: { broadcast: {
 		heading: "Panel Assistant Bemondás",
@@ -289,7 +303,9 @@ var e = Object.freeze({
 		shownAreas: "A kártyán megjelenő területek",
 		shownAreasHelp: "Hagyd üresen, ha minden olyan területet meg szeretnél jeleníteni, ahol van panel.",
 		compact: "Kompakt",
-		compactHelp: "Ha a kártyán csak egy terület van, jelenjen meg a gombbal egy sorban."
+		compactHelp: "Ha a kártyán csak egy terület van, jelenjen meg a gombbal egy sorban.",
+		iconsOnly: "Icons only",
+		iconsOnlyHelp: "Show the button as an icon beside the title, to make the card shorter."
 	} },
 	it: { broadcast: {
 		heading: "Panel Assistant Annuncio",
@@ -325,7 +341,9 @@ var e = Object.freeze({
 		shownAreas: "Aree in questa scheda",
 		shownAreasHelp: "Lascia vuoto per mostrare tutte le aree con un pannello.",
 		compact: "Compatta",
-		compactHelp: "Se la scheda mostra una sola area, mettila sulla stessa riga del pulsante."
+		compactHelp: "Se la scheda mostra una sola area, mettila sulla stessa riga del pulsante.",
+		iconsOnly: "Icons only",
+		iconsOnlyHelp: "Show the button as an icon beside the title, to make the card shorter."
 	} },
 	nb: { broadcast: {
 		heading: "Panel Assistant Fellesmelding",
@@ -361,7 +379,9 @@ var e = Object.freeze({
 		shownAreas: "Områder på dette kortet",
 		shownAreasHelp: "La stå tomt for å vise alle områder med panel.",
 		compact: "Kompakt",
-		compactHelp: "Vis området og knappen på samme linje når kortet bare viser ett område."
+		compactHelp: "Vis området og knappen på samme linje når kortet bare viser ett område.",
+		iconsOnly: "Icons only",
+		iconsOnlyHelp: "Show the button as an icon beside the title, to make the card shorter."
 	} },
 	nl: { broadcast: {
 		heading: "Panel Assistant Omroepbericht",
@@ -397,7 +417,9 @@ var e = Object.freeze({
 		shownAreas: "Ruimtes op deze kaart",
 		shownAreasHelp: "Laat leeg om alle ruimtes met een paneel te tonen.",
 		compact: "Compact",
-		compactHelp: "Toont de kaart maar één ruimte, zet die dan op dezelfde regel als de knop."
+		compactHelp: "Toont de kaart maar één ruimte, zet die dan op dezelfde regel als de knop.",
+		iconsOnly: "Icons only",
+		iconsOnlyHelp: "Show the button as an icon beside the title, to make the card shorter."
 	} },
 	pl: { broadcast: {
 		heading: "Panel Assistant Komunikat głosowy",
@@ -435,7 +457,9 @@ var e = Object.freeze({
 		shownAreas: "Obszary na tej karcie",
 		shownAreasHelp: "Zostaw puste, aby pokazać wszystkie obszary z panelem.",
 		compact: "Tryb kompaktowy",
-		compactHelp: "Gdy karta pokazuje tylko jeden obszar, umieść go w jednym wierszu z przyciskiem."
+		compactHelp: "Gdy karta pokazuje tylko jeden obszar, umieść go w jednym wierszu z przyciskiem.",
+		iconsOnly: "Icons only",
+		iconsOnlyHelp: "Show the button as an icon beside the title, to make the card shorter."
 	} },
 	pt: { broadcast: {
 		heading: "Panel Assistant Transmissão",
@@ -471,7 +495,9 @@ var e = Object.freeze({
 		shownAreas: "Áreas neste cartão",
 		shownAreasHelp: "Deixe em branco para mostrar todas as áreas com painel.",
 		compact: "Compacto",
-		compactHelp: "Se o cartão mostrar só uma área, coloque-a na mesma linha do botão."
+		compactHelp: "Se o cartão mostrar só uma área, coloque-a na mesma linha do botão.",
+		iconsOnly: "Icons only",
+		iconsOnlyHelp: "Show the button as an icon beside the title, to make the card shorter."
 	} },
 	"pt-BR": { broadcast: {
 		heading: "Panel Assistant Transmissão",
@@ -507,7 +533,9 @@ var e = Object.freeze({
 		shownAreas: "Áreas neste cartão",
 		shownAreasHelp: "Deixe em branco para mostrar todas as áreas com painel.",
 		compact: "Compacto",
-		compactHelp: "Se o cartão mostrar só uma área, exiba-a na mesma linha do botão."
+		compactHelp: "Se o cartão mostrar só uma área, exiba-a na mesma linha do botão.",
+		iconsOnly: "Icons only",
+		iconsOnlyHelp: "Show the button as an icon beside the title, to make the card shorter."
 	} },
 	ro: { broadcast: {
 		heading: "Panel Assistant Anunț",
@@ -544,7 +572,9 @@ var e = Object.freeze({
 		shownAreas: "Zone afișate pe acest card",
 		shownAreasHelp: "Lasă câmpul gol pentru a afișa toate zonele cu panouri.",
 		compact: "Compact",
-		compactHelp: "Dacă pe card apare o singură zonă, afișeaz-o pe același rând cu butonul."
+		compactHelp: "Dacă pe card apare o singură zonă, afișeaz-o pe același rând cu butonul.",
+		iconsOnly: "Icons only",
+		iconsOnlyHelp: "Show the button as an icon beside the title, to make the card shorter."
 	} },
 	sv: { broadcast: {
 		heading: "Panel Assistant Utrop",
@@ -580,7 +610,9 @@ var e = Object.freeze({
 		shownAreas: "Områden på det här kortet",
 		shownAreasHelp: "Lämna tomt för att visa alla områden med en panel.",
 		compact: "Kompakt",
-		compactHelp: "Visa området och knappen på samma rad när kortet bara visar ett område."
+		compactHelp: "Visa området och knappen på samma rad när kortet bara visar ett område.",
+		iconsOnly: "Icons only",
+		iconsOnlyHelp: "Show the button as an icon beside the title, to make the card shorter."
 	} },
 	uk: { broadcast: {
 		heading: "Panel Assistant Голосове оголошення",
@@ -618,7 +650,9 @@ var e = Object.freeze({
 		shownAreas: "Зони на цій картці",
 		shownAreasHelp: "Залиште поле порожнім, щоб показати всі зони з панелями.",
 		compact: "Компактний вигляд",
-		compactHelp: "Якщо на картці лише одна зона, розмістіть її й кнопку в одному рядку."
+		compactHelp: "Якщо на картці лише одна зона, розмістіть її й кнопку в одному рядку.",
+		iconsOnly: "Icons only",
+		iconsOnlyHelp: "Show the button as an icon beside the title, to make the card shorter."
 	} },
 	"zh-Hans": { broadcast: {
 		heading: "Panel Assistant 广播",
@@ -654,7 +688,9 @@ var e = Object.freeze({
 		shownAreas: "此卡片显示的区域",
 		shownAreasHelp: "留空显示所有带面板的区域。",
 		compact: "紧凑模式",
-		compactHelp: "卡片仅显示一个区域时，将区域和按钮放在同一行。"
+		compactHelp: "卡片仅显示一个区域时，将区域和按钮放在同一行。",
+		iconsOnly: "Icons only",
+		iconsOnlyHelp: "Show the button as an icon beside the title, to make the card shorter."
 	} },
 	"zh-Hant": { broadcast: {
 		heading: "Panel Assistant 廣播",
@@ -690,7 +726,9 @@ var e = Object.freeze({
 		shownAreas: "這張卡片顯示的區域",
 		shownAreasHelp: "留空以顯示所有設有面板的區域。",
 		compact: "精簡模式",
-		compactHelp: "卡片只顯示一個區域時，區域與按鈕排在同一行。"
+		compactHelp: "卡片只顯示一個區域時，區域與按鈕排在同一行。",
+		iconsOnly: "Icons only",
+		iconsOnlyHelp: "Show the button as an icon beside the title, to make the card shorter."
 	} }
 }), t = e.en, n = Object.keys(e);
 function r(e) {
@@ -820,56 +858,59 @@ var x = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"24 32 60 45\">\n<pa
 	busy: "panelBusy",
 	muted: "panelMuted",
 	touch: "nothingSent"
-}, k = /* @__PURE__ */ new Set(["heard", "played"]), A = (e) => `url('data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">${e}</svg>`)}')`, j = A("<rect x=\"9\" y=\"2.5\" width=\"6\" height=\"11.5\" rx=\"3\" /><path d=\"M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3.5\" fill=\"none\" stroke=\"#000\" stroke-width=\"2\" stroke-linecap=\"round\"/>"), M = A("<path d=\"M5 12.5l4.5 4.5L19 7\" fill=\"none\" stroke=\"#000\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"), N = `<style>
+}, k = /* @__PURE__ */ new Set(["heard", "played"]), A = (e) => `url('data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">${e}</svg>`)}')`, j = A("<path d=\"M12 8H4a2 2 0 0 0-2 2v4a2 2 0 0 0 2 2h1v4a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1v-4h3l5 4V4l-5 4m9.500 4c0 1.710-.96 3.260-2.500 4V8c1.530.75 2.500 2.300 2.500 4z\"/>"), M = A("<path d=\"M5 12.5l4.5 4.5L19 7\" fill=\"none\" stroke=\"#000\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"), N = `<style>
   :host{--line:var(--divider-color,rgba(127,127,127,.4));--fill:var(--primary-color);--live:var(--error-color)}
   @supports (color:color-mix(in srgb,red 10%,blue)){:host{--fill:color-mix(in srgb,var(--primary-color) 80%,#000);--live:color-mix(in srgb,var(--error-color) 88%,#000)}}
-  .head{display:flex;align-items:center;gap:10px;padding:14px 16px 0;color:var(--primary-text-color)}
-  .mark{flex:none;width:32px}
+  #layout{display:grid;grid-template:"head" "areas" "buttons" "status"/minmax(0,1fr);padding:8px 10px 10px;color:var(--primary-text-color)}
+  .head{grid-area:head;display:flex;align-items:center;gap:10px;min-width:0;min-height:32px}
+  .mark{flex:none;width:26px}
   .mark svg{display:block;width:100%;height:auto}
-  #title{font-size:var(--ha-font-size-l,16px);font-weight:var(--ha-font-weight-medium,500);line-height:1.3;overflow-wrap:anywhere}
-  .box{padding:10px 16px 16px;color:var(--primary-text-color)}
+  #title{font-size:var(--ha-font-size-m,14px);font-weight:var(--ha-font-weight-medium,500);line-height:1.3;overflow-wrap:anywhere}
   button{font:inherit;cursor:pointer}
   button:disabled{opacity:.5;cursor:default}
   button:focus-visible{outline:2px solid var(--primary-text-color);outline-offset:2px}
-  #areas{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(140px,100%),1fr));gap:8px;margin-bottom:12px}
+  #areas{grid-area:areas;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(140px,100%),1fr));gap:8px;min-width:0;margin-top:6px}
   #areas:empty{display:none}
-  #areas button{display:flex;align-items:center;gap:10px;min-width:0;min-height:52px;padding:6px 10px;border-radius:12px;background:none;border:1px solid var(--line);color:var(--secondary-text-color);line-height:1.3;text-align:start}
+  #areas button{display:flex;align-items:center;gap:10px;min-width:0;min-height:42px;padding:3px 10px;border-radius:12px;background:none;border:1px solid var(--line);color:var(--secondary-text-color);font-size:14px;line-height:1.2;text-align:start}
   #areas button[aria-pressed=true]{border-color:var(--primary-color);color:var(--primary-text-color)}
   @supports (color:color-mix(in srgb,red 10%,blue)){#areas button[aria-pressed=true]{background:color-mix(in srgb,var(--primary-color) 14%,transparent)}}
   #areas button[aria-pressed=true]:disabled{opacity:1}
   #areas button[aria-pressed=false]:disabled{border-style:dashed;opacity:.7}
-  .tick{flex:none;display:grid;place-items:center;box-sizing:border-box;width:22px;height:22px;border:2px solid var(--line);border-radius:50%}
+  .tick{flex:none;display:grid;place-items:center;box-sizing:border-box;width:20px;height:20px;border:2px solid var(--line);border-radius:50%}
   [aria-pressed=true] .tick{background:var(--fill);border-color:var(--fill)}
-  [aria-pressed=true] .tick::before{content:"";width:14px;height:14px;background:var(--text-primary-color,#fff);-webkit-mask:${M} center/contain no-repeat;mask:${M} center/contain no-repeat}
+  [aria-pressed=true] .tick::before{content:"";width:13px;height:13px;background:var(--text-primary-color,#fff);-webkit-mask:${M} center/contain no-repeat;mask:${M} center/contain no-repeat}
   .words{min-width:0;overflow-wrap:anywhere}
   .words span,.words small{display:block}
   .words small{font-size:12px;color:var(--secondary-text-color)}
   .words .result{font-weight:600;color:var(--primary-text-color)}
   .words .dot::before{content:"";display:inline-block;width:7px;height:7px;margin-inline-end:5px;border-radius:50%;background:var(--warning-color)}
   .words .dot.lost::before{background:var(--error-color)}
-  #talk{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:52px;padding:0 20px;border:0;border-radius:999px;background:var(--fill);color:var(--text-primary-color,#fff);font-size:16px;font-weight:500;transition:background-color .15s;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
-  #talk::before{content:"";flex:none;width:24px;height:24px;background:currentColor;-webkit-mask:${j} center/contain no-repeat;mask:${j} center/contain no-repeat}
+  #buttons{grid-area:buttons;display:flex;gap:8px;margin-top:8px}
+  #talk{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;min-width:0;min-height:42px;padding:0 16px;border:0;border-radius:999px;background:var(--fill);color:var(--text-primary-color,#fff);font-size:14px;font-weight:500;transition:background-color .15s;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+  #talk::before{content:"";flex:none;width:22px;height:22px;background:currentColor;-webkit-mask:${j} center/contain no-repeat;mask:${j} center/contain no-repeat}
   #talk.starting,#talk.finishing{opacity:.7}
   #talk.live{background:var(--live);animation:ring 1.3s ease-out infinite}
   @keyframes ring{from{box-shadow:0 0 0 0 var(--live)}to{box-shadow:0 0 0 10px transparent}}
-  .compact{display:flex;align-items:center;padding:12px 16px}
-  .compact .head{padding:0}
+  .icons #layout{grid-template:"head buttons" "areas areas" "status status"/minmax(0,1fr) auto}
+  .icons #buttons{align-self:center;margin:0 0 0 10px}
+  .icons #talk{flex:none;width:42px;padding:0;gap:0;font-size:0}
+  .icons .head{min-height:42px}
+  .compact #layout{grid-template:"head areas buttons" "status status status"/auto minmax(0,1fr) auto;padding:6px 10px}
+  .compact .head{min-height:42px}
   .compact #title,.compact .tick{display:none}
-  .compact .box{flex:1;display:flex;flex-wrap:wrap;align-items:center;gap:0 12px;min-width:0;padding:0 0 0 12px}
-  .compact #areas{flex:1 1 90px;display:block;margin:0}
+  .compact #areas{display:block;align-self:center;margin:0 0 0 10px}
   .compact #areas button{min-height:0;padding:0;border:0;background:none;cursor:default}
-  .compact #talk{flex:0 1 auto;width:auto;min-width:156px}
-  .compact #status:not(.spoken){flex-basis:100%;margin-top:8px}
+  .compact #buttons{align-self:center;margin:0 0 0 10px}
   @media (prefers-reduced-motion:reduce){#talk.live{animation:none}}
-  #status{margin:12px 0 0;text-align:center;color:var(--secondary-text-color)}
+  #status{grid-area:status;margin:8px 0 0;text-align:center;color:var(--secondary-text-color)}
   #status:empty{display:none}
   .spoken{position:absolute;width:1px;height:1px;margin:0!important;padding:0;overflow:hidden;clip-path:inset(50%)}
 </style>
 <ha-card id="card">
-  <div class="head"><span class="mark" aria-hidden="true">${x}</span><span id="title"></span></div>
-  <div class="box">
+  <div id="layout">
+    <div class="head"><span class="mark" aria-hidden="true">${x}</span><span id="title"></span></div>
     <div id="areas" role="group"></div>
-    <button id="talk" type="button"></button>
+    <div id="buttons"><button id="talk" type="button"></button></div>
     <p id="status" aria-live="polite"></p><ul id="results" class="spoken" aria-live="polite"></ul>
   </div>
 </ha-card>`, P = () => C.some((e) => e in window), F = (e) => window.haPaneldV2?.postMessage(JSON.stringify({ type: e })), I = () => window.isSecureContext && !!navigator.mediaDevices?.getUserMedia, L = null;
@@ -883,18 +924,19 @@ var z = class extends HTMLElement {
 	#t;
 	#n = [];
 	#r = !1;
-	#i;
-	#a = c("broadcast", "en");
-	#o = null;
-	#s = !1;
-	#c = null;
+	#i = !1;
+	#a;
+	#o = c("broadcast", "en");
+	#s = null;
+	#c = !1;
 	#l = null;
-	#u = /* @__PURE__ */ new Set();
-	#d = null;
+	#u = null;
+	#d = /* @__PURE__ */ new Set();
 	#f = null;
-	#p = /* @__PURE__ */ new Map();
-	#m = !1;
-	#h = (e) => this.shadowRoot.querySelector(`#${e}`);
+	#p = null;
+	#m = /* @__PURE__ */ new Map();
+	#h = !1;
+	#g = (e) => this.shadowRoot.querySelector(`#${e}`);
 	static getStubConfig() {
 		return {};
 	}
@@ -916,84 +958,90 @@ var z = class extends HTMLElement {
 				{
 					name: "compact",
 					selector: { boolean: {} }
+				},
+				{
+					name: "icons_only",
+					selector: { boolean: {} }
 				}
 			],
 			computeLabel: ({ name: t }) => ({
 				areas: e.shownAreas,
-				compact: e.compact
+				compact: e.compact,
+				icons_only: e.iconsOnly
 			})[t],
 			computeHelper: ({ name: t }) => ({
 				areas: e.shownAreasHelp,
-				compact: e.compactHelp
+				compact: e.compactHelp,
+				icons_only: e.iconsOnlyHelp
 			})[t]
 		};
 	}
 	constructor() {
 		super(), this.attachShadow({ mode: "open" }), this.shadowRoot.innerHTML = N;
-		let e = this.#h("talk");
+		let e = this.#g("talk");
 		e.addEventListener("pointerdown", (t) => {
-			t.button === 0 && (t.preventDefault(), e.setPointerCapture(t.pointerId), this.#O(t.pointerId));
+			t.button === 0 && (t.preventDefault(), e.setPointerCapture(t.pointerId), this.#k(t.pointerId));
 		});
 		for (let t of [
 			"pointerup",
 			"pointercancel",
 			"lostpointercapture",
 			"blur"
-		]) e.addEventListener(t, this.#F);
+		]) e.addEventListener(t, this.#I);
 		e.addEventListener("keydown", (e) => {
-			(e.key === " " || e.key === "Enter") && (e.preventDefault(), e.repeat || this.#O());
+			(e.key === " " || e.key === "Enter") && (e.preventDefault(), e.repeat || this.#k());
 		}), e.addEventListener("pointermove", (e) => {
-			e.pointerType !== "touch" && !(e.buttons & 1) && this.#d && e.pointerId === this.#d.pointer && this.#F();
-		}), e.addEventListener("keyup", this.#F), e.addEventListener("contextmenu", (e) => e.preventDefault());
+			e.pointerType !== "touch" && !(e.buttons & 1) && this.#f && e.pointerId === this.#f.pointer && this.#I();
+		}), e.addEventListener("keyup", this.#I), e.addEventListener("contextmenu", (e) => e.preventDefault());
 	}
 	setConfig(e) {
-		this.#t = typeof e?.title == "string" ? e.title : void 0, this.#n = Array.isArray(e?.areas) ? e.areas : [], this.#r = e?.compact === !0, this.#R();
+		this.#t = typeof e?.title == "string" ? e.title : void 0, this.#n = Array.isArray(e?.areas) ? e.areas : [], this.#r = e?.compact === !0, this.#i = e?.icons_only === !0, this.#z();
 	}
 	getCardSize() {
-		return this.#E() ? 2 : 5;
+		return this.#D() ? 2 : 5;
 	}
 	set hass(e) {
 		this.#e = e;
 		let t = e.locale?.language ?? e.language;
-		t !== this.#i && (this.#i = t, this.#a = c("broadcast", t), this.#R()), this.#g();
+		t !== this.#a && (this.#a = t, this.#o = c("broadcast", t), this.#z()), this.#_();
 	}
 	connectedCallback() {
-		this.#g();
+		this.#_();
 	}
 	disconnectedCallback() {
-		this.#F(), this.#m && this.#_("removeEventListener"), this.#m = !1, clearTimeout(this.#l);
+		this.#I(), this.#h && this.#v("removeEventListener"), this.#h = !1, clearTimeout(this.#u);
 	}
-	#g() {
-		this.#m || !this.#e || !this.isConnected || (this.#m = !0, this.#_("addEventListener"), this.#b(), F("broadcastQuery"));
+	#_() {
+		this.#h || !this.#e || !this.isConnected || (this.#h = !0, this.#v("addEventListener"), this.#x(), F("broadcastQuery"));
 	}
-	#_(e) {
-		window.haPaneldV2?.[e]("message", this.#k), this.#e.connection[e]("ready", this.#b), this.#e.connection[e]("disconnected", this.#y), document[e]("visibilitychange", this.#v);
-		for (let t of ["pagehide", "blur"]) window[e](t, this.#F);
+	#v(e) {
+		window.haPaneldV2?.[e]("message", this.#A), this.#e.connection[e]("ready", this.#x), this.#e.connection[e]("disconnected", this.#b), document[e]("visibilitychange", this.#y);
+		for (let t of ["pagehide", "blur"]) window[e](t, this.#I);
 	}
-	#v = () => {
-		document.visibilityState === "hidden" ? this.#F() : (F("broadcastQuery"), this.#d || this.#b());
-	};
 	#y = () => {
-		this.#d && this.#I(["connectionLost"]);
+		document.visibilityState === "hidden" ? this.#I() : (F("broadcastQuery"), this.#f || this.#x());
 	};
-	#b = async () => {
+	#b = () => {
+		this.#f && this.#L(["connectionLost"]);
+	};
+	#x = async () => {
 		try {
-			this.#o = await this.#e.callWS({ type: "panel_assistant/broadcast/rooms" }), this.#s = !1;
+			this.#s = await this.#e.callWS({ type: "panel_assistant/broadcast/rooms" }), this.#c = !1;
 		} catch {
-			this.#s = !0;
+			this.#c = !0;
 		}
-		this.#f?.[0] === "pickRoom" && this.#x()?.some((e) => this.#D(e)) && (this.#f = null), this.#R();
+		this.#p?.[0] === "pickRoom" && this.#S()?.some((e) => this.#O(e)) && (this.#p = null), this.#z();
 	};
-	#x() {
-		return this.#o?.filter((e) => e.id !== this.#c && (!this.#n.length || this.#n.includes(e.area?.id)));
+	#S() {
+		return this.#s?.filter((e) => e.id !== this.#l && (!this.#n.length || this.#n.includes(e.area?.id)));
 	}
-	#S(e) {
+	#C(e) {
 		return e.area ? `area:${e.area.id}` : e.id;
 	}
-	#C() {
+	#w() {
 		let e = /* @__PURE__ */ new Map();
-		for (let t of this.#x() ?? []) {
-			let n = this.#S(t);
+		for (let t of this.#S() ?? []) {
+			let n = this.#C(t);
 			e.has(n) || e.set(n, {
 				key: n,
 				name: t.area?.name ?? t.name,
@@ -1002,8 +1050,8 @@ var z = class extends HTMLElement {
 		}
 		return [...e.values()].sort((e, t) => e.name.localeCompare(t.name));
 	}
-	#w({ key: e, rooms: t }) {
-		let n = this.#a, r = this.#p.get(e), i = r?.size === t.length && t.every((e) => r.has(e.id)), a = t.map((e) => ({
+	#T({ key: e, rooms: t }) {
+		let n = this.#o, r = this.#m.get(e), i = r?.size === t.length && t.every((e) => r.has(e.id)), a = t.map((e) => ({
 			room: e,
 			result: i ? r.get(e.id) : e.available ? null : "offline"
 		})).filter(({ result: e }) => e), o = a.filter(({ result: e }) => !k.has(e)), s = (e) => n[E[e]];
@@ -1016,149 +1064,149 @@ var z = class extends HTMLElement {
 			look: i ? `result${o.length ? " dot" : ""}${o.some(({ result: e }) => e !== "muted") ? " lost" : ""}` : null
 		};
 	}
-	#T() {
-		return P() ? !!this.#c : I();
-	}
 	#E() {
-		return this.#r && this.#C().length < 2;
+		return P() ? !!this.#l : I();
 	}
-	#D(e) {
-		return e.available && (this.#E() || !this.#u.has(this.#S(e)));
+	#D() {
+		return this.#r && this.#w().length < 2;
 	}
-	#O(e = null) {
-		if (this.#d || L || !this.#e || !this.#T()) return;
-		let t = this.#x();
+	#O(e) {
+		return e.available && (this.#D() || !this.#d.has(this.#C(e)));
+	}
+	#k(e = null) {
+		if (this.#f || L || !this.#e || !this.#E()) return;
+		let t = this.#S();
 		if (!t?.length) {
-			this.#b();
+			this.#x();
 			return;
 		}
-		let n = t.filter((e) => this.#D(e)), { connection: r } = this.#e;
-		if (this.#p.clear(), this.#f = n.length ? r.connected === !1 ? ["connectionLost"] : null : ["pickRoom"], this.#f) n.length || this.#b();
+		let n = t.filter((e) => this.#O(e)), { connection: r } = this.#e;
+		if (this.#m.clear(), this.#p = n.length ? r.connected === !1 ? ["connectionLost"] : null : ["pickRoom"], this.#p) n.length || this.#x();
 		else {
-			let t = this.#C().filter((e) => e.rooms.some((e) => n.includes(e)));
-			this.#d = {
+			let t = this.#w().filter((e) => e.rooms.some((e) => n.includes(e)));
+			this.#f = {
 				phase: "starting",
 				pointer: e,
 				rooms: n,
 				groups: t,
 				connection: r,
-				source: this.#c,
+				source: this.#l,
 				pending: [],
 				framer: y(),
 				frames: 0,
 				maxSeconds: 60
-			}, this.#d.source ? (L = this.#d, this.#j(this.#d)) : (this.#d.context = new AudioContext(), this.#d.context.resume().catch(() => {}), this.#A(this.#d));
+			}, this.#f.source ? (L = this.#f, this.#M(this.#f)) : (this.#f.context = new AudioContext(), this.#f.context.resume().catch(() => {}), this.#j(this.#f));
 		}
-		this.#R();
+		this.#z();
 	}
-	#k = ({ data: e }) => {
-		let t = JSON.parse(e), n = this.#d;
-		if (t.type === "broadcastState") this.#c = t.room, clearTimeout(this.#l), !t.room && this.#m && (this.#l = setTimeout(() => F("broadcastQuery"), D)), this.#R();
+	#A = ({ data: e }) => {
+		let t = JSON.parse(e), n = this.#f;
+		if (t.type === "broadcastState") this.#l = t.room, clearTimeout(this.#u), !t.room && this.#h && (this.#u = setTimeout(() => F("broadcastQuery"), D)), this.#z();
 		else if (!n?.asked) return;
 		else if (t.type === "broadcastTalk" && n.phase === "starting") {
 			if (t.ok) {
-				n.phase = "live", this.#R();
+				n.phase = "live", this.#z();
 				return;
 			}
-			L = null, this.#I([O[t.reason] ?? "startFailed"]);
-		} else t.type === "broadcastEnded" && n.phase === "live" && (L = null, this.#F());
+			L = null, this.#L([O[t.reason] ?? "startFailed"]);
+		} else t.type === "broadcastEnded" && n.phase === "live" && (L = null, this.#I());
 	};
-	async #A(e) {
+	async #j(e) {
 		try {
 			if (e.stream = await navigator.mediaDevices.getUserMedia({ audio: {
 				channelCount: 1,
 				echoCancellation: !0,
 				noiseSuppression: !0,
 				autoGainControl: !0
-			} }), this.#d !== e) {
+			} }), this.#f !== e) {
 				R(e);
 				return;
 			}
 			let { context: t } = e, n = v(t.sampleRate, _), r = e.processor = t.createScriptProcessor(4096, 1, 1), i = t.createGain();
-			i.gain.value = 0, r.onaudioprocess = (t) => this.#M(e, n(t.inputBuffer.getChannelData(0))), t.createMediaStreamSource(e.stream).connect(r), r.connect(i), i.connect(t.destination);
+			i.gain.value = 0, r.onaudioprocess = (t) => this.#N(e, n(t.inputBuffer.getChannelData(0))), t.createMediaStreamSource(e.stream).connect(r), r.connect(i), i.connect(t.destination);
 		} catch {
-			this.#d === e && this.#I(["microphoneFailed"]);
+			this.#f === e && this.#L(["microphoneFailed"]);
 		}
 	}
-	#j(e) {
-		e.subscription = e.connection.subscribeMessage((t) => this.#P(e, t), {
+	#M(e) {
+		e.subscription = e.connection.subscribeMessage((t) => this.#F(e, t), {
 			type: "panel_assistant/broadcast/start",
 			rooms: e.rooms.map((e) => e.id),
 			...e.source && { source: e.source }
 		}, { resubscribe: !1 }), e.subscription.catch((t) => {
-			this.#d === e && this.#I([O[t?.code] ?? "startFailed"]);
+			this.#f === e && this.#L([O[t?.code] ?? "startFailed"]);
 		});
 	}
-	#M(e, t) {
-		e.phase === "starting" && (e.phase = "live", this.#j(e), this.#R());
+	#N(e, t) {
+		e.phase === "starting" && (e.phase = "live", this.#M(e), this.#z());
 		let n = e.framer.push(t);
-		e.frames += n.length, e.pending.push(...n), this.#N(e), e.pending.length > w && e.pending.splice(0, e.pending.length - w), e.frames * 640 >= e.maxSeconds * 16e3 && (this.#f = ["limitReached", { seconds: e.maxSeconds }], this.#F());
+		e.frames += n.length, e.pending.push(...n), this.#P(e), e.pending.length > w && e.pending.splice(0, e.pending.length - w), e.frames * 640 >= e.maxSeconds * 16e3 && (this.#p = ["limitReached", { seconds: e.maxSeconds }], this.#I());
 	}
-	#N(e) {
+	#P(e) {
 		if (e.handler === void 0) return;
 		let { socket: t } = e.connection;
 		for (let n of e.pending.splice(0)) t.send(b(e.handler, n));
 		e.phase === "finishing" && t.send(b(e.handler));
 	}
-	#P(e, t) {
-		if (this.#d === e) {
-			if (t.kind === "ready") e.handler = t.handler, e.maxSeconds = t.max_seconds, e.source && (e.asked = !0, F("broadcastTalk")), this.#N(e);
-			else if (t.kind === "end" && Object.values(t.rooms).includes("unheard")) this.#I([e.frames * 640 < 16e3 ? "nothingSent" : "microphoneFailed"]);
+	#F(e, t) {
+		if (this.#f === e) {
+			if (t.kind === "ready") e.handler = t.handler, e.maxSeconds = t.max_seconds, e.source && (e.asked = !0, F("broadcastTalk")), this.#P(e);
+			else if (t.kind === "end" && Object.values(t.rooms).includes("unheard")) this.#L([e.frames * 640 < 16e3 ? "nothingSent" : "microphoneFailed"]);
 			else if (t.kind === "end") {
 				let n = (n) => e.rooms.includes(n) ? t.heard?.includes(n.id) ? "heard" : E[t.rooms[n.id]] ? t.rooms[n.id] : "failed" : "offline";
-				for (let { key: t, rooms: r } of e.groups) this.#p.set(t, new Map(r.map((e) => [e.id, n(e)])));
-				this.#I(this.#f);
+				for (let { key: t, rooms: r } of e.groups) this.#m.set(t, new Map(r.map((e) => [e.id, n(e)])));
+				this.#L(this.#p);
 			}
 		}
 	}
-	#F = () => {
-		let e = this.#d;
-		e && e.phase !== "finishing" && (e.phase === "starting" ? this.#I(["nothingSent"]) : (e.phase = "finishing", R(e), e.pending.push(...e.framer.flush()), e.timer = setTimeout(() => this.#I(["noResult"]), T), this.#N(e), this.#R()));
+	#I = () => {
+		let e = this.#f;
+		e && e.phase !== "finishing" && (e.phase === "starting" ? this.#L(["nothingSent"]) : (e.phase = "finishing", R(e), e.pending.push(...e.framer.flush()), e.timer = setTimeout(() => this.#L(["noResult"]), T), this.#P(e), this.#z()));
 	};
-	#I(e) {
-		let t = this.#d;
-		this.#d = null, this.#f = e, clearTimeout(t.timer), R(t), t.subscription?.then((e) => e()).catch(() => {}), this.#R(), this.#b();
+	#L(e) {
+		let t = this.#f;
+		this.#f = null, this.#p = e, clearTimeout(t.timer), R(t), t.subscription?.then((e) => e()).catch(() => {}), this.#z(), this.#x();
 	}
-	#L() {
-		let e = this.#a;
-		if (!this.#d) {
-			if (!this.#T()) return P() ? e.panelApp : e.needsHttps;
-			if (!this.#f && !this.#o && this.#s) return e.roomsFailed;
-			let t = this.#x(), n = this.#f?.[0] === "pickRoom";
-			if ((!this.#f || n) && t?.length === 0) return this.#n.length && this.#o.length ? e.noneShown : e.noRooms;
+	#R() {
+		let e = this.#o;
+		if (!this.#f) {
+			if (!this.#E()) return P() ? e.panelApp : e.needsHttps;
+			if (!this.#p && !this.#s && this.#c) return e.roomsFailed;
+			let t = this.#S(), n = this.#p?.[0] === "pickRoom";
+			if ((!this.#p || n) && t?.length === 0) return this.#n.length && this.#s.length ? e.noneShown : e.noRooms;
 			if (n && !t.some((e) => e.available)) return u(e.result, {
-				room: this.#C().map((e) => e.name).join(", "),
+				room: this.#w().map((e) => e.name).join(", "),
 				result: e.resultOffline
 			});
 		}
-		return this.#f ? u(e[this.#f[0]], this.#f[1] ?? {}) : "";
+		return this.#p ? u(e[this.#p[0]], this.#p[1] ?? {}) : "";
 	}
-	#R() {
-		let e = this.#a;
-		d(this.#h("title"), this.#t ?? e.heading), f(this.#h("areas"), "aria-label", e.rooms);
-		let t = this.#C(), n = this.#E();
-		f(this.#h("card"), "class", n ? "compact" : null);
-		let r = h(this.#h("areas"), t, (e) => e.key, (e) => e.name, (e, t) => {
+	#z() {
+		let e = this.#o;
+		f(this.#g("areas"), "aria-label", e.rooms);
+		let t = this.#w(), n = this.#D();
+		f(this.#g("card"), "class", [n && "compact", this.#i && "icons"].filter(Boolean).join(" ") || null);
+		let r = h(this.#g("areas"), t, (e) => e.key, (e) => e.name, (e, t) => {
 			let n = g("button");
 			return n.setAttribute("type", "button"), n.words = g("span", void 0, "words"), n.line = g("small"), n.words.append(g("span", e.name), n.line), n.append(g("span", void 0, "tick"), n.words), n.addEventListener("click", () => {
 				let { key: e, rooms: n } = t();
-				this.#d || this.#E() || !n.some((e) => e.available) || (this.#u.delete(e) || this.#u.add(e), this.#f = null, this.#p.clear(), this.#R());
+				this.#f || this.#D() || !n.some((e) => e.available) || (this.#d.delete(e) || this.#d.add(e), this.#p = null, this.#m.clear(), this.#z());
 			}), n;
-		}), i = this.#d?.rooms;
+		}), i = this.#f?.rooms;
 		for (let e of r) {
-			let { rooms: t } = e.item, { text: r, look: a } = this.#w(e.item);
-			d(e.line, r), f(e.line, "class", a), f(e, "aria-pressed", String(t.some((e) => i ? i.some(({ id: t }) => t === e.id) : this.#D(e)))), p(e, n || !!i || !t.some((e) => e.available));
+			let { rooms: t } = e.item, { text: r, look: a } = this.#T(e.item);
+			d(e.line, r), f(e.line, "class", a), f(e, "aria-pressed", String(t.some((e) => i ? i.some(({ id: t }) => t === e.id) : this.#O(e)))), p(e, n || !!i || !t.some((e) => e.available));
 		}
-		let a = this.#h("talk"), o = this.#d?.phase;
-		d(a, e[o ?? "idle"]), f(a, "class", o), p(a, !this.#T());
-		let s = this.#L();
-		d(this.#h("status"), s || e[o]), f(this.#h("status"), "class", !s && o ? "spoken" : null);
+		let a = this.#g("talk"), o = this.#f?.phase;
+		d(this.#g("title"), this.#i && e[o] || (this.#t ?? e.heading)), d(a, e[o ?? "idle"]), f(a, "title", this.#i ? e.idle : null), f(a, "class", o), p(a, !this.#E());
+		let s = this.#R();
+		d(this.#g("status"), s || e[o]), f(this.#g("status"), "class", !s && o ? "spoken" : null);
 		let c = t.map((e) => ({
 			name: e.name,
 			key: e.key,
-			...this.#w(e)
+			...this.#T(e)
 		})).filter((e) => e.ended);
-		h(this.#h("results"), c, (e) => e.key, (e) => `${e.name}: ${e.text}`, (t) => g("li", u(e.result, {
+		h(this.#g("results"), c, (e) => e.key, (e) => `${e.name}: ${e.text}`, (t) => g("li", u(e.result, {
 			room: t.name,
 			result: t.text
 		})));

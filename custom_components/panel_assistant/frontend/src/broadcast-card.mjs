@@ -25,61 +25,67 @@ const REFUSAL_TEXT = { busy: 'panelBusy', muted: 'panelMuted', touch: 'nothingSe
 // Results that did not reach the room's ears are named on the area's tile, with a dot.
 const RESULT_QUIET = new Set(['heard', 'played']);
 const glyph = shape => `url('data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">${shape}</svg>`)}')`;
-const MICROPHONE = glyph('<rect x="9" y="2.5" width="6" height="11.5" rx="3" /><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3.5" fill="none" stroke="#000" stroke-width="2" stroke-linecap="round"/>');
+// mdi:bullhorn: this button makes an announcement.
+const BULLHORN = glyph('<path d="M12 8H4a2 2 0 0 0-2 2v4a2 2 0 0 0 2 2h1v4a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1v-4h3l5 4V4l-5 4m9.500 4c0 1.710-.96 3.260-2.500 4V8c1.530.75 2.500 2.300 2.500 4z"/>');
 const TICK = glyph('<path d="M5 12.5l4.5 4.5L19 7" fill="none" stroke="#000" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>');
 
 // Home Assistant's theme colours throughout, so the card follows the dashboard's theme; the mark is
-// the one every Panel Assistant page uses.
+// the one every Panel Assistant page uses. Heights and side padding are those of Home Assistant's own tile
+// card (56px, 10px) and its buttons (42px). With icons only the button sits beside the title and adds no height;
+// its words stay for a screen reader.
 const MARKUP = `<style>
   :host{--line:var(--divider-color,rgba(127,127,127,.4));--fill:var(--primary-color);--live:var(--error-color)}
   @supports (color:color-mix(in srgb,red 10%,blue)){:host{--fill:color-mix(in srgb,var(--primary-color) 80%,#000);--live:color-mix(in srgb,var(--error-color) 88%,#000)}}
-  .head{display:flex;align-items:center;gap:10px;padding:14px 16px 0;color:var(--primary-text-color)}
-  .mark{flex:none;width:32px}
+  #layout{display:grid;grid-template:"head" "areas" "buttons" "status"/minmax(0,1fr);padding:8px 10px 10px;color:var(--primary-text-color)}
+  .head{grid-area:head;display:flex;align-items:center;gap:10px;min-width:0;min-height:32px}
+  .mark{flex:none;width:26px}
   .mark svg{display:block;width:100%;height:auto}
-  #title{font-size:var(--ha-font-size-l,16px);font-weight:var(--ha-font-weight-medium,500);line-height:1.3;overflow-wrap:anywhere}
-  .box{padding:10px 16px 16px;color:var(--primary-text-color)}
+  #title{font-size:var(--ha-font-size-m,14px);font-weight:var(--ha-font-weight-medium,500);line-height:1.3;overflow-wrap:anywhere}
   button{font:inherit;cursor:pointer}
   button:disabled{opacity:.5;cursor:default}
   button:focus-visible{outline:2px solid var(--primary-text-color);outline-offset:2px}
-  #areas{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(140px,100%),1fr));gap:8px;margin-bottom:12px}
+  #areas{grid-area:areas;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(140px,100%),1fr));gap:8px;min-width:0;margin-top:6px}
   #areas:empty{display:none}
-  #areas button{display:flex;align-items:center;gap:10px;min-width:0;min-height:52px;padding:6px 10px;border-radius:12px;background:none;border:1px solid var(--line);color:var(--secondary-text-color);line-height:1.3;text-align:start}
+  #areas button{display:flex;align-items:center;gap:10px;min-width:0;min-height:42px;padding:3px 10px;border-radius:12px;background:none;border:1px solid var(--line);color:var(--secondary-text-color);font-size:14px;line-height:1.2;text-align:start}
   #areas button[aria-pressed=true]{border-color:var(--primary-color);color:var(--primary-text-color)}
   @supports (color:color-mix(in srgb,red 10%,blue)){#areas button[aria-pressed=true]{background:color-mix(in srgb,var(--primary-color) 14%,transparent)}}
   #areas button[aria-pressed=true]:disabled{opacity:1}
   #areas button[aria-pressed=false]:disabled{border-style:dashed;opacity:.7}
-  .tick{flex:none;display:grid;place-items:center;box-sizing:border-box;width:22px;height:22px;border:2px solid var(--line);border-radius:50%}
+  .tick{flex:none;display:grid;place-items:center;box-sizing:border-box;width:20px;height:20px;border:2px solid var(--line);border-radius:50%}
   [aria-pressed=true] .tick{background:var(--fill);border-color:var(--fill)}
-  [aria-pressed=true] .tick::before{content:"";width:14px;height:14px;background:var(--text-primary-color,#fff);-webkit-mask:${TICK} center/contain no-repeat;mask:${TICK} center/contain no-repeat}
+  [aria-pressed=true] .tick::before{content:"";width:13px;height:13px;background:var(--text-primary-color,#fff);-webkit-mask:${TICK} center/contain no-repeat;mask:${TICK} center/contain no-repeat}
   .words{min-width:0;overflow-wrap:anywhere}
   .words span,.words small{display:block}
   .words small{font-size:12px;color:var(--secondary-text-color)}
   .words .result{font-weight:600;color:var(--primary-text-color)}
   .words .dot::before{content:"";display:inline-block;width:7px;height:7px;margin-inline-end:5px;border-radius:50%;background:var(--warning-color)}
   .words .dot.lost::before{background:var(--error-color)}
-  #talk{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:52px;padding:0 20px;border:0;border-radius:999px;background:var(--fill);color:var(--text-primary-color,#fff);font-size:16px;font-weight:500;transition:background-color .15s;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
-  #talk::before{content:"";flex:none;width:24px;height:24px;background:currentColor;-webkit-mask:${MICROPHONE} center/contain no-repeat;mask:${MICROPHONE} center/contain no-repeat}
+  #buttons{grid-area:buttons;display:flex;gap:8px;margin-top:8px}
+  #talk{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;min-width:0;min-height:42px;padding:0 16px;border:0;border-radius:999px;background:var(--fill);color:var(--text-primary-color,#fff);font-size:14px;font-weight:500;transition:background-color .15s;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+  #talk::before{content:"";flex:none;width:22px;height:22px;background:currentColor;-webkit-mask:${BULLHORN} center/contain no-repeat;mask:${BULLHORN} center/contain no-repeat}
   #talk.starting,#talk.finishing{opacity:.7}
   #talk.live{background:var(--live);animation:ring 1.3s ease-out infinite}
   @keyframes ring{from{box-shadow:0 0 0 0 var(--live)}to{box-shadow:0 0 0 10px transparent}}
-  .compact{display:flex;align-items:center;padding:12px 16px}
-  .compact .head{padding:0}
+  .icons #layout{grid-template:"head buttons" "areas areas" "status status"/minmax(0,1fr) auto}
+  .icons #buttons{align-self:center;margin:0 0 0 10px}
+  .icons #talk{flex:none;width:42px;padding:0;gap:0;font-size:0}
+  .icons .head{min-height:42px}
+  .compact #layout{grid-template:"head areas buttons" "status status status"/auto minmax(0,1fr) auto;padding:6px 10px}
+  .compact .head{min-height:42px}
   .compact #title,.compact .tick{display:none}
-  .compact .box{flex:1;display:flex;flex-wrap:wrap;align-items:center;gap:0 12px;min-width:0;padding:0 0 0 12px}
-  .compact #areas{flex:1 1 90px;display:block;margin:0}
+  .compact #areas{display:block;align-self:center;margin:0 0 0 10px}
   .compact #areas button{min-height:0;padding:0;border:0;background:none;cursor:default}
-  .compact #talk{flex:0 1 auto;width:auto;min-width:156px}
-  .compact #status:not(.spoken){flex-basis:100%;margin-top:8px}
+  .compact #buttons{align-self:center;margin:0 0 0 10px}
   @media (prefers-reduced-motion:reduce){#talk.live{animation:none}}
-  #status{margin:12px 0 0;text-align:center;color:var(--secondary-text-color)}
+  #status{grid-area:status;margin:8px 0 0;text-align:center;color:var(--secondary-text-color)}
   #status:empty{display:none}
   .spoken{position:absolute;width:1px;height:1px;margin:0!important;padding:0;overflow:hidden;clip-path:inset(50%)}
 </style>
 <ha-card id="card">
-  <div class="head"><span class="mark" aria-hidden="true">${ICON_SVG}</span><span id="title"></span></div>
-  <div class="box">
+  <div id="layout">
+    <div class="head"><span class="mark" aria-hidden="true">${ICON_SVG}</span><span id="title"></span></div>
     <div id="areas" role="group"></div>
-    <button id="talk" type="button"></button>
+    <div id="buttons"><button id="talk" type="button"></button></div>
     <p id="status" aria-live="polite"></p><ul id="results" class="spoken" aria-live="polite"></ul>
   </div>
 </ha-card>`;
@@ -104,7 +110,7 @@ function stopMicrophone(live) {
 }
 
 class BroadcastCard extends HTMLElement {
-  #hass; #title; #shown = []; #compact = false; #language; #messages = frontendMessages('broadcast', 'en');
+  #hass; #title; #shown = []; #compact = false; #icons = false; #language; #messages = frontendMessages('broadcast', 'en');
   #rooms = null; #roomsFailed = false;
   // The panel this page is on, once its app says it can speak for the card. Its microphone never reaches
   // this page: the app sends the sound itself.
@@ -129,9 +135,10 @@ class BroadcastCard extends HTMLElement {
         { name: 'title', selector: { text: {} } },
         { name: 'areas', selector: { area: { multiple: true, device: { integration: 'panel_assistant' } } } },
         { name: 'compact', selector: { boolean: {} } },
+        { name: 'icons_only', selector: { boolean: {} } },
       ],
-      computeLabel: ({ name }) => ({ areas: messages.shownAreas, compact: messages.compact })[name],
-      computeHelper: ({ name }) => ({ areas: messages.shownAreasHelp, compact: messages.compactHelp })[name],
+      computeLabel: ({ name }) => ({ areas: messages.shownAreas, compact: messages.compact, icons_only: messages.iconsOnly })[name],
+      computeHelper: ({ name }) => ({ areas: messages.shownAreasHelp, compact: messages.compactHelp, icons_only: messages.iconsOnlyHelp })[name],
     };
   }
 
@@ -168,6 +175,7 @@ class BroadcastCard extends HTMLElement {
     this.#title = typeof config?.title === 'string' ? config.title : undefined;
     this.#shown = Array.isArray(config?.areas) ? config.areas : [];
     this.#compact = config?.compact === true;
+    this.#icons = config?.icons_only === true;
     this.#render();
   }
 
@@ -428,11 +436,10 @@ class BroadcastCard extends HTMLElement {
 
   #render() {
     const messages = this.#messages;
-    setText(this.#$('title'), this.#title ?? messages.heading);
     setAttr(this.#$('areas'), 'aria-label', messages.rooms);
     const groups = this.#groups();
     const single = this.#single();
-    setAttr(this.#$('card'), 'class', single ? 'compact' : null);
+    setAttr(this.#$('card'), 'class', [single && 'compact', this.#icons && 'icons'].filter(Boolean).join(' ') || null);
     const tiles = keyedRows(this.#$('areas'), groups, group => group.key, group => group.name, (group, current) => {
       const tile = node('button');
       tile.setAttribute('type', 'button');
@@ -462,7 +469,10 @@ class BroadcastCard extends HTMLElement {
     }
     const talk = this.#$('talk');
     const phase = this.#live?.phase;
+    // A button with no words on it leaves saying when to speak to the title.
+    setText(this.#$('title'), (this.#icons && messages[phase]) || (this.#title ?? messages.heading));
     setText(talk, messages[phase ?? 'idle']);
+    setAttr(talk, 'title', this.#icons ? messages.idle : null);
     setAttr(talk, 'class', phase);
     setDisabled(talk, !this.#canSpeak());
     // The button already shows the phase, so then the line only speaks it.

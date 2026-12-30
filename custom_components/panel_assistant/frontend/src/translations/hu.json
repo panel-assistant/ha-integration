@@ -1131,6 +1131,8 @@
     "shownAreas": "A kártyán megjelenő területek",
     "shownAreasHelp": "Hagyd üresen, ha minden olyan területet meg szeretnél jeleníteni, ahol van panel.",
     "compact": "Kompakt",
-    "compactHelp": "Ha a kártyán csak egy terület van, jelenjen meg a gombbal egy sorban."
+    "compactHelp": "Ha a kártyán csak egy terület van, jelenjen meg a gombbal egy sorban.",
+    "iconsOnly": "Icons only",
+    "iconsOnlyHelp": "Show the button as an icon beside the title, to make the card shorter."
   }
 }

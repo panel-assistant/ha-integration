@@ -1131,6 +1131,8 @@
     "shownAreas": "Pièces affichées sur cette carte",
     "shownAreasHelp": "Laissez vide pour afficher toutes les pièces avec un panneau.",
     "compact": "Compact",
-    "compactHelp": "Si la carte n’affiche qu’une pièce, la placer sur la même ligne que le bouton."
+    "compactHelp": "Si la carte n’affiche qu’une pièce, la placer sur la même ligne que le bouton.",
+    "iconsOnly": "Icons only",
+    "iconsOnlyHelp": "Show the button as an icon beside the title, to make the card shorter."
   }
 }

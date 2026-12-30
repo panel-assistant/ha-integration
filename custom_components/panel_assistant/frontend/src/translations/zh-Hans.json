@@ -1131,6 +1131,8 @@
     "shownAreas": "此卡片显示的区域",
     "shownAreasHelp": "留空显示所有带面板的区域。",
     "compact": "紧凑模式",
-    "compactHelp": "卡片仅显示一个区域时，将区域和按钮放在同一行。"
+    "compactHelp": "卡片仅显示一个区域时，将区域和按钮放在同一行。",
+    "iconsOnly": "Icons only",
+    "iconsOnlyHelp": "Show the button as an icon beside the title, to make the card shorter."
   }
 }

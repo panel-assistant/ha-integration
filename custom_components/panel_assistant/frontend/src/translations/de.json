@@ -1131,6 +1131,8 @@
     "shownAreas": "Bereiche auf dieser Karte",
     "shownAreasHelp": "Leer lassen, um alle Bereiche mit Panel anzuzeigen.",
     "compact": "Kompakt",
-    "compactHelp": "Bei nur einem Bereich den Bereich und die Schaltfläche in derselben Zeile anzeigen."
+    "compactHelp": "Bei nur einem Bereich den Bereich und die Schaltfläche in derselben Zeile anzeigen.",
+    "iconsOnly": "Icons only",
+    "iconsOnlyHelp": "Show the button as an icon beside the title, to make the card shorter."
   }
 }

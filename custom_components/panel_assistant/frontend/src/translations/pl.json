@@ -1165,6 +1165,8 @@
     "shownAreas": "Obszary na tej karcie",
     "shownAreasHelp": "Zostaw puste, aby pokazać wszystkie obszary z panelem.",
     "compact": "Tryb kompaktowy",
-    "compactHelp": "Gdy karta pokazuje tylko jeden obszar, umieść go w jednym wierszu z przyciskiem."
+    "compactHelp": "Gdy karta pokazuje tylko jeden obszar, umieść go w jednym wierszu z przyciskiem.",
+    "iconsOnly": "Icons only",
+    "iconsOnlyHelp": "Show the button as an icon beside the title, to make the card shorter."
   }
 }

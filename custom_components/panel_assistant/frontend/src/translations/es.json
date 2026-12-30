@@ -1131,6 +1131,8 @@
     "shownAreas": "Áreas de esta tarjeta",
     "shownAreasHelp": "Deja en blanco para mostrar todas las áreas con panel.",
     "compact": "Compacto",
-    "compactHelp": "Si la tarjeta muestra una sola área, ponla en la misma línea que el botón."
+    "compactHelp": "Si la tarjeta muestra una sola área, ponla en la misma línea que el botón.",
+    "iconsOnly": "Icons only",
+    "iconsOnlyHelp": "Show the button as an icon beside the title, to make the card shorter."
   }
 }

@@ -1168,6 +1168,8 @@
     "shownAreas": "Зони на цій картці",
     "shownAreasHelp": "Залиште поле порожнім, щоб показати всі зони з панелями.",
     "compact": "Компактний вигляд",
-    "compactHelp": "Якщо на картці лише одна зона, розмістіть її й кнопку в одному рядку."
+    "compactHelp": "Якщо на картці лише одна зона, розмістіть її й кнопку в одному рядку.",
+    "iconsOnly": "Icons only",
+    "iconsOnlyHelp": "Show the button as an icon beside the title, to make the card shorter."
   }
 }

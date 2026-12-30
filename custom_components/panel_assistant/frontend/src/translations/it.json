@@ -1131,6 +1131,8 @@
     "shownAreas": "Aree in questa scheda",
     "shownAreasHelp": "Lascia vuoto per mostrare tutte le aree con un pannello.",
     "compact": "Compatta",
-    "compactHelp": "Se la scheda mostra una sola area, mettila sulla stessa riga del pulsante."
+    "compactHelp": "Se la scheda mostra una sola area, mettila sulla stessa riga del pulsante.",
+    "iconsOnly": "Icons only",
+    "iconsOnlyHelp": "Show the button as an icon beside the title, to make the card shorter."
   }
 }

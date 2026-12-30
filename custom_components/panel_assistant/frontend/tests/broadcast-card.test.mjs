@@ -683,7 +683,7 @@ test('the card is defined and listed once however often its file loads, and stay
   assert.deepEqual(window.customCards, [{ type: TAG, name: M.heading, description: M.description, preview: true }]);
   // It carries its texts in 19 languages, the mark and its look; the limit only catches a library or the
   // sidebar being pulled in.
-  assert.ok((await stat(new URL('../../static/broadcast-card.js', import.meta.url))).size < 60000);
+  assert.ok((await stat(new URL('../../static/broadcast-card.js', import.meta.url))).size < 65000);
 });
 
 test('the shipped card carries the shared mark, and not the sheet it comes from', async () => {
@@ -692,12 +692,12 @@ test('the shipped card carries the shared mark, and not the sheet it comes from'
   assert.ok(!shipped.includes('.topbar{'), 'a rule only the sidebar uses');
 });
 
-test('editing the card shows a form: the title, the areas that have a panel, and compact, each explained', async () => {
+test('editing the card shows a form: the title, the areas that have a panel, compact and icons only, each explained', async () => {
   const { schema, computeLabel, computeHelper } = Card.getConfigForm();
   assert.deepEqual(schema.map(({ name, selector }) => [name, selector]), [['title', { text: {} }],
-    ['areas', { area: { multiple: true, device: { integration: 'panel_assistant' } } }], ['compact', { boolean: {} }]]);
-  assert.deepEqual(schema.map(computeLabel), [undefined, M.shownAreas, M.compact]);
-  assert.deepEqual(schema.map(computeHelper), [undefined, M.shownAreasHelp, M.compactHelp]);
+    ['areas', { area: { multiple: true, device: { integration: 'panel_assistant' } } }], ['compact', { boolean: {} }], ['icons_only', { boolean: {} }]]);
+  assert.deepEqual(schema.map(computeLabel), [undefined, M.shownAreas, M.compact, M.iconsOnly]);
+  assert.deepEqual(schema.map(computeHelper), [undefined, M.shownAreasHelp, M.compactHelp, M.iconsOnlyHelp]);
   const page = await mount();
   assert.equal(page.$('title').textContent, M.heading);
   page.card.setConfig({ type: `custom:${TAG}`, title: 'Call the kids' });
@@ -839,6 +839,19 @@ test('compact puts an only area on one line, always spoken to, and changes nothi
   assert.deepEqual(page.connection.subs[0].message.rooms, ['d', 'b']);
   await page.end({ d: 'played', b: 'muted' }, ['d']);
   assert.deepEqual(page.tiles(), [['Bedroom', 'Bedside: Muted']]);
+});
+
+test('icons only keeps the button\'s words for a screen reader and has the title say when to speak', async () => {
+  const page = await mount({ config: { icons_only: true, title: 'Call the kids' } });
+  const now = () => [page.$('card').getAttribute('class'), page.$('title').textContent, page.talk.textContent, page.talk.getAttribute('title')];
+  assert.deepEqual(now(), ['icons', 'Call the kids', M.idle, M.idle]);
+  await page.press();
+  assert.deepEqual(now().slice(1, 3), [M.starting, M.starting]);
+  page.speak();
+  assert.deepEqual(now().slice(1, 3), [M.live, M.live]);
+  page.card.setConfig({ title: 'Call the kids' });
+  assert.deepEqual(now(), [null, 'Call the kids', M.live, null]);
+  await page.letGo();
 });
 
 test('compact stays one line, with the reason below it, when the card has no panel to show', async () => {
