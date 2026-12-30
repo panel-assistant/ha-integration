@@ -66,6 +66,7 @@ from .const import (
     NOT_SIGNED_IN_GRACE,
 )
 from .device_setup import (
+    HOME_SCREEN_KEPT,
     async_confirm_awaited_update,
     async_observe_completion,
     async_observe_home,
@@ -491,12 +492,20 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
         ):
             return False
         health = snapshot.health
+        record = entry.data.get(CONF_DEVICE_SETUP)
         return (
             health.installation_identity
             and health.discovery_id == entry.unique_id == session.did
             and health.setup_complete
             and health.home_pending_known
-            and not health.home_pending
+            and (
+                not health.home_pending
+                or (
+                    isinstance(record, dict)
+                    and record.get("did") == health.discovery_id
+                    and record.get("home_screen") == HOME_SCREEN_KEPT
+                )
+            )
             and health.package == session.app_package
             and health.package in LAUNCH_COMPONENTS
         )

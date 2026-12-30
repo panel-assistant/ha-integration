@@ -45,6 +45,7 @@ from custom_components.panel_assistant.client import (
 from custom_components.panel_assistant.const import (
     CONF_DEVICE_SETUP_LAST_TRY,
     CONF_DEVICE_SETUP_OWED,
+    DOMAIN,
 )
 from custom_components.panel_assistant.issue_ids import panel_failure_issue_id
 from custom_components.panel_assistant.panel_operations import (
@@ -64,7 +65,7 @@ from .test_device_setup_network_fallback import (
     _local_session_panel,
     _open_setup_repair,
 )
-from .test_device_setup_repair import _prepare_repair
+from .test_device_setup_repair import _open_repair, _prepare_repair
 from .test_device_setup_trigger import (
     SESSION_HEALTH,
     _issue,
@@ -660,6 +661,135 @@ async def test_a_rootless_panel_without_debugging_after_an_update(
             assert raised == []
         else:
             _assert_left_to_owner(hass, entry)
+    finally:
+        responder.cancel()
+        await hass.config_entries.async_unload(entry.entry_id)
+
+
+@pytest.mark.parametrize(
+    ("debugging", "evidence"),
+    [(True, "same"), (False, "same"), (False, "missing"), (False, "other")],
+)
+async def test_a_panel_told_it_keeps_its_launcher_is_not_asked_again_by_an_update(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_client: Any,
+    hass_read_only_access_token: str,
+    panel: Any,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+    debugging: bool,
+    evidence: str,
+) -> None:
+    """A stock tablet whose Android refused the panel app as its home screen.
+
+    The install's setup finished with that answer and the owner was told that
+    nothing is left to do. The app keeps reporting the refused request, and
+    nothing else is open. The next update must not ask the owner to finish
+    setting up, whether or not network debugging outlived a restart.
+    """
+    probe = provisioning.async_probe_install_target
+    network = SimpleNamespace(on=True)
+
+    async def probed(*args: Any, **kwargs: Any) -> Any:
+        if network.on:
+            return await probe(*args, **kwargs)
+        return provisioning.InstallTargetProbe(
+            provisioning.InstallTargetState.ADB_UNREACHABLE
+        )
+
+    set_everywhere(monkeypatch, provisioning, "async_probe_install_target", probed)
+    assert await async_setup_component(hass, "repairs", {})
+    _prepare(panel, "no_record")
+    panel.state.health = replace(
+        panel.state.health, panel_id="alpha", home_pending=True
+    )
+    # Android keeps its own launcher whatever the setup asks.
+    (panel.directory / "refuse.home").touch()
+    entry = panel.entry
+    await _set_up(hass, entry)
+    connected = await _connect(
+        hass, hass_ws_client, hass_read_only_access_token, MANAGED
+    )
+    status = json.loads(STATUS_BODY)
+    status["device_setup"] = {
+        "admin_active": False,
+        "admin_required": False,
+        "vendor_setup_required": False,
+    }
+    snapshot = {
+        "health": SESSION_HEALTH.format(vc=1, pending=1),
+        "status": json.dumps(status),
+    }
+
+    async def respond() -> None:
+        while True:
+            event = (await _receive(connected.client)).get("event", {})
+            if event.get("kind") != "manage":
+                continue
+            if event["op"] == "snapshot":
+                await connected.reply(event, "applied", result=snapshot)
+            else:
+                await connected.reply(event, "refused", code="unknown_command")
+
+    responder = asyncio.create_task(respond())
+    owner = await hass_ws_client(hass)
+
+    async def repairs() -> dict[str, Any]:
+        """The Repairs the owner has not ignored."""
+        await owner.send_json_auto_id({"type": "repairs/list_issues"})
+        issues = (await owner.receive_json())["result"]["issues"]
+        return {issue["issue_id"]: issue for issue in issues if not issue["ignored"]}
+
+    unfinished = device_setup.device_setup_issue_id(entry.entry_id)
+    notice = device_setup.home_screen_kept_issue_id(entry.entry_id)
+    try:
+        await entry.runtime_data.coordinator.async_refresh()
+        # The install's own pass, over the debugging its installer turned on.
+        device_setup.async_request(hass, entry, device_setup.OWED_INSTALL)
+        await _pass_ended(hass, entry)
+        _assert_finished(hass, entry)
+        shown = await repairs()
+        assert unfinished not in shown
+        assert shown[notice]["translation_key"] == "home_screen_kept"
+        await owner.send_json_auto_id(
+            {
+                "type": "repairs/ignore_issue",
+                "domain": DOMAIN,
+                "issue_id": notice,
+                "ignore": True,
+            }
+        )
+        assert (await owner.receive_json())["success"]
+        record = entry.data[device_setup.CONF_DEVICE_SETUP]
+        assert record["home_screen"] == "kept_by_android"
+
+        if evidence != "same":
+            data = dict(entry.data)
+            if evidence == "missing":
+                del data[device_setup.CONF_DEVICE_SETUP]
+            else:
+                data[device_setup.CONF_DEVICE_SETUP] = {**record, "did": "e" * 64}
+            hass.config_entries.async_update_entry(entry, data=data)
+
+        network.on = debugging
+        await _operation(hass, entry)
+        if evidence != "same":
+            assert unfinished in await repairs()
+            _assert_left_to_owner(hass, entry)
+            return
+
+        # What the owner is asked, and what doing it answers.
+        asked = None
+        if unfinished in await repairs():
+            client = await hass_client()
+            url = await _open_repair(client, unfinished)
+            async with asyncio.timeout(20):
+                asked = await (await client.post(url, json={})).json()
+            asked = {"Finish setting up": asked["errors"]}
+        assert entry.data[device_setup.CONF_DEVICE_SETUP] == record
+        assert asked is None
+        assert _owed(entry) is None
+        assert notice not in await repairs()
     finally:
         responder.cancel()
         await hass.config_entries.async_unload(entry.entry_id)
