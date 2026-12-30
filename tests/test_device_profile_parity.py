@@ -91,7 +91,7 @@ EXPECTED_SUPPLIED_SHA256: dict[str, str] = {
         "4d0d5946f6af74a40a397a31d42c187a49ab20fbb1acb8ed252f0846af9963c3"
     ),
     "smt1019.yaml": (
-        "59f2694919a30ebdeb60b0a5321a09416b5f5ba09967647877497ebcf882a76b"
+        "496e23be4f9efb02797a2d8b1edac91903a0c352642245acfc668acd49011f62"
     ),
     "sunworld-p76s01.yaml": (
         "7eca6a4e1e280ea6c1d3860e0de2740d256dc25704ff6469f640032d22234ef1"
