@@ -22,6 +22,7 @@ from zipfile import ZipFile
 import pytest
 
 from custom_components.panel_assistant import release, update_policy
+from custom_components.panel_assistant.issue_ids import panel_failure_issue_id
 from custom_components.panel_assistant.runtime import async_get_panel_backups
 
 from .played_panel import (
@@ -150,7 +151,23 @@ def _offered(world: PlayedHome) -> dict[str, Any]:
 
 def _after_a_while(world: PlayedHome) -> dict[str, Any]:
     world.pass_time(300)
-    return {**seen(world.hass), "offered": _offered(world)}
+    shown = {**seen(world.hass), "offered": _offered(world)}
+    _assert_owed_setup_can_be_finished(world, shown)
+    return shown
+
+
+def _assert_owed_setup_can_be_finished(
+    world: PlayedHome, shown: dict[str, Any]
+) -> None:
+    """Setup a panel still owes has one Repair: its failed update's, or its own."""
+    for entry in world.hass.config_entries.async_entries(DOMAIN):
+        if "device_setup_owed" in entry.data:
+            repairs = {
+                panel_failure_issue_id(f"update:{entry.entry_id}"),
+                f"device_setup_unfinished_{entry.entry_id}",
+            } & shown["repairs"].keys()
+            assert len(repairs) == 1, entry.title
+            assert world.can_repair(repairs.pop()), entry.title
 
 
 def _expected(version: str) -> dict[str, Any]:
@@ -224,6 +241,7 @@ def test_an_owner_who_updates_loses_nothing(home: StartsOn, version: str) -> Non
         world.pass_time(300)
         after = seen(world.hass)
         offered = _offered(world)
+        _assert_owed_setup_can_be_finished(world, after)
         assert after["entries"] == before["entries"]
         for entry in saved:
             now = world.hass.config_entries.async_get_entry(entry["entry_id"])
