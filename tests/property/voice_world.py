@@ -86,8 +86,12 @@ CLIPS = "http://clips.test/"
 TIMER_TAG = 1
 CHIME_TAG = 2
 FIRST_TAG = 10
+# How long an agent is silent in the middle of a reply that "pauses".
+TOOL_TAKES = 14
 PIPELINE = SimpleNamespace(id="pipeline_a", conversation_engine="conversation.agent")
 WORDS = (("okay_nabu", "Okay Nabu"), ("hey_jarvis", "Hey Jarvis"), ("alexa", "Alexa"))
+# The app gives up a stream it has not heard about for this long (STREAM_IDLE_MS).
+STREAM_IDLE = 10
 # The app's own limits on a turn (SatelliteTurnRunner).
 MAX_START = 4.0
 MAX_LISTEN = 15.0
@@ -105,7 +109,7 @@ class Script:
     reply: float = 2.0  # seconds of speech; 0 for an answer without any
     # Whether the spoken reply begins while the agent is still writing it.
     early: bool = False
-    clip: str = "ok"  # ok, slow, fails, stalls or empty
+    clip: str = "ok"  # ok, slow, pauses, fails, stalls or empty
     question: bool = False
     # What the person does once a question was asked: the next turn, or silence.
     then: Script | None = None
@@ -193,6 +197,7 @@ class PlayedReplyAudio(voice_stream._ReplyAudio):
         self._queued = 0
         self._pcm = asyncio.Queue()
         self.taken = False
+        self._tell_at = hass.loop.time() + voice_stream.REPLY_WAITING_INTERVAL
         self.rate = RATE
         self._first = None
         self._decoder = hass.loop.create_future()
@@ -207,7 +212,9 @@ class PlayedReplyAudio(voice_stream._ReplyAudio):
             await wait_for_clip(clip)
             if clip.fate == "empty":
                 return
-            for _ in range(round(clip.seconds / 0.5)):
+            for part in range(round(clip.seconds / 0.5)):
+                if part == 2 and clip.fate == "pauses":
+                    await asyncio.sleep(TOOL_TAKES)
                 # Speech is made twice as fast as it is spoken.
                 self._emit(RATE, _pcm(clip, 0.5))
                 await asyncio.sleep(0.25)
@@ -612,6 +619,14 @@ class Link:
             self._up.put({"id": self._ids, "type": prefix + kind, **fields})
         return self._ids, answer
 
+    def send_later(self, kind: str, **fields: Any) -> None:
+        """After what the panel has to say meanwhile.
+
+        The app has a queue for its turns and one for its speech, and its session
+        empties the first before it looks at the second.
+        """
+        asyncio.get_running_loop().call_soon(partial(self.send, kind, **fields))
+
     def audio(self, handler: int, data: bytes) -> None:
         if self.open:
             self._up.put((handler, data))
@@ -647,6 +662,8 @@ class Turn:
     # Home Assistant takes one wake word said twice within 2 s for one.
     ignored: bool = False
     tapped: bool = False  # begun by a touch, with no wake word
+    word: str | None = None  # the wake word of the conversation it belongs to
+    continued: bool = False  # it answers a reply that asked something
     touched: int = 0  # the panel's count as it began
     # As it began, its speaker worked, and no announcement was to cut it short.
     can_answer: bool = True
@@ -665,6 +682,7 @@ class Playing:
     ends: asyncio.Future[dict[str, Any]]
     stopped: bool = False
     ring: bool = False  # a finished timer's sound
+    heard_from: float = 0  # when Home Assistant last said that the stream goes on
 
 
 class Panel:
@@ -682,31 +700,40 @@ class Panel:
         self.voice_on = True
         self.streams = True  # its app plays streamed speech
         self.speaker_works = True  # and reserves its speaker for it
+        self.muted = False
         self.features = ["voice_timers_v1"]
         self.channels: list[dict[str, Any]] = []
         self.observations: list[dict[str, Any]] = []
         self.latency = 0.02
         self.link: Link | None = None
         self.tasks: set[asyncio.Task[Any]] = set()
+        self.lost: list[asyncio.Task[Any]] = []  # what a restart broke off
+        # The one thing it is busy with: a conversation, or something to play.
+        self.run: asyncio.Task[Any] | None = None
+        self.stopped = False  # its owner ended that
         self.turn: Turn | None = None
         self.playing: Playing | None = None
         self._buffer: list[Sound] = []
         self.sounds: list[Sound] = []
         self.player_ready = False
-        # Streams it was told to play or to end, and how each ended.
+        # Streams that Home Assistant ended, and how.
         self.ends: dict[str, list[str]] = {}
-        self.told_streams: list[str] = []
-        self.newest: Any = None  # the last announcement it was given
+        self.newest: str | None = None  # the last thing it was given to play
         self.timers: list[Any] = []
-        self.dues: list[float] = []  # when its timers finish
+        # When its timers were set, and when they finish.
+        self.timers_set: list[tuple[float, float]] = []
+        # When something last happened that may cost it a ring, or answered one.
+        self.upset_at = 0.0
         # Somebody is in the room, and stops whatever rings.
         self.attended = False
         self.woken_at = self.configured_at = -60.0
         # Counts what happened to it, so a rule can ask that nothing else did.
         self.touched = 0
 
-    def touch(self) -> None:
-        self.touched += 1
+    def timer_finishes(self) -> None:
+        """Its ring takes the place of a turn that runs, and of nothing else."""
+        if self.turn is not None and self.turn.at + self.latency <= self.world.now:
+            self.turn.can_answer = False
 
     def claim(self) -> dict[str, Any]:
         """What it says of the wake word it heard, if another panel may have too."""
@@ -719,22 +746,24 @@ class Panel:
 
     @property
     def free(self) -> bool:
-        """Whether it can do what it is asked now."""
+        """Whether it can do what it is asked now, and no timer rings."""
+        return self.quiet and not any(
+            sound.tag == TIMER_TAG and self.world.now - sound.end < 6
+            for sound in self.sounds
+        )
+
+    @property
+    def quiet(self) -> bool:
+        """Whether nothing plays or listens now, if only between a timer's rings."""
         return (
             self.link is not None
             and bool(self.link.token)
             and self.voice_on
             and self.speaker_works
             and (self.player_ready or not self.streams)
-            and self.turn is None
-            and self.playing is None
+            and self.run is None
             and self.world.state(self) == "idle"
             and not self.announcing
-            # Nor between two rounds of a timer that rings.
-            and not any(
-                sound.tag == TIMER_TAG and self.world.now - sound.end < 6
-                for sound in self.sounds
-            )
         )
 
     @property
@@ -798,7 +827,7 @@ class Panel:
         self.player_ready = True
 
     def configure(self) -> None:
-        self.configured_at = self.world.now
+        self.configured_at = self.upset_at = self.world.now
         if self.link is not None and self.link.token:
             word, phrase = self.word
             self.link.send(
@@ -811,8 +840,9 @@ class Panel:
 
     def lose_link(self, noticed_in: float = 0) -> None:
         self.player_ready = False
+        self.upset_at = self.world.now
         link, self.link = self.link, None
-        self._silence("lost")
+        self._lose_stream("lost")
         if link is not None:
             link.lose(noticed_in)
 
@@ -822,7 +852,8 @@ class Panel:
         if link is None or not link.token or not self.player_ready:
             return
         self.player_ready = False
-        self._silence("failed")
+        self.upset_at = self.world.now
+        self._lose_stream("failed")
         with contextlib.suppress(Refused):
             await link.send("voice_stream_reset")[1]
             await self._start_player(link)
@@ -830,8 +861,11 @@ class Panel:
     def forget(self) -> None:
         """Home Assistant went away with the event loop its tasks were on."""
         self.link = None
-        self.turn = self.playing = None
+        self.run = self.turn = self.playing = None
         self.player_ready = False
+        self.upset_at = self.world.now
+        # Kept: a task that is thrown away still runs its cleanup, at any moment.
+        self.lost.extend(self.tasks)
         self.tasks.clear()
         now = self.world.now
         self.sounds.extend(
@@ -841,8 +875,34 @@ class Panel:
         )
         self._buffer.clear()
 
-    def spawn(self, work: Coroutine[Any, Any, None]) -> asyncio.Task[None]:
-        task = asyncio.get_running_loop().create_task(work)
+    def start(self, work: Coroutine[Any, Any, Any]) -> None:
+        """Do the one thing it is busy with, until it is over or cancelled."""
+        self.stopped = False
+        # At once: what is cancelled before it began still reports that it is over.
+        run = self.run = self.spawn(work, eager=True)
+
+        def done(_run: asyncio.Task[Any]) -> None:
+            if self.run is run:
+                self.run = None
+
+        run.add_done_callback(done)
+
+    async def _take_over(self, newest: str) -> bool:
+        """End what it is busy with, for something to play that just came.
+
+        The app does so whatever that was, and only the newest one waits.
+        """
+        self.newest = newest
+        while self.newest == newest and (run := self.run) is not None:
+            run.cancel()
+            await asyncio.wait({run})
+        return self.newest == newest
+
+    def spawn(
+        self, work: Coroutine[Any, Any, Any], *, eager: bool = False
+    ) -> asyncio.Task[Any]:
+        loop = asyncio.get_running_loop()
+        task = asyncio.Task(work, loop=loop, eager_start=eager)
         self.tasks.add(task)
 
         def done(task: asyncio.Task[None]) -> None:
@@ -861,6 +921,9 @@ class Panel:
             return
         if kind == "sendspin":
             self._hear(event)
+        elif kind == "voice_stream_progress":
+            if (playing := self.playing) and playing.stream == event["stream_id"]:
+                playing.heard_from = self.world.now
         elif kind == "voice_stream_end":
             stream = event["stream_id"]
             self.ends.setdefault(stream, []).append(event["outcome"])
@@ -917,10 +980,22 @@ class Panel:
         if (playing := self.playing) is not None and not playing.ends.done():
             playing.ends.set_result({"outcome": outcome, "listen_after": False})
 
+    def _lose_stream(self, outcome: str) -> None:
+        """A clip it fetched itself plays on without the connection."""
+        # What came for a stream it had stopped goes with its player too.
+        self._cut(self.world.now)
+        if self.playing is not None and self.playing.stream is not None:
+            self._silence(outcome)
+
+    def _played(self, **fields: Any) -> None:
+        """Report it on the connection there is by then, if any."""
+        if self.link is not None and self.link.token:
+            self.link.send("voice_played", **fields)
+
     def _attend(self, playing: Playing) -> None:
         def stop() -> None:
             if self.playing is playing:
-                self.stop(word=True)
+                self.stop()
 
         if self.attended and playing.ring:
             asyncio.get_running_loop().call_later(1, stop)
@@ -928,31 +1003,51 @@ class Panel:
     async def _play_stream(
         self, link: Link, stream: str, *, ring: bool = False
     ) -> dict[str, Any]:
-        self.told_streams.append(stream)
-        self._silence("replaced")
         playing = self.playing = Playing(
             stream, asyncio.get_running_loop().create_future(), ring=ring
         )
-        if stream in self.ends:  # it ended before the speaker was reserved
-            playing.ends.set_result(
-                {"outcome": self.ends[stream][0], "listen_after": False}
-            )
-        elif self.speaker_works:
-            await asyncio.sleep(0.05)
-            link.send("voice_stream_ready", stream_id=stream)
         self._attend(playing)
         try:
-            return await playing.ends | {"stopped": playing.stopped}
+            if stream in self.ends:  # it ended before the speaker was reserved
+                playing.ends.set_result(
+                    {"outcome": self.ends[stream][0], "listen_after": False}
+                )
+            elif self.speaker_works:
+                await asyncio.sleep(0.05)
+                link.send("voice_stream_ready", stream_id=stream)
+            muted = self.muted
+            playing.heard_from = self.world.now
+            while not playing.ends.done():
+                quiet = self.world.now - playing.heard_from
+                if quiet >= STREAM_IDLE:
+                    link.send("voice_stream_stop", stream_id=stream)
+                    self._silence("failed")
+                    break
+                await asyncio.wait({playing.ends}, timeout=STREAM_IDLE - quiet)
+            end = playing.ends.result()
+            if end["outcome"] == "played":
+                # Its speaker is done a moment later, and then it says what came out.
+                await asyncio.sleep(0.4)
+                link.send_later(
+                    "voice_stream_result",
+                    stream_id=stream,
+                    outcome="silent" if muted else "played",
+                )
+            return end | {"stopped": playing.stopped}
+        except asyncio.CancelledError:
+            if not playing.ends.done():
+                link.send_later("voice_stream_stop", stream_id=stream)
+                self._cut(self.world.now)
+            raise
         finally:
-            if self.playing is playing:
-                self.playing = None
+            self.playing = None
 
     async def _play_url(self, *urls: str | None, ring: bool = False) -> dict[str, Any]:
-        self._silence("replaced")
         playing = self.playing = Playing(
             None, asyncio.get_running_loop().create_future(), ring=ring
         )
         self._attend(playing)
+        fetch: asyncio.Future[None] | None = None
         try:
             for url in filter(None, urls):
                 clip = self.world.clips[int(url.removeprefix(CLIPS))]
@@ -960,74 +1055,118 @@ class Panel:
                 waits: set[asyncio.Future[Any]] = {fetch, playing.ends}
                 await asyncio.wait(
                     waits,
-                    timeout=10,
+                    timeout=15,
                     return_when=asyncio.FIRST_COMPLETED,
                 )
                 if playing.ends.done():
-                    fetch.cancel()
                     return playing.ends.result() | {"stopped": playing.stopped}
-                if not fetch.cancel():
-                    fetch.result()
-                else:
+                if not fetch.done():
                     raise TimeoutError
+                fetch.result()
                 if clip.fate == "empty":
                     raise OSError("nothing to play")
                 sound = Sound(clip.tag, self.world.now, self.world.now)
                 self.sounds.append(sound)
-                await asyncio.wait({playing.ends}, timeout=clip.seconds)
-                sound.end = self.world.now
+                try:
+                    await asyncio.wait({playing.ends}, timeout=clip.seconds)
+                finally:
+                    sound.end = self.world.now
                 if playing.ends.done():
                     return playing.ends.result() | {"stopped": playing.stopped}
         except OSError, TimeoutError:
             return {"outcome": "failed", "listen_after": False, "stopped": False}
         finally:
-            if self.playing is playing:
-                self.playing = None
+            if fetch is not None:
+                fetch.cancel()
+            self.playing = None
         return {"outcome": "played", "stopped": False}
 
+    def _rings(self, event: dict[str, Any]) -> bool:
+        ring = self.world.clips[TIMER_TAG].url
+        return ring in (event["url"], event["preannounce_url"])
+
     async def _announced(self, link: Link, event: dict[str, Any]) -> None:
-        """Play an announcement, after the turn it interrupted is over."""
-        announce_id = self.newest = event["announce_id"]
-        ring = self.world.clips[TIMER_TAG].url in (
-            event["url"],
-            event["preannounce_url"],
-        )
-        if event.get("stream"):
-            result = await self._play_stream(link, event["stream_id"], ring=ring)
+        """Play an announcement, in place of whatever the panel was doing."""
+        announce_id = event["announce_id"]
+        turn = self.turn
+        if (
+            turn is not None
+            and self._rings(event)
+            and self.world.now - turn.at < 2 * self.latency
+        ):
+            # Home Assistant sent the ring before it could know of the turn.
+            turn.can_answer = False
+        if await self._take_over(announce_id):
+            self.start(self._announce(link, event))
         else:
-            while self.turn is not None:  # noqa: ASYNC110 - a played wait
-                await asyncio.sleep(0.05)
-            if self.newest != announce_id:  # only the newest one waits
-                link.send("voice_played", announce_id=announce_id)
-                return
-            result = await self._play_url(
-                event["preannounce_url"], event["url"], ring=ring
-            )
-        fields = {"outcome": "stopped"} if result["stopped"] else {}
-        link.send("voice_played", announce_id=announce_id, **fields)
-        if event["listen_after"] and result["outcome"] == "played" and self.voice_on:
-            self.begin(self.world.answer, continued=True)
+            self._withdraw(link, event.get("stream_id"))
+            self._played(announce_id=announce_id)
+
+    def _withdraw(self, link: Link, stream: str | None) -> None:
+        """Something newer came before this could play."""
+        if stream is not None and stream not in self.ends:
+            link.send_later("voice_stream_stop", stream_id=stream)
+
+    async def _announce(self, link: Link, event: dict[str, Any]) -> None:
+        ring = self._rings(event)
+        try:
+            if event.get("stream"):
+                result = await self._play_stream(link, event["stream_id"], ring=ring)
+            else:
+                result = await self._play_url(
+                    event["preannounce_url"], event["url"], ring=ring
+                )
+        finally:
+            fields = {"outcome": "stopped"} if self.stopped else {}
+            self._played(announce_id=event["announce_id"], **fields)
+        if event["listen_after"] and result["outcome"] == "played":
+            await self._converse(self.world.answer)
 
     # Turns.
 
-    def begin(self, script: Script, *, continued: bool = False) -> Turn | None:
-        """A wake word, a tap, or listening on after a question."""
-        link = self.link
-        if link is None or not link.token or self.turn is not None:
+    @property
+    def listens(self) -> bool:
+        """Whether it may open its microphone for a turn."""
+        return self.voice_on and self.link is not None and bool(self.link.token)
+
+    def begin(self, script: Script) -> Turn | None:
+        """A wake word or a tap; a panel that is busy takes neither."""
+        if self.run is not None or not self.listens:
             return None
-        turn = self.world.new_turn(self, script, link, continued=continued)
-        self.turn = turn
-        self.spawn(self._turn(turn, continued))
+        turn = self._new_turn(script, continued=False)
+        turn.word = None if turn.tapped else self.word[0]
+        self.start(self._turns(turn))
         return turn
 
-    async def _turn(self, turn: Turn, continued: bool) -> None:
+    def _new_turn(self, script: Script, *, continued: bool) -> Turn:
+        assert self.link is not None
+        turn = self.world.new_turn(self, script, self.link, continued=continued)
+        self.turn = turn
+        return turn
+
+    async def _converse(self, script: Script) -> None:
+        """Listen for the answer to what Home Assistant asked."""
+        if self.listens:
+            await self._turns(self._new_turn(script, continued=True))
+
+    async def _turns(self, turn: Turn) -> None:
+        """One turn, and those that its replies ask for."""
+        while await self._turn(turn) and self.listens:
+            turn.went_on = True
+            word, script = turn.word, turn.script.then or Script(speech=0)
+            turn = self._new_turn(script, continued=True)
+            turn.word, turn.continued = word, True
+
+    async def _turn(self, turn: Turn) -> bool:
+        """One turn; whether another follows."""
         link = turn.link
         events: asyncio.Queue[dict[str, Any]] = asyncio.Queue()
+        claims = turn.word is not None and not turn.continued
         turn.run_id, answer = link.send(
             "voice_run",
-            wake_word_id=None if turn.tapped else self.word[0],
-            continued=continued,
-            **({} if continued or turn.tapped else self.claim()),
+            wake_word_id=turn.word,
+            continued=turn.continued,
+            **(self.claim() if claims else {}),
         )
         link.runs[turn.run_id] = events
         link.events[turn.run_id] = []
@@ -1035,12 +1174,14 @@ class Panel:
         listening = True
         reported = False
         again = False
+        over = False  # Home Assistant said so, or refused it, or is gone
 
         def stop_listening() -> None:
             nonlocal listening
-            listening = False
-            if talking is not None:
+            if listening and talking is not None:
                 talking.cancel()
+                link.audio(handler, b"")
+            listening = False
 
         try:
             async with asyncio.timeout(MAX_TURN):
@@ -1063,70 +1204,80 @@ class Panel:
                         turn.lowered = all(radio.quieter for radio in self.radios)
                         turn.loud = self.world.loud(turn)
                         again = event["continue_conversation"]
-                        if event.get("stream"):
-                            result = await self._play_stream(link, event["stream_id"])
-                            again = result["listen_after"]
-                        else:
-                            result = await self._play_url(event["url"])
-                        if result["outcome"] != "played":
-                            turn.error = result["outcome"]
-                        fields = {"outcome": "stopped"} if result["stopped"] else {}
-                        link.send("voice_played", **fields)
-                        reported = True
+                        fields = {}
+                        try:
+                            if event.get("stream"):
+                                result = await self._play_stream(
+                                    link, event["stream_id"]
+                                )
+                                again = result["listen_after"]
+                            else:
+                                result = await self._play_url(event["url"])
+                            if result["outcome"] != "played":
+                                turn.error = result["outcome"]
+                            if result["stopped"]:
+                                fields = {"outcome": "stopped"}
+                        finally:
+                            self._played(**fields)
+                            reported = True
                     elif kind == "error":
                         turn.error = turn.error or event["code"]
                     elif kind == "lost":
-                        turn.error = "lost"
+                        turn.error, over = "lost", True
                         break
                     elif kind == "end":
-                        turn.ended = True
+                        turn.ended = over = True
                         again = event.get("continue_conversation", again)
                         break
-        except (Refused, TimeoutError) as err:
-            turn.error = str(err) or "timeout"
+        except Refused as err:
+            turn.error, over = str(err), True
+        except TimeoutError:
+            turn.error = "timeout"
         except asyncio.CancelledError:
+            # The reply may be on its way: Home Assistant hears that it is over.
             if not listening and not reported:
-                link.send("voice_played")
+                self._played()
             raise
         finally:
-            stop_listening()
-            link.send("unsubscribe_events", subscription=turn.run_id)
-            if self.turn is turn:
-                self.turn = None
+            if talking is not None:
+                talking.cancel()
+            # Nor is an end that is still waiting to be read answered.
+            if not over and not any(
+                e["kind"] == "end" for e in link.events[turn.run_id]
+            ):
+                link.send("unsubscribe_events", subscription=turn.run_id)
+            self.turn = None
             turn.over_at = self.world.now
             turn.clean = turn.can_answer and turn.touched == self.touched
-        if again and turn.error is None and self.voice_on:
-            turn.went_on = True
-            self.begin(turn.script.then or Script(speech=0), continued=True)
+        return again and turn.error is None
 
     async def _talk(self, turn: Turn, handler: int) -> None:
         """Send the microphone, 0.1 s at a time, until it is closed."""
         frame = (array("h", [turn.number]) * 1600).tobytes()
-        try:
-            while True:
-                turn.link.audio(handler, frame)
-                await asyncio.sleep(FRAME)
-        finally:
-            turn.link.audio(handler, b"")
+        while True:
+            turn.link.audio(handler, frame)
+            await asyncio.sleep(FRAME)
 
-    def stop(self, *, word: bool) -> bool:
-        """The owner says stop, or closes what is on the screen."""
+    def stop(self, *, player: bool = False) -> None:
+        """The owner ends what the panel is doing, by a word, a tap or a gesture.
+
+        The Stop of its media ``player`` is another: it ends a reply, and the turn
+        then waits for Home Assistant to end it.
+        """
         playing = self.playing
-        if playing is not None and not playing.ends.done():
-            if playing.stream is not None and self.link is not None:
-                self.link.send("voice_stream_stop", stream_id=playing.stream)
-            playing.stopped = True
-            self._silence("stopped")
-            if word:
-                return True
-        elif self.turn is None:
-            return False
-        if self.turn is not None and not word:
-            self.turn.left_at = self.world.now
-            for task in self.tasks:
-                if task.get_coro().__qualname__ == "Panel._turn":  # type: ignore[union-attr]
-                    task.cancel()
-        return True
+        if playing is not None and playing.ring:
+            self.upset_at = self.world.now
+        if player and self.turn is not None:
+            if playing is not None and not playing.ends.done():
+                if playing.stream is not None and self.link is not None:
+                    self.link.send_later("voice_stream_stop", stream_id=playing.stream)
+                playing.stopped = True
+                self._silence("stopped")
+        elif self.run is not None:
+            if self.turn is not None:
+                self.turn.left_at = self.world.now
+            self.stopped = True
+            self.run.cancel()
 
 
 @dataclass
@@ -1401,9 +1552,8 @@ class VoiceWorld:
         device_id = er.async_get(self.hass).async_get(self.entity_id(panel)).device_id  # type: ignore[union-attr]
 
         def start() -> str:
-            # Its ring takes the panel over the moment it is due.
-            asyncio.get_running_loop().call_later(seconds - 0.001, panel.touch)
-            panel.dues.append(self.now + seconds)
+            asyncio.get_running_loop().call_later(seconds, panel.timer_finishes)
+            panel.timers_set.append((self.now, self.now + seconds))
             timer_id: str = self.hass.data[TIMER_DATA].start_timer(
                 device_id, None, None, seconds, "en", name
             )
@@ -1507,9 +1657,13 @@ class VoiceWorld:
                         f" at once at {after.start:.1f} s"
                     )
             rings = [s.start for s in panel.sounds if s.tag == TIMER_TAG]
+            dues = [due for _, due in panel.timers_set]
             for turn in turns:
+                due = max([d for d in dues if d < turn.at], default=1e12)
+                if not any(due <= at < turn.at for at in rings):
+                    continue  # nobody had heard the timer yet, so it goes on
                 # A round that starts as the turn does is still to come.
-                until = min([d for d in panel.dues if d > turn.at - 0.5], default=1e12)
+                until = min([d for d in dues if d > turn.at - 0.5], default=1e12)
                 late = [at for at in rings if turn.at + grace < at < until][1:]
                 if late and turn.ended and not turn.ignored:
                     found.append(
@@ -1548,7 +1702,7 @@ class VoiceWorld:
                 found.append(f"{what} was never ended")
             if not script.speech or script.hears != "ok" or script.speech > MAX_LISTEN:
                 continue
-            if script.reply and script.clip in ("ok", "slow"):
+            if script.reply and script.clip in ("ok", "slow", "pauses"):
                 heard = (
                     0.0
                     if turn.reply is None
@@ -1572,6 +1726,16 @@ class VoiceWorld:
                 heard = self.heard(panel, call.clip.tag)
                 if abs(heard - call.clip.seconds) > 0.15:
                     found.append(f"{what} was heard for {heard:.1f} s at {panel.name}")
+        for panel in self.panels:
+            rings = [s.start for s in panel.sounds if s.tag == TIMER_TAG]
+            found.extend(
+                f"{panel.name} never rang for the timer due at {due:.1f} s"
+                for set_at, due in panel.timers_set
+                if due < self.now - 5
+                and set_at > panel.upset_at
+                # One that finishes meanwhile rings for both.
+                and not any(at >= due for at in rings)
+            )
         return found
 
     # What is left over once nothing is going on.
@@ -1596,7 +1760,7 @@ class VoiceWorld:
                 ("a reply", satellite._reply),
                 ("announcements", satellite._announcements),
                 ("lowered players", satellite._duck._held),
-                ("a ring", satellite._ring_task),
+                ("a ring", satellite._rings),
             ):
                 if value:
                     found.append(f"{panel.name} still has {what}")

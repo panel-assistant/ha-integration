@@ -21,7 +21,7 @@ from hypothesis import Phase, settings
 from hypothesis import strategies as st
 from hypothesis.stateful import initialize, rule
 
-from .broadcast_world import BroadcastWorld, Press
+from .broadcast_world import TRIMMED, BroadcastWorld, Press
 from .test_voice_sequences import (
     DEEP,
     OFF_BEAT,
@@ -30,7 +30,7 @@ from .test_voice_sequences import (
     moments,
     scripts,
 )
-from .voice_world import Panel, Script, VoiceWorld
+from .voice_world import TIMER_TAG, Panel, PlayedClient, Script, VoiceWorld
 
 rooms = st.sampled_from([[0], [2], [0, 1], [0, 2], [0, 1, 2], [0, 1, 2]])
 # How long the button is held; half a second and less is a slip or a tap.
@@ -81,7 +81,7 @@ class BroadcastSequences(VoiceSequences):
 
     def begin(self, panel: Panel, script: Script) -> None:
         """A busy panel does not hear its wake word: somebody touches it."""
-        self.world.tapping = panel.turn is not None or panel.playing is not None
+        self.world.tapping = panel.run is not None
         super().begin(panel, script)
         self.world.tapping = False
 
@@ -154,3 +154,36 @@ def test_a_broadcast_plays_whole_in_each_chosen_room(world: BroadcastWorld) -> N
     world.home.pass_time(10)
     assert _results(press) == dict.fromkeys(("Attic", "Porch", "Study"), "played")
     holds(world.wrongs(1.5) + world.missing() + world.left_over())
+
+
+@pytest.mark.parametrize("after", [0.0, 3.4])  # before it rings, and between rounds
+def test_a_timer_rings_only_after_a_broadcast(
+    world: BroadcastWorld, after: float
+) -> None:
+    room = world.panels[0]
+    world.start_timer(room, 1, None)
+    world.home.pass_time(after)
+    press = world.press(world.phones[0], [room], 6.0, speaks=True)
+    assert press is not None
+    world.home.pass_time(15)
+    assert _results(press) == {"Attic": "played"}
+    assert world.heard(room, press.clip.tag) > 6 - TRIMMED - 0.15
+    assert room.sounds[-1].tag == TIMER_TAG
+    holds(world.wrongs(1.5))
+
+
+# Home Assistant waits 0.25 s for another panel that shares the wake word.
+# The round due at 1 s is sent at 1.2 s: it is begun, or only sent, in the wait.
+@pytest.mark.parametrize("after", [0.96, 1.05])
+def test_a_timer_does_not_ring_while_the_panel_that_answers_is_chosen(
+    world: BroadcastWorld, monkeypatch: pytest.MonkeyPatch, after: float
+) -> None:
+    monkeypatch.setattr(PlayedClient, "drains_in", 0.01)  # a random house may set it
+    panel = world.panels[0]
+    world.start_timer(panel, 1, None)
+    world.home.pass_time(after)
+    turn = world.call(lambda: panel.begin(Script()))
+    assert turn is not None
+    world.home.pass_time(10)
+    assert turn.ended, "the ring ended the turn"
+    assert turn.reply is not None and world.heard(panel, turn.reply.tag)

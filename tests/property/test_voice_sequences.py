@@ -31,7 +31,7 @@ from hypothesis.stateful import (
     rule,
 )
 
-from .voice_world import Panel, PlayedClient, Script, VoiceWorld
+from .voice_world import TIMER_TAG, Panel, PlayedClient, Script, VoiceWorld
 
 DEEP = os.environ.get("HYPOTHESIS_PROFILE") == "deep"
 # Keeps two steps apart that no household does in the same millisecond.
@@ -67,7 +67,7 @@ odd = st.builds(
     thinks=st.sampled_from([0.1, 5.0]),
     reply=st.sampled_from([2.0, 2.0, 0]),
     early=st.booleans(),
-    clip=st.sampled_from(["ok", "slow", "fails", "stalls", "empty"]),
+    clip=st.sampled_from(["ok", "slow", "pauses", "fails", "stalls", "empty"]),
     question=st.booleans(),
     then=st.none() | answers,
 )
@@ -144,8 +144,8 @@ class VoiceSequences(RuleBasedStateMachine):
     def begin(self, panel: Panel, script: Script) -> None:
         if panel.turn is not None and self.world.now - panel.turn.at < 0.1:
             self.world.home.pass_time(0.1)  # no finger is quicker
-        if panel.turn is not None or panel.playing is not None:
-            self.world.call(lambda: panel.stop(word=False))
+        if panel.run is not None:
+            self.world.call(panel.stop)
             # The app says both in one breath.
             self.world.home.pass_time(0)
         self.world.call(lambda: panel.begin(script))
@@ -170,11 +170,11 @@ class VoiceSequences(RuleBasedStateMachine):
             self.turn_the_knob(0.4)
             self.wake(index, script, then)
 
-    @rule(index=panels, word=st.booleans(), then=moments)
-    def stop(self, index: int, word: bool, then: float) -> None:
+    @rule(index=panels, player=st.booleans(), then=moments)
+    def stop(self, index: int, player: bool, then: float) -> None:
         panel = self.world.panels[index]
         panel.touched += 1
-        self.world.call(lambda: panel.stop(word=word))
+        self.world.call(lambda: panel.stop(player=player))
         self.world.home.pass_time(then)
 
     @rule(
@@ -235,6 +235,19 @@ class VoiceSequences(RuleBasedStateMachine):
             self.timers.append((panel, due))
         self.world.home.pass_time(then)
 
+    @rule(
+        index=panels,
+        # Before it, and as its first or its second ring is being prepared.
+        at=st.sampled_from([0.6, 0.96, 1.05, 1.1, 5.7]),
+        script=scripts,
+        then=moments,
+    )
+    def speak_as_a_timer_rings(
+        self, index: int, at: float, script: Script, then: float
+    ) -> None:
+        self.timer(index, 1, None, at)
+        self.wake(index, script, then)
+
     @rule(level=st.sampled_from([0.4, 0.8, 1.0]))
     def turn_the_knob(self, level: float) -> None:
         radio = self.world.radios[0]
@@ -292,6 +305,7 @@ class VoiceSequences(RuleBasedStateMachine):
         panel = self.world.panels[index]
         panel.touched += 1
         panel.speaker_works = not panel.speaker_works
+        panel.upset_at = self.world.now
         self.world.home.pass_time(then)
 
     @rule(index=panels, then=moments)
@@ -300,7 +314,7 @@ class VoiceSequences(RuleBasedStateMachine):
         panel.touched += 1
         panel.voice_on = not panel.voice_on
         if not panel.voice_on:
-            self.world.call(lambda: panel.stop(word=False))
+            self.world.call(panel.stop)
         self.world.call(panel.configure)
         self.world.home.pass_time(then)
 
@@ -353,7 +367,8 @@ class VoiceSequences(RuleBasedStateMachine):
             radio.answers_in = 0.05
             world.changed(radio)
         for panel in world.panels:
-            panel.speaker_works = True
+            if not panel.speaker_works:
+                panel.speaker_works, panel.upset_at = True, world.now
             if not panel.voice_on:
                 panel.voice_on = True
                 world.call(panel.configure)
@@ -397,6 +412,34 @@ def world(tmp_path: Path) -> Any:
         yield world
 
 
+@pytest.mark.parametrize("early", [False, True])
+def test_a_reply_is_heard_whole_when_its_agent_uses_a_slow_tool_in_the_middle(
+    world: VoiceWorld, early: bool
+) -> None:
+    panel = world.panels[0]
+    script = Script(reply=5.0, early=early, clip="pauses", question=True, then=Script())
+    turn = world.call(lambda: panel.begin(script))
+    assert turn is not None
+    world.home.pass_time(40)
+    assert turn.ended and turn.error is None
+    assert turn.reply is not None and world.heard(panel, turn.reply.tag) > 4.9
+    assert len(world.turns) == 2  # and the answer to its question was listened to
+
+
+def test_a_panel_listens_again_when_the_rest_of_a_reply_never_comes(
+    world: VoiceWorld, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("tests.property.voice_world.TOOL_TAKES", 3600)
+    panel = world.panels[0]
+    turn = world.call(lambda: panel.begin(Script(early=True, clip="pauses")))
+    assert turn is not None
+    world.home.pass_time(25)
+    assert turn.ended and turn.error == "failed"
+    after = world.call(lambda: panel.begin(Script()))
+    world.home.pass_time(10)
+    assert after is not None and after.ended and after.error is None
+
+
 def test_the_room_is_as_loud_after_home_assistant_restarts_in_a_conversation(
     world: VoiceWorld,
 ) -> None:
@@ -406,3 +449,22 @@ def test_the_room_is_as_loud_after_home_assistant_restarts_in_a_conversation(
     world.restart(clean=True, away=30)
     world.home.pass_time(30)
     holds(world.left_over())
+
+
+@pytest.mark.parametrize("after", [1.1, 5.7])  # the first round, and the second
+def test_a_wake_word_said_as_a_timer_is_about_to_ring_is_answered(
+    world: VoiceWorld, monkeypatch: pytest.MonkeyPatch, after: float
+) -> None:
+    monkeypatch.setattr(PlayedClient, "drains_in", 0.01)  # a random house may set it
+    panel = world.panels[0]
+    world.start_timer(panel, 1, None)
+    world.home.pass_time(after)
+    turn = world.call(lambda: panel.begin(Script()))
+    assert turn is not None
+    world.home.pass_time(7)
+    assert turn.ended
+    assert turn.reply is not None and world.heard(panel, turn.reply.tag) > 1.9
+    # Nobody had heard the timer yet, or its ring has been answered.
+    panel.attended = True
+    world.home.pass_time(10)
+    assert (panel.sounds[-1].tag == TIMER_TAG) == (after < 2)

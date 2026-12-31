@@ -79,6 +79,8 @@ class Press:
     left: bool = False  # the page or its connection went away meanwhile
     microphone: bool = False  # the panel's own is open for it
     broke: bool = False  # the panel that listens lost its connection
+    # The rooms where something else happened before its result came.
+    disturbed: set[str] = field(default_factory=set)
 
 
 class Card:
@@ -106,6 +108,13 @@ class Card:
             self.press.left = True
         if link is not None:
             link.lose(0)
+
+    def give_up(self, press: Press) -> None:
+        """The panel did not open its microphone: the card says so and forgets it."""
+        press.left = True
+        if self.link is not None and self.press is press:
+            self.link.send("unsubscribe_events", subscription=press.run_id)
+            self.link.runs[press.run_id].put_nowait({"kind": "lost"})
 
     def hold(self, press: Press) -> None:
         self.press = press
@@ -153,6 +162,11 @@ class Card:
                     if event["kind"] == "end":
                         press.result = event
                         press.results += 1
+                        press.disturbed = {
+                            room.name
+                            for room in press.rooms
+                            if room.touched != press.touched[room.name]
+                        }
                     if event["kind"] in ("end", "lost"):
                         return
         except TimeoutError:
@@ -179,7 +193,6 @@ class Room(Panel):
         self.features = [*self.features, "wake_claim_v1"]
         self.channels = MEDIA
         self.observations = _observations(MEDIA)
-        self.muted = False
         self.shares = False  # another panel in its room has its wake word
         self.level = 0.5  # how well it hears the person who speaks now
         self.press: Press | None = None  # its own Talk button's
@@ -195,6 +208,10 @@ class Room(Panel):
             press.done_at is None and self in press.rooms
             for press in self.world.presses
         )
+
+    @property
+    def listens(self) -> bool:
+        return super().listens and self.press is None  # its microphone is taken
 
     def claim(self) -> dict[str, Any]:
         if not self.shares:
@@ -228,45 +245,46 @@ class Room(Panel):
             super().told(link, event)
 
     async def _broadcast(self, link: Link, stream: str) -> None:
-        """Play a broadcast, then say what came of it."""
-        muted = self.muted
-        self.newest = stream  # an announcement that waits is withdrawn
-        result = await self._play_stream(link, stream)
-        if result["outcome"] == "played":
-            await asyncio.sleep(0.4)
-            link.send(
-                "voice_stream_result",
-                stream_id=stream,
-                outcome="silent" if muted else "played",
-            )
+        """Play a broadcast, in place of whatever the panel was doing."""
+        if not await self._take_over(stream):
+            self._withdraw(link, stream)
+            return
+        self.start(self._play_stream(link, stream))
 
     async def speak(self, press: Press, lifts: float) -> None:
         """The app opens the microphone, once the card's start was taken."""
         link = self.link
-        if link is None or not link.token or self.turn or self.playing:
+        if link is None or not link.token or self.run is not None:
             press.over_at = self.world.now
-            press.left = True  # the card says that the panel is busy
-            assert press.card.link is not None
-            press.card.link.send("unsubscribe_events", subscription=press.run_id)
+            press.card.give_up(press)
             return
         self.press = press
         run_id, answer = link.send("broadcast_audio")
         link.runs[run_id] = asyncio.Queue()
         link.events[run_id] = []
         press.microphone = True
+        handler = None
+        waits: set[asyncio.Future[Any]] = set()
         try:
-            handler = (await answer)["handler_id"]
+            async with asyncio.timeout_at(lifts):
+                handler = (await answer)["handler_id"]
             closing = asyncio.ensure_future(link.runs[run_id].get())
             talking = asyncio.ensure_future(
                 self.world.speak(press, link, handler, lifts)
             )
-            waits: set[asyncio.Future[Any]] = {closing, talking}
+            waits = {closing, talking}
             await asyncio.wait(waits, return_when=asyncio.FIRST_COMPLETED)
+        except Refused:
+            press.card.give_up(press)
+        except TimeoutError:
+            # Let go before Panel Assistant took it: none of it leaves the panel.
+            link.send("unsubscribe_events", subscription=run_id)
+            press.card.give_up(press)
+        finally:
             for wait in waits:
                 wait.cancel()
-        except Refused:
-            pass
-        finally:
+            if handler is not None and press.over_at is None:
+                link.audio(handler, b"")
             press.microphone = False
             press.over_at = press.over_at or self.world.now
             self.press = None
@@ -357,7 +375,7 @@ class BroadcastWorld(VoiceWorld):
         def heard() -> None:
             for panel, level in zip(self.panels[:2], levels, strict=True):
                 # A panel in a turn, or playing, does not listen for the word.
-                if panel.turn is None and panel.playing is None:
+                if panel.run is None:
                     panel.level = level
                     panel.begin(script)
 
@@ -384,7 +402,7 @@ class BroadcastWorld(VoiceWorld):
             speaks,
             self.now,
             {},
-            {room.name for room in rooms if room.free and room.speaker_works},
+            {room.name for room in rooms if room.quiet and room.speaker_works},
             {room.name for room in rooms if not self._can_play(room)},
             {room.name for room in rooms if room.muted},
             PLAYS_OUT + (0 if all(room.speaker_works for room in rooms) else JAMMED),
@@ -523,9 +541,7 @@ class BroadcastWorld(VoiceWorld):
                     found.append(
                         f"{what} had no words, and says {said} for {room.name}"
                     )
-                if room.name not in press.free or room.name in press.offline:
-                    continue
-                if room.touched != press.touched[room.name]:
+                if room.name not in press.free - press.offline - press.disturbed:
                     continue
                 want = (
                     "unheard"
