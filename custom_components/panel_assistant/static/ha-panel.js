@@ -715,9 +715,9 @@ var n = Object.freeze({
 			shownAreas: "Areas on this card",
 			shownAreasHelp: "Leave empty to show every area with a panel.",
 			compact: "Compact",
-			compactHelp: "When the card shows only one area, put it and the button on one line.",
+			compactHelp: "When the card shows only one area, put it and both buttons on one line.",
 			iconsOnly: "Icons only",
-			iconsOnlyHelp: "Show the button as an icon beside the title, to make the card shorter."
+			iconsOnlyHelp: "Show both buttons as icons beside the title to make the card shorter."
 		}
 	},
 	cs: {

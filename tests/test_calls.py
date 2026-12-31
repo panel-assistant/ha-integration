@@ -1,7 +1,7 @@
 """A call from a dashboard to a panel, as the card and the panel see it."""
 
 from collections.abc import Awaitable, Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any
 
 import pytest
@@ -13,6 +13,7 @@ from custom_components.panel_assistant import calls
 from custom_components.panel_assistant.const import DOMAIN
 
 from .test_native import DESCRIPTORS
+from .test_renderer_order import _webview
 from .test_transport import DID, OTHER_DID, WsClientFactory, _receive, _send
 from .test_transport_commands import Panel as NativePanel
 from .test_transport_commands import _connect, _report
@@ -308,8 +309,19 @@ async def test_a_forgotten_call_ends_at_both_ends(
     await hall.ended(talking)
 
 
+def _set_renderer(native: MockConfigEntry, mode: str, engine: str | None) -> None:
+    coordinator = native.runtime_data.coordinator
+    status = replace(
+        coordinator.data.status,
+        renderer={"mode": mode, "state": "rendered"},
+        webview=_webview(renderer={"engine": engine} if engine else None),
+    )
+    coordinator.data = replace(coordinator.data, status=status)
+
+
 async def test_a_panel_that_rings_talks_or_calls_is_busy(
     rooms: Rooms,
+    native: MockConfigEntry,
     phone: Caller,
     hass: HomeAssistant,
     hass_ws_client: WsClientFactory,
@@ -318,6 +330,8 @@ async def test_a_panel_that_rings_talks_or_calls_is_busy(
 ) -> None:
     hass_read_only_user.mock_policy({"entities": True})
     hall, kitchen = await rooms(), await rooms("kitchen")
+    # GeckoView can place a call even though it cannot show an incoming one.
+    _set_renderer(native, "builtin", "gecko")
     at_hall = Caller(await hass_ws_client(hass, hass_read_only_access_token))
     await at_hall.rings(kitchen.id, source=hall.id)
     await at_hall.told()
@@ -405,6 +419,23 @@ async def test_panels_that_cannot_ring_say_why_and_are_sent_nothing(
         "rooms": {old.id: "unsupported", away.entry_id: "offline"},
     }
     await old.panel.nothing_sent()
+
+
+@pytest.mark.parametrize(("mode", "engine"), [("builtin", "gecko"), ("external", None)])
+async def test_only_panels_that_can_show_the_call_card_ring(
+    rooms: Rooms, phone: Caller, native: MockConfigEntry, mode: str, engine: str | None
+) -> None:
+    hall, kitchen = await rooms(), await rooms("kitchen")
+    _set_renderer(native, mode, engine)
+
+    await phone.rings(hall.id, kitchen.id)
+    assert await phone.told() == {
+        "kind": "ringing",
+        "rooms": {hall.id: "no_answer", kitchen.id: "ringing"},
+    }
+    await kitchen.ring()
+    await hall.panel.nothing_sent()
+    await phone.hang_up()
 
 
 async def test_a_panel_that_will_not_show_the_ring_did_not_ring(

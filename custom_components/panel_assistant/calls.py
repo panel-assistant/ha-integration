@@ -41,6 +41,7 @@ from homeassistant.helpers.translation import async_get_translations
 from .broadcast import ERR_BUSY, MAX_SENDER
 from .const import DOMAIN
 from .panel_names import panel_display_name
+from .status import can_ring
 from .transport_protocol import (
     COMMAND_TIMEOUT,
     FEATURE_CALLS,
@@ -244,7 +245,14 @@ def _why_not(hass: HomeAssistant, session: PanelSession | None, room: str) -> st
         or _entity_id(hass, session, "intercom") is None
     ):
         return ROOM_UNSUPPORTED
-    return ROOM_BUSY if async_busy(hass, room) else ROOM_RINGING
+    if async_busy(hass, room):
+        return ROOM_BUSY
+    entry = hass.config_entries.async_get_entry(room)
+    runtime = getattr(entry, "runtime_data", None)
+    snapshot = runtime.coordinator.data if runtime is not None else None
+    if snapshot is not None and not can_ring(snapshot.status):
+        return ROOM_NO_ANSWER
+    return ROOM_RINGING
 
 
 @websocket_command(
