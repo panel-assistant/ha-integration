@@ -28,9 +28,14 @@ from custom_components.panel_assistant.const import (
     INTEGRATION_VERSION,
     update_unique_id,
 )
-from custom_components.panel_assistant.install_jobs import InstallJobManager
+from custom_components.panel_assistant.install_jobs import (
+    InstallJobManager,
+    async_get_install_job_manager,
+)
+from custom_components.panel_assistant.install_receipt import InstallJobStoreError
 from custom_components.panel_assistant.repairs_failure import (
     RetrySafetyHold,
+    _failure_store,
     async_clear_update_failure_if_installed,
     async_failure_events,
     async_record_update_failure,
@@ -631,3 +636,62 @@ async def test_every_localized_failure_opens_a_labeled_repair_flow(
         assert strings[f"{prefix}.fix_flow.step.init.menu_options.send_report"]
         assert strings[f"{prefix}.fix_flow.error.send_failed"]
         assert strings[f"{prefix}.fix_flow.error.retry_target_changed"]
+
+
+async def test_a_repair_without_a_report_opens_while_the_installs_are_unreadable(
+    hass: HomeAssistant,
+    repairs_ready: None,
+    monkeypatch: pytest.MonkeyPatch,
+    hass_client: Any,
+) -> None:
+    """Neither place that could describe the failure can be read; it still clears."""
+
+    await _authorization_failure(
+        await async_get_install_job_manager(hass),
+        address="first.local",
+        serial="SERIAL-1",
+        pinned="192.168.1.23",
+    )
+    await hass.async_block_till_done()
+    issues = ir.async_get(hass).issues
+    ((_, issue_id),) = (key for key in issues if key[0] == DOMAIN)
+    monkeypatch.setattr(_failure_store(hass), "load", AsyncMock(return_value={}))
+    manager = await async_get_install_job_manager(hass)
+    monkeypatch.setattr(
+        manager, "async_list", AsyncMock(side_effect=InstallJobStoreError)
+    )
+
+    owner = await hass_client()
+    response = await owner.post(
+        "/api/repairs/issues/fix", json={"handler": DOMAIN, "issue_id": issue_id}
+    )
+    assert response.status == 200
+    menu = await response.json()
+    assert "clear_error" in menu["menu_options"]
+    url = f"/api/repairs/issues/fix/{menu['flow_id']}"
+    support = await owner.post(url, json={"next_step_id": "support_report"})
+    assert (support.status, (await support.json())["type"]) == (200, "form")
+    response = await owner.post(
+        "/api/repairs/issues/fix", json={"handler": DOMAIN, "issue_id": issue_id}
+    )
+    url = f"/api/repairs/issues/fix/{(await response.json())['flow_id']}"
+    steps = []
+    for answer in (
+        {"next_step_id": "retry"},
+        {},
+        {"next_step_id": "clear_error"},
+        {},
+    ):
+        response = await owner.post(url, json=answer)
+        assert response.status == 200, steps
+        steps.append(await response.json())
+        while steps[-1]["type"] == "progress":
+            await hass.async_block_till_done()
+            response = await owner.post(url, json={})
+            assert response.status == 200, steps
+            steps.append(await response.json())
+    assert [step.get("errors") for step in steps if step.get("errors")] == [
+        {"base": "retry_cannot_prove_safe"}
+    ]
+    assert steps[-1]["type"] == "create_entry"
+    assert not any(domain == DOMAIN for domain, _ in issues)

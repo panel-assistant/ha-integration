@@ -836,10 +836,15 @@ async def async_failure_events(
     if issue is None:
         return []
     from .install_jobs import async_get_install_job_manager
-    from .install_receipt import InstallPhase
+    from .install_receipt import InstallJobStoreError, InstallPhase
 
     manager = await async_get_install_job_manager(hass)
-    receipts = await manager.async_list()
+    try:
+        receipts = await manager.async_list()
+    except InstallJobStoreError:
+        # Leave the Repair available for its owner to clear.
+        _LOGGER.warning("The saved installs cannot be read. A Repair has no report")
+        return []
     return [
         {
             "kind": "install",
