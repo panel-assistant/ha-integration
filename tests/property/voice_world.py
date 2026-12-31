@@ -579,6 +579,7 @@ class Link:
         self.events: dict[int, list[dict[str, Any]]] = {}
         self.token = ""
         self.open = True
+        self.gone_at = 0.0  # when Home Assistant notices that it is not
 
     def _arrive(self, item: Any) -> None:
         if isinstance(item, tuple):
@@ -634,6 +635,7 @@ class Link:
     def lose(self, noticed_in: float) -> None:
         """The panel's end is gone; Home Assistant's notices when it does."""
         self.open = self._up.open = self._down.open = False
+        self.gone_at = self.panel.world.now + noticed_in
         for answer in self._answers.values():
             if not answer.done():
                 answer.set_exception(Refused("connection lost"))
@@ -702,6 +704,7 @@ class Panel:
         self.speaker_works = True  # and reserves its speaker for it
         self.muted = False
         self.features = ["voice_timers_v1"]
+        self.capabilities: tuple[str, ...] = ()
         self.channels: list[dict[str, Any]] = []
         self.observations: list[dict[str, Any]] = []
         self.latency = 0.02
@@ -746,10 +749,15 @@ class Panel:
 
     @property
     def free(self) -> bool:
-        """Whether it can do what it is asked now, and no timer rings."""
-        return self.quiet and not any(
-            sound.tag == TIMER_TAG and self.world.now - sound.end < 6
-            for sound in self.sounds
+        """Whether it can do what it is asked now, and no timer rings or waits to."""
+        satellite = satellites(self.world.hass).get(self.entry_id)
+        return (
+            self.quiet
+            and not (satellite is not None and satellite._rings)
+            and not any(
+                sound.tag == TIMER_TAG and self.world.now - sound.end < 6
+                for sound in self.sounds
+            )
         )
 
     @property
@@ -776,7 +784,8 @@ class Panel:
     # Its connection.
 
     def connect(self) -> None:
-        if self.link is None and self.present:
+        # A Home Assistant that is stopping takes no connections any more.
+        if self.link is None and self.present and not self.world.hass.is_stopping:
             self.link = Link(self, self.latency)
             self.spawn(self._hello(self.link))
 
@@ -785,7 +794,7 @@ class Panel:
         self.connect()
 
     async def _hello(self, link: Link) -> None:
-        capabilities = ["state", "events", "commands", "voice"]
+        capabilities = ["state", "events", "commands", "voice", *self.capabilities]
         offer: dict[str, Any] = {}
         if self.streams:
             capabilities.append("voice_stream_session")
@@ -1241,10 +1250,11 @@ class Panel:
         finally:
             if talking is not None:
                 talking.cancel()
-            # Nor is an end that is still waiting to be read answered.
-            if not over and not any(
-                e["kind"] == "end" for e in link.events[turn.run_id]
-            ):
+            # An end may still wait to be read: a ring takes over once the reply was
+            # heard, a moment before the speaker is done.
+            if any(e["kind"] == "end" for e in link.events[turn.run_id]):
+                turn.ended = True
+            elif not over:
                 link.send("unsubscribe_events", subscription=turn.run_id)
             self.turn = None
             turn.over_at = self.world.now
@@ -1569,7 +1579,7 @@ class VoiceWorld:
             satellite is not None
             and bool(satellite._duck._held)
             and satellite._run is None
-            and panel.turn is None
+            and satellite.state != "responding"
         )
 
     def restart(self, *, clean: bool, away: float) -> None:

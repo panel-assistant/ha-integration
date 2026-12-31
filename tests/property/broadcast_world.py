@@ -101,13 +101,13 @@ class Card:
         if self.link is None:
             self.link = Link(self, self.latency)  # type: ignore[arg-type]
 
-    def leave(self) -> None:
+    def leave(self, noticed_in: float = 0) -> None:
         """The page is closed, or its connection breaks."""
         link, self.link = self.link, None
         if self.press is not None:
             self.press.left = True
         if link is not None:
-            link.lose(0)
+            link.lose(noticed_in)
 
     def give_up(self, press: Press) -> None:
         """The panel did not open its microphone: the card says so and forgets it."""
