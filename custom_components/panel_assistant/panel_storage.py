@@ -68,6 +68,11 @@ class StorageUsage:
         }
 
 
+def low_storage_reserve(total_bytes: int) -> int:
+    """What Android keeps free on the data volume: a tenth, at most 500 MiB."""
+    return min(total_bytes // 10, 500 * 1024 * 1024)
+
+
 def _byte_count(value: object) -> int | None:
     # In JSON a boolean is not a number, even though bool subclasses int.
     return (

@@ -36,7 +36,7 @@ from .install_adb import (
 )
 from .install_network import InstallNetworkError
 from .panel_operations import panel_operation_active
-from .panel_storage import StorageUsage
+from .panel_storage import StorageUsage, low_storage_reserve
 from .release import ReleaseArtifact
 from .repairs_permission import turned_off_reporter
 from .shelly_overlay import async_record_shelly_overlay, shelly_overlay_shown
@@ -212,9 +212,8 @@ async def async_repair_update_permissions(
         return
 
 
-# Leave Android's low-storage reserve (10% of /data, at most 500 MiB) plus room
-# for the compiled oat/vdex files while the old and new copies coexist.
-_COMPILE_MAX_RESERVE_BYTES = 500 * 1024 * 1024
+# Beyond Android's low-storage reserve, room for the compiled oat/vdex files
+# while the old and new copies coexist.
 _COMPILE_WORKING_BYTES = 100 * 1024 * 1024
 
 
@@ -225,7 +224,7 @@ def _compile_has_room(storage: StorageUsage | None) -> bool:
         or storage.total_bytes is None
     ):
         return True
-    reserve = min(storage.total_bytes // 10, _COMPILE_MAX_RESERVE_BYTES)
+    reserve = low_storage_reserve(storage.total_bytes)
     return storage.available_bytes >= reserve + _COMPILE_WORKING_BYTES
 
 

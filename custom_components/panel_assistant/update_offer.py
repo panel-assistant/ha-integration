@@ -99,6 +99,10 @@ class UpdateOffer:
         )
         entry = coordinator.hass.config_entries.async_get_entry(self._entry_id)
         storage = coordinator.reported_storage_usage if build.variants else None
+        if storage is not None:
+            available = storage.available_bytes
+        else:
+            available = coordinator.reported_update_room if build.variants else None
         abis = webview.supported_abis if webview else ()
         # ADB preflight admits only the primary ABI. The native installer can
         # choose any supported ABI in Android preference order.
@@ -111,7 +115,7 @@ class UpdateOffer:
             preference=renderer_preference(entry) if entry else AUTOMATIC,
             abis=abis,
             sdk=webview.android_sdk if webview else None,
-            available_bytes=storage.available_bytes if storage else None,
+            available_bytes=available,
             max_update_bytes=storage.max_app_update_bytes if storage else None,
             staged_sha256=staged_sha256,
         )

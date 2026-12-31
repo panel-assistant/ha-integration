@@ -87,7 +87,11 @@ from .panel_operations import (
     idle_panel_operation_revision,
     release_panel_operation,
 )
-from .panel_storage import StorageUsage, async_get_panel_storage
+from .panel_storage import (
+    StorageUsage,
+    async_get_panel_storage,
+    low_storage_reserve,
+)
 from .repairs_entity_hold import async_reconcile_entity_hold_issue
 from .repairs_failure import (
     NOT_GIVEN,
@@ -448,6 +452,25 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
     @property
     def reported_storage_usage(self) -> StorageUsage | None:
         """Return the latest storage report while its carrier is current."""
+        status = self._current_status()
+        return status.storage_usage if status is not None else None
+
+    @property
+    def reported_update_room(self) -> int | None:
+        """Bytes free for an app update, by the panel's daily storage check.
+
+        A 1.0 app reports no storage usage and no limit of its own, so what
+        Android keeps free is taken off here.
+        """
+        status = self._current_status()
+        health = (status.storage_health if status is not None else None) or {}
+        free, total = health.get("usable_bytes"), health.get("total_bytes")
+        if not isinstance(free, int) or not isinstance(total, int):
+            return None
+        return max(0, free - low_storage_reserve(total))
+
+    def _current_status(self) -> PanelStatus | None:
+        """The latest status, while what carried it still speaks for this panel."""
         if (
             self.last_update_success
             and not self.identity_mismatch
@@ -469,7 +492,7 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
                 session = self._session()
                 current = session is not None and session.token == carrier
             if current:
-                return self.data.status.storage_usage
+                return self.data.status
         return None
 
     @property
