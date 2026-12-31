@@ -69,6 +69,7 @@ from custom_components.panel_assistant.vendor_provisioning import (
     vendor_restore_command,
 )
 
+from .config_flow_helpers import CURRENT_FORMAT
 from .repair_flow_helpers import bind_issue
 from .test_install_vendor_setup import (
     _calls,
@@ -140,6 +141,7 @@ def _make_entry(
         unique_id=PANEL_DID,
         data={CONF_ADDRESS: PANEL_IP, **(extra_data or {})},
         options=dict(options or {}),
+        **CURRENT_FORMAT,
     )
     entry.add_to_hass(hass)
     health = PanelHealth(

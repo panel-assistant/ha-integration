@@ -41,6 +41,8 @@ from custom_components.panel_assistant.transport_protocol import (
     FEATURE_HA_TRUSTED_CERTIFICATES,
 )
 
+from .config_flow_helpers import CURRENT_FORMAT
+
 _READ_SETUP = HaPaneldClient.async_get_setup_state
 
 
@@ -391,6 +393,7 @@ def _panel_entry(
         domain=DOMAIN,
         data={CONF_ADDRESS: "192.168.1.50"},
         options=options or {},
+        **CURRENT_FORMAT,
     )
     entry.add_to_hass(hass)
     return entry
