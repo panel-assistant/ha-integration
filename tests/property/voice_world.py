@@ -609,7 +609,7 @@ class Link:
         self._ids += 1
         answer = asyncio.get_running_loop().create_future()
         self._answers[self._ids] = answer
-        if kind not in ("hello", "unsubscribe_events"):
+        if self.token and kind != "unsubscribe_events":
             fields["session"] = self.token
         prefix = "" if kind == "unsubscribe_events" else f"{DOMAIN}/"
         if self.open:
@@ -650,6 +650,7 @@ class Turn:
     left_at: float | None = None  # the person stopped it
     # Home Assistant takes one wake word said twice within 2 s for one.
     ignored: bool = False
+    tapped: bool = False  # begun by a touch, with no wake word
     touched: int = 0  # the panel's count as it began
     # As it began, its speaker worked, and no announcement was to cut it short.
     can_answer: bool = True
@@ -685,6 +686,9 @@ class Panel:
         self.voice_on = True
         self.streams = True  # its app plays streamed speech
         self.speaker_works = True  # and reserves its speaker for it
+        self.features = ["voice_timers_v1"]
+        self.channels: list[dict[str, Any]] = []
+        self.observations: list[dict[str, Any]] = []
         self.latency = 0.02
         self.link: Link | None = None
         self.tasks: set[asyncio.Task[Any]] = set()
@@ -696,6 +700,7 @@ class Panel:
         # Streams it was told to play or to end, and how each ended.
         self.ends: dict[str, list[str]] = {}
         self.told_streams: list[str] = []
+        self.newest: Any = None  # the last announcement it was given
         self.timers: list[Any] = []
         self.dues: list[float] = []  # when its timers finish
         # Somebody is in the room, and stops whatever rings.
@@ -706,6 +711,15 @@ class Panel:
 
     def touch(self) -> None:
         self.touched += 1
+
+    def claim(self) -> dict[str, Any]:
+        """What it says of the wake word it heard, if another panel may have too."""
+        return {}
+
+    @property
+    def radios(self) -> list[Radio]:
+        """The other speakers in its room."""
+        return self.world.radios
 
     @property
     def free(self) -> bool:
@@ -763,12 +777,17 @@ class Panel:
                 app={"version": "1.1.0", "version_code": 990},
                 contract_digest="c" * 64,
                 capabilities=capabilities,
-                features=["voice_timers_v1"],
-                channels=[],
+                features=self.features,
+                channels=self.channels,
                 **offer,
             )
             granted = await answer
             link.token = granted["session"]
+            if self.channels:
+                link.send("report_state", sync="full_begin", observations=[])
+                link.send(
+                    "report_state", sync="full_end", observations=self.observations
+                )
             self.configure()
             if self.streams:
                 await self._start_player(link)
@@ -972,7 +991,7 @@ class Panel:
 
     async def _announced(self, link: Link, event: dict[str, Any]) -> None:
         """Play an announcement, after the turn it interrupted is over."""
-        announce_id = event["announce_id"]
+        announce_id = self.newest = event["announce_id"]
         ring = self.world.clips[TIMER_TAG].url in (
             event["url"],
             event["preannounce_url"],
@@ -982,6 +1001,9 @@ class Panel:
         else:
             while self.turn is not None:  # noqa: ASYNC110 - a played wait
                 await asyncio.sleep(0.05)
+            if self.newest != announce_id:  # only the newest one waits
+                link.send("voice_played", announce_id=announce_id)
+                return
             result = await self._play_url(
                 event["preannounce_url"], event["url"], ring=ring
             )
@@ -1007,8 +1029,9 @@ class Panel:
         events: asyncio.Queue[dict[str, Any]] = asyncio.Queue()
         turn.run_id, answer = link.send(
             "voice_run",
-            wake_word_id=self.word[0],
+            wake_word_id=None if turn.tapped else self.word[0],
             continued=continued,
+            **({} if continued or turn.tapped else self.claim()),
         )
         link.runs[turn.run_id] = events
         link.events[turn.run_id] = []
@@ -1041,7 +1064,7 @@ class Panel:
                         stop_listening()
                     elif kind == "play":
                         stop_listening()
-                        turn.lowered = all(radio.quieter for radio in self.world.radios)
+                        turn.lowered = all(radio.quieter for radio in self.radios)
                         turn.loud = self.world.loud(turn)
                         again = event["continue_conversation"]
                         if event.get("stream"):
@@ -1286,6 +1309,9 @@ class VoiceWorld:
             assert radio.entity is not None
             entities.async_update_entity(radio.entity.entity_id, area_id=self.area)
 
+    def area_of(self, _panel: Panel) -> str:
+        return self.area
+
     def connect_all(self) -> None:
         for panel in self.panels:
             self.call(panel.connect)
@@ -1295,10 +1321,9 @@ class VoiceWorld:
             device = devices.async_get_device_by_identifier(
                 (DOMAIN, panel.entry_id), panel.entry_id
             )
-            if device is not None and device.area_id != self.area:
-                self.call(
-                    partial(devices.async_update_device, device.id, area_id=self.area)
-                )
+            area = self.area_of(panel)
+            if device is not None and device.area_id != area:
+                self.call(partial(devices.async_update_device, device.id, area_id=area))
 
     def call(self, action: Callable[[], Any]) -> Any:
         """Run a synchronous step on the event loop."""
@@ -1437,7 +1462,7 @@ class VoiceWorld:
                 since = min(since, other.at)
         return [
             radio.name
-            for radio in self.radios
+            for radio in turn.panel.radios
             if radio.playing
             and radio.reachable
             and radio.answers_in < 1

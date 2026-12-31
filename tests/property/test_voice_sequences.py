@@ -87,10 +87,13 @@ class VoiceSequences(RuleBasedStateMachine):
     def __init__(self) -> None:
         super().__init__()
         self._dir = tempfile.TemporaryDirectory()
-        self.world = VoiceWorld(Path(self._dir.name))
+        self.world = self.make_world(Path(self._dir.name))
         self.world.__enter__()
         self.restarts = 0
         self.timers: list[tuple[Panel, float]] = []
+
+    def make_world(self, config_dir: Path) -> VoiceWorld:
+        return VoiceWorld(config_dir)
 
     def teardown(self) -> None:
         try:
@@ -107,6 +110,9 @@ class VoiceSequences(RuleBasedStateMachine):
         streams=st.lists(st.sampled_from([True, True, False]), min_size=2, max_size=2),
     )
     def house(self, latency: float, streams: list[bool]) -> None:
+        self.furnish(latency, streams)
+
+    def furnish(self, latency: float, streams: list[bool]) -> None:
         PlayedClient.drains_in = 0.01 + latency
         for panel, stream in zip(self.world.panels, streams, strict=True):
             panel.latency = latency
@@ -132,13 +138,17 @@ class VoiceSequences(RuleBasedStateMachine):
 
     @rule(index=panels, script=scripts, then=moments)
     def wake(self, index: int, script: Script, then: float) -> None:
-        panel = self._ready(index)
+        self.begin(self._ready(index), script)
+        self.world.home.pass_time(then)
+
+    def begin(self, panel: Panel, script: Script) -> None:
+        if panel.turn is not None and self.world.now - panel.turn.at < 0.1:
+            self.world.home.pass_time(0.1)  # no finger is quicker
         if panel.turn is not None or panel.playing is not None:
             self.world.call(lambda: panel.stop(word=False))
             # The app says both in one breath.
             self.world.home.pass_time(0)
         self.world.call(lambda: panel.begin(script))
-        self.world.home.pass_time(then)
 
     @rule(
         index=panels,
@@ -300,11 +310,12 @@ class VoiceSequences(RuleBasedStateMachine):
         self.restarts += 1
         # Between a question and its answer the room is held for 4 s; a restart
         # inside those seconds is left out. So is one in the moment a player takes
-        # to do as it is told.
+        # to do as it is told, or a wake word to be answered.
         self.world.home.pass_time(OFF_BEAT)
         while clean and (
             any(map(self.world.holds_for_an_answer, self.world.panels))
             or any(radio.changing for radio in self.world.radios)
+            or any(self.world.now - t.at < 1 for t in self.world.turns.values())
         ):
             self.world.home.pass_time(1)
         for panel in self.world.panels:
