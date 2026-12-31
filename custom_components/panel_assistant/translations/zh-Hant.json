@@ -3928,7 +3928,7 @@
       },
       "remove_app": {
         "title": "從 {panel} 移除 Panel Assistant",
-        "description": "Panel Assistant 會還原面板的主畫面，以及它變更過的原廠應用程式和設定。只有在能確認 WebView 更新是由 Panel Assistant 1.1.0-rc2 或更新版本安裝時，才會移除該更新。接著，Panel Assistant 會自行解除安裝，並從 Home Assistant 中刪除此面板。它在面板上的設定也會一併刪除。從 Android 的「設定」解除安裝 Panel Assistant，或在 Home Assistant 中刪除此面板，都不會移除 WebView 更新。\n\n在某些面板和韌體版本上，移除應用程式後將無法再開啟 Android 的「設定」或使用網路偵錯功能，因此必須拆開面板才能重新安裝應用程式。選取「提交」前，請先閱讀[移除可能對此面板造成的影響]({risks_url})。"
+        "description": "Panel Assistant 會還原面板的主畫面，以及它變更過的原廠應用程式和設定。只有在能確認 WebView 更新是由 Panel Assistant 1.1.0-rc2 或更新版本安裝時，才會移除該更新。接著，Panel Assistant 會自行解除安裝，並從 Home Assistant 中刪除此面板。它在面板上的設定也會一併刪除。從 Android 的「設定」解除安裝 Panel Assistant，或在 Home Assistant 中刪除此面板，都不會移除 WebView 更新。\n\n在某些面板和韌體版本上，移除應用程式後將無法再開啟 Android 的「設定」或使用網路偵錯功能，因此必須拆開面板才能重新安裝應用程式。選取「傳送」前，請先閱讀[移除可能對此面板造成的影響]({risks_url})。"
       },
       "owner_report": {
         "title": "分享硬體詳細資訊",
