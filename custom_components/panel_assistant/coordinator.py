@@ -465,6 +465,8 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
         status = self._current_status()
         if status is None:
             return None
+        free: object
+        total: object
         if (usage := status.storage_usage) is not None:
             free, total = usage.available_bytes, usage.total_bytes
         else:
