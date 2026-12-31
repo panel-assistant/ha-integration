@@ -2960,7 +2960,7 @@ var Re = class extends HTMLElement {
 		this.#d();
 	}
 	disconnectedCallback() {
-		this.#a?.cancel(), this.#o?.cancel(), this.#o = void 0, this.#c?.abort(), this.#c = void 0;
+		this.#a?.cancel(), this.#c?.abort(), this.#c = void 0;
 	}
 	async #d() {
 		if (this.#r = void 0, this.#i = void 0, this.#c?.abort(), this.#c = void 0, this.#u = [], this.#l = "loading", this.shadowRoot.querySelector("#release-choices").replaceChildren(), this.#f(), !this.isConnected || this.#e?.user?.is_admin !== !0 || !this.#n?.config?.installer_url) return;

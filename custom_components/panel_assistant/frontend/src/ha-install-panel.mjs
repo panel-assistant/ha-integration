@@ -78,7 +78,10 @@ export class HaPaneldUsbInstallPanel extends HTMLElement {
     this.#render();
   }
   connectedCallback() { this.#loadCatalog(); }
-  disconnectedCallback() { this.#transfer?.cancel(); this.#served?.cancel(); this.#served = undefined; this.#catalogRequest?.abort(); this.#catalogRequest = undefined; }
+  // Home Assistant takes this page out of a tab hidden for five minutes. An
+  // installer window that has its app still asks this one for its next steps, so
+  // the served handoff goes on; it ends itself when that window closes.
+  disconnectedCallback() { this.#transfer?.cancel(); this.#catalogRequest?.abort(); this.#catalogRequest = undefined; }
   async #loadCatalog() {
     this.#installerUrl = undefined;
     this.#installerLookup = undefined;

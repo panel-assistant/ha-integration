@@ -218,6 +218,7 @@ test('picker default never invents prerelease consent when running PA policy cha
     assert.equal(posts.at(-1).type, 'ha-paneld/usb-admission-result');
     assert.equal(posts.at(-1).admitted, false);
   } finally {
+    child.closed = true; // what ends a served install
     f.panel.disconnectedCallback();
     await tick();
   }
@@ -311,6 +312,7 @@ test('the page says the install is finished once the installer hands the panel o
   assert.equal(f.element('status').hidden, false);
   assert.equal(f.element('start').hidden, true);
   assert.equal(f.element('versions').hidden, true);
+  child.closed = true; // what ends a served install
   f.panel.disconnectedCallback();
 });
 
