@@ -178,7 +178,6 @@ export class HaPaneldUsbInstallPanel extends HTMLElement {
     const selection = this.shadowRoot.querySelector('#release-choices').value;
     const release = selection === '' ? this.#releases[0] : this.#releases.find(item => item.tag === selection);
     if (!release || !this.isConnected || this.#installerLookup) return;
-    this.#served?.cancel();
     this.#served = undefined;
     // A replaced transfer's late handover answer must not overwrite the new one.
     let transfer;

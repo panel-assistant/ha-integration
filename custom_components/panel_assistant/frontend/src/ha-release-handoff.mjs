@@ -88,10 +88,15 @@ function reportStop(windowObject, child, targetOrigin, nonce, code, refuse) {
   post();
 }
 
+// A hidden tab can get a new panel element. Starting over in that same window
+// ends the previous install, even if its element is no longer on the page.
+const servedByOpener = new WeakMap();
+
 /** Call directly from a user click with an application-approved installer URL. */
 export function startReleaseHandoff(hass, installerUrl, {
   rcTag = null, language = hass?.language, onState = () => {}, windowObject = window, timeoutMs = 300000,
 } = {}) {
+  servedByOpener.get(windowObject)?.();
   let resolveCompletion;
   let rejectCompletion;
   const completion = new Promise((resolve, reject) => {
@@ -114,6 +119,7 @@ export function startReleaseHandoff(hass, installerUrl, {
   let reported = false;
   let refused = false;
   const stopServing = code => {
+    if (servedByOpener.get(windowObject) === cancel) servedByOpener.delete(windowObject);
     clearInterval(sweep);
     clearTimeout(serveTimer);
     delivered = undefined;
@@ -131,6 +137,7 @@ export function startReleaseHandoff(hass, installerUrl, {
     clearTimeout(timer);
     state(code ?? 'verified');
     if (code) { stopServing(code); rejectCompletion(new HandoffError(code)); return; }
+    servedByOpener.set(windowObject, cancel);
     sweep = setInterval(() => { if (child.closed) stopServing('window_closed'); }, 2000);
     serveTimer = setTimeout(() => stopServing('expired'), SERVE_MS);
     resolveCompletion();
