@@ -280,6 +280,28 @@ async def test_a_store_restart_repair_takes_over_without_waiting(
     assert _issue(hass) is not None
 
 
+async def test_home_assistants_own_restart_notice_takes_over_without_waiting(
+    hass: HomeAssistant, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """From 2027.1 the Marketplace asks through this notice, not through a Repair."""
+    system_state = pytest.importorskip("homeassistant.helpers.system_state")
+    root = _install(tmp_path, INTEGRATION_VERSION, INTEGRATION_BUILD + 1)
+    await _setup_counting_reads(hass, root, monkeypatch)
+    system_state.async_set_home_assistant_restart_required(hass, "other_integration")
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert _issue(hass) is not None
+
+    system_state.async_set_home_assistant_restart_required(hass, DOMAIN)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert _issue(hass) is None
+    assert restart_pending(hass) is not None
+
+    # Put off, the notice is hidden: the copied build must not be left without one.
+    system_state.async_dismiss(hass)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert _issue(hass) is not None
+
+
 async def test_unrelated_issues_do_not_read_the_files(
     hass: HomeAssistant, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

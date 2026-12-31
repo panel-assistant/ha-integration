@@ -113,7 +113,7 @@ def _status(
 def _pipelines(hass: HomeAssistant) -> list[dict[str, str]]:
     if "assist_pipeline" not in hass.config.components:
         return []
-    from homeassistant.components.assist_pipeline import async_get_pipelines
+    from .assist_pipelines import async_get_pipelines
 
     return [
         {"id": pipeline.id, "name": pipeline.name}

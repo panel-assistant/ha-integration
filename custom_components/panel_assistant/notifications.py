@@ -18,7 +18,7 @@ from collections import OrderedDict, deque
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import timedelta
-from typing import Any, Final, TypeGuard
+from typing import TYPE_CHECKING, Any, Final, TypeGuard
 
 import voluptuous as vol
 from homeassistant.components import persistent_notification, websocket_api
@@ -45,6 +45,11 @@ from .transport_protocol import (
     OUTCOME_APPLIED,
 )
 from .transport_sessions import PanelSession, async_deliver, async_get_sessions
+
+if TYPE_CHECKING:
+    from homeassistant.components.assist_pipeline import Pipeline
+
+    from .voice import VoiceConfiguration
 
 DATA_NOTIFICATIONS: Final = "notifications"
 DATA_NOTIFICATION_LOCK: Final = "notification_setup_lock"
@@ -319,6 +324,20 @@ def _same_ha_path(value: Any) -> bool:
 
 
 @callback
+def _speech_pipeline(hass: HomeAssistant, voice: VoiceConfiguration | None) -> Pipeline:
+    """Return the assistant whose voice speaks a panel's notifications."""
+    from homeassistant.components.assist_pipeline.pipeline import async_get_pipeline
+
+    from .assist_satellite import wake_word_pipeline
+
+    pipeline_id = wake_word_pipeline(hass, voice)
+    # An assistant that hears and speaks by itself has no voice to lend.
+    if pipeline_id is not None and pipeline_id.startswith("conversation."):
+        pipeline_id = None
+    return async_get_pipeline(hass, pipeline_id)
+
+
+@callback
 def _speech_path(
     hass: HomeAssistant, session: PanelSession, message: str
 ) -> str | None:
@@ -327,15 +346,17 @@ def _speech_path(
         return None
 
     from homeassistant.components import tts
-    from homeassistant.components.assist_pipeline.pipeline import async_get_pipeline
-
-    from .assist_satellite import wake_word_pipeline
+    from homeassistant.components.assist_satellite import const as satellite
 
     try:
-        pipeline = async_get_pipeline(hass, wake_word_pipeline(hass, session.voice))
+        pipeline = _speech_pipeline(hass, session.voice)
         if pipeline.tts_engine is None:
             return None
-        options = {tts.ATTR_PREFERRED_FORMAT: "mp3"}
+        options: dict[str, Any] = {tts.ATTR_PREFERRED_FORMAT: "mp3"}
+        # As loud as the panel's voice replies, which Home Assistant raises from
+        # 2027.1; before that it does not know the option.
+        if (gain := getattr(satellite, "SPEECH_GAIN_DB", None)) is not None:
+            options["preferred_gain"] = gain
         if pipeline.tts_voice is not None:
             options[tts.ATTR_VOICE] = pipeline.tts_voice
         stream = tts.async_create_stream(

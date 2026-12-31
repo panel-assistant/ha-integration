@@ -145,13 +145,12 @@ def _site(hass: HomeAssistant) -> dict[str, Any] | None:
 def _pipelines(hass: HomeAssistant) -> dict[str, Any] | None:
     if "assist_pipeline" not in hass.config.components:
         return None
-    from homeassistant.components.assist_pipeline import (
-        PipelineNotFound,
-        async_get_pipelines,
-    )
+    from homeassistant.components.assist_pipeline import PipelineNotFound
     from homeassistant.components.assist_pipeline.pipeline import (
         async_get_pipeline,
     )
+
+    from .assist_pipelines import async_get_pipelines
 
     try:
         preferred: str | None = async_get_pipeline(hass).id
