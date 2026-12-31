@@ -142,8 +142,13 @@ def _read_place(value: object) -> PanelPlace | None:
         return None
 
 
-def _replacement_is_saved(path: str, entry_id: str, did: str) -> bool:
-    """Read Core's file without consulting its pending Store writes."""
+def _replacement_is_saved(
+    path: str, entry_id: str, did: str, user_id: str | None = None
+) -> bool:
+    """Read Core's file without consulting its pending Store writes.
+
+    With `user_id`, the saved entry must also be bound to that account.
+    """
     try:
         document = load_json_object(path)
     except HomeAssistantError:
@@ -160,6 +165,13 @@ def _replacement_is_saved(path: str, entry_id: str, did: str) -> bool:
         and entry.get("domain") == DOMAIN
         and entry.get("entry_id") == entry_id
         and entry.get("unique_id") == did
+        and (
+            user_id is None
+            or (
+                isinstance(saved := entry.get("data"), dict)
+                and saved.get(CONF_TRANSPORT_USER_ID) == user_id
+            )
+        )
         for entry in entries
     )
 
