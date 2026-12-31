@@ -154,7 +154,7 @@ async def test_a_1_0_app_is_sent_the_bundled_engine_once(
     hass.config_entries.async_update_entry(entry, data={CONF_ADDRESS: "panel.local"})
     coordinator = entity.coordinator
     webview = replace(webview, reason="signer_mismatch")
-    room = {"usable_bytes": 2 * len(GECKO_APK), "total_bytes": 0}
+    room = {"usable_bytes": 5 * len(GECKO_APK), "total_bytes": 0}
     coordinator.data = replace(
         coordinator.data,
         status=replace(coordinator.data.status, webview=webview, storage_health=room),

@@ -457,10 +457,10 @@ class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot
 
     @property
     def reported_update_room(self) -> int | None:
-        """Bytes free for an app update, by the panel's daily storage check.
+        """Bytes an app update may use, by the panel's daily storage check.
 
-        A 1.0 app reports no storage usage and no limit of its own, so what
-        Android keeps free is taken off here.
+        For an app that reports no storage usage, as a 1.0 does. What Android
+        keeps free is already taken off.
         """
         status = self._current_status()
         health = (status.storage_health if status is not None else None) or {}

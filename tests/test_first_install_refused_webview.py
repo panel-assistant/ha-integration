@@ -128,7 +128,8 @@ class Panel:
     reason: str = "signer_mismatch"
     space: int = 4 * SIZE
     webview_version: str = "83.0.4103.120"
-    engine_answered: bool = True
+    # Reads of the WebView before its engine says its version.
+    engine_silent_reads: int = 0
     engine: str | None = None
     bridge_available: bool = False
     questions_answered: bool = False
@@ -140,6 +141,8 @@ class Panel:
         self.installer_phase: InstallPhase | None = None
 
     def webview(self) -> dict[str, Any]:
+        silent = self.engine_silent_reads > 0
+        self.engine_silent_reads -= silent
         return {
             "schema": 1,
             "supported": True,
@@ -150,9 +153,7 @@ class Panel:
             "provider": {
                 "package": "com.android.webview",
                 "version_name": self.webview_version,
-                "engine_version": self.webview_version
-                if self.engine_answered
-                else None,
+                "engine_version": None if silent else self.webview_version,
                 "signer_sha256": [STOCK_SIGNER],
             },
             "candidate": {"sha256": "c" * 64},
@@ -296,7 +297,7 @@ async def _install_over_network(
 
 @pytest.mark.parametrize(
     "panel_app",
-    [{}, {"engine_answered": False}],
+    [{}, {"engine_silent_reads": 2}],
     ids=["engine_answered", "engine_still_starting"],
     indirect=True,
 )
@@ -323,12 +324,14 @@ async def test_a_refused_webview_gets_the_bundled_engine_and_finishes_setup(
         {"reason": "current"},
         {"webview_version": GOOD_WEBVIEW},
         {"webview_version": GOOD_WEBVIEW, "reason": "insufficient_storage"},
+        {"webview_version": GOOD_WEBVIEW, "engine_silent_reads": 2},
         {"space": 2 * SIZE - 1},
     ],
     ids=[
         "webview_is_current",
         "good_webview_of_another_signer",
         "good_webview_without_room_for_its_update",
+        "good_webview_still_starting",
         "no_room_for_the_bundled_engine",
     ],
     indirect=True,

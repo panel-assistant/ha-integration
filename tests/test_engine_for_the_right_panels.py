@@ -31,7 +31,8 @@ from .test_renderer_order import _webview
 MIB = 1024 * 1024
 SIZE = 220 * MIB
 RESERVE = 500 * MIB
-ROOM = 2 * SIZE + RESERVE
+# The app's own rule for the install route that needs the most room.
+ROOM = 5 * SIZE + RESERVE
 OLD, BLANK, GOOD = "83.0.4103.120", "107.0.5304.105", "141.0.7390.122"
 ORDINARY, OWN_ENGINE = ("1.1.0", "webview"), ("1.1.0", "gecko")
 
@@ -55,11 +56,11 @@ def _new_app() -> Any:
 def _refusing_webview(
     engine_version: str | None, reason: str = "signer_mismatch", **changes: Any
 ) -> Any:
-    """The package of a replaced WebView still names the old one's version."""
+    """The package of a replaced WebView can still name the old one's version."""
     return replace(
         _webview(reason, profile_id="nspanel-pro"),
         provider_engine_version=engine_version,
-        provider_version=OLD if engine_version else None,
+        provider_version=OLD,
         android_sdk=30,
         supported_abis=("armeabi-v7a",),
         **changes,
@@ -142,8 +143,8 @@ async def test_a_small_panel_keeps_a_tenth_of_its_storage_free(
 ) -> None:
     health = {"state": "healthy", "total_bytes": 3_000 * MIB}
     for free, expected in (
-        (2 * SIZE + 300 * MIB, OWN_ENGINE),
-        (2 * SIZE + 300 * MIB - 1, ORDINARY),
+        (5 * SIZE + 300 * MIB, OWN_ENGINE),
+        (5 * SIZE + 300 * MIB - 1, ORDINARY),
     ):
         await on_1_0.panel_reports(storage_health={**health, "usable_bytes": free})
         assert on_1_0.offered() == expected
@@ -175,15 +176,69 @@ async def test_a_webview_that_shows_the_dashboard_keeps_the_ordinary_app(
     assert on_1_0.offered() == ORDINARY
 
 
-async def test_a_panel_on_its_own_engine_stays_on_it(on_1_0: Panels) -> None:
+@pytest.mark.parametrize("engine_version", [OLD, GOOD, None])
+@pytest.mark.parametrize(
+    ("reason", "eligible"),
+    [
+        ("signer_mismatch", False),
+        ("current", False),
+        ("no_candidate", False),
+        ("version_unknown", False),
+        (None, True),
+    ],
+)
+async def test_a_panel_on_its_own_engine_stays_on_it(
+    on_1_0: Panels, engine_version: str | None, reason: str, eligible: bool
+) -> None:
     await _runs(
         on_1_0,
         "1.1.0-rc1",
         93000,
         storage_usage=_storage(ROOM),
-        webview=_refusing_webview(GOOD, renderer_engine="gecko"),
+        webview=_refusing_webview(
+            engine_version, reason, renderer_engine="gecko", eligible=eligible
+        ),
     )
     assert on_1_0.offered() == OWN_ENGINE
+
+
+@pytest.mark.parametrize(
+    ("engine_version", "offered", "blocked"),
+    [(OLD, None, "insufficient_storage"), (GOOD, ORDINARY, None)],
+)
+async def test_a_panel_without_room_for_its_own_engine_never_loses_its_dashboard(
+    on_1_0: Panels, engine_version: str, offered: Any, blocked: str | None
+) -> None:
+    """Its update waits for room, unless its WebView shows the dashboard too."""
+    webview = _refusing_webview(engine_version, renderer_engine="gecko")
+    full = replace(_storage(ROOM), max_app_update_bytes=SIZE - 1)
+    await _runs(on_1_0, "1.1.0-rc2", 93400, storage_usage=full, webview=webview)
+    assert on_1_0.offered() == offered
+    choice = on_1_0.entity().offered_choice()
+    assert choice is not None
+    assert choice.blocked_reason == blocked
+    await on_1_0.panel_reports(storage_usage=replace(full, max_app_update_bytes=SIZE))
+    assert on_1_0.offered() == OWN_ENGINE
+
+
+async def test_the_offer_holds_while_a_restarted_app_has_not_measured_its_storage(
+    on_1_0: Panels,
+) -> None:
+    free = 4 * SIZE + RESERVE
+    await _runs(
+        on_1_0,
+        "1.1.0-rc2",
+        93400,
+        storage_usage=replace(_storage(free), max_app_update_bytes=SIZE - 1),
+        storage_health={
+            "state": "healthy",
+            "usable_bytes": free,
+            "total_bytes": 10_000 * MIB,
+        },
+    )
+    assert on_1_0.offered() == ORDINARY
+    await on_1_0.panel_reports(storage_usage=None)
+    assert on_1_0.offered() == ORDINARY
 
 
 async def test_the_owners_webview_is_respected_on_a_1_0_app(
