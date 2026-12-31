@@ -59,7 +59,7 @@ EXPECTED_SUPPLIED_SHA256: dict[str, str] = {
     "nspanel-pro.yaml": (
         "229515a941c6c7531daa0a69b24c27cf206a41b510523e2237d0f830f6335843"
     ),
-    "s9e.yaml": ("93076b408f615f7494768d8502c51361d3e09ffaf6df13375d9a2df925134c3a"),
+    "s9e.yaml": ("09af9f45c98613b55925e87aa1b1cc67fe3567f8a960d29136ed85b443cbdcbe"),
     "shelly-wall-display-d1.yaml": (
         "226c2c075b07f451fd44dc97c605c071227565fa44a1b150452c6e58048a5eeb"
     ),
