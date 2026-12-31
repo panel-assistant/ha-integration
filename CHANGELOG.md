@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 
 Each section is what Home Assistant shows in its update dialog: a short, friendly summary, a few highlights and a link to the full notes on [panel-assistant.io](https://panel-assistant.io/go/release-notes). The full notes, including every pre-release, are kept on the website. From 1.0.0 onward; earlier sections are the full notes as they were released.
 
+## 1.0.13 - 2026-12-31
+
+You can now follow a panel update even if Home Assistant reloads the panel’s entry. If you retry an installation and keep the existing entry, Panel Assistant shows you what’s left to set up. Switching away from the Home Assistant tab no longer stops a USB installation when Home Assistant removes the page.
+
+[Full release notes](https://panel-assistant.io/go/release-notes?v=1.0.13)
+
 ## 1.0.12 - 2026-12-20
 
 Panel Assistant 1.0.12 offers panels only stable app releases unless Panel Assistant itself is a pre-release. It works with the 1.0.11 Android app.
