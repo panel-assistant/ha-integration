@@ -212,10 +212,14 @@ def _renderer_menu(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, Any] | 
         return None
     updates = async_get_panel_updates(hass)
     choice = updates.offered_choice(entry.entry_id) if updates else None
+    blocked = choice.blocked_reason if choice else None
+    if preference == AUTOMATIC and blocked != "insufficient_storage":
+        # The menu's only other reason tells the owner to choose Automatic.
+        blocked = None
     return {
         "order": order,
         "preference": preference,
-        "blocked": choice.blocked_reason if choice else None,
+        "blocked": blocked,
         "chosen": choice.chosen if choice else None,
     }
 

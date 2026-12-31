@@ -140,3 +140,49 @@ async def test_renderer_switch_after_interruption(
     assert (ir.async_get(hass).async_get_issue(DOMAIN, issue) is not None) is submitted
     assert bool(await async_failure_events(hass, issue)) is submitted
     assert bool(await async_unproven_app_builds(hass, [entry.entry_id])) is submitted
+
+
+@pytest.mark.parametrize("fails", [False, True])
+async def test_a_1_0_app_is_sent_the_bundled_engine_once(
+    hass: HomeAssistant,
+    monkeypatch: pytest.MonkeyPatch,
+    delivery: SimpleNamespace,
+    fails: bool,
+) -> None:
+    """Its storage check is all it says of its room; a failed update waits."""
+    entity, client, entry, _, webview, _ = _renderer_panel(hass, monkeypatch)
+    hass.config_entries.async_update_entry(entry, data={CONF_ADDRESS: "panel.local"})
+    coordinator = entity.coordinator
+    webview = replace(webview, reason="signer_mismatch")
+    room = {"usable_bytes": 5 * len(GECKO_APK), "total_bytes": 0}
+    coordinator.data = replace(
+        coordinator.data,
+        status=replace(coordinator.data.status, webview=webview, storage_health=room),
+    )
+    monkeypatch.setattr(
+        HaPaneldDataUpdateCoordinator,
+        "reported_storage_usage",
+        property(lambda _: None),
+    )
+    monkeypatch.setattr(
+        HaPaneldDataUpdateCoordinator,
+        "_current_status",
+        lambda self: self.data.status,
+    )
+    if fails:
+        client.async_stage_apk.side_effect = RuntimeError("interrupted")
+        with pytest.raises(RuntimeError, match="interrupted"):
+            await entity.async_install(None, False)
+        client.async_commit_apk.assert_not_awaited()
+        # The app it had still runs, and the Repair holds the automatic updates.
+        assert (
+            ir.async_get(hass).async_get_issue(
+                DOMAIN, panel_failure_issue_id("update:entry-id")
+            )
+            is not None
+        )
+    else:
+        _restart_into_gecko(entity, client, webview)
+        await entity.async_install(None, False)
+        client.async_commit_apk.assert_awaited_once()
+    client.async_stage_apk.assert_awaited_once_with(GECKO_APK)

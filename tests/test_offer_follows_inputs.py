@@ -105,6 +105,10 @@ def _release(version: str, code: int) -> ReleaseArtifact:
     )
 
 
+# What an app that reports no limit needs: five copies above Android's reserve.
+ROOM = 5 * APK_BYTES + 500 * 1024 * 1024
+
+
 def _storage(free: int) -> StorageUsage:
     return StorageUsage(
         1_700_000_000_000, free, 10**10, dict.fromkeys(STORAGE_CATEGORIES)
@@ -130,7 +134,7 @@ class Panels:
             host: replace(
                 STATUS,
                 install_capability="api",
-                storage_usage=_storage(1000),
+                storage_usage=_storage(ROOM),
                 webview=replace(
                     _webview(profile_id=profile_id),
                     android_sdk=30,
@@ -402,13 +406,13 @@ async def test_a_poll_left_by_a_pinned_install_shows_the_newest_build(
 async def test_the_offer_follows_the_owners_engine_and_free_storage(
     panels: Panels,
 ) -> None:
-    """Room for two copies is needed, from a report that is still the panel's."""
+    """Room is needed, from a report that is still the panel's."""
     await panels.prefer("gecko")
     assert panels.offered() == NEWER_GECKO
     assert panels.offered(B) == NEWER
-    await panels.panel_reports(storage_usage=_storage(2 * APK_BYTES - 1))
+    await panels.panel_reports(storage_usage=_storage(ROOM - 1))
     assert panels.offered() is None
-    await panels.panel_reports(storage_usage=_storage(2 * APK_BYTES))
+    await panels.panel_reports(storage_usage=_storage(ROOM))
     assert panels.offered() == NEWER_GECKO
     # The report expires with the installation it came from. Nothing else the
     # coordinator holds changes.

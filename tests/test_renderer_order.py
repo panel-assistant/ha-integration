@@ -34,7 +34,9 @@ def _webview(
     renderer: dict[str, Any] | None = None,
     transaction: dict[str, Any] | None = None,
     profile_id: str | None = None,
+    engine_version: str | None = "83.0.4103.120",
 ) -> Any:
+    """A panel's WebView, too old for the dashboard unless a newer one is named."""
     return parse_webview(
         {
             "renderer": renderer,
@@ -43,7 +45,10 @@ def _webview(
             "eligible": False,
             "reason": reason,
             "profile_id": profile_id,
-            "provider": {"package": "com.android.webview"},
+            "provider": {
+                "package": "com.android.webview",
+                "engine_version": engine_version,
+            },
             "candidate": None,
             "transaction": transaction,
         }
@@ -114,7 +119,7 @@ def test_a_webview_that_is_as_good_as_it_gets_is_chosen_first(reason: str) -> No
 def test_a_refused_webview_update_falls_through_to_the_next_engine(reason: str) -> None:
     running_gecko = _webview(reason, {"engine": "gecko", "version": "162.0"})
     choice = choose_renderer(("webview", "gecko"), running_gecko)
-    assert (choice.chosen, choice.passed_over) == ("gecko", (("webview", reason),))
+    assert (choice.chosen, choice.passed_over) == ("gecko", ())
     # With no GeckoView build on the panel there is nothing to fall to, so the
     # panel keeps the WebView it has and both causes are named.
     choice = choose_renderer(("webview", "gecko"), _webview(reason))

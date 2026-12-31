@@ -83,6 +83,7 @@ from .test_install_unfinished import (  # noqa: F401 - shared autouse fixtures
 
 SIZE = 200 * 1024 * 1024
 STOCK_SIGNER = "e" * 64
+GOOD_WEBVIEW = "141.0.7390.122"
 
 
 def _descriptor(**changes: Any) -> InstallDescriptor:
@@ -126,6 +127,11 @@ class Panel:
 
     reason: str = "signer_mismatch"
     space: int = 4 * SIZE
+    webview_version: str = "83.0.4103.120"
+    # A replaced WebView can keep the package version of the one before.
+    package_version: str | None = None
+    # Reads of the WebView before its engine says its version.
+    engine_silent_reads: int = 0
     engine: str | None = None
     bridge_available: bool = False
     questions_answered: bool = False
@@ -137,6 +143,8 @@ class Panel:
         self.installer_phase: InstallPhase | None = None
 
     def webview(self) -> dict[str, Any]:
+        silent = self.engine_silent_reads > 0
+        self.engine_silent_reads -= silent
         return {
             "schema": 1,
             "supported": True,
@@ -146,7 +154,8 @@ class Panel:
             "android_sdk": 27,
             "provider": {
                 "package": "com.android.webview",
-                "version_name": "83.0.4103.120",
+                "version_name": self.package_version or self.webview_version,
+                "engine_version": None if silent else self.webview_version,
                 "signer_sha256": [STOCK_SIGNER],
             },
             "candidate": {"sha256": "c" * 64},
@@ -156,8 +165,12 @@ class Panel:
 
     @property
     def set_up(self) -> bool:
-        """Setup ends once the dashboard opened, which this WebView never does."""
-        return self.engine is not None or self.reason == "current"
+        """Setup ends once the dashboard opened, which an old WebView never does."""
+        return (
+            self.engine is not None
+            or self.reason == "current"
+            or self.webview_version == GOOD_WEBVIEW
+        )
 
     async def update(
         self, _target: Any, _signer: Any, descriptor: Any, _path: Any, **options: Any
@@ -284,6 +297,12 @@ async def _install_over_network(
         return await hass.config_entries.flow.async_configure(progress["flow_id"])
 
 
+@pytest.mark.parametrize(
+    "panel_app",
+    [{}, {"engine_silent_reads": 2}],
+    ids=["engine_answered", "engine_still_starting"],
+    indirect=True,
+)
 async def test_a_refused_webview_gets_the_bundled_engine_and_finishes_setup(
     hass: HomeAssistant,
     harness: Harness,  # noqa: F811
@@ -303,8 +322,24 @@ async def test_a_refused_webview_gets_the_bundled_engine_and_finishes_setup(
 
 @pytest.mark.parametrize(
     "panel_app",
-    [{"reason": "current"}, {"space": 2 * SIZE - 1}],
-    ids=["webview_is_current", "no_room_for_the_bundled_engine"],
+    [
+        {"reason": "current"},
+        {"webview_version": GOOD_WEBVIEW},
+        {"webview_version": GOOD_WEBVIEW, "reason": "insufficient_storage"},
+        {
+            "webview_version": GOOD_WEBVIEW,
+            "package_version": "83.0.4103.120",
+            "engine_silent_reads": 2,
+        },
+        {"space": 2 * SIZE - 1},
+    ],
+    ids=[
+        "webview_is_current",
+        "good_webview_of_another_signer",
+        "good_webview_without_room_for_its_update",
+        "good_webview_still_starting",
+        "no_room_for_the_bundled_engine",
+    ],
     indirect=True,
 )
 async def test_other_panels_keep_the_default_build(
@@ -318,7 +353,7 @@ async def test_other_panels_keep_the_default_build(
     assert panel_app.installed == []
     # Without the bundled engine the stuck panel's setup never ends.
     assert (result["type"] is FlowResultType.CREATE_ENTRY) is panel_app.set_up
-    if panel_app.reason == "current":
+    if panel_app.set_up:
         # The ordinary case costs the panel no second look over ADB.
         renderer_switch.async_probe_install_target.assert_not_awaited()
     assert panel_app.installer_phase is InstallPhase.HEALTHY_UNCLAIMED

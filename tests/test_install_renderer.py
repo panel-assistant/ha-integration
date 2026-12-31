@@ -45,7 +45,7 @@ GECKO = replace(
 RELEASE = replace(flow.RELEASE, variants=(GECKO,))
 
 
-def _configured_panel(hass, *, reason="current", pinned=True):
+def _configured_panel(hass, *, reason="current", pinned=True, renderer=None):
     # An existing panel can report a supplied profile without having a
     # profile library assignment or a cached device catalog.
     data = {CONF_ADDRESS: "panel.local"}
@@ -60,7 +60,9 @@ def _configured_panel(hass, *, reason="current", pinned=True):
     entry.runtime_data = SimpleNamespace(
         coordinator=SimpleNamespace(
             data=SimpleNamespace(
-                status=SimpleNamespace(webview=_webview(reason, profile_id="tpa10"))
+                status=SimpleNamespace(
+                    webview=_webview(reason, renderer, profile_id="tpa10")
+                )
             )
         )
     )
@@ -88,6 +90,18 @@ async def test_network_preview(hass, monkeypatch, device, space, expected):
 async def test_automatic_reinstall_preview(hass, monkeypatch, reason, expected):
     _configured_panel(hass, reason=reason, pinned=False)
     await _check_preview(hass, monkeypatch, "tpa10", 2 * SIZE, expected)
+
+
+@pytest.mark.parametrize(
+    ("space", "expected"), [(2 * SIZE, GECKO), (2 * SIZE - 1, RELEASE)]
+)
+async def test_reinstall_over_a_panel_on_its_own_engine(
+    hass, monkeypatch, space, expected
+):
+    """An update waits for room; a reinstall its owner asked for never does."""
+    running = {"engine": "gecko", "version": "162.0"}
+    _configured_panel(hass, reason="signer_mismatch", pinned=False, renderer=running)
+    await _check_preview(hass, monkeypatch, "tpa10", space, expected)
 
 
 async def _check_preview(hass, monkeypatch, device, space, expected):

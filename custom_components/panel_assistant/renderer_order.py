@@ -19,7 +19,12 @@ from .profile_schema import field_values
 from .release import ReleaseArtifact
 from .renderer_preference import AUTOMATIC
 from .update_policy import overlaps
-from .webview import WebViewStatus, stored_profile_yaml, supplied_profile_yaml
+from .webview import (
+    WEBVIEW_ACHIEVED,
+    WebViewStatus,
+    stored_profile_yaml,
+    supplied_profile_yaml,
+)
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -30,9 +35,6 @@ RENDERERS = field_values("provisioning.software.renderers")
 DEFAULT_ORDER = (WEBVIEW,)
 
 NO_BUILD = "no_build"
-# The panel's final refusals that leave its WebView as good as it will get:
-# already updated, nothing to install, or kept current by Google Play.
-_WEBVIEW_ACHIEVED = frozenset({"current", "no_candidate", "play_managed"})
 
 
 @dataclass(frozen=True, slots=True)
@@ -83,12 +85,20 @@ def resolve_renderers(
 
 
 def webview_unachievable(status: WebViewStatus | None) -> bool:
-    """The panel finally refused the WebView update it needs.
+    """The panel finally refused the update its WebView needs for the dashboard.
 
-    An update still to run, or one a Retry can finish, does not count.
+    An update still to run, or one a Retry can finish, does not count, and
+    neither does a WebView that shows the dashboard without it. While that is
+    unread, the panel keeps whichever engine it runs.
     """
     return (
-        status is not None and status.refused and status.reason not in _WEBVIEW_ACHIEVED
+        status is not None
+        and status.refused
+        and status.reason not in WEBVIEW_ACHIEVED
+        and (
+            status.shows_dashboard is False
+            or (status.shows_dashboard is None and status.renderer_engine == GECKO)
+        )
     )
 
 
@@ -115,8 +125,20 @@ def choose_renderer(
     """
     if preference != AUTOMATIC and preference not in order:
         return RendererChoice(order, preference, (), "outside_profile")
-    if not installing and status and status.renderer_engine == GECKO:
-        gecko_reason = None
+    if status and status.renderer_engine == GECKO:
+        if not installing:
+            gecko_reason = None
+        if (
+            preference == AUTOMATIC
+            and GECKO in order
+            and (gecko_reason is None or not status.shows_dashboard)
+        ):
+            # The panel stays on its own engine. A build it cannot take now waits,
+            # unless its WebView shows the dashboard just as well.
+            preference = GECKO
+    elif preference == WEBVIEW:
+        # The panel has its WebView, whatever update of it was refused.
+        return RendererChoice(order, WEBVIEW)
     passed_over: list[tuple[str, str]] = []
     for renderer in order if preference == AUTOMATIC else (preference,):
         cause = _passed_over(renderer, status, gecko_reason)

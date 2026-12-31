@@ -5,6 +5,7 @@ import asyncio
 import base64
 from dataclasses import replace
 from datetime import timedelta
+from types import SimpleNamespace
 from typing import Any
 from unittest.mock import AsyncMock, patch
 
@@ -36,6 +37,10 @@ from custom_components.panel_assistant.hero_images import (
 )
 from custom_components.panel_assistant.overview import overview_cards
 from custom_components.panel_assistant.panel_names import panel_display_name
+from custom_components.panel_assistant.renderer_order import RendererChoice
+from custom_components.panel_assistant.renderer_preference import (
+    set_renderer_preference,
+)
 from custom_components.panel_assistant.repairs_failure import (
     async_record_update_failure,
 )
@@ -967,6 +972,37 @@ async def test_renderer_is_bound_to_the_current_profile(
         assert overview_cards(hass)[0]["renderer"]["preference"] == "gecko"
         assert (await choose("automatic"))["result"] is None
         assert overview_cards(hass)[0]["renderer"] is None
+
+
+@pytest.mark.parametrize(
+    ("preference", "reason", "shown"),
+    [
+        ("automatic", "insufficient_storage", "insufficient_storage"),
+        ("automatic", "unknown_storage", None),
+        ("gecko", "unknown_storage", "unknown_storage"),
+    ],
+)
+async def test_the_renderer_menu_never_advises_automatic_when_it_is_chosen(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    live: SessionPanel,
+    preference: str,
+    reason: str,
+    shown: str | None,
+) -> None:
+    order = ("webview", "gecko")
+    set_renderer_preference(hass, entry, preference, order)
+    choice = RendererChoice(order, "gecko", (("gecko", reason),), reason)
+    overview = "custom_components.panel_assistant.overview"
+    with (
+        patch(f"{overview}._renderer_order", return_value=order),
+        patch(
+            f"{overview}.async_get_panel_updates",
+            return_value=SimpleNamespace(offered_choice=lambda _entry_id: choice),
+        ),
+    ):
+        menu = overview_cards(hass)[0]["renderer"]
+    assert (menu["chosen"], menu["blocked"]) == ("gecko", shown)
 
 
 async def test_an_offline_card_is_sent_again_at_each_failed_poll(

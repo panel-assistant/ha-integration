@@ -70,6 +70,9 @@ FINAL_REFUSALS = frozenset(
         "signer_mismatch",
     }
 )
+# The panel's final refusals that leave its WebView as good as it will get:
+# already updated, nothing to install, or kept current by Google Play.
+WEBVIEW_ACHIEVED = frozenset({"current", "no_candidate", "play_managed"})
 
 
 @dataclass(frozen=True, slots=True)
@@ -100,6 +103,10 @@ class WebViewPolicy:
 
 
 EMPTY_WEBVIEW_POLICY = WebViewPolicy()
+# The panel app's own floor (PanelHealth.MIN_CHROMIUM): the dashboard can stay
+# blank in an older WebView.
+_MIN_DASHBOARD_CHROMIUM = 110
+_ENGINE_VERSION_READS = 5
 
 
 def parse_chromium_major(version: str | None) -> int | None:
@@ -243,6 +250,8 @@ class WebViewStatus:
     renderer_version: str | None = None
     # Bounded rollback ownership record projected by the panel app (schema v1).
     ownership: dict[str, Any] | None = None
+    # The app found that its WebView is missing, or cannot open any dashboard.
+    bridge_unavailable: bool = False
 
     @property
     def dashboard_engine(self) -> tuple[str, str | None]:
@@ -254,6 +263,18 @@ class WebViewStatus:
         if self.renderer_engine is not None:
             return self.renderer_engine, self.renderer_version
         return "chromium", self.provider_engine_version
+
+    @property
+    def shows_dashboard(self) -> bool | None:
+        """Whether the WebView can show the dashboard; None while that is unread.
+
+        Only the engine's own version counts: a replaced WebView can carry the
+        package version of the one before.
+        """
+        if self.bridge_unavailable:
+            return False
+        major = parse_chromium_major(self.provider_engine_version)
+        return None if major is None else major >= _MIN_DASHBOARD_CHROMIUM
 
     @property
     def refused(self) -> bool:
@@ -721,6 +742,17 @@ async def async_provision_webview(
                         loop.time() - started,
                     )
                     state = status.transaction_state
+            # A slow panel's engine can miss the app's first question, and the
+            # choice of the app's own engine turns on its version.
+            for _ in range(_ENGINE_VERSION_READS):
+                if (
+                    not status.refused
+                    or status.reason in WEBVIEW_ACHIEVED
+                    or status.provider_engine_version is not None
+                ):
+                    break
+                await asyncio.sleep(1)
+                status = latest = parse_webview(await client.async_get_webview())
     except Exception as err:
         # A timeout can follow package submission. The app's durable record, not
         # a second POST or app-job failure, owns the unknown outcome.

@@ -100,12 +100,43 @@ def test_only_automatic_falls_back(
         assert choice.passed_over == (("gecko", reason),)
 
 
-def test_manual_webview_cannot_be_replaced_by_gecko() -> None:
+@pytest.mark.parametrize("engine_version", ["83.0.4103.120", "141.0.7390.122"])
+def test_choosing_webview_keeps_the_ordinary_app_and_its_updates(
+    engine_version: str,
+) -> None:
+    """The panel has its WebView whatever update of it was refused."""
+    build = _download_build()
     selected, choice = select_renderer_build(
-        _download_build(),
+        build,
         ORDER,
         preference="webview",
-        status=_webview("signer_mismatch"),
+        status=_webview("signer_mismatch", engine_version=engine_version),
     )
-    assert selected is None
-    assert choice.blocked_reason == "signer_mismatch"
+    assert selected is build
+    assert (choice.chosen, choice.blocked_reason) == ("webview", None)
+
+
+@pytest.mark.parametrize(
+    ("engine_version", "blocked"),
+    [
+        ("83.0.4103.120", "signer_mismatch"),
+        (None, "signer_mismatch"),
+        ("141.0.7390.122", None),
+    ],
+)
+def test_choosing_webview_never_takes_away_the_only_engine_that_works(
+    engine_version: str | None, blocked: str | None
+) -> None:
+    build = _download_build()
+    selected, choice = select_renderer_build(
+        build,
+        ORDER,
+        preference="webview",
+        status=_webview(
+            "signer_mismatch",
+            {"engine": "gecko", "version": "162.0"},
+            engine_version=engine_version,
+        ),
+    )
+    assert selected is (None if blocked else build)
+    assert choice.blocked_reason == blocked
