@@ -418,9 +418,18 @@ def record_install_failure(hass: HomeAssistant, receipt: InstallJobReceipt) -> N
         "job_id": receipt.job_id,
         "receipt": asdict(receipt),
     }
+
+    # Keep the receipt actionable during the save. An older retry dialog
+    # can close the issue before this report takes the store lock.
     _issue(hass, issue_id, receipt.target.address, "install", cause)
+
+    def restore_issue() -> None:
+        if ir.async_get(hass).async_get_issue(DOMAIN, issue_id) is None:
+            _issue(hass, issue_id, receipt.target.address, "install", cause)
+
     hass.async_create_task(
-        _failure_store(hass).append(issue_id, event), eager_start=False
+        _failure_store(hass).append(issue_id, event, after_save=restore_issue),
+        eager_start=False,
     )
 
 
@@ -882,13 +891,13 @@ async def async_clear_failure(
     return cleared
 
 
-def _update_events(events: Any) -> list[Any]:
+def _retry_keys(events: Any) -> list[Any]:
     if not isinstance(events, list):
         return []
     return [
-        event
+        event if event["kind"] == "update" else event.get("job_id")
         for event in events
-        if isinstance(event, dict) and event.get("kind") == "update"
+        if isinstance(event, dict) and event.get("kind") in ("install", "update")
     ]
 
 
@@ -900,8 +909,8 @@ async def async_clear_judged_failure(
 
     def same(record: dict[str, Any]) -> bool:
         nonlocal unchanged
-        seen = _update_events(judged)
-        unchanged = all(event in seen for event in _update_events(record.get("events")))
+        seen = _retry_keys(judged)
+        unchanged = all(event in seen for event in _retry_keys(record.get("events")))
         return unchanged
 
     await _failure_store(hass).clear(issue_id, when=same)
