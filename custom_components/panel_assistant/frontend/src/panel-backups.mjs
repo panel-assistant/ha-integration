@@ -10,6 +10,9 @@ import { keyedRows, setAttr, setHidden, setText } from './dom-update.mjs';
 const PREFIX = 'panel_assistant/panel_backups';
 const TRIGGERS = { scheduled: 'triggerScheduled', change: 'triggerChange', before_update: 'triggerBeforeUpdate', before_restore: 'triggerBeforeRestore', manual: 'triggerManual' };
 const CHECKS = { stored: 'checkStored', unchanged: 'checkUnchanged', failed: 'checkFailed' };
+const RESTORE_RESULTS = new Map([
+  ['succeeded', 'restoreDone'], ['partial', 'restorePartial'], ['failed', 'restoreNotRestored'],
+]);
 const RECLAIM = new Map([
   ['pending', 'reclaimPending'], ['reclaimed', 'reclaimCompleted'],
   ['retained', 'reclaimRetained'], ['failed', 'reclaimFailed'],
@@ -256,9 +259,9 @@ export class PanelBackups {
     this.#phase(restore, { phase: 'applying' });
     this.render();
     try {
-      await this.#host.hass().callWS({ type: `${PREFIX}/restore`, entry_id: restore.target, source_entry_id: restore.source, snapshot_id: restore.snapshot.id, dry_run: false });
+      const result = await this.#host.hass().callWS({ type: `${PREFIX}/restore`, entry_id: restore.target, source_entry_id: restore.source, snapshot_id: restore.snapshot.id, dry_run: false });
       if (this.#restore !== restore) return;
-      this.#phase(restore, { phase: 'started' });
+      this.#phase(restore, { phase: 'started', key: RESTORE_RESULTS.get(result?.ended) ?? 'restoreStarted' });
     } catch (error) {
       if (this.#restore !== restore) return;
       this.#phase(restore, { phase: 'error', ...this.#failure(error) });
@@ -474,7 +477,7 @@ export class PanelBackups {
     const { target, source, snapshot, phase, lines, key, values } = this.#restore;
     const name = entryId => this.#panel(entryId)?.name ?? entryId;
     const say = text => formatFrontendMessage(m[text], { panel: name(target), source: name(source), time: backupTime(snapshot.taken_at, language), ...values });
-    const detail = { previewing: 'previewing', preview: 'restoreSafety', applying: 'restoring', started: 'restoreStarted' }[phase] ?? key;
+    const detail = { previewing: 'previewing', preview: 'restoreSafety', applying: 'restoring' }[phase] ?? key;
     return {
       title: say(source === target ? 'restoreTitle' : 'restoreTitleOther'),
       lines: phase !== 'preview' ? [] : lines.length ? lines : [m.previewNoSummary],

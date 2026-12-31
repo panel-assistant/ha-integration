@@ -43,6 +43,7 @@ from custom_components.panel_assistant.panel_backup_archive import (
     ReclaimArtifact,
     ReclaimIntent,
 )
+from custom_components.panel_assistant.panel_operations import panel_operation_active
 from custom_components.panel_assistant.runtime import (
     DATA_PANEL_BACKUPS,
     async_get_panel_backups,
@@ -601,7 +602,7 @@ async def test_a_restore_onto_a_replacement_waits_then_uses_the_native_session(
     assert [archive_entries(archive) for archive in saved_before_restore] == [
         archive_entries(panel.backup)
     ]
-    assert store.log(entry.entry_id)[0]["event"] == "restored"
+    assert store.log(entry.entry_id)[0]["event"] == "restore_started"
 
 
 @pytest.fixture
@@ -653,6 +654,122 @@ async def restorable(
         )
         for panel in panels:
             await panel.close()
+
+
+def _finished_restore(status: str) -> dict[str, Any]:
+    """The panel's install status once a restore has run to its end."""
+    message, code, config, rollback = {
+        "succeeded": ("Restore completed", "restore-completed", "succeeded", None),
+        # One live setting was refused, so every setting was put back.
+        "failed": ("Restore failed", "restore-failed", "rolled_back", "rolled_back"),
+        # The same refusal, after the backup's own wake word was already imported.
+        "partial": (
+            "Restore partially completed",
+            "restore-partial",
+            "rolled_back",
+            "rolled_back",
+        ),
+    }[status]
+    result: dict[str, Any] = {
+        "status": status,
+        "config": {"status": config, "items": 3},
+    }
+    if status == "partial":
+        result["wake_words"] = {"status": "succeeded", "items": 1}
+    if rollback is not None:
+        result["rollback"] = {"status": rollback}
+    return {
+        "running": False,
+        "component": "Restore",
+        "message": message,
+        "restore_interrupted": False,
+        "presentation": {"code": code, "params": {}},
+        "result": result,
+    }
+
+
+@pytest.mark.parametrize(
+    ("ended", "event"),
+    [
+        ("succeeded", "restored"),
+        ("failed", "restore_failed"),
+        ("partial", "restore_partial"),
+    ],
+)
+async def test_a_restore_that_did_not_finish_well_is_told_apart_from_a_good_one(
+    hass: HomeAssistant, restorable: Any, ended: str, event: str
+) -> None:
+    """The owner sees the actual result, including rollback and partial import."""
+    panel = restorable.panel
+    panel.restore_answer = ("applied", None, {"status": "started"})
+    results = [{"running": True, "component": "Restore"}]
+
+    async def install_status(_args: Any) -> list[Any]:
+        return [
+            ("applied", None, results.pop() if results else _finished_restore(ended))
+        ]
+
+    panel.answers["install.status"] = install_status
+    with patch.object(panel_backup_ws, "_RESTORE_POLL_SECONDS", 0):
+        reply = await restorable.restore()
+    assert reply["result"] == {"status": "started", "ended": ended}
+    assert restorable.store.log(restorable.entry.entry_id)[0]["event"] == event
+    assert not panel_operation_active(hass, restorable.entry.entry_id)
+
+
+@pytest.mark.parametrize(
+    "mode", ["timeout", "unrelated", "unknown", "reconnect", "replacement"]
+)
+async def test_only_the_same_panel_can_report_the_restore_result(
+    hass: HomeAssistant, restorable: Any, monkeypatch: pytest.MonkeyPatch, mode: str
+) -> None:
+    from .test_transport import HELLO, OTHER_DID
+
+    panel, entry = restorable.panel, restorable.entry
+    panel.restore_answer = ("applied", None, {"status": "started"})
+    panel.install = {"running": True, "component": "Restore"}
+    if mode == "unrelated":
+        panel.restore_answer = (
+            "applied",
+            None,
+            {"status": "started", "ended": "succeeded"},
+        )
+        panel.install = {
+            **_finished_restore("succeeded"),
+            "component": "Restore preview",
+        }
+    if mode == "unknown":
+        panel.install = {
+            **_finished_restore("succeeded"),
+            "result": {"status": "future"},
+        }
+
+    monkeypatch.setattr(panel_backup_ws, "_RESTORE_POLL_SECONDS", 0.01)
+    if mode == "timeout":
+        monkeypatch.setattr(panel_backup_ws, "BACKUP_TIMEOUT_SECONDS", 0.1)
+    async with asyncio.timeout(10):
+        if mode in ("reconnect", "replacement"):
+            reading, _ = panel.pause("install.status")
+        pending = asyncio.create_task(restorable.restore())
+        if mode in ("reconnect", "replacement"):
+            await reading.wait()
+            assert panel_operation_active(hass, entry.entry_id)
+            await panel.close()
+            if mode == "replacement":
+                assert adopt_moved_identity(hass, entry, OTHER_DID, reload=False)
+                monkeypatch.setitem(HELLO, "did", OTHER_DID)
+            again = await restorable.connect()
+            again.install = _finished_restore("partial")
+        reply = await pending
+        if mode in ("reconnect", "replacement"):
+            assert "restore" not in again.ops
+    assert panel.ops.count("restore") == 1
+    assert not panel_operation_active(hass, entry.entry_id)
+    if mode == "reconnect":
+        assert reply["result"] == {"status": "started", "ended": "partial"}
+    else:
+        assert reply["result"] == {"status": "started"}
+        assert restorable.store.log(entry.entry_id)[0]["event"] == "restore_started"
 
 
 def _then(
