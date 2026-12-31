@@ -39,6 +39,7 @@ from custom_components.panel_assistant.const import (
 
 from . import test_native
 from .test_availability import MOVED, STORED, _health_by_host, _poll
+from .test_local_account import _core_saves_soon as _core_saves_soon
 from .test_native import panel_patches
 from .test_transport import (
     DID,
