@@ -220,20 +220,20 @@
     },
     "abort": {
       "old_app_installed": "Este painel ainda usa a aplicação antiga ha-paneld. Siga os [passos para uma recuperação segura]({old_app_help_url}) para a substituir. Não desinstale primeiro a aplicação antiga, pois o painel pode ficar sem ecrã inicial. As definições da aplicação antiga não são transferidas.",
-      "already_configured": "Este painel já está no Home Assistant. Se não estiver a funcionar, verifique se está ligado e se tem ligação à sua rede. Em seguida, procure uma mensagem sobre o painel em Definições → Sistema → Reparações.",
+      "already_configured": "Este painel já está no Home Assistant. Se não estiver a funcionar, verifique se está ligado e se tem ligação à sua rede. Em seguida, procure uma mensagem sobre o painel em Definições → Sistema → Correções.",
       "reinstall_successful": "A aplicação foi reinstalada. O painel mantém o histórico e as definições no Home Assistant.",
       "usb_installed": "O Panel Assistant está instalado e o painel foi adicionado ao Home Assistant. Conclua a configuração do painel na janela que abriu para a instalação.",
-      "reinstall_identity_mismatch": "A aplicação está instalada, mas o Home Assistant não conseguiu confirmar que pertence ao painel que já tinha. A instalação não removeu do Home Assistant o histórico nem as definições desse painel. Abra Definições → Sistema → Reparações e, se houver uma mensagem sobre este painel, siga as respetivas instruções antes de tentar novamente.",
+      "reinstall_identity_mismatch": "A aplicação está instalada, mas o Home Assistant não conseguiu confirmar que pertence ao painel que já tinha. A instalação não removeu do Home Assistant o histórico nem as definições desse painel. Abra Definições → Sistema → Correções e, se houver uma mensagem sobre este painel, siga as respetivas instruções antes de tentar novamente.",
       "not_panel": "O Panel Assistant não consegue instalar a aplicação neste dispositivo.",
       "invalid_discovery": "O painel que respondeu não é o que escolheu, pelo que não foi adicionado. É possível que outro painel esteja agora a utilizar esse endereço ou que a aplicação tenha sido reinstalada. Verifique o endereço atual do painel, adicione a integração Panel Assistant e introduza esse endereço.",
       "cannot_connect": "O Home Assistant recebeu o anúncio deste painel, mas não conseguiu ligar-se a nenhum dos endereços anunciados. Verifique se o Home Assistant consegue aceder ao painel na porta TCP 8888. Não foi alterada nenhuma entrada do Home Assistant nem nenhuma definição do painel.",
       "install_cancelled": "A instalação foi cancelada antes de instalar um APK. Não foi criada nenhuma entrada no Home Assistant. Para tentar novamente, adicione a integração Panel Assistant e introduza o mesmo endereço do painel.",
       "install_cancelled_after_staging_cleanup": "A instalação foi cancelada antes de ser instalado qualquer APK. Não foi criada nenhuma entrada no Home Assistant. Para tentar novamente, adicione a integração Panel Assistant e introduza o mesmo endereço do painel.",
-      "install_authorization_failed": "O Home Assistant não conseguiu utilizar a chave que guarda para se ligar aos painéis, pelo que nada foi instalado. Volte a adicionar a integração Panel Assistant e introduza o mesmo endereço. Se o painel pedir autorização para o Home Assistant, conceda-a. Se voltar a acontecer, siga as instruções da mensagem relativa a este painel em Definições → Sistema → Reparações.",
+      "install_authorization_failed": "O Home Assistant não conseguiu utilizar a chave que guarda para se ligar aos painéis, pelo que nada foi instalado. Volte a adicionar a integração Panel Assistant e introduza o mesmo endereço. Se o painel pedir autorização para o Home Assistant, conceda-a. Se voltar a acontecer, siga as instruções da mensagem relativa a este painel em Definições → Sistema → Correções.",
       "install_preflight_rejected": "Uma verificação no painel falhou, pelo que nada foi instalado e o painel mantém as aplicações existentes. Confirme que este é o endereço do painel onde pretendia fazer a instalação e volte a adicionar o painel. Se a verificação voltar a falhar, siga os passos em [{recovery_address}]({recovery_url}).",
-      "install_artifact_rejected": "O Home Assistant não conseguiu transferir a aplicação Panel Assistant ou prepará-la para a instalação, pelo que a aplicação não foi instalada. Verifique se o Home Assistant tem acesso à Internet e espaço de armazenamento livre e volte a adicionar o painel com o mesmo endereço. Se voltar a acontecer, siga as instruções da mensagem relativa a este painel em Definições → Sistema → Reparações.",
-      "install_transport_failed": "A instalação foi interrompida antes de se instalar algo no painel. Verifique se o painel está ligado e tem ligação à sua rede e se o Home Assistant tem acesso à Internet. Se o painel pedir autorização para estabelecer uma ligação, conceda-a. Em seguida, volte a adicionar o painel com o mesmo endereço. Se voltar a acontecer, siga as instruções da mensagem relativa a este painel em Definições → Sistema → Reparações.",
-      "install_package_failed": "A instalação do Panel Assistant foi recusada, pelo que a aplicação não foi instalada. Verifique se há alguma mensagem de instalação no ecrã do painel e consulte as definições de armazenamento do Android para confirmar se há espaço livre. Em seguida, volte a adicionar o painel com o mesmo endereço. Se a instalação voltar a ser recusada, siga as instruções da mensagem relativa a este painel em Definições → Sistema → Reparações.",
+      "install_artifact_rejected": "O Home Assistant não conseguiu transferir a aplicação Panel Assistant ou prepará-la para a instalação, pelo que a aplicação não foi instalada. Verifique se o Home Assistant tem acesso à Internet e espaço de armazenamento livre e volte a adicionar o painel com o mesmo endereço. Se voltar a acontecer, siga as instruções da mensagem relativa a este painel em Definições → Sistema → Correções.",
+      "install_transport_failed": "A instalação foi interrompida antes de se instalar algo no painel. Verifique se o painel está ligado e tem ligação à sua rede e se o Home Assistant tem acesso à Internet. Se o painel pedir autorização para estabelecer uma ligação, conceda-a. Em seguida, volte a adicionar o painel com o mesmo endereço. Se voltar a acontecer, siga as instruções da mensagem relativa a este painel em Definições → Sistema → Correções.",
+      "install_package_failed": "A instalação do Panel Assistant foi recusada, pelo que a aplicação não foi instalada. Verifique se há alguma mensagem de instalação no ecrã do painel e consulte as definições de armazenamento do Android para confirmar se há espaço livre. Em seguida, volte a adicionar o painel com o mesmo endereço. Se a instalação voltar a ser recusada, siga as instruções da mensagem relativa a este painel em Definições → Sistema → Correções.",
       "install_adb_blocked": "O firmware deste painel não permite instalar aplicações através de ADB e o Home Assistant não conseguiu abrir a aplicação Ficheiros do painel para fazer a instalação. Por isso, o Panel Assistant não foi instalado. Consulte a página deste painel em panel-assistant.io. Se for possível instalar a aplicação manualmente, encontrará lá as instruções.",
       "install_panel_tap_missing": "O Home Assistant não conseguiu confirmar no prazo de 15 minutos se esta versão do Panel Assistant estava instalada no painel e deixou de aguardar. Quando estiver junto do painel, volte a adicioná-lo com o mesmo endereço e siga os passos para instalar a aplicação no ecrã do painel.",
       "install_launch_failed": "O Panel Assistant está instalado no painel, mas o Home Assistant não conseguiu iniciá-lo. Se o painel tiver uma lista de aplicações, abra o Panel Assistant a partir dessa lista. Se a aplicação abrir, volte a adicionar o painel com o mesmo endereço para estabelecer a ligação. Se não conseguir abri-la, siga os passos em [{recovery_address}]({recovery_url}).",
@@ -1268,7 +1268,7 @@
       "message": "O Home Assistant não conseguiu guardar o relatório de atualização do painel. Consulte os registos do Home Assistant e tente novamente."
     },
     "update_unavailable": {
-      "message": "De momento, não é possível instalar esta atualização no painel. Verifique se o painel está ligado e tem ligação ao Home Assistant e tente novamente. Se a secção Reparações do Home Assistant indicar outro problema com este painel, resolva-o primeiro."
+      "message": "De momento, não é possível instalar esta atualização no painel. Verifique se o painel está ligado e tem ligação ao Home Assistant e tente novamente. Se a secção Correções do Home Assistant indicar outro problema com este painel, resolva-o primeiro."
     },
     "update_busy": {
       "message": "O painel está ocupado com outra operação. Tente novamente dentro de alguns minutos."
@@ -1355,13 +1355,13 @@
       "message": "O modo de segurança reforçada do painel não permite este comando. Atualize a aplicação do painel para a versão 1.1 ou posterior, que já não inclui este modo"
     },
     "hardware_unavailable": {
-      "message": "O painel não consegue realizar esta operação de momento. Se o problema persistir, consulte as Reparações do Home Assistant para verificar se há algum problema com este painel"
+      "message": "O painel não consegue realizar esta operação de momento. Se o problema persistir, consulte as Correções do Home Assistant para verificar se há algum problema com este painel"
     },
     "dashboard_locked": {
       "message": "O painel não abriu este conteúdo porque está bloqueado no painel de controlo. Desative o bloqueio do painel de controlo do Android para este painel e tente novamente"
     },
     "failed": {
-      "message": "O painel não conseguiu executar o comando. Tente novamente. Se o erro persistir, consulte as Reparações do Home Assistant para verificar se há algum problema com este painel"
+      "message": "O painel não conseguiu executar o comando. Tente novamente. Se o erro persistir, consulte as Correções do Home Assistant para verificar se há algum problema com este painel"
     },
     "adb_authorization_required": {
       "message": "As atualizações ainda não são permitidas em {panel}. Abra Correções no Home Assistant e selecione Permitir atualizações em {panel}. No pedido «Permitir depuração?» (Allow debugging?) no painel, toque em Permitir (Allow)."
@@ -1388,7 +1388,7 @@
       "message": "O anúncio pode não ter sido reproduzido até ao fim. Verifique se o painel está ligado e tem ligação à sua rede e tente novamente"
     },
     "panel_identity_conflict": {
-      "message": "O Home Assistant não conseguiu associar este painel aos respetivos controlos e sensores guardados, pelo que não carregou o painel. Se este painel constar das Reparações do Home Assistant, siga as instruções dessa Reparação. Caso contrário, elimine o painel do Panel Assistant no Home Assistant e volte a adicioná-lo. Esta ação remove os controlos, os sensores e as definições do painel do Home Assistant e pode terminar a sessão do painel. A aplicação e as respetivas definições permanecem no painel."
+      "message": "O Home Assistant não conseguiu associar este painel aos respetivos controlos e sensores guardados, pelo que não carregou o painel. Se este painel constar das Correções do Home Assistant, siga as instruções dessa Reparação. Caso contrário, elimine o painel do Panel Assistant no Home Assistant e volte a adicioná-lo. Esta ação remove os controlos, os sensores e as definições do painel do Home Assistant e pode terminar a sessão do painel. A aplicação e as respetivas definições permanecem no painel."
     },
     "update_failed_on_panel": {
       "message": "A atualização em {panel} não foi concluída. Abra a Reparação deste painel para saber o que fazer a seguir. Detalhes: {reason}"
@@ -1515,7 +1515,7 @@
         },
         "abort": {
           "report_cleared": "O problema foi resolvido, pelo que já não há nada para enviar.\n\nPara resolver:\n1. Leia [como são usados os relatórios de suporte]({guide_url}).\n2. Volte a abrir Correções se o problema voltar a ocorrer.\n\n[Saber mais]({learn_more_url})",
-          "ignored": "Esta Reparação fica oculta. Continua na lista de Reparações ignoradas e volta a aparecer se o problema voltar a ocorrer.\n\nPara resolver:\n1. Leia a [ajuda das Reparações]({learn_more_url}).\n2. Selecione Mostrar reparações ignoradas para voltar a vê-la.\n\n[Saber mais]({learn_more_url})"
+          "ignored": "Esta Reparação fica oculta. Continua na lista de Correções ignoradas e volta a aparecer se o problema voltar a ocorrer.\n\nPara resolver:\n1. Leia a [ajuda das Correções]({learn_more_url}).\n2. Selecione Mostrar reparações ignoradas para voltar a vê-la.\n\n[Saber mais]({learn_more_url})"
         }
       }
     },
@@ -1574,7 +1574,7 @@
         },
         "abort": {
           "report_cleared": "O problema foi resolvido, pelo que já não há nada para enviar.\n\nPara resolver:\n1. Leia [como são usados os relatórios de suporte]({guide_url}).\n2. Volte a abrir Correções se o problema voltar a ocorrer.\n\n[Saber mais]({learn_more_url})",
-          "ignored": "Esta Reparação fica oculta. Continua na lista de Reparações ignoradas e volta a aparecer se o problema voltar a ocorrer.\n\nPara resolver:\n1. Leia a [ajuda das Reparações]({learn_more_url}).\n2. Selecione Mostrar reparações ignoradas para voltar a vê-la.\n\n[Saber mais]({learn_more_url})"
+          "ignored": "Esta Reparação fica oculta. Continua na lista de Correções ignoradas e volta a aparecer se o problema voltar a ocorrer.\n\nPara resolver:\n1. Leia a [ajuda das Correções]({learn_more_url}).\n2. Selecione Mostrar reparações ignoradas para voltar a vê-la.\n\n[Saber mais]({learn_more_url})"
         }
       }
     },
@@ -1617,7 +1617,7 @@
         },
         "abort": {
           "report_cleared": "O problema foi resolvido, pelo que já não há nada para enviar.\n\nPara resolver:\n1. Leia [como são usados os relatórios de suporte]({guide_url}).\n2. Volte a abrir Correções se o problema voltar a ocorrer.\n\n[Saber mais]({learn_more_url})",
-          "ignored": "Esta Reparação fica oculta. Continua na lista de Reparações ignoradas e volta a aparecer se o problema voltar a ocorrer.\n\nPara resolver:\n1. Leia a [ajuda das Reparações]({learn_more_url}).\n2. Selecione Mostrar reparações ignoradas para voltar a vê-la.\n\n[Saber mais]({learn_more_url})"
+          "ignored": "Esta Reparação fica oculta. Continua na lista de Correções ignoradas e volta a aparecer se o problema voltar a ocorrer.\n\nPara resolver:\n1. Leia a [ajuda das Correções]({learn_more_url}).\n2. Selecione Mostrar reparações ignoradas para voltar a vê-la.\n\n[Saber mais]({learn_more_url})"
         }
       }
     },
@@ -1660,7 +1660,7 @@
         },
         "abort": {
           "report_cleared": "O problema foi resolvido, pelo que já não há nada para enviar.\n\nPara resolver:\n1. Leia [como são usados os relatórios de suporte]({guide_url}).\n2. Volte a abrir Correções se o problema voltar a ocorrer.\n\n[Saber mais]({learn_more_url})",
-          "ignored": "Esta Reparação fica oculta. Continua na lista de Reparações ignoradas e volta a aparecer se o problema voltar a ocorrer.\n\nPara resolver:\n1. Leia a [ajuda das Reparações]({learn_more_url}).\n2. Selecione Mostrar reparações ignoradas para voltar a vê-la.\n\n[Saber mais]({learn_more_url})"
+          "ignored": "Esta Reparação fica oculta. Continua na lista de Correções ignoradas e volta a aparecer se o problema voltar a ocorrer.\n\nPara resolver:\n1. Leia a [ajuda das Correções]({learn_more_url}).\n2. Selecione Mostrar reparações ignoradas para voltar a vê-la.\n\n[Saber mais]({learn_more_url})"
         }
       }
     },
@@ -1707,7 +1707,7 @@
         },
         "abort": {
           "report_cleared": "O problema foi resolvido, pelo que já não há nada para enviar.\n\nPara resolver:\n1. Leia [como são usados os relatórios de suporte]({guide_url}).\n2. Volte a abrir Correções se o problema voltar a ocorrer.\n\n[Saber mais]({learn_more_url})",
-          "ignored": "Esta Reparação fica oculta. Continua na lista de Reparações ignoradas e volta a aparecer se o problema voltar a ocorrer.\n\nPara resolver:\n1. Leia a [ajuda das Reparações]({learn_more_url}).\n2. Selecione Mostrar reparações ignoradas para voltar a vê-la.\n\n[Saber mais]({learn_more_url})"
+          "ignored": "Esta Reparação fica oculta. Continua na lista de Correções ignoradas e volta a aparecer se o problema voltar a ocorrer.\n\nPara resolver:\n1. Leia a [ajuda das Correções]({learn_more_url}).\n2. Selecione Mostrar reparações ignoradas para voltar a vê-la.\n\n[Saber mais]({learn_more_url})"
         }
       }
     },
@@ -1786,7 +1786,7 @@
         "step": {
           "init": {
             "title": "Resolver o erro do painel",
-            "description": "Esta Reparação afeta as atualizações de aplicações em {panel}. Se o painel estiver a funcionar como esperado, pode esperar até querer atualizar.\n\n1. Se a secção Reparações também lhe pedir para permitir atualizações neste painel, faça isso primeiro.\n2. Siga os [passos para recuperar as atualizações neste painel]({recovery_url}), que explicam se deve continuar no Home Assistant ou ligar o painel por USB.\n3. Esta Reparação desaparece quando o painel voltar a poder receber atualizações. Depois, volte à secção Atualizações do Home Assistant.\n\n[Saiba mais]({learn_more_url})",
+            "description": "Esta Reparação afeta as atualizações de aplicações em {panel}. Se o painel estiver a funcionar como esperado, pode esperar até querer atualizar.\n\n1. Se a secção Correções também lhe pedir para permitir atualizações neste painel, faça isso primeiro.\n2. Siga os [passos para recuperar as atualizações neste painel]({recovery_url}), que explicam se deve continuar no Home Assistant ou ligar o painel por USB.\n3. Esta Reparação desaparece quando o painel voltar a poder receber atualizações. Depois, volte à secção Atualizações do Home Assistant.\n\n[Saiba mais]({learn_more_url})",
             "menu_options": {
               "support": "Perguntar ao programador",
               "ignore": "Ignorar"
@@ -1819,7 +1819,7 @@
         },
         "abort": {
           "report_cleared": "O problema foi resolvido, pelo que já não há nada para enviar.\n\nPara resolver:\n1. Leia [como são usados os relatórios de suporte]({guide_url}).\n2. Volte a abrir Correções se o problema voltar a ocorrer.\n\n[Saber mais]({learn_more_url})",
-          "ignored": "Esta Reparação fica oculta. Continua na lista de Reparações ignoradas e volta a aparecer se o problema voltar a ocorrer.\n\nPara resolver:\n1. Leia a [ajuda das Reparações]({learn_more_url}).\n2. Selecione Mostrar reparações ignoradas para voltar a vê-la.\n\n[Saber mais]({learn_more_url})"
+          "ignored": "Esta Reparação fica oculta. Continua na lista de Correções ignoradas e volta a aparecer se o problema voltar a ocorrer.\n\nPara resolver:\n1. Leia a [ajuda das Correções]({learn_more_url}).\n2. Selecione Mostrar reparações ignoradas para voltar a vê-la.\n\n[Saber mais]({learn_more_url})"
         }
       }
     },
@@ -1862,7 +1862,7 @@
         },
         "abort": {
           "report_cleared": "O problema foi resolvido, pelo que já não há nada para enviar.\n\nPara resolver:\n1. Leia [como são usados os relatórios de suporte]({guide_url}).\n2. Volte a abrir Correções se o problema voltar a ocorrer.\n\n[Saber mais]({learn_more_url})",
-          "ignored": "Esta Reparação fica oculta. Continua na lista de Reparações ignoradas e volta a aparecer se o problema voltar a ocorrer.\n\nPara resolver:\n1. Leia a [ajuda das Reparações]({learn_more_url}).\n2. Selecione Mostrar reparações ignoradas para voltar a vê-la.\n\n[Saber mais]({learn_more_url})"
+          "ignored": "Esta Reparação fica oculta. Continua na lista de Correções ignoradas e volta a aparecer se o problema voltar a ocorrer.\n\nPara resolver:\n1. Leia a [ajuda das Correções]({learn_more_url}).\n2. Selecione Mostrar reparações ignoradas para voltar a vê-la.\n\n[Saber mais]({learn_more_url})"
         }
       }
     },
@@ -1906,7 +1906,7 @@
           },
           "retry_error": {
             "title": "Nova tentativa incompleta no painel {panel}",
-            "description": "Não foi possível concluir a nova tentativa, pelo que este erro e o respetivo relatório permanecem em Reparações.{retry_guidance}\n\nPara resolver o problema:\n1. Siga os [passos de recuperação]({repair_url}).\n2. Selecione **Enviar**, depois **Perguntar ao programador** e **Manual** para consultar a causa antes de voltar a tentar.\n\n[Saiba mais]({learn_more_url})"
+            "description": "Não foi possível concluir a nova tentativa, pelo que este erro e o respetivo relatório permanecem em Correções.{retry_guidance}\n\nPara resolver o problema:\n1. Siga os [passos de recuperação]({repair_url}).\n2. Selecione **Enviar**, depois **Perguntar ao programador** e **Manual** para consultar a causa antes de voltar a tentar.\n\n[Saiba mais]({learn_more_url})"
           }
         },
         "progress": {
@@ -1967,7 +1967,7 @@
           },
           "retry_error": {
             "title": "Nova tentativa incompleta no painel {panel}",
-            "description": "Não foi possível concluir a nova tentativa, pelo que este erro e o respetivo relatório permanecem em Reparações.{retry_guidance}\n\nPara resolver o problema:\n1. Siga os [passos de recuperação]({repair_url}).\n2. Selecione **Enviar**, depois **Perguntar ao programador** e **Manual** para consultar a causa antes de voltar a tentar.\n\n[Saiba mais]({learn_more_url})"
+            "description": "Não foi possível concluir a nova tentativa, pelo que este erro e o respetivo relatório permanecem em Correções.{retry_guidance}\n\nPara resolver o problema:\n1. Siga os [passos de recuperação]({repair_url}).\n2. Selecione **Enviar**, depois **Perguntar ao programador** e **Manual** para consultar a causa antes de voltar a tentar.\n\n[Saiba mais]({learn_more_url})"
           }
         },
         "progress": {
@@ -2028,7 +2028,7 @@
           },
           "retry_error": {
             "title": "Nova tentativa incompleta no painel {panel}",
-            "description": "Não foi possível concluir a nova tentativa, pelo que este erro e o respetivo relatório permanecem em Reparações.{retry_guidance}\n\nPara resolver o problema:\n1. Siga os [passos de recuperação]({repair_url}).\n2. Selecione **Enviar**, depois **Perguntar ao programador** e **Manual** para consultar a causa antes de voltar a tentar.\n\n[Saiba mais]({learn_more_url})"
+            "description": "Não foi possível concluir a nova tentativa, pelo que este erro e o respetivo relatório permanecem em Correções.{retry_guidance}\n\nPara resolver o problema:\n1. Siga os [passos de recuperação]({repair_url}).\n2. Selecione **Enviar**, depois **Perguntar ao programador** e **Manual** para consultar a causa antes de voltar a tentar.\n\n[Saiba mais]({learn_more_url})"
           }
         },
         "progress": {
@@ -2089,7 +2089,7 @@
           },
           "retry_error": {
             "title": "Nova tentativa incompleta no painel {panel}",
-            "description": "Não foi possível concluir a nova tentativa, pelo que este erro e o respetivo relatório permanecem em Reparações.{retry_guidance}\n\nPara resolver o problema:\n1. Siga os [passos de recuperação]({repair_url}).\n2. Selecione **Enviar**, depois **Perguntar ao programador** e **Manual** para consultar a causa antes de voltar a tentar.\n\n[Saiba mais]({learn_more_url})"
+            "description": "Não foi possível concluir a nova tentativa, pelo que este erro e o respetivo relatório permanecem em Correções.{retry_guidance}\n\nPara resolver o problema:\n1. Siga os [passos de recuperação]({repair_url}).\n2. Selecione **Enviar**, depois **Perguntar ao programador** e **Manual** para consultar a causa antes de voltar a tentar.\n\n[Saiba mais]({learn_more_url})"
           }
         },
         "progress": {
@@ -2150,7 +2150,7 @@
           },
           "retry_error": {
             "title": "Nova tentativa incompleta no painel {panel}",
-            "description": "Não foi possível concluir a nova tentativa, pelo que este erro e o respetivo relatório permanecem em Reparações.{retry_guidance}\n\nPara resolver o problema:\n1. Siga os [passos de recuperação]({repair_url}).\n2. Selecione **Enviar**, depois **Perguntar ao programador** e **Manual** para consultar a causa antes de voltar a tentar.\n\n[Saiba mais]({learn_more_url})"
+            "description": "Não foi possível concluir a nova tentativa, pelo que este erro e o respetivo relatório permanecem em Correções.{retry_guidance}\n\nPara resolver o problema:\n1. Siga os [passos de recuperação]({repair_url}).\n2. Selecione **Enviar**, depois **Perguntar ao programador** e **Manual** para consultar a causa antes de voltar a tentar.\n\n[Saiba mais]({learn_more_url})"
           }
         },
         "progress": {
@@ -2211,7 +2211,7 @@
           },
           "retry_error": {
             "title": "Nova tentativa incompleta no painel {panel}",
-            "description": "Não foi possível concluir a nova tentativa, pelo que este erro e o respetivo relatório permanecem em Reparações.{retry_guidance}\n\nPara resolver o problema:\n1. Siga os [passos de recuperação]({repair_url}).\n2. Selecione **Enviar**, depois **Perguntar ao programador** e **Manual** para consultar a causa antes de voltar a tentar.\n\n[Saiba mais]({learn_more_url})"
+            "description": "Não foi possível concluir a nova tentativa, pelo que este erro e o respetivo relatório permanecem em Correções.{retry_guidance}\n\nPara resolver o problema:\n1. Siga os [passos de recuperação]({repair_url}).\n2. Selecione **Enviar**, depois **Perguntar ao programador** e **Manual** para consultar a causa antes de voltar a tentar.\n\n[Saiba mais]({learn_more_url})"
           }
         },
         "progress": {
@@ -2272,7 +2272,7 @@
           },
           "retry_error": {
             "title": "Nova tentativa incompleta no painel {panel}",
-            "description": "Não foi possível concluir a nova tentativa, pelo que este erro e o respetivo relatório permanecem em Reparações.{retry_guidance}\n\nPara resolver o problema:\n1. Siga os [passos de recuperação]({repair_url}).\n2. Selecione **Enviar**, depois **Perguntar ao programador** e **Manual** para consultar a causa antes de voltar a tentar.\n\n[Saiba mais]({learn_more_url})"
+            "description": "Não foi possível concluir a nova tentativa, pelo que este erro e o respetivo relatório permanecem em Correções.{retry_guidance}\n\nPara resolver o problema:\n1. Siga os [passos de recuperação]({repair_url}).\n2. Selecione **Enviar**, depois **Perguntar ao programador** e **Manual** para consultar a causa antes de voltar a tentar.\n\n[Saiba mais]({learn_more_url})"
           }
         },
         "progress": {
@@ -2333,7 +2333,7 @@
           },
           "retry_error": {
             "title": "Nova tentativa incompleta no painel {panel}",
-            "description": "Não foi possível concluir a nova tentativa, pelo que este erro e o respetivo relatório permanecem em Reparações.{retry_guidance}\n\nPara resolver o problema:\n1. Siga os [passos de recuperação]({repair_url}).\n2. Selecione **Enviar**, depois **Perguntar ao programador** e **Manual** para consultar a causa antes de voltar a tentar.\n\n[Saiba mais]({learn_more_url})"
+            "description": "Não foi possível concluir a nova tentativa, pelo que este erro e o respetivo relatório permanecem em Correções.{retry_guidance}\n\nPara resolver o problema:\n1. Siga os [passos de recuperação]({repair_url}).\n2. Selecione **Enviar**, depois **Perguntar ao programador** e **Manual** para consultar a causa antes de voltar a tentar.\n\n[Saiba mais]({learn_more_url})"
           }
         },
         "progress": {
@@ -2394,7 +2394,7 @@
           },
           "retry_error": {
             "title": "Nova tentativa incompleta no painel {panel}",
-            "description": "Não foi possível concluir a nova tentativa, pelo que este erro e o respetivo relatório permanecem em Reparações.{retry_guidance}\n\nPara resolver o problema:\n1. Siga os [passos de recuperação]({repair_url}).\n2. Selecione **Enviar**, depois **Perguntar ao programador** e **Manual** para consultar a causa antes de voltar a tentar.\n\n[Saiba mais]({learn_more_url})"
+            "description": "Não foi possível concluir a nova tentativa, pelo que este erro e o respetivo relatório permanecem em Correções.{retry_guidance}\n\nPara resolver o problema:\n1. Siga os [passos de recuperação]({repair_url}).\n2. Selecione **Enviar**, depois **Perguntar ao programador** e **Manual** para consultar a causa antes de voltar a tentar.\n\n[Saiba mais]({learn_more_url})"
           }
         },
         "progress": {
@@ -2466,7 +2466,7 @@
           },
           "retry_error": {
             "title": "Nova tentativa incompleta no painel {panel}",
-            "description": "Não foi possível concluir a nova tentativa, pelo que este erro e o respetivo relatório permanecem em Reparações.{retry_guidance}\n\nPara resolver o problema:\n1. Siga os [passos de recuperação]({repair_url}).\n2. Selecione **Enviar**, depois **Perguntar ao programador** e **Manual** para consultar a causa antes de voltar a tentar.\n\n[Saiba mais]({learn_more_url})"
+            "description": "Não foi possível concluir a nova tentativa, pelo que este erro e o respetivo relatório permanecem em Correções.{retry_guidance}\n\nPara resolver o problema:\n1. Siga os [passos de recuperação]({repair_url}).\n2. Selecione **Enviar**, depois **Perguntar ao programador** e **Manual** para consultar a causa antes de voltar a tentar.\n\n[Saiba mais]({learn_more_url})"
           },
           "authorize_adb": {
             "title": "Permitir atualizações",
@@ -2557,7 +2557,7 @@
           },
           "retry_error": {
             "title": "Nova tentativa incompleta no painel {panel}",
-            "description": "Não foi possível concluir a nova tentativa, pelo que este erro e o respetivo relatório permanecem em Reparações.{retry_guidance}\n\nPara resolver o problema:\n1. Siga os [passos de recuperação]({repair_url}).\n2. Selecione **Enviar**, depois **Perguntar ao programador** e **Manual** para consultar a causa antes de voltar a tentar.\n\n[Saiba mais]({learn_more_url})"
+            "description": "Não foi possível concluir a nova tentativa, pelo que este erro e o respetivo relatório permanecem em Correções.{retry_guidance}\n\nPara resolver o problema:\n1. Siga os [passos de recuperação]({repair_url}).\n2. Selecione **Enviar**, depois **Perguntar ao programador** e **Manual** para consultar a causa antes de voltar a tentar.\n\n[Saiba mais]({learn_more_url})"
           },
           "authorize_adb": {
             "title": "Permitir atualizações",
@@ -2670,7 +2670,7 @@
           },
           "retry_error": {
             "title": "Nova tentativa incompleta no painel {panel}",
-            "description": "Não foi possível concluir a nova tentativa, pelo que este erro e o respetivo relatório permanecem em Reparações.{retry_guidance}\n\nPara resolver o problema:\n1. Siga os [passos de recuperação]({repair_url}).\n2. Selecione **Enviar**, depois **Perguntar ao programador** e **Manual** para consultar a causa antes de voltar a tentar.\n\n[Saiba mais]({learn_more_url})"
+            "description": "Não foi possível concluir a nova tentativa, pelo que este erro e o respetivo relatório permanecem em Correções.{retry_guidance}\n\nPara resolver o problema:\n1. Siga os [passos de recuperação]({repair_url}).\n2. Selecione **Enviar**, depois **Perguntar ao programador** e **Manual** para consultar a causa antes de voltar a tentar.\n\n[Saiba mais]({learn_more_url})"
           },
           "authorize_adb": {
             "title": "Permitir atualizações",
@@ -2772,7 +2772,7 @@
           },
           "retry_error": {
             "title": "Nova tentativa incompleta no painel {panel}",
-            "description": "Não foi possível concluir a nova tentativa, pelo que este erro e o respetivo relatório permanecem em Reparações.{retry_guidance}\n\nPara resolver o problema:\n1. Siga os [passos de recuperação]({repair_url}).\n2. Selecione **Enviar**, depois **Perguntar ao programador** e **Manual** para consultar a causa antes de voltar a tentar.\n\n[Saiba mais]({learn_more_url})"
+            "description": "Não foi possível concluir a nova tentativa, pelo que este erro e o respetivo relatório permanecem em Correções.{retry_guidance}\n\nPara resolver o problema:\n1. Siga os [passos de recuperação]({repair_url}).\n2. Selecione **Enviar**, depois **Perguntar ao programador** e **Manual** para consultar a causa antes de voltar a tentar.\n\n[Saiba mais]({learn_more_url})"
           },
           "authorize_adb": {
             "title": "Permitir atualizações",
@@ -2873,7 +2873,7 @@
           },
           "retry_error": {
             "title": "Nova tentativa incompleta no painel {panel}",
-            "description": "Não foi possível concluir a nova tentativa, pelo que este erro e o respetivo relatório permanecem em Reparações.{retry_guidance}\n\nPara resolver o problema:\n1. Siga os [passos de recuperação]({repair_url}).\n2. Selecione **Enviar**, depois **Perguntar ao programador** e **Manual** para consultar a causa antes de voltar a tentar.\n\n[Saiba mais]({learn_more_url})"
+            "description": "Não foi possível concluir a nova tentativa, pelo que este erro e o respetivo relatório permanecem em Correções.{retry_guidance}\n\nPara resolver o problema:\n1. Siga os [passos de recuperação]({repair_url}).\n2. Selecione **Enviar**, depois **Perguntar ao programador** e **Manual** para consultar a causa antes de voltar a tentar.\n\n[Saiba mais]({learn_more_url})"
           }
         },
         "progress": {
@@ -2936,7 +2936,7 @@
         },
         "abort": {
           "report_cleared": "O problema foi resolvido, pelo que já não há nada para enviar.\n\nPara resolver:\n1. Leia [como são usados os relatórios de suporte]({guide_url}).\n2. Volte a abrir Correções se o problema voltar a ocorrer.\n\n[Saber mais]({learn_more_url})",
-          "ignored": "Esta Reparação fica oculta. Continua na lista de Reparações ignoradas e volta a aparecer se o problema voltar a ocorrer.\n\nPara resolver:\n1. Leia a [ajuda das Reparações]({learn_more_url}).\n2. Selecione Mostrar reparações ignoradas para voltar a vê-la.\n\n[Saber mais]({learn_more_url})"
+          "ignored": "Esta Reparação fica oculta. Continua na lista de Correções ignoradas e volta a aparecer se o problema voltar a ocorrer.\n\nPara resolver:\n1. Leia a [ajuda das Correções]({learn_more_url}).\n2. Selecione Mostrar reparações ignoradas para voltar a vê-la.\n\n[Saber mais]({learn_more_url})"
         }
       }
     },
@@ -2979,7 +2979,7 @@
         },
         "abort": {
           "report_cleared": "O problema foi resolvido, pelo que já não há nada para enviar.\n\nPara resolver:\n1. Leia [como são usados os relatórios de suporte]({guide_url}).\n2. Volte a abrir Correções se o problema voltar a ocorrer.\n\n[Saber mais]({learn_more_url})",
-          "ignored": "Esta Reparação fica oculta. Continua na lista de Reparações ignoradas e volta a aparecer se o problema voltar a ocorrer.\n\nPara resolver:\n1. Leia a [ajuda das Reparações]({learn_more_url}).\n2. Selecione Mostrar reparações ignoradas para voltar a vê-la.\n\n[Saber mais]({learn_more_url})"
+          "ignored": "Esta Reparação fica oculta. Continua na lista de Correções ignoradas e volta a aparecer se o problema voltar a ocorrer.\n\nPara resolver:\n1. Leia a [ajuda das Correções]({learn_more_url}).\n2. Selecione Mostrar reparações ignoradas para voltar a vê-la.\n\n[Saber mais]({learn_more_url})"
         }
       }
     },
@@ -3022,7 +3022,7 @@
         },
         "abort": {
           "report_cleared": "O problema foi resolvido, pelo que já não há nada para enviar.\n\nPara resolver:\n1. Leia [como são usados os relatórios de suporte]({guide_url}).\n2. Volte a abrir Correções se o problema voltar a ocorrer.\n\n[Saber mais]({learn_more_url})",
-          "ignored": "Esta Reparação fica oculta. Continua na lista de Reparações ignoradas e volta a aparecer se o problema voltar a ocorrer.\n\nPara resolver:\n1. Leia a [ajuda das Reparações]({learn_more_url}).\n2. Selecione Mostrar reparações ignoradas para voltar a vê-la.\n\n[Saber mais]({learn_more_url})"
+          "ignored": "Esta Reparação fica oculta. Continua na lista de Correções ignoradas e volta a aparecer se o problema voltar a ocorrer.\n\nPara resolver:\n1. Leia a [ajuda das Correções]({learn_more_url}).\n2. Selecione Mostrar reparações ignoradas para voltar a vê-la.\n\n[Saber mais]({learn_more_url})"
         }
       }
     },
@@ -3065,7 +3065,7 @@
         },
         "abort": {
           "report_cleared": "O problema foi resolvido, pelo que já não há nada para enviar.\n\nPara resolver:\n1. Leia [como são usados os relatórios de suporte]({guide_url}).\n2. Volte a abrir Correções se o problema voltar a ocorrer.\n\n[Saber mais]({learn_more_url})",
-          "ignored": "Esta Reparação fica oculta. Continua na lista de Reparações ignoradas e volta a aparecer se o problema voltar a ocorrer.\n\nPara resolver:\n1. Leia a [ajuda das Reparações]({learn_more_url}).\n2. Selecione Mostrar reparações ignoradas para voltar a vê-la.\n\n[Saber mais]({learn_more_url})"
+          "ignored": "Esta Reparação fica oculta. Continua na lista de Correções ignoradas e volta a aparecer se o problema voltar a ocorrer.\n\nPara resolver:\n1. Leia a [ajuda das Correções]({learn_more_url}).\n2. Selecione Mostrar reparações ignoradas para voltar a vê-la.\n\n[Saber mais]({learn_more_url})"
         }
       }
     },
@@ -3108,7 +3108,7 @@
         },
         "abort": {
           "report_cleared": "O problema foi resolvido, pelo que já não há nada para enviar.\n\nPara resolver:\n1. Leia [como são usados os relatórios de suporte]({guide_url}).\n2. Volte a abrir Correções se o problema voltar a ocorrer.\n\n[Saber mais]({learn_more_url})",
-          "ignored": "Esta Reparação fica oculta. Continua na lista de Reparações ignoradas e volta a aparecer se o problema voltar a ocorrer.\n\nPara resolver:\n1. Leia a [ajuda das Reparações]({learn_more_url}).\n2. Selecione Mostrar reparações ignoradas para voltar a vê-la.\n\n[Saber mais]({learn_more_url})"
+          "ignored": "Esta Reparação fica oculta. Continua na lista de Correções ignoradas e volta a aparecer se o problema voltar a ocorrer.\n\nPara resolver:\n1. Leia a [ajuda das Correções]({learn_more_url}).\n2. Selecione Mostrar reparações ignoradas para voltar a vê-la.\n\n[Saber mais]({learn_more_url})"
         }
       }
     },
@@ -3218,7 +3218,7 @@
           },
           "retry_error": {
             "title": "Nova tentativa incompleta no painel {panel}",
-            "description": "Não foi possível concluir a nova tentativa, pelo que este erro e o respetivo relatório permanecem em Reparações.{retry_guidance}\n\nPara resolver o problema:\n1. Siga os [passos de recuperação]({repair_url}).\n2. Selecione **Enviar**, depois **Perguntar ao programador** e **Manual** para consultar a causa antes de voltar a tentar.\n\n[Saiba mais]({learn_more_url})"
+            "description": "Não foi possível concluir a nova tentativa, pelo que este erro e o respetivo relatório permanecem em Correções.{retry_guidance}\n\nPara resolver o problema:\n1. Siga os [passos de recuperação]({repair_url}).\n2. Selecione **Enviar**, depois **Perguntar ao programador** e **Manual** para consultar a causa antes de voltar a tentar.\n\n[Saiba mais]({learn_more_url})"
           },
           "authorize_adb": {
             "title": "Permitir atualizações",
@@ -3491,7 +3491,7 @@
         },
         "abort": {
           "report_cleared": "O problema foi resolvido, pelo que já não há nada para enviar.\n\nPara resolver:\n1. Leia [como são usados os relatórios de suporte]({guide_url}).\n2. Volte a abrir Correções se o problema voltar a ocorrer.\n\n[Saber mais]({learn_more_url})",
-          "ignored": "Esta Reparação fica oculta. Continua na lista de Reparações ignoradas e volta a aparecer se o problema voltar a ocorrer.\n\nPara resolver:\n1. Leia a [ajuda das Reparações]({learn_more_url}).\n2. Selecione Mostrar reparações ignoradas para voltar a vê-la.\n\n[Saber mais]({learn_more_url})"
+          "ignored": "Esta Reparação fica oculta. Continua na lista de Correções ignoradas e volta a aparecer se o problema voltar a ocorrer.\n\nPara resolver:\n1. Leia a [ajuda das Correções]({learn_more_url}).\n2. Selecione Mostrar reparações ignoradas para voltar a vê-la.\n\n[Saber mais]({learn_more_url})"
         }
       }
     },
@@ -3553,7 +3553,7 @@
         "step": {
           "init": {
             "title": "Concluir a configuração do painel",
-            "description": "Se o painel de controlo de {panel} estiver a funcionar, esta questão pode esperar até precisar de uma das funcionalidades que ainda falta configurar.\n\n1. Leia a [ajuda sobre Reparações]({learn_more_url}).\n2. Para tentar novamente, escolha a opção de concluir a configuração agora. Para deixar o painel como está, escolha a opção de parar os lembretes de configuração. Se parar os lembretes, o Panel Assistant poderá continuar sem conseguir funcionar como ecrã principal ou bloquear o ecrã, e as alterações de configuração específicas deste modelo poderão ficar por aplicar. As ações de configuração já enviadas ainda poderão surtir efeito. Na próxima instalação ou atualização, o passo de configuração será executado novamente.\n\n[Saiba mais]({learn_more_url})",
+            "description": "Se o painel de controlo de {panel} estiver a funcionar, esta questão pode esperar até precisar de uma das funcionalidades que ainda falta configurar.\n\n1. Leia a [ajuda sobre Correções]({learn_more_url}).\n2. Para tentar novamente, escolha a opção de concluir a configuração agora. Para deixar o painel como está, escolha a opção de parar os lembretes de configuração. Se parar os lembretes, o Panel Assistant poderá continuar sem conseguir funcionar como ecrã principal ou bloquear o ecrã, e as alterações de configuração específicas deste modelo poderão ficar por aplicar. As ações de configuração já enviadas ainda poderão surtir efeito. Na próxima instalação ou atualização, o passo de configuração será executado novamente.\n\n[Saiba mais]({learn_more_url})",
             "menu_options": {
               "confirm_setup": "Concluir a configuração agora",
               "stop_asking": "Não voltar a perguntar",
@@ -3571,7 +3571,7 @@
           },
           "confirm_setup": {
             "title": "Concluir a configuração de {panel}",
-            "description": "Isto executa agora o último passo da instalação ou atualização em {panel}.\n\nPara resolver:\n1. Leia a [ajuda das Reparações]({learn_more_url}).\n2. Confirme que {panel} está ligado e tem ligação à rede.\n3. Selecione Enviar para executar o passo agora. Se aparecer um pedido em {panel}, autorize o Home Assistant no ecrã do painel.\n\n[Saber mais]({learn_more_url})",
+            "description": "Isto executa agora o último passo da instalação ou atualização em {panel}.\n\nPara resolver:\n1. Leia a [ajuda das Correções]({learn_more_url}).\n2. Confirme que {panel} está ligado e tem ligação à rede.\n3. Selecione Enviar para executar o passo agora. Se aparecer um pedido em {panel}, autorize o Home Assistant no ecrã do painel.\n\n[Saber mais]({learn_more_url})",
             "data": {
               "after_failure": "O que fazer agora"
             },
@@ -3581,7 +3581,7 @@
           },
           "authorize_adb": {
             "title": "Permitir a depuração do Android",
-            "description": "O Home Assistant precisa de autorização do Android em {panel} para poder concluir a configuração.\n\nPara resolver:\n1. Leia [a ajuda sobre Reparações]({learn_more_url}).\n2. Selecione Enviar para pedir ao Android em {panel} que permita ao Home Assistant utilizar a depuração.\n\nEsta autorização permite ao Home Assistant concluir a configuração e atualizar a aplicação do painel e fica guardada no painel. Para a retirar mais tarde, na maioria dos painéis, abra **Opções de programador** e selecione **Revogar autorizações de depuração USB**.\n\n[Saiba mais]({learn_more_url})",
+            "description": "O Home Assistant precisa de autorização do Android em {panel} para poder concluir a configuração.\n\nPara resolver:\n1. Leia [a ajuda sobre Correções]({learn_more_url}).\n2. Selecione Enviar para pedir ao Android em {panel} que permita ao Home Assistant utilizar a depuração.\n\nEsta autorização permite ao Home Assistant concluir a configuração e atualizar a aplicação do painel e fica guardada no painel. Para a retirar mais tarde, na maioria dos painéis, abra **Opções de programador** e selecione **Revogar autorizações de depuração USB**.\n\n[Saiba mais]({learn_more_url})",
             "data": {
               "after_failure": "O que fazer agora"
             },
@@ -3619,7 +3619,7 @@
           "panel_browser_engine": "Não é possível concluir a configuração de {panel} porque o motor do navegador integrado (WebView) é demasiado antigo para abrir o seu painel de controlo. Se estiver disponível uma atualização para {panel} em Configuração > Atualizações, instale-a. Em muitos painéis, a atualização inclui um motor de navegador próprio. Se não houver nenhuma atualização ou se o painel de controlo continuar sem aparecer, selecione «Perguntar ao programador» abaixo.",
           "panel_identity_changed": "O Home Assistant não conseguiu confirmar que estava ligado a {panel}. Verifique o endereço do painel no Panel Assistant antes de selecionar Enviar novamente.",
           "panel_build_changed": "A aplicação em {panel} mudou durante a configuração. Aguarde que a atualização termine e selecione Enviar novamente se esta Reparação continuar aberta.",
-          "panel_app_unmanaged": "O Home Assistant não consegue concluir a configuração com a aplicação que está atualmente em execução em {panel}. Se a secção Reparações também indicar que {panel} ainda utiliza a aplicação antiga, siga primeiro as instruções dessa Reparação. Caso contrário, escolha Perguntar ao programador abaixo.",
+          "panel_app_unmanaged": "O Home Assistant não consegue concluir a configuração com a aplicação que está atualmente em execução em {panel}. Se a secção Correções também indicar que {panel} ainda utiliza a aplicação antiga, siga primeiro as instruções dessa Reparação. Caso contrário, escolha Perguntar ao programador abaixo.",
           "ha_stopping": "O Home Assistant está a encerrar. Volte a abrir esta Reparação depois de o Home Assistant reiniciar.",
           "panel_installing": "Ainda está em curso uma instalação em {panel}. Aguarde que termine e selecione Enviar novamente se esta Reparação continuar aberta.",
           "panel_update_unverified": "O Home Assistant não conseguiu verificar a atualização em {panel}. Abra a Reparação da atualização de {panel} e siga as instruções. Depois, volte aqui e selecione Enviar novamente se esta Reparação continuar aberta.",
@@ -3649,12 +3649,12 @@
           "send_failed": "Não foi possível enviar o relatório. Selecione Enviar para tentar novamente ou escolha Manual para copiar o relatório manualmente."
         },
         "abort": {
-          "entry_removed": "Este painel já não está configurado no Home Assistant. As ações de configuração já enviadas podem ainda produzir efeito no painel.\n\nPara resolver:\n1. Leia a [ajuda das Reparações]({learn_more_url}).\n2. Volte a adicionar o painel se ainda o usar.\n\n[Saber mais]({learn_more_url})",
+          "entry_removed": "Este painel já não está configurado no Home Assistant. As ações de configuração já enviadas podem ainda produzir efeito no painel.\n\nPara resolver:\n1. Leia a [ajuda das Correções]({learn_more_url}).\n2. Volte a adicionar o painel se ainda o usar.\n\n[Saber mais]({learn_more_url})",
           "report_cleared": "O problema foi resolvido, pelo que já não há nada para enviar.\n\nPara resolver:\n1. Leia [como são usados os relatórios de suporte]({guide_url}).\n2. Volte a abrir Correções se o problema voltar a ocorrer.\n\n[Saber mais]({learn_more_url})",
           "update_unconfirmed": "A atualização em {panel} não foi concluída, pelo que este passo da configuração passa a ser executado juntamente com a atualização. Não foi enviado nada para {panel}.\n\nPara resolver:\n1. Leia a [ajuda das Correções]({learn_more_url}).\n2. Feche esta janela de diálogo e selecione **Tentar novamente** na correção **The update on {panel} did not complete**. Se a correção já não estiver disponível, volte a instalar a atualização na página Atualizações do Home Assistant.\n\n[Saber mais]({learn_more_url})"
         },
         "progress": {
-          "authorize_adb": "Ainda é necessária autorização do Android em {panel}.\n\nPara resolver:\n1. Leia a [ajuda das Reparações]({learn_more_url}) se necessário.\n2. Em {panel}, assinale **Permitir sempre a partir deste computador** (Always allow from this computer) e toque em **Permitir** (Allow).\n\nMantenha esta janela aberta. Depois de autorizar, o Home Assistant conclui automaticamente a configuração.\n\n[Saber mais]({learn_more_url})"
+          "authorize_adb": "Ainda é necessária autorização do Android em {panel}.\n\nPara resolver:\n1. Leia a [ajuda das Correções]({learn_more_url}) se necessário.\n2. Em {panel}, assinale **Permitir sempre a partir deste computador** (Always allow from this computer) e toque em **Permitir** (Allow).\n\nMantenha esta janela aberta. Depois de autorizar, o Home Assistant conclui automaticamente a configuração.\n\n[Saber mais]({learn_more_url})"
         }
       }
     },
@@ -3713,7 +3713,7 @@
         },
         "abort": {
           "report_cleared": "O problema foi resolvido, pelo que já não há nada para enviar.\n\nPara resolver:\n1. Leia [como são usados os relatórios de suporte]({guide_url}).\n2. Volte a abrir Correções se o problema voltar a ocorrer.\n\n[Saber mais]({learn_more_url})",
-          "ignored": "Esta Reparação fica oculta. Continua na lista de Reparações ignoradas e volta a aparecer se o problema voltar a ocorrer.\n\nPara resolver:\n1. Leia a [ajuda das Reparações]({learn_more_url}).\n2. Selecione Mostrar reparações ignoradas para voltar a vê-la.\n\n[Saber mais]({learn_more_url})"
+          "ignored": "Esta Reparação fica oculta. Continua na lista de Correções ignoradas e volta a aparecer se o problema voltar a ocorrer.\n\nPara resolver:\n1. Leia a [ajuda das Correções]({learn_more_url}).\n2. Selecione Mostrar reparações ignoradas para voltar a vê-la.\n\n[Saber mais]({learn_more_url})"
         }
       }
     },
@@ -3756,7 +3756,7 @@
         },
         "abort": {
           "report_cleared": "O problema foi resolvido, pelo que já não há nada para enviar.\n\nPara resolver:\n1. Leia [como são usados os relatórios de suporte]({guide_url}).\n2. Volte a abrir Correções se o problema voltar a ocorrer.\n\n[Saber mais]({learn_more_url})",
-          "ignored": "Esta Reparação fica oculta. Continua na lista de Reparações ignoradas e volta a aparecer se o problema voltar a ocorrer.\n\nPara resolver:\n1. Leia a [ajuda das Reparações]({learn_more_url}).\n2. Selecione Mostrar reparações ignoradas para voltar a vê-la.\n\n[Saber mais]({learn_more_url})"
+          "ignored": "Esta Reparação fica oculta. Continua na lista de Correções ignoradas e volta a aparecer se o problema voltar a ocorrer.\n\nPara resolver:\n1. Leia a [ajuda das Correções]({learn_more_url}).\n2. Selecione Mostrar reparações ignoradas para voltar a vê-la.\n\n[Saber mais]({learn_more_url})"
         }
       }
     },
@@ -3837,7 +3837,7 @@
         },
         "abort": {
           "report_cleared": "O problema foi resolvido, pelo que já não há nada para enviar.\n\nPara resolver:\n1. Leia [como são usados os relatórios de suporte]({guide_url}).\n2. Volte a abrir Correções se o problema voltar a ocorrer.\n\n[Saber mais]({learn_more_url})",
-          "ignored": "Esta Reparação fica oculta. Continua na lista de Reparações ignoradas e volta a aparecer se o problema voltar a ocorrer.\n\nPara resolver:\n1. Leia a [ajuda das Reparações]({learn_more_url}).\n2. Selecione Mostrar reparações ignoradas para voltar a vê-la.\n\n[Saber mais]({learn_more_url})"
+          "ignored": "Esta Reparação fica oculta. Continua na lista de Correções ignoradas e volta a aparecer se o problema voltar a ocorrer.\n\nPara resolver:\n1. Leia a [ajuda das Correções]({learn_more_url}).\n2. Selecione Mostrar reparações ignoradas para voltar a vê-la.\n\n[Saber mais]({learn_more_url})"
         }
       }
     },

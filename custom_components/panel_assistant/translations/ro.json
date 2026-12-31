@@ -220,20 +220,20 @@
     },
     "abort": {
       "old_app_installed": "Acest panou rulează încă vechea aplicație ha-paneld. Urmează [pașii pentru recuperare în siguranță]({old_app_help_url}) pentru a o înlocui. Nu dezinstala mai întâi aplicația veche: panoul ar putea rămâne fără ecran de pornire. Setările din aplicația veche nu se transferă.",
-      "already_configured": "Acest panou este deja în Home Assistant. Dacă nu funcționează, verifică dacă este pornit și conectat la rețeaua ta, apoi caută un mesaj despre el în Setări → Sistem → Reparații.",
+      "already_configured": "Acest panou este deja în Home Assistant. Dacă nu funcționează, verifică dacă este pornit și conectat la rețeaua ta, apoi caută un mesaj despre el în Setări → Sistem → „Reparații” sau „Remedieri”.",
       "reinstall_successful": "Aplicația a fost reinstalată. Panoul își păstrează istoricul și setările din Home Assistant.",
       "usb_installed": "Panel Assistant este instalat, iar panoul a fost adăugat în Home Assistant. Termină configurarea panoului în fereastra pe care ai deschis-o pentru instalare.",
-      "reinstall_identity_mismatch": "Aplicația este instalată, dar Home Assistant nu a putut confirma că aceasta îi aparține panoului pe care îl aveai deja. Instalarea nu a șters istoricul sau setările acelui panou din Home Assistant. Accesează Setări → Sistem → Reparații și, dacă există un mesaj despre acest panou, urmează instrucțiunile din mesaj înainte de a încerca din nou.",
+      "reinstall_identity_mismatch": "Aplicația este instalată, dar Home Assistant nu a putut confirma că aceasta îi aparține panoului pe care îl aveai deja. Instalarea nu a șters istoricul sau setările acelui panou din Home Assistant. Accesează Setări → Sistem → „Reparații” sau „Remedieri” și, dacă există un mesaj despre acest panou, urmează instrucțiunile din mesaj înainte de a încerca din nou.",
       "not_panel": "Acest dispozitiv nu este un panou pe care se poate instala Panel Assistant.",
       "invalid_discovery": "Panoul care a răspuns nu este cel pe care l-ai ales, așa că nu a fost adăugat. Este posibil ca un alt panou să folosească acum acea adresă sau ca aplicația să fi fost reinstalată. Verifică adresa actuală a panoului, apoi adaugă integrarea Panel Assistant și introdu adresa.",
       "cannot_connect": "Home Assistant a primit anunțul de prezență al panoului, dar nu s-a putut conecta la niciuna dintre adresele anunțate de acesta. Verifică dacă Home Assistant poate accesa panoul pe portul TCP 8888. Nu s-a modificat nicio intrare din Home Assistant și nicio setare a panoului.",
       "install_cancelled": "Instalarea a fost anulată înainte să se instaleze vreun APK. Nu s-a creat nicio intrare în Home Assistant. Pentru a încerca din nou, adaugă integrarea Panel Assistant și introdu aceeași adresă a panoului.",
       "install_cancelled_after_staging_cleanup": "Instalarea a fost anulată înainte de a se instala vreun APK. Nu s-a creat nicio intrare în Home Assistant. Pentru a încerca din nou, adaugă integrarea Panel Assistant și introdu aceeași adresă a panoului.",
-      "install_authorization_failed": "Home Assistant nu a putut folosi cheia pe care o păstrează pentru conectarea la panouri, așa că nu s-a instalat nimic. Adaugă din nou integrarea Panel Assistant și introdu aceeași adresă. Dacă panoul îți cere să permiți accesul pentru Home Assistant, aprobă cererea. Dacă problema se repetă, urmează instrucțiunile din mesajul pentru acest panou din Setări → Sistem → Reparații.",
+      "install_authorization_failed": "Home Assistant nu a putut folosi cheia pe care o păstrează pentru conectarea la panouri, așa că nu s-a instalat nimic. Adaugă din nou integrarea Panel Assistant și introdu aceeași adresă. Dacă panoul îți cere să permiți accesul pentru Home Assistant, aprobă cererea. Dacă problema se repetă, urmează instrucțiunile din mesajul pentru acest panou din Setări → Sistem → „Reparații” sau „Remedieri”.",
       "install_preflight_rejected": "O verificare pe panou a eșuat, așa că nu s-a instalat nimic, iar panoul își păstrează aplicațiile existente. Verifică dacă aceasta este adresa panoului pe care voiai să faci instalarea, apoi adaugă din nou panoul. Dacă verificarea eșuează din nou, urmează pașii de la [{recovery_address}]({recovery_url}).",
-      "install_artifact_rejected": "Home Assistant nu a putut descărca sau pregăti pentru instalare aplicația Panel Assistant, așa că aceasta nu a fost instalată. Verifică dacă Home Assistant are acces la internet și spațiu de stocare liber, apoi adaugă din nou panoul folosind aceeași adresă. Dacă problema se repetă, urmează instrucțiunile din mesajul pentru acest panou din Setări → Sistem → Reparații.",
-      "install_transport_failed": "Instalarea s-a oprit înainte de a se instala ceva pe panou. Verifică dacă panoul este pornit și conectat la rețeaua ta și dacă Home Assistant are acces la internet. Dacă panoul îți cere să permiți o conexiune, aprobă cererea. Apoi adaugă din nou panoul folosind aceeași adresă. Dacă problema se repetă, urmează instrucțiunile din mesajul pentru acest panou din Setări → Sistem → Reparații.",
-      "install_package_failed": "Instalarea aplicației Panel Assistant a fost refuzată, așa că aplicația nu a fost instalată. Verifică dacă pe ecranul panoului apare un mesaj despre instalare. În setările de stocare din Android, verifică dacă panoul mai are spațiu liber, apoi adaugă din nou panoul folosind aceeași adresă. Dacă instalarea este refuzată din nou, urmează instrucțiunile din mesajul pentru acest panou din Setări → Sistem → Reparații.",
+      "install_artifact_rejected": "Home Assistant nu a putut descărca sau pregăti pentru instalare aplicația Panel Assistant, așa că aceasta nu a fost instalată. Verifică dacă Home Assistant are acces la internet și spațiu de stocare liber, apoi adaugă din nou panoul folosind aceeași adresă. Dacă problema se repetă, urmează instrucțiunile din mesajul pentru acest panou din Setări → Sistem → „Reparații” sau „Remedieri”.",
+      "install_transport_failed": "Instalarea s-a oprit înainte de a se instala ceva pe panou. Verifică dacă panoul este pornit și conectat la rețeaua ta și dacă Home Assistant are acces la internet. Dacă panoul îți cere să permiți o conexiune, aprobă cererea. Apoi adaugă din nou panoul folosind aceeași adresă. Dacă problema se repetă, urmează instrucțiunile din mesajul pentru acest panou din Setări → Sistem → „Reparații” sau „Remedieri”.",
+      "install_package_failed": "Instalarea aplicației Panel Assistant a fost refuzată, așa că aplicația nu a fost instalată. Verifică dacă pe ecranul panoului apare un mesaj despre instalare. În setările de stocare din Android, verifică dacă panoul mai are spațiu liber, apoi adaugă din nou panoul folosind aceeași adresă. Dacă instalarea este refuzată din nou, urmează instrucțiunile din mesajul pentru acest panou din Setări → Sistem → „Reparații” sau „Remedieri”.",
       "install_adb_blocked": "Firmware-ul acestui panou nu permite instalarea aplicațiilor prin ADB, iar Home Assistant nu a putut deschide aplicația Fișiere de pe panou pentru a porni instalarea de acolo. Prin urmare, Panel Assistant nu a fost instalat. Caută pagina acestui panou pe panel-assistant.io. Dacă aplicația se poate instala manual, vei găsi acolo pașii de urmat.",
       "install_panel_tap_missing": "Home Assistant nu a putut confirma în 15 minute că această versiune de Panel Assistant a fost instalată pe panou, așa că a încetat să mai aștepte. Când ajungi la panou, adaugă-l din nou folosind aceeași adresă, apoi urmează pașii de pe ecranul panoului pentru a instala aplicația.",
       "install_launch_failed": "Aplicația Panel Assistant este instalată pe panou, dar Home Assistant nu a putut să o pornească. Dacă panoul are o listă de aplicații, deschide Panel Assistant din listă. Dacă aplicația se deschide, adaugă din nou panoul folosind aceeași adresă pentru a-l conecta. Dacă nu poți deschide aplicația, urmează pașii de la [{recovery_address}]({recovery_url}).",
@@ -1268,7 +1268,7 @@
       "message": "Home Assistant nu a putut salva raportul de actualizare a panoului. Verifică jurnalele Home Assistant, apoi încearcă din nou."
     },
     "update_unavailable": {
-      "message": "Această actualizare nu poate fi instalată momentan pe panou. Verifică dacă panoul este pornit și conectat la Home Assistant, apoi încearcă din nou. Dacă în secțiunea Reparații din Home Assistant apare o altă problemă cu acest panou, rezolv-o mai întâi."
+      "message": "Această actualizare nu poate fi instalată momentan pe panou. Verifică dacă panoul este pornit și conectat la Home Assistant, apoi încearcă din nou. Dacă în secțiunea „Reparații” sau „Remedieri” din Home Assistant apare o altă problemă cu acest panou, rezolv-o mai întâi."
     },
     "update_busy": {
       "message": "Panoul efectuează o altă operațiune. Încearcă din nou peste câteva minute."
@@ -1289,7 +1289,7 @@
       "message": "Home Assistant nu a putut descărca actualizarea. Verifică conexiunea la internet a instanței Home Assistant, apoi încearcă din nou."
     },
     "staged_app_mismatch": {
-      "message": "Fișierul primit de panou nu corespunde acestei actualizări, așa că nu s-a instalat nimic. Încearcă din nou. Dacă problema se repetă, selectează Întreabă dezvoltatorul în mesajul pentru acest panou din secțiunea Reparații."
+      "message": "Fișierul primit de panou nu corespunde acestei actualizări, așa că nu s-a instalat nimic. Încearcă din nou. Dacă problema se repetă, selectează Întreabă dezvoltatorul în mesajul pentru acest panou din secțiunea „Reparații” sau „Remedieri”."
     },
     "update_not_accepted": {
       "message": "Home Assistant nu a primit un răspuns clar de la panou, așa că este posibil ca actualizarea să nu fi început. Verifică dacă panoul este pornit și conectat. Dacă actualizarea este încă disponibilă peste câteva minute, încearcă din nou."
@@ -1304,10 +1304,10 @@
       "message": "Nu s-a putut crea o copie de rezervă a panoului, așa că nu s-a instalat nimic. În Panel Assistant, deschide Toate panourile, alege fila Copii de rezervă și selectează Creează acum o copie de rezervă. După ce copia de rezervă este creată cu succes, pornește din nou actualizarea."
     },
     "build_verification_failed": {
-      "message": "Actualizarea descărcată nu a trecut verificarea de securitate, așa că nu s-a instalat nimic. Încearcă din nou. Dacă problema se repetă, selectează Întreabă dezvoltatorul în mesajul pentru acest panou din secțiunea Reparații."
+      "message": "Actualizarea descărcată nu a trecut verificarea de securitate, așa că nu s-a instalat nimic. Încearcă din nou. Dacă problema se repetă, selectează Întreabă dezvoltatorul în mesajul pentru acest panou din secțiunea „Reparații” sau „Remedieri”."
     },
     "release_verification_failed": {
-      "message": "Actualizarea descărcată nu a trecut verificarea de securitate, așa că nu s-a instalat nimic. Încearcă din nou. Dacă problema se repetă, selectează Întreabă dezvoltatorul în mesajul pentru acest panou din secțiunea Reparații."
+      "message": "Actualizarea descărcată nu a trecut verificarea de securitate, așa că nu s-a instalat nimic. Încearcă din nou. Dacă problema se repetă, selectează Întreabă dezvoltatorul în mesajul pentru acest panou din secțiunea „Reparații” sau „Remedieri”."
     },
     "upload_disabled": {
       "message": "Instalarea aplicațiilor este dezactivată pe acest panou. În fila Instalare a panoului, activează opțiunea \"Permite instalarea de APK-uri pe acest panou\", apoi încearcă din nou."
@@ -1355,13 +1355,13 @@
       "message": "Modul de securitate sporită al panoului nu permite această comandă. Actualizează aplicația panoului la versiunea 1.1 sau la o versiune ulterioară, care nu mai include acest mod"
     },
     "hardware_unavailable": {
-      "message": "Panoul nu poate face acest lucru acum. Dacă problema persistă, verifică în secțiunea Reparații din Home Assistant dacă este semnalată vreo problemă cu acest panou"
+      "message": "Panoul nu poate face acest lucru acum. Dacă problema persistă, verifică în secțiunea „Reparații” sau „Remedieri” din Home Assistant dacă este semnalată vreo problemă cu acest panou"
     },
     "dashboard_locked": {
       "message": "Panoul este blocat pe tabloul de bord, așa că nu a deschis acest element. Dezactivează blocarea pe tabloul de bord în Android pentru acest panou, apoi încearcă din nou"
     },
     "failed": {
-      "message": "Panoul nu a putut executa comanda. Încearcă din nou. Dacă eroarea persistă, verifică în secțiunea Reparații din Home Assistant dacă este semnalată vreo problemă cu acest panou"
+      "message": "Panoul nu a putut executa comanda. Încearcă din nou. Dacă eroarea persistă, verifică în secțiunea „Reparații” sau „Remedieri” din Home Assistant dacă este semnalată vreo problemă cu acest panou"
     },
     "adb_authorization_required": {
       "message": "Actualizările nu sunt încă permise pe {panel}. În Home Assistant, deschide Reparații sau Remedieri și alege Permite actualizările pe {panel}. Apoi apasă Allow la solicitarea „Allow debugging?” de pe panou."
@@ -1388,7 +1388,7 @@
       "message": "Este posibil ca anunțul să nu fi fost redat până la capăt. Verifică dacă panoul este pornit și conectat la rețeaua ta, apoi încearcă din nou"
     },
     "panel_identity_conflict": {
-      "message": "Home Assistant nu a putut asocia acest panou cu comenzile și senzorii salvați pentru el, așa că nu a încărcat panoul. Dacă panoul apare în secțiunea Reparații din Home Assistant, urmează instrucțiunile reparației respective. În caz contrar, șterge panoul din integrarea Panel Assistant din Home Assistant și adaugă-l din nou. Astfel, comenzile, senzorii și setările panoului vor fi eliminate din Home Assistant și este posibil ca panoul să fie deconectat de la cont. Aplicația și setările ei rămân pe panou."
+      "message": "Home Assistant nu a putut asocia acest panou cu comenzile și senzorii salvați pentru el, așa că nu a încărcat panoul. Dacă panoul apare în secțiunea „Reparații” sau „Remedieri” din Home Assistant, urmează instrucțiunile reparației respective. În caz contrar, șterge panoul din integrarea Panel Assistant din Home Assistant și adaugă-l din nou. Astfel, comenzile, senzorii și setările panoului vor fi eliminate din Home Assistant și este posibil ca panoul să fie deconectat de la cont. Aplicația și setările ei rămân pe panou."
     },
     "update_failed_on_panel": {
       "message": "Actualizarea pe {panel} nu s-a finalizat. Deschide reparația pentru acest panou ca să vezi ce ai de făcut în continuare. Detalii: {reason}"
@@ -1786,7 +1786,7 @@
         "step": {
           "init": {
             "title": "Remediază eroarea panoului",
-            "description": "Această reparație afectează actualizările aplicației pe {panel}, așa că, dacă panoul funcționează cum te aștepți, poți aștepta până când vrei să faci actualizarea.\n\n1. Dacă secțiunea Reparații îți cere și să permiți actualizările pe acest panou, fă mai întâi acest lucru.\n2. Urmează [pașii pentru restabilirea actualizărilor pe acest panou]({recovery_url}), care explică dacă trebuie să continui în Home Assistant sau să conectezi panoul prin USB.\n3. Această reparație dispare când panoul poate primi din nou actualizări. După ce dispare, revino la secțiunea Actualizări din Home Assistant.\n\n[Află mai multe]({learn_more_url})",
+            "description": "Această reparație afectează actualizările aplicației pe {panel}, așa că, dacă panoul funcționează cum te aștepți, poți aștepta până când vrei să faci actualizarea.\n\n1. Dacă secțiunea „Reparații” sau „Remedieri” îți cere și să permiți actualizările pe acest panou, fă mai întâi acest lucru.\n2. Urmează [pașii pentru restabilirea actualizărilor pe acest panou]({recovery_url}), care explică dacă trebuie să continui în Home Assistant sau să conectezi panoul prin USB.\n3. Această reparație dispare când panoul poate primi din nou actualizări. După ce dispare, revino la secțiunea Actualizări din Home Assistant.\n\n[Află mai multe]({learn_more_url})",
             "menu_options": {
               "support": "Întreabă dezvoltatorul",
               "ignore": "Ignoră"
@@ -1906,7 +1906,7 @@
           },
           "retry_error": {
             "title": "Reîncercarea pe {panel} nu s-a finalizat",
-            "description": "Noua încercare nu s-a putut finaliza, așa că eroarea și raportul aferent rămân în secțiunea Reparații.{retry_guidance}\n\nPentru remediere:\n1. Urmează [pașii de recuperare]({repair_url}).\n2. Selectează **Trimite**, apoi **Întreabă dezvoltatorul** și **Manual** pentru a afla cauza înainte de a încerca din nou.\n\n[Află mai multe]({learn_more_url})"
+            "description": "Noua încercare nu s-a putut finaliza, așa că eroarea și raportul aferent rămân în secțiunea „Reparații” sau „Remedieri”.{retry_guidance}\n\nPentru remediere:\n1. Urmează [pașii de recuperare]({repair_url}).\n2. Selectează **Trimite**, apoi **Întreabă dezvoltatorul** și **Manual** pentru a afla cauza înainte de a încerca din nou.\n\n[Află mai multe]({learn_more_url})"
           }
         },
         "progress": {
@@ -1967,7 +1967,7 @@
           },
           "retry_error": {
             "title": "Reîncercarea pe {panel} nu s-a finalizat",
-            "description": "Noua încercare nu s-a putut finaliza, așa că eroarea și raportul aferent rămân în secțiunea Reparații.{retry_guidance}\n\nPentru remediere:\n1. Urmează [pașii de recuperare]({repair_url}).\n2. Selectează **Trimite**, apoi **Întreabă dezvoltatorul** și **Manual** pentru a afla cauza înainte de a încerca din nou.\n\n[Află mai multe]({learn_more_url})"
+            "description": "Noua încercare nu s-a putut finaliza, așa că eroarea și raportul aferent rămân în secțiunea „Reparații” sau „Remedieri”.{retry_guidance}\n\nPentru remediere:\n1. Urmează [pașii de recuperare]({repair_url}).\n2. Selectează **Trimite**, apoi **Întreabă dezvoltatorul** și **Manual** pentru a afla cauza înainte de a încerca din nou.\n\n[Află mai multe]({learn_more_url})"
           }
         },
         "progress": {
@@ -2028,7 +2028,7 @@
           },
           "retry_error": {
             "title": "Reîncercarea pe {panel} nu s-a finalizat",
-            "description": "Noua încercare nu s-a putut finaliza, așa că eroarea și raportul aferent rămân în secțiunea Reparații.{retry_guidance}\n\nPentru remediere:\n1. Urmează [pașii de recuperare]({repair_url}).\n2. Selectează **Trimite**, apoi **Întreabă dezvoltatorul** și **Manual** pentru a afla cauza înainte de a încerca din nou.\n\n[Află mai multe]({learn_more_url})"
+            "description": "Noua încercare nu s-a putut finaliza, așa că eroarea și raportul aferent rămân în secțiunea „Reparații” sau „Remedieri”.{retry_guidance}\n\nPentru remediere:\n1. Urmează [pașii de recuperare]({repair_url}).\n2. Selectează **Trimite**, apoi **Întreabă dezvoltatorul** și **Manual** pentru a afla cauza înainte de a încerca din nou.\n\n[Află mai multe]({learn_more_url})"
           }
         },
         "progress": {
@@ -2089,7 +2089,7 @@
           },
           "retry_error": {
             "title": "Reîncercarea pe {panel} nu s-a finalizat",
-            "description": "Noua încercare nu s-a putut finaliza, așa că eroarea și raportul aferent rămân în secțiunea Reparații.{retry_guidance}\n\nPentru remediere:\n1. Urmează [pașii de recuperare]({repair_url}).\n2. Selectează **Trimite**, apoi **Întreabă dezvoltatorul** și **Manual** pentru a afla cauza înainte de a încerca din nou.\n\n[Află mai multe]({learn_more_url})"
+            "description": "Noua încercare nu s-a putut finaliza, așa că eroarea și raportul aferent rămân în secțiunea „Reparații” sau „Remedieri”.{retry_guidance}\n\nPentru remediere:\n1. Urmează [pașii de recuperare]({repair_url}).\n2. Selectează **Trimite**, apoi **Întreabă dezvoltatorul** și **Manual** pentru a afla cauza înainte de a încerca din nou.\n\n[Află mai multe]({learn_more_url})"
           }
         },
         "progress": {
@@ -2150,7 +2150,7 @@
           },
           "retry_error": {
             "title": "Reîncercarea pe {panel} nu s-a finalizat",
-            "description": "Noua încercare nu s-a putut finaliza, așa că eroarea și raportul aferent rămân în secțiunea Reparații.{retry_guidance}\n\nPentru remediere:\n1. Urmează [pașii de recuperare]({repair_url}).\n2. Selectează **Trimite**, apoi **Întreabă dezvoltatorul** și **Manual** pentru a afla cauza înainte de a încerca din nou.\n\n[Află mai multe]({learn_more_url})"
+            "description": "Noua încercare nu s-a putut finaliza, așa că eroarea și raportul aferent rămân în secțiunea „Reparații” sau „Remedieri”.{retry_guidance}\n\nPentru remediere:\n1. Urmează [pașii de recuperare]({repair_url}).\n2. Selectează **Trimite**, apoi **Întreabă dezvoltatorul** și **Manual** pentru a afla cauza înainte de a încerca din nou.\n\n[Află mai multe]({learn_more_url})"
           }
         },
         "progress": {
@@ -2211,7 +2211,7 @@
           },
           "retry_error": {
             "title": "Reîncercarea pe {panel} nu s-a finalizat",
-            "description": "Noua încercare nu s-a putut finaliza, așa că eroarea și raportul aferent rămân în secțiunea Reparații.{retry_guidance}\n\nPentru remediere:\n1. Urmează [pașii de recuperare]({repair_url}).\n2. Selectează **Trimite**, apoi **Întreabă dezvoltatorul** și **Manual** pentru a afla cauza înainte de a încerca din nou.\n\n[Află mai multe]({learn_more_url})"
+            "description": "Noua încercare nu s-a putut finaliza, așa că eroarea și raportul aferent rămân în secțiunea „Reparații” sau „Remedieri”.{retry_guidance}\n\nPentru remediere:\n1. Urmează [pașii de recuperare]({repair_url}).\n2. Selectează **Trimite**, apoi **Întreabă dezvoltatorul** și **Manual** pentru a afla cauza înainte de a încerca din nou.\n\n[Află mai multe]({learn_more_url})"
           }
         },
         "progress": {
@@ -2272,7 +2272,7 @@
           },
           "retry_error": {
             "title": "Reîncercarea pe {panel} nu s-a finalizat",
-            "description": "Noua încercare nu s-a putut finaliza, așa că eroarea și raportul aferent rămân în secțiunea Reparații.{retry_guidance}\n\nPentru remediere:\n1. Urmează [pașii de recuperare]({repair_url}).\n2. Selectează **Trimite**, apoi **Întreabă dezvoltatorul** și **Manual** pentru a afla cauza înainte de a încerca din nou.\n\n[Află mai multe]({learn_more_url})"
+            "description": "Noua încercare nu s-a putut finaliza, așa că eroarea și raportul aferent rămân în secțiunea „Reparații” sau „Remedieri”.{retry_guidance}\n\nPentru remediere:\n1. Urmează [pașii de recuperare]({repair_url}).\n2. Selectează **Trimite**, apoi **Întreabă dezvoltatorul** și **Manual** pentru a afla cauza înainte de a încerca din nou.\n\n[Află mai multe]({learn_more_url})"
           }
         },
         "progress": {
@@ -2333,7 +2333,7 @@
           },
           "retry_error": {
             "title": "Reîncercarea pe {panel} nu s-a finalizat",
-            "description": "Noua încercare nu s-a putut finaliza, așa că eroarea și raportul aferent rămân în secțiunea Reparații.{retry_guidance}\n\nPentru remediere:\n1. Urmează [pașii de recuperare]({repair_url}).\n2. Selectează **Trimite**, apoi **Întreabă dezvoltatorul** și **Manual** pentru a afla cauza înainte de a încerca din nou.\n\n[Află mai multe]({learn_more_url})"
+            "description": "Noua încercare nu s-a putut finaliza, așa că eroarea și raportul aferent rămân în secțiunea „Reparații” sau „Remedieri”.{retry_guidance}\n\nPentru remediere:\n1. Urmează [pașii de recuperare]({repair_url}).\n2. Selectează **Trimite**, apoi **Întreabă dezvoltatorul** și **Manual** pentru a afla cauza înainte de a încerca din nou.\n\n[Află mai multe]({learn_more_url})"
           }
         },
         "progress": {
@@ -2394,7 +2394,7 @@
           },
           "retry_error": {
             "title": "Reîncercarea pe {panel} nu s-a finalizat",
-            "description": "Noua încercare nu s-a putut finaliza, așa că eroarea și raportul aferent rămân în secțiunea Reparații.{retry_guidance}\n\nPentru remediere:\n1. Urmează [pașii de recuperare]({repair_url}).\n2. Selectează **Trimite**, apoi **Întreabă dezvoltatorul** și **Manual** pentru a afla cauza înainte de a încerca din nou.\n\n[Află mai multe]({learn_more_url})"
+            "description": "Noua încercare nu s-a putut finaliza, așa că eroarea și raportul aferent rămân în secțiunea „Reparații” sau „Remedieri”.{retry_guidance}\n\nPentru remediere:\n1. Urmează [pașii de recuperare]({repair_url}).\n2. Selectează **Trimite**, apoi **Întreabă dezvoltatorul** și **Manual** pentru a afla cauza înainte de a încerca din nou.\n\n[Află mai multe]({learn_more_url})"
           }
         },
         "progress": {
@@ -2466,7 +2466,7 @@
           },
           "retry_error": {
             "title": "Reîncercarea pe {panel} nu s-a finalizat",
-            "description": "Noua încercare nu s-a putut finaliza, așa că eroarea și raportul aferent rămân în secțiunea Reparații.{retry_guidance}\n\nPentru remediere:\n1. Urmează [pașii de recuperare]({repair_url}).\n2. Selectează **Trimite**, apoi **Întreabă dezvoltatorul** și **Manual** pentru a afla cauza înainte de a încerca din nou.\n\n[Află mai multe]({learn_more_url})"
+            "description": "Noua încercare nu s-a putut finaliza, așa că eroarea și raportul aferent rămân în secțiunea „Reparații” sau „Remedieri”.{retry_guidance}\n\nPentru remediere:\n1. Urmează [pașii de recuperare]({repair_url}).\n2. Selectează **Trimite**, apoi **Întreabă dezvoltatorul** și **Manual** pentru a afla cauza înainte de a încerca din nou.\n\n[Află mai multe]({learn_more_url})"
           },
           "authorize_adb": {
             "title": "Permite actualizările",
@@ -2557,7 +2557,7 @@
           },
           "retry_error": {
             "title": "Reîncercarea pe {panel} nu s-a finalizat",
-            "description": "Noua încercare nu s-a putut finaliza, așa că eroarea și raportul aferent rămân în secțiunea Reparații.{retry_guidance}\n\nPentru remediere:\n1. Urmează [pașii de recuperare]({repair_url}).\n2. Selectează **Trimite**, apoi **Întreabă dezvoltatorul** și **Manual** pentru a afla cauza înainte de a încerca din nou.\n\n[Află mai multe]({learn_more_url})"
+            "description": "Noua încercare nu s-a putut finaliza, așa că eroarea și raportul aferent rămân în secțiunea „Reparații” sau „Remedieri”.{retry_guidance}\n\nPentru remediere:\n1. Urmează [pașii de recuperare]({repair_url}).\n2. Selectează **Trimite**, apoi **Întreabă dezvoltatorul** și **Manual** pentru a afla cauza înainte de a încerca din nou.\n\n[Află mai multe]({learn_more_url})"
           },
           "authorize_adb": {
             "title": "Permite actualizările",
@@ -2670,7 +2670,7 @@
           },
           "retry_error": {
             "title": "Reîncercarea pe {panel} nu s-a finalizat",
-            "description": "Noua încercare nu s-a putut finaliza, așa că eroarea și raportul aferent rămân în secțiunea Reparații.{retry_guidance}\n\nPentru remediere:\n1. Urmează [pașii de recuperare]({repair_url}).\n2. Selectează **Trimite**, apoi **Întreabă dezvoltatorul** și **Manual** pentru a afla cauza înainte de a încerca din nou.\n\n[Află mai multe]({learn_more_url})"
+            "description": "Noua încercare nu s-a putut finaliza, așa că eroarea și raportul aferent rămân în secțiunea „Reparații” sau „Remedieri”.{retry_guidance}\n\nPentru remediere:\n1. Urmează [pașii de recuperare]({repair_url}).\n2. Selectează **Trimite**, apoi **Întreabă dezvoltatorul** și **Manual** pentru a afla cauza înainte de a încerca din nou.\n\n[Află mai multe]({learn_more_url})"
           },
           "authorize_adb": {
             "title": "Permite actualizările",
@@ -2772,7 +2772,7 @@
           },
           "retry_error": {
             "title": "Reîncercarea pe {panel} nu s-a finalizat",
-            "description": "Noua încercare nu s-a putut finaliza, așa că eroarea și raportul aferent rămân în secțiunea Reparații.{retry_guidance}\n\nPentru remediere:\n1. Urmează [pașii de recuperare]({repair_url}).\n2. Selectează **Trimite**, apoi **Întreabă dezvoltatorul** și **Manual** pentru a afla cauza înainte de a încerca din nou.\n\n[Află mai multe]({learn_more_url})"
+            "description": "Noua încercare nu s-a putut finaliza, așa că eroarea și raportul aferent rămân în secțiunea „Reparații” sau „Remedieri”.{retry_guidance}\n\nPentru remediere:\n1. Urmează [pașii de recuperare]({repair_url}).\n2. Selectează **Trimite**, apoi **Întreabă dezvoltatorul** și **Manual** pentru a afla cauza înainte de a încerca din nou.\n\n[Află mai multe]({learn_more_url})"
           },
           "authorize_adb": {
             "title": "Permite actualizările",
@@ -2873,7 +2873,7 @@
           },
           "retry_error": {
             "title": "Reîncercarea pe {panel} nu s-a finalizat",
-            "description": "Noua încercare nu s-a putut finaliza, așa că eroarea și raportul aferent rămân în secțiunea Reparații.{retry_guidance}\n\nPentru remediere:\n1. Urmează [pașii de recuperare]({repair_url}).\n2. Selectează **Trimite**, apoi **Întreabă dezvoltatorul** și **Manual** pentru a afla cauza înainte de a încerca din nou.\n\n[Află mai multe]({learn_more_url})"
+            "description": "Noua încercare nu s-a putut finaliza, așa că eroarea și raportul aferent rămân în secțiunea „Reparații” sau „Remedieri”.{retry_guidance}\n\nPentru remediere:\n1. Urmează [pașii de recuperare]({repair_url}).\n2. Selectează **Trimite**, apoi **Întreabă dezvoltatorul** și **Manual** pentru a afla cauza înainte de a încerca din nou.\n\n[Află mai multe]({learn_more_url})"
           }
         },
         "progress": {
@@ -3032,7 +3032,7 @@
         "step": {
           "init": {
             "title": "Verifică adresa de rețea a panoului",
-            "description": "Dacă tabloul de bord de pe perete încă funcționează, îl poți lăsa să ruleze până când ai nevoie de comenzile pentru {panel} în Home Assistant.\n\nHome Assistant a suspendat aceste comenzi deoarece nu a putut confirma că dispozitivul care răspunde la adresa {address} este acest panou.\n\n1. Verifică adresa de rețea actuală a panoului în lista dispozitivelor conectate la router și compar-o cu {address}.\n2. Dacă adresa s-a schimbat sau dacă panoul a fost resetat ori înlocuit, [deschide lista dispozitivelor Panel Assistant]({integration_url}) și adaugă din nou panoul la adresa actuală.\n3. Dacă adresa este aceeași și această problemă persistă în secțiunea Reparații, folosește opțiunea „Întreabă dezvoltatorul”.\n\n[Află mai multe]({learn_more_url})",
+            "description": "Dacă tabloul de bord de pe perete încă funcționează, îl poți lăsa să ruleze până când ai nevoie de comenzile pentru {panel} în Home Assistant.\n\nHome Assistant a suspendat aceste comenzi deoarece nu a putut confirma că dispozitivul care răspunde la adresa {address} este acest panou.\n\n1. Verifică adresa de rețea actuală a panoului în lista dispozitivelor conectate la router și compar-o cu {address}.\n2. Dacă adresa s-a schimbat sau dacă panoul a fost resetat ori înlocuit, [deschide lista dispozitivelor Panel Assistant]({integration_url}) și adaugă din nou panoul la adresa actuală.\n3. Dacă adresa este aceeași și această problemă persistă în secțiunea „Reparații” sau „Remedieri”, folosește opțiunea „Întreabă dezvoltatorul”.\n\n[Află mai multe]({learn_more_url})",
             "menu_options": {
               "support": "Întreabă dezvoltatorul",
               "ignore": "Ignoră"
@@ -3218,7 +3218,7 @@
           },
           "retry_error": {
             "title": "Reîncercarea pe {panel} nu s-a finalizat",
-            "description": "Noua încercare nu s-a putut finaliza, așa că eroarea și raportul aferent rămân în secțiunea Reparații.{retry_guidance}\n\nPentru remediere:\n1. Urmează [pașii de recuperare]({repair_url}).\n2. Selectează **Trimite**, apoi **Întreabă dezvoltatorul** și **Manual** pentru a afla cauza înainte de a încerca din nou.\n\n[Află mai multe]({learn_more_url})"
+            "description": "Noua încercare nu s-a putut finaliza, așa că eroarea și raportul aferent rămân în secțiunea „Reparații” sau „Remedieri”.{retry_guidance}\n\nPentru remediere:\n1. Urmează [pașii de recuperare]({repair_url}).\n2. Selectează **Trimite**, apoi **Întreabă dezvoltatorul** și **Manual** pentru a afla cauza înainte de a încerca din nou.\n\n[Află mai multe]({learn_more_url})"
           },
           "authorize_adb": {
             "title": "Permite actualizările",
@@ -3343,7 +3343,7 @@
     },
     "another_home_assistant": {
       "title": "{panel} este autentificat la altă instanță Home Assistant",
-      "description": "Comenzile pentru {panel} nu sunt disponibile aici cât timp panoul este autentificat pe un alt server Home Assistant. Poți lăsa panoul așa cum este dacă vrei să folosești în continuare acel server.\n\n1. Pe ecranul panoului, deschide **Configurare**, apoi **Conexiune Home Assistant**.\n2. Dacă vrei să folosești panoul aici, introdu adresa pe care o folosești pentru a deschide această instanță Home Assistant și salvează.\n3. Reconectează-te și autentifică-te cu contul pe care vrei să îl folosească panoul. Dacă panoul trebuie să rămână pe serverul actual, lasă setările neschimbate și ignoră această problemă din secțiunea Reparații.\n\n[Află mai multe]({learn_more_url})"
+      "description": "Comenzile pentru {panel} nu sunt disponibile aici cât timp panoul este autentificat pe un alt server Home Assistant. Poți lăsa panoul așa cum este dacă vrei să folosești în continuare acel server.\n\n1. Pe ecranul panoului, deschide **Configurare**, apoi **Conexiune Home Assistant**.\n2. Dacă vrei să folosești panoul aici, introdu adresa pe care o folosești pentru a deschide această instanță Home Assistant și salvează.\n3. Reconectează-te și autentifică-te cu contul pe care vrei să îl folosească panoul. Dacă panoul trebuie să rămână pe serverul actual, lasă setările neschimbate și ignoră această problemă din secțiunea „Reparații” sau „Remedieri”.\n\n[Află mai multe]({learn_more_url})"
     },
     "remove_from_panel": {
       "title": "Confirmă eliminarea Panel Assistant de pe {panel}",
@@ -3426,12 +3426,12 @@
           "removal_adb_lease_switch_now": "Nu s-a eliminat nimic. Aplicația de pe panou a răspuns, dar Android Debug Bridge este dezactivat pe acest panou, iar panoul nu se poate conecta la Home Assistant. Pentru a reactiva depanarea, activează „ADB prin rețea” în setările Panel Assistant de pe panou, la „Sistem” (o setare avansată). Panoul permite acum această acțiune. Dacă opțiunea „Menține ADB dezactivat” este activată acolo, această acțiune o dezactivează. Apoi încearcă din nou. Sau permite panoului să se conecteze din nou la Home Assistant (prin portul propriu al Home Assistant), apoi încearcă din nou. Nu mai trebuie să faci nimic altceva.",
           "removal_adb_lease_switch": "Nu s-a eliminat nimic. Aplicația de pe panou a răspuns, dar panoul nu se poate conecta la Home Assistant, iar Android Debug Bridge este dezactivat. Pentru a remedia problema, repornește panoul, deblochează-l dacă are activată blocarea ecranului, așteaptă să pornească, apoi încearcă din nou. Dacă preferi să nu îl repornești, așteaptă câteva minute (aproximativ {minutes}), activează „ADB prin rețea” în setările Panel Assistant de pe panou, la „Sistem” (o setare avansată), apoi încearcă din nou.",
           "removal_adb_authorization": "Panoul nu a autorizat această instanță Home Assistant să folosească Android Debug Bridge. Nu s-a eliminat nimic. Alege mai întâi Permite actualizările, apoi încearcă din nou.",
-          "removal_panel_changed": "Home Assistant nu a putut confirma că dispozitivul de la această adresă este în continuare acest panou. Nu s-a eliminat nimic. În lista dispozitivelor conectate la router, verifică dacă panoul mai are adresa afișată în Panel Assistant. Dacă adresa s-a schimbat, adaugă din nou panoul la adresa actuală, apoi încearcă din nou. Dacă adresa este aceeași, selectează Întreabă dezvoltatorul în această intrare din secțiunea Reparații.",
+          "removal_panel_changed": "Home Assistant nu a putut confirma că dispozitivul de la această adresă este în continuare acest panou. Nu s-a eliminat nimic. În lista dispozitivelor conectate la router, verifică dacă panoul mai are adresa afișată în Panel Assistant. Dacă adresa s-a schimbat, adaugă din nou panoul la adresa actuală, apoi încearcă din nou. Dacă adresa este aceeași, selectează Întreabă dezvoltatorul în această intrare din secțiunea „Reparații” sau „Remedieri”.",
           "removal_approval_required": "Acest panou cere aprobare pentru a reda ecranul de pornire. Nu s-a schimbat nimic, iar Panel Assistant este încă instalat. Aprobă solicitarea pe panou, apoi alege din nou Trimite.",
           "removal_no_replacement_home": "Panoul nu a putut atribui ecranul de pornire altui lansator de aplicații: nu are nicio altă aplicație pentru ecranul de pornire, așa că poate afișa doar Panel Assistant. Nu s-a eliminat nimic, iar panoul funcționează în continuare. Instalează un lansator de aplicații sau reactivează-l pe cel al producătorului, apoi încearcă din nou.",
           "removal_original_home_missing": "Panoul nu a putut restabili ecranul de pornire anterior: {launcher}, lansatorul de aplicații folosit înainte de Panel Assistant, nu mai este instalat sau este dezactivat. Nu s-a eliminat nimic, iar panoul funcționează în continuare. Reinstalează {launcher} sau reactivează-l, apoi încearcă din nou.",
           "removal_original_home_missing_unnamed": "Panoul nu a putut restabili ecranul de pornire anterior: lansatorul de aplicații folosit înainte de Panel Assistant nu mai este instalat sau este dezactivat. Nu s-a eliminat nimic, iar panoul funcționează în continuare. Reinstalează acel lansator de aplicații sau reactivează-l, apoi încearcă din nou.",
-          "removal_ownership_unreadable": "Panoul nu a putut citi lista în care a înregistrat aplicațiile producătorului pe care le-a dezactivat. Nu s-a eliminat nimic. Repornește panoul, deblochează-l dacă blocarea ecranului este activată, așteaptă să pornească, apoi încearcă din nou. Dacă mesajul reapare, selectează Întreabă dezvoltatorul în această intrare din secțiunea Reparații.",
+          "removal_ownership_unreadable": "Panoul nu a putut citi lista în care a înregistrat aplicațiile producătorului pe care le-a dezactivat. Nu s-a eliminat nimic. Repornește panoul, deblochează-l dacă blocarea ecranului este activată, așteaptă să pornească, apoi încearcă din nou. Dacă mesajul reapare, selectează Întreabă dezvoltatorul în această intrare din secțiunea „Reparații” sau „Remedieri”.",
           "removal_package_state_unknown": "Panoul nu a putut afla ce aplicații sunt instalate sau care dintre ele afișează ecranul de pornire. Nu s-a eliminat nimic. Încearcă din nou peste câteva clipe.",
           "removal_home_not_handed": "Panoul nu a confirmat că o altă aplicație a preluat controlul asupra ecranului de pornire, așa că Panel Assistant nu a fost eliminat. Încearcă din nou. Dacă mesajul reapare, deschide setările Android pe panou, verifică dacă un alt lansator este activat și setat ca aplicație pentru ecranul de pornire, apoi încearcă din nou.",
           "removal_brightness_not_restored": "Panoul nu a putut restabili setările de luminozitate pe care le avea înainte de instalarea Panel Assistant, așa că Panel Assistant nu a fost eliminat. Încearcă din nou. Dacă mesajul reapare, repornește panoul, deblochează-l dacă are activată blocarea ecranului, apoi încearcă din nou.",
@@ -3535,7 +3535,7 @@
         },
         "abort": {
           "restart_unavailable": "Home Assistant nu a repornit {panel}. Îl poate reporni doar când panoul este conectat și raportează că blocarea ecranului nu este activată.\n\nPentru a remedia problema:\n1. Repornește manual {panel} când este cineva lângă el pentru a-l debloca, dacă este nevoie.\n\n[Află mai multe]({learn_more_url})",
-          "root_unreadable": "Home Assistant nu a putut verifica accesul root pe {panel}, așa că nu a repornit panoul.\n\nPentru a remedia problema:\n1. Verifică dacă {panel} este alimentat cu energie și conectat la Home Assistant.\n2. Redeschide această intrare din secțiunea Reparații. Dacă problema se repetă, selectează **Întreabă dezvoltatorul**.\n\n[Află mai multe]({learn_more_url})",
+          "root_unreadable": "Home Assistant nu a putut verifica accesul root pe {panel}, așa că nu a repornit panoul.\n\nPentru a remedia problema:\n1. Verifică dacă {panel} este alimentat cu energie și conectat la Home Assistant.\n2. Redeschide această intrare din secțiunea „Reparații” sau „Remedieri”. Dacă problema se repetă, selectează **Întreabă dezvoltatorul**.\n\n[Află mai multe]({learn_more_url})",
           "panel_busy": "O altă operațiune folosește {panel}, așa că Home Assistant nu a repornit panoul.\n\nPentru a remedia problema:\n1. Așteaptă să se încheie operațiunea.\n2. Redeschide această remediere.\n\n[Află mai multe]({learn_more_url})",
           "restart_failed": "Home Assistant nu a putut confirma că {panel} a repornit.\n\nPentru a remedia problema:\n1. Verifică dacă {panel} a repornit. Dacă da, așteaptă să se reconecteze la Home Assistant.\n2. Dacă nu, repornește panoul manual.\n\n[Află mai multe]({learn_more_url})",
           "entry_removed": "Acest panou nu mai este configurat în Home Assistant.\n\nPentru a remedia problema:\n1. [Deschide lista de dispozitive Panel Assistant](/config/integrations/integration/panel_assistant) dacă vrei să adaugi din nou panoul.\n2. În caz contrar, închide această casetă de dialog.\n\n[Află mai multe]({learn_more_url})",
@@ -3553,7 +3553,7 @@
         "step": {
           "init": {
             "title": "Finalizează configurarea panoului",
-            "description": "Dacă tabloul de bord de pe {panel} funcționează, poți amâna configurarea până când ai nevoie de una dintre funcțiile rămase de configurat.\n\n1. Citește [ghidul pentru secțiunea Reparații]({learn_more_url}).\n2. Pentru a încerca din nou, alege opțiunea de finalizare a configurării acum. Pentru a lăsa panoul așa cum este, alege să oprești mementourile de configurare. Dacă le oprești, este posibil ca Panel Assistant să nu poată în continuare să servească drept ecran de pornire sau să blocheze ecranul, iar modificările de configurare specifice acestui model să rămână neaplicate. Acțiunile de configurare deja trimise pot avea totuși efect. La următoarea instalare sau actualizare, pasul de configurare se va executa din nou.\n\n[Află mai multe]({learn_more_url})",
+            "description": "Dacă tabloul de bord de pe {panel} funcționează, poți amâna configurarea până când ai nevoie de una dintre funcțiile rămase de configurat.\n\n1. Citește [ghidul pentru secțiunea „Reparații” sau „Remedieri”]({learn_more_url}).\n2. Pentru a încerca din nou, alege opțiunea de finalizare a configurării acum. Pentru a lăsa panoul așa cum este, alege să oprești mementourile de configurare. Dacă le oprești, este posibil ca Panel Assistant să nu poată în continuare să servească drept ecran de pornire sau să blocheze ecranul, iar modificările de configurare specifice acestui model să rămână neaplicate. Acțiunile de configurare deja trimise pot avea totuși efect. La următoarea instalare sau actualizare, pasul de configurare se va executa din nou.\n\n[Află mai multe]({learn_more_url})",
             "menu_options": {
               "confirm_setup": "Finalizează configurarea acum",
               "stop_asking": "Nu mai întreba",
@@ -3672,7 +3672,7 @@
     },
     "sign_in_refused": {
       "title": "Home Assistant a refuzat autentificarea panoului {panel}",
-      "description": "Tabloul de bord de pe {panel} nu se poate autentifica, așa că autentifică din nou panoul înainte să ai nevoie de el.\n\nHome Assistant nu mai acceptă sesiunea de autentificare salvată pe acest panou. Acest lucru se întâmplă când sesiunea a fost eliminată din cont sau când pe panou au fost restaurate setări mai vechi.\n\n1. Autentifică panoul cu contul Home Assistant pe care vrei să îl folosească, urmând pașii de pe ecranul panoului.\n2. Această alertă din secțiunea Reparații dispare când Home Assistant acceptă noua autentificare.\n\n[Află mai multe]({learn_more_url})"
+      "description": "Tabloul de bord de pe {panel} nu se poate autentifica, așa că autentifică din nou panoul înainte să ai nevoie de el.\n\nHome Assistant nu mai acceptă sesiunea de autentificare salvată pe acest panou. Acest lucru se întâmplă când sesiunea a fost eliminată din cont sau când pe panou au fost restaurate setări mai vechi.\n\n1. Autentifică panoul cu contul Home Assistant pe care vrei să îl folosească, urmând pașii de pe ecranul panoului.\n2. Această alertă din secțiunea „Reparații” sau „Remedieri” dispare când Home Assistant acceptă noua autentificare.\n\n[Află mai multe]({learn_more_url})"
     },
     "not_signed_in": {
       "title": "{panel} nu s-a conectat încă la Home Assistant",
@@ -3723,7 +3723,7 @@
         "step": {
           "init": {
             "title": "Remediază eroarea panoului",
-            "description": "Comenzile și pagina din bara laterală pentru {panel} nu sunt disponibile în Home Assistant, așa că remediază conexiunea înainte să ai nevoie de aceste funcții.\n\nPanoul este autentificat și încearcă să se conecteze la {home_assistant}. O nouă autentificare nu va ajuta.\n\n1. Asigură-te că panoul este conectat la rețeaua obișnuită prin Wi-Fi sau cablu. Dacă {home_assistant} nu este adresa corectă pentru această instanță Home Assistant, deschide **Configurare** pe ecranul panoului și schimbă adresa.\n2. Dacă între panou și Home Assistant există un firewall sau o rețea separată, permite panoului să se conecteze la {host} pe portul TCP {port}.\n3. Așteaptă să se conecteze panoul. Această alertă din secțiunea Reparații va dispărea apoi.\n\n[Află mai multe]({learn_more_url})",
+            "description": "Comenzile și pagina din bara laterală pentru {panel} nu sunt disponibile în Home Assistant, așa că remediază conexiunea înainte să ai nevoie de aceste funcții.\n\nPanoul este autentificat și încearcă să se conecteze la {home_assistant}. O nouă autentificare nu va ajuta.\n\n1. Asigură-te că panoul este conectat la rețeaua obișnuită prin Wi-Fi sau cablu. Dacă {home_assistant} nu este adresa corectă pentru această instanță Home Assistant, deschide **Configurare** pe ecranul panoului și schimbă adresa.\n2. Dacă între panou și Home Assistant există un firewall sau o rețea separată, permite panoului să se conecteze la {host} pe portul TCP {port}.\n3. Așteaptă să se conecteze panoul. Această alertă din secțiunea „Reparații” sau „Remedieri” va dispărea apoi.\n\n[Află mai multe]({learn_more_url})",
             "menu_options": {
               "support": "Întreabă dezvoltatorul",
               "ignore": "Ignoră"
@@ -3762,7 +3762,7 @@
     },
     "tls_1_3_app_update_required": {
       "title": "{panel} are nevoie de o actualizare a aplicației pentru a se conecta la Home Assistant",
-      "description": "Comenzile și pagina din bara laterală pentru {panel} nu sunt disponibile în Home Assistant până la actualizarea aplicației de pe panou.\n\n{panel} rulează Android 8 sau 9 și nu se poate conecta la {home_assistant}, care necesită TLS 1.3.\n\n1. În Home Assistant, deschide meniul **Configurare** al acestui panou și alege **Întreabă dezvoltatorul** pentru ajutor cu această actualizare.\n2. Așteaptă ca panoul actualizat să se reconecteze. Această alertă din secțiunea Reparații va dispărea apoi.\n\n[Află mai multe]({learn_more_url})"
+      "description": "Comenzile și pagina din bara laterală pentru {panel} nu sunt disponibile în Home Assistant până la actualizarea aplicației de pe panou.\n\n{panel} rulează Android 8 sau 9 și nu se poate conecta la {home_assistant}, care necesită TLS 1.3.\n\n1. În Home Assistant, deschide meniul **Configurare** al acestui panou și alege **Întreabă dezvoltatorul** pentru ajutor cu această actualizare.\n2. Așteaptă ca panoul actualizat să se reconecteze. Această alertă din secțiunea „Reparații” sau „Remedieri” va dispărea apoi.\n\n[Află mai multe]({learn_more_url})"
     },
     "ha_certificate_untrusted": {
       "title": "{panel} nu consideră de încredere certificatul Home Assistant",
@@ -3770,11 +3770,11 @@
     },
     "ha_certificate_untrusted_owner": {
       "title": "{panel} nu consideră de încredere certificatul Home Assistant",
-      "description": "Până la remedierea problemei, comenzile și pagina din bara laterală pentru {panel} nu sunt disponibile în Home Assistant, iar tabloul de bord al panoului s-ar putea să nu se încarce.\n\nPanoul este autentificat, dar nu poate verifica certificatul pentru conexiunea securizată la Home Assistant. Panel Assistant nu a putut remedia automat problema.\n\n1. Verifică dacă data și ora panoului sunt corecte, dacă aplicația este la zi, dacă adresa Home Assistant din **Configurare** de pe ecranul panoului este corectă și dacă certificatul este încă valabil.\n2. Dacă certificatul este furnizat de un proxy invers, configurează-l să folosească un certificat în care panoul are deja încredere.\n3. Această alertă din secțiunea Reparații dispare când panoul se reconectează. Dacă alerta nu dispare, alege **Întreabă dezvoltatorul** din meniul **Configurare** al acestui panou.\n\n[Află mai multe]({learn_more_url})"
+      "description": "Până la remedierea problemei, comenzile și pagina din bara laterală pentru {panel} nu sunt disponibile în Home Assistant, iar tabloul de bord al panoului s-ar putea să nu se încarce.\n\nPanoul este autentificat, dar nu poate verifica certificatul pentru conexiunea securizată la Home Assistant. Panel Assistant nu a putut remedia automat problema.\n\n1. Verifică dacă data și ora panoului sunt corecte, dacă aplicația este la zi, dacă adresa Home Assistant din **Configurare** de pe ecranul panoului este corectă și dacă certificatul este încă valabil.\n2. Dacă certificatul este furnizat de un proxy invers, configurează-l să folosească un certificat în care panoul are deja încredere.\n3. Această alertă din secțiunea „Reparații” sau „Remedieri” dispare când panoul se reconectează. Dacă alerta nu dispare, alege **Întreabă dezvoltatorul** din meniul **Configurare** al acestui panou.\n\n[Află mai multe]({learn_more_url})"
     },
     "remove_previous_apps": {
       "title": "Elimină aplicațiile din configurația anterioară a panoului {panel}",
-      "description": "Poți folosi în continuare Panel Assistant pe {panel} și poți elimina aplicațiile din configurația anterioară când dorești.\n\nPe {panel} mai sunt instalate aplicații din configurația folosită înainte de Panel Assistant: {apps}. Dacă una dintre ele servea drept ecran de pornire al panoului, păstreaz-o dacă ai putea dori să elimini Panel Assistant mai târziu. Vei avea nevoie de ea pentru eliminare.\n\nPentru a elimina aplicațiile:\n1. Deschide [pagina Instalare]({panel_install}) a panoului și dezinstalează de acolo fiecare aplicație. Panoul îți cere confirmarea pentru fiecare în parte. Panel Assistant rămâne instalat.\n2. Această alertă din secțiunea Reparații dispare la următoarea conectare a panoului la Home Assistant.\n\nPentru a păstra aplicațiile, ignoră această alertă din secțiunea Reparații."
+      "description": "Poți folosi în continuare Panel Assistant pe {panel} și poți elimina aplicațiile din configurația anterioară când dorești.\n\nPe {panel} mai sunt instalate aplicații din configurația folosită înainte de Panel Assistant: {apps}. Dacă una dintre ele servea drept ecran de pornire al panoului, păstreaz-o dacă ai putea dori să elimini Panel Assistant mai târziu. Vei avea nevoie de ea pentru eliminare.\n\nPentru a elimina aplicațiile:\n1. Deschide [pagina Instalare]({panel_install}) a panoului și dezinstalează de acolo fiecare aplicație. Panoul îți cere confirmarea pentru fiecare în parte. Panel Assistant rămâne instalat.\n2. Această alertă din secțiunea „Reparații” sau „Remedieri” dispare la următoarea conectare a panoului la Home Assistant.\n\nPentru a păstra aplicațiile, ignoră această alertă din secțiunea „Reparații” sau „Remedieri”."
     },
     "renderer_below_floor": {
       "title": "{panel} primește versiunea mai veche a tabloului de bord Home Assistant",
@@ -3956,7 +3956,7 @@
       },
       "support": {
         "title": "Întreabă dezvoltatorul",
-        "description": "Folosește această opțiune pentru o problemă care nu apare în secțiunea Reparații, cum ar fi un senzor cu valoare necunoscută, o problemă cu comenzile vocale sau cu afișajul.\n\nOpțiunea Automată îi trimite dezvoltatorului Panel Assistant numele, adresa, modelul și identificatorii panoului, ultima stare cunoscută a acestuia, versiunile Panel Assistant și Home Assistant, datele de diagnosticare proprii ale panoului și înregistrările recente din jurnalul acestuia. Numai dezvoltatorul poate citi raportul. Nu se citește nimic de pe panou până când nu selectezi **Trimite**.\n\nAflă [cum sunt utilizate rapoartele de asistență]({guide_url}).",
+        "description": "Folosește această opțiune pentru o problemă care nu apare în secțiunea „Reparații” sau „Remedieri”, cum ar fi un senzor cu valoare necunoscută, o problemă cu comenzile vocale sau cu afișajul.\n\nOpțiunea Automată îi trimite dezvoltatorului Panel Assistant numele, adresa, modelul și identificatorii panoului, ultima stare cunoscută a acestuia, versiunile Panel Assistant și Home Assistant, datele de diagnosticare proprii ale panoului și înregistrările recente din jurnalul acestuia. Numai dezvoltatorul poate citi raportul. Nu se citește nimic de pe panou până când nu selectezi **Trimite**.\n\nAflă [cum sunt utilizate rapoartele de asistență]({guide_url}).",
         "data": {
           "how_to_report": "Metoda de raportare"
         }
