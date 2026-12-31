@@ -52,6 +52,7 @@ from .transport_sessions import (
     async_get_sessions,
     known_value,
 )
+from .voice import satellites
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -352,6 +353,9 @@ def ws_answer(
     assert call.timer is not None
     call.timer.cancel()
     call.timer = hass.loop.call_later(MAX_CALL_SECONDS, call.end)
+    for end in (room, call.source or ""):
+        if (satellite := satellites(hass).get(end)) is not None:
+            satellite.async_call_taken()
     connection.subscriptions[msg_id] = partial(call.end, connection)
     connection.send_result(msg_id)
     connection.send_message(

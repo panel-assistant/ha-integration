@@ -428,7 +428,15 @@ class PanelAssistSatellite(AssistSatelliteEntity):
             self._ring_task = self.hass.async_create_background_task(
                 self._async_ring(timer, self._ring_stopped),
                 f"{self.entity_id}_timer_finished",
+                # The ring knows itself by its task, which must be kept first.
+                eager_start=False,
             )
+
+    @callback
+    def async_call_taken(self) -> None:
+        """Whoever takes a call at the panel has heard a ringing timer."""
+        if self._ring_stopped is not None:
+            self._ring_stopped.set()
 
     async def _async_ring(self, timer: TimerInfo, stopped: asyncio.Event) -> None:
         entry = self.hass.config_entries.async_get_entry(self._entry_id)
@@ -436,18 +444,16 @@ class PanelAssistSatellite(AssistSatelliteEntity):
             CONF_TIMER_RING_MINUTES, DEFAULT_TIMER_RING_MINUTES
         )
         rung = False
-        in_call = async_talking(self.hass, self._entry_id)
+        ring = asyncio.current_task()
         try:
             async with asyncio.timeout(minutes * 60.0) as limit:
-                while not stopped.is_set():
-                    was_in_call = in_call
-                    in_call = async_talking(self.hass, self._entry_id)
-                    if in_call and not was_in_call:
-                        break  # whoever took the call at the panel heard it ring
+                # Core loses a cancellation that comes while it stops a turn, so
+                # a ring also ends once a later timer's has taken over.
+                while self._ring_task is ring and not stopped.is_set():
                     try:
                         if self._run is not None and self._run.ring is stopped:
                             pass  # a ring would cancel the wake word's check
-                        elif in_call and rung:
+                        elif rung and async_talking(self.hass, self._entry_id):
                             # Told once; the ringing waits until they hang up.
                             limit.reschedule(self.hass.loop.time() + minutes * 60.0)
                         elif timer.name:
@@ -472,7 +478,7 @@ class PanelAssistSatellite(AssistSatelliteEntity):
             _LOGGER.warning("The panel could not ring for timer %s: %s", timer.id, err)
         finally:
             # A later timer's ring may already have taken over.
-            if self._ring_task is asyncio.current_task():
+            if self._ring_task is ring:
                 self._ring_stopped = None
                 self._ring_task = None
 
