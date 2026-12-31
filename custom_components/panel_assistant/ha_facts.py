@@ -27,6 +27,7 @@ from homeassistant.helpers import area_registry as ar
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 
+from .assist_pipelines import async_get_pipelines
 from .client import PanelAddress, normalize_address
 from .client_errors import InvalidAddressError
 from .const import (
@@ -150,8 +151,6 @@ def _pipelines(hass: HomeAssistant) -> dict[str, Any] | None:
     from homeassistant.components.assist_pipeline.pipeline import (
         async_get_pipeline,
     )
-
-    from .assist_pipelines import async_get_pipelines
 
     try:
         preferred: str | None = async_get_pipeline(hass).id

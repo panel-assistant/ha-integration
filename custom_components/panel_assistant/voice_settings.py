@@ -24,6 +24,7 @@ from homeassistant.components.websocket_api.decorators import (
 )
 from homeassistant.core import HomeAssistant, callback
 
+from .assist_pipelines import async_get_pipelines
 from .const import DOMAIN
 from .panel_names import panel_display_name
 from .runtime import async_get_shared_settings
@@ -113,8 +114,6 @@ def _status(
 def _pipelines(hass: HomeAssistant) -> list[dict[str, str]]:
     if "assist_pipeline" not in hass.config.components:
         return []
-    from .assist_pipelines import async_get_pipelines
-
     return [
         {"id": pipeline.id, "name": pipeline.name}
         for pipeline in async_get_pipelines(hass)
