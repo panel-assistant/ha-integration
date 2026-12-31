@@ -11002,61 +11002,64 @@ var ht = class {
 	#o = null;
 	#s = !1;
 	#c = null;
-	#l = !1;
+	#l = null;
 	#u = !1;
-	#d = "";
-	#f;
-	#p = null;
+	#d = !1;
+	#f = "";
+	#p;
 	#m = null;
 	#h = null;
-	#g = (e) => this.#e.querySelector(`#pr-${e}`);
-	get #_() {
+	#g = null;
+	#_ = (e) => this.#e.querySelector(`#pr-${e}`);
+	get #v() {
 		return u("profiles", this.#t.hass()?.language);
 	}
-	get #v() {
+	get #y() {
 		let e = this.#t.hass()?.themes?.darkMode;
 		return typeof e == "boolean" ? e ? "dark" : "light" : null;
 	}
 	constructor(e, t, { changed: n, moved: r }) {
-		this.#e = e, this.#t = t, this.#n = n, this.#r = r, this.#i = this.#a = dt(this.#g("editor"), {
-			textarea: this.#g("yaml"),
+		this.#e = e, this.#t = t, this.#n = n, this.#r = r, this.#i = this.#a = dt(this.#_("editor"), {
+			textarea: this.#_("yaml"),
 			codeEditor: null,
 			readOnly: !0,
-			onChange: () => this.#y()
-		}), this.#g("expand").addEventListener("click", () => this.#b(!0)), this.#g("full-close").addEventListener("click", () => this.#b(!1)), this.#e.querySelector("#all-profiles").addEventListener("keydown", (e) => {
-			e.key === "Escape" && !this.#g("full").hidden && (e.preventDefault(), this.#b(!1));
-		}), this.#g("full").addEventListener("keydown", (e) => {
+			onChange: () => this.#b()
+		}), this.#_("expand").addEventListener("click", () => this.#x(!0)), this.#_("full-close").addEventListener("click", () => this.#x(!1)), this.#e.querySelector("#all-profiles").addEventListener("keydown", (e) => {
+			e.key === "Escape" && !this.#_("full").hidden && (e.preventDefault(), this.#x(!1));
+		}), this.#_("full").addEventListener("focusin", (e) => {
+			this.#l = e.target;
+		}), this.#_("full").addEventListener("keydown", (e) => {
 			if (e.key !== "Tab") return;
-			let t = this.#e.querySelector("#pr-full-home .cm-content") ?? this.#g("yaml"), n = [t?.isContentEditable || t?.tagName === "TEXTAREA" && !t.hidden && !t.readOnly ? t : null, ...[
+			let t = this.#e.querySelector("#pr-full-home .cm-content") ?? this.#_("yaml"), n = [t?.isContentEditable || t?.tagName === "TEXTAREA" && !t.hidden && !t.readOnly ? t : null, ...[
 				"full-check",
 				"full-save",
 				"full-close"
-			].map((e) => this.#g(e))].filter((e) => e && !e.disabled && !e.hidden), r = n.indexOf(this.#e.activeElement), i = e.shiftKey ? r <= 0 ? n.length - 1 : r - 1 : r < 0 || r === n.length - 1 ? 0 : r + 1;
+			].map((e) => this.#_(e))].filter((e) => e && !e.disabled && !e.hidden), r = n.indexOf(this.#e.activeElement), i = e.shiftKey ? r <= 0 ? n.length - 1 : r - 1 : r < 0 || r === n.length - 1 ? 0 : r + 1;
 			e.preventDefault(), n[i]?.focus();
-		}), this.#x();
+		}), this.#S();
 	}
 	get text() {
 		return this.#i.getValue();
 	}
 	setText(e, t, n = !1) {
-		this.#s = t, this.#m = null, this.#h = null, this.#o && !(n && e === this.text) ? this.#S(e) : (e !== this.text && this.#i.setValue(e), this.#i.setReadOnly(!t)), this.#C();
+		this.#s = t, this.#h = null, this.#g = null, this.#o && !(n && e === this.text) ? this.#C(e) : (e !== this.text && this.#i.setValue(e), this.#i.setReadOnly(!t)), this.#w();
 	}
 	startCopy() {
-		this.#s = !0, this.#o ? this.#S(this.text) : this.#i.setReadOnly(!1), this.#C();
+		this.#s = !0, this.#o ? this.#C(this.text) : this.#i.setReadOnly(!1), this.#w();
 	}
 	setSchema(e) {
-		this.#p = e, this.#i.setSchema(e ?? []);
+		this.#m = e, this.#i.setSchema(e ?? []);
 	}
 	report(e, t = null) {
-		this.#m = e, this.#h = t, this.#C();
+		this.#h = e, this.#g = t, this.#w();
 	}
 	follow() {
-		this.#t.hass()?.language !== this.#f && this.#C();
-		let e = this.#v ?? "";
-		e !== this.#d && (this.#d = e, this.#i.setTheme?.(e || null));
+		this.#t.hass()?.language !== this.#p && this.#w();
+		let e = this.#y ?? "";
+		e !== this.#f && (this.#f = e, this.#i.setTheme?.(e || null));
 	}
-	#y() {
-		this.#l || this.#n();
+	#b() {
+		this.#u || this.#n();
 	}
 	focus() {
 		try {
@@ -11064,25 +11067,25 @@ var ht = class {
 		} catch {}
 	}
 	keepFocus() {
-		let e = this.#g("full");
+		let e = this.#_("full");
 		if (e.hidden) return;
 		let t = this.#e.activeElement;
-		t === e ? this.#c && !this.#c.disabled && (this.#c.focus?.(), this.#c = null) : t && !t.disabled && e.contains(t) || (this.#c = t && e.contains(t) ? t : null, e.focus?.());
+		t === e ? this.#c && !this.#c.disabled && (this.#c.focus?.(), this.#c = null) : t && !t.disabled && e.contains(t) || (this.#c = this.#l?.disabled ? this.#l : null, e.focus?.());
 	}
-	#b(e) {
-		let t = this.#g("editor-frame");
-		this.#g("full").hidden = !e, (e ? this.#g("full-home") : this.#g("editor-home")).append(t), t.classList?.toggle("pr-editor-full", e), this.#r(), setTimeout(() => {
+	#x(e) {
+		let t = this.#_("editor-frame");
+		this.#_("full").hidden = !e, this.#l = null, (e ? this.#_("full-home") : this.#_("editor-home")).append(t), t.classList?.toggle("pr-editor-full", e), this.#r(), setTimeout(() => {
 			try {
 				if (!e) {
-					this.#g("expand").focus();
+					this.#_("expand").focus();
 					return;
 				}
-				this.focus(), this.#g("full").contains(this.#e.activeElement) || this.#g("full-close").focus();
+				this.focus(), this.#_("full").contains(this.#e.activeElement) || this.#_("full-close").focus();
 			} catch {}
 		}, 0);
 	}
-	#x() {
-		let e = this.#g("grip"), t = this.#g("editor-frame"), n = (t) => {
+	#S() {
+		let e = this.#_("grip"), t = this.#_("editor-frame"), n = (t) => {
 			e.setAttribute("aria-valuenow", String(t)), e.setAttribute("aria-valuemax", String(Math.max(2e3, t)));
 		};
 		t.style && (t.style.height = `calc(${ft} * 1.45 * 13px + 8px)`), n(649);
@@ -11100,39 +11103,39 @@ var ht = class {
 		});
 	}
 	async start() {
-		if (this.#u) return;
-		this.#u = !0;
+		if (this.#d) return;
+		this.#d = !0;
 		let e = await ut();
-		e ? (this.#o = e, this.#S(this.text), this.#C()) : this.#u = !1;
+		e ? (this.#o = e, this.#C(this.text), this.#w()) : this.#d = !1;
 	}
-	#S(e) {
-		let t = this.#g("editor"), n = this.#i;
-		t.hidden = !1, this.#l = !0;
+	#C(e) {
+		let t = this.#_("editor"), n = this.#i;
+		t.hidden = !1, this.#u = !0;
 		try {
 			this.#i = this.#o.create(t, {
 				value: e,
 				readOnly: !this.#s,
-				theme: this.#v ?? void 0,
-				invalidDiagnostic: this.#_.invalidProfile,
-				onChange: () => this.#y()
+				theme: this.#y ?? void 0,
+				invalidDiagnostic: this.#v.invalidProfile,
+				onChange: () => this.#b()
 			});
 		} catch {
 			this.#o = null, this.#i = this.#a, this.#a.setValue(e), this.#a.setReadOnly(!this.#s);
 		} finally {
-			this.#l = !1;
+			this.#u = !1;
 		}
-		n.destroy?.(), t.hidden = !this.#o, this.#g("yaml").hidden = !!this.#o, t.querySelector?.(".cm-content")?.setAttribute("aria-labelledby", "pr-yaml-label"), this.#d = this.#v ?? "", this.#p && this.#i.setSchema(this.#p);
+		n.destroy?.(), t.hidden = !this.#o, this.#_("yaml").hidden = !!this.#o, t.querySelector?.(".cm-content")?.setAttribute("aria-labelledby", "pr-yaml-label"), this.#f = this.#y ?? "", this.#m && this.#i.setSchema(this.#m);
 	}
-	#C() {
-		this.#f = this.#t.hass()?.language;
-		let e = this.#_, t = u("allPanels", this.#f), n = this.#g("issues");
+	#w() {
+		this.#p = this.#t.hass()?.language;
+		let e = this.#v, t = u("allPanels", this.#p), n = this.#_("issues");
 		n.replaceChildren();
 		let r = this.text, i = [];
-		if (!this.#m?.length) {
+		if (!this.#h?.length) {
 			let t = document.createElement("p");
-			t.className = "profile-empty", t.textContent = this.#m ? e.noIssues : e.notValidated, n.append(t);
+			t.className = "profile-empty", t.textContent = this.#h ? e.noIssues : e.notValidated, n.append(t);
 		}
-		for (let a of this.#m ?? []) {
+		for (let a of this.#h ?? []) {
 			let o = String(a.severity ?? "error").toLowerCase(), s = [
 				"info",
 				"warning",
@@ -11155,18 +11158,18 @@ var ht = class {
 				message: d.textContent
 			});
 		}
-		this.#i.setDiagnostics(i), this.#w();
+		this.#i.setDiagnostics(i), this.#T();
 	}
-	#w() {
-		let e = this.#_, t = this.#g("diff");
-		if (t.replaceChildren(), !this.#h) return;
-		if (!this.#h.length) {
+	#T() {
+		let e = this.#v, t = this.#_("diff");
+		if (t.replaceChildren(), !this.#g) return;
+		if (!this.#g.length) {
 			let n = document.createElement("p");
 			n.className = "profile-empty", n.textContent = e.compareNoChanges, t.append(n);
 			return;
 		}
 		let n = (t) => t == null ? e.compareUnset : String(t);
-		for (let e of this.#h) {
+		for (let e of this.#g) {
 			let r = document.createElement("div");
 			r.className = "profile-diff-row";
 			let i = document.createElement("div");

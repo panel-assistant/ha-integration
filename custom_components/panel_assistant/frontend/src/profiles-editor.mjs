@@ -33,7 +33,7 @@ function issueRange(yaml, issue) {
 // Check, its height and its full window. It knows nothing of which profile the text belongs to.
 export class ProfilesEditor {
   #root; #host; #changedByHand; #moved;
-  #editor; #plain; #codeEditor=null; #editable=false; #waiting=null; #quiet=false; #started=false; #theme=''; #language;
+  #editor; #plain; #codeEditor=null; #editable=false; #waiting=null; #last=null; #quiet=false; #started=false; #theme=''; #language;
   #schema=null; #issues=null; #diff=null;
   #$ = id => this.#root.querySelector(`#pr-${id}`);
   get #m() { return frontendMessages('profiles',this.#host.hass()?.language); }
@@ -55,6 +55,7 @@ export class ProfilesEditor {
     this.#$('full-close').addEventListener('click',()=>this.#full(false));
     // Escape closes the full window wherever focus is on the tab.
     this.#root.querySelector('#all-profiles').addEventListener('keydown',event=>{if(event.key==='Escape'&&!this.#$('full').hidden){event.preventDefault();this.#full(false);}});
+    this.#$('full').addEventListener('focusin',event=>{this.#last=event.target;});
     // Tab and Shift+Tab cycle inside the full window, as a dialog's do.
     this.#$('full').addEventListener('keydown',event=>{
       if(event.key!=='Tab')return;
@@ -106,18 +107,20 @@ export class ProfilesEditor {
 
   // A focused button that becomes disabled drops focus to the page body, out of the dialog's keys; the
   // dialog itself takes it, so Escape and Tab still work while an action is pending, and hands it back afterwards.
+  // Some browsers drop it at once, so the button is remembered from when it took focus.
   keepFocus() {
     const full=this.#$('full');
     if(full.hidden)return;
     const active=this.#root.activeElement;
     if(active===full){if(this.#waiting&&!this.#waiting.disabled){this.#waiting.focus?.();this.#waiting=null;}}
-    else if(!active||active.disabled||!full.contains(active)){this.#waiting=active&&full.contains(active)?active:null;full.focus?.();}
+    else if(!active||active.disabled||!full.contains(active)){this.#waiting=this.#last?.disabled?this.#last:null;full.focus?.();}
   }
 
   // The editor over the whole window: the same editor moves there and back, so nothing is copied or lost.
   #full(open) {
     const frame=this.#$('editor-frame');
     this.#$('full').hidden=!open;
+    this.#last=null;
     (open?this.#$('full-home'):this.#$('editor-home')).append(frame);
     frame.classList?.toggle('pr-editor-full',open);
     this.#moved();

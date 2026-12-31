@@ -282,7 +282,15 @@ const CHECKS = [
     await press('Enter');
     assert.equal(await open(), before, 'the same card, drawn again');
   }],
-  ['Check answers again, and Tab leaves the profile editor', 'profiles', async ({ page, tabTo, press, tab, back, settled }) => {
+  ...[false, true].map(atOnce => [`Check answers again, and Tab leaves the profile editor${atOnce ? ', where a disabled button loses focus at once' : ''}`, 'profiles', async ({ page, tabTo, press, tab, back, settled }) => {
+    if (atOnce) await page.evaluate(() => {
+      const disabled = Object.getOwnPropertyDescriptor(HTMLButtonElement.prototype, 'disabled');
+      Object.defineProperty(HTMLButtonElement.prototype, 'disabled', { ...disabled, set(value) {
+        const focused = value && this.matches(':focus');
+        disabled.set.call(this, value);
+        if (focused) this.blur();
+      } });
+    });
     await page.locator('#pr-library').selectOption('custom:wall');
     await page.locator('#pr-editor .cm-content').waitFor();
     await page.evaluate(() => { answer = message => (message.type === 'panel_assistant/profiles' && message.action === 'validate' ? later({ outcome: 'applied', result: { issues: [], valid: true } }) : undefined); });
@@ -308,7 +316,7 @@ const CHECKS = [
     await press(tab);
     for (let i = 0; i < 2; i++) { await press('Enter'); await settled(); }
     assert.equal((await sent(page, 'panel_assistant/profiles', { action: 'validate' })).length, 4);
-  }],
+  }]),
   ['a redraw leaves focus in the full window after its heading was clicked', 'profiles', async ({ page, tabTo, press, settled }) => {
     await page.locator('#pr-library').selectOption('custom:wall');
     await page.locator('#pr-editor .cm-content').waitFor();
