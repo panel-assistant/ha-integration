@@ -1,6 +1,8 @@
 """Shared pytest fixtures for ha-paneld."""
 
+import asyncio.constants
 import threading
+import traceback
 from collections.abc import Callable, Generator, Sequence
 from copy import deepcopy
 from functools import cache
@@ -47,6 +49,13 @@ from . import CORE_DEPRECATIONS, connection_messages
 for _name, _value in (("history", ()), ("content_length", None)):
     if not hasattr(AiohttpClientMockResponse, _name):
         setattr(AiohttpClientMockResponse, _name, _value)
+
+# Home Assistant's test plugin runs every event loop in asyncio's debug mode, which
+# records the stack of each callback, future and task. Whole stacks took a third of
+# test_transport.py's time. Every debug check stays on. asyncio drops up to three
+# frames of its own, so six still name the line that left a task or timer behind.
+asyncio.constants.DEBUG_STACK_DEPTH = 6
+traceback.extract_stack.__defaults__ = (None, 6)
 
 
 @pytest.fixture(autouse=True)
