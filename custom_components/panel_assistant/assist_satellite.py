@@ -221,6 +221,8 @@ class PanelAssistSatellite(AssistSatelliteEntity):
         self._rings: dict[asyncio.Task[Any] | None, asyncio.Event] = {}
         # The announcements this ring sent; only their stop answers it.
         self._ring_ids: set[str] = set()
+        # Wake words heard here, while the panels settle which of them answers.
+        self.claims: set[asyncio.Future[bool]] = set()
         # The players this panel turns down while it holds a conversation.
         self._duck: RoomDuck
 
@@ -458,8 +460,11 @@ class PanelAssistSatellite(AssistSatelliteEntity):
         """Whether a ring now would cut off what somebody says or hears.
 
         A turn that runs as the timer finishes ends for it, as in Core; one that
-        began since does not. Nor does a broadcast or any other speech.
+        began since does not, nor does one that may begin once the panels settle
+        which of them answers. Nor does a broadcast or any other speech.
         """
+        if self.claims:
+            return True
         if (turn := self._turn) is not None:
             return turn.ring is stopped
         voice_stream = async_get_voice_stream(self.hass)

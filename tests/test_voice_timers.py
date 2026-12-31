@@ -24,9 +24,10 @@ from pytest_homeassistant_custom_component.common import (
     async_fire_time_changed,
 )
 
-from custom_components.panel_assistant import assist_satellite
+from custom_components.panel_assistant import assist_satellite, best_heard
 from custom_components.panel_assistant.const import DOMAIN
 
+from .test_best_heard import AddPanel, add_panel  # noqa: F401  (fixture)
 from .test_broadcast import Sender
 from .test_calls import CALLS, CHANNELS, OFFERS, Caller, _hang_up
 from .test_transport import OTHER_DID, WsClientFactory, _receive, _send
@@ -894,6 +895,107 @@ async def test_a_ring_being_prepared_waits_for_a_wake_word_to_be_checked(
     await _played(panel, await _announcement(panel), outcome="stopped")
     await asyncio.sleep(0.3)
     await _nothing_announced(panel)
+
+
+@pytest.mark.parametrize("rung", [False, True])
+async def test_a_ring_waits_while_the_panels_settle_which_of_them_answers(
+    hass: HomeAssistant,
+    add_panel: AddPanel,  # noqa: F811
+    pipeline: FakePipeline,  # noqa: F811
+    preparing: _Preparing,
+    monkeypatch: pytest.MonkeyPatch,
+    rung: bool,
+) -> None:
+    """Only the panel with the timer hears the wake word, so the window runs out."""
+    monkeypatch.setattr(best_heard, "CLAIM_WINDOW", 1.5)
+    panel = await add_panel()
+    await add_panel(OTHER_DID)
+    await _timer(hass, _device(hass, panel.satellite))
+    if rung:
+        await _played(panel, await _announcement(panel))
+    await preparing.hold()
+    run = await panel.hears(20.0)
+    # The prepared round and those after it all come up before the verdict.
+    await panel.told()
+    preparing.done.set()
+    await asyncio.sleep(0.4)
+    await _nothing_announced(panel)
+    async with asyncio.timeout(5):
+        started = await panel.receive()
+    assert started["id"] == run and started["success"], started
+
+    await panel.client.send_bytes(bytes([started["result"]["handler_id"]]))
+    assert [event["kind"] for event in await _turn_events(panel, run)][-2:] == [
+        "play",
+        "end",
+    ]
+    assert not pipeline.cancelled
+    played = {"type": "panel_assistant/voice_played", "session": panel.token}
+    assert (await panel.send(played))["success"]
+    if not rung:  # nobody had heard the timer yet
+        await _played(panel, await _announcement(panel), outcome="stopped")
+    await asyncio.sleep(0.3)
+    await _nothing_announced(panel)
+
+
+@pytest.mark.parametrize("left", [False, True])
+async def test_a_timer_rings_on_once_the_panel_does_not_answer_the_wake_word(
+    hass: HomeAssistant,
+    add_panel: AddPanel,  # noqa: F811
+    preparing: _Preparing,
+    monkeypatch: pytest.MonkeyPatch,
+    left: bool,
+) -> None:
+    """Another panel heard it better, or this one gave way before that."""
+    monkeypatch.setattr(best_heard, "CLAIM_WINDOW", 60)
+    panel, other = await add_panel(), await add_panel(OTHER_DID)
+    await _timer(hass, _device(hass, panel.satellite))
+    await _played(panel, await _announcement(panel))
+    await preparing.hold()
+    run = await panel.hears(20.0)
+    await panel.told()
+    preparing.done.set()
+    await asyncio.sleep(0.3)
+    await _nothing_announced(panel)
+
+    if left:
+        await _end_turn(panel, run)
+    else:
+        await other.hears(30.0)
+        assert await other.verdict()
+    assert not await panel.verdict()
+    await _played(panel, await _announcement(panel))
+    await _played(panel, await _announcement(panel), outcome="stopped")
+    await asyncio.sleep(0.3)
+    await _nothing_announced(panel)
+    if left:
+        await other.hears(30.0)
+        assert await other.verdict()
+
+
+async def test_a_panel_lost_while_the_panels_settle_rings_for_its_next_timer(
+    hass: HomeAssistant,
+    add_panel: AddPanel,  # noqa: F811
+    preparing: _Preparing,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(best_heard, "CLAIM_WINDOW", 60)
+    panel, other = await add_panel(), await add_panel(OTHER_DID)
+    await _timer(hass, _device(hass, panel.satellite))
+    await _played(panel, await _announcement(panel))
+    await preparing.hold()
+    await panel.hears(20.0)
+    await panel.told()
+    preparing.done.set()
+    await asyncio.sleep(0.3)
+    await _nothing_announced(panel)
+    await panel.client.close()
+    await other.hears(30.0)
+    assert await other.verdict()
+
+    back = await add_panel()
+    await _timer(hass, _device(hass, back.satellite))
+    await _played(back, await _announcement(back), outcome="stopped")
 
 
 async def test_a_ring_being_prepared_is_not_heard_in_a_call_taken_meanwhile(

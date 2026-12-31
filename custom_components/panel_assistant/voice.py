@@ -638,9 +638,11 @@ def ws_voice_run(
     async def _answer() -> None:
         if verdict is not None:
             answers = False
+            satellite.claims.add(verdict)
             try:
                 answers = await verdict
             finally:
+                satellite.claims.discard(verdict)
                 # Also when the panel gave way itself: it keeps what it heard
                 # until its request is answered.
                 if not answers:
