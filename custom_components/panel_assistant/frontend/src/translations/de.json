@@ -996,7 +996,7 @@
     "close": "Schließen",
     "restoring": "{panel} wird gesichert und anschließend wiederhergestellt…",
     "restoreUnknown": "Die Verbindung zu Home Assistant wurde unterbrochen. Daher ist das Ergebnis unbekannt. Möglicherweise wurde {panel} wiederhergestellt. Prüfe das Panel, bevor du es erneut versuchst.",
-    "restoreStarted": "{panel} stellt die Sicherung jetzt wieder her.",
+    "restoreStarted": "Die Wiederherstellung wurde gestartet, aber das Ergebnis ist unbekannt. Prüfe die Einstellungen auf {panel}, bevor du es erneut versuchst.",
     "restoreDone": "{panel} wurde wiederhergestellt.",
     "restorePartial": "{panel} wurde teilweise wiederhergestellt.",
     "restoreNotRestored": "{panel} wurde nicht wiederhergestellt.",
@@ -1149,8 +1149,8 @@
     "shownAreas": "Bereiche auf dieser Karte",
     "shownAreasHelp": "Leer lassen, um alle Bereiche mit Panel anzuzeigen.",
     "compact": "Kompakt",
-    "compactHelp": "Bei nur einem Bereich den Bereich und die Schaltfläche in derselben Zeile anzeigen.",
+    "compactHelp": "Wenn die Karte nur einen Bereich zeigt, zeige ihn und beide Schaltflächen in derselben Zeile an.",
     "iconsOnly": "Nur Symbole",
-    "iconsOnlyHelp": "Zeige die Schaltfläche als Symbol neben dem Titel an, damit die Karte weniger hoch ist."
+    "iconsOnlyHelp": "Zeige beide Schaltflächen als Symbole neben dem Titel an, um die Höhe der Karte zu verringern."
   }
 }

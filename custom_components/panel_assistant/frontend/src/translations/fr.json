@@ -996,7 +996,7 @@
     "close": "Fermer",
     "restoring": "Sauvegarde de {panel} avant sa restauration…",
     "restoreUnknown": "La connexion à Home Assistant a été interrompue. Le résultat est donc inconnu. La restauration de {panel} a peut-être eu lieu. Vérifiez le panneau avant de réessayer.",
-    "restoreStarted": "{panel} restaure la sauvegarde.",
+    "restoreStarted": "La restauration a démarré, mais son résultat est inconnu. Vérifiez les paramètres sur {panel} avant de réessayer.",
     "restoreDone": "Le panneau {panel} a été restauré.",
     "restorePartial": "Le panneau {panel} a été partiellement restauré.",
     "restoreNotRestored": "Le panneau {panel} n’a pas été restauré.",
@@ -1149,8 +1149,8 @@
     "shownAreas": "Pièces affichées sur cette carte",
     "shownAreasHelp": "Laissez vide pour afficher toutes les pièces avec un panneau.",
     "compact": "Compact",
-    "compactHelp": "Si la carte n’affiche qu’une pièce, la placer sur la même ligne que le bouton.",
+    "compactHelp": "Si la carte n’affiche qu’une seule pièce, affichez-la sur la même ligne que les deux boutons.",
     "iconsOnly": "Icônes uniquement",
-    "iconsOnlyHelp": "Afficher le bouton sous forme d’icône à côté du titre pour réduire la hauteur de la carte."
+    "iconsOnlyHelp": "Affichez les deux boutons sous forme d’icônes à côté du titre pour réduire la hauteur de la carte."
   }
 }

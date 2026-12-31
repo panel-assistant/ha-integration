@@ -996,7 +996,7 @@
     "close": "Sulje",
     "restoring": "Varmuuskopioidaan ensin paneeli {panel} ja käynnistetään sitten palautus…",
     "restoreUnknown": "Yhteys Home Assistantiin katkesi, joten tulos ei ole tiedossa. Paneeli {panel} on saatettu palauttaa. Tarkista paneeli ennen kuin yrität uudelleen.",
-    "restoreStarted": "Paneeli {panel} palauttaa varmuuskopiota nyt.",
+    "restoreStarted": "Palautus käynnistyi, mutta sen tulos ei ole tiedossa. Tarkista paneelin {panel} asetukset ennen kuin yrität uudelleen.",
     "restoreDone": "{panel} palautettiin.",
     "restorePartial": "{panel} palautettiin osittain.",
     "restoreNotRestored": "Paneelin {panel} palautus epäonnistui.",
@@ -1149,8 +1149,8 @@
     "shownAreas": "Kortilla näkyvät alueet",
     "shownAreasHelp": "Jätä tyhjäksi näyttääksesi kaikki alueet, joilla on paneeli.",
     "compact": "Tiivis",
-    "compactHelp": "Jos kortilla on vain yksi alue, näytä se ja painike samalla rivillä.",
+    "compactHelp": "Kun kortilla näkyy vain yksi alue, näytä se ja molemmat painikkeet samalla rivillä.",
     "iconsOnly": "Vain kuvakkeet",
-    "iconsOnlyHelp": "Näytä painike kuvakkeena otsikon vieressä, jotta kortti vie vähemmän tilaa pystysuunnassa."
+    "iconsOnlyHelp": "Madalla korttia näyttämällä molemmat painikkeet kuvakkeina otsikon vieressä."
   }
 }

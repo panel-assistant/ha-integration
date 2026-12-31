@@ -996,7 +996,7 @@
     "close": "Fechar",
     "restoring": "A criar uma cópia de segurança de {panel} antes do restauro…",
     "restoreUnknown": "A ligação ao Home Assistant foi interrompida, pelo que se desconhece o resultado. O restauro de {panel} pode já ter sido efetuado. Verifique o painel antes de tentar novamente.",
-    "restoreStarted": "{panel} está a restaurar a cópia de segurança.",
+    "restoreStarted": "O restauro foi iniciado, mas o resultado é desconhecido. Verifique as definições em {panel} antes de voltar a tentar.",
     "restoreDone": "O painel {panel} foi restaurado.",
     "restorePartial": "O painel {panel} foi parcialmente restaurado.",
     "restoreNotRestored": "O painel {panel} não foi restaurado.",
@@ -1149,8 +1149,8 @@
     "shownAreas": "Áreas neste cartão",
     "shownAreasHelp": "Deixe em branco para mostrar todas as áreas com painel.",
     "compact": "Compacto",
-    "compactHelp": "Se o cartão mostrar só uma área, coloque-a na mesma linha do botão.",
+    "compactHelp": "Quando o cartão mostrar apenas uma área, coloque a área e os dois botões na mesma linha.",
     "iconsOnly": "Apenas ícones",
-    "iconsOnlyHelp": "Mostrar o botão como um ícone ao lado do título para reduzir a altura do cartão."
+    "iconsOnlyHelp": "Mostre os dois botões como ícones junto ao título para reduzir a altura do cartão."
   }
 }

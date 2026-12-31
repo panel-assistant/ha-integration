@@ -1010,7 +1010,7 @@
     "close": "Închide",
     "restoring": "Se face o copie de rezervă pentru {panel}, apoi începe restaurarea…",
     "restoreUnknown": "Conexiunea la Home Assistant s-a întrerupt, așa că rezultatul nu este cunoscut. Este posibil ca panoul {panel} să fi fost restaurat. Verifică-l înainte să încerci din nou.",
-    "restoreStarted": "Panoul {panel} restaurează acum copia de rezervă.",
+    "restoreStarted": "Restaurarea a început, dar rezultatul este necunoscut. Verifică setările de pe {panel} înainte de a încerca din nou.",
     "restoreDone": "Panoul {panel} a fost restaurat.",
     "restorePartial": "Panoul {panel} a fost restaurat parțial.",
     "restoreNotRestored": "Panoul {panel} nu a fost restaurat.",
@@ -1166,8 +1166,8 @@
     "shownAreas": "Zone afișate pe acest card",
     "shownAreasHelp": "Lasă câmpul gol pentru a afișa toate zonele cu panouri.",
     "compact": "Compact",
-    "compactHelp": "Dacă pe card apare o singură zonă, afișeaz-o pe același rând cu butonul.",
+    "compactHelp": "Când cardul afișează o singură zonă, afișează zona și ambele butoane pe același rând.",
     "iconsOnly": "Doar pictograme",
-    "iconsOnlyHelp": "Afișează butonul ca pictogramă lângă titlu pentru a reduce înălțimea cardului."
+    "iconsOnlyHelp": "Afișează ambele butoane ca pictograme lângă titlu pentru a reduce înălțimea cardului."
   }
 }

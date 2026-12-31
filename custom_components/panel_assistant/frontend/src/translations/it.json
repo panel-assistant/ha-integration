@@ -996,7 +996,7 @@
     "close": "Chiudi",
     "restoring": "Backup di {panel} in corso, seguito dal ripristino…",
     "restoreUnknown": "La connessione a Home Assistant si è interrotta, quindi l’esito è sconosciuto. Il ripristino di {panel} potrebbe essere già avvenuto. Verifica prima di riprovare.",
-    "restoreStarted": "{panel} sta ripristinando il backup.",
+    "restoreStarted": "Il ripristino è stato avviato, ma l’esito è sconosciuto. Controlla le impostazioni su {panel} prima di riprovare.",
     "restoreDone": "Ripristino di {panel} completato.",
     "restorePartial": "Ripristino parziale di {panel}.",
     "restoreNotRestored": "Ripristino di {panel} non riuscito.",
@@ -1149,8 +1149,8 @@
     "shownAreas": "Aree in questa scheda",
     "shownAreasHelp": "Lascia vuoto per mostrare tutte le aree con un pannello.",
     "compact": "Compatta",
-    "compactHelp": "Se la scheda mostra una sola area, mettila sulla stessa riga del pulsante.",
+    "compactHelp": "Quando la scheda mostra una sola area, disponi l’area e i due pulsanti sulla stessa riga.",
     "iconsOnly": "Solo icone",
-    "iconsOnlyHelp": "Mostra il pulsante come icona accanto al titolo per ridurre l’altezza della scheda."
+    "iconsOnlyHelp": "Mostra entrambi i pulsanti come icone accanto al titolo per ridurre l’altezza della scheda."
   }
 }

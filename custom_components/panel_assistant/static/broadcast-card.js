@@ -105,9 +105,9 @@ var e = Object.freeze({
 		shownAreas: "Oblasti na této kartě",
 		shownAreasHelp: "Pro zobrazení všech oblastí s panelem nechte pole prázdné.",
 		compact: "Kompaktní zobrazení",
-		compactHelp: "Je-li na kartě jediná oblast, zobrazit ji s tlačítkem na jednom řádku.",
+		compactHelp: "Pokud karta zobrazuje pouze jednu oblast, zobrazit ji i obě tlačítka na jednom řádku.",
 		iconsOnly: "Pouze ikony",
-		iconsOnlyHelp: "Zobrazit tlačítko jako ikonu vedle nadpisu, aby byla karta nižší."
+		iconsOnlyHelp: "Zobrazit obě tlačítka jako ikony vedle názvu, aby byla karta nižší."
 	} },
 	da: { broadcast: {
 		heading: "Panel Assistant Fællesbesked",
@@ -158,9 +158,9 @@ var e = Object.freeze({
 		shownAreas: "Områder på dette kort",
 		shownAreasHelp: "Lad feltet stå tomt for at vise alle områder med panel.",
 		compact: "Kompakt",
-		compactHelp: "Vis området og knappen på samme linje, når kortet kun viser ét område.",
+		compactHelp: "Når kortet kun viser ét område, skal området og begge knapper vises på samme linje.",
 		iconsOnly: "Kun ikoner",
-		iconsOnlyHelp: "Vis knappen som et ikon ved siden af titlen, så kortet fylder mindre i højden."
+		iconsOnlyHelp: "Vis begge knapper som ikoner ved siden af titlen for at gøre kortet lavere."
 	} },
 	de: { broadcast: {
 		heading: "Panel Assistant Durchsage",
@@ -211,9 +211,9 @@ var e = Object.freeze({
 		shownAreas: "Bereiche auf dieser Karte",
 		shownAreasHelp: "Leer lassen, um alle Bereiche mit Panel anzuzeigen.",
 		compact: "Kompakt",
-		compactHelp: "Bei nur einem Bereich den Bereich und die Schaltfläche in derselben Zeile anzeigen.",
+		compactHelp: "Wenn die Karte nur einen Bereich zeigt, zeige ihn und beide Schaltflächen in derselben Zeile an.",
 		iconsOnly: "Nur Symbole",
-		iconsOnlyHelp: "Zeige die Schaltfläche als Symbol neben dem Titel an, damit die Karte weniger hoch ist."
+		iconsOnlyHelp: "Zeige beide Schaltflächen als Symbole neben dem Titel an, um die Höhe der Karte zu verringern."
 	} },
 	es: { broadcast: {
 		heading: "Panel Assistant Anuncio",
@@ -264,9 +264,9 @@ var e = Object.freeze({
 		shownAreas: "Áreas de esta tarjeta",
 		shownAreasHelp: "Deja en blanco para mostrar todas las áreas con panel.",
 		compact: "Compacto",
-		compactHelp: "Si la tarjeta muestra una sola área, ponla en la misma línea que el botón.",
+		compactHelp: "Cuando la tarjeta muestre una sola área, coloca el área y ambos botones en la misma línea.",
 		iconsOnly: "Solo iconos",
-		iconsOnlyHelp: "Muestra el botón como un icono junto al título para reducir la altura de la tarjeta."
+		iconsOnlyHelp: "Muestra ambos botones como iconos junto al título para reducir la altura de la tarjeta."
 	} },
 	fi: { broadcast: {
 		heading: "Panel Assistant Kuulutus",
@@ -317,9 +317,9 @@ var e = Object.freeze({
 		shownAreas: "Kortilla näkyvät alueet",
 		shownAreasHelp: "Jätä tyhjäksi näyttääksesi kaikki alueet, joilla on paneeli.",
 		compact: "Tiivis",
-		compactHelp: "Jos kortilla on vain yksi alue, näytä se ja painike samalla rivillä.",
+		compactHelp: "Kun kortilla näkyy vain yksi alue, näytä se ja molemmat painikkeet samalla rivillä.",
 		iconsOnly: "Vain kuvakkeet",
-		iconsOnlyHelp: "Näytä painike kuvakkeena otsikon vieressä, jotta kortti vie vähemmän tilaa pystysuunnassa."
+		iconsOnlyHelp: "Madalla korttia näyttämällä molemmat painikkeet kuvakkeina otsikon vieressä."
 	} },
 	fr: { broadcast: {
 		heading: "Panel Assistant Annonce",
@@ -370,9 +370,9 @@ var e = Object.freeze({
 		shownAreas: "Pièces affichées sur cette carte",
 		shownAreasHelp: "Laissez vide pour afficher toutes les pièces avec un panneau.",
 		compact: "Compact",
-		compactHelp: "Si la carte n’affiche qu’une pièce, la placer sur la même ligne que le bouton.",
+		compactHelp: "Si la carte n’affiche qu’une seule pièce, affichez-la sur la même ligne que les deux boutons.",
 		iconsOnly: "Icônes uniquement",
-		iconsOnlyHelp: "Afficher le bouton sous forme d’icône à côté du titre pour réduire la hauteur de la carte."
+		iconsOnlyHelp: "Affichez les deux boutons sous forme d’icônes à côté du titre pour réduire la hauteur de la carte."
 	} },
 	hu: { broadcast: {
 		heading: "Panel Assistant Bemondás",
@@ -423,9 +423,9 @@ var e = Object.freeze({
 		shownAreas: "A kártyán megjelenő területek",
 		shownAreasHelp: "Hagyd üresen, ha minden olyan területet meg szeretnél jeleníteni, ahol van panel.",
 		compact: "Kompakt",
-		compactHelp: "Ha a kártyán csak egy terület van, jelenjen meg a gombbal egy sorban.",
+		compactHelp: "Ha a kártyán csak egy terület jelenik meg, a terület és mindkét gomb egy sorban legyen.",
 		iconsOnly: "Csak ikonok",
-		iconsOnlyHelp: "A gomb ikonként jelenik meg a cím mellett, így a kártya alacsonyabb lesz."
+		iconsOnlyHelp: "Mindkét gomb ikonként jelenjen meg a cím mellett, hogy a kártya alacsonyabb legyen."
 	} },
 	it: { broadcast: {
 		heading: "Panel Assistant Annuncio",
@@ -476,9 +476,9 @@ var e = Object.freeze({
 		shownAreas: "Aree in questa scheda",
 		shownAreasHelp: "Lascia vuoto per mostrare tutte le aree con un pannello.",
 		compact: "Compatta",
-		compactHelp: "Se la scheda mostra una sola area, mettila sulla stessa riga del pulsante.",
+		compactHelp: "Quando la scheda mostra una sola area, disponi l’area e i due pulsanti sulla stessa riga.",
 		iconsOnly: "Solo icone",
-		iconsOnlyHelp: "Mostra il pulsante come icona accanto al titolo per ridurre l’altezza della scheda."
+		iconsOnlyHelp: "Mostra entrambi i pulsanti come icone accanto al titolo per ridurre l’altezza della scheda."
 	} },
 	nb: { broadcast: {
 		heading: "Panel Assistant Fellesmelding",
@@ -529,9 +529,9 @@ var e = Object.freeze({
 		shownAreas: "Områder på dette kortet",
 		shownAreasHelp: "La stå tomt for å vise alle områder med panel.",
 		compact: "Kompakt",
-		compactHelp: "Vis området og knappen på samme linje når kortet bare viser ett område.",
+		compactHelp: "Når kortet bare viser ett område, vises området og begge knappene på samme linje.",
 		iconsOnly: "Bare ikoner",
-		iconsOnlyHelp: "Vis knappen som et ikon ved siden av tittelen for å gjøre kortet lavere."
+		iconsOnlyHelp: "Vis begge knappene som ikoner ved siden av tittelen for å gjøre kortet lavere."
 	} },
 	nl: { broadcast: {
 		heading: "Panel Assistant Omroepbericht",
@@ -582,9 +582,9 @@ var e = Object.freeze({
 		shownAreas: "Ruimtes op deze kaart",
 		shownAreasHelp: "Laat leeg om alle ruimtes met een paneel te tonen.",
 		compact: "Compact",
-		compactHelp: "Toont de kaart maar één ruimte, zet die dan op dezelfde regel als de knop.",
+		compactHelp: "Als de kaart maar één ruimte toont, zet die ruimte en beide knoppen dan op één regel.",
 		iconsOnly: "Alleen pictogrammen",
-		iconsOnlyHelp: "Toon de knop als pictogram naast de titel om de kaart minder hoog te maken."
+		iconsOnlyHelp: "Toon beide knoppen als pictogrammen naast de titel om de kaart minder hoog te maken."
 	} },
 	pl: { broadcast: {
 		heading: "Panel Assistant Komunikat głosowy",
@@ -637,9 +637,9 @@ var e = Object.freeze({
 		shownAreas: "Obszary na tej karcie",
 		shownAreasHelp: "Zostaw puste, aby pokazać wszystkie obszary z panelem.",
 		compact: "Tryb kompaktowy",
-		compactHelp: "Gdy karta pokazuje tylko jeden obszar, umieść go w jednym wierszu z przyciskiem.",
+		compactHelp: "Gdy karta pokazuje tylko jeden obszar, umieść go i oba przyciski w jednym wierszu.",
 		iconsOnly: "Tylko ikony",
-		iconsOnlyHelp: "Pokaż przycisk jako ikonę obok tytułu, aby zmniejszyć wysokość karty."
+		iconsOnlyHelp: "Wyświetl oba przyciski jako ikony obok tytułu, aby zmniejszyć wysokość karty."
 	} },
 	pt: { broadcast: {
 		heading: "Panel Assistant Transmissão",
@@ -690,9 +690,9 @@ var e = Object.freeze({
 		shownAreas: "Áreas neste cartão",
 		shownAreasHelp: "Deixe em branco para mostrar todas as áreas com painel.",
 		compact: "Compacto",
-		compactHelp: "Se o cartão mostrar só uma área, coloque-a na mesma linha do botão.",
+		compactHelp: "Quando o cartão mostrar apenas uma área, coloque a área e os dois botões na mesma linha.",
 		iconsOnly: "Apenas ícones",
-		iconsOnlyHelp: "Mostrar o botão como um ícone ao lado do título para reduzir a altura do cartão."
+		iconsOnlyHelp: "Mostre os dois botões como ícones junto ao título para reduzir a altura do cartão."
 	} },
 	"pt-BR": { broadcast: {
 		heading: "Panel Assistant Transmissão",
@@ -743,9 +743,9 @@ var e = Object.freeze({
 		shownAreas: "Áreas neste cartão",
 		shownAreasHelp: "Deixe em branco para mostrar todas as áreas com painel.",
 		compact: "Compacto",
-		compactHelp: "Se o cartão mostrar só uma área, exiba-a na mesma linha do botão.",
+		compactHelp: "Quando o cartão mostrar apenas uma área, exiba a área e os dois botões na mesma linha.",
 		iconsOnly: "Apenas ícones",
-		iconsOnlyHelp: "Mostrar o botão como um ícone ao lado do título para reduzir a altura do cartão."
+		iconsOnlyHelp: "Exiba os dois botões como ícones ao lado do título para reduzir a altura do cartão."
 	} },
 	ro: { broadcast: {
 		heading: "Panel Assistant Anunț",
@@ -797,9 +797,9 @@ var e = Object.freeze({
 		shownAreas: "Zone afișate pe acest card",
 		shownAreasHelp: "Lasă câmpul gol pentru a afișa toate zonele cu panouri.",
 		compact: "Compact",
-		compactHelp: "Dacă pe card apare o singură zonă, afișeaz-o pe același rând cu butonul.",
+		compactHelp: "Când cardul afișează o singură zonă, afișează zona și ambele butoane pe același rând.",
 		iconsOnly: "Doar pictograme",
-		iconsOnlyHelp: "Afișează butonul ca pictogramă lângă titlu pentru a reduce înălțimea cardului."
+		iconsOnlyHelp: "Afișează ambele butoane ca pictograme lângă titlu pentru a reduce înălțimea cardului."
 	} },
 	sv: { broadcast: {
 		heading: "Panel Assistant Utrop",
@@ -850,9 +850,9 @@ var e = Object.freeze({
 		shownAreas: "Områden på det här kortet",
 		shownAreasHelp: "Lämna tomt för att visa alla områden med en panel.",
 		compact: "Kompakt",
-		compactHelp: "Visa området och knappen på samma rad när kortet bara visar ett område.",
+		compactHelp: "När kortet bara visar ett område visas området och båda knapparna på samma rad.",
 		iconsOnly: "Endast ikoner",
-		iconsOnlyHelp: "Visa knappen som en ikon bredvid rubriken för att göra kortet lägre."
+		iconsOnlyHelp: "Visa båda knapparna som ikoner bredvid rubriken för att göra kortet lägre."
 	} },
 	uk: { broadcast: {
 		heading: "Panel Assistant Голосове оголошення",
@@ -905,9 +905,9 @@ var e = Object.freeze({
 		shownAreas: "Зони на цій картці",
 		shownAreasHelp: "Залиште поле порожнім, щоб показати всі зони з панелями.",
 		compact: "Компактний вигляд",
-		compactHelp: "Якщо на картці лише одна зона, розмістіть її й кнопку в одному рядку.",
+		compactHelp: "Якщо на картці лише одна зона, розмістити її та обидві кнопки в одному рядку.",
 		iconsOnly: "Лише значки",
-		iconsOnlyHelp: "Показувати кнопку як значок поруч із заголовком, щоб зменшити висоту картки."
+		iconsOnlyHelp: "Показувати обидві кнопки як піктограми поруч із заголовком, щоб зменшити висоту картки."
 	} },
 	"zh-Hans": { broadcast: {
 		heading: "Panel Assistant 广播",
@@ -958,9 +958,9 @@ var e = Object.freeze({
 		shownAreas: "此卡片显示的区域",
 		shownAreasHelp: "留空显示所有带面板的区域。",
 		compact: "紧凑模式",
-		compactHelp: "卡片仅显示一个区域时，将区域和按钮放在同一行。",
+		compactHelp: "当此卡片仅显示一个区域时，将该区域和两个按钮显示在同一行。",
 		iconsOnly: "仅显示图标",
-		iconsOnlyHelp: "将按钮显示为标题旁的图标，以减小卡片高度。"
+		iconsOnlyHelp: "将两个按钮以图标形式显示在标题旁，缩减卡片高度。"
 	} },
 	"zh-Hant": { broadcast: {
 		heading: "Panel Assistant 廣播",
@@ -1011,9 +1011,9 @@ var e = Object.freeze({
 		shownAreas: "這張卡片顯示的區域",
 		shownAreasHelp: "留空以顯示所有設有面板的區域。",
 		compact: "精簡模式",
-		compactHelp: "卡片只顯示一個區域時，區域與按鈕排在同一行。",
+		compactHelp: "當這張卡片只顯示一個區域時，將該區域和兩個按鈕排在同一行。",
 		iconsOnly: "僅顯示圖示",
-		iconsOnlyHelp: "將按鈕以圖示顯示在標題旁，縮減卡片高度。"
+		iconsOnlyHelp: "將兩個按鈕以圖示顯示在標題旁，縮減卡片高度。"
 	} }
 }), t = e.en, n = Object.keys(e);
 function r(e) {

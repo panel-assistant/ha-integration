@@ -996,7 +996,7 @@
     "close": "Luk",
     "restoring": "Sikkerhedskopierer {panel} og gendanner derefter…",
     "restoreUnknown": "Forbindelsen til Home Assistant blev afbrudt, så resultatet er ukendt. {panel} er muligvis blevet gendannet. Tjek panelet, før du prøver igen.",
-    "restoreStarted": "{panel} gendanner sikkerhedskopien nu.",
+    "restoreStarted": "Gendannelsen blev startet, men resultatet er ukendt. Tjek indstillingerne på {panel}, før du prøver igen.",
     "restoreDone": "{panel} blev gendannet.",
     "restorePartial": "{panel} blev delvist gendannet.",
     "restoreNotRestored": "{panel} blev ikke gendannet.",
@@ -1149,8 +1149,8 @@
     "shownAreas": "Områder på dette kort",
     "shownAreasHelp": "Lad feltet stå tomt for at vise alle områder med panel.",
     "compact": "Kompakt",
-    "compactHelp": "Vis området og knappen på samme linje, når kortet kun viser ét område.",
+    "compactHelp": "Når kortet kun viser ét område, skal området og begge knapper vises på samme linje.",
     "iconsOnly": "Kun ikoner",
-    "iconsOnlyHelp": "Vis knappen som et ikon ved siden af titlen, så kortet fylder mindre i højden."
+    "iconsOnlyHelp": "Vis begge knapper som ikoner ved siden af titlen for at gøre kortet lavere."
   }
 }

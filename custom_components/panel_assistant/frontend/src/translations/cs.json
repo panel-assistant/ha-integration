@@ -1010,7 +1010,7 @@
     "close": "Zavřít",
     "restoring": "Zálohuje se panel {panel}, potom se spustí obnovení…",
     "restoreUnknown": "Spojení se systémem Home Assistant se přerušilo, takže výsledek není znám. Panel {panel} už mohl být obnoven ze zálohy. Před dalším pokusem ho zkontrolujte.",
-    "restoreStarted": "Na panelu {panel} právě probíhá obnovení ze zálohy.",
+    "restoreStarted": "Obnova byla zahájena, ale výsledek není znám. Před dalším pokusem zkontrolujte nastavení na panelu {panel}.",
     "restoreDone": "Panel {panel} byl obnoven.",
     "restorePartial": "Panel {panel} byl obnoven jen částečně.",
     "restoreNotRestored": "Panel {panel} nebyl obnoven.",
@@ -1166,8 +1166,8 @@
     "shownAreas": "Oblasti na této kartě",
     "shownAreasHelp": "Pro zobrazení všech oblastí s panelem nechte pole prázdné.",
     "compact": "Kompaktní zobrazení",
-    "compactHelp": "Je-li na kartě jediná oblast, zobrazit ji s tlačítkem na jednom řádku.",
+    "compactHelp": "Pokud karta zobrazuje pouze jednu oblast, zobrazit ji i obě tlačítka na jednom řádku.",
     "iconsOnly": "Pouze ikony",
-    "iconsOnlyHelp": "Zobrazit tlačítko jako ikonu vedle nadpisu, aby byla karta nižší."
+    "iconsOnlyHelp": "Zobrazit obě tlačítka jako ikony vedle názvu, aby byla karta nižší."
   }
 }

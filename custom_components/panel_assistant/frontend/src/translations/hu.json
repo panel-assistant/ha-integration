@@ -996,7 +996,7 @@
     "close": "Bezárás",
     "restoring": "A(z) {panel} panel biztonsági mentése, majd visszaállítása…",
     "restoreUnknown": "Megszakadt a kapcsolat a Home Assistant rendszerrel, ezért az eredmény nem ismert. Lehet, hogy a(z) {panel} panel visszaállítása már megtörtént. Mielőtt újra próbálkoznál, ellenőrizd a panelt.",
-    "restoreStarted": "A(z) {panel} panel éppen visszaállítja a biztonsági mentést.",
+    "restoreStarted": "A visszaállítás elindult, de az eredménye ismeretlen. Mielőtt újra próbálkozik, ellenőrizze a(z) {panel} panel beállításait.",
     "restoreDone": "{panel} visszaállítása sikerült.",
     "restorePartial": "{panel} visszaállítása részben sikerült.",
     "restoreNotRestored": "{panel} visszaállítása nem sikerült.",
@@ -1149,8 +1149,8 @@
     "shownAreas": "A kártyán megjelenő területek",
     "shownAreasHelp": "Hagyd üresen, ha minden olyan területet meg szeretnél jeleníteni, ahol van panel.",
     "compact": "Kompakt",
-    "compactHelp": "Ha a kártyán csak egy terület van, jelenjen meg a gombbal egy sorban.",
+    "compactHelp": "Ha a kártyán csak egy terület jelenik meg, a terület és mindkét gomb egy sorban legyen.",
     "iconsOnly": "Csak ikonok",
-    "iconsOnlyHelp": "A gomb ikonként jelenik meg a cím mellett, így a kártya alacsonyabb lesz."
+    "iconsOnlyHelp": "Mindkét gomb ikonként jelenjen meg a cím mellett, hogy a kártya alacsonyabb legyen."
   }
 }

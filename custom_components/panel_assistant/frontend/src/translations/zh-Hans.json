@@ -996,7 +996,7 @@
     "close": "关闭",
     "restoring": "正在备份 {panel}，随后将进行恢复…",
     "restoreUnknown": "与 Home Assistant 的连接已断开，恢复结果未知。{panel} 可能已恢复，请先检查该面板再重试。",
-    "restoreStarted": "{panel} 正在恢复备份。",
+    "restoreStarted": "还原已启动，但结果未知。请先检查 {panel} 上的设置，再重试。",
     "restoreDone": "{panel} 已恢复。",
     "restorePartial": "{panel} 已部分恢复。",
     "restoreNotRestored": "{panel} 未能恢复。",
@@ -1149,8 +1149,8 @@
     "shownAreas": "此卡片显示的区域",
     "shownAreasHelp": "留空显示所有带面板的区域。",
     "compact": "紧凑模式",
-    "compactHelp": "卡片仅显示一个区域时，将区域和按钮放在同一行。",
+    "compactHelp": "当此卡片仅显示一个区域时，将该区域和两个按钮显示在同一行。",
     "iconsOnly": "仅显示图标",
-    "iconsOnlyHelp": "将按钮显示为标题旁的图标，以减小卡片高度。"
+    "iconsOnlyHelp": "将两个按钮以图标形式显示在标题旁，缩减卡片高度。"
   }
 }

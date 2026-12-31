@@ -996,7 +996,7 @@
     "close": "Sluiten",
     "restoring": "Back-up van {panel} maken en daarna herstellen…",
     "restoreUnknown": "De verbinding met Home Assistant is verbroken. Daardoor is het resultaat onbekend. Mogelijk is {panel} hersteld. Controleer het paneel voordat je het opnieuw probeert.",
-    "restoreStarted": "{panel} zet de back-up nu terug.",
+    "restoreStarted": "Het herstel is gestart, maar het resultaat is onbekend. Controleer de instellingen op {panel} voordat je het opnieuw probeert.",
     "restoreDone": "{panel} is hersteld.",
     "restorePartial": "{panel} is gedeeltelijk hersteld.",
     "restoreNotRestored": "{panel} is niet hersteld.",
@@ -1149,8 +1149,8 @@
     "shownAreas": "Ruimtes op deze kaart",
     "shownAreasHelp": "Laat leeg om alle ruimtes met een paneel te tonen.",
     "compact": "Compact",
-    "compactHelp": "Toont de kaart maar één ruimte, zet die dan op dezelfde regel als de knop.",
+    "compactHelp": "Als de kaart maar één ruimte toont, zet die ruimte en beide knoppen dan op één regel.",
     "iconsOnly": "Alleen pictogrammen",
-    "iconsOnlyHelp": "Toon de knop als pictogram naast de titel om de kaart minder hoog te maken."
+    "iconsOnlyHelp": "Toon beide knoppen als pictogrammen naast de titel om de kaart minder hoog te maken."
   }
 }

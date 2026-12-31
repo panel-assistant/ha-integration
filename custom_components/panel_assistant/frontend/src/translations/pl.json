@@ -1024,7 +1024,7 @@
     "close": "Zamknij",
     "restoring": "Tworzenie kopii zapasowej panelu {panel}, a następnie przywracanie…",
     "restoreUnknown": "Utracono połączenie z Home Assistant, więc wynik jest nieznany. Być może panel {panel} został już przywrócony z kopii zapasowej. Sprawdź go przed kolejną próbą.",
-    "restoreStarted": "Trwa przywracanie kopii zapasowej na panelu {panel}.",
+    "restoreStarted": "Rozpoczęto przywracanie, ale wynik jest nieznany. Przed ponowną próbą sprawdź ustawienia na {panel}.",
     "restoreDone": "Przywrócono panel {panel}.",
     "restorePartial": "Częściowo przywrócono panel {panel}.",
     "restoreNotRestored": "Nie przywrócono panelu {panel}.",
@@ -1183,8 +1183,8 @@
     "shownAreas": "Obszary na tej karcie",
     "shownAreasHelp": "Zostaw puste, aby pokazać wszystkie obszary z panelem.",
     "compact": "Tryb kompaktowy",
-    "compactHelp": "Gdy karta pokazuje tylko jeden obszar, umieść go w jednym wierszu z przyciskiem.",
+    "compactHelp": "Gdy karta pokazuje tylko jeden obszar, umieść go i oba przyciski w jednym wierszu.",
     "iconsOnly": "Tylko ikony",
-    "iconsOnlyHelp": "Pokaż przycisk jako ikonę obok tytułu, aby zmniejszyć wysokość karty."
+    "iconsOnlyHelp": "Wyświetl oba przyciski jako ikony obok tytułu, aby zmniejszyć wysokość karty."
   }
 }

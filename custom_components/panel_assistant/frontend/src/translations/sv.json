@@ -996,7 +996,7 @@
     "close": "Stäng",
     "restoring": "Säkerhetskopierar {panel} och återställer sedan…",
     "restoreUnknown": "Anslutningen till Home Assistant bröts, så resultatet är okänt. {panel} kan ha återställts. Kontrollera panelen innan du försöker igen.",
-    "restoreStarted": "{panel} återställer nu säkerhetskopian.",
+    "restoreStarted": "Återställningen startade, men resultatet är okänt. Kontrollera inställningarna på {panel} innan du försöker igen.",
     "restoreDone": "{panel} återställdes.",
     "restorePartial": "{panel} återställdes delvis.",
     "restoreNotRestored": "{panel} återställdes inte.",
@@ -1149,8 +1149,8 @@
     "shownAreas": "Områden på det här kortet",
     "shownAreasHelp": "Lämna tomt för att visa alla områden med en panel.",
     "compact": "Kompakt",
-    "compactHelp": "Visa området och knappen på samma rad när kortet bara visar ett område.",
+    "compactHelp": "När kortet bara visar ett område visas området och båda knapparna på samma rad.",
     "iconsOnly": "Endast ikoner",
-    "iconsOnlyHelp": "Visa knappen som en ikon bredvid rubriken för att göra kortet lägre."
+    "iconsOnlyHelp": "Visa båda knapparna som ikoner bredvid rubriken för att göra kortet lägre."
   }
 }

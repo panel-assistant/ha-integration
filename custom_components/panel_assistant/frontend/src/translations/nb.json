@@ -996,7 +996,7 @@
     "close": "Lukk",
     "restoring": "Sikkerhetskopierer {panel} og gjenoppretter deretter …",
     "restoreUnknown": "Forbindelsen til Home Assistant ble brutt, så resultatet er ukjent. Det kan hende at {panel} er gjenopprettet. Sjekk panelet før du prøver på nytt.",
-    "restoreStarted": "{panel} gjenoppretter sikkerhetskopien nå.",
+    "restoreStarted": "Gjenopprettingen startet, men resultatet er ukjent. Sjekk innstillingene på {panel} før du prøver igjen.",
     "restoreDone": "{panel} ble gjenopprettet.",
     "restorePartial": "{panel} ble delvis gjenopprettet.",
     "restoreNotRestored": "{panel} ble ikke gjenopprettet.",
@@ -1149,8 +1149,8 @@
     "shownAreas": "Områder på dette kortet",
     "shownAreasHelp": "La stå tomt for å vise alle områder med panel.",
     "compact": "Kompakt",
-    "compactHelp": "Vis området og knappen på samme linje når kortet bare viser ett område.",
+    "compactHelp": "Når kortet bare viser ett område, vises området og begge knappene på samme linje.",
     "iconsOnly": "Bare ikoner",
-    "iconsOnlyHelp": "Vis knappen som et ikon ved siden av tittelen for å gjøre kortet lavere."
+    "iconsOnlyHelp": "Vis begge knappene som ikoner ved siden av tittelen for å gjøre kortet lavere."
   }
 }
