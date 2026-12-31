@@ -298,3 +298,5 @@ async def test_analyzed_snapshot_without_protocol_identity_does_not_reuse_old_bi
         row["entity_id"] for row in current["entities"]["items"] if row["static"]
     } == {"light.next"}
     assert current["document"]["counts"]["observed"] == 0
+    async with core.service.lock:
+        assert core.service.capture_published_read_fence(["lovelace"]) is None

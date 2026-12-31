@@ -444,12 +444,11 @@ class EntityFilterDocuments:
                 or key in self.unavailable
                 or key in self.retirement._retired_contexts
                 or document.get("analysis_available") is not True
-                or "source_binding" not in document
                 or self._published_analyses.get(key)
                 != self._published_basis(document, self.context_fence(key))
             ):
                 return None
-            binding = document["source_binding"]
+            binding = document.get("source_binding", {})
             rows.append(
                 PublishedDocumentFence(
                     key,
@@ -458,8 +457,8 @@ class EntityFilterDocuments:
                     document["revision"],
                     document.get("edit_revision", 0),
                     document["source_revision"],
-                    binding["version"],
-                    binding["hash"],
+                    binding.get("version"),
+                    binding.get("hash"),
                     tuple(document["static"]),
                 )
             )
@@ -1625,7 +1624,11 @@ class EntityFilterDocuments:
                     and captured == self.context_fence(key)
                     and doc["analysis_available"]
                     and key not in self.unavailable
-                    and "source_binding" in doc
+                    and (
+                        "source_binding" in doc
+                        # A page with no saved configuration has nothing to identify.
+                        or (key in loaded and loaded[key].config is None)
+                    )
                     and (
                         analyzed_manual is not None
                         or previous_analyses.get(key)
@@ -1638,7 +1641,7 @@ class EntityFilterDocuments:
                         *captured[:2],
                         doc["incarnation"],
                         doc["audit_generation"],
-                        doc["source_binding"]["revision"],
+                        doc.get("source_binding", {}).get("revision", 0),
                     )
                     publications[key] = self._published_basis(doc, published_context)
                 previous = self.documents.get(key)

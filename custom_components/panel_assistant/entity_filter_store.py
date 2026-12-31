@@ -139,8 +139,8 @@ class PublishedDocumentFence:
     revision: int
     edit_revision: int
     source_revision: int
-    source_version: str
-    source_hash: str
+    source_version: str | None
+    source_hash: str | None
     static: tuple[str, ...]
 
 
