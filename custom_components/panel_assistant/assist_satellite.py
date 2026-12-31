@@ -664,7 +664,7 @@ class PanelAssistSatellite(AssistSatelliteEntity):
                     # A turn the panel left plays nothing more of its reply,
                     # even audio Home Assistant has not finished speaking.
                     if self._reply_run is run:
-                        self._reply_run = None
+                        self._reply_lost()
                     reply.cancel()
                     await asyncio.wait({reply})
             run.send(self._end_event())
@@ -871,7 +871,7 @@ class PanelAssistSatellite(AssistSatelliteEntity):
 
     @callback
     def _reply_lost(self) -> None:
-        """The panel left the turn's connection: nobody will play its reply."""
+        """The panel left the turn or its connection: nobody will play its reply."""
         self._reply_ended = True
         self._continue_conversation = False
         self.tts_response_finished()

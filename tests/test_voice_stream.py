@@ -41,6 +41,7 @@ from aiosendspin.server.group import SendspinGroup
 from aiosendspin.server.push_stream import PushStream
 from homeassistant.components.assist_pipeline import PipelineEvent, PipelineEventType
 from homeassistant.components.assist_satellite import AssistSatelliteEntity
+from homeassistant.components.assist_satellite.entity import AssistSatelliteState
 from homeassistant.const import CONF_ADDRESS
 from homeassistant.core import Context, HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
@@ -1630,6 +1631,50 @@ async def test_a_reply_the_panel_left_after_core_returned_never_plays(
         held.set()
     await asyncio.sleep(1)
     assert not speaker.streams, wire.ends
+
+
+@LINGERING
+async def test_a_reply_the_panel_left_as_it_began_leaves_the_panel_idle(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    entry: MockConfigEntry,  # noqa: F811
+    base: str,
+    wires: list[tuple[Wire, Speaker]],
+    pipeline: FakePipeline,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The owner closes the turn after the reply was sent, before it was heard.
+
+    The panel has no stream to stop then: it only leaves the turn.
+    """
+    monkeypatch.setitem(CLIPS, "spoken", _clip(5.0, "mp3"))
+
+    async def _agent_still_speaking() -> None:
+        await asyncio.Event().wait()
+
+    pipeline.events = _streaming_run(
+        f"{base}/test_voice_stream/spoken",
+        PipelineEvent(PipelineEventType.TTS_START, {"tts_input": "hello"}),
+        _agent_still_speaking,
+    )
+    panel, _wire, _speaker = await _voice_panel(
+        hass, hass_ws_client, hass_read_only_access_token, wires
+    )
+    satellite = satellites(hass)[entry.entry_id]
+    run_id, handler = await _run(panel, "hey_jarvis")
+    await panel.client.send_bytes(bytes([handler]))
+    async with asyncio.timeout(5):
+        while (await panel.receive()).get("event", {}).get("kind") != "play":
+            pass
+    await _until(lambda: satellite.state == AssistSatelliteState.RESPONDING)
+    await panel.client.send_json_auto_id(
+        {"type": "panel_assistant/voice_played", "session": panel.token}
+    )
+    await panel.client.send_json_auto_id(
+        {"type": "unsubscribe_events", "subscription": run_id}
+    )
+    await _until(lambda: satellite.state == AssistSatelliteState.IDLE)
 
 
 async def test_a_reply_whose_speaker_never_becomes_ready_closes_its_audio(
