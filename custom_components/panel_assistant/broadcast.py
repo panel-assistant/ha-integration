@@ -32,17 +32,26 @@ from homeassistant.components.websocket_api.connection import ActiveConnection
 from homeassistant.components.websocket_api.const import ERR_NOT_FOUND
 from homeassistant.components.websocket_api.decorators import websocket_command
 from homeassistant.components.websocket_api.messages import event_message
+from homeassistant.config_entries import SIGNAL_CONFIG_ENTRY_CHANGED, ConfigEntry
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import area_registry as ar
 from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers.dispatcher import async_dispatcher_connect
 
 from .browser_panel import STATIC_URL
 from .build import INTEGRATION_BUILD
 from .const import DOMAIN
 from .device_areas import device_area_id
 from .panel_names import panel_display_name
+from .subscription_end import send_ended
 from .transport_protocol import CAPABILITY_VOICE, ERR_SESSION_UNKNOWN, _session_token
-from .transport_sessions import PanelSession, async_get_sessions, async_send_command
+from .transport_sessions import (
+    SIDEBAR_SESSION,
+    SIGNAL_SIDEBAR,
+    PanelSession,
+    async_get_sessions,
+    async_send_command,
+)
 from .voice import ERR_VOICE_UNAVAILABLE
 from .voice_stream import (
     LAST_FRAME_US,
@@ -50,6 +59,7 @@ from .voice_stream import (
     OUTCOME_PLAYED,
     OUTCOME_PREEMPTED,
     OUTCOME_SILENT,
+    SIGNAL_PLAYER_READY_CHANGED,
     SLICE_MS,
     Listener,
     LiveAudio,
@@ -343,16 +353,8 @@ def ws_broadcast_audio(
     connection.send_result(msg_id, {"handler_id": handler})
 
 
-@websocket_command({vol.Required("type"): f"{DOMAIN}/broadcast/rooms"})
-@callback
-def ws_rooms(
-    hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]
-) -> None:
-    """List the panels a broadcast can go to, by name, each with its area.
-
-    The card cannot look the area up itself: a panel's entity filter leaves the
-    other panels' devices out of what its dashboard is sent.
-    """
+def _rooms(hass: HomeAssistant) -> list[dict[str, Any]]:
+    """Read areas here, since the dashboard's entity filter may omit devices."""
     voice_stream = async_get_voice_stream(hass)
     sessions = async_get_sessions(hass)
     devices = dr.async_get(hass)
@@ -371,21 +373,81 @@ def ws_rooms(
         ),
         key=lambda entry: (panel_display_name(hass, entry).casefold(), entry.entry_id),
     )
-    connection.send_result(
-        msg["id"],
-        [
-            {
-                "id": entry.entry_id,
-                "name": panel_display_name(hass, entry),
-                "area": _area(entry.entry_id),
-                "available": _speaker(hass, voice_stream, entry.entry_id) is not None,
-            }
-            for entry in entries
-            # A connected panel that describes no speaker is not a room.
-            if (session := sessions.get(entry.entry_id)) is None
-            or MEDIA_CHANNEL in session.descriptors
-        ],
-    )
+    return [
+        {
+            "id": entry.entry_id,
+            "name": panel_display_name(hass, entry),
+            "area": _area(entry.entry_id),
+            "available": _speaker(hass, voice_stream, entry.entry_id) is not None,
+        }
+        for entry in entries
+        # A connected panel that describes no speaker is not a room.
+        if (session := sessions.get(entry.entry_id)) is None
+        or MEDIA_CHANNEL in session.descriptors
+    ]
+
+
+@websocket_command(
+    {vol.Required("type"): f"{DOMAIN}/broadcast/rooms", vol.Optional("subscribe"): bool}
+)
+@callback
+def ws_rooms(
+    hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Follow the rooms a dashboard can broadcast to, including on a panel account."""
+    msg_id = msg["id"]
+    sent = _rooms(hass)
+    # A dashboard still running the previous card expects a single reply.
+    if not msg.get("subscribe"):
+        connection.send_result(msg_id, sent)
+        return
+
+    handle: asyncio.Handle | None = None
+
+    @callback
+    def flush() -> None:
+        nonlocal handle, sent
+        handle = None
+        rooms = _rooms(hass)
+        if rooms != sent:
+            sent = rooms
+            connection.send_message(event_message(msg_id, rooms))
+
+    @callback
+    def schedule(*_: Any) -> None:
+        nonlocal handle
+        if handle is None:
+            handle = hass.loop.call_soon(flush)
+
+    @callback
+    def entry_changed(_change: Any, entry: ConfigEntry) -> None:
+        if entry.domain == DOMAIN:
+            schedule()
+
+    @callback
+    def session_changed(_entry_id: str | None, topic: str) -> None:
+        if topic == SIDEBAR_SESSION:
+            schedule()
+
+    remove = [
+        hass.bus.async_listen(dr.EVENT_DEVICE_REGISTRY_UPDATED, schedule),
+        hass.bus.async_listen(ar.EVENT_AREA_REGISTRY_UPDATED, schedule),
+        async_dispatcher_connect(hass, SIGNAL_CONFIG_ENTRY_CHANGED, entry_changed),
+        async_dispatcher_connect(hass, SIGNAL_SIDEBAR, session_changed),
+        async_dispatcher_connect(hass, SIGNAL_PLAYER_READY_CHANGED, schedule),
+    ]
+
+    @callback
+    def ended() -> None:
+        for unsubscribe in remove:
+            unsubscribe()
+        if handle is not None:
+            handle.cancel()
+        send_ended(connection, msg_id)
+
+    connection.subscriptions[msg_id] = ended
+    connection.send_result(msg_id)
+    connection.send_message(event_message(msg_id, sent))
 
 
 @websocket_command(

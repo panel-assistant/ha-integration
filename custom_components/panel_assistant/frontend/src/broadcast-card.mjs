@@ -124,7 +124,7 @@ function stopMicrophone(live) {
 
 class BroadcastCard extends HTMLElement {
   #hass; #title; #shown = []; #compact = false; #icons = false; #language; #messages = frontendMessages('broadcast', 'en');
-  #rooms = null; #roomsFailed = false;
+  #rooms = null; #roomsFailed = false; #roomList = null;
   // The panel this page is on, once its app says it can speak for the card. Its microphone never reaches
   // this page: the app sends the sound itself.
   #ownRoom = null; #asking = null;
@@ -216,6 +216,8 @@ class BroadcastCard extends HTMLElement {
     this.#hangUp();
     if (this.#listening) this.#listeners('removeEventListener');
     this.#listening = false;
+    this.#roomList?.subscription.then(unsubscribe => unsubscribe()).catch(() => {});
+    this.#roomList = null;
     clearTimeout(this.#asking);
   }
 
@@ -223,38 +225,66 @@ class BroadcastCard extends HTMLElement {
     if (this.#listening || !this.#hass || !this.isConnected) return;
     this.#listening = true;
     this.#listeners('addEventListener');
-    this.#loadRooms();
+    this.#watchRooms();
     askPanel('broadcastQuery');
   }
 
   #listeners(method) {
     window.haPaneldV2?.[method]('message', this.#panelSays);
-    this.#hass.connection[method]('ready', this.#loadRooms);
+    this.#hass.connection[method]('ready', this.#watchRooms);
     this.#hass.connection[method]('disconnected', this.#disconnected);
     document[method]('visibilitychange', this.#visibility);
     // A button let go over another window is never seen here.
     for (const name of ['pagehide', 'blur']) window[method](name, this.#release);
   }
 
-  // A page that comes back to the front may have missed panels coming and going.
   #visibility = () => {
     if (document.visibilityState === 'hidden') { this.#release(); return; }
     askPanel('broadcastQuery');
-    if (!this.#live && !this.#call) this.#loadRooms();
   };
   #disconnected = () => {
+    this.#roomList = null;
     if (this.#live) this.#close(['connectionLost']);
     this.#hangUp(['connectionLost']);
   };
 
-  #loadRooms = async () => {
-    try {
-      this.#rooms = await this.#hass.callWS({ type: 'panel_assistant/broadcast/rooms' });
-      this.#roomsFailed = false;
-    } catch { this.#roomsFailed = true; }
-    if (this.#message?.[0] === 'pickRoom' && this.#choices()?.some(room => this.#selected(room))) this.#message = null;
-    this.#render();
+  #watchRooms = () => {
+    const { connection } = this.#hass;
+    if (this.#roomList || connection.connected === false) return;
+    const list = this.#roomList = {};
+    const type = 'panel_assistant/broadcast/rooms';
+    const receive = rooms => {
+      if (this.#roomList !== list) return;
+      if (rooms?.kind === 'ended') {
+        this.#roomList = null;
+        this.#watchRooms();
+        return;
+      }
+      const active = this.#live ?? this.#call;
+      if (active) active.nextRooms = rooms;
+      else this.#showRooms(rooms);
+    };
+    list.subscription = connection.subscribeMessage(receive, { type, subscribe: true }, { resubscribe: false });
+    list.subscription.catch(error => {
+      if (this.#roomList !== list) return;
+      // Between installing the card and restarting Core the loaded integration only answers a single read.
+      if (error?.code === 'invalid_format') return this.#hass.callWS({ type }).then(receive);
+      throw error;
+    }).catch(() => {
+      if (this.#roomList !== list) return;
+      receive(null);
+      this.#roomList = null;
+    });
   };
+
+  #showRooms(rooms) {
+    if (rooms !== undefined) {
+      this.#rooms = rooms;
+      this.#roomsFailed = rooms === null;
+    }
+    if (this.#message?.[0] === 'pickRoom' && (this.#roomsFailed || this.#choices()?.some(room => this.#selected(room)))) this.#message = null;
+    this.#render();
+  }
 
   // A panel never plays what is said at it, so its own room is no choice.
   // With areas chosen for this card, the panels elsewhere are none of its business.
@@ -325,12 +355,13 @@ class BroadcastCard extends HTMLElement {
   // The panels a press goes to, by room and by tile; without any, the card says why.
   #chosen() {
     const choices = this.#choices();
-    if (!choices?.length) { this.#loadRooms(); return null; }
+    if (!choices?.length) {
+      if (this.#roomsFailed) this.#watchRooms();
+      return null;
+    }
     const rooms = choices.filter(room => this.#selected(room));
     this.#results.clear();
     this.#message = !rooms.length ? ['pickRoom'] : this.#hass.connection.connected === false ? ['connectionLost'] : null;
-    // The list may be older than a panel that has since connected: read it again for the next press.
-    if (!rooms.length) this.#loadRooms();
     return this.#message ? null : { rooms, groups: this.#groups().filter(group => group.rooms.some(room => rooms.includes(room))) };
   }
 
@@ -418,8 +449,7 @@ class BroadcastCard extends HTMLElement {
     call.subscription?.then(unsubscribe => unsubscribe()).catch(() => {});
     this.#$('picture').replaceChildren();
     if (!this.isConnected) return;
-    this.#render();
-    this.#loadRooms();
+    this.#showRooms(call.nextRooms);
   }
 
   // One press opens the panel's microphone once, so nothing here ever asks for it again.
@@ -541,8 +571,7 @@ class BroadcastCard extends HTMLElement {
     clearTimeout(live.timer);
     stopMicrophone(live);
     live.subscription?.then(unsubscribe => unsubscribe()).catch(() => {});
-    this.#render();
-    this.#loadRooms();
+    this.#showRooms(live.nextRooms);
   }
 
   #statusText() {

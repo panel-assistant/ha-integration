@@ -64,6 +64,7 @@ from aiosendspin.server.group import SendspinGroup
 from homeassistant.const import EVENT_HOMEASSISTANT_STOP
 from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.storage import Store
 
 from .const import DOMAIN
@@ -71,6 +72,7 @@ from .store_save import async_save_or_log
 
 _LOGGER = logging.getLogger(__name__)
 
+SIGNAL_PLAYER_READY_CHANGED: Final = f"{DOMAIN}_player_ready_changed"
 DATA_VOICE_STREAM: Final = "voice_stream"
 STORAGE_KEY: Final = f"{DOMAIN}.voice_stream"
 STORAGE_VERSION: Final = 1
@@ -506,6 +508,7 @@ class SessionSocket:
         client_id: str,
         send: Callable[[dict[str, Any]], None],
         *,
+        check_ready: Callable[[], None] = lambda: None,
         speaker_ready: bool = False,
         playback_receipt: bool = False,
     ) -> None:
@@ -514,6 +517,8 @@ class SessionSocket:
         self.speaker_ready = speaker_ready
         self.playback_receipt = playback_receipt
         self._send = send
+        self._check_ready = check_ready
+        self.connection: SendspinConnection | None = None
         self._inbox: asyncio.Queue[WSMessage] = asyncio.Queue(MAX_INBOX)
         self._closed = False
         # The stream this panel was told to play, while it is its own.
@@ -578,6 +583,9 @@ class SessionSocket:
 
     async def receive(self) -> WSMessage:
         """Return the panel's next message, or a close once the session ends."""
+        # Sendspin has now handled the previous message, including the initial
+        # player state that marks it connected. There is no server event for it.
+        self._check_ready()
         if self._closed and self._inbox.empty():
             return WSMessage(WSMsgType.CLOSED, None, "")
         return await self._inbox.get()
@@ -594,6 +602,7 @@ class SessionSocket:
         if self._closed:
             return
         self._closed = True
+        self._check_ready()
         if notify:
             self._send({"kind": "sendspin_closed"})
         while True:
@@ -705,9 +714,19 @@ class VoiceStream:
     ) -> None:
         """Open the Sendspin connection a granted session carries."""
         self.detach(token)
+        was_ready = False
+
+        def check_ready() -> None:
+            nonlocal was_ready
+            ready = self.ready(client_id)
+            if ready != was_ready:
+                was_ready = ready
+                async_dispatcher_send(self._hass, SIGNAL_PLAYER_READY_CHANGED)
+
         socket = SessionSocket(
             client_id,
             send,
+            check_ready=check_ready,
             speaker_ready=speaker_ready,
             playback_receipt=playback_receipt,
         )
@@ -720,6 +739,7 @@ class VoiceStream:
         connection = SendspinConnection(
             self._server, wsock_client=cast(ClientWebSocketResponse, socket)
         )
+        socket.connection = connection
         task = self._hass.async_create_background_task(
             self._async_serve(connection), f"{DOMAIN} voice stream connection"
         )
@@ -861,6 +881,8 @@ class VoiceStream:
         return (
             client is not None
             and client.is_connected
+            # On reset, the previous connection may still be closing.
+            and client.connection is socket.connection
             and client.available
             and bool(client.roles_by_family("player"))
         )

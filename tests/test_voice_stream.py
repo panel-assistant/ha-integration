@@ -1879,6 +1879,7 @@ async def _native_voice_panel(
     offer: dict[str, Any] | None = None,
     did: str = DID,
     also: Iterable[str] = (),
+    connect: bool = True,
 ) -> tuple[NativePanel, Wire, Speaker]:
     speaker = speaker or Speaker()
     client = await hass_ws_client(hass, token)
@@ -1892,8 +1893,9 @@ async def _native_voice_panel(
     wire = Wire(client, panel.subscription, panel.token)
     wires.append((wire, speaker))
     await panel.sync(hass)
-    await speaker.connect(wire, hello["result"][CAPABILITY])
-    await _ready(hass, speaker)
+    if connect:
+        await speaker.connect(wire, hello["result"][CAPABILITY])
+        await _ready(hass, speaker)
     return panel, wire, speaker
 
 
