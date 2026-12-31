@@ -75,6 +75,8 @@ def _answering_address(entity: HaPaneldUpdateEntity, panel: FakePanel) -> MagicM
     client.async_commit_apk = AsyncMock()
     client.async_discard_apk = AsyncMock()
     client.async_get_panel_install_status = AsyncMock(side_effect=CannotConnectError)
+    # Asked by the setup an update leaves behind, which outlives most of these tests.
+    client.async_get_setup_state = AsyncMock(side_effect=CannotConnectError)
     client.async_get_status = AsyncMock(
         return_value=PanelStatus(warning_count=0, capability_count=0, home_ui=_HOME)
     )
