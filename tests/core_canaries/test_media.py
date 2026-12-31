@@ -42,7 +42,8 @@ class _Voice(tts.TextToSpeechEntity):
     _attr_name = "voice"
     _attr_default_language = "en"
     _attr_supported_languages = ("en",)
-    _attr_supported_options = (tts.ATTR_VOICE,)
+    # Takes the gain itself, so Home Assistant has no audio to convert.
+    _attr_supported_options = (tts.ATTR_VOICE, "preferred_gain")
 
     def get_tts_audio(
         self, message: str, language: str, options: dict[str, Any]

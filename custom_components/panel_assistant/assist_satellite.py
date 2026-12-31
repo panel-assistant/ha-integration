@@ -13,7 +13,6 @@ from typing import Any, Final
 from homeassistant.components.assist_pipeline import (
     PipelineEvent,
     PipelineEventType,
-    async_get_pipelines,
 )
 from homeassistant.components.assist_pipeline.pipeline import async_get_pipeline
 from homeassistant.components.assist_satellite import (
@@ -42,6 +41,7 @@ from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from yarl import URL
 
+from .assist_pipelines import async_get_pipelines
 from .browser_panel import STATIC_URL
 from .client_errors import HaPaneldError, PanelSessionRequiredError
 from .const import (
@@ -594,7 +594,7 @@ class PanelAssistSatellite(AssistSatelliteEntity):
 
     @callback
     def has_pipeline(self, pipeline_id: str) -> bool:
-        """Return whether Home Assistant has this saved Assist pipeline."""
+        """Return whether Home Assistant offers this Assist pipeline."""
         return any(
             pipeline.id == pipeline_id for pipeline in async_get_pipelines(self.hass)
         )
@@ -625,6 +625,7 @@ class PanelAssistSatellite(AssistSatelliteEntity):
         self._reply_early = False
         self._reply_ended = False
         self._continue_conversation = False
+        self._prompted = False
         self._outcome = None
         self._code = None
         cancelled = False
@@ -710,6 +711,7 @@ class PanelAssistSatellite(AssistSatelliteEntity):
         elif event.type is PipelineEventType.INTENT_START:
             self._reply_text = ""
             self._reply_role = None
+            self._prompted = data.get("intent_input") == ""
         elif event.type is PipelineEventType.INTENT_PROGRESS and data.get(
             "tts_start_streaming"
         ):
@@ -733,9 +735,11 @@ class PanelAssistSatellite(AssistSatelliteEntity):
                 run.send({"kind": "reply", "text": self._reply_text, "final": False})
         elif event.type is PipelineEventType.INTENT_END:
             intent_output = data.get("intent_output") or {}
-            self._continue_conversation = (
-                bool(intent_output.get("continue_conversation")) and self._follows_up()
-            )
+            # Home Assistant 2027.1 asks for the command when nobody spoke after
+            # the wake word. The owner still has to be heard then.
+            self._continue_conversation = bool(
+                intent_output.get("continue_conversation")
+            ) and (self._prompted or self._follows_up())
             # A reply already streaming learns its follow-up before it drains.
             if self._reply_listener is not None:
                 self._reply_listener.listen_after = self._continue_conversation

@@ -450,6 +450,52 @@ async def test_the_preferred_assistant(hass: HomeAssistant) -> None:
         assert facts["preferred_pipeline"] == facts["pipelines"][0]["id"]
 
 
+class _Live(conversation.ConversationEntity):
+    """An agent that takes the owner's voice and answers in its own."""
+
+    _attr_name = "live"
+    _attr_supported_features = conversation.ConversationEntityFeature(2 | 4)
+    supported_languages = "*"
+
+    async def _async_handle_message(
+        self,
+        user_input: conversation.ConversationInput,
+        chat_log: conversation.ChatLog,
+    ) -> conversation.ConversationResult:
+        raise NotImplementedError
+
+
+@pytest.mark.skipif(CORE < (2027, 1), reason="Home Assistant offers no such assistant")
+async def test_an_assistant_that_hears_and_speaks_by_itself(
+    hass: HomeAssistant,
+) -> None:
+    assert await async_setup_component(hass, "homeassistant", {})
+    assert await async_setup_component(hass, "assist_pipeline", {})
+    await hass.data[conversation.DATA_COMPONENT].async_add_entities([_Live()])
+    with core_part(
+        "assist_pipeline.pipeline.async_get_conversation_entity_pipelines",
+        used_in="assist_pipelines.py",
+        owners_lose="live voice assistants on a panel's Assist buttons and wake words",
+    ):
+        from custom_components.panel_assistant.assist_satellite import (
+            wake_word_pipeline,
+        )
+        from custom_components.panel_assistant.ha_facts import _pipelines
+        from custom_components.panel_assistant.notifications import _speech_pipeline
+        from custom_components.panel_assistant.voice_settings import (
+            _pipelines as card_pipelines,
+        )
+
+        live = "conversation.live"
+        assert live in [row["id"] for row in _pipelines(hass)["pipelines"]]
+        assert live in [row["id"] for row in card_pipelines(hass)]
+        voice: Any = SimpleNamespace(active=("word",), pipelines={"word": live})
+        assert wake_word_pipeline(hass, voice) == live
+        # It has no voice to lend: a spoken notification takes the preferred one's.
+        preferred = _pipelines(hass)["preferred_pipeline"]
+        assert _speech_pipeline(hass, voice).id == preferred
+
+
 async def test_the_panels_own_voice_commands(hass: HomeAssistant) -> None:
     with core_part(
         "conversation.agent_manager.get_agent_manager and its register_trigger",

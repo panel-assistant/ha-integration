@@ -11,6 +11,7 @@ import pytest
 from homeassistant.components import tts
 from homeassistant.components.assist_pipeline import async_update_pipeline
 from homeassistant.components.assist_pipeline.pipeline import async_get_pipeline
+from homeassistant.components.assist_satellite import const as assist_satellite_const
 from homeassistant.core import HomeAssistant
 from homeassistant.setup import async_setup_component
 
@@ -282,6 +283,12 @@ esac
             assert parsed.scheme == parsed.netloc == ""
             assert parsed.path.startswith("/api/tts_proxy/")
             assert parsed.path.endswith(".mp3")
+            # As loud as Home Assistant makes the panel's own voice replies.
+            stream = tts.async_get_stream(hass, parsed.path.rsplit("/", 1)[1])
+            assert stream is not None
+            assert stream.options.get("preferred_gain") == getattr(
+                assist_satellite_const, "SPEECH_GAIN_DB", None
+            )
             claims = jwt.decode(
                 parse_qs(parsed.query)["authSig"][0],
                 options={"verify_signature": False},

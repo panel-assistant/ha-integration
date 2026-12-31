@@ -1667,3 +1667,42 @@ async def test_a_question_back_opens_the_microphone_only_while_follow_up_is_on(
     assert speaker.level < LEVEL
     await _played(hass, panel)
     assert (speaker.level == LEVEL) is not follow_up
+
+
+async def test_the_prompt_after_a_pause_is_followed_by_listening_with_follow_up_off(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    entry: MockConfigEntry,  # noqa: F811
+    pipeline: FakePipeline,  # noqa: F811
+) -> None:
+    """Home Assistant 2027.1 asks for the command when nobody spoke after the wake word.
+
+    That is no reply: nothing was asked yet, so the panel has to listen again.
+    """
+    panel, _satellite = await _ready(
+        hass, hass_ws_client, hass_read_only_access_token, entry
+    )
+    hass.config_entries.async_update_entry(
+        entry, options={**entry.options, "assist_follow_up": False}
+    )
+    _reply(pipeline, follow_up=True)
+    ends = [e.type for e in pipeline.events].index(PipelineEventType.INTENT_END)
+    pipeline.events.insert(
+        ends, PipelineEvent(PipelineEventType.INTENT_START, {"intent_input": ""})
+    )
+    run_id, handler = await _run(panel, "hey_jarvis")
+    await panel.client.send_bytes(bytes([handler]))
+    play = (await _turn_events(panel, run_id))[-2]
+    assert play["kind"] == "play"
+    assert play["continue_conversation"] is True
+    await _played(hass, panel)
+
+    # The answer to the command itself still ends the conversation.
+    pipeline.events[ends] = PipelineEvent(
+        PipelineEventType.INTENT_START, {"intent_input": "hello"}
+    )
+    run_id, handler = await _run(panel, None, continued=True)
+    await panel.client.send_bytes(bytes([handler]))
+    play = (await _turn_events(panel, run_id))[-2]
+    assert play["continue_conversation"] is False
