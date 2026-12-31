@@ -35,6 +35,7 @@ from .const import (
     MAX_RELAY_LABEL_LENGTH,
     MAX_RELAY_LABELS,
 )
+from .shared_settings import MAX_PIPELINE_ID
 from .transport_protocol import (
     FEATURE_HA_FACTS_PANELS,
     MANAGE_HA_AREA_REFRESH,
@@ -163,7 +164,8 @@ def _pipelines(hass: HomeAssistant) -> dict[str, Any] | None:
             "tts_language": pipeline.tts_language,
         }
         for pipeline in async_get_pipelines(hass)
-        if _fits(pipeline.id, pipeline.name, pipeline.tts_language)
+        if len(pipeline.id) <= MAX_PIPELINE_ID
+        and _fits(pipeline.name, pipeline.tts_language)
     ][:MAX_PIPELINES]
     return {
         "preferred_pipeline": preferred if _fits(preferred) else None,

@@ -10,7 +10,9 @@ from __future__ import annotations
 
 import asyncio
 from collections import deque
+from dataclasses import replace
 from typing import Any
+from unittest.mock import patch
 
 import pytest
 from homeassistant.components.assist_pipeline import (
@@ -23,6 +25,10 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.setup import async_setup_component
 
 from custom_components.panel_assistant.const import DOMAIN
+from custom_components.panel_assistant.voice import (
+    COMMAND_VOICE_CONFIGURATION,
+    VOICE_CONFIGURATION_SCHEMA,
+)
 
 from .test_availability import _load
 from .test_device_name import _device
@@ -154,6 +160,42 @@ async def test_hello_carries_each_section(
         "panels": [{"id": DID, "addresses": [], "port": 8888, "self": True}],
         "relay_labels": {},
     }
+
+
+async def test_the_panel_is_offered_only_assistants_it_may_send_back(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_admin_user: Any,
+    hass_access_token: str,
+) -> None:
+    """One assistant too long to report would cost the panel every wake word."""
+    await _pipelines(hass)
+    await _load(hass, hass_admin_user.id)
+    (saved,) = async_get_pipelines(hass)
+    longest = "conversation." + "a" * 51
+    live = [replace(saved, id=pipeline_id) for pipeline_id in (longest, longest + "a")]
+    with patch(
+        "homeassistant.components.assist_pipeline.pipeline"
+        ".async_get_conversation_entity_pipelines",
+        return_value=live,
+        create=True,
+    ):
+        panel = await _connect(hass, hass_ws_client, hass_access_token, MANAGED)
+
+    offered = [row["id"] for row in panel.result["ha"]["pipelines"]["pipelines"]]
+    assert offered == [saved.id, longest]
+    for pipeline_id in offered:
+        VOICE_CONFIGURATION_SCHEMA(
+            {
+                "id": 1,
+                "type": COMMAND_VOICE_CONFIGURATION,
+                "session": panel.token,
+                "enabled": True,
+                "wake_words": [{"id": "okay_nabu", "wake_word": "Okay Nabu"}],
+                "active": ["okay_nabu"],
+                "pipelines": {"okay_nabu": pipeline_id},
+            }
+        )
 
 
 async def test_hello_before_the_device_exists_states_neither_device_nor_area(
