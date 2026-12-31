@@ -258,6 +258,7 @@ class PanelInstallStatus:
     install_reason: str | None = None
     attempt_id: str | None = None
     unrecognized_install_reason: bool = False
+    restore_result: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -657,6 +658,12 @@ def parse_panel_install_status(body: bytes) -> PanelInstallStatus:
             )
         ),
         legacy_restore_status="restore_interrupted" not in document,
+        restore_result=status
+        if not running
+        and component == "Restore"
+        and isinstance(result, dict)
+        and (status := result.get("status")) in ("succeeded", "partial", "failed")
+        else None,
     )
 
 

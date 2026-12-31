@@ -10,6 +10,7 @@ from typing import Any
 
 import pytest
 from aiohttp import WSMsgType
+from homeassistant.components import frontend
 from homeassistant.const import EVENT_HOMEASSISTANT_STOP
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
@@ -226,6 +227,75 @@ async def test_pin_reaches_panel_after_unrelated_registry_change(
     )
     saved = await admin.receive_json()
     assert saved["success"] and saved["result"]["stored"], saved
+    await hass.async_block_till_done()
+
+    clock.advance(publication.ADDITIONS_DEBOUNCE)
+    try:
+        await _offer(peer, tuple(sorted((*_BASELINE, "light.pinned"))))
+    except TimeoutError:
+        pytest.fail("the pin was stored but the panel was never sent it")
+
+
+@pytest.mark.parametrize("target", ["/saved-page/0", "/home"])
+async def test_pin_reaches_panel_whose_dashboard_links_to_home_page(
+    runtime_peer: Any, hass_ws_client: WsClientFactory, target: str
+) -> None:
+    """A button to Home Assistant's own Home page must not stop later choices.
+
+    The button to another saved dashboard is the control: it joins the panel's
+    dashboards in the same way, and the pin made afterwards reaches the panel.
+    """
+    peer, _owner, clock = runtime_peer
+    hass = peer.hass
+    hass.states.async_set("light.pinned", "off")
+    admin = await hass_ws_client(hass)
+
+    async def call(command: str, **fields: Any) -> Any:
+        await admin.send_json_auto_id({"type": command, **fields})
+        reply = await admin.receive_json()
+        assert reply["success"], reply
+        return reply["result"]
+
+    # Home Assistant's frontend registers this page at every start.
+    if not frontend.async_panel_exists(hass, "home"):
+        frontend.async_register_built_in_panel(hass, "home")
+    await call(
+        "lovelace/dashboards/create",
+        url_path="saved-page",
+        title="Saved page",
+        mode="storage",
+        show_in_sidebar=False,
+        require_admin=False,
+    )
+    await call("lovelace/config/save", url_path="saved-page", config={"views": []})
+    dashboard = await call("lovelace/config", url_path=None)
+    dashboard["views"][0]["cards"].append(
+        {
+            "type": "button",
+            "tap_action": {"action": "navigate", "navigation_path": target},
+        }
+    )
+    await call("lovelace/config/save", url_path=None, config=dashboard)
+    await asyncio.sleep(documents.DEBOUNCE_SECONDS * 1.5)
+    await hass.async_block_till_done()
+    linked = target.split("/")[1]
+    assert set(peer.service.diagnostics()["scopes"][peer.entry.entry_id]) == {
+        "lovelace",
+        linked,
+    }
+
+    prefix = "panel_assistant/entity_filter/document/"
+    shown = (await call(prefix + "get", dashboard="lovelace"))["document"]
+    assert shown["analysis_available"]
+    saved = await call(
+        prefix + "set_mode",
+        dashboard="lovelace",
+        entity_id="light.pinned",
+        mode="pinned",
+        incarnation=shown["incarnation"],
+        edit_revision=shown["edit_revision"],
+    )
+    assert saved["stored"], saved
     await hass.async_block_till_done()
 
     clock.advance(publication.ADDITIONS_DEBOUNCE)

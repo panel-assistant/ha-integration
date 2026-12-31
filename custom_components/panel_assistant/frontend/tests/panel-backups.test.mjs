@@ -117,6 +117,27 @@ test('a restore previews what the panel would change, and only a confirmation ap
   assert.ok(!walk(card($, 'one')).some(e => e.getAttribute('data-phase')), 'and the outcome is gone on the next visit');
 });
 
+for (const [ended, detail] of [
+  ['succeeded', '{panel} was restored.'],
+  ['partial', '{panel} was partly restored.'],
+  ['failed', '{panel} was not restored.'],
+  ['unrecognized', M.restoreStarted],
+]) {
+  test(`the restore box and announcement report the panel outcome: ${ended}`, async () => {
+    const { $ } = await open({ 'panel_assistant/panel_backups/restore': m => (m.dry_run ? { config_keys: 3 } : { status: 'started', ended }) });
+    press(walk(card($, 'one')).find(e => e.getAttribute('data-snapshot') === 's1'), M.restore);
+    await tick();
+    press(card($, 'one'), M.restoreNow);
+    await tick(); await tick();
+    const expected = formatFrontendMessage(detail, { panel: EVIL });
+    const box = walk(card($, 'one')).find(e => e.getAttribute('data-phase'));
+    assert.ok(texts(box).includes(expected));
+    assert.ok($('#pb-live').textContent.includes(expected));
+    press(box, M.close);
+    assert.ok(!walk(card($, 'one')).some(e => e.getAttribute('data-phase')));
+  });
+}
+
 test('a refused before-restore backup says nothing was restored', async () => {
   const { $ } = await open({ 'panel_assistant/panel_backups/restore': m => {
     if (m.dry_run) return { config_keys: 3 };

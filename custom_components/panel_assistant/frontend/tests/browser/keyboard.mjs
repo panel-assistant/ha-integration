@@ -393,7 +393,7 @@ const CHECKS = [
           last.snapshots.push({ id: 'before', taken_at: '2026-11-30T03:30:00Z', trigger: 'before_restore', archive_size: 48213, version_code: 2894 });
           changed();
         }, 150);
-        return later({ status: 'started' }, 500);
+        return later({ status: 'started', ended: 'partial' }, 500);
       };
       changed();
     });
@@ -406,6 +406,7 @@ const CHECKS = [
     await page.locator('[data-phase="preview"] .primary').click();
     await page.locator('[data-phase="started"]').waitFor();
     await settled();
+    assert.match(await page.locator('[data-phase="started"]').innerText(), /Third panel was partly restored\./);
     const [box, view] = await page.evaluate(() => ['[data-phase="started"]', '#all'].map(selector => {
       const { top, bottom } = root().querySelector(selector).getBoundingClientRect();
       return { top, bottom };

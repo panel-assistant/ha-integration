@@ -126,6 +126,7 @@ class ApkSubmission:
 
     discard: Callable[[], Awaitable[None]]
     refuse: Callable[[], Awaitable[None]]
+    answered: Callable[[], Awaitable[None]]
 
 
 async def async_record_apk_submission(
@@ -165,6 +166,10 @@ async def async_record_apk_submission(
     async def discard() -> None:
         await settle(None)
 
+    async def answered() -> None:
+        # A 1.0 app answered after admission, but its slot has no attempt ID.
+        await settle({**event, "apk_answered": True})
+
     async def refuse() -> None:
         # Keep the rejected target in the Update Repair report.
         await settle(
@@ -198,7 +203,7 @@ async def async_record_apk_submission(
             await discard()
             raise
 
-    return ApkSubmission(discard, refuse)
+    return ApkSubmission(discard, refuse, answered)
 
 
 async def async_record_webview_completion(

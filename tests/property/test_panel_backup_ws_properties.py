@@ -133,7 +133,8 @@ def _restore(store, carrier, restore_error, dry_run, entry="p", source="q", snap
         patch.object(ws, "_restore_of", return_value=restore),
         patch.object(ws, "_version_code", return_value=5),
     ):
-        _run(ws.ws_restore, None, conn, msg)
+        hass = SimpleNamespace(data={}, verify_event_loop_thread=lambda name: None)
+        _run(ws.ws_restore, hass, conn, msg)
     return conn, calls
 
 
@@ -162,10 +163,10 @@ def test_a_real_restore_is_refused_when_the_safety_snapshot_fails(
         ),
     ),
 )
-def test_a_real_restore_takes_the_safety_snapshot_first_and_notes_only_success(
+def test_a_restore_takes_the_safety_snapshot_first_and_notes_only_acceptance(
     entry, source, snap, restore_error
 ):
-    """Snapshot precedes restore, and only a success is noted as restored."""
+    """An acknowledgement alone means the restore started, not that it finished."""
     store = _Store()
     conn, calls = _restore(store, _Carrier(), restore_error, False, entry, source, snap)
     kinds = [e if isinstance(e, str) else e[0] for e in store.events]
@@ -177,7 +178,7 @@ def test_a_real_restore_takes_the_safety_snapshot_first_and_notes_only_success(
     assert conn.replies == 1
     notes = [e for e in store.events if isinstance(e, tuple) and e[0] == "note"]
     if restore_error is None:
-        assert notes == [("note", entry, "restored", f"{source}/{snap}")]
+        assert notes == [("note", entry, "restore_started", f"{source}/{snap}")]
         assert conn.results == [(7, {"ok": True, "dry_run": False})]
     else:
         assert notes == []

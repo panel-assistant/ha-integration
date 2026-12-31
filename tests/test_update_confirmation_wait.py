@@ -153,7 +153,9 @@ async def test_confirmation_allowance_is_fixed_at_its_first_observation(
 
 
 @pytest.mark.usefixtures("confirmation_clock")
-@pytest.mark.parametrize("state", ["unrelated", "finished", "not_awaiting"])
+@pytest.mark.parametrize(
+    "state", ["unrelated", "finished", "unverified_ok", "not_awaiting"]
+)
 async def test_only_a_running_matching_confirmation_extends_the_wait(
     hass: HomeAssistant,
     monkeypatch: pytest.MonkeyPatch,
@@ -164,7 +166,8 @@ async def test_only_a_running_matching_confirmation_extends_the_wait(
     operation = replace(
         _confirmation(),
         component="Backup" if state == "unrelated" else "APK",
-        running=state != "finished",
+        running=state not in ("finished", "unverified_ok"),
+        message="OK" if state == "unverified_ok" else "",
         awaiting_confirmation=state != "not_awaiting",
     )
     wait = _waiting_update(hass, monkeypatch, clock, lambda _now: operation)

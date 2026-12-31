@@ -8,6 +8,7 @@ session changes meanwhile, so a restore can always be undone from the same list.
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from collections.abc import Awaitable, Callable
 from functools import partial
@@ -24,7 +25,13 @@ from homeassistant.components.websocket_api.decorators import (
 from homeassistant.core import HomeAssistant, callback
 
 from .client import INSUFFICIENT_STORAGE
-from .client_errors import PanelSessionRequiredError, UpdateBusyError
+from .client_errors import (
+    CannotConnectError,
+    HaPaneldError,
+    PanelSessionRequiredError,
+    UpdateBusyError,
+)
+from .const import BACKUP_TIMEOUT_SECONDS
 from .panel_backup import TRIGGER_BEFORE_RESTORE, TRIGGER_MANUAL, PanelBackupStore
 from .panel_backup_archive import (
     PanelBackupInvalidError,
@@ -32,12 +39,14 @@ from .panel_backup_archive import (
     PanelBackupPinnedError,
 )
 from .panel_names import attached_panels, panel_display_name
+from .panel_operations import claim_panel_operation, release_panel_operation
 from .runtime import async_get_panel_backups
 from .session_carrier import (
     PanelRestoreRefusedError,
     SessionCarrier,
     SessionFirst,
     SessionNotServedError,
+    SessionUnknownCommandError,
 )
 from .transport_sessions import async_get_sessions, session_manages
 
@@ -45,6 +54,12 @@ _LOGGER = logging.getLogger(__name__)
 _ID = vol.All(str, vol.Length(min=1, max=128))
 # The log rows the tab shows for each panel; the store keeps more.
 _LOG_ROWS = 20
+_RESTORE_POLL_SECONDS = 2
+_RESTORE_EVENTS = {
+    "succeeded": "restored",
+    "partial": "restore_partial",
+    "failed": "restore_failed",
+}
 
 _Restore = Callable[..., Awaitable[dict[str, Any]]]
 
@@ -77,6 +92,29 @@ def _restore_of(hass: HomeAssistant, entry_id: str) -> _Restore:
     if not session_manages(session):
         raise SessionNotServedError
     return partial(SessionCarrier(hass, entry_id).async_restore_panel, session=session)
+
+
+async def _restore_result(hass: HomeAssistant, entry_id: str, did: str) -> str | None:
+    """Follow the accepted restore across reconnects to the same panel only."""
+    panel = SessionCarrier(hass, entry_id, did=did)
+    try:
+        async with asyncio.timeout(BACKUP_TIMEOUT_SECONDS):
+            while True:
+                entry = hass.config_entries.async_get_entry(entry_id)
+                if entry is None or entry.unique_id != did:
+                    return None
+                try:
+                    status = await panel.async_get_panel_install_status()
+                except SessionUnknownCommandError:
+                    return None
+                except CannotConnectError:
+                    pass  # The restore can restart the session. Only retry the read.
+                else:
+                    if status.component != "Restore" or not status.running:
+                        return status.restore_result
+                await asyncio.sleep(_RESTORE_POLL_SECONDS)
+    except TimeoutError, HaPaneldError:
+        return None
 
 
 def _send_busy(connection: ActiveConnection, msg_id: int) -> None:
@@ -308,6 +346,11 @@ async def ws_restore(
                 "The panel could not be backed up first, so nothing was restored.",
             )
             return
+    # The panel has one result slot and no restore ID. A second apply
+    # must not replace this one's result before the owner sees it.
+    if not dry_run and not claim_panel_operation(hass, entry_id):
+        _send_busy(connection, msg["id"])
+        return
     try:
         result = await restore(archive, dry_run=dry_run)
     except UpdateBusyError:
@@ -331,9 +374,22 @@ async def ws_restore(
             "The panel did not confirm the restore.",
         )
         return
-    if not dry_run:
-        source = f"{msg['source_entry_id']}/{msg['snapshot_id']}"
-        await store.async_note(entry_id, "restored", source)
+    else:
+        if not dry_run:
+            # Only a fresh status read can supply the outcome.
+            result.pop("ended", None)
+            ended = None
+            if result.get("status") == "started" and carrier.backup_did:
+                ended = await _restore_result(hass, entry_id, carrier.backup_did)
+            if ended is not None:
+                result["ended"] = ended
+            source = f"{msg['source_entry_id']}/{msg['snapshot_id']}"
+            await store.async_note(
+                entry_id, _RESTORE_EVENTS.get(ended or "", "restore_started"), source
+            )
+    finally:
+        if not dry_run:
+            release_panel_operation(hass, entry_id)
     connection.send_result(msg["id"], result)
 
 

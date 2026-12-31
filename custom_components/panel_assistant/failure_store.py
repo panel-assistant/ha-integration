@@ -530,7 +530,9 @@ async def async_unproven_app_builds(
                 for sent in _unresolved_apk_updates(
                     record.get("events"), retractable=live
                 )
-                if sent is not live and sent.get("owner_cleared") is not True
+                if sent is not live
+                and sent.get("owner_cleared") is not True
+                and sent.get("apk_answered") is not True
             }:
                 found[entry_id] = builds
     return found
