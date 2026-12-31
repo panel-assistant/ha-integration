@@ -15,7 +15,8 @@ function preferMuLaw(transceiver) {
 // Opens the link and returns what closes it. `connected` is called once the voices run, `ended` once if the link
 // fails or is lost; neither is called after the close.
 export function openLink(connection, entity_id, stream, player, { connected, ended }) {
-  let peer, subscription, session, dropped, closed = false;
+  let peer, subscription, session, dropped, kept = false, closed = false;
+  // Home Assistant names the session before it keeps it, and drops a candidate that comes in between.
   const early = [];
   const close = () => {
     if (closed) return;
@@ -39,10 +40,12 @@ export function openLink(connection, entity_id, stream, player, { connected, end
   const answered = new Promise(resolve => { answer = resolve; });
   const hear = event => {
     if (closed) return;
-    if (event.type === 'session') {
-      session = event.session_id;
+    if (event.type === 'session') session = event.session_id;
+    else if (event.type === 'answer') {
+      kept = true;
       early.splice(0).forEach(tell);
-    } else if (event.type === 'answer') peer.setRemoteDescription({ type: 'answer', sdp: event.answer }).then(answer, lost);
+      peer.setRemoteDescription({ type: 'answer', sdp: event.answer }).then(answer, lost);
+    }
     // One that arrives before the answer waits for it.
     else if (event.type === 'candidate') answered.then(() => peer.addIceCandidate(event.candidate)).catch(() => {});
     else if (event.type === 'error') lost();
@@ -57,7 +60,7 @@ export function openLink(connection, entity_id, stream, player, { connected, end
     };
     peer.onicecandidate = ({ candidate }) => {
       if (!candidate?.candidate) return;
-      if (session) tell(candidate); else early.push(candidate);
+      if (kept) tell(candidate); else early.push(candidate);
     };
     peer.onconnectionstatechange = () => {
       clearTimeout(dropped);

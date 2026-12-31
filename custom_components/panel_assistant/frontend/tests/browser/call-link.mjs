@@ -15,22 +15,23 @@ const browser = await chromium.launch({
 test.after(() => browser.close());
 
 function panel() {
-  const seen = window.seen = { sent: [], caller: 0, far: 0, unsubscribed: 0, connected: 0, ended: 0 };
+  const seen = window.seen = { sent: [], dropped: 0, caller: 0, far: 0, unsubscribed: 0, connected: 0, ended: 0 };
   const level = (track, key, context) => {
     const sound = new Audio(); sound.muted = true; sound.srcObject = new MediaStream([track]); sound.play();
     const meter = context.createAnalyser(), samples = new Float32Array(meter.fftSize);
     context.createMediaStreamSource(sound.srcObject).connect(meter);
     setInterval(() => { meter.getFloatTimeDomainData(samples); for (const v of samples) seen[key] = Math.max(seen[key], Math.abs(v)); }, 50);
   };
-  let far, early = [];
+  let far, kept = false;
   window.connection = {
     async sendMessagePromise(message) {
       seen.sent.push(message);
       if (message.type === 'camera/webrtc/get_client_config') return { configuration: {} };
-      if (far?.remoteDescription) await far.addIceCandidate(message.candidate); else early.push(message.candidate);
+      // As Home Assistant does with one for a session it has named and not kept yet.
+      if (kept) await far.addIceCandidate(message.candidate); else seen.dropped++;
     },
     async subscribeMessage(callback, message, options) {
-      seen.sent.push(message); seen.options = options; early = [];
+      seen.sent.push(message); seen.options = options; kept = false;
       if (window.refuse) { callback({ type: 'error', code: 'webrtc_offer_failed', message: 'codecs not matched' }); return () => {}; }
       callback({ type: 'session', session_id: 'one' });
       far = window.far = new RTCPeerConnection();
@@ -42,7 +43,7 @@ function panel() {
       far.getTransceivers()[0].direction = 'sendrecv';
       far.getTransceivers()[0].sender.replaceTrack(room.stream.getAudioTracks()[0]);
       await far.setLocalDescription();
-      early.forEach(candidate => far.addIceCandidate(candidate));
+      kept = true;
       callback({ type: 'answer', answer: far.localDescription.sdp });
       return () => { seen.unsubscribed++; };
     },
@@ -70,7 +71,8 @@ test('both voices run once the panel answers, in mu-law first, and the close is 
   const page = await open();
   await page.evaluate(() => window.dial());
   await page.waitForFunction(() => window.seen.connected && window.seen.caller > 0.1 && window.seen.far > 0.1, null, { timeout: 15000 });
-  const { sent, options } = await page.evaluate(() => window.seen);
+  const { sent, options, dropped } = await page.evaluate(() => window.seen);
+  assert.equal(dropped, 0, 'the caller\'s addresses all reach the panel');
   assert.deepEqual(sent.slice(0, 2).map(message => [message.type, message.entity_id]), [
     ['camera/webrtc/get_client_config', 'camera.hall_intercom'], ['camera/webrtc/offer', 'camera.hall_intercom']]);
   assert.deepEqual(options, { resubscribe: false });

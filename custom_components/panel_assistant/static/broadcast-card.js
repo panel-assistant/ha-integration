@@ -1088,45 +1088,45 @@ function y(e) {
 	e.setCodecPreferences([...t].sort((e, t) => n(e) - n(t)));
 }
 function b(e, t, n, r, { connected: i, ended: a }) {
-	let o, s, c, l, u = !1, d = [], f = () => {
-		u || (u = !0, clearTimeout(m), clearTimeout(l), o?.close(), r.srcObject = null, s?.then((e) => e()).catch(() => {}));
-	}, p = () => {
-		u || (f(), a());
-	}, m = setTimeout(p, _), h = (n) => {
+	let o, s, c, l, u = !1, d = !1, f = [], p = () => {
+		d || (d = !0, clearTimeout(h), clearTimeout(l), o?.close(), r.srcObject = null, s?.then((e) => e()).catch(() => {}));
+	}, m = () => {
+		d || (p(), a());
+	}, h = setTimeout(m, _), g = (n) => {
 		e.sendMessagePromise({
 			type: "camera/webrtc/candidate",
 			entity_id: t,
 			session_id: c,
 			candidate: n.toJSON()
 		}).catch(() => {});
-	}, g, b = new Promise((e) => {
-		g = e;
-	}), x = (e) => {
-		u || (e.type === "session" ? (c = e.session_id, d.splice(0).forEach(h)) : e.type === "answer" ? o.setRemoteDescription({
+	}, b, x = new Promise((e) => {
+		b = e;
+	}), S = (e) => {
+		d || (e.type === "session" ? c = e.session_id : e.type === "answer" ? (u = !0, f.splice(0).forEach(g), o.setRemoteDescription({
 			type: "answer",
 			sdp: e.answer
-		}).then(g, p) : e.type === "candidate" ? b.then(() => o.addIceCandidate(e.candidate)).catch(() => {}) : e.type === "error" && p());
+		}).then(b, m)) : e.type === "candidate" ? x.then(() => o.addIceCandidate(e.candidate)).catch(() => {}) : e.type === "error" && m());
 	};
 	return (async () => {
 		let { configuration: a } = await e.sendMessagePromise({
 			type: "camera/webrtc/get_client_config",
 			entity_id: t
 		});
-		u || (o = new RTCPeerConnection(a), o.ontrack = ({ track: e }) => {
+		d || (o = new RTCPeerConnection(a), o.ontrack = ({ track: e }) => {
 			r.srcObject = new MediaStream([e]), r.play().catch(() => {});
 		}, o.onicecandidate = ({ candidate: e }) => {
-			e?.candidate && (c ? h(e) : d.push(e));
+			e?.candidate && (u ? g(e) : f.push(e));
 		}, o.onconnectionstatechange = () => {
-			clearTimeout(l), u || (o.connectionState === "connected" ? (clearTimeout(m), i()) : o.connectionState === "disconnected" ? l = setTimeout(p, v) : o.connectionState === "failed" && p());
+			clearTimeout(l), d || (o.connectionState === "connected" ? (clearTimeout(h), i()) : o.connectionState === "disconnected" ? l = setTimeout(m, v) : o.connectionState === "failed" && m());
 		}, y(o.addTransceiver(n.getAudioTracks()[0], {
 			direction: "sendrecv",
 			streams: [n]
-		})), await o.setLocalDescription(), u || (s = e.subscribeMessage(x, {
+		})), await o.setLocalDescription(), d || (s = e.subscribeMessage(S, {
 			type: "camera/webrtc/offer",
 			entity_id: t,
 			offer: o.localDescription.sdp
 		}, { resubscribe: !1 }), await s));
-	})().catch(p), f;
+	})().catch(m), p;
 }
 // src/broadcast-audio.mjs
 var x = 16e3;
