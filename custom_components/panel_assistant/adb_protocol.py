@@ -70,7 +70,9 @@ from .release import (
 )
 from .vendor_provisioning import (
     META_PORTAL_DEVICES,
+    SHELLY_LAUNCHER,
     VENDOR_PROBE,
+    is_shelly_home_lockdown_device,
     needs_vendor_setup,
 )
 
@@ -1227,6 +1229,8 @@ class _PermissionGrant:
     vendor_setup: bool = False
     #: Shelly's launcher is present (``vendor:shelly`` in ``VENDOR_PROBE``).
     vendor_shelly: bool = False
+    #: Shelly's launcher is HOME on a V2 Wall Display whose 2.8.6+ locks HOME.
+    shelly_home_candidate: bool = False
     #: The grants the owner (or a policy) turned off, which the grant kept.
     denied: tuple[str, ...] = ()
     #: Every grant the owner can turn off was read, so an empty ``denied``
@@ -1305,6 +1309,7 @@ def _parse_permission_grant(
         ("microphone", microphone in ("granted", "unsupported")),
         ("secure settings", secure_settings in ("granted", "unsupported")),
     )
+    device = lines[11].removeprefix("device:")
     return _PermissionGrant(
         missing=tuple(
             name for name, ok in checks if not ok and states.get(name) != "denied"
@@ -1313,8 +1318,12 @@ def _parse_permission_grant(
         chooser=chooser if chooser in CHOOSER_OUTCOMES else None,
         vendor_setup=vendor_setup,
         vendor_shelly=(
+            lines[12] == "vendor:shelly" and device not in META_PORTAL_DEVICES
+        ),
+        shelly_home_candidate=(
             lines[12] == "vendor:shelly"
-            and lines[11].removeprefix("device:") not in META_PORTAL_DEVICES
+            and home.startswith(f"{SHELLY_LAUNCHER}/")
+            and is_shelly_home_lockdown_device(device)
         ),
         denied=tuple(name for name, state in states.items() if state == "denied"),
         denials_read="unknown" not in states.values(),

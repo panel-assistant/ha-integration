@@ -141,9 +141,11 @@ from .vendor_provisioning import (
     ShellySetup,
     VendorResponseError,
     VendorSetup,
+    parse_shelly_home_lockdown,
     parse_vendor_display_settlement,
     parse_vendor_restore,
     parse_vendor_setup,
+    shelly_home_lockdown_command,
     vendor_display_settlement_command,
     vendor_restore_command,
     vendor_setup_command,
@@ -1501,9 +1503,25 @@ async def _async_finish_grant(
         and (
             (
                 not deferred_setup
-                and (grant.chooser != "deferred" or grant.vendor_shelly)
+                and (
+                    grant.chooser != "deferred"
+                    or (
+                        grant.vendor_shelly
+                        and grant.home_launcher in (None, SHELLY_LAUNCHER)
+                    )
+                )
             )
-            or (deferred_setup and grant.chooser != "deferred" and grant.home)
+            or (
+                deferred_setup
+                and grant.chooser != "deferred"
+                and (
+                    grant.home
+                    or (
+                        grant.shelly_home_candidate
+                        and await _async_shelly_keeps_home_screen(device, target)
+                    )
+                )
+            )
         )
     ):
         if before_write is not None:
@@ -1540,6 +1558,30 @@ async def _async_finish_grant(
             )
         )
     return grant.chooser
+
+
+async def _async_shelly_keeps_home_screen(
+    device: AdbDeviceAsync, target: AdbInstallTarget | None = None
+) -> bool:
+    """Whether ADB reads a Shelly Wall Display whose firmware keeps HOME."""
+    if target is not None and target.local_commands is not None:
+        return False
+    nonce = token_hex(16)
+    lines, status = _parse_single_section(
+        await _async_shell(
+            device,
+            shelly_home_lockdown_command(nonce),
+            read_timeout=_READ_TIMEOUT_SECONDS,
+        ),
+        prefix="SHELLY_LOCKDOWN",
+        nonce=nonce,
+    )
+    if status != 0:
+        raise _MalformedAdbResponse
+    try:
+        return parse_shelly_home_lockdown(lines)
+    except VendorResponseError:
+        return False
 
 
 async def _async_vendor_setup(

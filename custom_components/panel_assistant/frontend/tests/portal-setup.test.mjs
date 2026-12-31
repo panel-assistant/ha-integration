@@ -445,3 +445,20 @@ test('a readable old app without the eligibility receiver retains USB HOME and v
     assert.notEqual(p.read('restore-record'), null);
   } finally { p.cleanup(); }
 });
+
+test('deferred first USB setup on a Shelly panel under a third-party launcher leaves Shelly buttons untouched', async () => {
+  const otherHome = 'com.other.launcher/.Home';
+  const p = panel({shelly: true});
+  try {
+    writeFileSync(join(p.state, 'home'), `${otherHome}\n`);
+    writeFileSync(join(p.state, 'incomplete.setup'), '');
+    const result = await p.commission();
+    assert.equal(result.permissionsVerified, true);
+    assert.equal(result.homeChooser, 'deferred');
+    assert.equal(result.home, false);
+    assert.equal(result.homeLauncher, 'com.other.launcher');
+    assert.equal(result.vendor, undefined);
+    assert.equal(p.read(`appop.${SHELLY_LAUNCHER}.SYSTEM_ALERT_WINDOW`), 'allow');
+    assert.equal(p.read('shelly-record'), null);
+  } finally { p.cleanup(); }
+});

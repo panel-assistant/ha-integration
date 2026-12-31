@@ -684,3 +684,130 @@ async def test_setup_pass_non_shelly_panel_with_inherited_shown_runs_vendor_setu
     assert state.vendor_passes == 1
     assert not any("could not restore Shelly's buttons" in m for m in caplog.messages)
     await hass.config_entries.async_unload(entry.entry_id)
+
+
+@pytest.mark.parametrize("home_pending", [False, True], ids=["settled", "home-pending"])
+async def test_setup_pass_hides_shelly_buttons_on_locked_firmware_when_hidden(
+    hass: HomeAssistant,
+    shelly: Any,
+    home_pending: bool,
+) -> None:
+    """Locked 2.8.6+ firmware with Shelly HOME hides buttons under default Hidden."""
+    entry, state, directory = shelly.entry, shelly.state, shelly.directory
+    (directory / "prop.ro.product.device").write_text("Jenna\n")
+    (directory / f"version.{SHELLY_LAUNCHER}").write_text("2.8.7-ae4f77ca9\n")
+    (directory / "home").write_text(f"{SHELLY_LAUNCHER}/.activities.SplashActivity\n")
+    (directory / OVERLAY).write_text("allow\n")
+    (directory / "shelly-record").unlink()
+    if home_pending:
+        (directory / "refuse.home").touch()
+        state.health = replace(state.health, home_pending=True)
+    hass.config_entries.async_update_entry(
+        entry,
+        data={
+            key: value
+            for key, value in entry.data.items()
+            if key != CONF_SHELLY_OVERLAY_STATE
+        }
+        | {CONF_DEVICE_SETUP_OWED: device_setup.OWED_INSTALL},
+    )
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+    record = await device_setup.async_attempt(
+        hass, entry, entry.runtime_data.coordinator, refresh=True
+    )
+
+    assert record is not None
+    assert (directory / OVERLAY).read_text().strip() == "deny"
+    assert (directory / "shelly-record").read_text().strip() == "stargate_overlay=allow"
+    assert entry.data.get(CONF_SHELLY_OVERLAY_STATE) == "deny"
+    await hass.config_entries.async_unload(entry.entry_id)
+
+
+@pytest.mark.parametrize(
+    ("home_pending", "observed_state"),
+    [
+        (False, None),
+        (True, None),
+        (False, "absent"),
+    ],
+    ids=["settled-shown", "home-pending-shown", "absent-record-still-never-hides"],
+)
+async def test_setup_pass_never_hides_shelly_buttons_on_locked_firmware_when_shown(
+    hass: HomeAssistant,
+    shelly: Any,
+    home_pending: bool,
+    observed_state: str | None,
+) -> None:
+    """Owner's Shown choice is never overwritten on locked 2.8.6+ firmware."""
+    entry, state, directory = shelly.entry, shelly.state, shelly.directory
+    (directory / "prop.ro.product.device").write_text("Jenna\n")
+    (directory / f"version.{SHELLY_LAUNCHER}").write_text(
+        "20261208-133308/2.8.6-a461cb29b\n"
+    )
+    (directory / "home").write_text(f"{SHELLY_LAUNCHER}/.activities.SplashActivity\n")
+    if observed_state == "absent":
+        (directory / OVERLAY).write_text("allow\n")
+    if home_pending:
+        (directory / "refuse.home").touch()
+        state.health = replace(state.health, home_pending=True)
+    data = {
+        key: value
+        for key, value in entry.data.items()
+        if key != CONF_SHELLY_OVERLAY_STATE
+    } | {CONF_DEVICE_SETUP_OWED: device_setup.OWED_INSTALL}
+    if observed_state is not None:
+        data[CONF_SHELLY_OVERLAY_STATE] = observed_state
+    hass.config_entries.async_update_entry(
+        entry,
+        data=data,
+        options={**entry.options, CONF_SHELLY_OVERLAY: SHELLY_OVERLAY_SHOWN},
+    )
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+    record = await device_setup.async_attempt(
+        hass, entry, entry.runtime_data.coordinator, refresh=True
+    )
+
+    assert record is not None
+    assert (directory / OVERLAY).read_text().strip() == "allow"
+    if observed_state != "absent":
+        assert entry.data.get(CONF_SHELLY_OVERLAY_STATE) == "allow"
+    await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_setup_pass_typed_route_on_locked_shelly_home_stays_off_shell(
+    hass: HomeAssistant,
+    shelly: Any,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Typed routes stay off shell and skip PA_VENDOR when Shelly is HOME."""
+    entry = shelly.entry
+    hass.config_entries.async_update_entry(
+        entry,
+        data={**entry.data, CONF_DEVICE_SETUP_OWED: device_setup.OWED_INSTALL},
+    )
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+    commands = FakeCommands(
+        {
+            "PA_IDENTITY": {"uid": "2000", "su": "absent"},
+            "PA_ADMIN": {
+                "admin": "active",
+                "home": f"{SHELLY_LAUNCHER}/.activities.SplashActivity",
+            },
+        }
+    )
+    typed_target = _target(commands)
+    monkeypatch.setattr(local_adb, "async_target", AsyncMock(return_value=typed_target))
+
+    record = await device_setup.async_attempt(
+        hass, entry, entry.runtime_data.coordinator, refresh=True
+    )
+
+    assert record is not None
+    assert [verb for verb, _args in commands.calls] == ["PA_IDENTITY", "PA_ADMIN"]
+    await hass.config_entries.async_unload(entry.entry_id)

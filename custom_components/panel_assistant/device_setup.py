@@ -79,6 +79,7 @@ from .home_chooser import HOME_QUERY
 from .install_adb import (
     _async_identity_root,
     _async_repair_app_permissions,
+    _async_shelly_keeps_home_screen,
     _async_typed,
     _async_vendor_setup,
 )
@@ -117,6 +118,7 @@ from .update_panel_install import (
     _PERMISSION_REPAIR_RETRY_SECONDS,
 )
 from .vendor_provisioning import (
+    SHELLY_LAUNCHER,
     ShellySetup,
     VendorResponseError,
     parse_shelly_overlay,
@@ -1745,11 +1747,19 @@ async def async_attempt(
                 # The grant step leaves it when the app declined the claim, as
                 # it does once the owner has chosen the app, or gave no answer.
                 and (not health.home_pending or chooser in (None, "deferred"))
-                and home in own_homes
+                and (
+                    home in own_homes
+                    or (
+                        home.startswith(f"{SHELLY_LAUNCHER}/")
+                        and not shelly_overlay_shown(entry)
+                        and await _async_shelly_keeps_home_screen(device, target)
+                    )
+                )
             ):
                 # Native completion can finish HOME before this pass. Finish
-                # vendor commissioning only while the app still owns HOME;
-                # a deliberate handback is never undone.
+                # vendor commissioning while the app owns HOME, or when
+                # Shelly's firmware itself keeps the home screen; a
+                # deliberate handback is never undone.
                 require_current_attempt()
                 current_try["step"] = "vendor setup"
                 observed = await _async_vendor_setup(device, target)
