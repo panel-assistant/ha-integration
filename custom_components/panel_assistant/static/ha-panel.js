@@ -2223,7 +2223,7 @@ var ue = class extends HTMLElement {
 		for (let [t, n] of [["add", j], ["settings", ee]]) {
 			let r = e.querySelector(`#${t}`);
 			r.setAttribute("href", n), r.addEventListener("click", (e) => {
-				this.#D(!1), !(e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) && (e.preventDefault(), se(n));
+				this.#D(!1), e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || (e.preventDefault(), se(n));
 			});
 		}
 		e.querySelector("#panels").addEventListener("change", (e) => {
@@ -2604,7 +2604,7 @@ Object.freeze({
 	[F]: Object.freeze(["io.panelassistant.android/io.github.maxlyth.hapaneld.input.PanelAccessibilityService"]),
 	[I]: Object.freeze(["io.panelassistant.android/.input.PanelAccessibilityService", "io.panelassistant.android/io.panelassistant.android.input.PanelAccessibilityService"])
 }), Object.freeze({ [I]: Object.freeze([pe[F]]) });
-var L = 262144, me = 2147483647, he = /^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/, ge = /^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)-(?:rc|preview)[1-9][0-9]*$/, R = /^build-([1-9][0-9]{0,9})(-successor)?$/, z = (e, t) => typeof t == "string" && t.length <= 64 && e.exec(t)?.[0] === t, B = (e) => z(he, e), V = (e) => z(ge, e), _e = (e) => B(e) || V(e);
+var L = 262144, me = 0x7fffffff, he = /^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/, ge = /^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)-(?:rc|preview)[1-9][0-9]*$/, R = /^build-([1-9][0-9]{0,9})(-successor)?$/, z = (e, t) => typeof t == "string" && t.length <= 64 && e.exec(t)?.[0] === t, B = (e) => z(he, e), V = (e) => z(ge, e), _e = (e) => B(e) || V(e);
 function ve(e) {
 	if (!z(R, e)) return null;
 	let t = Number(R.exec(e)[1]);
@@ -2684,7 +2684,7 @@ function je(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 	let c, l, u = new Promise((e, t) => {
 		c = e, l = t;
 	}), d = new AbortController(), f = !1, p, m, h, g, _ = !1, v = !1, y, b, x, S, C = !1, w = !1, T = !1, E = !1, D = (e) => {
-		Q.get(o) === A && Q.delete(o), clearInterval(x), clearTimeout(S), y = void 0, o.removeEventListener("message", P), o.removeEventListener("pagehide", A), !(T || !p || p.closed) && (T = !0, Ae(o, p, h, g, e, j));
+		Q.get(o) === A && Q.delete(o), clearInterval(x), clearTimeout(S), y = void 0, o.removeEventListener("message", P), o.removeEventListener("pagehide", A), T || !p || p.closed || (T = !0, Ae(o, p, h, g, e, j));
 	}, O = (e) => {
 		if (!E) try {
 			i(e);
