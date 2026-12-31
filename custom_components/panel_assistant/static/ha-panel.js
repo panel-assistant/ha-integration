@@ -556,7 +556,7 @@ var n = Object.freeze({
 			close: "Close",
 			restoring: "Backing up {panel}, then restoring…",
 			restoreUnknown: "The connection to Home Assistant was lost, so the result is not known. {panel} may have been restored: check it before trying again.",
-			restoreStarted: "{panel} is restoring the backup now.",
+			restoreStarted: "The restore started, but the result is unknown. Check the settings on {panel} before trying again.",
 			restoreDone: "{panel} was restored.",
 			restorePartial: "{panel} was partly restored.",
 			restoreNotRestored: "{panel} was not restored.",
@@ -715,9 +715,9 @@ var n = Object.freeze({
 			shownAreas: "Areas on this card",
 			shownAreasHelp: "Leave empty to show every area with a panel.",
 			compact: "Compact",
-			compactHelp: "When the card shows only one area, put it and the button on one line.",
+			compactHelp: "When the card shows only one area, put it and both buttons on one line.",
 			iconsOnly: "Icons only",
-			iconsOnlyHelp: "Show the button as an icon beside the title, to make the card shorter."
+			iconsOnlyHelp: "Show both buttons as icons beside the title to make the card shorter."
 		}
 	},
 	cs: {

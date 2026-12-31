@@ -484,6 +484,14 @@ def running_renderer(status: PanelStatus) -> str:
     return (status.webview.renderer_engine if status.webview else None) or "webview"
 
 
+def can_ring(status: PanelStatus | None) -> bool:
+    """Only the built-in WebView shows the call card. Try if not yet known."""
+    return status is None or (
+        running_renderer(status) == "webview"
+        and (status.renderer is None or status.renderer.get("mode") == "builtin")
+    )
+
+
 def web_viewer_too_old(status: PanelStatus | None) -> bool:
     """Whether the panel says its WebView cannot open the dashboard at all.
 
