@@ -175,7 +175,7 @@ async function openInstaller(t) {
   const json = value => new Response(JSON.stringify(value), { headers: { 'Content-Type': 'application/json' } });
   const metadata = { id: 'a'.repeat(32), tag, feed: base64(signed.feed), feed_signature: base64(signed.feedSignature),
     apk_size: apk.length, apk_sha256: await sha256(apk) };
-  const { panel, $ } = mount('en', { fetchWithAuth: async url => url.endsWith('/releases')
+  const { panel, $, hass } = mount('en', { fetchWithAuth: async url => url.endsWith('/releases')
     ? json({ releases: [{ tag, prerelease: true, name: '0.9.7 build 772' }] })
     : url.endsWith('/apk') ? new Response(apk) : json(metadata) });
   const tab = homeAssistantTab(panel);
@@ -215,7 +215,18 @@ async function openInstaller(t) {
     if (!outcome) { t.mock.timers.tick(limitMs); await tick(); }
     return outcome;
   };
-  return { tab, opener, pass: ms => t.mock.timers.tick(ms),
+  const startAgain = async () => {
+    assert.equal(panel.isConnected, false, 'Home Assistant has removed the previous panel');
+    const next = mount('en', { fetchWithAuth: hass.fetchWithAuth });
+    while (next.$('#start').disabled) await tick();
+    let openedAgain = false;
+    window.open = () => { openedAgain = true; return { closed: false, postMessage() {} }; };
+    next.$('#start').fire('click');
+    assert.equal(openedAgain, true);
+    next.panel.disconnectedCallback();
+    await tick();
+  };
+  return { tab, opener, startAgain, pass: ms => t.mock.timers.tick(ms),
     findPanel: () => request(() => installer.chooseRenderer(usbAdb, usbPanel, null), 300000),
     installStep: () => request(() => installer.authenticate(), 10000) };
 }
@@ -242,3 +253,12 @@ for (const [name, lookBack] of [
     assert.equal(await f.findPanel(), 'answered', 'the installer stops looking for the panel');
   });
 }
+
+test('starting over on a remounted page ends the first installer in that tab', async t => {
+  const f = await openInstaller(t);
+  assert.equal(await f.findPanel(), 'answered');
+  f.pass(HIDDEN_MS);
+  assert.equal(await f.installStep(), 'answered');
+  await f.startAgain();
+  assert.equal(await f.installStep(), 'handoff_invalid');
+});
