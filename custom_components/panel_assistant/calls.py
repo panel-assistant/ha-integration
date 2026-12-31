@@ -24,9 +24,13 @@ from functools import partial
 from typing import Any, Final, NamedTuple
 
 import voluptuous as vol
+from homeassistant.auth.permissions.const import POLICY_CONTROL
 from homeassistant.components import persistent_notification, websocket_api
 from homeassistant.components.websocket_api.connection import ActiveConnection
-from homeassistant.components.websocket_api.const import ERR_NOT_FOUND
+from homeassistant.components.websocket_api.const import (
+    ERR_NOT_FOUND,
+    ERR_UNAUTHORIZED,
+)
 from homeassistant.components.websocket_api.decorators import websocket_command
 from homeassistant.components.websocket_api.messages import event_message
 from homeassistant.core import HomeAssistant, callback
@@ -258,6 +262,16 @@ def ws_start(
     """Ring the chosen panels and tell the caller how it goes until it is over."""
     msg_id: int = msg["id"]
     sessions = async_get_sessions(hass)
+    # A call lights a screen and speaks in a room: seeing the panel is not enough.
+    allowed = connection.user.permissions.check_entity
+    if not all(
+        allowed(entity, POLICY_CONTROL)
+        for room in msg["rooms"]
+        if (session := sessions.get(room)) is not None
+        and (entity := _entity_id(hass, session, "intercom")) is not None
+    ):
+        connection.send_error(msg_id, ERR_UNAUTHORIZED, "You may not call that panel.")
+        return
     if (source := msg.get("source")) is None:
         caller = connection.user.name or ""
     else:

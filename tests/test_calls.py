@@ -314,7 +314,9 @@ async def test_a_panel_that_rings_talks_or_calls_is_busy(
     hass: HomeAssistant,
     hass_ws_client: WsClientFactory,
     hass_read_only_access_token: str,
+    hass_read_only_user: Any,
 ) -> None:
+    hass_read_only_user.mock_policy({"entities": True})
     hall, kitchen = await rooms(), await rooms("kitchen")
     at_hall = Caller(await hass_ws_client(hass, hass_read_only_access_token))
     await at_hall.rings(kitchen.id, source=hall.id)
@@ -345,8 +347,10 @@ async def test_a_panel_calls_under_its_own_name_with_its_picture(
     hass: HomeAssistant,
     hass_ws_client: WsClientFactory,
     hass_read_only_access_token: str,
+    hass_read_only_user: Any,
     camera_on: bool,
 ) -> None:
+    hass_read_only_user.mock_policy({"entities": True})
     hall = await rooms(camera_on=camera_on)
     # The called panel's own camera is off: the caller's picture shows all the same.
     kitchen = await rooms("kitchen", camera_on=False)
@@ -373,6 +377,21 @@ async def test_only_a_panels_own_account_calls_from_it(
     refused = await phone.start(kitchen.id, source=hall.id)
     assert refused["error"]["code"] == "not_found"
     await kitchen.panel.nothing_sent()
+
+
+async def test_a_user_who_may_only_look_rings_nobody(
+    rooms: Rooms,
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+) -> None:
+    hall, kitchen = await rooms(), await rooms("kitchen")
+    onlooker = Caller(await hass_ws_client(hass, hass_read_only_access_token))
+    for source in (None, hall.id):
+        refused = await onlooker.start(kitchen.id, source=source)
+        assert refused["error"]["code"] == "unauthorized"
+    await kitchen.panel.nothing_sent()
+    assert not persistent_notification._async_get_or_create_notifications(hass)
 
 
 async def test_panels_that_cannot_ring_say_why_and_are_sent_nothing(
