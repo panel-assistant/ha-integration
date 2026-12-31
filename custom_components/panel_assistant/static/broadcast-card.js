@@ -1113,7 +1113,7 @@ function b(e, t, n, r, { connected: i, ended: a }) {
 			entity_id: t
 		});
 		d || (o = new RTCPeerConnection(a), o.ontrack = ({ track: e }) => {
-			r.srcObject = new MediaStream([e]), r.play().catch(() => {});
+			r.srcObject = new MediaStream([e]), r.play().catch(m);
 		}, o.onicecandidate = ({ candidate: e }) => {
 			e?.candidate && (u ? g(e) : f.push(e));
 		}, o.onconnectionstatechange = () => {

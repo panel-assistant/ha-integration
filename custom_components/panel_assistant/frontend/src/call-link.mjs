@@ -56,7 +56,8 @@ export function openLink(connection, entity_id, stream, player, { connected, end
     peer = new RTCPeerConnection(configuration);
     peer.ontrack = ({ track }) => {
       player.srcObject = new MediaStream([track]);
-      player.play().catch(() => {});
+      // Nobody may be heard who cannot hear.
+      player.play().catch(lost);
     };
     peer.onicecandidate = ({ candidate }) => {
       if (!candidate?.candidate) return;

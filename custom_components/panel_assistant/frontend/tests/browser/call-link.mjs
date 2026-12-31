@@ -51,6 +51,7 @@ function panel() {
   window.dial = async () => {
     window.stream = await navigator.mediaDevices.getUserMedia({ audio: true });
     window.player = new Audio();
+    if (window.silent) window.player.play = () => Promise.reject(new DOMException('', 'NotAllowedError'));
     const context = new AudioContext();
     window.close_ = openLink(window.connection, 'camera.hall_intercom', window.stream, window.player, {
       connected: () => { seen.connected++; level(window.player.srcObject.getAudioTracks()[0], 'far', context); }, ended: () => { seen.ended++; },
@@ -93,5 +94,14 @@ test('a panel that takes no sound, and one that goes away, each end it once', as
   await page.evaluate(() => window.far.close());
   await page.waitForFunction(() => window.seen.ended === 2, null, { timeout: 25000 });
   assert.equal(await page.evaluate(() => window.seen.connected), 1);
+  await page.close();
+});
+
+test('a browser that will not play the other end ends it, and takes the microphone off the line', async () => {
+  const page = await open();
+  await page.evaluate(() => { window.silent = true; return window.dial(); });
+  await page.waitForFunction(() => window.seen.ended && window.seen.unsubscribed, null, { timeout: 8000 });
+  await page.waitForTimeout(1000);
+  assert.deepEqual(await page.evaluate(() => [window.seen.ended, window.seen.unsubscribed, window.seen.caller, window.player.srcObject]), [1, 1, 0, null]);
   await page.close();
 });
