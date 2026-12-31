@@ -17596,17 +17596,19 @@ function sg(e, t, n, r, i) {
 		e.source === t && e.origin === n && e.data?.type === "ha-paneld/usb-ready" && e.data.nonce === r && a();
 	}), a();
 }
-function cg(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () => {}, windowObject: o = window, timeoutMs: s = 3e5 } = {}) {
+var cg = /* @__PURE__ */ new WeakMap();
+function lg(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () => {}, windowObject: o = window, timeoutMs: s = 3e5 } = {}) {
+	cg.get(o)?.();
 	let c, l, u = new Promise((e, t) => {
 		c = e, l = t;
 	}), d = new AbortController(), f = !1, p, m, h, g, _ = !1, v = !1, y, b, x, S, C, w = !1, T = !1, E = (e) => {
-		clearInterval(S), clearTimeout(C), y = void 0, o.removeEventListener("message", F), o.removeEventListener("pagehide", k), T || !p || p.closed || (T = !0, sg(o, p, h, g, e));
+		cg.get(o) === k && cg.delete(o), clearInterval(S), clearTimeout(C), y = void 0, o.removeEventListener("message", F), o.removeEventListener("pagehide", k), T || !p || p.closed || (T = !0, sg(o, p, h, g, e));
 	}, D = (e) => {
 		try {
 			i(e);
 		} catch {}
 	}, O = (e = null) => {
-		f || (f = !0, d.abort(), clearTimeout(m), D(e ?? "verified"), e ? (E(e), l(new ig(e))) : (S = setInterval(() => {
+		f || (f = !0, d.abort(), clearTimeout(m), D(e ?? "verified"), e ? (E(e), l(new ig(e))) : (cg.set(o, k), S = setInterval(() => {
 			p.closed && E("window_closed");
 		}, 2e3), C = setTimeout(() => E("expired"), _h), c()));
 	}, k = () => {
@@ -17973,28 +17975,28 @@ function cg(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 	};
 }
 // src/release-catalog.mjs
-var lg = 30, ug = 500, dg = 131072;
-function fg(e) {
+var ug = 30, dg = 500, fg = 131072;
+function pg(e) {
 	if (!e) throw Error("Invalid release catalogue");
 }
-var pg = 128, mg = (e) => mm(e.tag) && typeof e.prerelease == "boolean" && typeof e.name == "string" && e.name.length > 0 && e.name.length <= pg;
-function hg(e) {
-	fg(Q(e, ["releases"]) && Array.isArray(e.releases) && e.releases.length <= 530);
+var mg = 128, hg = (e) => mm(e.tag) && typeof e.prerelease == "boolean" && typeof e.name == "string" && e.name.length > 0 && e.name.length <= mg;
+function gg(e) {
+	pg(Q(e, ["releases"]) && Array.isArray(e.releases) && e.releases.length <= 530);
 	let t = /* @__PURE__ */ new Set(), n = 0, r = 0;
 	return Object.freeze(e.releases.map((e) => Q(e, [
 		"tag",
 		"prerelease",
 		"name"
-	]) ? (fg(mg(e) && !t.has(e.tag) && ++r <= ug), t.add(e.tag), Object.freeze({
+	]) ? (pg(hg(e) && !t.has(e.tag) && ++r <= dg), t.add(e.tag), Object.freeze({
 		tag: e.tag,
 		prerelease: e.prerelease,
 		name: e.name
-	})) : (fg(Q(e, ["tag", "prerelease"]) && typeof e.prerelease == "boolean" && (e.prerelease ? dm(e.tag) : um(e.tag)) && !t.has(e.tag) && ++n <= lg), t.add(e.tag), Object.freeze({
+	})) : (pg(Q(e, ["tag", "prerelease"]) && typeof e.prerelease == "boolean" && (e.prerelease ? dm(e.tag) : um(e.tag)) && !t.has(e.tag) && ++n <= ug), t.add(e.tag), Object.freeze({
 		tag: e.tag,
 		prerelease: e.prerelease
 	}))));
 }
-async function gg(e, { signal: t, timeoutMs: n = 725e3 } = {}) {
+async function _g(e, { signal: t, timeoutMs: n = 725e3 } = {}) {
 	let r = new AbortController(), i = () => r.abort();
 	t?.addEventListener("abort", i, { once: !0 }), t?.aborted && i();
 	let a = setTimeout(i, n), o, s = new Promise((e, t) => {
@@ -18002,22 +18004,22 @@ async function gg(e, { signal: t, timeoutMs: n = 725e3 } = {}) {
 	});
 	r.signal.addEventListener("abort", o, { once: !0 });
 	try {
-		return fg(!r.signal.aborted), await Promise.race([s, (async () => {
+		return pg(!r.signal.aborted), await Promise.race([s, (async () => {
 			let t = await e.fetchWithAuth("/api/panel_assistant/usb/releases", {
 				method: "GET",
 				redirect: "error",
 				signal: r.signal
 			});
-			fg(t.headers.get("content-type")?.split(";")[0].trim() === "application/json");
-			let n = await og(t, dg, r.signal);
-			return hg(JSON.parse(await n.text()));
+			pg(t.headers.get("content-type")?.split(";")[0].trim() === "application/json");
+			let n = await og(t, fg, r.signal);
+			return gg(JSON.parse(await n.text()));
 		})()]);
 	} finally {
 		clearTimeout(a), t?.removeEventListener("abort", i), r.signal.removeEventListener("abort", o), r.abort();
 	}
 }
 // src/ha-install-panel.mjs
-var _g = class extends HTMLElement {
+var e_ = class extends HTMLElement {
 	#e;
 	get #t() {
 		return u("haInstall", this.#e?.language);
@@ -18088,7 +18090,7 @@ var _g = class extends HTMLElement {
 		let n = new AbortController();
 		this.#u = n;
 		try {
-			let e = await gg(this.#e, { signal: n.signal });
+			let e = await _g(this.#e, { signal: n.signal });
 			if (this.#u !== n) return;
 			this.#f = e, this.#d = e.length ? "ready" : "empty";
 			let t = this.shadowRoot.querySelector("#release-choices");
@@ -18131,9 +18133,9 @@ var _g = class extends HTMLElement {
 		if (this.#a || this.#e?.user?.is_admin !== !0) return;
 		let e = this.shadowRoot.querySelector("#release-choices").value;
 		if (!(e === "" ? this.#f[0] : this.#f.find((t) => t.tag === e)) || !this.isConnected || this.#i) return;
-		this.#c?.cancel(), this.#c = void 0;
+		this.#c = void 0;
 		let t;
-		t = cg(this.#e, this.#r ?? this.#n?.config?.installer_url, {
+		t = lg(this.#e, this.#r ?? this.#n?.config?.installer_url, {
 			rcTag: e || null,
 			language: a(this.#e?.language),
 			onState: (e) => {
@@ -18146,4 +18148,4 @@ var _g = class extends HTMLElement {
 		});
 	}
 };
-customElements.get("panel-assistant-usb-install") || customElements.define("panel-assistant-usb-install", _g);
+customElements.get("panel-assistant-usb-install") || customElements.define("panel-assistant-usb-install", e_);
