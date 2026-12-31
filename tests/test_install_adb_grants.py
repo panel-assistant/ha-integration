@@ -337,6 +337,9 @@ dumpsys() {
     return
   fi
   echo "Package [$2]"
+  if [ -f "$STATE/version.$2" ]; then
+    echo "    versionName=$(cat "$STATE/version.$2")"
+  fi
   if [ -f "$STATE/package.unreadable" ]; then return 1; fi
   for permission in POST_NOTIFICATIONS CAMERA RECORD_AUDIO; do
     permission="android.permission.$permission"

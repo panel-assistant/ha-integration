@@ -74,6 +74,19 @@ META_CONTROL_CENTER: Final = "com.facebook.alohaapps.controlcenter"
 META_RESTORE_RECORD: Final = "/data/local/tmp/panel-assistant-meta-portal-restore"
 #: Shelly's launcher, which draws the corner overlay on every Wall Display.
 SHELLY_LAUNCHER: Final = "cloud.shelly.stargate"
+#: Shelly Wall Display codenames whose 2.8.6+ firmware keeps Stargate as HOME.
+SHELLY_HOME_LOCKDOWN_DEVICES: Final = ("jenna", "blake", "cally", "maverick", "dayna")
+#: Hardware model prefixes for the same V2 Wall Display family.
+_SHELLY_V2_MODEL_PREFIXES: Final = ("sawd-3", "sawd-4", "sawd-5", "sawd-6")
+_SHELLY_HOME_LOCKDOWN_MIN_VERSION: Final = (2, 8, 6)
+_SHELLY_VERSION = re.compile(
+    r"^(?:[^/\s]+/)?([0-9]+)\.([0-9]+)\.([0-9]+)(?:[-+.][^\s]*)?$", flags=re.ASCII
+)
+#: Shell read of Shelly's installed launcher versionName.
+SHELLY_VERSION_QUERY: Final = (
+    f"dumpsys package {SHELLY_LAUNCHER} 2>/dev/null "
+    "| sed -n 's/^ *versionName=//p' | head -n 1"
+)
 #: Removal hands HOME to the vendor's launcher over ADB when the app could not
 #: hand it back. Shelly's Wall Displays only: Stargate is a protected
 #: device-owner package, so an ordinary app cannot make it HOME, but the
@@ -123,6 +136,61 @@ VENDOR_PROBE: Final = (
     f'if [ -n "$(pm path {SHELLY_LAUNCHER} 2>/dev/null)" ]; '
     "then echo vendor:shelly; else echo vendor:none; fi",
 )
+
+
+def is_shelly_home_lockdown_device(device: str | None) -> bool:
+    """Whether ``device`` names a Shelly V2 Wall Display whose 2.8.6+ keeps HOME."""
+    if not device:
+        return False
+    normalized = device.strip().casefold()
+    return normalized in SHELLY_HOME_LOCKDOWN_DEVICES or normalized.startswith(
+        _SHELLY_V2_MODEL_PREFIXES
+    )
+
+
+def shelly_keeps_home_screen(device: str | None, stargate_version: str | None) -> bool:
+    """Whether a Shelly panel's firmware keeps Stargate as Android's home screen."""
+    if not is_shelly_home_lockdown_device(device) or not stargate_version:
+        return False
+    match = _SHELLY_VERSION.fullmatch(stargate_version.strip())
+    if match is None:
+        return False
+    parsed = (int(match[1]), int(match[2]), int(match[3]))
+    return parsed >= _SHELLY_HOME_LOCKDOWN_MIN_VERSION
+
+
+#: Shell lines reading the device codename and Shelly's installed versionName.
+SHELLY_HOME_LOCKDOWN_PROBE: Final = (
+    'echo "device:$(getprop ro.product.device 2>/dev/null)"',
+    f'echo "stargate_version:$({SHELLY_VERSION_QUERY})"',
+)
+
+
+def shelly_home_lockdown_command(nonce: str) -> str:
+    """Read the device codename and Shelly's installed version in one shell."""
+    if not re.fullmatch(r"[a-f0-9]{32}", nonce):
+        raise VendorResponseError
+    return "; ".join(
+        (
+            f"echo HAPANELD_SHELLY_LOCKDOWN_BEGIN:{nonce}",
+            *SHELLY_HOME_LOCKDOWN_PROBE,
+            f"echo HAPANELD_SHELLY_LOCKDOWN_END:{nonce}:0",
+        )
+    )
+
+
+def parse_shelly_home_lockdown(lines: list[str]) -> bool:
+    """Whether the framed probe proves Shelly keeps the home screen."""
+    if (
+        len(lines) != 2
+        or not lines[0].startswith("device:")
+        or not lines[1].startswith("stargate_version:")
+    ):
+        raise VendorResponseError
+    return shelly_keeps_home_screen(
+        lines[0].removeprefix("device:"),
+        lines[1].removeprefix("stargate_version:"),
+    )
 
 
 def needs_vendor_setup(device: str, vendor: str) -> bool | None:
