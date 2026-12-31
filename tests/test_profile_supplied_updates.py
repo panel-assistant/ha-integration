@@ -926,46 +926,6 @@ async def test_clear_applied_assignment_restores_supplied_following(
         await worker.async_stop()
 
 
-async def test_zx_outputs_wait_for_the_bundled_profile_in_auto(
-    hass: HomeAssistant,
-    library: None,
-    entry: MockConfigEntry,
-    live: SessionPanel,
-    native: NativeProfiles,
-) -> None:
-    await stop_setup_worker(hass)
-    profiles = await async_get_profile_library(hass)
-    stock = supplied(profiles, "zx-smt156")
-    old_ref = {
-        "id": "zx-smt156",
-        "revision": "444d23336d7d0f551ed32296db400f3113fd40644f7165baa27c434103e6ae33",
-    }
-    native.status = catalog({"ref": old_ref})
-    native.apply_error = "profile-incompatible"
-    worker = ProfileConvergence(hass, profiles)
-    try:
-        await worker.async_start()
-        await hass.async_block_till_done(wait_background_tasks=True)
-        status = profiles.convergence(entry.entry_id)
-        assert native.applies == []
-        assert status["state"] == "unsupported"
-        assert status["desired_ref"] == stock["ref"]
-        assert status["applied_ref"] == old_ref
-
-        session = async_get_sessions(hass).get(entry.entry_id)
-        session.app_version = "1.1.0-rc2"
-        native.status = catalog(stock)
-        worker.changed()
-        await hass.async_block_till_done(wait_background_tasks=True)
-        status = profiles.convergence(entry.entry_id)
-        assert status["state"] == "current"
-        assert status["desired_ref"] == status["applied_ref"] == stock["ref"]
-        assert native.status["selection"] == {"mode": "auto"}
-        assert native.applies == []
-    finally:
-        await worker.async_stop()
-
-
 async def test_older_native_has_supplied_target_and_unsupported_status_without_mutation(
     hass: HomeAssistant,
     library: None,

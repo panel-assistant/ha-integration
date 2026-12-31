@@ -154,10 +154,11 @@ def follow_target_supported(
         return False
     fields = _profile_fields(intent_yaml)
     hardware = fields.get("hardware")
-    # Older apps reject the field. Newer ones allow output mappings only
-    # in the exact reviewed profile they ship, never in imported YAML.
+    # Auto waits for the reviewed mapping shipped by the app. Let the
+    # panel validate owner assignments, including copies with outputs cleared.
     if (
-        not has_bundled_ref
+        source == "supplied"
+        and not has_bundled_ref
         and isinstance(hardware, dict)
         and "output_gpio_control" in hardware
     ):
